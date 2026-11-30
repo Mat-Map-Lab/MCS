@@ -1,0 +1,369 @@
+//! The hub ties a [`Link`] to per-vehicle state and exposes the operations the UI calls.
+//!
+//! The UI never touches the link directly. It:
+//!   * polls [`Hub::snapshot`] at a fixed rate (cheap: the lock is held only for a clone), and
+//!   * receives [`HubEvent`]s (status text, command acks, link changes) through a callback.
+//!
+//! Multiple vehicles on one link are tracked by system id.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use mavlink::MavHeader;
+#[allow(deprecated)]
+use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavDataStream, MavMessage};
+use serde::Serialize;
+
+use crate::link::{Link, LinkConfig, LinkEvent};
+use crate::modes::{self, Firmware};
+use crate::vehicle::{self, VehicleState};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusText {
+    pub sysid: u8,
+    /// 0 emergency … 7 debug (MAV_SEVERITY).
+    pub severity: u8,
+    pub text: String,
+    /// Unix time in ms.
+    pub time: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommandAck {
+    pub sysid: u8,
+    pub command: String,
+    pub result: String,
+    pub accepted: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkStatus {
+    pub connected: bool,
+    pub description: String,
+    /// Set when the link dropped by itself.
+    pub error: Option<String>,
+}
+
+/// Events pushed to the UI as they happen.
+#[derive(Debug, Clone)]
+pub enum HubEvent {
+    StatusText(StatusText),
+    CommandAck(CommandAck),
+    Link(LinkStatus),
+    /// A new vehicle appeared on the link.
+    VehicleFound { sysid: u8 },
+}
+
+/// What the UI gets on every tick.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Snapshot {
+    /// Changes whenever any telemetry changed; lets the poller skip identical frames.
+    pub version: u64,
+    pub vehicles: Vec<VehicleState>,
+}
+
+type LinkSlot = Arc<Mutex<Option<Link>>>;
+
+/// How often to re-send stream requests while a vehicle seems to send no telemetry.
+const STREAM_RETRY: Duration = Duration::from_secs(5);
+
+struct Shared {
+    vehicles: RwLock<BTreeMap<u8, VehicleState>>,
+    version: AtomicU64,
+    sink: Box<dyn Fn(HubEvent) + Send + Sync>,
+    /// When we last asked each vehicle for its telemetry streams.
+    streams_requested: Mutex<BTreeMap<u8, Instant>>,
+    link_status: Mutex<LinkStatus>,
+}
+
+/// Record and announce a link state change.
+fn emit_link(shared: &Shared, status: LinkStatus) {
+    *shared.link_status.lock().unwrap() = status.clone();
+    (shared.sink)(HubEvent::Link(status));
+}
+
+pub struct Hub {
+    shared: Arc<Shared>,
+    link: LinkSlot,
+}
+
+impl Hub {
+    pub fn new(sink: impl Fn(HubEvent) + Send + Sync + 'static) -> Self {
+        Self {
+            shared: Arc::new(Shared {
+                vehicles: RwLock::new(BTreeMap::new()),
+                version: AtomicU64::new(0),
+                sink: Box::new(sink),
+                streams_requested: Mutex::new(BTreeMap::new()),
+                link_status: Mutex::new(LinkStatus {
+                    connected: false,
+                    description: String::new(),
+                    error: None,
+                }),
+            }),
+            link: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    /// Open a link, replacing any existing one.
+    pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
+        self.disconnect();
+        let description = config.describe();
+        let shared = self.shared.clone();
+        let slot = self.link.clone();
+        let desc_for_cb = description.clone();
+
+        let link = Link::open(config, move |ev| match ev {
+            LinkEvent::Message(h, m) => handle_message(&shared, &slot, &h, &m),
+            LinkEvent::Failed(err) => emit_link(&shared, LinkStatus {
+                connected: false,
+                description: desc_for_cb.clone(),
+                error: Some(err),
+            }),
+        })
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::AddrInUse {
+                format!(
+                    "{description}: that port is already in use by another program \
+                     (Mission Planner or another GCS may be listening on it)"
+                )
+            } else {
+                format!("{description}: {e}")
+            }
+        })?;
+
+        *self.link.lock().unwrap() = Some(link);
+        emit_link(&self.shared, LinkStatus { connected: true, description, error: None });
+        Ok(())
+    }
+
+    /// Current link state (for a UI that (re)starts and missed earlier events).
+    pub fn link_status(&self) -> LinkStatus {
+        self.shared.link_status.lock().unwrap().clone()
+    }
+
+    pub fn disconnect(&self) {
+        // Take the link out first and release the slot lock *before* joining its threads, so a
+        // reader callback that is waiting on the slot can finish.
+        let old = self.link.lock().unwrap().take();
+        if let Some(link) = old {
+            let description = link.config.describe();
+            link.close();
+            emit_link(&self.shared, LinkStatus { connected: false, description, error: None });
+        }
+        self.shared.vehicles.write().unwrap().clear();
+        self.shared.streams_requested.lock().unwrap().clear();
+        self.shared.version.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn is_connected(&self) -> bool {
+        self.link.lock().unwrap().is_some()
+    }
+
+    pub fn snapshot(&self) -> Snapshot {
+        let vehicles = self.shared.vehicles.read().unwrap();
+        Snapshot {
+            version: self.shared.version.load(Ordering::Relaxed),
+            vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
+        }
+    }
+
+    pub fn firmware_of(&self, sysid: u8) -> Firmware {
+        self.shared
+            .vehicles
+            .read()
+            .unwrap()
+            .get(&sysid)
+            .map(|v| v.firmware)
+            .unwrap_or(Firmware::Unknown)
+    }
+
+    // ---------------------------------------------------------------- commands
+
+    pub fn arm(&self, sysid: u8, arm: bool, force: bool) -> Result<(), String> {
+        // 21196 is the "force" value ArduPilot and PX4 accept to bypass arming checks.
+        let p2 = if force { 21196.0 } else { 0.0 };
+        let p1 = if arm { 1.0 } else { 0.0 };
+        self.command_long(sysid, MavCmd::MAV_CMD_COMPONENT_ARM_DISARM, [p1, p2, 0., 0., 0., 0., 0.])
+    }
+
+    pub fn set_mode(&self, sysid: u8, mode: u32) -> Result<(), String> {
+        let fw = self.firmware_of(sysid);
+        let custom = apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED.bits() as f32;
+        let params = if fw == Firmware::Px4 {
+            let main = ((mode >> 16) & 0xFF) as f32;
+            let sub = ((mode >> 24) & 0xFF) as f32;
+            [custom, main, sub, 0., 0., 0., 0.]
+        } else {
+            [custom, mode as f32, 0., 0., 0., 0., 0.]
+        };
+        self.command_long(sysid, MavCmd::MAV_CMD_DO_SET_MODE, params)
+    }
+
+    pub fn rtl(&self, sysid: u8) -> Result<(), String> {
+        match modes::rtl_mode(self.firmware_of(sysid)) {
+            Some(m) => self.set_mode(sysid, m),
+            None => self.command_long(sysid, MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH, [0.0; 7]),
+        }
+    }
+
+    pub fn command_long(&self, sysid: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
+        let compid = self
+            .shared
+            .vehicles
+            .read()
+            .unwrap()
+            .get(&sysid)
+            .map(|v| v.compid)
+            .ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
+        self.send(&command_long_msg(sysid, compid, cmd, p))
+    }
+
+    pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
+        match self.link.lock().unwrap().as_ref() {
+            Some(l) => l.send(msg).map_err(|e| e.to_string()),
+            None => Err("not connected".into()),
+        }
+    }
+}
+
+impl Drop for Hub {
+    fn drop(&mut self) {
+        self.disconnect();
+    }
+}
+
+fn command_long_msg(sysid: u8, compid: u8, cmd: MavCmd, p: [f32; 7]) -> MavMessage {
+    MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA {
+        param1: p[0],
+        param2: p[1],
+        param3: p[2],
+        param4: p[3],
+        param5: p[4],
+        param6: p[5],
+        param7: p[6],
+        command: cmd,
+        target_system: sysid,
+        target_component: compid,
+        confirmation: 0,
+    })
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+/// Runs on the link's reader thread for every incoming message.
+fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
+    // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
+    let Ok(sysid) = u8::try_from(h.system_id) else { return };
+
+    // Status text and command acks are interesting from any component of a vehicle.
+    match m {
+        MavMessage::STATUSTEXT(st) => {
+            let text = String::from_utf8_lossy(&st.text[..]).trim_end_matches('\0').to_string();
+            (shared.sink)(HubEvent::StatusText(StatusText {
+                sysid,
+                severity: st.severity as u8,
+                text,
+                time: now_ms(),
+            }));
+        }
+        MavMessage::COMMAND_ACK(ack) => {
+            (shared.sink)(HubEvent::CommandAck(CommandAck {
+                sysid,
+                command: format!("{:?}", ack.command).trim_start_matches("MAV_CMD_").to_string(),
+                result: format!("{:?}", ack.result).trim_start_matches("MAV_RESULT_").to_string(),
+                accepted: ack.result == apm::MavResult::MAV_RESULT_ACCEPTED,
+            }));
+        }
+        _ => {}
+    }
+
+    // A vehicle is created by its autopilot's heartbeat; after that only that component's
+    // telemetry updates it (so a gimbal or companion computer can't overwrite the attitude).
+    let mut found = false;
+    let mut need_streams = None;
+    {
+        let mut vehicles = shared.vehicles.write().unwrap();
+        if let MavMessage::HEARTBEAT(hb) = m {
+            if vehicle::is_vehicle_heartbeat(hb) && !vehicles.contains_key(&sysid) {
+                vehicles.insert(sysid, VehicleState::new(sysid, h.component_id));
+                found = true;
+            }
+        }
+        if let Some(v) = vehicles.get_mut(&sysid) {
+            if v.compid == h.component_id {
+                v.count_packet(h.sequence);
+                v.update(h, m);
+                shared.version.fetch_add(1, Ordering::Relaxed);
+                if matches!(m, MavMessage::HEARTBEAT(_)) && !v.telemetry_flowing() {
+                    need_streams = Some((v.compid, v.firmware));
+                }
+            }
+        }
+    }
+    if found {
+        (shared.sink)(HubEvent::VehicleFound { sysid });
+    }
+
+    if let Some((compid, fw)) = need_streams {
+        maybe_request_streams(shared, slot, sysid, compid, fw);
+    }
+}
+
+/// ArduPilot only streams telemetry on a link after a GCS asks for it (Mission Planner does the
+/// same on connect). PX4 streams by default. Re-asks every few seconds until attitude arrives.
+#[allow(deprecated)] // REQUEST_DATA_STREAM: still what ArduPilot (and Mission Planner) use
+fn maybe_request_streams(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8, fw: Firmware) {
+    if fw == Firmware::Px4 || fw == Firmware::Unknown {
+        return;
+    }
+    {
+        let mut req = shared.streams_requested.lock().unwrap();
+        if let Some(t) = req.get(&sysid) {
+            if t.elapsed() < STREAM_RETRY {
+                return;
+            }
+        }
+        req.insert(sysid, Instant::now());
+    }
+    // Rates in Hz, like Mission Planner's defaults (fast attitude for a smooth HUD).
+    let rates: [(MavDataStream, u16); 7] = [
+        (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
+        (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
+        (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
+        (MavDataStream::MAV_DATA_STREAM_POSITION, 4),
+        (MavDataStream::MAV_DATA_STREAM_EXTRA1, 10),
+        (MavDataStream::MAV_DATA_STREAM_EXTRA2, 10),
+        (MavDataStream::MAV_DATA_STREAM_EXTRA3, 2),
+    ];
+    let guard = slot.lock().unwrap();
+    let Some(link) = guard.as_ref() else {
+        // Link not stored yet (first packets of a connect); try again on the next heartbeat.
+        shared.streams_requested.lock().unwrap().remove(&sysid);
+        return;
+    };
+    for (stream, hz) in rates {
+        let _ = link.send(&MavMessage::REQUEST_DATA_STREAM(apm::REQUEST_DATA_STREAM_DATA {
+            req_message_rate: hz,
+            target_system: sysid,
+            target_component: compid,
+            req_stream_id: stream,
+            start_stop: 1,
+        }));
+    }
+    // HOME_POSITION isn't in any stream; ask for it once.
+    let _ = link.send(&command_long_msg(
+        sysid,
+        compid,
+        MavCmd::MAV_CMD_GET_HOME_POSITION,
+        [0.0; 7],
+    ));
+}

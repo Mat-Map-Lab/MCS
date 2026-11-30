@@ -1,0 +1,32 @@
+// Flight track per vehicle, kept outside React so it survives panel re-mounts.
+import { snapshotStore } from "../../core/telemetry";
+import { distanceM } from "../../core/fields";
+
+const MAX_POINTS = 5000;
+const MIN_STEP_M = 1;
+
+const tracks = new Map<number, [number, number][]>();
+let version = 0;
+
+snapshotStore.subscribe(() => {
+  for (const v of snapshotStore.get().vehicles) {
+    if (!v.hasPosition) continue;
+    let t = tracks.get(v.sysid);
+    if (!t) tracks.set(v.sysid, (t = []));
+    const last = t[t.length - 1];
+    if (!last || distanceM(last[1], last[0], v.lat, v.lon) >= MIN_STEP_M) {
+      t.push([v.lon, v.lat]);
+      if (t.length > MAX_POINTS) t.splice(0, t.length - MAX_POINTS);
+      version++;
+    }
+  }
+});
+
+export const trackStore = {
+  version: () => version,
+  all: () => tracks,
+  clear() {
+    tracks.clear();
+    version++;
+  },
+};

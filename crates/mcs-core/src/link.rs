@@ -1,0 +1,278 @@
+//! Transport layer: opens a serial / UDP / TCP MAVLink connection and runs it on its own threads.
+//!
+//! * The **reader thread** blocks on the transport and hands every decoded message to a callback.
+//!   A panic inside the callback is caught, logged and the thread keeps going, so one bad message
+//!   or bug can never take the link down.
+//! * The **heartbeat thread** sends a GCS HEARTBEAT once a second (vehicles use it to detect
+//!   GCS loss for failsafes).
+//! * Sending is thread-safe and never waits on the reader (the library uses separate locks).
+
+use std::io;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
+use mavlink::error::MessageReadError;
+use mavlink::{
+    Connectable, Connection, MavConnection, MavHeader, SerialConfig, TcpConfig, TcpMode,
+    UdpConfig, UdpMode,
+};
+use serde::{Deserialize, Serialize};
+
+/// Our identity on the MAVLink network. 255/190 is what Mission Planner uses, so vehicle
+/// parameters such as SYSID_MYGCS work unchanged.
+pub const GCS_SYSID: u8 = 255;
+pub const GCS_COMPID: u8 = 190;
+
+const READ_TIMEOUT: Duration = Duration::from_millis(100);
+
+/// How to reach the vehicle. Serialized as `{"kind":"serial","port":"COM3","baud":57600}` etc.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LinkConfig {
+    Serial { port: String, baud: u32 },
+    /// Listen for UDP packets (e.g. SITL / telemetry bridge sending to 14550).
+    UdpIn { port: u16 },
+    /// Send UDP to a host/port.
+    UdpOut { host: String, port: u16 },
+    /// Connect to a TCP server (e.g. SITL on 5760).
+    TcpOut { host: String, port: u16 },
+}
+
+impl LinkConfig {
+    pub fn describe(&self) -> String {
+        match self {
+            Self::Serial { port, baud } => format!("{port} @ {baud}"),
+            Self::UdpIn { port } => format!("UDP listen :{port}"),
+            Self::UdpOut { host, port } => format!("UDP {host}:{port}"),
+            Self::TcpOut { host, port } => format!("TCP {host}:{port}"),
+        }
+    }
+
+    /// Parse a short connection string: `udp:14550`, `udpout:host:port`, `tcp:host:port`,
+    /// `serial:COM3:57600`. Used for auto-connect on startup (`MCS_AUTOCONNECT`).
+    pub fn parse(s: &str) -> Option<LinkConfig> {
+        let parts: Vec<&str> = s.trim().split(':').collect();
+        match parts.as_slice() {
+            ["udp", port] => Some(Self::UdpIn { port: port.parse().ok()? }),
+            ["udpout", host, port] => {
+                Some(Self::UdpOut { host: host.to_string(), port: port.parse().ok()? })
+            }
+            ["tcp", host, port] => {
+                Some(Self::TcpOut { host: host.to_string(), port: port.parse().ok()? })
+            }
+            ["serial", port, baud] => {
+                Some(Self::Serial { port: port.to_string(), baud: baud.parse().ok()? })
+            }
+            _ => None,
+        }
+    }
+
+    fn is_serial(&self) -> bool {
+        matches!(self, Self::Serial { .. })
+    }
+
+    fn open(&self) -> io::Result<Connection<MavMessage>> {
+        match self {
+            Self::Serial { port, baud } => {
+                SerialConfig::new(port.clone(), *baud).timeout(READ_TIMEOUT).connect()
+            }
+            Self::UdpIn { port } => UdpConfig::new(format!("0.0.0.0:{port}"), UdpMode::Udpin)
+                .read_timeout(READ_TIMEOUT)
+                .connect(),
+            Self::UdpOut { host, port } => {
+                UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout)
+                    .read_timeout(READ_TIMEOUT)
+                    .connect()
+            }
+            Self::TcpOut { host, port } => {
+                TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect()
+            }
+        }
+    }
+}
+
+/// Things the link reports besides messages.
+#[derive(Debug, Clone)]
+pub enum LinkEvent {
+    Message(MavHeader, MavMessage),
+    /// The transport failed permanently (e.g. USB cable pulled). The link has stopped.
+    Failed(String),
+}
+
+/// An open connection. Dropping it (or calling [`Link::close`]) stops its threads.
+pub struct Link {
+    conn: Arc<Connection<MavMessage>>,
+    stop: Arc<AtomicBool>,
+    threads: Vec<JoinHandle<()>>,
+    pub config: LinkConfig,
+}
+
+impl Link {
+    /// Open the transport and start the reader + heartbeat threads. `on_event` runs on the
+    /// reader thread, so it must be quick (update state, don't do I/O).
+    pub fn open<F>(config: LinkConfig, on_event: F) -> io::Result<Link>
+    where
+        F: FnMut(LinkEvent) + Send + 'static,
+    {
+        let mut conn = config.open()?;
+        // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
+        conn.set_allow_recv_any_version(true);
+        let conn = Arc::new(conn);
+        let stop = Arc::new(AtomicBool::new(false));
+
+        let reader = {
+            let conn = conn.clone();
+            let stop = stop.clone();
+            let serial = config.is_serial();
+            std::thread::Builder::new()
+                .name("mav-reader".into())
+                .spawn(move || reader_loop(conn, stop, serial, on_event))?
+        };
+        let heartbeat = {
+            let conn = conn.clone();
+            let stop = stop.clone();
+            std::thread::Builder::new()
+                .name("mav-heartbeat".into())
+                .spawn(move || heartbeat_loop(conn, stop))?
+        };
+
+        Ok(Link { conn, stop, threads: vec![reader, heartbeat], config })
+    }
+
+    /// Send one message from the GCS identity.
+    pub fn send(&self, msg: &MavMessage) -> io::Result<()> {
+        let header = MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 };
+        self.conn.send(&header, msg).map(|_| ()).map_err(|e| io::Error::other(e.to_string()))
+    }
+
+    pub fn close(mut self) {
+        self.shutdown();
+    }
+
+    fn shutdown(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        for t in self.threads.drain(..) {
+            let _ = t.join();
+        }
+    }
+}
+
+impl Drop for Link {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}
+
+fn reader_loop<F>(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, serial: bool, mut on_event: F)
+where
+    F: FnMut(LinkEvent),
+{
+    let mut io_errors_since_ok = 0u32;
+    while !stop.load(Ordering::Relaxed) {
+        // Serial `recv` retries timeouts internally (so it could never see `stop`); `try_recv`
+        // does a single read bounded by the port timeout instead.
+        let result = if serial { conn.try_recv() } else { conn.recv() };
+        match result {
+            Ok((header, msg)) => {
+                io_errors_since_ok = 0;
+                let outcome =
+                    catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
+                if outcome.is_err() {
+                    log::error!("panic while handling a MAVLink message; continuing");
+                }
+            }
+            Err(MessageReadError::Io(e)) if is_timeout(&e) => {}
+            Err(MessageReadError::Io(e)) => {
+                // UDP on Windows reports ConnectionReset when a previous send hit a closed port;
+                // that's harmless. Serial/TCP errors that persist mean the link is gone.
+                io_errors_since_ok += 1;
+                let fatal = !matches!(e.kind(), io::ErrorKind::ConnectionReset)
+                    && (e.kind() == io::ErrorKind::UnexpectedEof || io_errors_since_ok > 20);
+                if fatal {
+                    let _ = catch_unwind(AssertUnwindSafe(|| {
+                        on_event(LinkEvent::Failed(e.to_string()))
+                    }));
+                    stop.store(true, Ordering::Relaxed);
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            // Corrupt / unknown frames are normal on noisy radio links: skip them.
+            Err(MessageReadError::Parse(_)) => {}
+        }
+    }
+}
+
+fn is_timeout(e: &io::Error) -> bool {
+    matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)
+}
+
+fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>) {
+    let msg = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        custom_mode: 0,
+        mavtype: apm::MavType::MAV_TYPE_GCS,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID,
+        base_mode: apm::MavModeFlag::empty(),
+        system_status: apm::MavState::MAV_STATE_ACTIVE,
+        mavlink_version: 3,
+    });
+    let header = MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 };
+    let mut next = Instant::now();
+    while !stop.load(Ordering::Relaxed) {
+        if Instant::now() >= next {
+            let _ = conn.send(&header, &msg);
+            next += Duration::from_secs(1);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Serial ports present on this machine, for the connect dropdown.
+#[derive(Debug, Clone, Serialize)]
+pub struct PortInfo {
+    pub name: String,
+    pub description: String,
+}
+
+pub fn list_serial_ports() -> Vec<PortInfo> {
+    let mut ports: Vec<PortInfo> = serialport::available_ports()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| {
+            let description = match p.port_type {
+                serialport::SerialPortType::UsbPort(u) => {
+                    u.product.or(u.manufacturer).unwrap_or_else(|| "USB serial".into())
+                }
+                serialport::SerialPortType::BluetoothPort => "Bluetooth".into(),
+                _ => String::new(),
+            };
+            PortInfo { name: p.port_name, description }
+        })
+        .collect();
+    // COM3 before COM10.
+    ports.sort_by_key(|p| {
+        let n: u32 = p.name.trim_start_matches(|c: char| !c.is_ascii_digit()).parse().unwrap_or(0);
+        (p.name.trim_end_matches(|c: char| c.is_ascii_digit()).to_string(), n)
+    });
+    ports
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_connection_strings() {
+        assert!(matches!(LinkConfig::parse("udp:14550"), Some(LinkConfig::UdpIn { port: 14550 })));
+        assert!(matches!(LinkConfig::parse("tcp:127.0.0.1:5760"),
+            Some(LinkConfig::TcpOut { ref host, port: 5760 }) if host == "127.0.0.1"));
+        assert!(matches!(LinkConfig::parse("serial:COM3:57600"),
+            Some(LinkConfig::Serial { ref port, baud: 57600 }) if port == "COM3"));
+        assert!(LinkConfig::parse("udp:notaport").is_none());
+        assert!(LinkConfig::parse("bogus").is_none());
+    }
+}

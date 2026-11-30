@@ -1,0 +1,221 @@
+//! Tauri shell: wires `mcs-core` to the web UI.
+//!
+//! * Commands (`invoke` from TypeScript) → [`Hub`] methods.
+//! * A pump thread sends a `telemetry` snapshot to the UI at a fixed rate, independent of how fast
+//!   (or slowly) messages arrive, so the UI frame rate never depends on the link.
+//! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
+//! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
+
+use std::io::Write;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use mcs_core::hub::{Hub, HubEvent, LinkStatus};
+use mcs_core::link::{self, LinkConfig, PortInfo};
+use mcs_core::modes::{self, ModeInfo};
+use mcs_core::tiles::TileStore;
+use tauri::http::Response;
+use tauri::{AppHandle, Emitter, Manager, State};
+
+/// UI update rate. 30 Hz is smooth for the HUD and costs very little.
+const TELEMETRY_HZ: u64 = 30;
+
+struct AppState {
+    hub: Arc<Hub>,
+    tiles: Arc<TileStore>,
+}
+
+// ------------------------------------------------------------------ commands
+// `async` commands run on a worker thread, never the UI/main thread.
+
+#[tauri::command]
+async fn list_ports() -> Vec<PortInfo> {
+    link::list_serial_ports()
+}
+
+#[tauri::command]
+async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.connect(config))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn disconnect(state: State<'_, AppState>) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.disconnect()).await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn link_status(state: State<'_, AppState>) -> Result<LinkStatus, String> {
+    Ok(state.hub.link_status())
+}
+
+#[tauri::command]
+async fn arm(state: State<'_, AppState>, sysid: u8, arm: bool, force: bool) -> Result<(), String> {
+    state.hub.arm(sysid, arm, force)
+}
+
+#[tauri::command]
+async fn set_mode(state: State<'_, AppState>, sysid: u8, mode: u32) -> Result<(), String> {
+    state.hub.set_mode(sysid, mode)
+}
+
+#[tauri::command]
+async fn rtl(state: State<'_, AppState>, sysid: u8) -> Result<(), String> {
+    state.hub.rtl(sysid)
+}
+
+#[tauri::command]
+async fn get_modes(state: State<'_, AppState>, sysid: u8) -> Result<Vec<ModeInfo>, String> {
+    Ok(modes::modes(state.hub.firmware_of(sysid)).to_vec())
+}
+
+#[tauri::command]
+async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
+    state.tiles.set_online(online);
+    Ok(())
+}
+
+#[tauri::command]
+async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
+    Ok(state.tiles.root().display().to_string())
+}
+
+// ------------------------------------------------------------------ plumbing
+
+fn forward_event(app: &AppHandle, e: HubEvent) {
+    let _ = match e {
+        HubEvent::StatusText(s) => app.emit("status-text", s),
+        HubEvent::CommandAck(a) => app.emit("command-ack", a),
+        HubEvent::Link(l) => app.emit("link-status", l),
+        HubEvent::VehicleFound { sysid } => app.emit("vehicle-found", sysid),
+    };
+}
+
+/// Emits telemetry at a fixed rate. Skips unchanged frames, but still sends at least twice a
+/// second so "time since heartbeat" / link-lost indicators keep moving.
+fn spawn_telemetry_pump(app: AppHandle, hub: Arc<Hub>) {
+    std::thread::Builder::new()
+        .name("telemetry-pump".into())
+        .spawn(move || {
+            let period = Duration::from_millis(1000 / TELEMETRY_HZ);
+            let mut last_version = u64::MAX;
+            let mut last_sent = Instant::now();
+            loop {
+                let started = Instant::now();
+                let snap = hub.snapshot();
+                if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
+                    last_version = snap.version;
+                    last_sent = Instant::now();
+                    let _ = app.emit("telemetry", &snap);
+                }
+                std::thread::sleep(period.saturating_sub(started.elapsed()));
+            }
+        })
+        .expect("spawn telemetry pump");
+}
+
+/// `mcstile://localhost/<Layer>/<z>/<x>/<y>` (on Windows: `http://mcstile.localhost/...`).
+fn tile_response(tiles: &TileStore, path: &str) -> Response<Vec<u8>> {
+    let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
+    let parsed = match parts.as_slice() {
+        [layer, z, x, y] => match (z.parse(), x.parse(), y.parse()) {
+            (Ok(z), Ok(x), Ok(y)) => Some((*layer, z, x, y)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let tile = parsed.and_then(|(layer, z, x, y)| tiles.get(layer, z, x, y));
+    let builder = Response::builder().header("Access-Control-Allow-Origin", "*");
+    match tile {
+        Some(t) => builder
+            .status(200)
+            .header("Content-Type", t.content_type)
+            .header("Cache-Control", "max-age=86400")
+            .body(t.bytes),
+        None => builder.status(404).body(Vec::new()),
+    }
+    .unwrap_or_else(|_| Response::new(Vec::new()))
+}
+
+/// Panics in any thread are written to `%LOCALAPPDATA%\MCS\crash.log` (worker panics are
+/// caught and the app keeps running; this keeps a record for bug reports).
+fn install_panic_log() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
+            let dir = std::path::PathBuf::from(dir).join("MCS");
+            let _ = std::fs::create_dir_all(&dir);
+            if let Ok(mut f) =
+                std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log"))
+            {
+                let thread = std::thread::current();
+                let _ = writeln!(
+                    f,
+                    "[{:?}] thread '{}': {info}",
+                    std::time::SystemTime::now(),
+                    thread.name().unwrap_or("?")
+                );
+            }
+        }
+        default_hook(info);
+    }));
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    install_panic_log();
+
+    let tiles = Arc::new(TileStore::mission_planner_default());
+    let tiles_for_protocol = tiles.clone();
+
+    tauri::Builder::default()
+        .register_asynchronous_uri_scheme_protocol("mcstile", move |_ctx, request, responder| {
+            let tiles = tiles_for_protocol.clone();
+            let path = request.uri().path().to_string();
+            // Disk/network I/O off the UI thread; many tiles load in parallel.
+            tauri::async_runtime::spawn_blocking(move || {
+                responder.respond(tile_response(&tiles, &path));
+            });
+        })
+        .setup(move |app| {
+            let handle = app.handle().clone();
+            let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
+            spawn_telemetry_pump(app.handle().clone(), hub.clone());
+            // Optional auto-connect, e.g. MCS_AUTOCONNECT=udp:14550 (handy for SITL / dev).
+            if let Some(cfg) = std::env::var("MCS_AUTOCONNECT").ok().and_then(|s| LinkConfig::parse(&s)) {
+                let hub = hub.clone();
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    // Give the UI a moment to register its event listeners.
+                    std::thread::sleep(Duration::from_millis(1500));
+                    let description = cfg.describe();
+                    if let Err(e) = hub.connect(cfg) {
+                        forward_event(&handle, HubEvent::Link(LinkStatus {
+                            connected: false,
+                            description: format!("auto-connect {description}"),
+                            error: Some(e),
+                        }));
+                    }
+                });
+            }
+            app.manage(AppState { hub, tiles });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            list_ports,
+            connect,
+            disconnect,
+            link_status,
+            arm,
+            set_mode,
+            rtl,
+            get_modes,
+            set_map_online,
+            map_cache_dir,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running MCS");
+}

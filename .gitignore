@@ -1,0 +1,11 @@
+# Rust build output (workspace-wide)
+/target/
+
+# Reference material (Mission Planner source, other tools) - kept locally, not part of MCS
+/reference-code/
+
+# Editor / OS
+.idea/
+.DS_Store
+Thumbs.db
+*.log
