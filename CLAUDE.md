@@ -12,7 +12,9 @@ for its users: faster, less crash-prone, easier to customise, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Current milestone: **Flight Data (DATA screen)**. Other screens are placeholders.
+Done: **DATA** (flight data), **PLAN** (mission editor), **SIMULATION** (ArduPilot SITL).
+SETUP / CONFIG / HELP are placeholders. Future requirement: an **offline installer** (bundle
+WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Layout
 
@@ -24,15 +26,29 @@ crates/mcs-core/        all vehicle/link logic, no UI dependency (unit + integra
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/modes.rs          flight-mode tables per firmware
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it)
+  src/mission.rs        mission model + MAVLink mission protocol download/upload (retries)
+  src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
+  src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
+  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache
+  src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
-  tests/hub_loopback.rs end-to-end hub test over a real UDP socket
-app/src-tauri/src/lib.rs  Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
+                        sitl_live (real ArduPlane; #[ignore], needs internet first time)
+app/src-tauri/src/
+  lib.rs                Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  plan.rs / sim.rs      PLAN and SIMULATION commands
 app/src/
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts)
-  panels/               one folder per dockable panel + registry.ts (the list of panels)
-  shell/                App (top menu), ConnectionControls, FlightDataView (dockview), SettingsMenu
+  mission/              catalogue (column↔slot access), planStore (editor + undo), geo,
+                        vehicleMission (mission on the vehicle, auto-read on connect)
+  sim/                  SITL status store
+  panels/               one folder per dockable panel + registry.ts (DATA_PANELS, PLAN_PANELS)
+    map/                baseMap (shared map setup), missionOverlay (markers + path), track
+    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel
+  shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
+                        PlanView, SimView, ConnectionControls, SettingsMenu, ConfirmButton
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
 ```
 
@@ -45,6 +61,7 @@ Tools: Rust (rustup, MSVC), Node LTS. In Git Bash prepend `$HOME/.cargo/bin` and
 cd app && npm run tauri dev            # run the app (hot reload for UI, rebuilds Rust on change)
 cd app && npm run tauri build          # release installer (NSIS) in target/release/bundle/
 cargo test -p mcs-core                 # core unit + loopback tests
+cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip
 cd app && npx tsc --noEmit             # type-check the UI
 cargo run -p mcs-core --example sim_vehicle            # fake ArduPlane → UDP 127.0.0.1:14550
 ```
@@ -53,6 +70,12 @@ Dev helpers (env vars):
 - `MCS_AUTOCONNECT=udp:14550` (also `udpout:host:port`, `tcp:host:port`, `serial:COM3:57600`) —
   connect on startup.
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1` — sim vehicle destination / start flying.
+- `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat` — start real SITL (stable) on launch.
+- `MCS_START_SCREEN=data|plan|sim` — opening screen (useful for screenshots/testing).
+- **Windows Firewall:** binding a non-loopback port prompts once per new exe; Rust test exes
+  get a new name on every rebuild. Tests and the sim bind **127.0.0.1 only**
+  (`LinkConfig::UdpIn { local_only: true }`, `tests/common`) — keep it that way. SITL itself
+  listens on 0.0.0.0:5760 and prompts once per binary (Cancel is fine; MCS connects locally).
 - **Mission Planner often holds UDP 14550** on this machine. Use another port (e.g. 14560) for
   dev testing and never point the sim at a port Mission Planner is using.
 
@@ -69,6 +92,16 @@ Dev helpers (env vars):
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Adding a panel:** create `app/src/panels/<name>/`, add one entry to `panels/registry.ts`.
+- **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
+  command like Mission Planner does. Every column↔P1-P4 mapping lives in
+  `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
+  the UI reads/writes params only via `mission/catalogue.ts` (`getField`/`setField`), which
+  touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
+  the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+- **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
+  float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (stored separately in
+  `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.
+- **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
   `app/src/core/types.ts` in sync by hand when changing them.
@@ -91,8 +124,11 @@ Compatibility kept with Mission Planner:
 ## Library notes (versions that bit us)
 
 - `mavlink` 0.21: dialect path is `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is
-  `u32` (MCS uses u8 ids and ignores >255); MAVLink 2 extension fields are not generated.
-  Serial `recv()` retries timeouts forever — the reader uses `try_recv()` for serial.
+  `u32` (MCS uses u8 ids and ignores >255). The `mav2-message-extensions` feature is on (needed
+  for `mission_type`), so build messages with `..Default::default()`. Serial `recv()` retries
+  timeouts forever — the reader uses `try_recv()` for serial.
+- dockview workspaces must not lay out while hidden (zero size squashes panels): `Workspace`
+  waits until visible and never saves a zero-size layout. Saved layouts are `layout.<id>.v2`.
 - dockview 8: React bindings are the separate `dockview-react` package.
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.

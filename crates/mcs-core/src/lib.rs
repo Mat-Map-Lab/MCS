@@ -6,9 +6,14 @@
 
 pub mod hub;
 pub mod link;
+pub mod mission;
+pub mod mission_commands;
 pub mod modes;
+pub mod sitl;
+pub mod srtm;
 pub mod tiles;
 pub mod vehicle;
+pub mod wpfile;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;

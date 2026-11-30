@@ -6,34 +6,23 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::{Hub, HubEvent};
-use mcs_core::link::LinkConfig;
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
-use mcs_core::mavlink::{self, MavConnection, MavHeader};
-use mcs_core::modes::Firmware;
+mod common;
 
-fn wait_for(timeout: Duration, mut f: impl FnMut() -> bool) -> bool {
-    let end = Instant::now() + timeout;
-    while Instant::now() < end {
-        if f() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    false
-}
+use common::{fake_vehicle, free_port, gcs_config, wait_for};
+use mcs_core::hub::{Hub, HubEvent};
+use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
+use mcs_core::mavlink::{MavConnection, MavHeader};
+use mcs_core::modes::Firmware;
 
 #[test]
 fn hub_discovers_vehicle_and_sends_commands() {
-    let port = 24550 + (std::process::id() % 1000) as u16;
+    let port = free_port();
     let events: Arc<Mutex<Vec<HubEvent>>> = Arc::default();
     let ev = events.clone();
     let hub = Hub::new(move |e| ev.lock().unwrap().push(e));
-    hub.connect(LinkConfig::UdpIn { port }).expect("listen");
+    hub.connect(gcs_config(port)).expect("listen");
 
-    let vehicle = Arc::new(
-        mavlink::connect::<MavMessage>(&format!("udpout:127.0.0.1:{port}")).expect("vehicle sock"),
-    );
+    let vehicle = Arc::new(fake_vehicle(port));
     let h = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
 
     // Vehicle side: record what the GCS sends us.
@@ -107,6 +96,7 @@ fn hub_discovers_vehicle_and_sends_commands() {
         .send(&h, &MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
             severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
             text: "Hello GCS".into(),
+            ..Default::default()
         }))
         .unwrap();
     assert!(wait_for(Duration::from_secs(2), || {
@@ -125,10 +115,10 @@ fn hub_discovers_vehicle_and_sends_commands() {
 #[test]
 fn port_in_use_gives_a_clear_error() {
     // Another program (e.g. Mission Planner) already listening on the port.
-    let blocker = std::net::UdpSocket::bind("0.0.0.0:0").unwrap();
+    let blocker = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
     let port = blocker.local_addr().unwrap().port();
     let hub = Hub::new(|_| {});
-    let err = hub.connect(LinkConfig::UdpIn { port }).expect_err("port should be busy");
+    let err = hub.connect(gcs_config(port)).expect_err("port should be busy");
     assert!(err.contains("already in use"), "unexpected error: {err}");
     assert!(!hub.link_status().connected);
 }

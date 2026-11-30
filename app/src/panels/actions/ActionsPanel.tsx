@@ -1,6 +1,7 @@
 // "Actions" tab: arm/disarm, mode change, RTL. Dangerous actions use a two-click confirm (the
 // button turns red and must be clicked again within 3 s), so there are no blocking dialogs.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { ConfirmButton } from "../../shell/ConfirmButton";
 import { api } from "../../core/api";
 import { useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
@@ -16,29 +17,6 @@ const QUICK_MODES: Record<Firmware, string[]> = {
   Unknown: [],
 };
 
-function ConfirmButton(props: { label: string; confirmLabel?: string; onConfirm: () => void; disabled?: boolean; className?: string }) {
-  const [armed, setArmed] = useState(false);
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return (
-    <button
-      disabled={props.disabled}
-      className={`${props.className ?? ""} ${armed ? "confirm" : ""}`}
-      onClick={() => {
-        if (armed) {
-          clearTimeout(timer.current);
-          setArmed(false);
-          props.onConfirm();
-        } else {
-          setArmed(true);
-          timer.current = window.setTimeout(() => setArmed(false), 3000);
-        }
-      }}
-    >
-      {armed ? (props.confirmLabel ?? `Confirm ${props.label}?`) : props.label}
-    </button>
-  );
-}
 
 async function run(what: string, p: Promise<void>) {
   try {

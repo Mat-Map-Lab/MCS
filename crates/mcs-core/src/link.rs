@@ -35,7 +35,12 @@ const READ_TIMEOUT: Duration = Duration::from_millis(100);
 pub enum LinkConfig {
     Serial { port: String, baud: u32 },
     /// Listen for UDP packets (e.g. SITL / telemetry bridge sending to 14550).
-    UdpIn { port: u16 },
+    UdpIn {
+        port: u16,
+        /// Bind to 127.0.0.1 only (no firewall prompt; only local programs such as SITL can reach it).
+        #[serde(default, rename = "localOnly")]
+        local_only: bool,
+    },
     /// Send UDP to a host/port.
     UdpOut { host: String, port: u16 },
     /// Connect to a TCP server (e.g. SITL on 5760).
@@ -46,7 +51,9 @@ impl LinkConfig {
     pub fn describe(&self) -> String {
         match self {
             Self::Serial { port, baud } => format!("{port} @ {baud}"),
-            Self::UdpIn { port } => format!("UDP listen :{port}"),
+            Self::UdpIn { port, local_only } => {
+                format!("UDP listen {}:{port}", if *local_only { "127.0.0.1" } else { "" })
+            }
             Self::UdpOut { host, port } => format!("UDP {host}:{port}"),
             Self::TcpOut { host, port } => format!("TCP {host}:{port}"),
         }
@@ -57,7 +64,7 @@ impl LinkConfig {
     pub fn parse(s: &str) -> Option<LinkConfig> {
         let parts: Vec<&str> = s.trim().split(':').collect();
         match parts.as_slice() {
-            ["udp", port] => Some(Self::UdpIn { port: port.parse().ok()? }),
+            ["udp", port] => Some(Self::UdpIn { port: port.parse().ok()?, local_only: false }),
             ["udpout", host, port] => {
                 Some(Self::UdpOut { host: host.to_string(), port: port.parse().ok()? })
             }
@@ -80,9 +87,12 @@ impl LinkConfig {
             Self::Serial { port, baud } => {
                 SerialConfig::new(port.clone(), *baud).timeout(READ_TIMEOUT).connect()
             }
-            Self::UdpIn { port } => UdpConfig::new(format!("0.0.0.0:{port}"), UdpMode::Udpin)
-                .read_timeout(READ_TIMEOUT)
-                .connect(),
+            Self::UdpIn { port, local_only } => {
+                let ip = if *local_only { "127.0.0.1" } else { "0.0.0.0" };
+                UdpConfig::new(format!("{ip}:{port}"), UdpMode::Udpin)
+                    .read_timeout(READ_TIMEOUT)
+                    .connect()
+            }
             Self::UdpOut { host, port } => {
                 UdpConfig::new(format!("{host}:{port}"), UdpMode::Udpout)
                     .read_timeout(READ_TIMEOUT)
@@ -267,7 +277,7 @@ mod tests {
 
     #[test]
     fn parse_connection_strings() {
-        assert!(matches!(LinkConfig::parse("udp:14550"), Some(LinkConfig::UdpIn { port: 14550 })));
+        assert!(matches!(LinkConfig::parse("udp:14550"), Some(LinkConfig::UdpIn { port: 14550, local_only: false })));
         assert!(matches!(LinkConfig::parse("tcp:127.0.0.1:5760"),
             Some(LinkConfig::TcpOut { ref host, port: 5760 }) if host == "127.0.0.1"));
         assert!(matches!(LinkConfig::parse("serial:COM3:57600"),

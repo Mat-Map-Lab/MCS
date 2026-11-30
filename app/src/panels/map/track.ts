@@ -4,6 +4,7 @@ import { distanceM } from "../../core/fields";
 
 const MAX_POINTS = 5000;
 const MIN_STEP_M = 1;
+const MAX_JUMP_M = 5000;
 
 const tracks = new Map<number, [number, number][]>();
 let version = 0;
@@ -14,7 +15,14 @@ snapshotStore.subscribe(() => {
     let t = tracks.get(v.sysid);
     if (!t) tracks.set(v.sysid, (t = []));
     const last = t[t.length - 1];
-    if (!last || distanceM(last[1], last[0], v.lat, v.lon) >= MIN_STEP_M) {
+    const step = last ? distanceM(last[1], last[0], v.lat, v.lon) : 0;
+    // A jump of kilometres between samples isn't flight: it's a position estimate settling
+    // (e.g. ArduPilot reporting ~0,0 while booting). Start a fresh track instead of drawing it.
+    if (step > MAX_JUMP_M) {
+      t.length = 0;
+      t.push([v.lon, v.lat]);
+      version++;
+    } else if (!last || step >= MIN_STEP_M) {
       t.push([v.lon, v.lat]);
       if (t.length > MAX_POINTS) t.splice(0, t.length - MAX_POINTS);
       version++;

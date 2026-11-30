@@ -6,13 +6,19 @@
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
 //! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
 
+mod plan;
+mod sim;
+
 use std::io::Write;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant};
 
 use mcs_core::hub::{Hub, HubEvent, LinkStatus};
 use mcs_core::link::{self, LinkConfig, PortInfo};
 use mcs_core::modes::{self, ModeInfo};
+use mcs_core::sitl::Sitl;
+use mcs_core::srtm::Srtm;
 use mcs_core::tiles::TileStore;
 use tauri::http::Response;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -20,9 +26,13 @@ use tauri::{AppHandle, Emitter, Manager, State};
 /// UI update rate. 30 Hz is smooth for the HUD and costs very little.
 const TELEMETRY_HZ: u64 = 30;
 
-struct AppState {
-    hub: Arc<Hub>,
-    tiles: Arc<TileStore>,
+pub(crate) struct AppState {
+    pub hub: Arc<Hub>,
+    pub tiles: Arc<TileStore>,
+    pub srtm: Arc<Srtm>,
+    pub sitl: Arc<Sitl>,
+    /// Only one mission transfer at a time.
+    pub mission_busy: Arc<AtomicBool>,
 }
 
 // ------------------------------------------------------------------ commands
@@ -201,9 +211,17 @@ pub fn run() {
                     }
                 });
             }
-            app.manage(AppState { hub, tiles });
+            app.manage(AppState {
+                hub,
+                tiles,
+                srtm: Arc::new(Srtm::mission_planner_default()),
+                sitl: Arc::new(Sitl::new(Sitl::default_root())),
+                mission_busy: Arc::new(AtomicBool::new(false)),
+            });
+            sim::autostart_from_env(app.handle());
             Ok(())
         })
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             list_ports,
             connect,
@@ -215,7 +233,25 @@ pub fn run() {
             get_modes,
             set_map_online,
             map_cache_dir,
+            plan::mission_catalogue,
+            plan::mission_download,
+            plan::mission_upload,
+            plan::mission_load_file,
+            plan::mission_save_file,
+            plan::terrain_elevations,
+            sim::sitl_start,
+            sim::sitl_stop,
+            sim::sitl_status,
+            sim::startup_screen,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running MCS");
+        .build(tauri::generate_context!())
+        .expect("error while building MCS")
+        .run(|app, event| {
+            // Never leave a simulator running in the background after MCS closes.
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<AppState>() {
+                    state.sitl.stop();
+                }
+            }
+        });
 }

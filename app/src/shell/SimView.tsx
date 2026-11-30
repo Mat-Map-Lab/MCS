@@ -1,0 +1,215 @@
+// SIMULATION screen: start ArduPilot SITL (downloaded on first use, like Mission Planner) at a
+// home position picked on the map, then connect to it automatically.
+import { useEffect, useRef, useState } from "react";
+import { type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { api } from "../core/api";
+import { useSetting } from "../core/settings";
+import { useStore } from "../core/store";
+import { logMessage } from "../core/telemetry";
+import type { SitlChannel, SitlOptions, SitlVehicle } from "../core/types";
+import { MapTypeControls, createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
+import { vehicleSvg } from "../panels/map/vehicleIcon";
+import { sitlLog, sitlStore } from "../sim/sitlStore";
+
+const VEHICLES: { id: SitlVehicle; label: string; icon: "plane" | "vtol" | "copter" | "heli" | "rover" | "boat" }[] = [
+  { id: "plane", label: "Plane", icon: "plane" },
+  { id: "quadPlane", label: "QuadPlane", icon: "vtol" },
+  { id: "copter", label: "Copter", icon: "copter" },
+  { id: "heli", label: "Heli", icon: "heli" },
+  { id: "rover", label: "Rover", icon: "rover" },
+  { id: "boat", label: "Boat", icon: "boat" },
+];
+
+const CHANNELS: { id: SitlChannel; label: string }[] = [
+  { id: "stable", label: "Stable (latest release)" },
+  { id: "beta", label: "Beta" },
+  { id: "latest", label: "Latest (development)" },
+];
+
+type Saved = Omit<SitlOptions, "update">;
+// ArduPilot SITL's default location: Canberra Model Aircraft Club.
+const DEFAULTS: Saved = {
+  vehicle: "plane",
+  channel: "stable",
+  homeLat: -35.363261,
+  homeLon: 149.16523,
+  homeAlt: null,
+  heading: 0,
+  speedup: 1,
+  wipe: false,
+};
+
+export function SimView({ active }: { active: boolean }) {
+  const [opts, setOpts] = useSetting<Saved>("sim.options", DEFAULTS);
+  const [update, setUpdate] = useState(false);
+  const [ground, setGround] = useState<number | null | undefined>(undefined);
+  const sitl = useStore(sitlStore);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MlMap | null>(null);
+  const homeMarker = useRef<Marker | null>(null);
+  const optsRef = useRef(opts);
+  optsRef.current = opts;
+  useMapTypeSync(map);
+
+  const set = (patch: Partial<Saved>) => setOpts({ ...optsRef.current, ...patch });
+
+  // Map: click or drag the H marker to choose the start position.
+  useEffect(() => {
+    const m = createBaseMap(containerRef.current!, "sim.view");
+    setMap(m);
+    const el = document.createElement("div");
+    el.className = "wp-marker home";
+    el.textContent = "H";
+    const marker = new Marker({ element: el, draggable: true })
+      .setLngLat([optsRef.current.homeLon, optsRef.current.homeLat])
+      .addTo(m);
+    marker.on("dragend", () => {
+      const p = marker.getLngLat();
+      setOpts({ ...optsRef.current, homeLat: p.lat, homeLon: p.lng });
+    });
+    homeMarker.current = marker;
+    m.on("click", (e: MapMouseEvent) => {
+      if ((e.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
+      setOpts({ ...optsRef.current, homeLat: e.lngLat.lat, homeLon: e.lngLat.lng });
+    });
+    return () => m.remove();
+  }, []);
+
+  // Keep marker in sync and look up the terrain height at home.
+  useEffect(() => {
+    homeMarker.current?.setLngLat([opts.homeLon, opts.homeLat]);
+    let cancelled = false;
+    api
+      .terrainElevations([[opts.homeLat, opts.homeLon]])
+      .then(([h]) => !cancelled && setGround(h))
+      .catch(() => !cancelled && setGround(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [opts.homeLat, opts.homeLon]);
+
+  // The map was created while possibly hidden; fix its size when the screen is shown.
+  useEffect(() => {
+    if (active) setTimeout(() => map?.resize(), 0);
+  }, [active, map]);
+
+  const start = async () => {
+    sitlStore.update((s) => ({ ...s, starting: true, log: [] }));
+    sitlLog(`Starting ${VEHICLES.find((v) => v.id === opts.vehicle)?.label} simulator`);
+    try {
+      await api.sitlStart({ ...opts, update });
+      sitlLog("Ready: MCS is connected to the simulator. Switch to DATA to fly.", { starting: false });
+      setUpdate(false);
+    } catch (e) {
+      sitlLog(`Failed: ${e}`, { starting: false, running: false, progress: null });
+      logMessage(`SITL failed: ${e}`, 3);
+    }
+  };
+
+  const stop = async () => {
+    try {
+      await api.sitlStop();
+    } finally {
+      sitlStore.update((s) => ({ ...s, running: false, starting: false, progress: null }));
+    }
+  };
+
+  const busy = sitl.starting;
+
+  return (
+    <div className="sim-view">
+      <div className="sim-options">
+        <h3>Simulator (ArduPilot SITL)</h3>
+        <div className="sim-vehicles">
+          {VEHICLES.map((v) => (
+            <button
+              key={v.id}
+              className={opts.vehicle === v.id ? "active" : ""}
+              disabled={busy}
+              onClick={() => set({ vehicle: v.id })}
+            >
+              <span dangerouslySetInnerHTML={{ __html: vehicleSvg(v.icon, opts.vehicle === v.id ? "#8cc63f" : "#d0d0d0") }} />
+              {v.label}
+            </button>
+          ))}
+        </div>
+
+        <label className="field">
+          Release
+          <select value={opts.channel} disabled={busy} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
+            {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </label>
+
+        <div className="field">
+          Start position <span className="muted">(click the map)</span>
+          <div className="mono">{opts.homeLat.toFixed(6)}, {opts.homeLon.toFixed(6)}</div>
+        </div>
+        <label className="field">
+          Ground altitude (m AMSL)
+          <div className="row">
+            <input
+              type="number"
+              disabled={busy}
+              placeholder={ground != null ? `${ground.toFixed(0)} (terrain)` : "0"}
+              value={opts.homeAlt ?? ""}
+              onChange={(e) => set({ homeAlt: e.target.value === "" ? null : Number(e.target.value) })}
+              style={{ width: 110 }}
+            />
+            <span className="muted">
+              {opts.homeAlt !== null
+                ? "manual"
+                : ground != null
+                  ? "from terrain cache"
+                  : "no terrain data here: 0 m"}
+            </span>
+          </div>
+        </label>
+        <div className="row">
+          <label className="field">
+            Heading (°)
+            <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }}
+              onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
+          </label>
+          <label className="field">
+            Speed-up
+            <select value={opts.speedup} disabled={busy} onChange={(e) => set({ speedup: Number(e.target.value) })}>
+              {[1, 2, 3, 5, 10].map((s) => <option key={s} value={s}>{s}×</option>)}
+            </select>
+          </label>
+        </div>
+        <label title="Reset the simulated vehicle's parameters to defaults">
+          <input type="checkbox" checked={opts.wipe} disabled={busy} onChange={(e) => set({ wipe: e.target.checked })} /> Reset parameters
+        </label>
+        <label title="Download the simulator again even if it is already cached">
+          <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
+        </label>
+
+        <div className="row sim-buttons">
+          <button className="primary big" disabled={busy} onClick={start}>
+            {sitl.running ? "Restart" : "Start"}
+          </button>
+          <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>Stop</button>
+        </div>
+        {sitl.progress !== null && busy && (
+          <div className="progress">
+            <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
+            <span>{sitl.message} {Math.round(sitl.progress * 100)}%</span>
+          </div>
+        )}
+        <div className="sim-log">
+          {sitl.log.length === 0 && (
+            <div className="muted">
+              The first start downloads the simulator (about 15 MB) from firmware.ardupilot.org. Later starts work offline.
+            </div>
+          )}
+          {sitl.log.map((l, i) => <div key={i}>{l}</div>)}
+        </div>
+      </div>
+      <div className="sim-map">
+        <div ref={containerRef} className="map-canvas" />
+        <div className="map-toolbar"><MapTypeControls /></div>
+      </div>
+    </div>
+  );
+}
