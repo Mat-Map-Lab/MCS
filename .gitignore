@@ -1,11 +1,31 @@
-# Rust build output (workspace-wide)
-/target/
+# Rust build output lives in src-tauri/target (ignored by src-tauri/.gitignore)
+
+# Frontend dependencies and build output
+node_modules
+dist
+dist-ssr
+*.local
 
 # Reference material (Mission Planner source, other tools) - kept locally, not part of MCS
 /reference-code/
 
-# Editor / OS
-.idea/
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Editor / OS (shared VS Code extension recommendations are kept)
+.vscode/*
+!.vscode/extensions.json
+.idea
 .DS_Store
 Thumbs.db
-*.log
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

@@ -1,4 +1,4 @@
-// Typed wrappers around the Rust commands (app/src-tauri/src/lib.rs).
+// Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Catalogue, LinkConfig, LinkStatus, Mission, ModeInfo, PortInfo, SitlOptions } from "./types";
 

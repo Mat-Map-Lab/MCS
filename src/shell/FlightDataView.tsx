@@ -19,7 +19,9 @@ function defaultLayout(api: DockviewApi) {
 }
 
 
-export const DATA_WORKSPACE: WorkspaceDef = { id: "flightData", panels: DATA_PANELS, defaultLayout };
+export const DATA_WORKSPACE: WorkspaceDef = {
+  id: "flightData", panels: DATA_PANELS, defaultLayout, hideTabClose: true,
+};
 
 export function FlightDataView() {
   return <Workspace def={DATA_WORKSPACE} />;
