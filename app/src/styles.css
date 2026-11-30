@@ -99,8 +99,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .screen { position: absolute; inset: 0; }
 .placeholder { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text-muted); }
 .placeholder-title { font-size: 28px; font-weight: 800; letter-spacing: 0.15em; color: var(--text); margin-bottom: 8px; }
-.flight-data-view { height: 100%; }
-.flight-data-view .dockview-theme-abyss, .flight-data-view .dv-dockview {
+.workspace { height: 100%; }
+.workspace .dockview-theme-abyss, .workspace .dv-dockview {
   --dv-background-color: var(--bg);
   --dv-group-view-background-color: var(--bg-panel);
   --dv-tabs-and-actions-container-background-color: #1b1d20;
@@ -187,3 +187,90 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: #5a1d1d; border: 1px solid var(--danger); color: #fff; padding: 8px 14px; border-radius: 4px;
   box-shadow: 0 6px 20px rgba(0,0,0,0.5); max-width: 70vw;
 }
+
+/* ---------- mission markers (DATA + PLAN maps) ---------- */
+.wp-marker {
+  min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px;
+  background: #1d1f22; color: #ffe14d; border: 2px solid #ffe14d;
+  font: 700 11px/18px var(--font); text-align: center; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+}
+.wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
+.wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
+.wp-marker.current { background: #30d158; border-color: #30d158; color: #000; }
+.context-menu {
+  position: fixed; z-index: 200; min-width: 200px; padding: 4px;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.context-menu button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 5px 8px; }
+.context-menu button:hover { background: var(--bg-raised); }
+.context-menu hr { border: none; border-top: 1px solid var(--border); margin: 4px 0; }
+.danger-text { color: #ff7070; }
+
+/* ---------- waypoint table ---------- */
+.wp-table-panel { display: flex; flex-direction: column; height: 100%; }
+.wp-table-scroll { flex: 1; overflow: auto; }
+.wp-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.wp-table th {
+  position: sticky; top: 0; z-index: 1; background: #1b1d20; color: var(--text-muted);
+  font-weight: 600; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border);
+}
+.wp-table td { padding: 1px 3px; border-bottom: 1px solid #2c3034; }
+.wp-table tr.selected td { background: rgba(140,198,63,0.16); }
+.wp-table tr:hover td { background: rgba(255,255,255,0.03); }
+.wp-table tr.home-row td { color: var(--text-muted); background: #222528; }
+.wp-table td.na { color: #555b62; text-align: center; }
+.wp-table td.dist { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.wp-table input.num { width: 92px; padding: 2px 4px; text-align: right; font-variant-numeric: tabular-nums; background: transparent; border-color: transparent; }
+.wp-table input.num:hover { border-color: var(--border); }
+.wp-table input.num:focus { background: var(--bg-input); border-color: var(--accent); outline: none; }
+.wp-table input.num.bad { border-color: var(--danger); background: #3a1a1a; }
+.wp-table select { padding: 1px 4px; }
+.wp-table select.cmd { width: 170px; }
+.wp-table select.cmd.warn { border-color: var(--warn); }
+.wp-table select.choice { width: 150px; }
+.row-actions { display: flex; gap: 2px; }
+.row-actions button { padding: 0 6px; }
+.hidden-badge {
+  margin-left: 4px; padding: 0 4px; border-radius: 6px; background: #5a4a1a; color: #ffd26a;
+  font-size: 10px; font-weight: 700; cursor: help;
+}
+.col-chooser { position: relative; }
+.col-chooser-menu {
+  position: absolute; z-index: 20; top: 26px; left: 0; width: 220px; max-height: 360px; overflow: auto;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; padding: 6px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.col-chooser-menu label { display: block; padding: 2px 0; }
+.col-chooser-menu button { margin-top: 6px; width: 100%; }
+
+/* ---------- plan tools ---------- */
+.plan-tools { padding: 8px 10px; overflow: auto; height: 100%; }
+.plan-tools section { margin-bottom: 14px; }
+.plan-tools h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
+.plan-tools .row, .sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.mono { font-family: Consolas, monospace; font-size: 12px; }
+.progress { position: relative; height: 20px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin: 6px 0; }
+.progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-dim); transition: width 0.15s; }
+.progress span { position: relative; padding-left: 6px; font-size: 11px; line-height: 18px; }
+
+/* ---------- simulation ---------- */
+.sim-view { display: flex; height: 100%; }
+.sim-options { width: 340px; flex: none; padding: 12px; overflow: auto; background: var(--bg-panel); border-right: 1px solid #000; }
+.sim-options h3 { margin: 0 0 10px; font-size: 14px; }
+.sim-options .field { display: block; margin-bottom: 10px; color: var(--text-muted); }
+.sim-options .field select, .sim-options .field input { display: block; margin-top: 3px; color: var(--text); }
+.sim-options .field .row input { display: inline-block; margin-top: 0; }
+.sim-options > label { display: block; margin-bottom: 6px; }
+.sim-vehicles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.sim-vehicles button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-weight: 600; }
+.sim-vehicles button svg { width: 34px; height: 34px; }
+.sim-buttons { margin-top: 10px; }
+button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
+.sim-log {
+  margin-top: 10px; height: 220px; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; user-select: text; white-space: pre-wrap;
+}
+.sim-map { position: relative; flex: 1; }

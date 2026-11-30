@@ -3,9 +3,13 @@
 A fast, crash-resistant ground control station for ArduPilot and PX4 vehicles, laid out like
 Mission Planner so it feels familiar.
 
-**Status:** early development. The DATA (Flight Data) screen works: HUD, map, Quick / Actions /
-Messages / Status tabs, serial / UDP / TCP connections, multiple vehicles. PLAN, SETUP, CONFIG
-and the rest are coming.
+**Status:** early development. Working screens:
+- **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
+  serial / UDP / TCP connections, multiple vehicles.
+- **PLAN:** mission editor with read/write to the vehicle and `.waypoints` files.
+- **SIMULATION:** runs ArduPilot's simulator (SITL) and connects to it.
+
+SETUP, CONFIG and HELP are coming.
 
 ## Running it (development)
 
@@ -28,6 +32,29 @@ No vehicle handy? Run the built-in simulator in a second terminal:
 ```
 cargo run -p mcs-core --example sim_vehicle
 ```
+
+## Planning missions (PLAN)
+
+- **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
+  move them; **right-click** for add / insert / set home / delete / clear.
+- The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
+  Jump to #, Repeat, Option… A column that doesn't apply to a row's command shows "–".
+  More columns (Yaw, Accept radius, Throttle, Servo channel…) are under **Columns ▾**.
+- A **+n** badge on a row means it holds values not shown in the current columns (hover to
+  see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
+- **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
+  armed). **Load file / Save file** use Mission Planner's `.waypoints` format.
+- **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
+- When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
+  PLAN if you aren't already editing something).
+
+## Simulator (SIMULATION)
+
+Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
+choose the start position, press **Start**. The first start downloads ArduPilot's Windows SITL
+(about 15 MB) into `%LOCALAPPDATA%\MCS\sitl`; later starts work offline. MCS connects to it
+automatically, and the simulator always stops when MCS closes. Windows Firewall asks once per
+simulator program; "Cancel" is fine because MCS connects to it on this PC.
 
 ## Customising
 

@@ -8,7 +8,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock, mpsc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use mavlink::MavHeader;
@@ -80,6 +80,38 @@ struct Shared {
     /// When we last asked each vehicle for its telemetry streams.
     streams_requested: Mutex<BTreeMap<u8, Instant>>,
     link_status: Mutex<LinkStatus>,
+    /// Protocol helpers (mission transfer, later params) waiting for specific messages.
+    subscribers: Mutex<Vec<Subscriber>>,
+    next_sub_id: AtomicU64,
+}
+
+type MessageFilter = Box<dyn Fn(&MavHeader, &MavMessage) -> bool + Send>;
+
+struct Subscriber {
+    id: u64,
+    filter: MessageFilter,
+    tx: mpsc::Sender<(MavHeader, MavMessage)>,
+}
+
+/// Receives copies of incoming messages matching a filter, until dropped. Used by request /
+/// response protocols (mission transfer) that run on their own thread and wait for replies.
+pub struct Subscription {
+    id: u64,
+    rx: mpsc::Receiver<(MavHeader, MavMessage)>,
+    shared: Arc<Shared>,
+}
+
+impl Subscription {
+    /// Next matching message, or `None` after `timeout`.
+    pub fn recv_timeout(&self, timeout: Duration) -> Option<(MavHeader, MavMessage)> {
+        self.rx.recv_timeout(timeout).ok()
+    }
+}
+
+impl Drop for Subscription {
+    fn drop(&mut self) {
+        self.shared.subscribers.lock().unwrap().retain(|s| s.id != self.id);
+    }
 }
 
 /// Record and announce a link state change.
@@ -106,6 +138,8 @@ impl Hub {
                     description: String::new(),
                     error: None,
                 }),
+                subscribers: Mutex::new(Vec::new()),
+                next_sub_id: AtomicU64::new(1),
             }),
             link: Arc::new(Mutex::new(None)),
         }
@@ -172,6 +206,33 @@ impl Hub {
             version: self.shared.version.load(Ordering::Relaxed),
             vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
         }
+    }
+
+    /// Receive copies of incoming messages for which `filter` returns true.
+    pub fn subscribe(
+        &self,
+        filter: impl Fn(&MavHeader, &MavMessage) -> bool + Send + 'static,
+    ) -> Subscription {
+        let (tx, rx) = mpsc::channel();
+        let id = self.shared.next_sub_id.fetch_add(1, Ordering::Relaxed);
+        self.shared.subscribers.lock().unwrap().push(Subscriber { id, filter: Box::new(filter), tx });
+        Subscription { id, rx, shared: self.shared.clone() }
+    }
+
+    /// Component id and firmware of a known vehicle.
+    pub fn vehicle_target(&self, sysid: u8) -> Result<(u8, Firmware), String> {
+        self.shared
+            .vehicles
+            .read()
+            .unwrap()
+            .get(&sysid)
+            .map(|v| (v.compid, v.firmware))
+            .ok_or_else(|| format!("no vehicle with system id {sysid}"))
+    }
+
+    /// The vehicle's home position, if it has reported one.
+    pub fn vehicle_home(&self, sysid: u8) -> Option<crate::vehicle::Home> {
+        self.shared.vehicles.read().unwrap().get(&sysid).and_then(|v| v.home)
     }
 
     pub fn firmware_of(&self, sysid: u8) -> Firmware {
@@ -263,6 +324,15 @@ fn now_ms() -> u64 {
 fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
+
+    {
+        let subs = shared.subscribers.lock().unwrap();
+        for s in subs.iter() {
+            if (s.filter)(h, m) {
+                let _ = s.tx.send((*h, m.clone()));
+            }
+        }
+    }
 
     // Status text and command acks are interesting from any component of a vehicle.
     match m {

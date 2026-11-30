@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
-use mcs_core::mavlink::{self, MavConnection, MavHeader};
+use mcs_core::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
 
 struct Sim {
     armed: bool,
@@ -26,7 +26,14 @@ fn main() {
     let sysid: u32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
     let target = std::env::var("MCS_SIM_TARGET").unwrap_or_else(|_| "127.0.0.1:14550".into());
 
-    let mut conn = mavlink::connect::<MavMessage>(&format!("udpout:{target}")).expect("open udp");
+    // Bind to loopback when the GCS is on this PC: no Windows Firewall prompt.
+    let local = target.starts_with("127.") || target.starts_with("localhost");
+    let sock = std::net::UdpSocket::bind(if local { "127.0.0.1:0" } else { "0.0.0.0:0" }).expect("bind");
+    sock.connect(&target).expect("resolve target");
+    sock.set_read_timeout(Some(Duration::from_millis(100))).unwrap();
+    let mut conn = UdpConfig::from_socket(sock, UdpMode::Udpout)
+        .and_then(|c| c.connect::<MavMessage>())
+        .expect("open udp");
     conn.set_allow_recv_any_version(true);
     let conn = Arc::new(conn);
     let sim = Arc::new(Mutex::new(Sim {
@@ -70,7 +77,11 @@ fn main() {
                         _ => apm::MavResult::MAV_RESULT_UNSUPPORTED,
                     };
                     drop(s);
-                    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result });
+                    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                        command: c.command,
+                        result,
+                        ..Default::default()
+                    });
                     let _ = conn.send(&header(sysid), &ack);
                 }
             }
@@ -190,6 +201,7 @@ fn main() {
                 send(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
                     severity,
                     text: text.as_str().into(),
+                    ..Default::default()
                 }));
             }
         }

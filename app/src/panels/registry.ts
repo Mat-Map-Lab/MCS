@@ -1,6 +1,6 @@
-// Every dockable panel in MCS is listed here. To add a panel: create a folder in src/panels/,
-// export a React component, and add one entry below. The Flight Data workspace, the
-// "Add panel" menu and saved layouts all work from this list automatically.
+// Every dockable panel in MCS is listed here, per screen. To add a panel: create a folder in
+// src/panels/, export a React component, and add one entry below. The workspace, the
+// "Show panel" menu and saved layouts all work from these lists automatically.
 import type { FunctionComponent } from "react";
 import { HudPanel } from "./hud/HudPanel";
 import { MapPanel } from "./map/MapPanel";
@@ -8,9 +8,12 @@ import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
+import { PlanMapPanel } from "./plan/PlanMapPanel";
+import { WaypointTablePanel } from "./plan/WaypointTablePanel";
+import { PlanToolsPanel } from "./plan/PlanToolsPanel";
 
 export interface PanelDef {
-  /** Unique id; also used in saved layouts, so don't rename casually. */
+  /** Unique id within its screen; used in saved layouts, so don't rename casually. */
   id: string;
   title: string;
   component: FunctionComponent;
@@ -18,7 +21,7 @@ export interface PanelDef {
   renderer?: "always" | "onlyWhenVisible";
 }
 
-export const PANELS: PanelDef[] = [
+export const DATA_PANELS: PanelDef[] = [
   { id: "hud", title: "HUD", component: HudPanel, renderer: "always" },
   { id: "map", title: "Map", component: MapPanel, renderer: "always" },
   { id: "quick", title: "Quick", component: QuickPanel },
@@ -27,4 +30,9 @@ export const PANELS: PanelDef[] = [
   { id: "status", title: "Status", component: StatusPanel },
 ];
 
-export const PANEL_BY_ID = new Map(PANELS.map((p) => [p.id, p]));
+export const PLAN_PANELS: PanelDef[] = [
+  { id: "planMap", title: "Map", component: PlanMapPanel, renderer: "always" },
+  { id: "waypoints", title: "Waypoints", component: WaypointTablePanel },
+  { id: "planTools", title: "Mission", component: PlanToolsPanel },
+  { id: "planMessages", title: "Messages", component: MessagesPanel },
+];

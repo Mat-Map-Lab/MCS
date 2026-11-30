@@ -99,6 +99,90 @@ export interface ModeInfo {
 
 export type LinkConfig =
   | { kind: "serial"; port: string; baud: number }
-  | { kind: "udpIn"; port: number }
+  | { kind: "udpIn"; port: number; localOnly?: boolean }
   | { kind: "udpOut"; host: string; port: number }
   | { kind: "tcpOut"; host: string; port: number };
+
+// ---------------------------------------------------------------- missions (crates/mcs-core/src/mission*.rs)
+
+/** One mission item. x/y = lat/lon for positional commands (else raw param5/6), z = alt (m). */
+export interface MissionItem {
+  command: number;
+  frame: number;
+  param1: number;
+  param2: number;
+  param3: number;
+  param4: number;
+  x: number;
+  y: number;
+  z: number;
+  autocontinue: boolean;
+}
+
+export interface Mission {
+  home: MissionItem | null;
+  items: MissionItem[];
+}
+
+export interface FieldDef {
+  id: string;
+  label: string;
+  hint: string;
+  defaultVisible: boolean;
+}
+
+export interface Choice {
+  value: number;
+  label: string;
+}
+
+/** Column `field` of a command is stored in parameter slot `slot` (1-4) for `vehicles`. */
+export interface ParamMap {
+  field: string;
+  slot: 1 | 2 | 3 | 4;
+  vehicles: number;
+  choices: Choice[];
+}
+
+export interface CommandDef {
+  id: number;
+  name: string;
+  description: string;
+  vehicles: number;
+  hasLocation: boolean;
+  hasAlt: boolean;
+  params: ParamMap[];
+}
+
+export interface Catalogue {
+  fields: FieldDef[];
+  commands: CommandDef[];
+}
+
+export interface TransferProgress {
+  op: "download" | "upload";
+  done: number;
+  total: number;
+}
+
+// ---------------------------------------------------------------- SITL (crates/mcs-core/src/sitl.rs)
+
+export type SitlVehicle = "plane" | "quadPlane" | "copter" | "heli" | "rover" | "boat";
+export type SitlChannel = "latest" | "beta" | "stable";
+
+export interface SitlOptions {
+  vehicle: SitlVehicle;
+  channel: SitlChannel;
+  homeLat: number;
+  homeLon: number;
+  homeAlt: number | null;
+  heading: number;
+  speedup: number;
+  wipe: boolean;
+  update: boolean;
+}
+
+export type SitlEvent =
+  | { kind: "status"; message: string; progress: number | null }
+  | { kind: "started"; pid: number; command: string }
+  | { kind: "exited"; message: string };

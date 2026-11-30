@@ -1,6 +1,6 @@
 // Typed wrappers around the Rust commands (app/src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { LinkConfig, LinkStatus, ModeInfo, PortInfo } from "./types";
+import type { Catalogue, LinkConfig, LinkStatus, Mission, ModeInfo, PortInfo, SitlOptions } from "./types";
 
 export const api = {
   listPorts: () => invoke<PortInfo[]>("list_ports"),
@@ -13,6 +13,20 @@ export const api = {
   getModes: (sysid: number) => invoke<ModeInfo[]>("get_modes", { sysid }),
   setMapOnline: (online: boolean) => invoke<void>("set_map_online", { online }),
   mapCacheDir: () => invoke<string>("map_cache_dir"),
+
+  // PLAN
+  missionCatalogue: () => invoke<Catalogue>("mission_catalogue"),
+  missionDownload: (sysid: number) => invoke<Mission>("mission_download", { sysid }),
+  missionUpload: (sysid: number, mission: Mission) => invoke<void>("mission_upload", { sysid, mission }),
+  missionLoadFile: (path: string) => invoke<Mission>("mission_load_file", { path }),
+  missionSaveFile: (path: string, mission: Mission) => invoke<void>("mission_save_file", { path, mission }),
+  terrainElevations: (points: [number, number][]) => invoke<(number | null)[]>("terrain_elevations", { points }),
+
+  // SIMULATION
+  sitlStart: (options: SitlOptions) => invoke<void>("sitl_start", { options }),
+  sitlStop: () => invoke<void>("sitl_stop"),
+  sitlStatus: () => invoke<{ running: boolean }>("sitl_status"),
+  startupScreen: () => invoke<string | null>("startup_screen"),
 };
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */

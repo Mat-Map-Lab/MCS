@@ -1,22 +1,16 @@
 // Map panel: MapLibre (GPU) map over Mission Planner's tile cache, with vehicle icons, track,
 // home and heading / target-bearing lines. Updates happen in animation frames outside React.
-import "./maplibreSetup";
 import { useEffect, useRef, useState } from "react";
-import { type GeoJSONSource, Map as MlMap, type MapMouseEvent, Marker, NavigationControl, ScaleControl } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
-import { api } from "../../core/api";
-import { getSetting, setSetting, useSetting } from "../../core/settings";
+import { setSetting, useSetting } from "../../core/settings";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
-import { ALL_LAYERS, MAP_TYPES, buildStyle, visibleLayers } from "./mapTypes";
+import { vehicleMissionStore } from "../../mission/vehicleMission";
+import { MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { MissionOverlay } from "./missionOverlay";
 import { trackStore } from "./track";
 import { vehicleSvg } from "./vehicleIcon";
-
-interface View {
-  center: [number, number];
-  zoom: number;
-}
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -31,40 +25,20 @@ function project(lat: number, lon: number, bearingDeg: number, distM: number): [
 export function MapPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
-  const [mapType, setMapType] = useSetting("map.type", MAP_TYPES[0].id);
+  const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [follow, setFollow] = useSetting("map.follow", true);
-  const [online, setOnline] = useSetting("map.online", true);
   const [cursor, setCursor] = useState<string>("");
   const followRef = useRef(follow);
   followRef.current = follow;
-
-  // Tell the backend whether it may download missing tiles.
-  useEffect(() => {
-    api.setMapOnline(online).catch(() => {});
-  }, [online]);
+  useMapTypeSync(mapInstance);
 
   // Create the map once.
   useEffect(() => {
-    const view = getSetting<View>("map.view", { center: [0, 20], zoom: 2 });
-    const map = new MlMap({
-      container: containerRef.current!,
-      style: buildStyle(getSetting("map.type", MAP_TYPES[0].id)),
-      center: view.center,
-      zoom: view.zoom,
-      maxZoom: 21,
-      attributionControl: false,
-      fadeDuration: 0,
-    });
+    const map = createBaseMap(containerRef.current!, "map.view");
     mapRef.current = map;
-    map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
-    map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
-    map.dragRotate.disable();
-    map.touchZoomRotate.disableRotation();
+    setMapInstance(map);
+    const missionOverlay = new MissionOverlay(map, { id: "vmission", editable: false, showHome: false });
 
-    map.on("moveend", () => {
-      const c = map.getCenter();
-      setSetting<View>("map.view", { center: [c.lng, c.lat], zoom: map.getZoom() });
-    });
     map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${e.lngLat.lng.toFixed(6)}`));
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting("map.follow", false));
@@ -171,6 +145,17 @@ export function MapPanel() {
       }
       if (snap.vehicles.length === 0) firstFix = true;
 
+      // The selected vehicle's mission, with the item it's flying to highlighted.
+      const vm = vehicleMissionStore.get();
+      const sel = snap.vehicles.find((v) => v.sysid === selected);
+      if (vm && sel && vm.sysid === sel.sysid) {
+        // MISSION_CURRENT: ArduPilot counts home as item 0, PX4 doesn't.
+        const currentIndex = sel.firmware === "Px4" ? sel.currentWp : sel.currentWp - 1;
+        missionOverlay.update(vm.mission.home, vm.mission.items, null, sel.armed ? currentIndex : null);
+      } else {
+        missionOverlay.update(null, [], null);
+      }
+
       if (!ready) return;
       (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
       // The track can be thousands of points: push it at most 4x a second.
@@ -195,32 +180,17 @@ export function MapPanel() {
     const unsubs = [
       snapshotStore.subscribe(() => (dirty = true)),
       selectedSysidStore.subscribe(() => (dirty = true)),
+      vehicleMissionStore.subscribe(() => (dirty = true)),
     ];
-    const ro = new ResizeObserver(() => map.resize());
-    ro.observe(containerRef.current!);
 
     return () => {
       cancelAnimationFrame(raf);
       unsubs.forEach((u) => u());
-      ro.disconnect();
+      missionOverlay.remove();
       map.remove();
       mapRef.current = null;
     };
   }, []);
-
-  // Switch tile layers without rebuilding the map.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    const apply = () => {
-      const vis = visibleLayers(mapType);
-      for (const name of ALL_LAYERS) {
-        if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", vis.has(name) ? "visible" : "none");
-      }
-    };
-    if (map.isStyleLoaded()) apply();
-    else map.once("load", apply);
-  }, [mapType]);
 
   const centerOnVehicle = () => {
     const v = snapshotStore.get().vehicles.find((x) => x.sysid === selectedSysidStore.get());
@@ -231,16 +201,9 @@ export function MapPanel() {
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
       <div className="map-toolbar">
-        <select value={mapType} onChange={(e) => setMapType(e.target.value)} title="Map type">
-          {MAP_TYPES.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
-          ))}
-        </select>
+        <MapTypeControls />
         <label title="Keep the selected vehicle centred">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
-        </label>
-        <label title="Download tiles that are not in the Mission Planner cache (saved into it)">
-          <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /> Online
         </label>
         <button onClick={centerOnVehicle} title="Centre on the selected vehicle">Centre</button>
         <button onClick={() => trackStore.clear()} title="Clear the flight track">Clear track</button>
@@ -249,6 +212,7 @@ export function MapPanel() {
         <span style={{ color: "#ff4040" }}>━ Heading</span>
         <span style={{ color: "#ff9a00" }}>━ Target bearing</span>
         <span style={{ color: "#ff40ff" }}>━ Track</span>
+        <span style={{ color: "#ffe14d" }}>━ Mission</span>
       </div>
       <div className="map-cursor">{cursor}</div>
     </div>

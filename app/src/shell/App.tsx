@@ -1,29 +1,40 @@
 // Application shell: Mission Planner-style top menu (DATA, PLAN, SETUP, CONFIG, SIMULATION,
 // HELP) with connection controls on the right. Screens stay mounted when hidden so switching is
-// instant and the map/HUD keep their state.
-import { useState } from "react";
+// instant and maps/HUD keep their state.
+import { useEffect, useState } from "react";
+import { api } from "../core/api";
 import { ConnectionControls } from "./ConnectionControls";
-import { FlightDataView } from "./FlightDataView";
+import { DATA_WORKSPACE, FlightDataView } from "./FlightDataView";
+import { PLAN_WORKSPACE, PlanView } from "./PlanView";
 import { SettingsMenu } from "./SettingsMenu";
+import { SimView } from "./SimView";
 
 interface Screen {
   id: string;
   label: string;
   icon: string;
+  /** Dockable workspace id, if the screen has one (for the settings menu). */
+  workspace?: string;
   ready: boolean;
 }
 
 const SCREENS: Screen[] = [
-  { id: "data", label: "DATA", icon: "✈", ready: true },
-  { id: "plan", label: "PLAN", icon: "⌖", ready: false },
+  { id: "data", label: "DATA", icon: "✈", workspace: DATA_WORKSPACE.id, ready: true },
+  { id: "plan", label: "PLAN", icon: "⌖", workspace: PLAN_WORKSPACE.id, ready: true },
   { id: "setup", label: "SETUP", icon: "⚒", ready: false },
   { id: "config", label: "CONFIG", icon: "☰", ready: false },
-  { id: "sim", label: "SIMULATION", icon: "◈", ready: false },
+  { id: "sim", label: "SIMULATION", icon: "◈", ready: true },
   { id: "help", label: "HELP", icon: "?", ready: false },
 ];
 
 export function App() {
   const [screen, setScreen] = useState("data");
+  // MCS_START_SCREEN (dev/automation) picks the opening screen.
+  useEffect(() => {
+    api.startupScreen().then((s) => s && SCREENS.some((x) => x.id === s) && setScreen(s)).catch(() => {});
+  }, []);
+  const current = SCREENS.find((s) => s.id === screen)!;
+  const show = (id: string) => ({ display: screen === id ? "block" : "none" });
 
   return (
     <div className="app">
@@ -41,12 +52,18 @@ export function App() {
           ))}
         </nav>
         <div className="brand">MCS</div>
-        <SettingsMenu />
+        <SettingsMenu workspaceId={current.workspace} />
         <ConnectionControls />
       </header>
       <main className="screens">
-        <div className="screen" style={{ display: screen === "data" ? "block" : "none" }}>
+        <div className="screen" style={show("data")}>
           <FlightDataView />
+        </div>
+        <div className="screen" style={show("plan")}>
+          <PlanView active={screen === "plan"} />
+        </div>
+        <div className="screen" style={show("sim")}>
+          <SimView active={screen === "sim"} />
         </div>
         {SCREENS.filter((s) => !s.ready).map((s) =>
           screen === s.id ? (
