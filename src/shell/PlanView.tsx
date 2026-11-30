@@ -22,9 +22,22 @@ function defaultLayout(api: DockviewApi) {
     id: "planMessages", component: "planMessages", title: "Messages",
     position: { referencePanel: "planTools", direction: "below" }, initialHeight: 200,
   });
+  // Splitting the map below re-flows the columns and squashes the Mission column, so size it
+  // afterwards: its left edge lines up with the connection port dropdown in the top bar.
+  api.getPanel("planTools")?.group.api.setSize({ width: missionColumnWidth(api.width) });
 }
 
-export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", panels: PLAN_PANELS, defaultLayout };
+function missionColumnWidth(workspaceWidth: number): number {
+  const fallback = 300;
+  const portSelect = document.querySelector(".conn-fields > select");
+  if (!portSelect) return fallback;
+  const w = window.innerWidth - portSelect.getBoundingClientRect().left;
+  // Keep the map usable on a narrow window.
+  return Math.round(Math.max(fallback, Math.min(w, workspaceWidth / 2)));
+}
+
+// layoutVersion 3: the v2 default could leave the Mission column squashed.
+export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", panels: PLAN_PANELS, defaultLayout, layoutVersion: 3 };
 
 export function PlanView({ active }: { active: boolean }) {
   useEffect(() => {

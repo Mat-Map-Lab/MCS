@@ -27,8 +27,9 @@ export default defineConfig(() => ({
         }
       : undefined,
     watch: {
-      // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      // 3. Vite runs from the repo root: don't watch the Rust side, its build output (locked
+      //    .pdb files under src-tauri/target cause EBUSY errors) or the reference material.
+      ignored: ["**/src-tauri/**", "**/reference-code/**"],
     },
   },
 }));

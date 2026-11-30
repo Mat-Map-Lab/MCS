@@ -18,9 +18,19 @@ WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Layout
 
+Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
+Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
+target/ all live there; the `mcs-core` library crate is a member under `src-tauri/crates/`).
+npm commands run from the repo root; cargo commands run from `src-tauri/`.
+
 ```
-Cargo.toml              workspace (members: crates/mcs-core, app/src-tauri); release profile lives here
-crates/mcs-core/        all vehicle/link logic, no UI dependency (unit + integration tested)
+package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
+.vscode/                VS Code recommendations (keep .vscode at the repo root only)
+src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core) + release profile
+  src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  src/plan.rs, sim.rs   PLAN and SIMULATION commands
+src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + integration tested)
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
@@ -34,10 +44,7 @@ crates/mcs-core/        all vehicle/link logic, no UI dependency (unit + integra
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (real ArduPlane; #[ignore], needs internet first time)
-app/src-tauri/src/
-  lib.rs                Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
-  plan.rs / sim.rs      PLAN and SIMULATION commands
-app/src/
+src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts)
@@ -58,11 +65,13 @@ Tools: Rust (rustup, MSVC), Node LTS. In Git Bash prepend `$HOME/.cargo/bin` and
 `/c/Program Files/nodejs` to PATH if they aren't found.
 
 ```sh
-cd app && npm run tauri dev            # run the app (hot reload for UI, rebuilds Rust on change)
-cd app && npm run tauri build          # release installer (NSIS) in target/release/bundle/
+# from the repo root
+npm run tauri dev                      # run the app (hot reload for UI, rebuilds Rust on change)
+npm run tauri build                    # release installer (NSIS) in src-tauri/target/release/bundle/
+npx tsc --noEmit                       # type-check the UI
+# from src-tauri/
 cargo test -p mcs-core                 # core unit + loopback tests
 cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip
-cd app && npx tsc --noEmit             # type-check the UI
 cargo run -p mcs-core --example sim_vehicle            # fake ArduPlane → UDP 127.0.0.1:14550
 ```
 
@@ -86,12 +95,12 @@ Dev helpers (env vars):
 - **Nothing blocks the UI thread.** Tauri commands are `async`; blocking work uses
   `spawn_blocking`. Tile I/O runs off-thread.
 - **Fault isolation:** link callbacks run inside `catch_unwind`; release builds use
-  `panic = "unwind"` (workspace Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
+  `panic = "unwind"` (src-tauri/Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
   `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
-- **Adding a panel:** create `app/src/panels/<name>/`, add one entry to `panels/registry.ts`.
+- **Adding a panel:** create `src/panels/<name>/`, add one entry to `panels/registry.ts`.
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
   command like Mission Planner does. Every column↔P1-P4 mapping lives in
   `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
@@ -104,7 +113,7 @@ Dev helpers (env vars):
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
-  `app/src/core/types.ts` in sync by hand when changing them.
+  `src/core/types.ts` in sync by hand when changing them.
 - Units: telemetry is SI internally; convert only for display (`core/units.ts`).
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); the dock layout
   is saved under `layout.flightData.v1` — bump the version if panel ids change incompatibly.
@@ -128,7 +137,8 @@ Compatibility kept with Mission Planner:
   for `mission_type`), so build messages with `..Default::default()`. Serial `recv()` retries
   timeouts forever — the reader uses `try_recv()` for serial.
 - dockview workspaces must not lay out while hidden (zero size squashes panels): `Workspace`
-  waits until visible and never saves a zero-size layout. Saved layouts are `layout.<id>.v2`.
+  waits until visible and never saves a zero-size layout. Saved layouts are `layout.<id>.v<n>` (`WorkspaceDef.layoutVersion`,
+  default 2; PLAN is 3) — bump a workspace's version when its default layout changes.
 - dockview 8: React bindings are the separate `dockview-react` package.
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.

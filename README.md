@@ -16,7 +16,6 @@ SETUP, CONFIG and HELP are coming.
 Needs Rust (via rustup, with the Visual Studio C++ build tools) and Node.js LTS.
 
 ```
-cd app
 npm install          (first time only)
 npm run tauri dev
 ```
@@ -30,6 +29,7 @@ Then pick a port at the top right and press **CONNECT**:
 No vehicle handy? Run the built-in simulator in a second terminal:
 
 ```
+cd src-tauri
 cargo run -p mcs-core --example sim_vehicle
 ```
 
@@ -72,8 +72,7 @@ ticked, missing tiles are downloaded and saved into the same cache.
 ## Building an installer
 
 ```
-cd app
 npm run tauri build
 ```
 
-The installer is written to `target/release/bundle/nsis/`.
+The installer is written to `src-tauri/target/release/bundle/nsis/`.
