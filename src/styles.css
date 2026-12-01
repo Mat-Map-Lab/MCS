@@ -377,6 +377,13 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .size-row span { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .detail-actions { display: flex; gap: 6px; }
 
+/* A popped-out window showing a single panel needs no tab bar: the OS window is titled after the
+   panel and its close button returns it to MCS. The bar comes back with a second tab or a split.
+   (CSS rather than dockview's header.hidden, which would be saved in the layout.) */
+.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) {
+  display: none;
+}
+
 /* ---------- windows: tab-bar buttons, window menu, tile picker ---------- */
 .group-actions { display: flex; align-items: center; gap: 2px; height: 100%; padding: 0 4px; }
 .group-actions button {

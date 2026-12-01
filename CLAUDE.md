@@ -117,7 +117,8 @@ Dev helpers (env vars):
 - **Windows (float / tile / pop out):** any panel group can float over its workspace (Smart
   Guides edge snapping, Tile menu for halves/quarters) or pop out into a real OS window
   (dockview `addPopoutGroup` → `window.open('/popout.html')`, allowed only for MCS's own URLs by
-  `create_main_window` in `src-tauri/src/lib.rs`; the main window is built there, `"create": false`
+  `create_main_window` in `src-tauri/src/lib.rs`, which opens them as Tauri windows (no URL bar)
+  titled from `document.title`, set in `GroupActions`; `styles.css` hides a lone tab bar there; the main window is built there, `"create": false`
   in tauri.conf.json). A popped-out panel still runs in the main window's JS, so stores are shared.
   Rules for panel code: use the panel's own window (`el.ownerDocument.defaultView`) for
   `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. `PanelHost` (Workspace)

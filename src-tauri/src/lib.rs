@@ -12,7 +12,7 @@ mod sim;
 
 use std::io::Write;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use mcs_core::hub::{Hub, HubEvent, LinkStatus};
@@ -22,7 +22,10 @@ use mcs_core::sitl::Sitl;
 use mcs_core::srtm::Srtm;
 use mcs_core::tiles::TileStore;
 use tauri::http::Response;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::webview::{NewWindowFeatures, NewWindowResponse};
+use tauri::{
+    AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 /// UI update rate. 30 Hz is smooth for the HUD and costs very little.
 const TELEMETRY_HZ: u64 = 30;
@@ -186,6 +189,9 @@ fn install_panic_log() {
 /// windows: panels popped out of the dock open as real OS windows via `window.open` on MCS's own
 /// pages. Their content stays driven by the main window's JavaScript, so telemetry, the mission
 /// being edited and settings are shared without copying. Any other URL is refused.
+///
+/// Pop-outs are Tauri windows rather than WebView2's default popups, which show a URL bar. Their
+/// title follows the page's `document.title` (set from the active panel in GroupActions.tsx).
 fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     let config = app
         .config()
@@ -195,16 +201,103 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .find(|w| w.label == "main")
         .cloned()
         .expect("tauri.conf.json defines the main window");
-    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
-        .on_new_window(|url, _features| {
-            if is_app_url(&url) {
-                tauri::webview::NewWindowResponse::Allow
-            } else {
-                tauri::webview::NewWindowResponse::Deny
+    let handle = app.handle().clone();
+    let count = AtomicUsize::new(0);
+    let main = WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .on_new_window(move |url, features| {
+            if !is_app_url(&url) {
+                return NewWindowResponse::Deny;
+            }
+            let label = format!("{POPOUT_PREFIX}{}", count.fetch_add(1, Ordering::Relaxed));
+            match create_popout_window(&handle, label, features) {
+                Ok(window) => NewWindowResponse::Create { window },
+                Err(e) => {
+                    log::error!("pop-out window: {e}");
+                    NewWindowResponse::Deny
+                }
             }
         })
         .build()?;
+
+    // Pop-outs are driven by the main window: they can't outlive it.
+    let handle = app.handle().clone();
+    main.on_window_event(move |event| {
+        if matches!(event, WindowEvent::Destroyed) {
+            for (label, window) in handle.webview_windows() {
+                if label.starts_with(POPOUT_PREFIX) {
+                    let _ = window.destroy();
+                }
+            }
+        }
+    });
     Ok(())
+}
+
+/// Window labels of pop-outs (no capability lists them, so they get no plugin permissions).
+const POPOUT_PREFIX: &str = "popout-";
+
+/// An empty window for `window.open` to load its page into, at the place it asked for.
+fn create_popout_window(
+    app: &AppHandle,
+    label: String,
+    features: NewWindowFeatures,
+) -> tauri::Result<WebviewWindow> {
+    let blank = "about:blank".parse().expect("valid url");
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
+        .title("MCS")
+        .window_features(features)
+        .on_navigation(is_app_url)
+        .on_document_title_changed(|window, title| {
+            let _ = window.set_title(&title);
+        })
+        .build()?;
+
+    #[cfg(windows)]
+    destroy_on_js_close(&window)?;
+
+    // Destroying the window outright skips the page's `beforeunload`, which is how dockview puts
+    // the panel back in MCS. So close it from the page, and destroy it only if that doesn't work.
+    let popout = window.clone();
+    window.on_window_event(move |event| {
+        if let WindowEvent::CloseRequested { api, .. } = event {
+            api.prevent_close();
+            let _ = popout.eval("window.close()");
+            let popout = popout.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(1));
+                let _ = popout.destroy();
+            });
+        }
+    });
+    Ok(window)
+}
+
+/// On `window.close()` wry destroys only the WebView inside the window, leaving an empty frame
+/// on screen; destroy the window too.
+#[cfg(windows)]
+fn destroy_on_js_close(window: &WebviewWindow) -> tauri::Result<()> {
+    let popout = window.clone();
+    window.with_webview(move |webview| {
+        let handler = webview2_com::WindowCloseRequestedEventHandler::create(Box::new(move |_, _| {
+            // Not from inside the WebView2 callback: destroying closes the WebView itself.
+            let popout = popout.clone();
+            std::thread::spawn(move || {
+                let _ = popout.destroy();
+            });
+            Ok(())
+        }));
+        let mut token = 0;
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let added = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.add_WindowCloseRequested(&handler, &mut token))
+        };
+        if let Err(e) = added {
+            log::error!("pop-out close handler: {e}");
+        }
+    })
 }
 
 /// MCS's own pages: the Vite dev server, or the bundled app (tauri://localhost on macOS/Linux,
