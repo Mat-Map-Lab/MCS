@@ -3,9 +3,22 @@
 // dragging and redrawing stay smooth with hundreds of waypoints.
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import type { MissionItem } from "../../core/types";
+import { paramStore } from "../../config/paramStore";
+import { subscribeSetting } from "../../core/settings";
 import { isPositional } from "../../mission/catalogue";
-import { missionPath } from "../../mission/geo";
+import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
+import { missionJumps } from "../../mission/jumps";
+import { currentFamily, firstSeq } from "../../mission/planStore";
+import { circleRing, missionRadii } from "../../mission/radii";
+
+/** Acceptance-radius circles; loiter circles use the path colour. */
+const ACCEPT_COLOR = "#7fd0ff";
+/** DO_JUMP lines and their labels. */
+const JUMP_COLOR = "#ff9f43";
+
+/** A loaded parameter's value (CONFIG), used where an item's radius is 0. */
+const paramValue = (name: string) => paramStore.get().byName.get(name)?.value;
 
 export interface MissionOverlayOptions {
   /** Unique prefix for this overlay's map sources/layers. */
@@ -38,11 +51,36 @@ export class MissionOverlay {
   private ready = false;
   private pathKey = "";
   private pending: (() => void) | null = null;
+  private extrasKey = "";
+  private lastHome: MissionItem | null = null;
+  private jumpMarkers: Marker[] = [];
+  private lastItems: MissionItem[] = [];
   private onZoom = () => this.updateInsertVisibility();
+  /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
+  private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
+  /** ...and when the plan's vehicle type changes (which columns a command has depends on it). */
+  private unsubFamily = subscribeSetting("plan.family", () => this.updateExtras(this.lastHome, this.lastItems));
 
   constructor(private map: MlMap, private opts: MissionOverlayOptions) {
-    if (opts.editable && opts.onInsert) map.on("zoom", this.onZoom);
+    if (opts.onInsert) map.on("zoom", this.onZoom);
     const init = () => {
+      // Radius circles (dashed), under the path line.
+      const radii = `${opts.id}-radii`;
+      if (!map.getSource(radii)) {
+        map.addSource(radii, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        map.addLayer({
+          id: radii,
+          type: "line",
+          source: radii,
+          paint: {
+            "line-color": ["match", ["get", "kind"], "accept", ACCEPT_COLOR, opts.lineColor ?? "#ffe14d"],
+            "line-width": 1.6,
+            "line-dasharray": [3, 2],
+            // Fainter when the radius is the autopilot's parameter rather than set on the item.
+            "line-opacity": ["case", ["get", "fromParam"], 0.5, 0.9],
+          },
+        });
+      }
       const src = `${opts.id}-path`;
       if (!map.getSource(src)) {
         map.addSource(src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -54,12 +92,36 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
+      // DO_JUMP lines (dashed), above the path so they show where they run along it.
+      const jumps = `${opts.id}-jumps`;
+      if (!map.getSource(jumps)) {
+        map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        map.addLayer({
+          id: jumps,
+          type: "line",
+          source: jumps,
+          paint: { "line-color": JUMP_COLOR, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.95 },
+        });
+      }
       this.ready = true;
       this.pending?.();
       this.pending = null;
     };
     if (map.isStyleLoaded()) init();
     else map.once("load", init);
+  }
+
+  /** The PLAN map edits the mission only in Mission mode; in Fence / Rally mode it is shown
+   *  faded and clicks on it pass through to the map. */
+  setEditable(editable: boolean) {
+    if (editable === this.opts.editable) return;
+    this.opts.editable = editable;
+    for (const s of [...this.slots, ...(this.home ? [this.home] : [])]) {
+      s.marker.setDraggable(editable);
+      s.el.classList.toggle("inactive", !editable);
+    }
+    for (const s of this.inserts) s.el.classList.toggle("inactive", !editable);
+    if (this.ready) this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
   }
 
   update(home: MissionItem | null, items: MissionItem[], selected: number | null, current: number | null = null) {
@@ -82,6 +144,7 @@ export class MissionOverlay {
           : [],
       });
     }
+    this.updateExtras(home, items);
 
     // Item markers (positional items only), reusing marker objects by position in the list.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it));
@@ -113,7 +176,67 @@ export class MissionOverlay {
       this.home = null;
     }
 
-    if (this.opts.editable && this.opts.onInsert) this.updateInserts(path);
+    if (this.opts.onInsert) this.updateInserts(path);
+  }
+
+  /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
+   *  each DO_JUMP runs to its target, labelled with the target and repeat count. Only rebuilt
+   *  when they change (the DATA map calls update on every telemetry snapshot). */
+  private updateExtras(home: MissionItem | null, items: MissionItem[]) {
+    this.lastHome = home;
+    this.lastItems = items;
+    if (!this.ready) return;
+    const family = currentFamily();
+    const circles = missionRadii(items, family, paramValue);
+    const seq0 = firstSeq();
+    const jumps = missionJumps(home, items, family, seq0);
+    const key = JSON.stringify([circles, jumps, seq0]);
+    if (key === this.extrasKey) return;
+    this.extrasKey = key;
+    (this.map.getSource(`${this.opts.id}-radii`) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: circles.map((c) => ({
+        type: "Feature",
+        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index },
+        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius) },
+      })),
+    });
+
+    const lines = jumps.map((j) => splitAntimeridian(greatCirclePath([[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]])));
+    (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: jumps.map((j, k) => ({
+        type: "Feature",
+        properties: { index: j.index },
+        geometry: { type: "MultiLineString", coordinates: lines[k] },
+      })),
+    });
+
+    // Label at the middle of each jump line, and an arrowhead near the target end.
+    this.jumpMarkers.forEach((m) => m.remove());
+    this.jumpMarkers = [];
+    for (const j of jumps) {
+      const at = (f: number): [number, number] => [j.from.lon + (j.to.lon - j.from.lon) * f, j.from.lat + (j.to.lat - j.from.lat) * f];
+      const label = document.createElement("div");
+      label.className = "jump-label";
+      // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
+      const row = j.index + 1;
+      const targetRow = j.target - seq0 + 1;
+      const times = j.repeat < 0 ? "∞" : `×${j.repeat}`;
+      label.textContent = `${row} ↪ ${targetRow} ${times}`;
+      label.title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
+      const same = j.from.lat === j.to.lat && j.from.lon === j.to.lon;
+      this.jumpMarkers.push(new Marker({ element: label, offset: same ? [0, -22] : [0, 0] }).setLngLat(at(0.5)).addTo(this.map));
+      if (same) continue; // jumps back to the waypoint it is at: no line to draw
+      const arrow = document.createElement("div");
+      arrow.className = "jump-arrow";
+      arrow.textContent = "▲";
+      this.jumpMarkers.push(
+        new Marker({ element: arrow, rotation: bearingDeg(j.from.lat, j.from.lon, j.to.lat, j.to.lon), rotationAlignment: "map" })
+          .setLngLat(at(0.8))
+          .addTo(this.map),
+      );
+    }
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
@@ -150,7 +273,7 @@ export class MissionOverlay {
 
   private makeInsertMarker(): Slot {
     const el = document.createElement("div");
-    el.className = "wp-insert";
+    el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}`;
     el.textContent = "+";
     const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
@@ -184,7 +307,7 @@ export class MissionOverlay {
 
   private makeMarker(className: string): Slot {
     const el = document.createElement("div");
-    el.className = className;
+    el.className = `${className} ${this.opts.editable ? "" : "inactive"}`;
     const marker = new Marker({ element: el, draggable: this.opts.editable }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
@@ -196,7 +319,8 @@ export class MissionOverlay {
       e.stopPropagation();
       this.opts.onContextMenu?.(idx(), e.clientX, e.clientY);
     });
-    if (this.opts.editable) {
+    // Drag handlers are always attached; they only fire while the marker is draggable.
+    {
       const report = (phase: "start" | "move" | "end") => {
         const p = marker.getLngLat();
         this.opts.onDrag?.(idx(), p.lat, p.lng, phase);
@@ -216,8 +340,13 @@ export class MissionOverlay {
     this.inserts.forEach((s) => s.marker.remove());
     this.inserts = [];
     this.map.off("zoom", this.onZoom);
-    const id = `${this.opts.id}-path`;
-    if (this.map.getLayer(id)) this.map.removeLayer(id);
-    if (this.map.getSource(id)) this.map.removeSource(id);
+    this.unsubParams();
+    this.unsubFamily();
+    this.jumpMarkers.forEach((m) => m.remove());
+    this.jumpMarkers = [];
+    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
+      if (this.map.getLayer(id)) this.map.removeLayer(id);
+      if (this.map.getSource(id)) this.map.removeSource(id);
+    }
   }
 }

@@ -5,6 +5,7 @@
 //                running in the main window's JavaScript, so it shares telemetry and edits live.
 //  - dock:       back into the tiled grid
 import { type DockviewApi, type DockviewGroupPanel, getPanelData, type PositionResolver } from "dockview-react";
+import { getSetting, setSetting } from "../core/settings";
 
 export type GroupLocation = "grid" | "popout";
 
@@ -184,4 +185,114 @@ export function tiledLayout(saved: Layout): Layout {
   // The active group may have been one of the windows.
   if (!leavesOf(root).some((l) => (l.data as GroupState).id === layout.activeGroup)) delete layout.activeGroup;
   return layout;
+}
+
+/** Groups holding these panels take window resizes first (the maps can show more or less). */
+const RESIZE_FIRST = new Set(["map", "planMap"]);
+/** Groups holding these keep their size longest (the HUD keeps its proportions). */
+const RESIZE_LAST = new Set(["hud"]);
+
+/**
+ * When the MCS window (or a workspace) changes size, dockview by default shrinks every group in
+ * proportion, which squashes the HUD and the tabs under it. With `proportionalLayout={false}` the
+ * change goes by priority instead: here the map's group (Flight Map / Planner Map) first, the
+ * HUD's last. Dockview has no API for a group's priority, so this sets its internal `_priority`
+ * (what dockview's own grid reads) and clears the cached priorities of the rows / columns above.
+ * Call after anything that changes which panels are where. Recheck when upgrading dockview.
+ */
+export function applyResizePriorities(api: DockviewApi) {
+  for (const g of api.groups) {
+    const ids = g.panels.map((p) => p.id);
+    const priority = ids.some((id) => RESIZE_FIRST.has(id)) ? "high" : ids.some((id) => RESIZE_LAST.has(id)) ? "low" : "normal";
+    (g as unknown as { _priority?: string })._priority = priority;
+  }
+  type Node = { children?: Node[]; orientation?: string; invalidateCachedSizes?: () => void; splitview?: { proportionalLayout: boolean } };
+  const root = (api as unknown as { component?: { gridview?: { root?: Node } } }).component?.gridview?.root;
+  const walk = (n: Node | undefined) => {
+    if (!n?.children) return;
+    n.children.forEach(walk);
+    n.invalidateCachedSizes?.();
+    // Columns (panels stacked vertically) share height changes in proportion, so the HUD and its
+    // tabs, or the map and the table under it, keep their shares. Rows (side by side) go by
+    // priority: width changes go to the map first and the HUD last.
+    if (n.splitview) n.splitview.proportionalLayout = n.orientation === "VERTICAL";
+  };
+  walk(root);
+}
+
+
+/**
+ * Keep the HUD's column at the same aspect ratio as the window grows or shrinks (or moves to a
+ * monitor with other scaling): its width follows the workspace height, and the map takes up the
+ * difference. The ratio is the one the user last set by dragging a divider (remembered per
+ * workspace in settings); it is never re-measured mid-resize, where in-between sizes would skew
+ * it. Returns a function that stops it.
+ */
+export function keepHudAspect(api: DockviewApi, el: HTMLElement, workspaceId: string): () => void {
+  const key = `layout.${workspaceId}.hudAspect`;
+  const hudGroup = () => {
+    const g = api.getPanel("hud")?.group;
+    return g && locationOf(g) === "grid" ? g : undefined;
+  };
+  const measure = () => {
+    const g = hudGroup();
+    return g && el.clientHeight > 0 ? g.width / el.clientHeight : null;
+  };
+  let ratio: number | null = getSetting<number | null>(key, null) ?? measure();
+  const remember = () => {
+    const r = measure();
+    if (r === null) return;
+    ratio = r;
+    setSetting(key, Math.round(r * 10000) / 10000);
+  };
+  const apply = () => {
+    const g = hudGroup();
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    if (!g || ratio === null || w === 0 || h === 0) return;
+    const target = Math.min(Math.round(ratio * h), Math.round(w * 0.7));
+    if (Math.abs(g.width - target) <= 1) return;
+    // Resize only the HUD's column within its row. (group.api.setSize would also "resize" the
+    // column's height split, re-saving its proportions, which at a tiny window size are the
+    // squashed minimums.)
+    type Node = { children?: Node[]; view?: unknown; orientation?: string; resizeChild?: (i: number, size: number) => void };
+    const root = (api as unknown as { component?: { gridview?: { root?: Node } } }).component?.gridview?.root;
+    const holds = (n: Node): boolean => n.view === g || (n.children?.some(holds) ?? false);
+    const i = root?.children?.findIndex(holds) ?? -1;
+    if (root?.orientation === "HORIZONTAL" && root.resizeChild && i >= 0) root.resizeChild(i, target);
+  };
+
+  // The user dragging a divider sets the ratio (when the drag ends).
+  let dragging = false;
+  const onDown = (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest?.(".dv-sash")) dragging = true;
+  };
+  const onUp = () => {
+    if (!dragging) return;
+    dragging = false;
+    setTimeout(remember, 0);
+  };
+  el.addEventListener("pointerdown", onDown, true);
+  window.addEventListener("pointerup", onUp, true);
+  // A HUD added later (from the module menu): take its ratio once.
+  const sub = api.onDidLayoutChange(() => {
+    if (ratio === null) remember();
+  });
+
+  let lastH = el.clientHeight;
+  const ro = new ResizeObserver(() => {
+    const h = el.clientHeight;
+    if (el.clientWidth === 0 || h === 0 || h === lastH) return; // hidden, or only the width changed
+    lastH = h;
+    requestAnimationFrame(apply); // after dockview has laid out the new size
+  });
+  ro.observe(el);
+  requestAnimationFrame(apply); // a saved ratio applies straight away
+
+  return () => {
+    ro.disconnect();
+    sub.dispose();
+    el.removeEventListener("pointerdown", onDown, true);
+    window.removeEventListener("pointerup", onUp, true);
+  };
 }

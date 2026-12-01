@@ -88,6 +88,12 @@ async fn rtl(state: State<'_, AppState>, sysid: u8) -> Result<(), String> {
     state.hub.rtl(sysid)
 }
 
+/// Make mission item `seq` (vehicle numbering) the current one.
+#[tauri::command]
+async fn set_mission_current(state: State<'_, AppState>, sysid: u8, seq: u16) -> Result<(), String> {
+    state.hub.set_mission_current(sysid, seq)
+}
+
 #[tauri::command]
 async fn get_modes(state: State<'_, AppState>, sysid: u8) -> Result<Vec<ModeInfo>, String> {
     Ok(modes::modes(state.hub.firmware_of(sysid)).to_vec())
@@ -375,6 +381,7 @@ pub fn run() {
             arm,
             set_mode,
             rtl,
+            set_mission_current,
             run_prearm_checks,
             get_modes,
             set_map_online,
@@ -388,6 +395,7 @@ pub fn run() {
             plan::mission_catalogue,
             plan::mission_download,
             plan::mission_upload,
+            plan::kml_load_file,
             plan::mission_load_file,
             plan::mission_save_file,
             plan::terrain_elevations,

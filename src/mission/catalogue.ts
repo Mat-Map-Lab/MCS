@@ -8,7 +8,7 @@
 //  * Changing a row's command resets P1-P4 (their meaning changes with the command).
 import { api } from "../core/api";
 import { createStore } from "../core/store";
-import type { Catalogue, CommandDef, Firmware, MissionItem, ParamMap } from "../core/types";
+import type { Catalogue, CommandDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
 
 export const PLANE = 1;
 export const COPTER = 2;
@@ -50,9 +50,19 @@ export function commandName(id: number): string {
   return commandDef(id)?.name ?? `CMD ${id}`;
 }
 
-/** Commands offered for a vehicle family (unknown commands stay editable as raw). */
-export function commandsFor(family: Family): CommandDef[] {
-  return (catalogueStore.get()?.commands ?? []).filter((c) => c.vehicles & family);
+/** Commands offered for a vehicle family in one list (unknown commands stay editable as raw). */
+export function commandsFor(family: Family, kind: MissionKind = "mission"): CommandDef[] {
+  return (catalogueStore.get()?.commands ?? []).filter((c) => c.vehicles & family && c.kind === kind);
+}
+
+/** Which list a command belongs in (unknown commands count as mission commands). */
+export const kindOf = (command: number): MissionKind => commandDef(command)?.kind ?? "mission";
+
+/** Ids of the columns any of a list's commands use, so each mode shows only its own columns. */
+export function fieldsUsedBy(kind: MissionKind): Set<string> {
+  const out = new Set<string>();
+  for (const c of catalogueStore.get()?.commands ?? []) if (c.kind === kind) for (const p of c.params) out.add(p.field);
+  return out;
 }
 
 /** The mapping for column `field` of this command, for this family; undefined = not applicable. */

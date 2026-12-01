@@ -80,6 +80,22 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .settings-title { font-weight: 700; color: var(--text-muted); margin-bottom: 4px; font-size: 11px; text-transform: uppercase; }
 .settings-section label { display: block; padding: 2px 0; }
 .topbar .reset-layout { align-self: center; width: 118px; white-space: nowrap; margin-right: 8px; }
+/* Narrow windows (e.g. snapped to half of a monitor): the top bar packs tighter so the connect
+   controls always fit. The window's minimum width (tauri.conf.json) is 800. */
+@media (max-width: 1200px) {
+  .brand { display: none; }
+  .menu-item { width: 60px; }
+  .menu-label { font-size: 10px; letter-spacing: 0; }
+  .topbar .reset-layout { width: auto; padding: 3px 6px; margin-right: 0; }
+  .conn-fields select { width: 130px; }
+}
+@media (max-width: 960px) {
+  .topbar { gap: 4px; padding: 0 4px; }
+  .menu-item { width: 50px; }
+  .menu-label { font-size: 9px; }
+  .menu-icon { font-size: 18px; }
+  .conn-fields select { width: 112px; }
+}
 .settings-item { display: block; width: 100%; text-align: left; margin: 2px 0; background: transparent; }
 
 .conn { display: flex; align-items: center; gap: 8px; }
@@ -171,6 +187,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .actions-panel .row select { min-width: 150px; }
 .mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
 .mode-grid button { padding: 8px 4px; font-weight: 600; }
+/* Mission controls: drop-down + Execute never wrap apart (the drop-down shrinks instead);
+   Previous / Next share the row below. */
+.wp-control { display: flex; flex-direction: column; gap: 6px; }
+.wp-control-pick { display: flex; gap: 6px; align-items: stretch; flex-wrap: nowrap; }
+.wp-control-pick select { flex: 1 1 auto; min-width: 0; width: 0; }
+.wp-control-pick button { flex: none; padding-left: 14px; padding-right: 14px; font-weight: 600; }
+.wp-control-step { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.wp-control-step button { padding: 6px 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { padding: 2px 8px; border-radius: 10px; background: #5a2020; color: #ffb0b0; font-weight: 700; font-size: 11px; }
 .pill-armed { background: #20502a; color: #b0ffb8; }
 
@@ -206,6 +230,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
 .wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
 .wp-marker.current { background: #30d158; border-color: #30d158; color: #000; }
+.jump-label { pointer-events: none; padding: 1px 6px; border-radius: 3px; border: 1px solid #ff9f43; background: rgba(20,22,26,0.8); color: #ffb870; font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+.jump-arrow { pointer-events: none; color: #ff9f43; font-size: 13px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .wp-insert {
   width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
   background: rgba(29,31,34,0.75); color: #ffe14d; border: 1.5px solid #ffe14d;
@@ -213,6 +239,68 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   box-shadow: 0 1px 3px rgba(0,0,0,0.6);
 }
 .wp-insert:hover { opacity: 1; background: #ffe14d; color: #000; }
+/* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
+.wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive {
+  pointer-events: none; opacity: 0.5;
+}
+.wp-insert.inactive { display: none !important; }
+
+/* ---------- geofence + rally markers ---------- */
+.fence-vertex {
+  width: 12px; height: 12px; box-sizing: border-box; border-radius: 2px; cursor: move;
+  border: 2px solid #3ddc84; background: #102a1a; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.fence-vertex.excl { border-color: #ff453a; background: #2a1010; }
+.fence-vertex.selected { background: #fff; transform: scale(1.35); }
+.fence-center {
+  width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; cursor: move;
+  border: 2px solid #3ddc84; background: rgba(16,42,26,0.85); box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.fence-center.excl { border-color: #ff453a; background: rgba(42,16,16,0.85); }
+.fence-center.selected { background: #fff; }
+.fence-radius {
+  width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; cursor: ew-resize;
+  background: #3ddc84; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.fence-radius.excl { background: #ff453a; }
+.fence-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: #3ddc84; border-color: #3ddc84; }
+.fence-insert:hover { background: #3ddc84; color: #000; }
+.fence-return {
+  min-width: 20px; height: 20px; border-radius: 3px; text-align: center; cursor: move;
+  font: 700 11px/16px var(--font); color: #fff; background: #b45309; border: 2px solid #fbbf24;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+}
+.fence-return.selected { transform: scale(1.15); background: #fbbf24; color: #000; }
+.rally-marker {
+  min-width: 22px; height: 22px; padding: 0 4px; border-radius: 4px; cursor: pointer;
+  background: #1d1f22; color: #c084fc; border: 2px solid #c084fc;
+  font: 700 11px/18px var(--font); text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+}
+.rally-marker.selected { background: #c084fc; color: #000; transform: scale(1.15); }
+
+/* Fence drawing tools in the PLAN map toolbar. */
+.fence-tools { display: flex; gap: 2px; }
+.fence-tools button { padding: 2px 6px; }
+.fence-tools button.incl.active { background: #1f5133; border-color: #3ddc84; color: #d7ffe6; }
+.fence-tools button.excl.active { background: #5a1f1c; border-color: #ff453a; color: #ffdcd9; }
+.fence-tools button.active:not(.incl):not(.excl) { background: #6b3a0c; border-color: #fbbf24; color: #fff3d6; }
+.drawing-status { display: flex; gap: 6px; align-items: center; color: #d7ffe6; font-weight: 600; }
+
+/* Mission / Fence / Rally switch. */
+.mode-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; flex: none; }
+.mode-switch button { border: none; border-radius: 0; padding: 3px 10px; position: relative; background: transparent; }
+.mode-switch button + button { border-left: 1px solid var(--border); }
+.mode-switch button.active { font-weight: 700; color: #000; }
+.mode-switch button.mode-mission.active { background: #ffe14d; }
+.mode-switch button.mode-fence.active { background: #3ddc84; }
+.mode-switch button.mode-rally.active { background: #c084fc; }
+.mode-switch .dirty-dot {
+  position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: #ff9f43;
+}
+.wp-table tr.warn-row td { background: rgba(255,69,58,0.12); }
+.wp-table td.auto { color: var(--text-muted); text-align: right; padding-right: 8px; }
+.warn-text { color: #ff8a80; }
+.fence-note { margin-top: 6px; line-height: 1.4; }
 .context-menu {
   position: fixed; z-index: 200; min-width: 200px; padding: 4px;
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px;
@@ -373,11 +461,20 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .hud-element:hover { background: var(--bg-raised); }
 .hud-element.selected { background: rgba(140,198,63,0.14); }
 .hud-element-detail { border-top: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.hud-presets { flex: none; border-bottom: 1px solid var(--border); }
+.hud-presets select { display: block; width: calc(100% - 20px); margin: 8px 10px 6px; }
+.preset-save { display: flex; align-items: center; gap: 4px; padding: 0 10px 8px; flex-wrap: wrap; }
+.preset-save button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .detail-title { font-weight: 700; }
 .size-row { display: flex; align-items: center; gap: 8px; }
 .size-row input { flex: 1; }
 .size-row span { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .detail-actions { display: flex; gap: 6px; }
+.position-row { display: flex; align-items: center; gap: 8px; }
+.position-row label { display: flex; align-items: center; gap: 3px; }
+.position-row input { width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.hud-guides { position: absolute; inset: 0; pointer-events: none; }
+.hud-guide { position: absolute; pointer-events: none; }
 
 /* A popped-out window showing a single panel needs no tab bar: the OS window is titled after the
    panel and its close button returns it to MCS. The bar comes back with a second tab or a split.
@@ -411,7 +508,12 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .param-progress .bar { width: 220px; height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
 .param-progress .bar span { display: block; height: 100%; background: var(--accent); }
 .param-main { flex: 1; min-height: 0; display: flex; }
-.param-tree { width: 230px; flex: none; overflow: auto; border-right: 1px solid var(--border); background: var(--bg-panel); padding: 4px 0; font-size: 12px; }
+.param-tree { width: 230px; flex: none; overflow: auto; background: var(--bg-panel); padding: 4px 0; font-size: 12px; scrollbar-gutter: stable; }
+/* Automatic width: as wide as the widest visible row (labels are not cut off), at most half. */
+.param-tree.auto { width: max-content; max-width: 50%; }
+.param-tree.auto .tree-label { overflow: visible; }
+.param-tree-resizer { flex: none; width: 5px; cursor: col-resize; background: var(--bg-panel); border-left: 1px solid var(--border); }
+.param-tree-resizer:hover, .param-tree-resizer:active { background: var(--accent); }
 .tree-row { display: flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; cursor: pointer; white-space: nowrap; }
 .tree-row:hover { background: var(--bg-raised); }
 .tree-row.active { background: rgba(140,198,63,0.16); color: var(--text); }
@@ -505,3 +607,66 @@ button.fav.on { color: #ffd040; }
 .colour-row { display: flex; align-items: center; gap: 8px; }
 .colour-row input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; }
 .horizon-thumb { max-width: 100%; max-height: 110px; object-fit: contain; border: 1px solid var(--border); border-radius: 3px; align-self: flex-start; }
+
+/* ---------- Load KML dialog ---------- */
+.modal.kml-dialog { display: block; min-width: 360px; max-width: 480px; padding: 14px 16px; }
+.kml-dialog h3 { margin: 0 0 4px; font-size: 15px; }
+.kml-dialog p { margin: 0 0 12px; word-break: break-all; }
+.kml-option {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+  margin-bottom: 8px; padding: 8px 10px; text-align: left; border-left-width: 4px;
+}
+.kml-option span { font-size: 11px; color: var(--text-muted); }
+.kml-option:disabled { opacity: 0.45; }
+.kml-option.kml-inclusion { border-left-color: #3ddc84; }
+.kml-option.kml-exclusion { border-left-color: #ff453a; }
+.kml-option.kml-overlay { border-left-color: #00e5ff; }
+.kml-option:not(:disabled):hover, .kml-option:focus-visible { background: var(--bg-raised); }
+.kml-cancel { float: right; }
+
+/* ---------- Overlay mode ---------- */
+.mode-switch button.mode-overlay.active { background: #00e5ff; }
+.mode-switch .count {
+  margin-left: 4px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700;
+  background: rgba(0,229,255,0.25);
+}
+.mode-switch button.active .count { background: rgba(0,0,0,0.2); }
+.overlay-table td { vertical-align: middle; }
+.overlay-table td.center { text-align: center; }
+.overlay-table input[type="color"] { width: 34px; height: 20px; padding: 0; border: 1px solid var(--border); background: none; cursor: pointer; }
+.overlay-table .overlay-name { width: 100%; min-width: 140px; }
+.overlay-table .overlay-file { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overlay-table tr.hidden-overlay td { opacity: 0.55; }
+
+/* Tab-bar right-click menu: modules in one column per home screen (Data / Plan / Config). */
+.module-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.module-column { min-width: 0; }
+.module-column label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.module-column .settings-title { border-bottom: 1px solid var(--border); padding-bottom: 2px; margin-bottom: 2px; }
+.module-column.home-data .settings-title { color: #8cc63f; }
+.module-column.home-plan .settings-title { color: #ffe14d; }
+.module-column.home-config .settings-title { color: #7fd0ff; }
+
+/* Measure distance (map right-click menu). */
+.measure-label {
+  pointer-events: none; white-space: nowrap; padding: 1px 6px; border-radius: 3px;
+  font: 600 11px var(--font); color: #fff; background: rgba(0,0,0,0.75); border: 1px solid rgba(255,255,255,0.6);
+}
+.measure-label.total { font-size: 12px; background: rgba(20,20,20,0.9); border-color: #fff; }
+.menu-coords { padding: 3px 8px; font: 11px monospace; color: var(--text-muted); }
+
+/* Parameter groups: section above the prefix tree, tabs in the Param Groups panel. */
+.tree-groups { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 4px; }
+.tree-groups .tree-toggle { color: #ffd60a; }
+.rename-input { flex: 1; min-width: 60px; font-size: 12px; padding: 0 3px; }
+.param-groups { display: flex; flex-direction: column; height: 100%; }
+.param-groups .param-right { flex: 1; min-height: 0; }
+.group-tabs { display: flex; align-items: stretch; gap: 2px; flex-wrap: wrap; }
+.group-tab {
+  display: flex; align-items: center; gap: 4px; padding: 3px 10px; cursor: pointer; user-select: none;
+  border: 1px solid var(--border); border-radius: 4px 4px 0 0; background: var(--bg-panel);
+}
+.group-tab.active { background: var(--bg-raised); border-bottom-color: var(--accent); font-weight: 700; }
+.group-rename { padding: 2px 6px; }
+.param-missing { padding: 3px 8px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.param-menu { min-width: 220px; }

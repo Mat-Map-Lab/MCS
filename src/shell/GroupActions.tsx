@@ -6,7 +6,8 @@ import type { DockviewGroupPanel, IDockviewHeaderActionsProps } from "dockview-r
 import { dockGroup, type GroupLocation, locationOf, popOutGroup } from "./windowing";
 
 /** Opens the workspace's window menu for a group at a screen point (provided by Workspace). */
-export const WindowMenuContext = createContext<(x: number, y: number, group: DockviewGroupPanel) => void>(() => {});
+/** Opens the window menu at (x, y) in `doc` (the window the click happened in). */
+export const WindowMenuContext = createContext<(x: number, y: number, group: DockviewGroupPanel, doc: Document) => void>(() => {});
 
 export function GroupActions(props: IDockviewHeaderActionsProps) {
   const openMenu = useContext(WindowMenuContext);
@@ -60,7 +61,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
         title="Window: pop out, panels"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          openMenu(r.right, r.bottom + 2, props.group);
+          openMenu(r.right, r.bottom + 2, props.group, e.currentTarget.ownerDocument);
         }}
       >
         ▾

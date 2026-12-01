@@ -73,8 +73,8 @@ fn real_arduplane_mission_round_trip() {
             item(20, 3, [0.0; 4], 0.0, 0.0, 0.0),                          // RTL
         ],
     };
-    mission::upload(&hub, 1, &mission, &|d, t| println!("upload {d}/{t}")).expect("upload");
-    let back = mission::download(&hub, 1, &|d, t| println!("download {d}/{t}")).expect("download");
+    mission::upload(&hub, 1, mission::MissionKind::Mission, &mission, &|d, t| println!("upload {d}/{t}")).expect("upload");
+    let back = mission::download(&hub, 1, mission::MissionKind::Mission, &|d, t| println!("download {d}/{t}")).expect("download");
 
     // The vehicle replaces item 0 with its real home, so compare the mission items only.
     assert_eq!(back.items.len(), mission.items.len());
@@ -89,5 +89,139 @@ fn real_arduplane_mission_round_trip() {
     println!("ArduPlane returned the mission unchanged ({} items)", back.items.len());
 
     hub.disconnect();
+    sitl.stop();
+}
+
+/// Starts ArduPlane SITL at a position and waits until it has booted (GPS fix).
+fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
+    let sitl = Sitl::new(Sitl::default_root());
+    let srtm = Srtm::new(std::env::temp_dir().join("mcs-no-srtm"));
+    let opts = SitlOptions {
+        vehicle: SitlVehicle::Plane,
+        channel: SitlChannel::Stable,
+        home_lat: lat,
+        home_lon: lon,
+        home_alt: Some(alt),
+        heading: 0.0,
+        speedup: 1,
+        wipe: true,
+        update: false,
+    };
+    sitl.start(&opts, &srtm, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    let hub = Hub::new(|e| {
+        if let mcs_core::hub::HubEvent::StatusText(s) = e {
+            println!("vehicle: {}", s.text);
+        }
+    });
+    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while hub.connect(cfg.clone()).is_err() {
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(Instant::now() < deadline, "SITL never listened on 5760");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let deadline = Instant::now() + Duration::from_secs(90);
+    while !hub.snapshot().vehicles.iter().any(|v| v.sysid == 1 && v.gps_fix >= 3) {
+        assert!(Instant::now() < deadline, "SITL never got a GPS fix");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    println!("SITL booted");
+    (sitl, hub)
+}
+
+/// Fence (polygons, circle, return point) and rally points: ArduPlane must accept them and
+/// give back the same thing. Uses the Meigs Field stadium polygon from the user's KMZ when it
+/// is in the repo root, else the same corners typed in.
+#[test]
+#[ignore]
+fn real_arduplane_fence_and_rally_round_trip() {
+    let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Meigs Field Geofence Polygon.kmz");
+    let corners: Vec<[f64; 2]> = match mcs_core::kml::read_file(kmz) {
+        Ok(shapes) => {
+            println!("using {kmz}: {shapes:?}");
+            match shapes.into_iter().find_map(|s| match s {
+                mcs_core::kml::Shape::Polygon { outer, .. } => Some(outer),
+                _ => None,
+            }) {
+                Some(outer) => outer,
+                None => panic!("no polygon in {kmz}"),
+            }
+        }
+        Err(e) => {
+            println!("{kmz}: {e}; using built-in corners");
+            vec![[41.86175525, -87.60908778], [41.86253385, -87.60762835], [41.86334937, -87.60773862], [41.86303041, -87.60950979]]
+        }
+    };
+    let (sitl, hub) = start_plane(41.8594297, -87.6086867, 181.0);
+
+    let n = corners.len() as f64;
+    let mut items: Vec<MissionItem> = corners.iter().map(|c| item(5001, 0, [n, 0.0, 0.0, 0.0], c[0], c[1], 0.0)).collect();
+    // A small exclusion triangle inside, an exclusion circle and the return point.
+    items.extend([
+        item(5002, 0, [3.0, 0.0, 0.0, 0.0], 41.8625, -87.6085, 0.0),
+        item(5002, 0, [3.0, 0.0, 0.0, 0.0], 41.8627, -87.6082, 0.0),
+        item(5002, 0, [3.0, 0.0, 0.0, 0.0], 41.8624, -87.6081, 0.0),
+        item(5004, 0, [40.0, 0.0, 0.0, 0.0], 41.8620, -87.6090, 0.0),
+        item(5000, 0, [0.0; 4], 41.8600, -87.6088, 0.0),
+    ]);
+    let fence = Mission { home: None, items };
+    let rally = Mission {
+        home: None,
+        items: vec![
+            item(5100, 3, [0.0; 4], 41.8580, -87.6080, 80.0),
+            item(5100, 3, [0.0; 4], 41.8650, -87.6070, 100.0),
+        ],
+    };
+
+    mission::upload(&hub, 1, mission::MissionKind::Fence, &fence, &|d, t| println!("fence upload {d}/{t}")).expect("fence upload");
+    mission::upload(&hub, 1, mission::MissionKind::Rally, &rally, &|d, t| println!("rally upload {d}/{t}")).expect("rally upload");
+    let fence_back = mission::download(&hub, 1, mission::MissionKind::Fence, &|_, _| {}).expect("fence download");
+    let rally_back = mission::download(&hub, 1, mission::MissionKind::Rally, &|_, _| {}).expect("rally download");
+    sitl.stop();
+
+    let close = |a: &MissionItem, b: &MissionItem| (a.x - b.x).abs() < 2e-7 && (a.y - b.y).abs() < 2e-7;
+    assert_eq!(fence_back.items.len(), fence.items.len(), "{fence_back:?}");
+    for (a, b) in fence.items.iter().zip(&fence_back.items) {
+        assert_eq!(a.command, b.command, "{b:?}");
+        assert!(close(a, b), "position changed: {a:?} → {b:?}");
+        if a.command != 5000 {
+            assert_eq!(a.param1, b.param1, "vertex count / radius changed: {b:?}");
+        }
+    }
+    assert_eq!(rally_back.items.len(), 2, "{rally_back:?}");
+    for (a, b) in rally.items.iter().zip(&rally_back.items) {
+        assert_eq!(b.command, 5100);
+        assert!(close(a, b), "rally position changed: {a:?} → {b:?}");
+        assert!((a.z - b.z).abs() < 0.5, "rally altitude changed: {a:?} → {b:?}");
+    }
+    println!("fence back: {:?}\nrally back: {:?}", fence_back.items, rally_back.items);
+}
+
+/// "Go to item" (Actions panel Execute / Previous / Next): ArduPlane must make the item current
+/// and report it back in MISSION_CURRENT.
+#[test]
+#[ignore]
+fn real_arduplane_set_current_item() {
+    let (sitl, hub) = start_plane(41.8594297, -87.6086867, 181.0);
+    let mission = Mission {
+        home: Some(MissionItem::home(41.8594297, -87.6086867, 181.0)),
+        items: vec![
+            item(22, 3, [15.0, 0.0, 0.0, 0.0], 0.0, 0.0, 60.0),
+            item(16, 3, [0.0; 4], 41.862, -87.607, 100.0),
+            item(31, 3, [0.0, 200.0, 0.0, 0.0], 41.864, -87.606, 150.0),
+            item(16, 3, [0.0; 4], 41.861, -87.605, 100.0),
+        ],
+    };
+    mission::upload(&hub, 1, mission::MissionKind::Mission, &mission, &|_, _| {}).expect("upload");
+    let current = || hub.snapshot().vehicles.iter().find(|v| v.sysid == 1).map(|v| v.current_wp);
+    for seq in [3u16, 2, 4] {
+        hub.set_mission_current(1, seq).expect("send");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while current() != Some(seq) {
+            assert!(Instant::now() < deadline, "vehicle didn't switch to item {seq} (current {:?})", current());
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        println!("current item is now {seq}");
+    }
     sitl.stop();
 }

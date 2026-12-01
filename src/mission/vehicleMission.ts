@@ -1,30 +1,42 @@
-// The mission currently on the vehicle (shown on the DATA map) and transfer progress.
+// What is on the vehicle: its mission, geofence and rally points (shown on the DATA map), and
+// transfer progress. Each list is read automatically when a vehicle connects.
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
-import type { Mission, TransferProgress } from "../core/types";
-import { loadMission, planStore } from "./planStore";
+import type { Mission, MissionKind, TransferProgress } from "../core/types";
+import { docStore, kindNoun, loadMission, planStore } from "./planStore";
 
-export const vehicleMissionStore = createStore<{ sysid: number; mission: Mission } | null>(null);
+type VehicleList = { sysid: number; mission: Mission } | null;
+const lists: Record<MissionKind, ReturnType<typeof createStore<VehicleList>>> = {
+  mission: createStore<VehicleList>(null),
+  fence: createStore<VehicleList>(null),
+  rally: createStore<VehicleList>(null),
+};
+/** The list of each kind as last read from / written to the vehicle. */
+export const vehicleListStore = (kind: MissionKind) => lists[kind];
+export const vehicleMissionStore = lists.mission;
 export const transferStore = createStore<TransferProgress | null>(null);
 
-export async function readFromVehicle(sysid: number): Promise<Mission> {
+const count = (m: Mission, kind: MissionKind) => `${m.items.length} ${kind === "mission" ? "items" : "points"}`;
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+export async function readFromVehicle(sysid: number, kind: MissionKind = "mission"): Promise<Mission> {
   try {
-    const mission = await api.missionDownload(sysid);
-    vehicleMissionStore.set({ sysid, mission });
-    logMessage(`Mission read from vehicle: ${mission.items.length} items`);
+    const mission = await api.missionDownload(sysid, kind);
+    lists[kind].set({ sysid, mission });
+    logMessage(`${capital(kindNoun(kind))} read from vehicle: ${count(mission, kind)}`);
     return mission;
   } finally {
     transferStore.set(null);
   }
 }
 
-export async function writeToVehicle(sysid: number, mission: Mission): Promise<void> {
+export async function writeToVehicle(sysid: number, mission: Mission, kind: MissionKind = "mission"): Promise<void> {
   try {
-    await api.missionUpload(sysid, mission);
-    vehicleMissionStore.set({ sysid, mission });
-    logMessage(`Mission written to vehicle: ${mission.items.length} items`);
+    await api.missionUpload(sysid, kind, mission);
+    lists[kind].set({ sysid, mission });
+    logMessage(`${capital(kindNoun(kind))} written to vehicle: ${count(mission, kind)}`);
   } finally {
     transferStore.set(null);
   }
@@ -32,13 +44,29 @@ export async function writeToVehicle(sysid: number, mission: Mission): Promise<v
 
 const isZero = (m: { x: number; y: number } | null) => !m || (m.x === 0 && m.y === 0);
 
+/** Read a vehicle's mission, fence and rally points one after another (one transfer at a time),
+ *  showing each in its PLAN document unless the user is already working on that one. */
+async function readAll(sysid: number) {
+  for (const kind of ["mission", "fence", "rally"] as MissionKind[]) {
+    try {
+      const m = await readFromVehicle(sysid, kind);
+      const p = docStore(kind).get();
+      if (!p.dirty && p.items.length === 0 && m.items.length > 0) loadMission(m, false, kind);
+    } catch (err) {
+      if (kind === "mission") throw err;
+      // Old firmware may not support fences/rally points over the mission protocol: not an error.
+      logMessage(`Could not read ${kindNoun(kind)} from vehicle ${sysid}: ${err}`, 6);
+    }
+  }
+}
+
 let started = false;
 export async function startVehicleMission() {
   if (started) return;
   started = true;
   await listen<TransferProgress>("mission-progress", (e) => transferStore.set(e.payload));
 
-  // Like Mission Planner: fetch each vehicle's mission shortly after it appears. Driven by the
+  // Like Mission Planner: fetch each vehicle's lists shortly after it appears. Driven by the
   // live vehicle list (not a one-off event) so it also works after a UI reload.
   const fetched = new Set<number>();
   snapshotStore.subscribe(() => {
@@ -46,16 +74,10 @@ export async function startVehicleMission() {
       if (fetched.has(v.sysid) || !v.connected) continue;
       fetched.add(v.sysid);
       setTimeout(() => {
-        readFromVehicle(v.sysid)
-          .then((m) => {
-            // Show it in the PLAN editor too, unless the user is already working on a plan.
-            const p = planStore.get();
-            if (!p.dirty && p.items.length === 0) loadMission(m);
-          })
-          .catch((err) => {
-            fetched.delete(v.sysid); // try again next time it's seen
-            logMessage(`Could not read mission from vehicle ${v.sysid}: ${err}`, 4);
-          });
+        readAll(v.sysid).catch((err) => {
+          fetched.delete(v.sysid); // try again next time it's seen
+          logMessage(`Could not read mission from vehicle ${v.sysid}: ${err}`, 4);
+        });
       }, 1500);
     }
   });
@@ -72,7 +94,7 @@ export async function startVehicleMission() {
 
   linkStore.subscribe(() => {
     if (!linkStore.get().connected) {
-      vehicleMissionStore.set(null);
+      for (const s of Object.values(lists)) s.set(null);
       fetched.clear();
     }
   });

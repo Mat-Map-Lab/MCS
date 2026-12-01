@@ -36,7 +36,9 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/modes.rs          flight-mode tables per firmware
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it)
-  src/mission.rs        mission model + MAVLink mission protocol download/upload (retries)
+  src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
+                        three lists (MissionKind: mission / fence / rally, by mission_type)
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import); tiny zip reader + flate2
   src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache
@@ -48,23 +50,29 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
                         %LOCALAPPDATA%\MCS\params) or Mission Planner's installed XML offline
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
-                        sitl_live, sitl_params_live (real ArduPlane; #[ignore], internet first time)
+                        sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
+                        #[ignore], internet first time)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts)
-  mission/              catalogue (column↔slot access), planStore (editor + undo), geo,
+  mission/              catalogue (column↔slot access), planStore (3 documents: mission / fence /
+                        rally, each with undo; "plan mode" picks the edited one), fence (shapes),
+                        kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store
-  panels/               one folder per dockable panel + registry.ts (DATA_PANELS, PLAN_PANELS)
-    map/                baseMap (shared map setup), missionOverlay (markers + path), track
-    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel
+  panels/               one folder per dockable module + registry.ts (MODULES, each with its home screen)
+    map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
+                        (fence polygons/circles + rally points), track
+    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor)
   config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
-                        auto-read on connect), paramTree (prefix tree), FullParamTree (the page)
+                        auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
+                        exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
+                        add / delete; setting `params.groups`; right-click a parameter → Add to …)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
                         PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar ⇱ ▾ ⇲)
@@ -113,7 +121,11 @@ Dev helpers (env vars):
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
-- **Adding a panel:** create `src/panels/<name>/`, add one entry to `panels/registry.ts`.
+- **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
+  `panels/registry.ts` with its `home` (data / plan / config). DATA and PLAN both offer every module;
+  the tab-bar right-click menu lists them in one column per home screen. Ids are global and saved
+  in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use
+  `addModule()` so titles come from the registry.
 - **Windows (tile / pop out):** panel groups are tiled in the workspace grid (tabs and splits, VS Code
   drop zones: `dropZones` in `shell/windowing.ts`) or popped out into a real OS window. There are
   **no floating windows (user requirement)**: never use `addFloatingGroup` / `floating:`. Pop-out:
@@ -133,6 +145,20 @@ Dev helpers (env vars):
   the UI reads/writes params only via `mission/catalogue.ts` (`getField`/`setField`), which
   touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
   the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+- **Fence and rally points** are separate vehicle lists moved by the same protocol
+  (`MissionKind`; no home item; fence points always uploaded with frame GLOBAL). Fence
+  commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of
+  vertices whose P1 = corner count: the UI keeps a `poly` id per vertex and `normaliseFence`
+  rewrites P1 and keeps each polygon contiguous on every edit. The Mission / Fence / Rally mode
+  (`planModeStore`, setting `plan.mode`) is shared by PLAN and the DATA Waypoints tab. Files:
+  Mission Planner writes all three in `.waypoints` format (with a home line); loading sorts the
+  items into their lists by command. Verified against real ArduPlane (`sitl_live` fence test).
+- **Map overlays** (`mission/overlays.ts`, setting `map.overlays`): KML shapes drawn by
+  `panels/map/overlayLayer.ts` as plain GeoJSON lines under everything else on both maps. No
+  markers or handlers, so they never take clicks; never sent to the vehicle. "Overlay" is a
+  fourth plan mode (`PlanMode`) that is not a vehicle list: in it `editingKind()` is null and
+  list actions/shortcuts are off. "Load KML" (`mission/kmlImport.ts`) asks inclusion /
+  exclusion / overlay in a plain-DOM dialog (works in pop-out windows).
 - **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
   float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (stored separately in
   `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.
@@ -179,8 +205,14 @@ Compatibility kept with Mission Planner:
   default 2; PLAN is 3) — bump a workspace's version when its default layout changes.
 - Tauri's file-drop handler blocks HTML drag and drop on Windows (no-entry cursor on panel tabs): keep
   `dragDropEnabled: false` (main window) and `disable_drag_drop_handler()` (pop-outs).
+- Window resizes: workspaces use `proportionalLayout={false}` and `applyResizePriorities` (windowing.ts)
+  sets each group's internal `_priority` (map groups high, HUD low) so the map absorbs resizes and the
+  HUD keeps its size. Recheck when upgrading dockview.
 - dockview 8 evens out a row/column when a group leaves it; `keepSizesOnRemove` (windowing.ts) patches
   its internal gridview so only the neighbour grows. Recheck it when upgrading dockview.
+- dockview keeps `renderer: "always"` panels (maps, HUD) in a transformed overlay layer, so a
+  `position: fixed` element inside a panel is positioned relative to that layer, not the window.
+  Context menus / popups go through `createPortal(…, el.ownerDocument.body)` (also right for pop-outs).
 - dockview 8: React bindings are the separate `dockview-react` package.
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.

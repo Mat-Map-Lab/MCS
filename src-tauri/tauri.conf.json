@@ -18,8 +18,8 @@
         "title": "MCS - Mission Control System",
         "width": 1440,
         "height": 900,
-        "minWidth": 1000,
-        "minHeight": 640,
+        "minWidth": 800,
+        "minHeight": 560,
         "maximized": true
       }
     ],

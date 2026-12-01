@@ -1,6 +1,7 @@
 // A dockable workspace (used by the DATA and PLAN screens). Panels can be dragged into tabs,
 // splits or their own OS windows; each workspace saves its arrangement separately.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   DockviewReact,
   type DockviewApi,
@@ -12,13 +13,13 @@ import {
   themeAbyss,
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
-import type { PanelDef } from "../panels/registry";
+import { MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, moduleDef } from "../panels/registry";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { GroupActions, WindowMenuContext } from "./GroupActions";
-import { dropZones, keepSizesOnRemove, locationOf, popOutGroup, tiledLayout } from "./windowing";
+import { applyResizePriorities, dropZones, keepHudAspect, keepSizesOnRemove, locationOf, popOutGroup, tiledLayout } from "./windowing";
 
 export interface WorkspaceDef {
   /** Unique id; also the settings key for the saved layout. */
@@ -60,6 +61,20 @@ function whenVisible(el: HTMLElement, fn: () => void) {
   ro.observe(el);
 }
 
+/** Add module `id` to a layout, with its registry title and renderer (for default layouts). */
+export function addModule(api: DockviewApi, id: string, opts: Partial<Parameters<DockviewApi["addPanel"]>[0]> = {}) {
+  const def = moduleDef(id)!;
+  return api.addPanel({ id, component: id, title: def.title, renderer: def.renderer, ...opts } as Parameters<DockviewApi["addPanel"]>[0]);
+}
+
+/** A saved layout with old panel ids renamed (MODULE_ID_ALIASES). Ids appear as panel keys,
+ *  view lists and component names, always as whole JSON strings. */
+function withCurrentIds<T>(saved: T): T {
+  let text = JSON.stringify(saved);
+  for (const [from, to] of Object.entries(MODULE_ID_ALIASES)) text = text.split(`"${from}"`).join(`"${to}"`);
+  return JSON.parse(text) as T;
+}
+
 /** Back to the default layout: pop-out windows close and every panel returns to its place. */
 export function resetLayout(id: string) {
   const ws = workspaces.get()[id];
@@ -87,7 +102,8 @@ export type PanelPlace = DockviewGroupPanel | { tabWith: string[]; below: string
 /** Show a panel; if it's already open, bring its tab to the front. */
 export function showPanel(workspaceId: string, panelId: string, place?: PanelPlace) {
   const ws = workspaces.get()[workspaceId];
-  const def = ws?.def.panels.find((p) => p.id === panelId);
+  // The registry is the source of truth (a workspace's list may predate a newly added module).
+  const def = ws?.def.panels.find((p) => p.id === panelId) ?? moduleDef(panelId);
   if (!ws || !def) return;
   const { api } = ws;
   const existing = api.getPanel(panelId);
@@ -125,9 +141,23 @@ export function showPanel(workspaceId: string, panelId: string, place?: PanelPla
 export function Workspace({ def }: { def: WorkspaceDef }) {
   const saveTimer = useRef<number>(undefined);
   const saveInterval = useRef<number>(undefined);
-  useEffect(() => () => window.clearInterval(saveInterval.current), []);
+  const stopHudAspect = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      window.clearInterval(saveInterval.current);
+      stopHudAspect.current?.();
+    },
+    [],
+  );
 
   // dockview renders components by name; wrap each panel in its error boundary.
+  // Keep the registered workspace's definition current (it changes when modules are added, e.g.
+  // after a live reload), so showPanel / the settings menu see every module.
+  useEffect(() => {
+    const ws = workspaces.get()[def.id];
+    if (ws && ws.def !== def) workspaces.update((w) => ({ ...w, [def.id]: { ...ws, def } }));
+  }, [def]);
+
   const components = useMemo<Record<string, React.FunctionComponent<IDockviewPanelProps>>>(
     () => Object.fromEntries(def.panels.map((p) => [p.id, (props: IDockviewPanelProps) => <PanelHost def={p} panel={props} />])),
     [def],
@@ -136,27 +166,34 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<DockviewApi>(undefined);
   const resolver = useMemo(() => dropZones(() => apiRef.current), []);
-  const [menu, setMenu] = useState<{ x: number; y: number; group?: DockviewGroupPanel } | null>(null);
+  /** The window menu, drawn on the body of the window it was opened in (`doc`): inside the
+   *  workspace, dockview's transformed layers would shift a `position: fixed` menu. */
+  const [menu, setMenu] = useState<{ x: number; y: number; group?: DockviewGroupPanel; doc: Document } | null>(null);
   const [, rerender] = useState(0);
 
   // The window menu: opened by right-clicking a tab bar, or by a group's ▾ button.
-  const MENU_W = 236;
-  const openMenu = (x: number, y: number, group?: DockviewGroupPanel) => {
+  // Wide enough for the Data / Plan / Config module columns side by side.
+  const MENU_W = 500;
+  const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel) => {
     // Keep the menu on screen (right-hand columns sit against the window edge).
-    const h = 150 + def.panels.length * 28;
+    const win = doc.defaultView ?? window;
+    const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).length));
+    const h = 170 + tallest * 28;
     setMenu({
-      x: Math.max(0, Math.min(x, window.innerWidth - MENU_W - 4)),
-      y: Math.max(0, Math.min(y, window.innerHeight - h)),
+      x: Math.max(0, Math.min(x, win.innerWidth - MENU_W - 4)),
+      y: Math.max(0, Math.min(y, win.innerHeight - h)),
       group,
+      doc,
     });
   };
-  const openMenuFromButton = (right: number, bottom: number, group: DockviewGroupPanel) => openMenu(right - MENU_W, bottom, group);
+  const openMenuFromButton = (right: number, bottom: number, group: DockviewGroupPanel, doc: Document) =>
+    openMenu(right - MENU_W, bottom, doc, group);
   const onContextMenu = (e: React.MouseEvent) => {
     const target = e.target as HTMLElement;
     const api = apiRef.current;
     if (!api || !target.closest(".dv-tabs-and-actions-container")) return;
     e.preventDefault();
-    openMenu(e.clientX, e.clientY, api.groups.find((g) => g.element.contains(target)));
+    openMenu(e.clientX, e.clientY, target.ownerDocument, api.groups.find((g) => g.element.contains(target)));
   };
   /** Run a window action on the menu's group, then close the menu. */
   const windowAction = (fn: (api: DockviewApi, group: DockviewGroupPanel) => unknown) => {
@@ -183,13 +220,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       if (e instanceof MouseEvent && (e.target as HTMLElement).closest(".panel-menu")) return;
       setMenu(null);
     };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", close);
-    window.addEventListener("blur", close);
+    const win = menu.doc.defaultView ?? window;
+    win.addEventListener("mousedown", close);
+    win.addEventListener("keydown", close);
+    win.addEventListener("blur", close);
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("blur", close);
+      win.removeEventListener("mousedown", close);
+      win.removeEventListener("keydown", close);
+      win.removeEventListener("blur", close);
     };
   }, [menu]);
 
@@ -210,9 +248,11 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         let restored = false;
         if (saved) {
           try {
-            api.fromJSON(tiledLayout(saved as Parameters<DockviewApi["fromJSON"]>[0]));
+            api.fromJSON(tiledLayout(withCurrentIds(saved as Parameters<DockviewApi["fromJSON"]>[0])));
             // A saved layout referencing a panel that no longer exists is unusable.
             restored = api.panels.length > 0 && api.panels.every((p) => known.has(p.id));
+            // Titles come from the registry (e.g. "Map" became "Flight Map" / "Planner Map").
+            if (restored) for (const p of api.panels) p.api.setTitle(def.panels.find((d) => d.id === p.id)!.title);
           } catch {
             restored = false;
           }
@@ -246,7 +286,13 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           lastSaved = text;
           setSetting(layoutKey(def), layout);
         };
+        applyResizePriorities(api);
+        // The HUD column keeps its aspect ratio as the window is resized (the map absorbs it).
+        stopHudAspect.current?.();
+        stopHudAspect.current = keepHudAspect(api, el, def.id);
         api.onDidLayoutChange(() => {
+          // Panels moved / added / closed: which group holds the map (resizes first) may have changed.
+          applyResizePriorities(api);
           clearTimeout(saveTimer.current);
           saveTimer.current = window.setTimeout(save, 500);
         });
@@ -272,11 +318,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           disableFloatingGroups
           dndEdges={false}
           dropPositionResolver={resolver}
+          // Window resizes go to the map first and the HUD last (applyResizePriorities), instead of
+          // shrinking every panel in proportion.
+          proportionalLayout={false}
           onReady={onReady}
           theme={themeAbyss}
         />
       </WindowMenuContext.Provider>
-      {menu && (
+      {menu && createPortal(
         <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: MENU_W }}>
           {menu.group && apiRef.current?.groups.includes(menu.group) && (
             <>
@@ -289,16 +338,28 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
               <hr />
             </>
           )}
-          <div className="settings-title">Panels</div>
-          {def.panels.map((p) => (
-            <label key={p.id}>
-              <input type="checkbox" checked={!!apiRef.current?.getPanel(p.id)} onChange={() => togglePanel(p.id)} />
-              {p.title}
-            </label>
-          ))}
+          {/* Modules in one column per screen they come from; any can be shown on this screen. */}
+          <div className="module-columns">
+            {MODULE_HOMES.map((h) => {
+              const mods = def.panels.filter((p) => p.home === h.id);
+              if (!mods.length) return null;
+              return (
+                <div key={h.id} className={`module-column home-${h.id}`}>
+                  <div className="settings-title">{h.label}</div>
+                  {mods.map((p) => (
+                    <label key={p.id}>
+                      <input type="checkbox" checked={!!apiRef.current?.getPanel(p.id)} onChange={() => togglePanel(p.id)} />
+                      {p.title}
+                    </label>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
           <hr />
           <button onClick={() => { resetLayout(def.id); setMenu(null); }}>Reset layout</button>
-        </div>
+        </div>,
+        menu.doc.body,
       )}
     </div>
   );

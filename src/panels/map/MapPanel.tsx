@@ -1,16 +1,23 @@
 // Map panel: MapLibre (GPU) map over Mission Planner's tile cache, with vehicle icons, track,
 // home and heading / target-bearing lines. Updates happen in animation frames outside React.
 import { useEffect, useRef, useState } from "react";
-import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { createPortal } from "react-dom";
+import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
-import { vehicleMissionStore } from "../../mission/vehicleMission";
+import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import { MissionOverlay } from "./missionOverlay";
+import { OverlayLayer } from "./overlayLayer";
+import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
+import { MeasureTool } from "./measure";
+import { MeasureMenuItems } from "./MeasureMenuItems";
+import { useMenuDismiss } from "./useMenuDismiss";
 import { vehicleSvg } from "./vehicleIcon";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -29,6 +36,11 @@ export function MapPanel() {
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [follow, setFollow] = useSetting("map.follow", true);
   const [cursor, setCursor] = useState<string>("");
+  // Right-click menu (measure distance) and the measuring tool's state for it.
+  const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
+  const measureRef = useRef<MeasureTool | null>(null);
+  const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
+  useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
   const followRef = useRef(follow);
   followRef.current = follow;
   useMapTypeSync(mapInstance);
@@ -38,7 +50,42 @@ export function MapPanel() {
     const map = createBaseMap(containerRef.current!, "map.view");
     mapRef.current = map;
     setMapInstance(map);
+    // KML overlays first, so they are drawn under everything else.
+    const overlayLayer = new OverlayLayer(map);
+    const measure = new MeasureTool(map, "flight");
+    measureRef.current = measure;
+    const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
+    map.on("contextmenu", (e: MapMouseEvent) => {
+      e.preventDefault();
+      if ((e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
+      setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
+    });
+    map.on("movestart", () => setMenu(null));
     const missionOverlay = new MissionOverlay(map, { id: "vmission", editable: false, showHome: false });
+    // The selected vehicle's geofence and rally points (read-only), as read from it.
+    const fenceOverlay = new FenceOverlay(map, { id: "vfence", editable: false });
+    const rallyOverlay = new RallyOverlay(map, { editable: false });
+    const drawLists = () => {
+      const sel = selectedSysidStore.get();
+      const f = vehicleListStore("fence").get();
+      const r = vehicleListStore("rally").get();
+      fenceOverlay.update(f && f.sysid === sel ? f.mission.items : [], null);
+      rallyOverlay.update(r && r.sysid === sel ? r.mission.items : [], null);
+    };
+    drawLists();
+    const unsubLists = [
+      vehicleListStore("fence").subscribe(drawLists),
+      vehicleListStore("rally").subscribe(drawLists),
+      selectedSysidStore.subscribe(drawLists),
+      overlayZoomStore.subscribe(() => {
+        const z = overlayZoomStore.get();
+        if (!z?.points.length) return;
+        const b = new LngLatBounds();
+        z.points.forEach(([lat, lon]) => b.extend([lon, lat]));
+        setSetting("map.follow", false); // or following the vehicle would undo the zoom
+        map.fitBounds(b, { padding: 60, maxZoom: 17, duration: 300 });
+      }),
+    ];
 
     map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${wrapLon(e.lngLat.lng).toFixed(6)}`));
     // Dragging the map turns off follow, like Mission Planner.
@@ -187,7 +234,14 @@ export function MapPanel() {
     return () => {
       cancelAnimationFrame(raf);
       unsubs.forEach((u) => u());
+      unsubLists.forEach((u) => u());
       missionOverlay.remove();
+      fenceOverlay.remove();
+      overlayLayer.remove();
+      unsubMeasure();
+      measure.remove();
+      measureRef.current = null;
+      rallyOverlay.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -216,6 +270,14 @@ export function MapPanel() {
         <span style={{ color: "#ffe14d" }}>━ Mission</span>
       </div>
       <div className="map-cursor">{cursor}</div>
+      {/* On the page body: the map lives in a transformed dockview layer (see CLAUDE.md). */}
+      {menu && createPortal(
+        <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
+          <div className="menu-coords">{menu.lat.toFixed(7)}, {menu.lon.toFixed(7)}</div>
+          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+        </div>,
+        containerRef.current?.ownerDocument.body ?? document.body,
+      )}
     </div>
   );
 }

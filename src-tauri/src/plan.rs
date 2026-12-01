@@ -1,8 +1,10 @@
-//! PLAN screen commands: mission catalogue, vehicle transfer, files, terrain.
+//! PLAN screen commands: mission catalogue, vehicle transfer (mission / fence / rally), files,
+//! KML import, terrain.
 
 use std::sync::atomic::Ordering;
 
-use mcs_core::mission::{self, Mission};
+use mcs_core::kml;
+use mcs_core::mission::{self, Mission, MissionKind};
 use mcs_core::mission_commands::{self, Catalogue};
 use mcs_core::wpfile;
 use serde::Serialize;
@@ -14,6 +16,7 @@ use crate::AppState;
 #[serde(rename_all = "camelCase")]
 struct TransferProgress {
     op: &'static str,
+    kind: MissionKind,
     done: usize,
     total: usize,
 }
@@ -24,6 +27,7 @@ async fn transfer<T: Send + 'static>(
     app: AppHandle,
     state: &AppState,
     op: &'static str,
+    kind: MissionKind,
     f: impl FnOnce(&mcs_core::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     if state.mission_busy.swap(true, Ordering::SeqCst) {
@@ -33,7 +37,7 @@ async fn transfer<T: Send + 'static>(
     let busy = state.mission_busy.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let progress = |done, total| {
-            let _ = app.emit("mission-progress", TransferProgress { op, done, total });
+            let _ = app.emit("mission-progress", TransferProgress { op, kind, done, total });
         };
         f(&hub, &progress)
     })
@@ -49,8 +53,13 @@ pub async fn mission_catalogue() -> Catalogue {
 }
 
 #[tauri::command]
-pub async fn mission_download(app: AppHandle, state: State<'_, AppState>, sysid: u8) -> Result<Mission, String> {
-    transfer(app, &state, "download", move |hub, p| mission::download(hub, sysid, p)).await
+pub async fn mission_download(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    sysid: u8,
+    kind: MissionKind,
+) -> Result<Mission, String> {
+    transfer(app, &state, "download", kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
 }
 
 #[tauri::command]
@@ -58,11 +67,14 @@ pub async fn mission_upload(
     app: AppHandle,
     state: State<'_, AppState>,
     sysid: u8,
+    kind: MissionKind,
     mission: Mission,
 ) -> Result<(), String> {
-    transfer(app, &state, "upload", move |hub, p| mission::upload(hub, sysid, &mission, p)).await
+    transfer(app, &state, "upload", kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
 }
 
+/// `.waypoints` files hold missions, fences and rally points alike (as Mission Planner writes
+/// them, with a home line first).
 #[tauri::command]
 pub async fn mission_load_file(path: String) -> Result<Mission, String> {
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
@@ -72,6 +84,14 @@ pub async fn mission_load_file(path: String) -> Result<Mission, String> {
 #[tauri::command]
 pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), String> {
     std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}"))
+}
+
+/// Polygons, lines and points from a Google Earth `.kml` / `.kmz` file.
+#[tauri::command]
+pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
+    tauri::async_runtime::spawn_blocking(move || kml::read_file(&path).map_err(|e| format!("{path}: {e}")))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Ground elevation (m AMSL) from the SRTM cache, for each point; `null` where unknown.

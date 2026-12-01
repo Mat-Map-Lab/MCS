@@ -280,6 +280,20 @@ impl Hub {
         self.command_long(sysid, MavCmd::MAV_CMD_RUN_PREARM_CHECKS, [0.0; 7])
     }
 
+    /// Make mission item `seq` the current one: in AUTO the vehicle goes to / runs it next
+    /// (Mission Planner's "Set WP"). `seq` is the vehicle's numbering (ArduPilot: home = 0).
+    /// MISSION_SET_CURRENT is deprecated in favour of MAV_CMD_DO_SET_MISSION_CURRENT, but it is
+    /// what ArduPilot and PX4 of every version accept; the vehicle confirms with MISSION_CURRENT.
+    #[allow(deprecated)]
+    pub fn set_mission_current(&self, sysid: u8, seq: u16) -> Result<(), String> {
+        let (compid, _) = self.vehicle_target(sysid)?;
+        self.send(&MavMessage::MISSION_SET_CURRENT(apm::MISSION_SET_CURRENT_DATA {
+            seq,
+            target_system: sysid,
+            target_component: compid,
+        }))
+    }
+
     pub fn command_long(&self, sysid: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
         let compid = self
             .shared

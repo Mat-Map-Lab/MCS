@@ -3,25 +3,16 @@
 // Delete removes the selected item (when not typing in a cell).
 import { useEffect } from "react";
 import type { DockviewApi } from "dockview-react";
-import { PLAN_PANELS } from "../panels/registry";
-import { planStore, redo, removeItem, undo } from "../mission/planStore";
-import { Workspace, type WorkspaceDef } from "./Workspace";
+import { MODULES } from "../panels/registry";
+import { activePlanStore, planModeStore, redo, removeItem, undo } from "../mission/planStore";
+import { Workspace, type WorkspaceDef, addModule } from "./Workspace";
 
 function defaultLayout(api: DockviewApi) {
   api.clear();
-  api.addPanel({ id: "planMap", component: "planMap", title: "Map", renderer: "always" });
-  api.addPanel({
-    id: "planTools", component: "planTools", title: "Mission",
-    position: { referencePanel: "planMap", direction: "right" }, initialWidth: 300,
-  });
-  api.addPanel({
-    id: "waypoints", component: "waypoints", title: "Waypoints",
-    position: { referencePanel: "planMap", direction: "below" }, initialHeight: 300,
-  });
-  api.addPanel({
-    id: "planMessages", component: "planMessages", title: "Messages",
-    position: { referencePanel: "planTools", direction: "below" }, initialHeight: 200,
-  });
+  addModule(api, "planMap");
+  addModule(api, "planTools", { position: { referencePanel: "planMap", direction: "right" }, initialWidth: 300 });
+  addModule(api, "waypoints", { position: { referencePanel: "planMap", direction: "below" }, initialHeight: 300 });
+  addModule(api, "messages", { position: { referencePanel: "planTools", direction: "below" }, initialHeight: 200 });
   // Splitting the map below re-flows the columns and squashes the Mission column, so size it
   // afterwards: its left edge lines up with the connection port dropdown in the top bar.
   api.getPanel("planTools")?.group.api.setSize({ width: missionColumnWidth(api.width) });
@@ -37,14 +28,15 @@ function missionColumnWidth(workspaceWidth: number): number {
 }
 
 // layoutVersion 3: the v2 default could leave the Mission column squashed.
-export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", panels: PLAN_PANELS, defaultLayout, layoutVersion: 3 };
+export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", panels: MODULES, defaultLayout, layoutVersion: 3 };
 
 export function PlanView({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input, select, textarea");
-      if (typing) return;
+      // Overlay mode edits no list: undo / delete would act on one that isn't shown.
+      if (typing || planModeStore.get() === "overlay") return;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === "z" && !e.shiftKey) {
         e.preventDefault();
@@ -53,7 +45,7 @@ export function PlanView({ active }: { active: boolean }) {
         e.preventDefault();
         redo();
       } else if (e.key === "Delete") {
-        const sel = planStore.get().selected;
+        const sel = activePlanStore.get().selected;
         if (sel !== null) removeItem(sel);
       }
     };

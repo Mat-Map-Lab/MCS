@@ -1,9 +1,12 @@
-// "Actions" tab: arm/disarm, mode change, RTL. Dangerous actions use a two-click confirm (the
+// "Actions" tab: arm/disarm, mission item (go to / previous / next), mode change, RTL. Dangerous actions use a two-click confirm (the
 // button turns red and must be clicked again within 3 s), so there are no blocking dialogs.
 import { useEffect, useState } from "react";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { api } from "../../core/api";
-import { useThrottledStore } from "../../core/store";
+import { useStore, useThrottledStore } from "../../core/store";
+import { shortCommandName } from "../../mission/abbrev";
+import { catalogueStore } from "../../mission/catalogue";
+import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { Firmware, ModeInfo } from "../../core/types";
 
@@ -25,6 +28,78 @@ async function run(what: string, p: Promise<void>) {
   } catch (e) {
     logMessage(`${what} failed: ${e}`, 3);
   }
+}
+
+/**
+ * Mission controls: pick any item of the mission on the vehicle and make it the current one
+ * (Execute), or step to the previous / next item. "WP" is loose: DO commands count too, like the
+ * table's # column. Numbers are the table's; sent as the vehicle's sequence (ArduPilot: home = 0).
+ * Layout: drop-down + Execute in one row that never wraps; Previous / Next below, side by side.
+ */
+function MissionControl({ sysid, firmware, currentSeq }: { sysid: number; firmware: Firmware; currentSeq: number }) {
+  const vm = useStore(vehicleMissionStore);
+  useStore(catalogueStore); // re-render once command names are loaded
+  const items = vm && vm.sysid === sysid ? vm.mission.items : [];
+  // Sequence of items[0]: ArduPilot counts home as item 0, PX4 doesn't.
+  const first = firmware === "Px4" ? 0 : 1;
+  const currentIdx = currentSeq - first;
+  const hasCurrent = currentIdx >= 0 && currentIdx < items.length;
+  /** The drop-down follows the current item until the user picks another. */
+  const [picked, setPicked] = useState<number | null>(null);
+  const shown = picked ?? (hasCurrent ? currentIdx : 0);
+  const label = (i: number) => `${i + 1} - ${shortCommandName(items[i].command)}`;
+  const go = (i: number) => {
+    setPicked(null);
+    run(`Set current to ${label(i)}`, api.setMissionCurrent(sysid, i + first));
+  };
+  const prev = hasCurrent ? currentIdx - 1 : -1;
+  const next = hasCurrent ? currentIdx + 1 : 0;
+
+  return (
+    <section>
+      <h4>
+        Mission <span className="muted">— current: {hasCurrent ? label(currentIdx) : items.length ? "–" : "no mission read"}</span>
+      </h4>
+      <div className="wp-control">
+        <div className="wp-control-pick">
+          <select
+            value={items.length ? shown : ""}
+            disabled={!items.length}
+            onChange={(e) => setPicked(Number(e.target.value))}
+            title="Mission item to go to (numbers as in the Waypoints table)"
+          >
+            {!items.length && <option value="">No mission on the vehicle</option>}
+            {items.map((_, i) => (
+              <option key={i} value={i}>
+                {label(i)}
+                {i === currentIdx ? "  (current)" : ""}
+              </option>
+            ))}
+          </select>
+          <button
+            className="primary"
+            disabled={!items.length}
+            onClick={() => go(shown)}
+            title="Make the selected item the current one (the vehicle goes to it in AUTO)"
+          >
+            Execute
+          </button>
+        </div>
+        <div className="wp-control-step">
+          <button disabled={prev < 0} onClick={() => go(prev)} title={prev >= 0 ? `Go back to ${label(prev)}` : "Already at the first item"}>
+            ◀ Previous WP
+          </button>
+          <button
+            disabled={next >= items.length}
+            onClick={() => go(next)}
+            title={next < items.length ? `Skip ahead to ${label(next)}` : "Already at the last item"}
+          >
+            Next WP ▶
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function ActionsPanel() {
@@ -62,6 +137,8 @@ export function ActionsPanel() {
           <span className={`pill ${v.armed ? "pill-armed" : ""}`}>{v.armed ? "ARMED" : "DISARMED"}</span>
         </div>
       </section>
+
+      <MissionControl sysid={v.sysid} firmware={v.firmware} currentSeq={v.currentWp} />
 
       <section>
         <h4>Flight mode <span className="muted">— current: {v.modeName}</span></h4>

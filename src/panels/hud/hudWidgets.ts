@@ -350,15 +350,18 @@ const battery: WidgetDef = {
 
 const prearm: WidgetDef = {
   id: "prearm",
-  label: "Not Ready to Arm",
-  hint: "Shown while pre-arm checks fail; click for the reasons",
+  label: "Ready / Not Ready to Arm",
+  hint: "While disarmed: red Not Ready to Arm while pre-arm checks fail, green Ready to Arm once they pass; hidden when armed. Click for the reasons",
   defaults: { x: 0.5, y: 0.905, scale: 1, visible: true },
   clickable: true,
   size: (_W, _H, k) => ({ w: 134 * k, h: 22 * k }),
   draw(ctx, w, h, k, d) {
-    const failing = d.v ? !d.v.armed && d.v.prearmOk === false : false;
-    if (!failing && !d.editing) return false;
-    pill(ctx, w, h, k, "Not Ready to Arm", RED);
+    const v = d.v;
+    // Hidden when armed, and while the vehicle hasn't reported its pre-arm state (null).
+    const ready = v && !v.armed ? v.prearmOk : null;
+    if (ready === true) return pill(ctx, w, h, k, "Ready to Arm", GREEN);
+    if (ready === false || d.editing) return pill(ctx, w, h, k, "Not Ready to Arm", RED);
+    return false;
   },
 };
 

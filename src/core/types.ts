@@ -155,6 +155,9 @@ export interface MissionItem {
   autocontinue: boolean;
 }
 
+/** Which of the vehicle's lists: mission, geofence or rally points (mission.rs MissionKind). */
+export type MissionKind = "mission" | "fence" | "rally";
+
 export interface Mission {
   home: MissionItem | null;
   items: MissionItem[];
@@ -184,6 +187,8 @@ export interface CommandDef {
   id: number;
   name: string;
   description: string;
+  /** Which list the command belongs in. */
+  kind: MissionKind;
   vehicles: number;
   hasLocation: boolean;
   hasAlt: boolean;
@@ -197,6 +202,7 @@ export interface Catalogue {
 
 export interface TransferProgress {
   op: "download" | "upload";
+  kind: MissionKind;
   done: number;
   total: number;
 }
@@ -256,3 +262,11 @@ export interface MetaSet {
   source: string;
   params: Record<string, ParamMeta>;
 }
+
+// ---------------------------------------------------------------- KML import (crates/mcs-core/src/kml.rs)
+/** [latitude, longitude] in degrees. */
+export type LatLon = [number, number];
+export type KmlShape =
+  | { type: "polygon"; name: string; outer: LatLon[]; holes: LatLon[][] }
+  | { type: "line"; name: string; points: LatLon[] }
+  | { type: "point"; name: string; lat: number; lon: number; alt: number };

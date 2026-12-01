@@ -1,14 +1,19 @@
-// Read / Write (vehicle) and Load / Save (.waypoints file) for the mission being edited. Used by
-// the PLAN Mission panel and the Waypoints panel's toolbar (so missions can be written from DATA).
+// Read / Write (vehicle) and Load / Save (.waypoints file) for whichever list is being edited
+// (mission, fence or rally points), plus KML import in Fence mode. Used by the PLAN Mission
+// panel and the Waypoints panel's toolbar (so they also work from the DATA screen).
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
-import { loadMission, markSaved, toMission } from "../../mission/planStore";
+import type { Mission, MissionKind } from "../../core/types";
+import { kindOf } from "../../mission/catalogue";
+import { loadKml } from "../../mission/kmlImport";
+import { docStore, kindNoun, loadMission, markSaved, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 
 const FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
+const DEFAULT_NAME: Record<MissionKind, string> = { mission: "mission.waypoints", fence: "fence.waypoints", rally: "rally.waypoints" };
 
 /** Run an action; on failure log it and show a toast (in the window the click came from). */
 export async function runMissionAction(what: string, fn: () => Promise<unknown>, doc: Document = document) {
@@ -24,6 +29,24 @@ export async function runMissionAction(what: string, fn: () => Promise<unknown>,
   }
 }
 
+/**
+ * Load a .waypoints file. Mission Planner saves missions, fences and rally points in the same
+ * format, so the items are sorted by what they are: each kind found replaces that list (a fence
+ * file loaded in Mission mode lands in the fence, and the view switches to it).
+ */
+function loadWaypointsFile(m: Mission, mode: MissionKind, path: string) {
+  const byKind: Record<MissionKind, Mission["items"]> = { mission: [], fence: [], rally: [] };
+  for (const it of m.items) byKind[kindOf(it.command)].push(it);
+  const found = (Object.keys(byKind) as MissionKind[]).filter((k) => byKind[k].length > 0);
+  // An empty file (or only home) clears the current list.
+  const targets = found.length ? found : [mode];
+  for (const k of targets) loadMission({ home: k === "mission" ? m.home : null, items: byKind[k] }, false, k);
+  // The home line of a fence/rally file is Mission Planner's home: keep the mission's own.
+  if (!targets.includes(mode)) setPlanMode(targets[0]);
+  const what = targets.map((k) => `${byKind[k].length} ${kindNoun(k)} item${byKind[k].length === 1 ? "" : "s"}`).join(", ");
+  logMessage(`Loaded ${path}: ${what}`);
+}
+
 export function MissionButtons(props: {
   /** Which groups to show (both by default). */
   show?: "vehicle" | "file" | "both";
@@ -32,38 +55,49 @@ export function MissionButtons(props: {
 }) {
   const vehicle = useThrottledStore(vehicleStore, 500);
   const transfer = useStore(transferStore);
+  const planMode = usePlanMode();
+  // Overlay mode has no vehicle list: only Load KML applies (the list hooks below still need a kind).
+  const overlay = planMode === "overlay";
+  const mode: MissionKind = overlay ? "mission" : planMode;
   const busy = transfer !== null;
   const show = props.show ?? "both";
   const c = props.compact;
+  const noun = kindNoun(mode);
+  const empty = useStore(docStore(mode)).items.length === 0;
 
   const read = (e: React.MouseEvent) =>
-    runMissionAction("Read mission", async () => loadMission(await readFromVehicle(vehicle!.sysid)), e.currentTarget.ownerDocument);
+    runMissionAction(`Read ${noun}`, async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode), e.currentTarget.ownerDocument);
   const write = () =>
-    runMissionAction("Write mission", async () => {
-      await writeToVehicle(vehicle!.sysid, toMission());
-      markSaved();
+    runMissionAction(`Write ${noun}`, async () => {
+      await writeToVehicle(vehicle!.sysid, toMission(mode), mode);
+      markSaved(mode);
     });
   const loadFile = (e: React.MouseEvent) =>
     runMissionAction("Load file", async () => {
       const path = await open({ filters: FILTERS, multiple: false, directory: false });
       if (typeof path !== "string") return;
-      loadMission(await api.missionLoadFile(path));
-      logMessage(`Loaded ${path}`);
+      loadWaypointsFile(await api.missionLoadFile(path), mode, path);
     }, e.currentTarget.ownerDocument);
   const saveFile = (e: React.MouseEvent) =>
     runMissionAction("Save file", async () => {
-      const path = await save({ filters: FILTERS, defaultPath: "mission.waypoints" });
+      const path = await save({ filters: FILTERS, defaultPath: DEFAULT_NAME[mode] });
       if (!path) return;
-      await api.missionSaveFile(path, toMission());
-      markSaved();
-      logMessage(`Saved ${path}`);
+      await api.missionSaveFile(path, toMission(mode));
+      markSaved(mode);
+      logMessage(`Saved ${noun} to ${path}`);
     }, e.currentTarget.ownerDocument);
+  if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
   return (
     <>
       {show !== "file" && (
         <>
-          <button className="primary" disabled={!vehicle || busy} onClick={read} title={vehicle ? "Download the mission from the vehicle" : "Connect a vehicle to read its mission"}>
+          <button
+            className="primary"
+            disabled={!vehicle || busy}
+            onClick={read}
+            title={vehicle ? `Download the ${noun} from the vehicle` : `Connect a vehicle to read its ${noun}`}
+          >
             ⇩ Read
           </button>
           <ConfirmButton
@@ -72,22 +106,47 @@ export function MissionButtons(props: {
             needsConfirm={!!vehicle?.armed}
             className="primary"
             disabled={!vehicle || busy}
-            title={vehicle ? "Upload this mission to the vehicle (replaces its mission)" : "Connect a vehicle to write the mission"}
+            title={
+              vehicle
+                ? `Upload this ${noun} to the vehicle (replaces its ${noun}${empty ? "; empty = clears it" : ""})`
+                : `Connect a vehicle to write the ${noun}`
+            }
             onConfirm={write}
           />
           {transfer && c && (
             <span className="muted" title={`${transfer.op} ${transfer.done}/${transfer.total}`}>
-              {transfer.op === "download" ? "Reading" : "Writing"} {transfer.done}/{transfer.total}
+              {transfer.op === "download" ? "Reading" : "Writing"} {kindNoun(transfer.kind)} {transfer.done}/{transfer.total}
             </span>
           )}
         </>
       )}
       {show !== "vehicle" && (
         <>
-          <button onClick={loadFile} title="Open a .waypoints file">{c ? "Load" : "Load file…"}</button>
-          <button onClick={saveFile} title="Save the mission to a .waypoints file">{c ? "Save" : "Save file…"}</button>
+          <button onClick={loadFile} title={`Open a .waypoints file (mission, fence or rally points: each goes to its own list)`}>
+            {c ? "Load" : "Load file…"}
+          </button>
+          <button onClick={saveFile} title={`Save the ${noun} to a .waypoints file (Mission Planner format)`}>
+            {c ? "Save" : "Save file…"}
+          </button>
+          <LoadKmlButton compact={c} />
         </>
       )}
     </>
+  );
+}
+
+/** "Load KML": pick a .kml / .kmz, then load it as an inclusion zone, an exclusion zone (fence)
+ *  or a map overlay (see mission/kmlImport.ts). */
+export function LoadKmlButton({ compact }: { compact?: boolean }) {
+  return (
+    <button
+      onClick={(e) => {
+        const doc = e.currentTarget.ownerDocument;
+        runMissionAction("Load KML", () => loadKml(doc), doc);
+      }}
+      title="Open a Google Earth .kml / .kmz file and load it as a fence inclusion zone, a fence exclusion zone, or a map overlay"
+    >
+      {compact ? "Load KML" : "Load KML…"}
+    </button>
   );
 }

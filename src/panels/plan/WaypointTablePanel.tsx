@@ -5,8 +5,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSetting } from "../../core/settings";
 import { MissionButtons } from "./MissionButtons";
+import { PlanModeSwitch } from "./PlanModeSwitch";
+import { OverlayListPanel } from "./OverlayListPanel";
 import { useStore, useThrottledStore } from "../../core/store";
-import type { Choice, FieldDef, MissionItem } from "../../core/types";
+import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, unit, useUnitSystem } from "../../core/units";
 import {
   ALT_FRAMES,
@@ -16,6 +18,7 @@ import {
   commandDef,
   commandName,
   commandsFor,
+  fieldsUsedBy,
   getField,
   loadCatalogue,
   mapping,
@@ -23,22 +26,28 @@ import {
 } from "../../mission/catalogue";
 import { type NextLeg, legDistances, nextLegs } from "../../mission/geo";
 import {
+  activePlanStore,
   hasAltitude,
+  isVertex,
   moveItem,
-  planStore,
   removeItem,
   select,
   setAllFrames,
+  setFenceType,
   setHome,
   updateItem,
   useDefaultAlt,
+  useDefaultFenceRadius,
   useDefaultFrame,
   useDefaultWpRadius,
   usePlanFamily,
+  usePlanMode,
   withCreationDefaults,
 } from "../../mission/planStore";
 
 const SLOTS = [1, 2, 3, 4] as const;
+/** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
+const AUTO_FIELDS = new Set(["vertices"]);
 const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 
 /** Text input for a number: commits on Enter/blur only if the text was actually changed. */
@@ -192,20 +201,33 @@ function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[
   return out;
 }
 
+/** The Waypoints panel: the table of the list being edited, or the overlay list. */
 export function WaypointTablePanel() {
-  const plan = useThrottledStore(planStore, 50);
+  return usePlanMode() === "overlay" ? <OverlayListPanel /> : <ListTable />;
+}
+
+function ListTable() {
+  // The list being edited: mission, fence or rally points (PlanModeSwitch).
+  const plan = useThrottledStore(activePlanStore, 50);
+  const mode = usePlanMode() as MissionKind; // never "overlay" here (see WaypointTablePanel)
+  const isMission = mode === "mission";
+  const isFence = mode === "fence";
+  /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
+  const altCols = !isFence;
   const catalogue = useStore(catalogueStore);
   const { family } = usePlanFamily();
   const [units] = useUnitSystem();
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
   const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
   const [raw, setRaw] = useSetting("plan.rawParams", false);
-  const [chosenCols, setChosenCols] = useSetting<string[] | null>("plan.columns", null);
+  // Column choice per list (each list has its own commands and so its own columns).
+  const [chosenCols, setChosenCols] = useSetting<string[] | null>(isMission ? "plan.columns" : `plan.columns.${mode}`, null);
   // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt). Shared
   // with the Mission panel's "New waypoints" settings; existing items are never changed by them.
   const [defaultAlt, setDefaultAlt] = useDefaultAlt();
   const [defaultFrame, setDefaultFrame] = useDefaultFrame();
   const [defaultWpRadius, setDefaultWpRadius] = useDefaultWpRadius();
+  const [defaultFenceRadius, setDefaultFenceRadius] = useDefaultFenceRadius();
   /** Widths the user dragged columns to (px), by column key ("lat", field id, "P1"…). Columns
    *  not listed here fit their content (fitWidths), re-measured as the mission changes. */
   const [colWidths, setColWidths] = useSetting<Record<string, number>>("plan.colWidths", {});
@@ -245,7 +267,7 @@ export function WaypointTablePanel() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalogue, family]);
+  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalogue, family, mode]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -303,17 +325,33 @@ export function WaypointTablePanel() {
     if (plan.selected !== null) rowRefs.current.get(plan.selected)?.scrollIntoView({ block: "nearest" });
   }, [plan.selected]);
 
-  const fields = catalogue?.fields ?? [];
+  // Only the columns this list's commands use (the fence has Vertices, the mission has Turns…).
+  const fields = useMemo(() => {
+    const used = fieldsUsedBy(mode);
+    return (catalogue?.fields ?? []).filter((f) => used.has(f.id));
+  }, [catalogue, mode]);
   const visibleIds = chosenCols ?? fields.filter((f) => f.defaultVisible).map((f) => f.id);
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
-  const legs = useMemo(() => legDistances(plan.home, plan.items), [plan.home, plan.items]);
-  const ahead = useMemo(() => nextLegs(plan.home, plan.items), [plan.home, plan.items]);
+  const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
+  const ahead = useMemo(() => nextLegs(isMission ? plan.home : null, isMission ? plan.items : []), [plan.home, plan.items, isMission]);
+  /** Fence polygons numbered in list order, with their corner counts (for the Polygon column). */
+  const polygons = useMemo(() => {
+    const out = new Map<number, { n: number; corners: number }>();
+    if (isFence) for (const it of plan.items) if (isVertex(it) && it.poly !== undefined) {
+      const p = out.get(it.poly) ?? { n: out.size + 1, corners: 0 };
+      p.corners++;
+      out.set(it.poly, p);
+    }
+    return out;
+  }, [plan.items, isFence]);
 
   // Other columns that can be hidden (right-click the header). Command, Alt and Frame always show;
   // command parameter columns use the column choice above ("plan.columns").
+  /** Leg columns only mean something along a mission path. */
+  const MISSION_ONLY = new Set(["dist", "bearing", "aoc"]);
   /** #, Command, Alt and Frame are always shown. */
-  const show = (key: string) => key === "idx" || !hiddenCols.includes(key);
+  const show = (key: string) => key === "idx" || (!hiddenCols.includes(key) && (isMission || !MISSION_ONLY.has(key)));
   const toggleHidden = (key: string) => setHiddenCols(show(key) ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key));
   const [colMenu, setColMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -348,7 +386,7 @@ export function WaypointTablePanel() {
       )}
     </>
   );
-  const commands = catalogue ? commandsFor(family) : [];
+  const commands = catalogue ? commandsFor(family, mode) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   const distUnit = unit("dist", units).label;
@@ -359,13 +397,13 @@ export function WaypointTablePanel() {
     setChosenCols(visibleIds.includes(id) ? visibleIds.filter((x) => x !== id) : [...visibleIds, id]);
 
   /** Columns listed in the right-click menu (#, Command, Alt and Frame can't be hidden). */
-  const OTHER_COLS: { key: string; label: string }[] = [
+  const OTHER_COLS: { key: string; label: string }[] = ([
     { key: "lat", label: "Lat" },
     { key: "lon", label: "Lon" },
     { key: "dist", label: `Dist (${distUnit})` },
     { key: "bearing", label: "Bearing (°)" },
     { key: "aoc", label: "AoC (°)" },
-  ];
+  ] as { key: string; label: string }[]).filter((c) => isMission || !MISSION_ONLY.has(c.key));
   const openColMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     const win = e.currentTarget.ownerDocument.defaultView ?? window;
@@ -379,6 +417,8 @@ export function WaypointTablePanel() {
   return (
     <div className="wp-table-panel">
       <div className="panel-toolbar">
+        <PlanModeSwitch />
+        <span className="toolbar-sep" />
         <div className="col-chooser">
           <button onClick={() => setChooser(!chooser)} className={chooser ? "active" : ""}>Columns ▾</button>
           {chooser && (
@@ -396,21 +436,34 @@ export function WaypointTablePanel() {
         <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
-        <span className="muted">{plan.items.length} items</span>
+        <span className="muted">{plan.items.length} {isMission ? "items" : "points"}</span>
         <span className="toolbar-sep" />
-        <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
-          WP Radius
-          <DefaultNumber value={defaultWpRadius} factor={convert("dist", 1, units)} onChange={setDefaultWpRadius} min={0} />
-          <span className="muted">{distUnit}</span>
-        </label>
-        <label className="new-defaults" title="Altitude given to new waypoints and commands. Existing ones are not changed.">
-          Default Alt
-          <DefaultNumber value={defaultAlt} factor={altFactor} onChange={setDefaultAlt} />
-          <span className="muted">{altUnit}</span>
-        </label>
-        <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new waypoints">
-          {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-        </select>
+        {isMission && (
+          <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
+            WP Radius
+            <DefaultNumber value={defaultWpRadius} factor={convert("dist", 1, units)} onChange={setDefaultWpRadius} min={0} />
+            <span className="muted">{distUnit}</span>
+          </label>
+        )}
+        {isFence && (
+          <label className="new-defaults" title="Radius of new fence circles. Existing circles are not changed.">
+            Circle radius
+            <DefaultNumber value={defaultFenceRadius} factor={convert("dist", 1, units)} onChange={setDefaultFenceRadius} min={1} />
+            <span className="muted">{distUnit}</span>
+          </label>
+        )}
+        {altCols && (
+          <>
+            <label className="new-defaults" title={`Altitude given to new ${isMission ? "waypoints and commands" : "rally points"}. Existing ones are not changed.`}>
+              Default Alt
+              <DefaultNumber value={defaultAlt} factor={altFactor} onChange={setDefaultAlt} />
+              <span className="muted">{altUnit}</span>
+            </label>
+            <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new points">
+              {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </select>
+          </>
+        )}
         <span className="toolbar-sep" />
         {/* Read / Write the vehicle's mission and Load / Save files, also from the DATA screen. */}
         <MissionButtons compact />
@@ -420,15 +473,16 @@ export function WaypointTablePanel() {
           <thead onContextMenu={openColMenu} title="Right-click to choose columns">
             <tr>
               {show("idx") && th("idx", "#", "num idx")}
-              {th("command", "Command", "")}
+              {th("command", isMission ? "Command" : "Type", "")}
+              {isFence && th("polygon", "Polygon", "num", "Which fence polygon this corner belongs to")}
               {(raw
                 ? SLOTS.map((s) => ({ key: `P${s}`, label: `P${s}`, title: "Raw MAVLink parameter" }))
                 : visibleFields.map((f) => ({ key: f.id, label: f.label, title: f.hint }))
               ).map((c) => th(c.key, c.label, "num", c.title))}
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
-              {th("alt", `Alt (${altUnit})`)}
-              {th(
+              {altCols && th("alt", `Alt (${altUnit})`)}
+              {altCols && th(
                 "frame",
                 <>
                   Frame{" "}
@@ -436,7 +490,7 @@ export function WaypointTablePanel() {
                     className="frame-all"
                     value={commonFrame ?? "mixed"}
                     disabled={!plan.items.some(hasAltitude)}
-                    title="Change the altitude frame of every mission item"
+                    title={`Change the altitude frame of every ${isMission ? "mission item" : "rally point"}`}
                     onChange={(e) => setAllFrames(Number(e.target.value))}
                   >
                     {commonFrame === null && <option value="mixed" disabled>Mixed</option>}
@@ -453,7 +507,7 @@ export function WaypointTablePanel() {
             </tr>
           </thead>
           <tbody>
-            <tr className="home-row">
+            {isMission && <tr className="home-row">
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
@@ -477,7 +531,7 @@ export function WaypointTablePanel() {
               {show("dist") && <td {...cell("dist")} />}
               {legCells(ahead.home)}
               <td />
-            </tr>
+            </tr>}
             {plan.items.map((it, i) => {
               const def = commandDef(it.command);
               const hasLoc = def?.hasLocation ?? true;
@@ -485,6 +539,13 @@ export function WaypointTablePanel() {
               const hidden = raw ? [] : hiddenValues(it, visibleSet, fields, family);
               const forVehicle = !def || (def.vehicles & family) !== 0;
               const edit = (fn: (x: MissionItem) => MissionItem) => updateItem(it.uid, fn);
+              // Fence: changing a corner's type changes its whole polygon (see setFenceType).
+              const changeType = (command: number) =>
+                isFence
+                  ? setFenceType(it.uid, command, changeCommand)
+                  : edit((x) => withCreationDefaults(changeCommand(x, command)));
+              const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
+              const tooSmall = poly !== undefined && poly.corners < 3;
               return (
                 <tr
                   key={it.uid}
@@ -492,7 +553,8 @@ export function WaypointTablePanel() {
                     if (el) rowRefs.current.set(it.uid, el);
                     else rowRefs.current.delete(it.uid);
                   }}
-                  className={it.uid === plan.selected ? "selected" : ""}
+                  className={`${it.uid === plan.selected ? "selected" : ""} ${tooSmall ? "warn-row" : ""}`}
+                  title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
                   onMouseDown={() => select(it.uid)}
                 >
                   {show("idx") && (
@@ -510,7 +572,7 @@ export function WaypointTablePanel() {
                       className={`cmd ${forVehicle ? "" : "warn"}`}
                       value={it.command}
                       title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
-                      onChange={(e) => edit((x) => withCreationDefaults(changeCommand(x, Number(e.target.value))))}
+                      onChange={(e) => changeType(Number(e.target.value))}
                     >
                       {!commands.some((c) => c.id === it.command) && (
                         <option value={it.command}>{commandName(it.command)}{def ? " (not for this vehicle)" : ""}</option>
@@ -518,6 +580,7 @@ export function WaypointTablePanel() {
                       {commands.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </td>
+                  {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
                   {raw
                     ? SLOTS.map((s) => (
                         <td key={s} {...cell(`P${s}`)}>
@@ -530,8 +593,10 @@ export function WaypointTablePanel() {
                         const value = getField(it, f.id, family)!;
                         const commitField = (v: number) => edit((x) => setField(x, f.id, v, family));
                         return (
-                          <td key={f.id} {...cell(f.id)}>
-                            {m.choices.length ? (
+                          <td key={f.id} {...cell(f.id, AUTO_FIELDS.has(f.id) ? "auto" : "")}>
+                            {AUTO_FIELDS.has(f.id) ? (
+                              <span title={f.hint}>{value}</span>
+                            ) : m.choices.length ? (
                               <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
                             ) : (
                               <NumCell value={value} decimals={3} onCommit={commitField} title={`${f.hint} (P${m.slot})`} />
@@ -553,19 +618,23 @@ export function WaypointTablePanel() {
                       ) : "–"}
                     </td>
                   )}
-                  <td {...cell("alt", hasAlt ? "" : "na")}>
-                    {hasAlt ? (
-                      <NumCell value={it.z * altFactor} decimals={1} onCommit={(v) => edit((x) => ({ ...x, z: v / altFactor }))} />
-                    ) : "–"}
-                  </td>
-                  <td {...cell("frame", hasAlt ? "" : "na")}>
-                    {hasAlt ? (
-                      <select className="frame" value={it.frame} onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
-                        {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
-                        {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
-                      </select>
-                    ) : "–"}
-                  </td>
+                  {altCols && (
+                    <td {...cell("alt", hasAlt ? "" : "na")}>
+                      {hasAlt ? (
+                        <NumCell value={it.z * altFactor} decimals={1} onCommit={(v) => edit((x) => ({ ...x, z: v / altFactor }))} />
+                      ) : "–"}
+                    </td>
+                  )}
+                  {altCols && (
+                    <td {...cell("frame", hasAlt ? "" : "na")}>
+                      {hasAlt ? (
+                        <select className="frame" value={it.frame} onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
+                          {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
+                          {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
+                        </select>
+                      ) : "–"}
+                    </td>
+                  )}
                   {show("dist") && <td {...cell("dist", "dist")}>{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(0)}</td>}
                   {legCells(ahead.items[i])}
                   <td className="row-actions">
@@ -581,7 +650,7 @@ export function WaypointTablePanel() {
         {colMenu && (
           <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
             <div className="settings-title">Columns</div>
-            <label className="locked" title="Always shown"><input type="checkbox" checked disabled /> #, Command, Alt, Frame</label>
+            <label className="locked" title="Always shown"><input type="checkbox" checked disabled /> {isFence ? "#, Type, Polygon" : `#, ${isMission ? "Command" : "Type"}, Alt, Frame`}</label>
             {OTHER_COLS.map((c) => (
               <label key={c.key}>
                 <input type="checkbox" checked={show(c.key)} onChange={() => toggleHidden(c.key)} /> {c.label}
@@ -600,7 +669,14 @@ export function WaypointTablePanel() {
         )}
         {plan.items.length === 0 && (
           <div className="panel-empty">
-            Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b> in the Mission panel.
+            {isMission && <>Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b>.</>}
+            {isFence && (
+              <>
+                No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click),
+                or use <b>Read</b> / <b>Load</b> / <b>Load KML</b>.
+              </>
+            )}
+            {mode === "rally" && <>No rally points. Click on the PLAN map to add one, or use <b>Read</b> / <b>Load</b>.</>}
           </div>
         )}
       </div>

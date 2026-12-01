@@ -1902,6 +1902,7 @@ dependencies = [
 name = "mcs-core"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "log",
  "mavlink",
  "num-traits",

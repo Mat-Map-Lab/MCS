@@ -25,6 +25,32 @@ import {
   writePending,
 } from "./paramStore";
 import { type TreeNode, buildTree } from "./paramTree";
+import { FAV_KEY, addToGroup, groupIndexOf, groupKey, removeFromGroup, renameGroup, useParamGroups } from "./paramGroups";
+import { createPortal } from "react-dom";
+import { useMenuDismiss } from "../panels/map/useMenuDismiss";
+
+/**
+ * Write the pending changes, asking first when it matters (warnings, armed vehicle), and report
+ * what wasn't written / needs a reboot. Shared by the parameter tree and the Param Groups panel.
+ */
+export async function writeParamsInteractive(): Promise<void> {
+  const s = paramStore.get();
+  const vehicle = vehicleStore.get();
+  const warnings = pendingWarnings();
+  const n = s.pending.size;
+  const armedNote = vehicle?.armed ? "\n\nThe vehicle is ARMED." : "";
+  const text = warnings.length
+    ? `Write ${n} parameter${n === 1 ? "" : "s"}?\n\n${warnings.join("\n")}${armedNote}`
+    : vehicle?.armed ? `Write ${n} parameter${n === 1 ? "" : "s"}?${armedNote}` : "";
+  if (text && !(await ask(text, { title: "Write Params", kind: "warning" }))) return;
+  const r = await writePending();
+  const lines: string[] = [];
+  if (r.failed.length) lines.push(`Not written:\n${r.failed.join("\n")}`);
+  if (r.rebootNeeded.length) lines.push(`Reboot the autopilot for these to take effect:\n${r.rebootNeeded.join(", ")}`);
+  if (lines.length) await message(lines.join("\n\n"), { title: "Write Params", kind: r.failed.length ? "warning" : "info" });
+  // Enabling a feature makes its parameters appear: read them, as Mission Planner does.
+  if (r.enabledFeature) await refreshParams();
+}
 
 const FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
 const ROW_H = 28;
@@ -49,6 +75,9 @@ export function FullParamTree() {
   const meta = useStore(metaStore);
   const vehicle = useThrottledStore(vehicleStore, 500);
   const [favs, setFavs] = useSetting<string[]>("params.favourites", []);
+  /** Tree column width the user dragged to (px); null = as wide as its widest visible row. */
+  const [treeWidth, setTreeWidth] = useSetting<number | null>("params.treeWidth", null);
+  const treeRef = useRef<HTMLElement>(null);
   const [search, setSearch] = useState("");
   const [onlyModified, setOnlyModified] = useState(false);
   const [onlyNonDefault, setOnlyNonDefault] = useState(false);
@@ -62,10 +91,23 @@ export function FullParamTree() {
   const tree = useMemo(() => buildTree(s.params.map((p) => p.name)), [s.params]);
   const m = meta?.params;
 
+  const groups = useParamGroups();
+  /** The tree's pick: a prefix ("" = All), favourites, or a user group. */
+  const groupIdx = groupIndexOf(group);
+  const groupList = groupIdx !== null ? groups[groupIdx]?.params ?? [] : null;
+  // The group being shown was deleted: back to All.
+  useEffect(() => {
+    if (groupIdx !== null && groupIdx >= groups.length) setGroup("");
+  }, [groupIdx, groups.length]);
   const rows = useMemo(() => {
     const q = search.trim().toUpperCase();
+    const inGroup = groupList ? new Set(groupList) : null;
     const list = s.params.filter((p) => {
-      if (group && !p.name.startsWith(group)) return false;
+      if (inGroup) {
+        if (!inGroup.has(p.name)) return false;
+      } else if (group === FAV_KEY) {
+        if (!favSet.has(p.name)) return false;
+      } else if (group && !p.name.startsWith(group)) return false;
       if (onlyModified && !s.pending.has(p.name)) return false;
       if (onlyFavs && !favSet.has(p.name)) return false;
       if (onlyNonDefault && (p.default === null || Math.abs(p.value - p.default) < 1e-6)) return false;
@@ -76,9 +118,14 @@ export function FullParamTree() {
       }
       return true;
     });
+    // A user group keeps the order its parameters were added in.
+    if (groupList) {
+      const order = new Map(groupList.map((n, i) => [n, i]));
+      return list.sort((a, b) => order.get(a.name)! - order.get(b.name)!);
+    }
     // Favourites first, like Mission Planner.
     return [...list.filter((p) => favSet.has(p.name)), ...list.filter((p) => !favSet.has(p.name))];
-  }, [s.params, s.pending, group, onlyModified, onlyFavs, onlyNonDefault, search, favSet, m]);
+  }, [s.params, s.pending, group, groupList, onlyModified, onlyFavs, onlyNonDefault, search, favSet, m]);
 
   const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
   const canRead = !!vehicle?.connected;
@@ -103,23 +150,7 @@ export function FullParamTree() {
       await refreshParams();
     });
 
-  const onWrite = () =>
-    run(async () => {
-      const warnings = pendingWarnings();
-      const n = s.pending.size;
-      const armedNote = vehicle?.armed ? "\n\nThe vehicle is ARMED." : "";
-      const text = warnings.length
-        ? `Write ${n} parameter${n === 1 ? "" : "s"}?\n\n${warnings.join("\n")}${armedNote}`
-        : vehicle?.armed ? `Write ${n} parameter${n === 1 ? "" : "s"}?${armedNote}` : "";
-      if (text && !(await ask(text, { title: "Write Params", kind: "warning" }))) return;
-      const r = await writePending();
-      const lines: string[] = [];
-      if (r.failed.length) lines.push(`Not written:\n${r.failed.join("\n")}`);
-      if (r.rebootNeeded.length) lines.push(`Reboot the autopilot for these to take effect:\n${r.rebootNeeded.join(", ")}`);
-      if (lines.length) await message(lines.join("\n\n"), { title: "Write Params", kind: r.failed.length ? "warning" : "info" });
-      // Enabling a feature makes its parameters appear: read them, as Mission Planner does.
-      if (r.enabledFeature) await refreshParams();
-    });
+  const onWrite = () => run(writeParamsInteractive);
 
   const onLoad = () =>
     run(async () => {
@@ -210,9 +241,29 @@ export function FullParamTree() {
       </div>
 
       <div className="param-main">
-        <nav className="param-tree">
+        <nav
+          ref={treeRef}
+          className={`param-tree ${treeWidth === null ? "auto" : ""}`}
+          style={treeWidth === null ? undefined : { width: treeWidth }}
+        >
+          {/* Favourites and the user groups, above the prefix tree. */}
+          <div className="tree-groups">
+            <div className={`tree-row ${group === FAV_KEY ? "active" : ""}`} onClick={() => setGroup(FAV_KEY)} title="Your favourite parameters (★)">
+              <span className="tree-toggle">★</span>
+              <span className="tree-label">Favourites</span>
+              <span className="tree-count">{favs.length}</span>
+            </div>
+            {groups.map((g, i) => (
+              <GroupTreeRow key={i} index={i} name={g.name} count={g.params.length} active={group === groupKey(i)} onPick={() => setGroup(groupKey(i))} />
+            ))}
+          </div>
           <TreeView node={tree} group={group} onPick={setGroup} depth={0} />
         </nav>
+        <TreeResizer
+          current={() => treeRef.current?.getBoundingClientRect().width ?? 200}
+          onResize={(w) => setTreeWidth(Math.round(Math.min(800, Math.max(80, w))))}
+          onAutoFit={() => setTreeWidth(null)}
+        />
         <div className="param-right">
           <ParamGrid
             rows={rows}
@@ -229,6 +280,77 @@ export function FullParamTree() {
       </div>
 
       {compare && <CompareDialog rows={compare} onClose={() => setCompare(null)} />}
+    </div>
+  );
+}
+
+/** Drag handle between the tree and the parameter list: drag to resize, double-click to fit the
+ *  tree's text again. */
+function TreeResizer(props: { current: () => number; onResize: (w: number) => void; onAutoFit: () => void }) {
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  return (
+    <div
+      className="param-tree-resizer"
+      title="Drag to resize · double-click to fit the names"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, w: props.current() };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (d) props.onResize(d.w + e.clientX - d.x);
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onDoubleClick={props.onAutoFit}
+    />
+  );
+}
+
+/** Inline rename: a text box that commits on Enter / leaving it, Esc cancels. */
+export function RenameInput({ value, onDone }: { value: string; onDone: (name: string | null) => void }) {
+  const [text, setText] = useState(value);
+  return (
+    <input
+      className="rename-input"
+      autoFocus
+      value={text}
+      maxLength={40}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setText(e.target.value)}
+      onClick={(e) => e.stopPropagation()}
+      onBlur={() => onDone(text.trim() && text !== value ? text : null)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") onDone(null);
+      }}
+    />
+  );
+}
+
+/** A user group in the tree: click to list it, double-click to rename. */
+function GroupTreeRow(props: { index: number; name: string; count: number; active: boolean; onPick: () => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <div
+      className={`tree-row ${props.active ? "active" : ""}`}
+      onClick={props.onPick}
+      onDoubleClick={() => setEditing(true)}
+      title="Your parameter group (right-click a parameter to add it). Double-click to rename."
+    >
+      <span className="tree-toggle">▣</span>
+      {editing ? (
+        <RenameInput
+          value={props.name}
+          onDone={(n) => {
+            if (n) renameGroup(props.index, n);
+            setEditing(false);
+          }}
+        />
+      ) : (
+        <span className="tree-label">{props.name}</span>
+      )}
+      <span className="tree-count">{props.count}</span>
     </div>
   );
 }
@@ -257,7 +379,8 @@ function TreeView(props: { node: TreeNode; group: string; onPick: (p: string) =>
   );
 }
 
-function ParamGrid(props: {
+/** The parameter list (virtualised), with a right-click menu per row (favourite, groups). */
+export function ParamGrid(props: {
   rows: Param[];
   meta: Record<string, ParamMeta> | undefined;
   pending: Map<string, number>;
@@ -266,9 +389,20 @@ function ParamGrid(props: {
   selected: string | null;
   onSelect: (n: string) => void;
   onToggleFav: (n: string) => void;
+  /** Shown when there are no rows. */
+  empty?: React.ReactNode;
 }) {
   const { rows, meta, pending, hasDefaults } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; name: string; doc: Document } | null>(null);
+  useMenuDismiss(menu !== null, () => setMenu(null), scrollRef);
+  const openMenu = (name: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    props.onSelect(name);
+    const doc = e.currentTarget.ownerDocument;
+    const win = doc.defaultView ?? window;
+    setMenu({ x: Math.min(e.clientX, win.innerWidth - 240), y: Math.min(e.clientY, win.innerHeight - 200), name, doc });
+  };
   const [scroll, setScroll] = useState({ top: 0, height: 600 });
   useEffect(() => {
     const el = scrollRef.current!;
@@ -303,11 +437,52 @@ function ParamGrid(props: {
               selected={props.selected === p.name}
               onSelect={() => props.onSelect(p.name)}
               onToggleFav={() => props.onToggleFav(p.name)}
+              onContextMenu={(e) => openMenu(p.name, e)}
             />
           ))}
         </div>
-        {rows.length === 0 && <div className="param-empty muted">No parameters match.</div>}
+        {rows.length === 0 && <div className="param-empty muted">{props.empty ?? "No parameters match."}</div>}
       </div>
+      {menu &&
+        createPortal(
+          <ParamMenu
+            x={menu.x}
+            y={menu.y}
+            name={menu.name}
+            fav={props.favs.has(menu.name)}
+            onToggleFav={() => props.onToggleFav(menu.name)}
+            close={() => setMenu(null)}
+          />,
+          menu.doc.body,
+        )}
+    </div>
+  );
+}
+
+/** Right-click menu of a parameter: favourite, and add to / remove from each user group. */
+function ParamMenu(props: { x: number; y: number; name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
+  const groups = useParamGroups();
+  const act = (fn: () => void) => () => {
+    fn();
+    props.close();
+  };
+  return (
+    <div className="context-menu param-menu" style={{ left: props.x, top: props.y }}>
+      <div className="menu-coords">{props.name}</div>
+      <button onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favourites" : "☆ Add to favourites"}</button>
+      <hr />
+      {groups.length === 0 && <div className="menu-coords">No groups (Param Groups → ＋ New group)</div>}
+      {groups.map((g, i) =>
+        g.params.includes(props.name) ? (
+          <button key={i} onClick={act(() => removeFromGroup(i, props.name))} title={`Take ${props.name} out of ${g.name}`}>
+            ✓ In {g.name}: remove
+          </button>
+        ) : (
+          <button key={i} onClick={act(() => addToGroup(i, props.name))}>Add to {g.name}</button>
+        ),
+      )}
+      <hr />
+      <button onClick={act(() => void navigator.clipboard?.writeText(props.name))}>Copy name</button>
     </div>
   );
 }
@@ -321,6 +496,7 @@ function ParamRow(props: {
   selected: boolean;
   onSelect: () => void;
   onToggleFav: () => void;
+  onContextMenu: (e: React.MouseEvent) => void;
 }) {
   const { p, meta, pending } = props;
   const value = pending ?? p.value;
@@ -329,7 +505,7 @@ function ParamRow(props: {
   const nonDefault = p.default !== null && Math.abs(p.value - p.default) > 1e-6;
   const cls = ["param-row", props.selected ? "selected" : "", pending !== undefined ? "pending" : "", outOfRange ? "out-of-range" : ""].join(" ");
   return (
-    <div className={cls} style={{ top: props.top }} onMouseDown={props.onSelect}>
+    <div className={cls} style={{ top: props.top }} onMouseDown={props.onSelect} onContextMenu={props.onContextMenu}>
       <span className="col-name" title={meta?.displayName || p.name}>{p.name}</span>
       <span>
         <ValueInput value={value} integer={integer} readOnly={!!meta?.readOnly} onCommit={(v) => setPending(p.name, v)} title={outOfRange ? `Outside ${meta!.range![0]} … ${meta!.range![1]}` : undefined} />
@@ -391,7 +567,7 @@ function OptionsCell({ p, meta, value }: { p: Param; meta: ParamMeta | undefined
   return null;
 }
 
-function ParamDetail({ param, meta, pending }: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined }) {
+export function ParamDetail({ param, meta, pending }: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined }) {
   if (!param) return <div className="param-detail muted">Select a parameter to see its description and options.</div>;
   const value = pending ?? param.value;
   const integer = isIntegerParam(param) || !!meta?.values.length || !!meta?.bitmask.length;

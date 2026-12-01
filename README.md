@@ -48,6 +48,24 @@ cargo run -p mcs-core --example sim_vehicle
 - When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
   PLAN if you aren't already editing something).
 
+### Fence and rally points
+
+The **Mission | Fence | Rally | Overlay** switch (Waypoints toolbar, Mission panel, also on the DATA
+screen's Waypoints tab) picks which list you are editing; the other two stay on the map, faded.
+- **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
+  point) and click the map. A polygon gets a corner per click until **Finish** (or Esc); drag
+  corners, circle centres and the radius handle; **+** on an edge inserts a corner; right-click
+  for delete / convert inclusion ↔ exclusion. Corner counts are filled in automatically.
+- **Rally:** click the map to add rally points.
+- **Load KML** (any mode) opens a Google Earth `.kml` / `.kmz` file and asks what it becomes:
+  **inclusion zone** or **exclusion zone** (its polygons join the fence), or **overlay**: drawn on
+  both maps as fixed lines for reference, never sent to the vehicle and never in the way of
+  editing. **Overlay** mode (next to Rally) lists them: show / hide, line colour, name, zoom, remove.
+- **Read / Write / Load / Save** act on the list being edited. Files use Mission Planner's
+  `.waypoints` format; a fence or rally file loaded in another mode goes to its own list.
+- The vehicle's fence and rally points are read on connect and drawn on the DATA map. The vehicle
+  only uses the fence when it is enabled (ArduPilot `FENCE_ENABLE` / `FENCE_TYPE`).
+
 ## Simulator (SIMULATION)
 
 Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
