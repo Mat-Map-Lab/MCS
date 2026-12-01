@@ -154,10 +154,10 @@ export function FullParamTree() {
   return (
     <div className="param-page">
       <div className="param-toolbar">
-        <button onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title="Read all parameters from the vehicle">
+        <button className="danger" onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title="Read all parameters from the vehicle">
           ⟳ Refresh Params
         </button>
-        <button className={s.pending.size ? "primary" : ""} onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
+        <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
           ⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}
         </button>
         <button onClick={() => discardPending()} disabled={!s.pending.size || busy} title="Forget all unwritten changes">

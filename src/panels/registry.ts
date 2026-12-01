@@ -2,6 +2,7 @@
 // src/panels/, export a React component, and add one entry below. The workspace, the
 // "Show panel" menu and saved layouts all work from these lists automatically.
 import type { FunctionComponent } from "react";
+import { FullParamTree } from "../config/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { MapPanel } from "./map/MapPanel";
@@ -31,6 +32,9 @@ export const DATA_PANELS: PanelDef[] = [
   { id: "status", title: "Status", component: StatusPanel },
   // The PLAN screen's waypoint table, editing the same mission (also handy while flying).
   { id: "waypoints", title: "Waypoints", component: WaypointTablePanel },
+  // CONFIG's Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters
+  // and pending edits as CONFIG).
+  { id: "params", title: "Parameters", component: FullParamTree },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel },
   { id: "ekf", title: "EKF status", component: EkfPanel },

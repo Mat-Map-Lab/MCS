@@ -88,8 +88,8 @@ fn main() {
         });
     }
 
-    // Home: ArduPilot SITL's default location (CMAC, Canberra).
-    let (home_lat, home_lon, home_alt) = (-35.363261_f64, 149.165230_f64, 584.0_f32);
+    // Home: the former Meigs Field, Chicago (MCS's default location; ground ~181 m AMSL).
+    let (home_lat, home_lon, home_alt) = (41.859430_f64, -87.608687_f64, 181.0_f32);
     let start = Instant::now();
     let mut tick: u64 = 0;
     loop {

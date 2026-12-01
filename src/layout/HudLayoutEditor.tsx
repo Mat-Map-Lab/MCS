@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
+import { HorizonEditor } from "./HorizonEditor";
 import { HudCanvas, dataHudSizeStore } from "../panels/hud/HudCanvas";
 import {
   HUD_LAYOUT_KEY,
@@ -214,6 +215,7 @@ export function HudLayoutEditor() {
             </div>
           </div>
         )}
+        <HorizonEditor />
       </aside>
     </div>
   );

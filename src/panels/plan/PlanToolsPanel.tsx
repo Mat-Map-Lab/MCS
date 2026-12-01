@@ -1,42 +1,23 @@
 // PLAN "Mission" panel: read/write vehicle, load/save .waypoints, home, summary. (Defaults for
 // new waypoints, WP Radius and Default Alt, are in the Waypoints panel's toolbar.)
-import { open, save } from "@tauri-apps/plugin-dialog";
 import { useStore, useThrottledStore } from "../../core/store";
-import { logMessage, vehicleStore } from "../../core/telemetry";
+import { vehicleStore } from "../../core/telemetry";
 import { convert, unit, useUnitSystem } from "../../core/units";
-import { api } from "../../core/api";
 import { FAMILIES, type Family } from "../../mission/catalogue";
 import { totalDistance } from "../../mission/geo";
 import {
   clearMission,
   historyStore,
-  loadMission,
-  markSaved,
   planStore,
   redo,
   setHome,
-  toMission,
   undo,
   useManualFamily,
   usePlanFamily,
 } from "../../mission/planStore";
-import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
+import { transferStore } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
-
-const FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
-
-async function run(what: string, fn: () => Promise<unknown>) {
-  try {
-    await fn();
-  } catch (e) {
-    logMessage(`${what} failed: ${e}`, 3);
-    const el = document.createElement("div");
-    el.className = "toast";
-    el.textContent = `${what} failed: ${e}`;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 6000);
-  }
-}
+import { MissionButtons } from "./MissionButtons";
 
 export function PlanToolsPanel() {
   const plan = useThrottledStore(planStore, 100);
@@ -48,37 +29,7 @@ export function PlanToolsPanel() {
   const [units] = useUnitSystem();
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
-  const busy = transfer !== null;
   const dist = totalDistance(plan.home, plan.items);
-
-  const read = () =>
-    run("Read mission", async () => {
-      const m = await readFromVehicle(vehicle!.sysid);
-      loadMission(m);
-    });
-
-  const write = () =>
-    run("Write mission", async () => {
-      await writeToVehicle(vehicle!.sysid, toMission());
-      markSaved();
-    });
-
-  const loadFile = () =>
-    run("Load file", async () => {
-      const path = await open({ filters: FILTERS, multiple: false, directory: false });
-      if (typeof path !== "string") return;
-      loadMission(await api.missionLoadFile(path));
-      logMessage(`Loaded ${path}`);
-    });
-
-  const saveFile = () =>
-    run("Save file", async () => {
-      const path = await save({ filters: FILTERS, defaultPath: "mission.waypoints" });
-      if (!path) return;
-      await api.missionSaveFile(path, toMission());
-      markSaved();
-      logMessage(`Saved ${path}`);
-    });
 
   return (
     <div className="plan-tools">
@@ -97,18 +48,7 @@ export function PlanToolsPanel() {
           )}
         </div>
         <div className="row">
-          <button className="primary" disabled={!vehicle || busy} onClick={read} title="Download the mission from the vehicle">
-            ⇩ Read
-          </button>
-          <ConfirmButton
-            label="⇧ Write"
-            confirmLabel="Vehicle is ARMED — write?"
-            needsConfirm={!!vehicle?.armed}
-            className="primary"
-            disabled={!vehicle || busy}
-            title="Upload this mission to the vehicle (replaces its mission)"
-            onConfirm={write}
-          />
+          <MissionButtons show="vehicle" />
         </div>
         {transfer && (
           <div className="progress" title={`${transfer.op} ${transfer.done}/${transfer.total}`}>
@@ -122,8 +62,7 @@ export function PlanToolsPanel() {
       <section>
         <h4>File</h4>
         <div className="row">
-          <button onClick={loadFile}>Load file…</button>
-          <button onClick={saveFile}>Save file…</button>
+          <MissionButtons show="file" />
           <ConfirmButton label="Clear" className="danger" onConfirm={clearMission} disabled={!plan.items.length} />
         </div>
         <div className="row">

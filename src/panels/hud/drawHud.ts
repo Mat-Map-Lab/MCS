@@ -3,10 +3,8 @@
 // by the saved layout. Looks like Mission Planner's HUD by default so it reads the same.
 import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, font, hudUnit, text, widgetBox } from "./hudWidgets";
 
-const SKY_TOP = "#0f4fa8";
-const SKY_BOTTOM = "#5aa0f0";
-const GROUND_TOP = "#9a6a33";
-const GROUND_BOTTOM = "#4a3014";
+import { DEFAULT_HORIZON, type HorizonStyle } from "./horizonStyle";
+
 const deg = Math.PI / 180;
 
 /** Draws the HUD and returns the boxes of the widgets that drew something (for clicks). */
@@ -18,7 +16,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   const roll = d.v?.roll ?? 0;
   const pitch = d.v?.pitch ?? 0;
 
-  drawHorizon(ctx, W, H, roll, pitch, u);
+  drawHorizon(ctx, W, H, roll, pitch, u, d.horizon ?? DEFAULT_HORIZON, d.horizonImage ?? null);
   drawAircraftSymbol(ctx, W / 2, H / 2, u);
 
   const drawn: WidgetBox[] = [];
@@ -50,7 +48,16 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   return drawn;
 }
 
-function drawHorizon(ctx: CanvasRenderingContext2D, W: number, H: number, roll: number, pitch: number, u: number) {
+function drawHorizon(
+  ctx: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  roll: number,
+  pitch: number,
+  u: number,
+  style: HorizonStyle,
+  image: HTMLImageElement | null,
+) {
   const ppd = H / 50;
   const big = Math.hypot(W, H) * 2;
   ctx.save();
@@ -58,23 +65,34 @@ function drawHorizon(ctx: CanvasRenderingContext2D, W: number, H: number, roll: 
   ctx.rotate(-roll * deg);
   ctx.translate(0, pitch * ppd);
 
+  // Sky / ground colours (also what shows beyond the edges of a background image).
   const sky = ctx.createLinearGradient(0, -H, 0, 0);
-  sky.addColorStop(0, SKY_TOP);
-  sky.addColorStop(1, SKY_BOTTOM);
+  sky.addColorStop(0, style.skyTop);
+  sky.addColorStop(1, style.skyBottom);
   ctx.fillStyle = sky;
   ctx.fillRect(-big, -big, big * 2, big);
   const ground = ctx.createLinearGradient(0, 0, 0, H);
-  ground.addColorStop(0, GROUND_TOP);
-  ground.addColorStop(1, GROUND_BOTTOM);
+  ground.addColorStop(0, style.groundTop);
+  ground.addColorStop(1, style.groundBottom);
   ctx.fillStyle = ground;
   ctx.fillRect(-big, 0, big * 2, big);
 
-  ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-big, 0);
-  ctx.lineTo(big, 0);
-  ctx.stroke();
+  // Background image: centred on the horizon, wide enough to cover the HUD at any bank angle;
+  // it rolls and pitches with the horizon like the colours do.
+  if (image && image.naturalWidth > 0) {
+    const w = Math.hypot(W, H) * 1.05;
+    const h = w * (image.naturalHeight / image.naturalWidth);
+    ctx.drawImage(image, -w / 2, -h / 2, w, h);
+  }
+
+  if (style.showHorizonLine) {
+    ctx.strokeStyle = style.horizonLine;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-big, 0);
+    ctx.lineTo(big, 0);
+    ctx.stroke();
+  }
 
   // Pitch ladder, only the rungs near the current pitch.
   ctx.font = font(u, 11);

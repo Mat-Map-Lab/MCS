@@ -18,7 +18,8 @@ export const MAP_ONLINE_KEY = "map.online";
 
 /** Create a map in `container`. `viewKey` names the setting its centre/zoom is saved under. */
 export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
-  const fallback = getSetting<View>("map.view", { center: [0, 20], zoom: 2 });
+  // First launch: over the former Meigs Field, Chicago (lon, lat).
+  const fallback = getSetting<View>("map.view", { center: [-87.6084718, 41.8593747], zoom: 14 });
   const view = getSetting<View>(viewKey, fallback);
   const map = new MlMap({
     container,

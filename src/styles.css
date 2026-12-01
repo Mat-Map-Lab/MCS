@@ -498,3 +498,10 @@ button.fav.on { color: #ffd040; }
 .toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
 .new-defaults { display: flex; align-items: center; gap: 4px; }
 .default-num { width: 56px; text-align: right; }
+/* LAYOUT > Horizon (AHI): colours and background image. */
+.horizon-section { border-top: 1px solid var(--border); padding: 6px 10px 10px; flex: none; max-height: 55%; overflow: auto; }
+.horizon-section summary { font-weight: 700; cursor: pointer; padding: 4px 0; }
+.horizon-body { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.colour-row { display: flex; align-items: center; gap: 8px; }
+.colour-row input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; }
+.horizon-thumb { max-width: 100%; max-height: 110px; object-fit: contain; border: 1px solid var(--border); border-radius: 3px; align-self: flex-start; }

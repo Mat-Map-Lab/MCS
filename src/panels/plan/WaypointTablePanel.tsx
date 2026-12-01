@@ -4,6 +4,7 @@
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSetting } from "../../core/settings";
+import { MissionButtons } from "./MissionButtons";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem } from "../../core/types";
 import { convert, unit, useUnitSystem } from "../../core/units";
@@ -196,6 +197,8 @@ export function WaypointTablePanel() {
   const catalogue = useStore(catalogueStore);
   const { family } = usePlanFamily();
   const [units] = useUnitSystem();
+  /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
+  const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
   const [raw, setRaw] = useSetting("plan.rawParams", false);
   const [chosenCols, setChosenCols] = useSetting<string[] | null>("plan.columns", null);
   // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt). Shared
@@ -221,8 +224,10 @@ export function WaypointTablePanel() {
     const { [key]: _dropped, ...rest } = colWidths;
     setColWidths(rest);
   };
-  // Fit every column the user hasn't dragged, shortly after the table changes (debounced: a
-  // waypoint being dragged on the map re-renders the table many times a second).
+  // Fit every column the user hasn't dragged, shortly after the table's content changes
+  // (debounced: dragging a waypoint on the map changes it many times a second). Keyed on the
+  // content, not on every render: with a vehicle connected the table re-renders with telemetry,
+  // which would keep restarting the timer so it never fired.
   useEffect(() => {
     const t = window.setTimeout(() => {
       const table = tableRef.current;
@@ -239,7 +244,8 @@ export function WaypointTablePanel() {
       });
     }, 150);
     return () => window.clearTimeout(t);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalogue, family]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -306,7 +312,6 @@ export function WaypointTablePanel() {
 
   // Other columns that can be hidden (right-click the header). Command, Alt and Frame always show;
   // command parameter columns use the column choice above ("plan.columns").
-  const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
   /** #, Command, Alt and Frame are always shown. */
   const show = (key: string) => key === "idx" || !hiddenCols.includes(key);
   const toggleHidden = (key: string) => setHiddenCols(show(key) ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key));
@@ -406,6 +411,9 @@ export function WaypointTablePanel() {
         <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new waypoints">
           {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
         </select>
+        <span className="toolbar-sep" />
+        {/* Read / Write the vehicle's mission and Load / Save files, also from the DATA screen. */}
+        <MissionButtons compact />
       </div>
       <div className="wp-table-scroll">
         <table className="wp-table" ref={tableRef}>

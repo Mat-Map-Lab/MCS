@@ -16,6 +16,8 @@ function defaultLayout(api: DockviewApi) {
     const def = DATA_PANELS.find((p) => p.id === id)!;
     api.addPanel({ id, component: id, title: def.title, position: { referencePanel: "quick", direction: "within" }, inactive: true });
   }
+  // The parameter tree as a tab beside the map (the map stays the visible tab).
+  api.addPanel({ id: "params", component: "params", title: "Parameters", position: { referencePanel: "map", direction: "within" }, inactive: true });
 }
 
 
@@ -24,8 +26,11 @@ export const DATA_WORKSPACE: WorkspaceDef = {
   panels: DATA_PANELS,
   defaultLayout,
   hideTabClose: true,
-  // Added to the default layout later: put it into existing layouts once, beside Quick.
-  introduced: [{ id: "waypoints", beside: ["status", "quick", "messages", "actions"] }],
+  // Added to the default layout later: put into existing layouts once.
+  introduced: [
+    { id: "waypoints", beside: ["status", "quick", "messages", "actions"] },
+    { id: "params", beside: ["map"] },
+  ],
 };
 
 export function FlightDataView() {

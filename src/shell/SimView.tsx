@@ -28,13 +28,16 @@ const CHANNELS: { id: SitlChannel; label: string }[] = [
 ];
 
 type Saved = Omit<SitlOptions, "update">;
-// ArduPilot SITL's default location: Canberra Model Aircraft Club.
+// Default start location: the former Meigs Field, Chicago (ArduPilot's own default is Canberra
+// Model Aircraft Club; options still saved with that exact spot are moved here, see below).
+export const MEIGS_FIELD = { lat: 41.85943, lon: -87.608687, alt: 181 }; // alt: field elevation (593 ft)
+const OLD_DEFAULT_HOME = { lat: -35.363261, lon: 149.16523 };
 const DEFAULTS: Saved = {
   vehicle: "plane",
   channel: "stable",
-  homeLat: -35.363261,
-  homeLon: 149.16523,
-  homeAlt: null,
+  homeLat: MEIGS_FIELD.lat,
+  homeLon: MEIGS_FIELD.lon,
+  homeAlt: MEIGS_FIELD.alt,
   heading: 0,
   speedup: 1,
   wipe: false,
@@ -42,6 +45,13 @@ const DEFAULTS: Saved = {
 
 export function SimView({ active }: { active: boolean }) {
   const [opts, setOpts] = useSetting<Saved>("sim.options", DEFAULTS);
+  // Options saved while the default was Canberra (never moved by the user): use the new default.
+  useEffect(() => {
+    if (Math.abs(opts.homeLat - OLD_DEFAULT_HOME.lat) < 1e-6 && Math.abs(opts.homeLon - OLD_DEFAULT_HOME.lon) < 1e-6) {
+      setOpts({ ...opts, homeLat: MEIGS_FIELD.lat, homeLon: MEIGS_FIELD.lon, homeAlt: MEIGS_FIELD.alt });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [update, setUpdate] = useState(false);
   const [ground, setGround] = useState<number | null | undefined>(undefined);
   const sitl = useStore(sitlStore);
@@ -66,12 +76,12 @@ export function SimView({ active }: { active: boolean }) {
       .addTo(m);
     marker.on("dragend", () => {
       const p = marker.getLngLat();
-      setOpts({ ...optsRef.current, homeLat: p.lat, homeLon: wrapLon(p.lng) });
+      setOpts({ ...optsRef.current, homeLat: p.lat, homeLon: wrapLon(p.lng), homeAlt: null }); // new spot: ground from terrain
     });
     homeMarker.current = marker;
     m.on("click", (e: MapMouseEvent) => {
       if ((e.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
-      setOpts({ ...optsRef.current, homeLat: e.lngLat.lat, homeLon: wrapLon(e.lngLat.lng) });
+      setOpts({ ...optsRef.current, homeLat: e.lngLat.lat, homeLon: wrapLon(e.lngLat.lng), homeAlt: null });
     });
     return () => m.remove();
   }, []);

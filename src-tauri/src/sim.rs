@@ -112,9 +112,9 @@ pub fn autostart_from_env(app: &AppHandle) {
     let options = SitlOptions {
         vehicle,
         channel: SitlChannel::Stable,
-        home_lat: -35.363261,
-        home_lon: 149.165230,
-        home_alt: Some(584.0),
+        home_lat: 41.859430, // former Meigs Field, Chicago
+        home_lon: -87.608687,
+        home_alt: Some(181.0), // Meigs Field elevation (593 ft)
         heading: 0.0,
         speedup: 1,
         wipe: false,

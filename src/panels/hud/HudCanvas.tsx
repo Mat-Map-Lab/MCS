@@ -9,6 +9,7 @@ import { getUnitSystem } from "../../core/units";
 import { drawHud } from "./drawHud";
 import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout } from "./hudWidgets";
 import { DEMO_VEHICLE } from "./hudDemo";
+import { HORIZON_KEY, type HorizonStyle, getHorizonStyle, horizonImage } from "./horizonStyle";
 
 const MESSAGE_SHOW_MS = 8000;
 
@@ -48,6 +49,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let raf = 0;
     let size = { w: 0, h: 0 };
     let layout: HudLayout = getHudLayout();
+    let horizon: HorizonStyle = getHorizonStyle();
     let lastSecond = -1;
     let dpr = 1;
     // The window this canvas is in right now: a panel popped out into its own OS window moves
@@ -78,6 +80,10 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     const unsubs = [
       vehicleStore.subscribe(markDirty),
       messagesStore.subscribe(markDirty),
+      subscribeSetting(HORIZON_KEY, () => {
+        horizon = getHorizonStyle();
+        dirty = true;
+      }),
       subscribeSetting(HUD_LAYOUT_KEY, () => {
         layout = getHudLayout();
         dirty = true;
@@ -101,7 +107,9 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const v = demo ? DEMO_VEHICLE : vehicleStore.get();
       const latest = demo ? null : messagesStore.get().find((m) => m.source === "vehicle");
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnitSystem(), message, now, editing });
+      // The image decodes asynchronously; redraw once it is ready.
+      const horizonImg = horizonImage(horizon.image, markDirty);
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnitSystem(), message, now, editing, horizon, horizonImage: horizonImg });
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     };
     raf = rafWin.requestAnimationFrame(frame);

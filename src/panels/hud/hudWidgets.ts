@@ -3,6 +3,7 @@
 // fraction of the HUD's width/height plus a size factor, so a layout fits any panel size.
 // Drawing is plain canvas (no React); each widget draws into its own box at (0,0)-(w,h).
 import { getSetting, setSetting } from "../../core/settings";
+import type { HorizonStyle } from "./horizonStyle";
 import type { VehicleState } from "../../core/types";
 import { type UnitSystem, convert, unit } from "../../core/units";
 
@@ -26,6 +27,10 @@ export interface HudData {
   now: Date;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
   editing: boolean;
+  /** Sky / ground colours, horizon line and optional background image (LAYOUT > Horizon). */
+  horizon?: HorizonStyle;
+  /** The decoded background image, when there is one and it has loaded. */
+  horizonImage?: HTMLImageElement | null;
 }
 
 export interface WidgetDef {
