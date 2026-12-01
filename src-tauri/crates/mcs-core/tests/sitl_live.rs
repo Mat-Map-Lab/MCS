@@ -130,12 +130,12 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
 }
 
 /// Fence (polygons, circle, return point) and rally points: ArduPlane must accept them and
-/// give back the same thing. Uses the Meigs Field stadium polygon from the user's KMZ when it
-/// is in the repo root, else the same corners typed in.
+/// give back the same thing. Uses the Meigs Field stadium polygon from samples/ when it
+/// is there, else the same corners typed in.
 #[test]
 #[ignore]
 fn real_arduplane_fence_and_rally_round_trip() {
-    let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Meigs Field Geofence Polygon.kmz");
+    let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../samples/Meigs Field Geofence Polygon.kmz");
     let corners: Vec<[f64; 2]> = match mcs_core::kml::read_file(kmz) {
         Ok(shapes) => {
             println!("using {kmz}: {shapes:?}");
