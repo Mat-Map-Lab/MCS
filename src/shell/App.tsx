@@ -1,8 +1,10 @@
 // Application shell: Mission Planner-style top menu (DATA, PLAN, SETUP, CONFIG, LAYOUT, SIMULATION,
 // HELP) with connection controls on the right. Screens stay mounted when hidden so switching is
 // instant and maps/HUD keep their state.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { api } from "../core/api";
+import { useStore } from "../core/store";
+import { screenStore } from "./navigation";
 import { ConfirmButton } from "./ConfirmButton";
 import { ConnectionControls } from "./ConnectionControls";
 import { ConfigView } from "./ConfigView";
@@ -36,7 +38,8 @@ const SCREENS: Screen[] = [
 refuseFileDrops(window);
 
 export function App() {
-  const [screen, setScreen] = useState("data");
+  const screen = useStore(screenStore);
+  const setScreen = screenStore.set;
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
     api.startupScreen().then((s) => s && SCREENS.some((x) => x.id === s) && setScreen(s)).catch(() => {});

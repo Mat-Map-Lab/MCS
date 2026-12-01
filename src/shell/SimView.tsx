@@ -11,6 +11,8 @@ import { wrapLon } from "../mission/greatCircle";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
 import { vehicleSvg } from "../panels/map/vehicleIcon";
 import { sitlLog, sitlStore } from "../sim/sitlStore";
+import { convert, unit, useUnits } from "../core/units";
+import { UnitInput } from "./UnitInput";
 
 const VEHICLES: { id: SitlVehicle; label: string; icon: "plane" | "vtol" | "copter" | "heli" | "rover" | "boat" }[] = [
   { id: "plane", label: "Plane", icon: "plane" },
@@ -45,6 +47,8 @@ const DEFAULTS: Saved = {
 
 export function SimView({ active }: { active: boolean }) {
   const [opts, setOpts] = useSetting<Saved>("sim.options", DEFAULTS);
+  const units = useUnits();
+  const altUnit = unit("alt", units).label;
   // Options saved while the default was Canberra (never moved by the user): use the new default.
   useEffect(() => {
     if (Math.abs(opts.homeLat - OLD_DEFAULT_HOME.lat) < 1e-6 && Math.abs(opts.homeLon - OLD_DEFAULT_HOME.lon) < 1e-6) {
@@ -157,14 +161,14 @@ export function SimView({ active }: { active: boolean }) {
           <div className="mono">{opts.homeLat.toFixed(6)}, {opts.homeLon.toFixed(6)}</div>
         </div>
         <label className="field">
-          Ground altitude (m AMSL)
+          Ground altitude ({altUnit} AMSL)
           <div className="row">
-            <input
-              type="number"
+            <UnitInput
+              q="alt"
               disabled={busy}
-              placeholder={ground != null ? `${ground.toFixed(0)} (terrain)` : "0"}
-              value={opts.homeAlt ?? ""}
-              onChange={(e) => set({ homeAlt: e.target.value === "" ? null : Number(e.target.value) })}
+              placeholder={ground != null ? `${convert("alt", ground, units).toFixed(0)} (terrain)` : "0"}
+              value={opts.homeAlt}
+              onChange={(si) => set({ homeAlt: si })}
               style={{ width: 110 }}
             />
             <span className="muted">
@@ -172,7 +176,7 @@ export function SimView({ active }: { active: boolean }) {
                 ? "manual"
                 : ground != null
                   ? "from terrain cache"
-                  : "no terrain data here: 0 m"}
+                  : `no terrain data here: 0 ${altUnit}`}
             </span>
           </div>
         </label>

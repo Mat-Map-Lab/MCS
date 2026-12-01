@@ -63,7 +63,8 @@ src/                    web UI (TypeScript/React)
   sim/                  SITL status store
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home screen)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
-                        (fence polygons/circles + rally points), track
+                        (fence polygons/circles + rally points), track, WindIndicator (DATA map
+                        wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
@@ -72,7 +73,8 @@ src/                    web UI (TypeScript/React)
   config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
-                        add / delete; setting `params.groups`; right-click a parameter → Add to …)
+                        add / delete; setting `params.groups`; right-click a parameter → Add to …),
+                        PlannerSettings (CONFIG > Planner: MCS's own settings, display units)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
                         PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar ⇱ ▾ ⇲)
@@ -94,6 +96,8 @@ npx tsc --noEmit                       # type-check the UI
 cargo test -p mcs-core                 # core unit + loopback tests
 cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip
 cargo run -p mcs-core --example sim_vehicle            # fake ArduPlane → UDP 127.0.0.1:14550
+cargo run -p mcs-core --example vehicle_lists          # dump mission/fence/rally as stored ON the vehicle
+                                                       # (raw SI; SITL's 2nd port 127.0.0.1:5762, MCS can stay on 5760)
 ```
 
 Dev helpers (env vars):
@@ -178,7 +182,13 @@ Dev helpers (env vars):
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
   `src/core/types.ts` in sync by hand when changing them.
-- Units: telemetry is SI internally; convert only for display (`core/units.ts`).
+- **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and
+  everything sent to the vehicle). Convert only where a value is shown or typed in, via
+  `core/units.ts` (`useUnits`/`getUnits`, `convert`/`toSI`, `formatQ`, `decimalsFor`; per-quantity
+  choice on CONFIG > Planner, setting `units.v2`). Quantities: speed, alt, dist (ground distances),
+  short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
+  `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
+  and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); the dock layout
   is saved under `layout.flightData.v1` — bump the version if panel ids change incompatibly.
 

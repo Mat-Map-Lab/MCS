@@ -7,19 +7,15 @@ import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } fro
 import type { Feature } from "geojson";
 import { distanceM } from "../../core/fields";
 import { createStore } from "../../core/store";
-import { getUnitSystem } from "../../core/units";
+import { formatQ } from "../../core/units";
 import { bearingDeg } from "../../mission/geo";
 import { wrapLon } from "../../mission/greatCircle";
 
 type LonLat = [number, number];
 
-/** "523 m", "1.24 km"; imperial: "820 ft", "1.31 mi". */
+/** In the chosen distance unit: "523 m", "1716 ft", "1.31 mi", "0.28 nm". */
 export function formatDistance(m: number): string {
-  if (getUnitSystem() === "imperial") {
-    const ft = m * 3.28084;
-    return ft < 5280 ? `${Math.round(ft)} ft` : `${(ft / 5280).toFixed(2)} mi`;
-  }
-  return m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 2 : 1)} km`;
+  return formatQ("dist", m, 0);
 }
 
 const legLength = (a: LonLat, b: LonLat) => distanceM(a[1], a[0], b[1], b[0]);

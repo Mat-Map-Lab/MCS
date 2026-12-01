@@ -2,6 +2,7 @@
 // and the chosen page on the right. Pages are added as entries in PAGES.
 import { FullParamTree } from "../config/FullParamTree";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
+import { PlannerSettings } from "../config/PlannerSettings";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
@@ -15,6 +16,7 @@ interface ConfigPage {
 const PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
+  { id: "planner", label: "Planner", description: "MCS settings: display units", page: PlannerSettings },
 ];
 
 export function ConfigView() {

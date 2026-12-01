@@ -2,11 +2,11 @@
 import { FIELDS, fieldUnit, formatField } from "../../core/fields";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
-import { useUnitSystem } from "../../core/units";
+import { useUnits } from "../../core/units";
 
 export function StatusPanel() {
   const v = useThrottledStore(vehicleStore, 250);
-  const [units] = useUnitSystem();
+  const units = useUnits();
   if (!v) return <div className="panel-empty">No vehicle connected.</div>;
   return (
     <div className="status-panel">

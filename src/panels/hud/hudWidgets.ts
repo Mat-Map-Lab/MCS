@@ -5,7 +5,7 @@
 import { getSetting, setSetting } from "../../core/settings";
 import type { HorizonStyle } from "./horizonStyle";
 import type { VehicleState } from "../../core/types";
-import { type UnitSystem, convert, unit } from "../../core/units";
+import { type Units, convert, decimalsFor, unit } from "../../core/units";
 
 export interface WidgetPlacement {
   /** Centre, as a fraction of the HUD width (0 = left edge, 1 = right edge). */
@@ -21,7 +21,7 @@ export type HudLayout = Record<string, WidgetPlacement>;
 
 export interface HudData {
   v: VehicleState | null;
-  units: UnitSystem;
+  units: Units;
   /** Latest status text to flash on the HUD, if recent. */
   message: { text: string; severity: number } | null;
   now: Date;
@@ -243,8 +243,17 @@ function tape(id: "speed" | "alt"): WidgetDef {
       ctx.font = font(k, 13, 700);
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
+      ctx.fillText(value.toFixed(Math.abs(value) < 100 ? 1 : 0), w / 2, cy);
+      // Always say which unit the tape is in (ft vs m matters), just under the value box.
       const u = unit(left ? "speed" : "alt", d.units).label;
-      ctx.fillText(`${value.toFixed(Math.abs(value) < 100 ? 1 : 0)}${u === "m" ? " m" : ""}`, w / 2, cy);
+      ctx.font = font(k, 10, 700);
+      const uw = ctx.measureText(u).width + 8 * k;
+      const uy = cy + bh / 2;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(w / 2 - uw / 2, uy, uw, 13 * k);
+      ctx.strokeRect(w / 2 - uw / 2, uy, uw, 13 * k);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(u, w / 2, uy + 6.5 * k);
     },
   };
 }
@@ -309,7 +318,7 @@ const waypoint: WidgetDef = {
     const du = unit("dist", d.units).label;
     ctx.font = font(k, 13);
     ctx.textAlign = "right";
-    text(ctx, `${convert("dist", v?.wpDist ?? 0, d.units).toFixed(0)}${du}>${v?.currentWp ?? 0}`, w, h / 2);
+    text(ctx, `${convert("dist", v?.wpDist ?? 0, d.units).toFixed(decimalsFor("dist", 0, d.units))}${du}>${v?.currentWp ?? 0}`, w, h / 2);
   },
 };
 

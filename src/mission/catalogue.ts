@@ -8,7 +8,8 @@
 //  * Changing a row's command resets P1-P4 (their meaning changes with the command).
 import { api } from "../core/api";
 import { createStore } from "../core/store";
-import type { Catalogue, CommandDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
+import type { Catalogue, CommandDef, FieldDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
+import { type Quantity, type Units, convert, toSI, unit } from "../core/units";
 
 export const PLANE = 1;
 export const COPTER = 2;
@@ -82,6 +83,39 @@ export function setField(item: MissionItem, field: string, value: number, family
   const m = mapping(item.command, field, family);
   if (!m || !Number.isFinite(value)) return item;
   return { ...item, [SLOT_KEYS[m.slot]]: value };
+}
+
+/** Columns holding a length / speed / altitude (always SI in the item and on the vehicle). The
+ *  table shows and takes them in the units chosen on CONFIG > Planner; Raw P1-P4 never converts. */
+export const FIELD_QUANTITY: Record<string, Quantity> = {
+  radius: "short",
+  acceptRadius: "short",
+  passRadius: "short",
+  distance: "short",
+  speed: "speed",
+  abortAlt: "alt",
+};
+
+/** Column heading with the chosen unit: "Radius (m)" → "Radius (ft)". */
+export function fieldLabel(f: FieldDef, units: Units): string {
+  const q = FIELD_QUANTITY[f.id];
+  if (!q) return f.label;
+  return `${f.label.replace(/\s*\([^)]*\)\s*$/, "")} (${unit(q, units).label})`;
+}
+
+/** Item value (SI) → table value. Negative speeds are flags (-1 = no change), not speeds, so
+ *  they are shown as they are. */
+export function fieldToDisplay(field: string, si: number, units: Units): number {
+  const q = FIELD_QUANTITY[field];
+  if (!q || (q === "speed" && si < 0)) return si;
+  return convert(q, si, units);
+}
+
+/** Table value → item value (SI). */
+export function fieldFromDisplay(field: string, shown: number, units: Units): number {
+  const q = FIELD_QUANTITY[field];
+  if (!q || (q === "speed" && shown < 0)) return shown;
+  return toSI(q, shown, units);
 }
 
 /** Change a row's command. P1-P4 are cleared because their meaning depends on the command;

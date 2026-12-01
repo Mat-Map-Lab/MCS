@@ -6,7 +6,7 @@ import { FIELDS, FIELD_BY_ID, fieldUnit, formatField } from "../../core/fields";
 import { useSetting } from "../../core/settings";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
-import { useUnitSystem } from "../../core/units";
+import { useUnits } from "../../core/units";
 
 const DEFAULT_FIELDS = ["altRel", "groundspeed", "wpDist", "yaw", "climb", "distHome"];
 const COLORS = ["#e8e05a", "#6fd3ff", "#ff9a5a", "#9cff6f", "#ff7ad9", "#c9a6ff"];
@@ -38,7 +38,7 @@ type Menu = {
 
 export function QuickPanel() {
   const v = useThrottledStore(vehicleStore, 100);
-  const [units] = useUnitSystem();
+  const units = useUnits();
   // The stored list may be longer than the grid: shrinking the grid keeps the hidden boxes'
   // choices so growing it again brings them back.
   const [fieldIds, setFieldIds] = useSetting<string[]>("quick.fields", DEFAULT_FIELDS);

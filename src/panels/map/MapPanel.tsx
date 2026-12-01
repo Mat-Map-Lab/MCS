@@ -19,6 +19,7 @@ import { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
 import { vehicleSvg } from "./vehicleIcon";
+import { WindIndicator } from "./WindIndicator";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -270,6 +271,7 @@ export function MapPanel() {
         <span style={{ color: "#ffe14d" }}>━ Mission</span>
       </div>
       <div className="map-cursor">{cursor}</div>
+      <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see CLAUDE.md). */}
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>

@@ -74,6 +74,29 @@ pub struct RadioStatus {
     pub txbuf: u8,
 }
 
+/// The autopilot's wind estimate (ArduPilot WIND, PX4 WIND_COV).
+#[derive(Debug, Clone, Copy, Serialize, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Wind {
+    /// Degrees true, 0-360: the direction the wind is coming FROM (meteorological convention).
+    pub direction: f32,
+    /// Horizontal speed, m/s.
+    pub speed: f32,
+    /// Vertical speed, m/s, positive up.
+    pub speed_z: f32,
+}
+
+impl Wind {
+    /// From wind velocity components (where the air is moving TO), NED, m/s.
+    pub fn from_ned(north: f32, east: f32, down: f32) -> Self {
+        Wind {
+            direction: (east.atan2(north).to_degrees() + 180.0).rem_euclid(360.0),
+            speed: north.hypot(east),
+            speed_z: -down,
+        }
+    }
+}
+
 /// Everything the UI needs to draw one vehicle. All angles in degrees, distances in metres,
 /// speeds in m/s. Field names are camelCase on the TypeScript side.
 #[derive(Debug, Clone, Serialize)]
@@ -149,6 +172,8 @@ pub struct VehicleState {
     pub vibration: Option<Vibration>,
     /// From any telemetry radio on the link (radios have their own system id).
     pub radio: Option<RadioStatus>,
+    /// Estimated wind; None until the autopilot reports one.
+    pub wind: Option<Wind>,
 
     #[serde(skip)]
     last_heartbeat: Instant,
@@ -206,6 +231,7 @@ impl VehicleState {
             ekf: None,
             vibration: None,
             radio: None,
+            wind: None,
             last_heartbeat: Instant::now(),
             last_seq: None,
             last_attitude: None,
@@ -342,6 +368,19 @@ impl VehicleState {
                 });
             }
             MavMessage::RADIO_STATUS(r) => self.apply_radio(r),
+            // ArduPilot: direction the wind comes from, already in degrees.
+            MavMessage::WIND(w) if w.speed.is_finite() && w.direction.is_finite() => {
+                self.wind = Some(Wind {
+                    direction: w.direction.rem_euclid(360.0),
+                    speed: w.speed,
+                    speed_z: if w.speed_z.is_finite() { w.speed_z } else { 0.0 },
+                });
+            }
+            // PX4 (and others): the wind's velocity vector, NED.
+            MavMessage::WIND_COV(w) if w.wind_x.is_finite() && w.wind_y.is_finite() => {
+                let down = if w.wind_z.is_finite() { w.wind_z } else { 0.0 };
+                self.wind = Some(Wind::from_ned(w.wind_x, w.wind_y, down));
+            }
             MavMessage::GPS_RAW_INT(g) => {
                 self.gps_fix = g.fix_type as u8;
                 self.gps_sats = g.satellites_visible;
@@ -520,5 +559,31 @@ mod tests {
             ..Default::default()
         }));
         assert_eq!(v.radio.map(|r| (r.rssi, r.remrssi)), Some((180, 170)));
+    }
+
+    #[test]
+    fn wind_is_decoded_from_ardupilot_and_px4() {
+        let mut v = VehicleState::new(1, 1);
+        let h = MavHeader::default();
+        assert!(v.wind.is_none());
+        // ArduPilot WIND: direction it comes from, can be sent as -180..180.
+        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: -90.0, speed: 7.5, speed_z: 0.4 }));
+        assert_eq!(v.wind, Some(Wind { direction: 270.0, speed: 7.5, speed_z: 0.4 }));
+        // PX4 WIND_COV: air moving towards the south-east (N -3, E +3) comes from the north-west.
+        v.update(&h, &MavMessage::WIND_COV(apm::WIND_COV_DATA {
+            wind_x: -3.0,
+            wind_y: 3.0,
+            wind_z: -1.0,
+            ..Default::default()
+        }));
+        let w = v.wind.unwrap();
+        assert!((w.direction - 315.0).abs() < 1e-3, "{}", w.direction);
+        assert!((w.speed - 18f32.sqrt()).abs() < 1e-5);
+        assert!((w.speed_z - 1.0).abs() < 1e-6);
+        // Unknown (NaN) components keep the last estimate.
+        v.update(&h, &MavMessage::WIND_COV(apm::WIND_COV_DATA { wind_x: f32::NAN, ..Default::default() }));
+        assert_eq!(v.wind, Some(w));
+        // Wind from due north: air moving south.
+        assert!((Wind::from_ned(-5.0, 0.0, 0.0).direction - 0.0).abs() < 1e-3);
     }
 }

@@ -3,7 +3,7 @@
 // tools are in the PLAN map's toolbar.)
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
-import { convert, unit, useUnitSystem } from "../../core/units";
+import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
 import { FAMILIES, type Family } from "../../mission/catalogue";
 import { badPolygons, fenceShapes, fenceSummary } from "../../mission/fence";
 import { totalDistance } from "../../mission/geo";
@@ -27,6 +27,13 @@ import { overlayStore } from "../../mission/overlays";
 import type { MissionKind } from "../../core/types";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 
+/** Mission length: metres shown as km (a mission is usually kilometres long), feet as miles. */
+function formatTotal(m: number, units: Units): string {
+  if (units.dist === "m") return `${(m / 1000).toFixed(2)} km`;
+  if (units.dist === "ft") return formatQ("dist", m, 0, { ...units, dist: "mi" });
+  return formatQ("dist", m, 0, units);
+}
+
 export function PlanToolsPanel() {
   const mission = useThrottledStore(planStore, 100);
   const plan = useThrottledStore(activePlanStore, 100);
@@ -39,7 +46,7 @@ export function PlanToolsPanel() {
   const transfer = useStore(transferStore);
   const { family, fromVehicle } = usePlanFamily();
   const [manualFamily, setManualFamily] = useManualFamily();
-  const [units] = useUnitSystem();
+  const units = useUnits();
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   const noun = kindNoun(mode);
@@ -141,7 +148,7 @@ export function PlanToolsPanel() {
           {mode === "mission" && (
             <>
               <span>Items</span><b>{plan.items.length}</b>
-              <span>Distance</span><b>{(totalDistance(plan.home, plan.items) / 1000).toFixed(2)} km</b>
+              <span>Distance</span><b>{formatTotal(totalDistance(plan.home, plan.items), units)}</b>
             </>
           )}
           {fence && (

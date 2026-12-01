@@ -65,6 +65,15 @@ export interface VehicleState {
   ekf: EkfStatus | null;
   vibration: Vibration | null;
   radio: RadioStatus | null;
+  /** Autopilot's wind estimate; null until reported. */
+  wind: Wind | null;
+}
+
+/** Wind estimate: `direction` is degrees true the wind comes FROM; speeds m/s (speedZ + = up). */
+export interface Wind {
+  direction: number;
+  speed: number;
+  speedZ: number;
 }
 
 /** Normalised test ratios: < 0.5 good, 0.5-0.8 caution, > 0.8 bad. */

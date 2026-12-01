@@ -1,7 +1,7 @@
 // Registry of displayable telemetry values. The Quick and Status panels (and anything else that
 // shows numbers) pick from this list, so adding a value here makes it available everywhere.
 import type { VehicleState } from "./types";
-import { type Quantity, type UnitSystem, convert, unit } from "./units";
+import { type Quantity, type Units, convert, decimalsFor, unit } from "./units";
 
 export interface FieldDef {
   id: string;
@@ -33,6 +33,8 @@ export const FIELDS: FieldDef[] = [
   { id: "groundspeed", label: "Ground Speed", quantity: "speed", decimals: 1, get: (v) => v.groundspeed },
   { id: "airspeed", label: "Air Speed", quantity: "speed", decimals: 1, get: (v) => v.airspeed },
   { id: "climb", label: "Vertical Speed", quantity: "vspeed", decimals: 1, get: (v) => v.climb },
+  { id: "windSpeed", label: "Wind Speed", quantity: "speed", decimals: 1, get: (v) => v.wind?.speed ?? null },
+  { id: "windDir", label: "Wind From", unit: "°", decimals: 0, get: (v) => (v.wind ? Math.round(v.wind.direction) % 360 : null) },
   { id: "wpDist", label: "Dist to WP", quantity: "dist", decimals: 0, get: (v) => v.wpDist },
   {
     id: "distHome", label: "Dist to Home", quantity: "dist", decimals: 0,
@@ -46,7 +48,7 @@ export const FIELDS: FieldDef[] = [
   { id: "currentWp", label: "Current WP", decimals: 0, get: (v) => v.currentWp },
   { id: "navBearing", label: "Nav Bearing", unit: "°", decimals: 0, get: (v) => v.navBearing },
   { id: "targetBearing", label: "Target Bearing", unit: "°", decimals: 0, get: (v) => v.targetBearing },
-  { id: "xtrackError", label: "Crosstrack Err", quantity: "dist", decimals: 1, get: (v) => v.xtrackError },
+  { id: "xtrackError", label: "Crosstrack Err", quantity: "short", decimals: 1, get: (v) => v.xtrackError },
   { id: "altError", label: "Alt Error", quantity: "alt", decimals: 1, get: (v) => v.altError },
   { id: "aspdError", label: "Speed Error", quantity: "speed", decimals: 1, get: (v) => v.aspdError },
   { id: "batteryVoltage", label: "Battery", unit: "V", decimals: 2, get: (v) => v.batteryVoltage },
@@ -71,15 +73,15 @@ export const FIELDS: FieldDef[] = [
 
 export const FIELD_BY_ID = new Map(FIELDS.map((f) => [f.id, f]));
 
-export function fieldUnit(f: FieldDef, sys: UnitSystem): string {
+export function fieldUnit(f: FieldDef, sys: Units): string {
   return f.quantity ? unit(f.quantity, sys).label : (f.unit ?? "");
 }
 
-export function formatField(f: FieldDef, v: VehicleState | null, sys: UnitSystem): string {
+export function formatField(f: FieldDef, v: VehicleState | null, sys: Units): string {
   if (!v) return "--";
   const raw = f.get(v);
   if (raw === null || raw === undefined) return "--";
   if (typeof raw === "string") return raw;
   const n = f.quantity ? convert(f.quantity, raw, sys) : raw;
-  return Number.isFinite(n) ? n.toFixed(f.decimals) : "--";
+  return Number.isFinite(n) ? n.toFixed(f.quantity ? decimalsFor(f.quantity, f.decimals, sys) : f.decimals) : "--";
 }

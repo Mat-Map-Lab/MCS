@@ -87,14 +87,14 @@ function MissionControl({ sysid, firmware, currentSeq }: { sysid: number; firmwa
         </div>
         <div className="wp-control-step">
           <button disabled={prev < 0} onClick={() => go(prev)} title={prev >= 0 ? `Go back to ${label(prev)}` : "Already at the first item"}>
-            ◀ Previous WP
+            ◀ Execute Previous WP
           </button>
           <button
             disabled={next >= items.length}
             onClick={() => go(next)}
             title={next < items.length ? `Skip ahead to ${label(next)}` : "Already at the last item"}
           >
-            Next WP ▶
+            Execute Next WP ▶
           </button>
         </div>
       </div>

@@ -1,12 +1,13 @@
 // Small settings popover in the top bar: units, and the current screen's panels/layout.
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../core/store";
-import { UNIT_SYSTEMS, useUnitSystem } from "../core/units";
+import { unit, useUnits } from "../core/units";
+import { openConfigPage } from "./navigation";
 import { resetLayout, showPanel, workspaces } from "./Workspace";
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
-  const [units, setUnits] = useUnitSystem();
+  const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
   const ref = useRef<HTMLDivElement>(null);
@@ -27,11 +28,12 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
         <div className="settings-menu">
           <div className="settings-section">
             <div className="settings-title">Units</div>
-            {UNIT_SYSTEMS.map((u) => (
-              <label key={u.id}>
-                <input type="radio" checked={units === u.id} onChange={() => setUnits(u.id)} /> {u.label}
-              </label>
-            ))}
+            <div className="muted small settings-units">
+              {unit("speed", units).label} · {unit("alt", units).label} alt · {unit("dist", units).label} dist
+            </div>
+            <button className="settings-item" onClick={() => { openConfigPage("planner"); setOpen(false); }}>
+              Change units… (CONFIG › Planner)
+            </button>
           </div>
           {ws && (
             <div className="settings-section">

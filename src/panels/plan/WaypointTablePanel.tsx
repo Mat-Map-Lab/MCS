@@ -9,7 +9,7 @@ import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
-import { convert, unit, useUnitSystem } from "../../core/units";
+import { convert, decimalsFor, unit, useUnits } from "../../core/units";
 import {
   ALT_FRAMES,
   type Family,
@@ -18,6 +18,9 @@ import {
   commandDef,
   commandName,
   commandsFor,
+  fieldFromDisplay,
+  fieldLabel,
+  fieldToDisplay,
   fieldsUsedBy,
   getField,
   loadCatalogue,
@@ -126,11 +129,14 @@ function textWidth(el: Element, text: string): number {
  *  Enter / blur so a half-typed value never becomes the default. */
 function DefaultNumber(props: { value: number; factor: number; onChange: (si: number) => void; min?: number }) {
   const [text, setText] = useState<string | null>(null);
-  const shown = text ?? String(Number((props.value * props.factor).toFixed(1)));
+  const shownFromValue = String(Number((props.value * props.factor).toFixed(1)));
+  const shown = text ?? shownFromValue;
   const commit = () => {
     if (text === null) return;
+    // Only a real edit is saved: re-saving the rounded display (e.g. 328.1 ft for 100 m) would
+    // shift the stored value just by clicking in and out.
     const v = Number(text.trim().replace(",", "."));
-    if (text.trim() !== "" && Number.isFinite(v) && (props.min === undefined || v >= props.min)) props.onChange(v / props.factor);
+    if (text.trim() !== shownFromValue && text.trim() !== "" && Number.isFinite(v) && (props.min === undefined || v >= props.min)) props.onChange(v / props.factor);
     setText(null);
   };
   return (
@@ -216,7 +222,7 @@ function ListTable() {
   const altCols = !isFence;
   const catalogue = useStore(catalogueStore);
   const { family } = usePlanFamily();
-  const [units] = useUnitSystem();
+  const units = useUnits();
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
   const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
   const [raw, setRaw] = useSetting("plan.rawParams", false);
@@ -390,6 +396,8 @@ function ListTable() {
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   const distUnit = unit("dist", units).label;
+  const shortUnit = unit("short", units).label;
+  const shortFactor = convert("short", 1, units);
 
   if (!catalogue) return <div className="panel-empty">Loading command list…</div>;
 
@@ -416,16 +424,19 @@ function ListTable() {
 
   return (
     <div className="wp-table-panel">
-      <div className="panel-toolbar">
+      {/* Wraps onto more lines when the panel is narrow; each group stays together. */}
+      <div className="panel-toolbar wp-toolbar">
+        <div className="tb-group">
         <PlanModeSwitch />
-        <span className="toolbar-sep" />
+        </div>
+        <div className="tb-group">
         <div className="col-chooser">
           <button onClick={() => setChooser(!chooser)} className={chooser ? "active" : ""}>Columns ▾</button>
           {chooser && (
             <div className="col-chooser-menu" onMouseLeave={() => setChooser(false)}>
               {fields.map((f) => (
                 <label key={f.id} title={f.hint}>
-                  <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {f.label}
+                  <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {fieldLabel(f, units)}
                 </label>
               ))}
               <button onClick={() => setChosenCols(null)}>Default columns</button>
@@ -437,19 +448,21 @@ function ListTable() {
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
         <span className="muted">{plan.items.length} {isMission ? "items" : "points"}</span>
-        <span className="toolbar-sep" />
+        </div>
+        {(isMission || isFence || altCols) && (
+        <div className="tb-group">
         {isMission && (
           <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
             WP Radius
-            <DefaultNumber value={defaultWpRadius} factor={convert("dist", 1, units)} onChange={setDefaultWpRadius} min={0} />
-            <span className="muted">{distUnit}</span>
+            <DefaultNumber value={defaultWpRadius} factor={shortFactor} onChange={setDefaultWpRadius} min={0} />
+            <span className="muted">{shortUnit}</span>
           </label>
         )}
         {isFence && (
           <label className="new-defaults" title="Radius of new fence circles. Existing circles are not changed.">
             Circle radius
-            <DefaultNumber value={defaultFenceRadius} factor={convert("dist", 1, units)} onChange={setDefaultFenceRadius} min={1} />
-            <span className="muted">{distUnit}</span>
+            <DefaultNumber value={defaultFenceRadius} factor={shortFactor} onChange={setDefaultFenceRadius} min={1 * shortFactor} />
+            <span className="muted">{shortUnit}</span>
           </label>
         )}
         {altCols && (
@@ -464,9 +477,15 @@ function ListTable() {
             </select>
           </>
         )}
-        <span className="toolbar-sep" />
+        </div>
+        )}
         {/* Read / Write the vehicle's mission and Load / Save files, also from the DATA screen. */}
-        <MissionButtons compact />
+        <div className="tb-group">
+        <MissionButtons compact show="vehicle" />
+        </div>
+        <div className="tb-group">
+        <MissionButtons compact show="file" />
+        </div>
       </div>
       <div className="wp-table-scroll">
         <table className="wp-table" ref={tableRef}>
@@ -477,7 +496,7 @@ function ListTable() {
               {isFence && th("polygon", "Polygon", "num", "Which fence polygon this corner belongs to")}
               {(raw
                 ? SLOTS.map((s) => ({ key: `P${s}`, label: `P${s}`, title: "Raw MAVLink parameter" }))
-                : visibleFields.map((f) => ({ key: f.id, label: f.label, title: f.hint }))
+                : visibleFields.map((f) => ({ key: f.id, label: fieldLabel(f, units), title: f.hint }))
               ).map((c) => th(c.key, c.label, "num", c.title))}
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
@@ -590,8 +609,9 @@ function ListTable() {
                     : visibleFields.map((f) => {
                         const m = mapping(it.command, f.id, family);
                         if (!m) return <td key={f.id} {...cell(f.id, "na")}>–</td>;
-                        const value = getField(it, f.id, family)!;
-                        const commitField = (v: number) => edit((x) => setField(x, f.id, v, family));
+                        // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
+                        const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
+                        const commitField = (v: number) => edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family));
                         return (
                           <td key={f.id} {...cell(f.id, AUTO_FIELDS.has(f.id) ? "auto" : "")}>
                             {AUTO_FIELDS.has(f.id) ? (
@@ -635,7 +655,7 @@ function ListTable() {
                       ) : "–"}
                     </td>
                   )}
-                  {show("dist") && <td {...cell("dist", "dist")}>{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(0)}</td>}
+                  {show("dist") && <td {...cell("dist", "dist")}>{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(decimalsFor("dist", 0, units))}</td>}
                   {legCells(ahead.items[i])}
                   <td className="row-actions">
                     <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
@@ -659,7 +679,7 @@ function ListTable() {
             <div className="settings-title">Command parameters{raw ? " (Raw P1–P4 shown instead)" : ""}</div>
             {fields.map((f) => (
               <label key={f.id} title={f.hint}>
-                <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {f.label}
+                <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {fieldLabel(f, units)}
               </label>
             ))}
             <hr />
