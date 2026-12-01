@@ -558,5 +558,8 @@ export interface WidgetBox {
 export function widgetBox(def: WidgetDef, p: WidgetPlacement, W: number, H: number): WidgetBox {
   const u = hudUnit(W, H);
   const { w, h } = def.size(W, H, u * p.scale, p.scale);
-  return { id: def.id, x: p.x * W - w / 2, y: p.y * H - h / 2, w, h };
+  // Keep the whole box on the HUD (not just its centre), so an element placed near an edge is
+  // never clipped, whatever the HUD's size or shape.
+  const inside = (c: number, size: number, span: number) => (size >= span ? (span - size) / 2 : Math.min(span - size, Math.max(0, c - size / 2)));
+  return { id: def.id, x: inside(p.x * W, w, W), y: inside(p.y * H, h, H), w, h };
 }

@@ -466,3 +466,4 @@ button.fav.on { color: #ffd040; }
 .compare-row.missing { color: var(--text-muted); }
 .param-row { height: 28px; }
 .col-options select, .param-value { height: 22px; padding-top: 0; padding-bottom: 0; line-height: 20px; }
+.hud-editor-zoom { position: relative; transform-origin: 0 0; }

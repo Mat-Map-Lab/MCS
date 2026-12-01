@@ -3,6 +3,7 @@
 // so it costs nothing while idle and never blocks other panels.
 import { useEffect, useRef } from "react";
 import { subscribeSetting } from "../../core/settings";
+import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnitSystem } from "../../core/units";
 import { drawHud } from "./drawHud";
@@ -10,6 +11,9 @@ import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLay
 import { DEMO_VEHICLE } from "./hudDemo";
 
 const MESSAGE_SHOW_MS = 8000;
+
+/** Size of the real (DATA screen) HUD, so the LAYOUT editor can preview at exactly that size. */
+export const dataHudSizeStore = createStore<{ w: number; h: number } | null>(null);
 
 export interface HudCanvasProps {
   /** "demo" draws the sample vehicle (layout editor without a vehicle). */
@@ -22,16 +26,19 @@ export interface HudCanvasProps {
   onLayout?: (W: number, H: number, boxes: WidgetBox[]) => void;
   /** Bumped by the editor to force a redraw (e.g. preview source changed). */
   redrawKey?: unknown;
+  /** Extra pixel density, for a preview that is drawn at the real HUD's size and then zoomed
+   *  with CSS (keeps it sharp). */
+  resolution?: number;
 }
 
-export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey }: HudCanvasProps) {
+export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1 }: HudCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<WidgetBox[]>([]);
   const markDirtyRef = useRef<() => void>(() => {});
-  // Latest callbacks without re-running the drawing effect.
-  const cb = useRef({ onWidgetClick, onLayout });
-  cb.current = { onWidgetClick, onLayout };
+  // Latest callbacks / resolution without re-running the drawing effect.
+  const cb = useRef({ onWidgetClick, onLayout, resolution });
+  cb.current = { onWidgetClick, onLayout, resolution };
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -49,7 +56,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let rafWin = win();
 
     const resize = () => {
-      dpr = win().devicePixelRatio || 1;
+      dpr = (win().devicePixelRatio || 1) * cb.current.resolution;
       size = { w: wrap.clientWidth, h: wrap.clientHeight };
       canvas.width = Math.max(1, Math.round(size.w * dpr));
       canvas.height = Math.max(1, Math.round(size.h * dpr));
@@ -57,6 +64,10 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       canvas.style.height = `${size.h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       dirty = true;
+      const last = dataHudSizeStore.get();
+      if (source === "live" && !editing && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
+        dataHudSizeStore.set(size);
+      }
     };
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
@@ -78,7 +89,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       raf = rafWin.requestAnimationFrame(frame);
       // Size check every frame too: a ResizeObserver from the main window can't be relied on
       // once the panel lives in a pop-out window (also catches a move to a different-DPI monitor).
-      if (wrap.clientWidth !== size.w || wrap.clientHeight !== size.h || (rafWin.devicePixelRatio || 1) !== dpr) resize();
+      if (wrap.clientWidth !== size.w || wrap.clientHeight !== size.h || (rafWin.devicePixelRatio || 1) * cb.current.resolution !== dpr) resize();
       const now = new Date();
       if (now.getSeconds() !== lastSecond) {
         lastSecond = now.getSeconds(); // clock widget; also expires old HUD messages
