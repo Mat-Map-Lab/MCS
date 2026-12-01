@@ -3,7 +3,7 @@ import { getSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem } from "../core/types";
-import { type Family, PLANE, familyOf, getField, isPositional, setField } from "./catalogue";
+import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalogue";
 import { wrapLon } from "./greatCircle";
 
 export interface PlanItem extends MissionItem {
@@ -81,6 +81,15 @@ export function redo() {
 // ---------------------------------------------------------------- planning defaults
 export const useDefaultAlt = () => useSetting<number>("plan.defaultAlt", 100);
 export const useDefaultFrame = () => useSetting<number>("plan.defaultFrame", 3);
+/** Acceptance radius (m) given to new waypoints; 0 = leave it to the autopilot's WP_RADIUS. */
+export const useDefaultWpRadius = () => useSetting<number>("plan.defaultWpRadius", 0);
+
+/** Defaults applied when an item is created or its command is chosen (never to existing items
+ *  afterwards): the default WP radius, where the command has an acceptance radius (Plane). */
+export function withCreationDefaults(item: MissionItem): MissionItem {
+  const r = getSetting("plan.defaultWpRadius", 0);
+  return r > 0 ? setField(item, "acceptRadius", r, currentFamily()) : item;
+}
 /** Vehicle family the plan is for, when no vehicle is connected. */
 export const useManualFamily = () => useSetting<Family>("plan.family", PLANE);
 
@@ -98,8 +107,9 @@ export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
 }
 
 // ---------------------------------------------------------------- actions
+/** A new waypoint with the planning defaults (altitude, frame, WP radius) as they are now. */
 export function newWaypoint(lat: number, lon: number): MissionItem {
-  return {
+  return withCreationDefaults({
     command: 16,
     frame: getSetting("plan.defaultFrame", 3),
     param1: 0,
@@ -110,7 +120,7 @@ export function newWaypoint(lat: number, lon: number): MissionItem {
     y: lon,
     z: getSetting("plan.defaultAlt", 100),
     autocontinue: true,
-  };
+  });
 }
 
 export function loadMission(m: Mission, dirty = false) {
@@ -199,6 +209,15 @@ export function moveItem(uid: number, delta: number) {
     [items[i], items[j]] = [items[j], items[i]];
     return { items };
   });
+}
+
+/** Items that carry an altitude, and so an altitude frame (not DO_JUMP etc.). */
+export const hasAltitude = (it: MissionItem) => commandDef(it.command)?.hasAlt ?? true;
+
+/** Give every altitude-carrying item the same frame (one undo step). The altitude numbers are
+ *  kept as they are: only how they are interpreted (Rel / Abs / Ter) changes. */
+export function setAllFrames(frame: number) {
+  apply((s) => ({ items: s.items.map((it) => (hasAltitude(it) && it.frame !== frame ? { ...it, frame } : it)) }));
 }
 
 export function clearMission() {

@@ -30,6 +30,10 @@ export interface WorkspaceDef {
   /** Hide the tab ✕ buttons (easy to hit by accident); panels are then hidden via the
    *  tab-bar right-click menu instead. */
   hideTabClose?: boolean;
+  /** Panels added to the default layout after people already had saved layouts. Each is put
+   *  into an existing layout once (as a tab beside the first of `beside` that is open); if the
+   *  user hides it afterwards, it stays hidden. */
+  introduced?: { id: string; beside: string[] }[];
 }
 
 interface LiveWorkspace {
@@ -219,6 +223,18 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         for (const g of [...api.groups]) {
           if (g.panels.length === 0 && g.api.location.type === "grid") api.removeGroup(g);
         }
+        // Newly introduced default panels, once per layout.
+        const seenKey = `layout.${def.id}.introduced`;
+        const seen = getSetting<string[]>(seenKey, []);
+        const fresh = (def.introduced ?? []).filter((p) => !seen.includes(p.id));
+        for (const p of fresh) {
+          const pd = def.panels.find((x) => x.id === p.id);
+          const ref = p.beside.find((id) => api.getPanel(id));
+          if (pd && ref && !api.getPanel(p.id)) {
+            api.addPanel({ id: p.id, component: p.id, title: pd.title, renderer: pd.renderer, inactive: true, position: { referencePanel: ref, direction: "within" } });
+          }
+        }
+        if (fresh.length) setSetting(seenKey, [...seen, ...fresh.map((p) => p.id)]);
 
         let lastSaved = "";
         const save = () => {

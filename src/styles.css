@@ -467,3 +467,34 @@ button.fav.on { color: #ffd040; }
 .param-row { height: 28px; }
 .col-options select, .param-value { height: 22px; padding-top: 0; padding-bottom: 0; line-height: 20px; }
 .hud-editor-zoom { position: relative; transform-origin: 0 0; }
+
+/* Waypoint table: number columns right-aligned, header and values on the same edge (8px =
+   cell padding 3 + input border 1 + input padding 4), and a divider between columns. */
+.wp-table th, .wp-table td { border-right: 1px solid #2c3034; }
+.wp-table th:last-child, .wp-table td:last-child { border-right: none; }
+.wp-table th { border-right-color: #34383e; }
+.wp-table th.num { text-align: right; padding-right: 8px; }
+.wp-table td.na { text-align: right; padding-right: 8px; }
+.wp-table td.dist { padding-right: 8px; }
+.wp-table td.na.frame { text-align: left; padding-left: 8px; }
+/* Row number column: right-aligned, clear of the table's left edge. */
+.wp-table th.idx, .wp-table td.idx { text-align: right; padding-left: 10px; padding-right: 8px; min-width: 22px; }
+/* Resizable parameter columns: drag handle on the header's right edge; sized cells' inputs fill them. */
+.wp-table th.resizable { position: sticky; }
+.wp-table th .col-resizer {
+  position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: col-resize; z-index: 2; touch-action: none;
+}
+.wp-table th .col-resizer:hover, .wp-table th .col-resizer:active { background: var(--accent); opacity: 0.6; }
+.wp-table th[style], .wp-table td[style] { overflow: hidden; text-overflow: ellipsis; }
+.wp-table td.sized input.num, .wp-table td.sized select { width: 100%; min-width: 0; }
+/* Frame header: "Frame [Rel ▾]" sets every item's frame. */
+.wp-table th.frame-head { text-align: left; }
+.wp-table th .frame-all { padding: 0 2px; font-size: 11px; height: 18px; margin-left: 2px; }
+/* Waypoint table column menu (right-click the header). */
+.wp-col-menu { width: 240px; max-height: 80vh; overflow: auto; }
+.wp-col-menu .settings-title { padding: 6px 8px 4px; }
+.wp-col-menu label.locked { color: var(--text-muted); cursor: default; }
+/* Waypoint table toolbar: defaults for new waypoints (WP Radius, Default Alt). */
+.toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.new-defaults { display: flex; align-items: center; gap: 4px; }
+.default-num { width: 56px; text-align: right; }

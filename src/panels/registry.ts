@@ -29,6 +29,8 @@ export const DATA_PANELS: PanelDef[] = [
   { id: "actions", title: "Actions", component: ActionsPanel },
   { id: "messages", title: "Messages", component: MessagesPanel },
   { id: "status", title: "Status", component: StatusPanel },
+  // The PLAN screen's waypoint table, editing the same mission (also handy while flying).
+  { id: "waypoints", title: "Waypoints", component: WaypointTablePanel },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel },
   { id: "ekf", title: "EKF status", component: EkfPanel },

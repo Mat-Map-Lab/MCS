@@ -1,10 +1,11 @@
-// PLAN "Mission" panel: read/write vehicle, load/save .waypoints, defaults, home, summary.
+// PLAN "Mission" panel: read/write vehicle, load/save .waypoints, home, summary. (Defaults for
+// new waypoints, WP Radius and Default Alt, are in the Waypoints panel's toolbar.)
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import { convert, unit, useUnitSystem } from "../../core/units";
 import { api } from "../../core/api";
-import { ALT_FRAMES, FAMILIES, type Family } from "../../mission/catalogue";
+import { FAMILIES, type Family } from "../../mission/catalogue";
 import { totalDistance } from "../../mission/geo";
 import {
   clearMission,
@@ -16,8 +17,6 @@ import {
   setHome,
   toMission,
   undo,
-  useDefaultAlt,
-  useDefaultFrame,
   useManualFamily,
   usePlanFamily,
 } from "../../mission/planStore";
@@ -46,8 +45,6 @@ export function PlanToolsPanel() {
   const transfer = useStore(transferStore);
   const { family, fromVehicle } = usePlanFamily();
   const [manualFamily, setManualFamily] = useManualFamily();
-  const [defaultAlt, setDefaultAlt] = useDefaultAlt();
-  const [defaultFrame, setDefaultFrame] = useDefaultFrame();
   const [units] = useUnitSystem();
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
@@ -133,27 +130,6 @@ export function PlanToolsPanel() {
           <button onClick={undo} disabled={!history.canUndo} title="Undo (Ctrl+Z)">↶ Undo</button>
           <button onClick={redo} disabled={!history.canRedo} title="Redo (Ctrl+Y)">↷ Redo</button>
           {plan.dirty && <span className="pill">Unsaved changes</span>}
-        </div>
-      </section>
-
-      <section>
-        <h4>New waypoints</h4>
-        <div className="row">
-          <label>
-            Alt ({altUnit}){" "}
-            <input
-              type="number"
-              style={{ width: 70 }}
-              value={Number((defaultAlt * altFactor).toFixed(1))}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (Number.isFinite(v)) setDefaultAlt(v / altFactor);
-              }}
-            />
-          </label>
-          <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude reference">
-            {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-          </select>
         </div>
       </section>
 

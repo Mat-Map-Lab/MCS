@@ -20,8 +20,22 @@ import {
   mapping,
   setField,
 } from "../../mission/catalogue";
-import { legDistances } from "../../mission/geo";
-import { moveItem, planStore, removeItem, select, setHome, updateItem, usePlanFamily } from "../../mission/planStore";
+import { type NextLeg, legDistances, nextLegs } from "../../mission/geo";
+import {
+  hasAltitude,
+  moveItem,
+  planStore,
+  removeItem,
+  select,
+  setAllFrames,
+  setHome,
+  updateItem,
+  useDefaultAlt,
+  useDefaultFrame,
+  useDefaultWpRadius,
+  usePlanFamily,
+  withCreationDefaults,
+} from "../../mission/planStore";
 
 const SLOTS = [1, 2, 3, 4] as const;
 const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
@@ -89,6 +103,74 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
+/** Width of `text` in `el`'s font (for fitting a column to its content). */
+let measureCanvas: HTMLCanvasElement | null = null;
+function textWidth(el: Element, text: string): number {
+  measureCanvas ??= document.createElement("canvas");
+  const ctx = measureCanvas.getContext("2d")!;
+  ctx.font = getComputedStyle(el).font;
+  return ctx.measureText(text).width;
+}
+
+/** Small number field for a planning default, shown in display units, stored in SI. Commits on
+ *  Enter / blur so a half-typed value never becomes the default. */
+function DefaultNumber(props: { value: number; factor: number; onChange: (si: number) => void; min?: number }) {
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? String(Number((props.value * props.factor).toFixed(1)));
+  const commit = () => {
+    if (text === null) return;
+    const v = Number(text.trim().replace(",", "."));
+    if (text.trim() !== "" && Number.isFinite(v) && (props.min === undefined || v >= props.min)) props.onChange(v / props.factor);
+    setText(null);
+  };
+  return (
+    <input
+      className="num default-num"
+      value={shown}
+      onFocus={(e) => { setText(shown); e.target.select(); }}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") { setText(null); (e.target as HTMLInputElement).blur(); }
+      }}
+    />
+  );
+}
+
+/** Width of an element's inline content as laid out (text and chips), whatever its own width. */
+function contentWidth(el: Element): number {
+  const range = el.ownerDocument.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().width;
+}
+
+/** Drag handle on a column header's right edge: drag to resize, double-click to fit content. */
+function ColResizer(props: { onResize: (w: number) => void; onAutoFit: () => void }) {
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  return (
+    <span
+      className="col-resizer"
+      title="Drag to resize · double-click to fit the content"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, w: e.currentTarget.parentElement!.getBoundingClientRect().width };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (d) props.onResize(d.w + e.clientX - d.x);
+      }}
+      onPointerUp={() => (drag.current = null)}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        props.onAutoFit();
+      }}
+    />
+  );
+}
+
 /** Values the row holds that are not visible in the current columns (never silently lost). */
 function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[], family: Family): string[] {
   const out: string[] = [];
@@ -116,6 +198,93 @@ export function WaypointTablePanel() {
   const [units] = useUnitSystem();
   const [raw, setRaw] = useSetting("plan.rawParams", false);
   const [chosenCols, setChosenCols] = useSetting<string[] | null>("plan.columns", null);
+  // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt). Shared
+  // with the Mission panel's "New waypoints" settings; existing items are never changed by them.
+  const [defaultAlt, setDefaultAlt] = useDefaultAlt();
+  const [defaultFrame, setDefaultFrame] = useDefaultFrame();
+  const [defaultWpRadius, setDefaultWpRadius] = useDefaultWpRadius();
+  /** Widths the user dragged columns to (px), by column key ("lat", field id, "P1"…). Columns
+   *  not listed here fit their content (fitWidths), re-measured as the mission changes. */
+  const [colWidths, setColWidths] = useSetting<Record<string, number>>("plan.colWidths", {});
+  const [fitWidths, setFitWidths] = useState<Record<string, number>>({});
+  const tableRef = useRef<HTMLTableElement>(null);
+  const clampW = (w: number) => Math.round(Math.min(600, Math.max(28, w)));
+  const setColWidth = (key: string, w: number) => setColWidths({ ...colWidths, [key]: clampW(w) });
+  const widthOf = (key: string): number | undefined => colWidths[key] ?? fitWidths[key];
+  /** Width style for a column's header and cells. */
+  const sized = (key: string): React.CSSProperties | undefined => {
+    const w = widthOf(key);
+    return w ? { width: w, minWidth: w, maxWidth: w } : undefined;
+  };
+  /** Double-click on a column edge: drop the dragged width, so it fits its content again. */
+  const autoFit = (key: string) => {
+    const { [key]: _dropped, ...rest } = colWidths;
+    setColWidths(rest);
+  };
+  // Fit every column the user hasn't dragged, shortly after the table changes (debounced: a
+  // waypoint being dragged on the map re-renders the table many times a second).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      const table = tableRef.current;
+      if (!table) return;
+      const next: Record<string, number> = {};
+      for (const th of table.querySelectorAll<HTMLElement>("th[data-col]")) {
+        const key = th.dataset.col!;
+        const w = fitWidth(key);
+        if (w) next[key] = clampW(w);
+      }
+      setFitWidths((prev) => {
+        const keys = Object.keys(next);
+        return keys.length === Object.keys(prev).length && keys.every((k) => prev[k] === next[k]) ? prev : next;
+      });
+    }, 150);
+    return () => window.clearTimeout(t);
+  });
+  /** Width that fits a column's widest content: its header or any row's value. */
+  const fitWidth = (key: string): number | null => {
+    const table = tableRef.current;
+    if (!table) return null;
+    let need = 0;
+    const label = table.querySelector<HTMLElement>(`th[data-col="${key}"] .th-label`);
+    const headSelect = label?.querySelector("select");
+    if (label && headSelect) {
+      // "Frame [Rel ▾]": the text before the drop-down plus the drop-down itself.
+      const text = label.firstChild?.textContent ?? "";
+      need = textWidth(label, text) + textWidth(headSelect, headSelect.selectedOptions[0]?.text ?? "") + 30 + 6 + 8 + 6;
+    } else if (label) need = textWidth(label, label.textContent ?? "") + 6 + 8 + 6; // th padding + handle
+    for (const td of table.querySelectorAll<HTMLElement>(`td[data-col="${key}"]`)) {
+      const input = td.querySelector("input");
+      const select = td.querySelector("select");
+      let w: number;
+      if (input) w = textWidth(input, input.value) + 8 + 2 + 6; // input padding + border + td padding
+      else if (select) w = textWidth(select, select.selectedOptions[0]?.text ?? "") + 30 + 6; // + arrow
+      // Plain text, or text plus a chip (the "+n" badge): measure the laid-out content itself
+      // (covers the chip's padding; independent of the cell's current width).
+      else {
+        const cs = getComputedStyle(td);
+        const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        w = Math.max(textWidth(td, td.textContent ?? ""), contentWidth(td)) + pad + 1;
+      }
+      need = Math.max(need, w);
+    }
+    return need > 0 ? Math.ceil(need) + 2 : null;
+  };
+  /** A column header with a resize handle (drag) and fit-to-content (double-click). */
+  const th = (key: string, label: React.ReactNode, cls = "num", title?: string) => (
+    <th key={key} className={`${cls} resizable`} title={title} data-col={key} style={sized(key)}>
+      <span className="th-label">{label}</span>
+      <ColResizer onResize={(w) => setColWidth(key, w)} onAutoFit={() => autoFit(key)} />
+    </th>
+  );
+  /** Attributes for a body cell in column `key` (width when the user has sized the column). */
+  const cell = (key: string, cls = "") => ({
+    "data-col": key,
+    style: sized(key),
+    className: `${cls} ${widthOf(key) ? "sized" : ""}`.trim() || undefined,
+  });
+  /** The frame every altitude-bearing item uses, or null when they differ ("Mixed"). */
+  const frames = new Set(plan.items.filter(hasAltitude).map((it) => it.frame));
+  const commonFrame = frames.size === 1 ? [...frames][0] : null;
   const [chooser, setChooser] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
 
@@ -133,6 +302,47 @@ export function WaypointTablePanel() {
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
   const legs = useMemo(() => legDistances(plan.home, plan.items), [plan.home, plan.items]);
+  const ahead = useMemo(() => nextLegs(plan.home, plan.items), [plan.home, plan.items]);
+
+  // Other columns that can be hidden (right-click the header). Command, Alt and Frame always show;
+  // command parameter columns use the column choice above ("plan.columns").
+  const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
+  /** #, Command, Alt and Frame are always shown. */
+  const show = (key: string) => key === "idx" || !hiddenCols.includes(key);
+  const toggleHidden = (key: string) => setHiddenCols(show(key) ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key));
+  const [colMenu, setColMenu] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!colMenu) return;
+    // The table may be in a popped-out window: listen on the window it is in.
+    const win = tableRef.current?.ownerDocument.defaultView ?? window;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e instanceof MouseEvent && (e.target as HTMLElement).closest?.(".wp-col-menu")) return;
+      setColMenu(null);
+    };
+    win.addEventListener("mousedown", close);
+    win.addEventListener("keydown", close);
+    return () => {
+      win.removeEventListener("mousedown", close);
+      win.removeEventListener("keydown", close);
+    };
+  }, [colMenu]);
+
+  /** Bearing and AoC cells for the leg to the next waypoint. */
+  const legCells = (leg: NextLeg | null) => (
+    <>
+      {show("bearing") && (
+        <td {...cell("bearing", "dist")} title="Bearing to the next waypoint">
+          {leg ? String(Math.round(leg.bearing) % 360).padStart(3, "0") : ""}
+        </td>
+      )}
+      {show("aoc") && (
+        <td {...cell("aoc", "dist")} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : "Climb angle to the next waypoint (negative = descending)"}>
+          {!leg ? "" : leg.aoc === null ? "–" : (Math.abs(leg.aoc) < 0.05 ? 0 : leg.aoc).toFixed(1)}
+        </td>
+      )}
+    </>
+  );
   const commands = catalogue ? commandsFor(family) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
@@ -142,6 +352,24 @@ export function WaypointTablePanel() {
 
   const toggleCol = (id: string) =>
     setChosenCols(visibleIds.includes(id) ? visibleIds.filter((x) => x !== id) : [...visibleIds, id]);
+
+  /** Columns listed in the right-click menu (#, Command, Alt and Frame can't be hidden). */
+  const OTHER_COLS: { key: string; label: string }[] = [
+    { key: "lat", label: "Lat" },
+    { key: "lon", label: "Lon" },
+    { key: "dist", label: `Dist (${distUnit})` },
+    { key: "bearing", label: "Bearing (°)" },
+    { key: "aoc", label: "AoC (°)" },
+  ];
+  const openColMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const win = e.currentTarget.ownerDocument.defaultView ?? window;
+    const h = 120 + (OTHER_COLS.length + fields.length) * 24;
+    setColMenu({
+      x: Math.max(0, Math.min(e.clientX, win.innerWidth - 250)),
+      y: Math.max(0, Math.min(e.clientY, win.innerHeight - Math.min(h, win.innerHeight * 0.8))),
+    });
+  };
 
   return (
     <div className="wp-table-panel">
@@ -156,6 +384,7 @@ export function WaypointTablePanel() {
                 </label>
               ))}
               <button onClick={() => setChosenCols(null)}>Default columns</button>
+              <button onClick={() => setColWidths({})} title="Back to automatic column widths">Reset column widths</button>
             </div>
           )}
         </div>
@@ -163,43 +392,82 @@ export function WaypointTablePanel() {
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
         <span className="muted">{plan.items.length} items</span>
+        <span className="toolbar-sep" />
+        <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
+          WP Radius
+          <DefaultNumber value={defaultWpRadius} factor={convert("dist", 1, units)} onChange={setDefaultWpRadius} min={0} />
+          <span className="muted">{distUnit}</span>
+        </label>
+        <label className="new-defaults" title="Altitude given to new waypoints and commands. Existing ones are not changed.">
+          Default Alt
+          <DefaultNumber value={defaultAlt} factor={altFactor} onChange={setDefaultAlt} />
+          <span className="muted">{altUnit}</span>
+        </label>
+        <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new waypoints">
+          {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
       </div>
       <div className="wp-table-scroll">
-        <table className="wp-table">
-          <thead>
+        <table className="wp-table" ref={tableRef}>
+          <thead onContextMenu={openColMenu} title="Right-click to choose columns">
             <tr>
-              <th>#</th>
-              <th>Command</th>
-              {raw
-                ? SLOTS.map((s) => <th key={s} title="Raw MAVLink parameter">P{s}</th>)
-                : visibleFields.map((f) => <th key={f.id} title={f.hint}>{f.label}</th>)}
-              <th>Lat</th>
-              <th>Lon</th>
-              <th>Alt ({altUnit})</th>
-              <th>Frame</th>
-              <th>Dist ({distUnit})</th>
+              {show("idx") && th("idx", "#", "num idx")}
+              {th("command", "Command", "")}
+              {(raw
+                ? SLOTS.map((s) => ({ key: `P${s}`, label: `P${s}`, title: "Raw MAVLink parameter" }))
+                : visibleFields.map((f) => ({ key: f.id, label: f.label, title: f.hint }))
+              ).map((c) => th(c.key, c.label, "num", c.title))}
+              {show("lat") && th("lat", "Lat")}
+              {show("lon") && th("lon", "Lon")}
+              {th("alt", `Alt (${altUnit})`)}
+              {th(
+                "frame",
+                <>
+                  Frame{" "}
+                  <select
+                    className="frame-all"
+                    value={commonFrame ?? "mixed"}
+                    disabled={!plan.items.some(hasAltitude)}
+                    title="Change the altitude frame of every mission item"
+                    onChange={(e) => setAllFrames(Number(e.target.value))}
+                  >
+                    {commonFrame === null && <option value="mixed" disabled>Mixed</option>}
+                    {commonFrame !== null && !ALT_FRAMES.some((f) => f.id === commonFrame) && <option value={commonFrame}>Frame {commonFrame}</option>}
+                    {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
+                  </select>
+                </>,
+                "frame-head",
+              )}
+              {show("dist") && th("dist", `Dist (${distUnit})`)}
+              {show("bearing") && th("bearing", "Bearing (°)", "num", "Bearing to the next waypoint (degrees true)")}
+              {show("aoc") && th("aoc", "AoC (°)", "num", "Angle of climb to the next waypoint (negative = descending)")}
               <th></th>
             </tr>
           </thead>
           <tbody>
             <tr className="home-row">
-              <td>H</td>
-              <td>HOME</td>
-              {(raw ? SLOTS : visibleFields).map((_, i) => <td key={i} />)}
-              <td>
-                <NumCell value={plan.home?.x ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 90}
-                  onCommit={(v) => setHome(v, plan.home?.y ?? 0)} />
-              </td>
-              <td>
-                <NumCell value={plan.home?.y ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 180}
-                  onCommit={(v) => setHome(plan.home?.x ?? 0, v)} />
-              </td>
-              <td>
+              {show("idx") && <td {...cell("idx", "idx")}>H</td>}
+              <td {...cell("command")}>HOME</td>
+              {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
+              {show("lat") && (
+                <td {...cell("lat")}>
+                  <NumCell value={plan.home?.x ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 90}
+                    onCommit={(v) => setHome(v, plan.home?.y ?? 0)} />
+                </td>
+              )}
+              {show("lon") && (
+                <td {...cell("lon")}>
+                  <NumCell value={plan.home?.y ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 180}
+                    onCommit={(v) => setHome(plan.home?.x ?? 0, v)} />
+                </td>
+              )}
+              <td {...cell("alt")}>
                 <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} title="Home altitude above sea level"
                   onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
               </td>
-              <td className="na">Abs</td>
-              <td />
+              <td {...cell("frame", "na frame")}>Abs</td>
+              {show("dist") && <td {...cell("dist")} />}
+              {legCells(ahead.home)}
               <td />
             </tr>
             {plan.items.map((it, i) => {
@@ -219,20 +487,22 @@ export function WaypointTablePanel() {
                   className={it.uid === plan.selected ? "selected" : ""}
                   onMouseDown={() => select(it.uid)}
                 >
-                  <td>
-                    {i + 1}
-                    {hidden.length > 0 && (
-                      <span className="hidden-badge" title={"Values not shown in the current columns:\n" + hidden.join("\n")}>
-                        +{hidden.length}
-                      </span>
-                    )}
-                  </td>
-                  <td>
+                  {show("idx") && (
+                    <td {...cell("idx", "idx")}>
+                      {i + 1}
+                      {hidden.length > 0 && (
+                        <span className="hidden-badge" title={"Values not shown in the current columns:\n" + hidden.join("\n")}>
+                          +{hidden.length}
+                        </span>
+                      )}
+                    </td>
+                  )}
+                  <td {...cell("command")}>
                     <select
                       className={`cmd ${forVehicle ? "" : "warn"}`}
                       value={it.command}
                       title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
-                      onChange={(e) => edit((x) => changeCommand(x, Number(e.target.value)))}
+                      onChange={(e) => edit((x) => withCreationDefaults(changeCommand(x, Number(e.target.value))))}
                     >
                       {!commands.some((c) => c.id === it.command) && (
                         <option value={it.command}>{commandName(it.command)}{def ? " (not for this vehicle)" : ""}</option>
@@ -242,17 +512,17 @@ export function WaypointTablePanel() {
                   </td>
                   {raw
                     ? SLOTS.map((s) => (
-                        <td key={s}>
+                        <td key={s} {...cell(`P${s}`)}>
                           <NumCell value={it[slotKey(s)]} decimals={6} onCommit={(v) => edit((x) => ({ ...x, [slotKey(s)]: v }))} />
                         </td>
                       ))
                     : visibleFields.map((f) => {
                         const m = mapping(it.command, f.id, family);
-                        if (!m) return <td key={f.id} className="na">–</td>;
+                        if (!m) return <td key={f.id} {...cell(f.id, "na")}>–</td>;
                         const value = getField(it, f.id, family)!;
                         const commitField = (v: number) => edit((x) => setField(x, f.id, v, family));
                         return (
-                          <td key={f.id}>
+                          <td key={f.id} {...cell(f.id)}>
                             {m.choices.length ? (
                               <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
                             ) : (
@@ -261,22 +531,26 @@ export function WaypointTablePanel() {
                           </td>
                         );
                       })}
-                  <td className={hasLoc ? "" : "na"}>
-                    {hasLoc ? (
-                      <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => edit((x) => ({ ...x, x: v }))} />
-                    ) : "–"}
-                  </td>
-                  <td className={hasLoc ? "" : "na"}>
-                    {hasLoc ? (
-                      <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => edit((x) => ({ ...x, y: v }))} />
-                    ) : "–"}
-                  </td>
-                  <td className={hasAlt ? "" : "na"}>
+                  {show("lat") && (
+                    <td {...cell("lat", hasLoc ? "" : "na")}>
+                      {hasLoc ? (
+                        <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => edit((x) => ({ ...x, x: v }))} />
+                      ) : "–"}
+                    </td>
+                  )}
+                  {show("lon") && (
+                    <td {...cell("lon", hasLoc ? "" : "na")}>
+                      {hasLoc ? (
+                        <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => edit((x) => ({ ...x, y: v }))} />
+                      ) : "–"}
+                    </td>
+                  )}
+                  <td {...cell("alt", hasAlt ? "" : "na")}>
                     {hasAlt ? (
                       <NumCell value={it.z * altFactor} decimals={1} onCommit={(v) => edit((x) => ({ ...x, z: v / altFactor }))} />
                     ) : "–"}
                   </td>
-                  <td className={hasAlt ? "" : "na"}>
+                  <td {...cell("frame", hasAlt ? "" : "na")}>
                     {hasAlt ? (
                       <select className="frame" value={it.frame} onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
                         {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
@@ -284,7 +558,8 @@ export function WaypointTablePanel() {
                       </select>
                     ) : "–"}
                   </td>
-                  <td className="dist">{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(0)}</td>
+                  {show("dist") && <td {...cell("dist", "dist")}>{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(0)}</td>}
+                  {legCells(ahead.items[i])}
                   <td className="row-actions">
                     <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
                     <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
@@ -295,6 +570,26 @@ export function WaypointTablePanel() {
             })}
           </tbody>
         </table>
+        {colMenu && (
+          <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
+            <div className="settings-title">Columns</div>
+            <label className="locked" title="Always shown"><input type="checkbox" checked disabled /> #, Command, Alt, Frame</label>
+            {OTHER_COLS.map((c) => (
+              <label key={c.key}>
+                <input type="checkbox" checked={show(c.key)} onChange={() => toggleHidden(c.key)} /> {c.label}
+              </label>
+            ))}
+            <div className="settings-title">Command parameters{raw ? " (Raw P1–P4 shown instead)" : ""}</div>
+            {fields.map((f) => (
+              <label key={f.id} title={f.hint}>
+                <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {f.label}
+              </label>
+            ))}
+            <hr />
+            <button onClick={() => { setChosenCols(null); setHiddenCols([]); }}>Default columns</button>
+            <button onClick={() => setColWidths({})} title="Every column fits its content again">Reset column widths</button>
+          </div>
+        )}
         {plan.items.length === 0 && (
           <div className="panel-empty">
             Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b> in the Mission panel.

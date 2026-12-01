@@ -12,7 +12,7 @@ function defaultLayout(api: DockviewApi) {
     position: { referencePanel: "map", direction: "left" }, initialWidth: 520,
   });
   api.addPanel({ id: "quick", component: "quick", title: "Quick", position: { referencePanel: "hud", direction: "below" } });
-  for (const id of ["actions", "messages", "status"]) {
+  for (const id of ["actions", "messages", "status", "waypoints"]) {
     const def = DATA_PANELS.find((p) => p.id === id)!;
     api.addPanel({ id, component: id, title: def.title, position: { referencePanel: "quick", direction: "within" }, inactive: true });
   }
@@ -20,7 +20,12 @@ function defaultLayout(api: DockviewApi) {
 
 
 export const DATA_WORKSPACE: WorkspaceDef = {
-  id: "flightData", panels: DATA_PANELS, defaultLayout, hideTabClose: true,
+  id: "flightData",
+  panels: DATA_PANELS,
+  defaultLayout,
+  hideTabClose: true,
+  // Added to the default layout later: put it into existing layouts once, beside Quick.
+  introduced: [{ id: "waypoints", beside: ["status", "quick", "messages", "actions"] }],
 };
 
 export function FlightDataView() {
