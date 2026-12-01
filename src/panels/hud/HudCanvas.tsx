@@ -1,0 +1,125 @@
+// The HUD canvas, shared by the DATA screen's HUD panel and the LAYOUT editor. Redraws on
+// animation frames only when something changed (telemetry, layout, size, or the clock's second),
+// so it costs nothing while idle and never blocks other panels.
+import { useEffect, useRef } from "react";
+import { subscribeSetting } from "../../core/settings";
+import { messagesStore, vehicleStore } from "../../core/telemetry";
+import { getUnitSystem } from "../../core/units";
+import { drawHud } from "./drawHud";
+import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout } from "./hudWidgets";
+import { DEMO_VEHICLE } from "./hudDemo";
+
+const MESSAGE_SHOW_MS = 8000;
+
+export interface HudCanvasProps {
+  /** "demo" draws the sample vehicle (layout editor without a vehicle). */
+  source?: "live" | "demo";
+  /** Layout editor: show conditional widgets and hide the NO VEHICLE overlay. */
+  editing?: boolean;
+  /** Click on a clickable widget (EKF, VIBE, Not Ready to Arm). */
+  onWidgetClick?: (id: string, box: WidgetBox) => void;
+  /** After each draw: HUD size and where each widget landed. */
+  onLayout?: (W: number, H: number, boxes: WidgetBox[]) => void;
+  /** Bumped by the editor to force a redraw (e.g. preview source changed). */
+  redrawKey?: unknown;
+}
+
+export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey }: HudCanvasProps) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const boxesRef = useRef<WidgetBox[]>([]);
+  const markDirtyRef = useRef<() => void>(() => {});
+  // Latest callbacks without re-running the drawing effect.
+  const cb = useRef({ onWidgetClick, onLayout });
+  cb.current = { onWidgetClick, onLayout };
+
+  useEffect(() => {
+    const wrap = wrapRef.current!;
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext("2d")!;
+    let dirty = true;
+    let raf = 0;
+    let size = { w: 0, h: 0 };
+    let layout: HudLayout = getHudLayout();
+    let lastSecond = -1;
+
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      size = { w: wrap.clientWidth, h: wrap.clientHeight };
+      canvas.width = Math.max(1, Math.round(size.w * dpr));
+      canvas.height = Math.max(1, Math.round(size.h * dpr));
+      canvas.style.width = `${size.w}px`;
+      canvas.style.height = `${size.h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dirty = true;
+    };
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+    resize();
+
+    const markDirty = () => (dirty = true);
+    markDirtyRef.current = markDirty;
+    const unsubs = [
+      vehicleStore.subscribe(markDirty),
+      messagesStore.subscribe(markDirty),
+      subscribeSetting(HUD_LAYOUT_KEY, () => {
+        layout = getHudLayout();
+        dirty = true;
+      }),
+    ];
+
+    const frame = () => {
+      raf = requestAnimationFrame(frame);
+      const now = new Date();
+      if (now.getSeconds() !== lastSecond) {
+        lastSecond = now.getSeconds(); // clock widget; also expires old HUD messages
+        dirty = true;
+      }
+      if (!dirty || size.w === 0 || size.h === 0) return;
+      dirty = false;
+      const demo = source === "demo";
+      const v = demo ? DEMO_VEHICLE : vehicleStore.get();
+      const latest = demo ? null : messagesStore.get().find((m) => m.source === "vehicle");
+      const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnitSystem(), message, now, editing });
+      cb.current.onLayout?.(size.w, size.h, boxesRef.current);
+    };
+    raf = requestAnimationFrame(frame);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      unsubs.forEach((u) => u());
+    };
+  }, [source, editing]);
+
+  useEffect(() => {
+    markDirtyRef.current();
+  }, [redrawKey]);
+
+  /** Topmost clickable widget under the pointer. */
+  const hit = (e: React.MouseEvent): WidgetBox | undefined => {
+    const r = canvasRef.current!.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    return [...boxesRef.current]
+      .reverse()
+      .find((b) => WIDGET_BY_ID.get(b.id)?.clickable && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
+  };
+
+  return (
+    <div ref={wrapRef} className="hud-panel">
+      <canvas
+        ref={canvasRef}
+        onClick={(e) => {
+          const b = hit(e);
+          if (b) cb.current.onWidgetClick?.(b.id, b);
+        }}
+        onMouseMove={(e) => {
+          if (!onWidgetClick) return;
+          e.currentTarget.style.cursor = hit(e) ? "pointer" : "";
+        }}
+      />
+    </div>
+  );
+}

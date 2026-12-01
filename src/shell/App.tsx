@@ -1,10 +1,11 @@
-// Application shell: Mission Planner-style top menu (DATA, PLAN, SETUP, CONFIG, SIMULATION,
+// Application shell: Mission Planner-style top menu (DATA, PLAN, SETUP, CONFIG, LAYOUT, SIMULATION,
 // HELP) with connection controls on the right. Screens stay mounted when hidden so switching is
 // instant and maps/HUD keep their state.
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
 import { ConnectionControls } from "./ConnectionControls";
 import { DATA_WORKSPACE, FlightDataView } from "./FlightDataView";
+import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE, PlanView } from "./PlanView";
 import { SettingsMenu } from "./SettingsMenu";
 import { SimView } from "./SimView";
@@ -23,6 +24,7 @@ const SCREENS: Screen[] = [
   { id: "plan", label: "PLAN", icon: "⌖", workspace: PLAN_WORKSPACE.id, ready: true },
   { id: "setup", label: "SETUP", icon: "⚒", ready: false },
   { id: "config", label: "CONFIG", icon: "☰", ready: false },
+  { id: "layout", label: "LAYOUT", icon: "▦", ready: true },
   { id: "sim", label: "SIMULATION", icon: "◈", ready: true },
   { id: "help", label: "HELP", icon: "?", ready: false },
 ];
@@ -61,6 +63,9 @@ export function App() {
         </div>
         <div className="screen" style={show("plan")}>
           <PlanView active={screen === "plan"} />
+        </div>
+        <div className="screen" style={show("layout")}>
+          <LayoutView />
         </div>
         <div className="screen" style={show("sim")}>
           <SimView active={screen === "sim"} />

@@ -12,7 +12,7 @@ for its users: faster, less crash-prone, easier to customise, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **SIMULATION** (ArduPilot SITL).
+Done: **DATA** (flight data), **PLAN** (mission editor), **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL).
 SETUP / CONFIG / HELP are placeholders. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
@@ -54,8 +54,12 @@ src/                    web UI (TypeScript/React)
   panels/               one folder per dockable panel + registry.ts (DATA_PANELS, PLAN_PANELS)
     map/                baseMap (shared map setup), missionOverlay (markers + path), track
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel
+    hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
+                        (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
+                        HudPopups (pre-arm / EKF / VIBE details)
+  layout/               editors for the LAYOUT screen (HudLayoutEditor)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
-                        PlanView, SimView, ConnectionControls, SettingsMenu, ConfirmButton
+                        PlanView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
 ```
 
@@ -112,6 +116,11 @@ Dev helpers (env vars):
   `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
+- **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
+  (default placement = centre as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
+  The LAYOUT editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
+  Clickable widgets open a popup in `HudPanel`.
+- **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
   `src/core/types.ts` in sync by hand when changing them.
 - Units: telemetry is SI internally; convert only for display (`core/units.ts`).

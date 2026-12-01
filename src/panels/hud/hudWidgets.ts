@@ -1,0 +1,562 @@
+// HUD widgets: every element on the HUD except the horizon background is a widget that can be
+// shown/hidden, moved and resized (LAYOUT screen). A widget's placement is its CENTRE as a
+// fraction of the HUD's width/height plus a size factor, so a layout fits any panel size.
+// Drawing is plain canvas (no React); each widget draws into its own box at (0,0)-(w,h).
+import { getSetting, setSetting } from "../../core/settings";
+import type { VehicleState } from "../../core/types";
+import { type UnitSystem, convert, unit } from "../../core/units";
+
+export interface WidgetPlacement {
+  /** Centre, as a fraction of the HUD width (0 = left edge, 1 = right edge). */
+  x: number;
+  /** Centre, as a fraction of the HUD height (0 = top, 1 = bottom). */
+  y: number;
+  /** Size factor (1 = default size). */
+  scale: number;
+  visible: boolean;
+}
+
+export type HudLayout = Record<string, WidgetPlacement>;
+
+export interface HudData {
+  v: VehicleState | null;
+  units: UnitSystem;
+  /** Latest status text to flash on the HUD, if recent. */
+  message: { text: string; severity: number } | null;
+  now: Date;
+  /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
+  editing: boolean;
+}
+
+export interface WidgetDef {
+  id: string;
+  label: string;
+  /** Shown in the layout editor. */
+  hint: string;
+  defaults: WidgetPlacement;
+  /** Clicking it on the DATA screen opens a details popup. */
+  clickable?: boolean;
+  /** Box size in px. `k` = HUD unit size x the widget's scale. */
+  size(W: number, H: number, k: number, scale: number): { w: number; h: number };
+  /** Draw into the box (0,0)-(w,h). Return false if there was nothing to draw (no hit box). */
+  draw(ctx: CanvasRenderingContext2D, w: number, h: number, k: number, d: HudData): boolean | void;
+}
+
+export const FONT = "Segoe UI, system-ui, sans-serif";
+const TAPE_BG = "rgba(0,0,0,0.38)";
+const GREEN = "#27a33a";
+const YELLOW = "#d9a400";
+const RED = "#c8221a";
+const GREY = "#5d6168";
+const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
+const deg = Math.PI / 180;
+
+/** HUD unit size: 1 at Mission Planner's default HUD size (~560 x 420), so everything scales
+ *  with the panel. */
+export function hudUnit(W: number, H: number): number {
+  return Math.max(0.6, Math.min(2.2, Math.min(W / 560, H / 420)));
+}
+
+export function font(k: number, px: number, weight = 600): string {
+  return `${weight} ${Math.max(7, Math.round(px * k))}px ${FONT}`;
+}
+
+/** Text with a dark outline so it reads on sky and ground. */
+export function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, color = "#fff") {
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(0,0,0,0.7)";
+  ctx.strokeText(s, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(s, x, y);
+}
+
+/** A rounded status "button" like Mission Planner's EKF / VIBE / Not Ready to Arm boxes. */
+function pill(ctx: CanvasRenderingContext2D, w: number, h: number, k: number, label: string, bg: string, fg = "#fff") {
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = "rgba(0,0,0,0.55)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(0.5, 0.5, w - 1, h - 1, Math.min(4 * k, h / 2));
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.textAlign = "center";
+  ctx.font = font(k, 12, 700);
+  ctx.fillText(label, w / 2, h / 2 + 0.5);
+}
+
+/** Traffic-light colour: < caution green, < bad yellow, else red. */
+const level = (value: number, caution: number, bad: number) => (value < caution ? GREEN : value < bad ? YELLOW : RED);
+
+// ---------------------------------------------------------------------------------------------
+// Widgets
+// ---------------------------------------------------------------------------------------------
+
+const headingTape: WidgetDef = {
+  id: "heading",
+  label: "Heading tape",
+  hint: "Compass heading along the top",
+  defaults: { x: 0.5, y: 0.04, scale: 1, visible: true },
+  size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 32 * k }),
+  draw(ctx, w, h, k, d) {
+    const heading = d.v?.heading ?? 0;
+    const tapeH = h - 14 * k;
+    const ppd = w / 70; // ±35° visible
+    ctx.save();
+    ctx.fillStyle = TAPE_BG;
+    ctx.fillRect(0, 0, w, tapeH);
+    ctx.beginPath();
+    ctx.rect(0, 0, w, tapeH);
+    ctx.clip();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1.5;
+    ctx.font = font(k, 11);
+    ctx.textAlign = "center";
+    const names: Record<number, string> = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+    const start = Math.floor((heading - 40) / 5) * 5;
+    for (let a = start; a <= heading + 40; a += 5) {
+      const x = w / 2 + (a - heading) * ppd;
+      const n = ((a % 360) + 360) % 360;
+      const major = n % 15 === 0;
+      ctx.beginPath();
+      ctx.moveTo(x, tapeH);
+      ctx.lineTo(x, tapeH - (major ? 8 : 4) * k);
+      ctx.stroke();
+      if (major) text(ctx, names[n] ?? String(n), x, tapeH / 2 - 2 * k, names[n] ? "#ffd000" : "#fff");
+    }
+    ctx.restore();
+    // Current heading box.
+    const bw = 44 * k;
+    const bh = 17 * k;
+    ctx.fillStyle = "#000";
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1;
+    ctx.fillRect(w / 2 - bw / 2, h - bh, bw, bh);
+    ctx.strokeRect(w / 2 - bw / 2, h - bh, bw, bh);
+    ctx.font = font(k, 12, 700);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#fff";
+    ctx.fillText(String(Math.round(((heading % 360) + 360) % 360)).padStart(3, "0"), w / 2, h - bh / 2);
+  },
+};
+
+/** Roll indicator: a labelled arc that turns with the horizon under a fixed pointer. */
+const rollArc: WidgetDef = {
+  id: "roll",
+  label: "Roll indicator",
+  hint: "Bank angle arc with a fixed pointer",
+  defaults: { x: 0.5, y: 0.25, scale: 1, visible: true },
+  size(W, H, k, scale) {
+    const r = Math.min(W, H) * 0.42 * scale;
+    return { w: 2 * r * Math.sin(60 * deg) + 36 * k, h: r * (1 - Math.cos(60 * deg)) + 34 * k };
+  },
+  draw(ctx, w, _h, k, d) {
+    const r = (w - 36 * k) / 2 / Math.sin(60 * deg);
+    const cx = w / 2;
+    const cy = 24 * k + r; // arc centre (below the box)
+    const roll = d.v?.roll ?? 0;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-roll * deg);
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, (-90 - 60) * deg, (-90 + 60) * deg);
+    ctx.stroke();
+    ctx.font = font(k, 11);
+    ctx.textAlign = "center";
+    for (const a of [-60, -45, -30, -20, -10, 0, 10, 20, 30, 45, 60]) {
+      const t = (a - 90) * deg;
+      const len = (a % 30 === 0 ? 10 : 6) * k;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(t) * r, Math.sin(t) * r);
+      ctx.lineTo(Math.cos(t) * (r + len), Math.sin(t) * (r + len));
+      ctx.stroke();
+      const lr = r + 19 * k;
+      text(ctx, String(Math.abs(a)), Math.cos(t) * lr, Math.sin(t) * lr);
+    }
+    ctx.restore();
+    // Fixed pointer at the top, just inside the arc.
+    ctx.fillStyle = "#ff2a2a";
+    ctx.beginPath();
+    ctx.moveTo(cx, 24 * k + 3 * k);
+    ctx.lineTo(cx - 7 * k, 24 * k + 14 * k);
+    ctx.lineTo(cx + 7 * k, 24 * k + 14 * k);
+    ctx.closePath();
+    ctx.fill();
+  },
+};
+
+function tape(id: "speed" | "alt"): WidgetDef {
+  const left = id === "speed";
+  return {
+    id,
+    label: left ? "Speed tape" : "Altitude tape",
+    hint: left ? "Airspeed (planes) or ground speed" : "Altitude above home",
+    defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
+    size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
+    draw(ctx, w, h, k, d) {
+      const v = d.v;
+      const speedIsAir = v ? ["plane", "vtol"].includes(v.vehicleClass) : true;
+      const raw = left ? (v ? (speedIsAir ? v.airspeed : v.groundspeed) : 0) : (v?.altRel ?? 0);
+      const value = convert(left ? "speed" : "alt", raw, d.units);
+      const major = left ? 5 : 20;
+      const minorDiv = left ? 1 : 2;
+      const cy = h / 2;
+      const range = major * 5;
+      const ppu = h / range;
+      ctx.save();
+      ctx.fillStyle = TAPE_BG;
+      ctx.fillRect(0, 0, w, h);
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.font = font(k, 11);
+      const step = major / (minorDiv * 2);
+      const start = Math.floor((value - range / 2) / step) * step;
+      const edge = left ? w : 0;
+      const dir = left ? -1 : 1;
+      ctx.textAlign = left ? "right" : "left";
+      for (let t = start; t <= value + range / 2; t += step) {
+        const ty = cy - (t - value) * ppu;
+        const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
+        ctx.beginPath();
+        ctx.moveTo(edge, ty);
+        ctx.lineTo(edge + dir * (isMajor ? 10 : 5) * k, ty);
+        ctx.stroke();
+        if (isMajor) text(ctx, String(Math.round(t)), edge + dir * 13 * k, ty);
+      }
+      ctx.restore();
+      const bh = 22 * k;
+      ctx.fillStyle = "#000";
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1;
+      ctx.fillRect(2, cy - bh / 2, w - 4, bh);
+      ctx.strokeRect(2, cy - bh / 2, w - 4, bh);
+      ctx.font = font(k, 13, 700);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      const u = unit(left ? "speed" : "alt", d.units).label;
+      ctx.fillText(`${value.toFixed(Math.abs(value) < 100 ? 1 : 0)}${u === "m" ? " m" : ""}`, w / 2, cy);
+    },
+  };
+}
+
+const vsi: WidgetDef = {
+  id: "vsi",
+  label: "Climb rate bar",
+  hint: "Vertical speed, ±5 m/s full scale",
+  defaults: { x: 0.876, y: 0.5, scale: 1, visible: true },
+  size: (_W, H, k, scale) => ({ w: 8 * k, h: H * 0.5 * scale }),
+  draw(ctx, w, h, _k, d) {
+    const climb = d.v?.climb ?? 0;
+    const half = h / 2;
+    const c = Math.max(-5, Math.min(5, climb)) / 5;
+    ctx.fillStyle = TAPE_BG;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = climb >= 0 ? "#30ff60" : "#ff8030";
+    const len = -c * half;
+    ctx.fillRect(1, Math.min(half, half + len), w - 2, Math.abs(len));
+  },
+};
+
+const speeds: WidgetDef = {
+  id: "speeds",
+  label: "Air / ground speed",
+  hint: "AS and GS readouts",
+  defaults: { x: 0.105, y: 0.865, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 116 * k, h: 36 * k }),
+  draw(ctx, _w, h, k, d) {
+    const v = d.v;
+    const su = unit("speed", d.units).label;
+    ctx.font = font(k, 13);
+    ctx.textAlign = "left";
+    text(ctx, `AS ${convert("speed", v?.airspeed ?? 0, d.units).toFixed(1)}${su}`, 0, h * 0.25);
+    text(ctx, `GS ${convert("speed", v?.groundspeed ?? 0, d.units).toFixed(1)}${su}`, 0, h * 0.75);
+  },
+};
+
+const mode: WidgetDef = {
+  id: "mode",
+  label: "Flight mode",
+  hint: "Current mode name",
+  defaults: { x: 0.885, y: 0.855, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 130 * k, h: 24 * k }),
+  draw(ctx, w, h, k, d) {
+    ctx.font = font(k, 17, 700);
+    ctx.textAlign = "right";
+    const name = d.v ? d.v.modeName || "Unknown" : d.editing ? "Unknown" : "";
+    if (!name) return false;
+    text(ctx, name, w, h / 2, d.v?.modeName ? "#fff" : "#ff3030");
+  },
+};
+
+const waypoint: WidgetDef = {
+  id: "waypoint",
+  label: "Waypoint",
+  hint: "Distance to the current waypoint > its number",
+  defaults: { x: 0.9, y: 0.9, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 110 * k, h: 18 * k }),
+  draw(ctx, w, h, k, d) {
+    const v = d.v;
+    const du = unit("dist", d.units).label;
+    ctx.font = font(k, 13);
+    ctx.textAlign = "right";
+    text(ctx, `${convert("dist", v?.wpDist ?? 0, d.units).toFixed(0)}${du}>${v?.currentWp ?? 0}`, w, h / 2);
+  },
+};
+
+/** Battery icon filled by remaining %, then volts / amps / %. */
+const battery: WidgetDef = {
+  id: "battery",
+  label: "Battery",
+  hint: "Battery icon, voltage, current and remaining %",
+  defaults: { x: 0.2, y: 0.955, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 200 * k, h: 30 * k }),
+  draw(ctx, _w, h, k, d) {
+    const v = d.v;
+    const pct = v && v.batteryRemaining >= 0 ? v.batteryRemaining : null;
+    const low = pct !== null ? pct < 20 : false;
+    const color = !v ? "#ddd" : pct === null ? "#fff" : low ? "#ff3030" : pct < 40 ? "#ffd040" : "#30e060";
+    // Icon: upright cell with a terminal nub on top.
+    const iw = 13 * k;
+    const ih = h - 4 * k;
+    const ix = 1;
+    const iy = 3 * k;
+    ctx.strokeStyle = low || !v ? "#ff3030" : "#fff";
+    ctx.lineWidth = Math.max(1.5, 1.6 * k);
+    ctx.strokeRect(ix, iy, iw, ih);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.fillRect(ix + iw * 0.3, iy - 2.5 * k, iw * 0.4, 2.5 * k);
+    if (pct !== null) {
+      const fh = (ih - 4) * Math.max(0, Math.min(100, pct)) / 100;
+      ctx.fillStyle = color;
+      ctx.fillRect(ix + 2, iy + ih - 2 - fh, iw - 4, fh);
+    }
+    ctx.font = font(k, 14);
+    ctx.textAlign = "left";
+    const volts = (v?.batteryVoltage ?? 0).toFixed(2);
+    const amps = v && v.batteryCurrent >= 0 ? v.batteryCurrent.toFixed(1) : "0.0";
+    text(ctx, `${volts}v ${amps} A ${pct ?? 0}%`, iw + 8 * k, h / 2 + 1, v ? (low ? "#ff3030" : "#fff") : "#ff3030");
+  },
+};
+
+const prearm: WidgetDef = {
+  id: "prearm",
+  label: "Not Ready to Arm",
+  hint: "Shown while pre-arm checks fail; click for the reasons",
+  defaults: { x: 0.5, y: 0.905, scale: 1, visible: true },
+  clickable: true,
+  size: (_W, _H, k) => ({ w: 134 * k, h: 22 * k }),
+  draw(ctx, w, h, k, d) {
+    const failing = d.v ? !d.v.armed && d.v.prearmOk === false : false;
+    if (!failing && !d.editing) return false;
+    pill(ctx, w, h, k, "Not Ready to Arm", RED);
+  },
+};
+
+const ekf: WidgetDef = {
+  id: "ekf",
+  label: "EKF",
+  hint: "Estimator health (worst variance); click for details",
+  defaults: { x: 0.44, y: 0.962, scale: 1, visible: true },
+  clickable: true,
+  size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
+  draw(ctx, w, h, k, d) {
+    const e = d.v?.ekf;
+    if (!e) return pill(ctx, w, h, k, "EKF", GREY, "#cfd3d8");
+    pill(ctx, w, h, k, "EKF", level(Math.max(e.velocity, e.posHoriz, e.posVert, e.compass, e.terrain), 0.5, 0.8));
+  },
+};
+
+const vibe: WidgetDef = {
+  id: "vibe",
+  label: "VIBE",
+  hint: "Vibration level (30 / 60 m/s² thresholds); click for details",
+  defaults: { x: 0.56, y: 0.962, scale: 1, visible: true },
+  clickable: true,
+  size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
+  draw(ctx, w, h, k, d) {
+    const vb = d.v?.vibration;
+    if (!vb) return pill(ctx, w, h, k, "VIBE", GREY, "#cfd3d8");
+    pill(ctx, w, h, k, "VIBE", level(Math.max(vb.x, vb.y, vb.z), 30, 60));
+  },
+};
+
+const gps: WidgetDef = {
+  id: "gps",
+  label: "GPS status",
+  hint: "Red box without a 3D fix, otherwise fix type and satellites",
+  defaults: { x: 0.93, y: 0.962, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 76 * k, h: 22 * k }),
+  draw(ctx, w, h, k, d) {
+    const v = d.v;
+    const fix = v?.gpsFix ?? 0;
+    if (fix >= 3 && v) {
+      ctx.font = font(k, 12);
+      ctx.textAlign = "right";
+      text(ctx, `${GPS_FIX[fix] ?? fix} ${v.gpsSats}`, w, h / 2);
+      return;
+    }
+    pill(ctx, w, h, k, (GPS_FIX[fix] ?? "No GPS").toUpperCase(), RED);
+  },
+};
+
+/** Telemetry link: signal bars + link quality %, crossed out when the link is lost. With a
+ *  telemetry radio, also its local / remote RSSI. */
+const link: WidgetDef = {
+  id: "link",
+  label: "Telemetry link",
+  hint: "Link quality %, plus radio RSSI (local/remote) when a telemetry radio reports it",
+  defaults: { x: 0.9, y: 0.11, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 112 * k, h: 36 * k }),
+  draw(ctx, w, _h, k, d) {
+    const v = d.v;
+    const lost = !v || !v.connected || v.linkQuality <= 0;
+    const q = lost ? 0 : v!.linkQuality;
+    const rowH = 18 * k;
+    // Bars.
+    const bars = 4;
+    const bw = 4 * k;
+    const gap = 2 * k;
+    const bx0 = w - 46 * k - bars * (bw + gap);
+    const lit = q > 80 ? 4 : q > 50 ? 3 : q > 20 ? 2 : q > 0 ? 1 : 0;
+    for (let i = 0; i < bars; i++) {
+      const bh = (rowH - 4 * k) * (i + 1) / bars;
+      ctx.fillStyle = i < lit ? (lit <= 1 ? "#ff3030" : lit === 2 ? "#ffd040" : "#30e060") : "rgba(255,255,255,0.35)";
+      ctx.fillRect(bx0 + i * (bw + gap), rowH - 2 * k - bh, bw, bh);
+    }
+    ctx.font = font(k, 13);
+    ctx.textAlign = "right";
+    text(ctx, `${q.toFixed(0)}%`, w, rowH / 2);
+    if (lost) {
+      ctx.strokeStyle = "#ff2020";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx0 - 2 * k, 1);
+      ctx.lineTo(w, rowH - 1);
+      ctx.moveTo(bx0 - 2 * k, rowH - 1);
+      ctx.lineTo(w, 1);
+      ctx.stroke();
+    }
+    const r = v?.radio;
+    if (r) {
+      ctx.font = font(k, 11);
+      text(ctx, `RSSI ${r.rssi}/${r.remrssi}`, w, rowH + rowH / 2);
+    }
+  },
+};
+
+const clock: WidgetDef = {
+  id: "clock",
+  label: "Clock",
+  hint: "Local time",
+  defaults: { x: 0.925, y: 0.165, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 70 * k, h: 18 * k }),
+  draw(ctx, w, h, k, d) {
+    ctx.font = font(k, 13);
+    ctx.textAlign = "right";
+    const p = (n: number) => String(n).padStart(2, "0");
+    text(ctx, `${p(d.now.getHours())}:${p(d.now.getMinutes())}:${p(d.now.getSeconds())}`, w, h / 2);
+  },
+};
+
+const armed: WidgetDef = {
+  id: "armed",
+  label: "Armed state",
+  hint: "Big DISARMED / ARMED text",
+  defaults: { x: 0.5, y: 0.355, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 190 * k, h: 36 * k }),
+  draw(ctx, w, h, k, d) {
+    if (!d.v) return false;
+    ctx.textAlign = "center";
+    if (!d.v.armed) {
+      ctx.font = font(k, 27, 700);
+      text(ctx, "DISARMED", w / 2, h / 2, "#ff2020");
+    } else {
+      ctx.font = font(k, 20, 700);
+      text(ctx, "ARMED", w / 2, h / 2, "#30ff60");
+    }
+  },
+};
+
+const message: WidgetDef = {
+  id: "message",
+  label: "Status message",
+  hint: "Latest message from the vehicle, for a few seconds",
+  defaults: { x: 0.5, y: 0.8, scale: 1, visible: true },
+  size: (W, _H, k, scale) => ({ w: W * 0.6 * scale, h: 22 * k }),
+  draw(ctx, w, h, k, d) {
+    const m = d.message ?? (d.editing ? { text: "PreArm: example status message", severity: 4 } : null);
+    if (!m) return false;
+    ctx.textAlign = "center";
+    ctx.font = font(k, 14);
+    const color = m.severity <= 3 ? "#ff5050" : m.severity === 4 ? "#ffd040" : "#ffffff";
+    text(ctx, m.text, w / 2, h / 2, color);
+  },
+};
+
+/** All widgets, in drawing order (later ones draw on top). */
+export const HUD_WIDGETS: WidgetDef[] = [
+  rollArc,
+  headingTape,
+  tape("speed"),
+  tape("alt"),
+  vsi,
+  armed,
+  message,
+  speeds,
+  mode,
+  waypoint,
+  link,
+  clock,
+  battery,
+  ekf,
+  vibe,
+  prearm,
+  gps,
+];
+
+export const WIDGET_BY_ID = new Map(HUD_WIDGETS.map((w) => [w.id, w]));
+
+// ---------------------------------------------------------------------------------------------
+// Layout (persisted)
+// ---------------------------------------------------------------------------------------------
+
+export const HUD_LAYOUT_KEY = "hud.layout.v1";
+
+/** Saved layout merged over the defaults (new widgets appear at their default place). */
+export function getHudLayout(): HudLayout {
+  const saved = getSetting<HudLayout>(HUD_LAYOUT_KEY, {});
+  const out: HudLayout = {};
+  for (const w of HUD_WIDGETS) out[w.id] = { ...w.defaults, ...saved[w.id] };
+  return out;
+}
+
+export function setHudLayout(layout: HudLayout) {
+  setSetting(HUD_LAYOUT_KEY, layout);
+}
+
+export function resetHudLayout(id?: string) {
+  if (!id) return setSetting(HUD_LAYOUT_KEY, {});
+  const saved = { ...getSetting<HudLayout>(HUD_LAYOUT_KEY, {}) };
+  delete saved[id];
+  setSetting(HUD_LAYOUT_KEY, saved);
+}
+
+export interface WidgetBox {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Where a widget sits on a W x H HUD (top-left + size, in px). */
+export function widgetBox(def: WidgetDef, p: WidgetPlacement, W: number, H: number): WidgetBox {
+  const u = hudUnit(W, H);
+  const { w, h } = def.size(W, H, u * p.scale, p.scale);
+  return { id: def.id, x: p.x * W - w / 2, y: p.y * H - h / 2, w, h };
+}

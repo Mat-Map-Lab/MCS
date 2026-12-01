@@ -60,6 +60,42 @@ export interface VehicleState {
   packetsReceived: number;
   packetsLost: number;
   linkQuality: number;
+  /** SYS_STATUS pre-arm bit; null until reported. */
+  prearmOk: boolean | null;
+  ekf: EkfStatus | null;
+  vibration: Vibration | null;
+  radio: RadioStatus | null;
+}
+
+/** Normalised test ratios: < 0.5 good, 0.5-0.8 caution, > 0.8 bad. */
+export interface EkfStatus {
+  velocity: number;
+  posHoriz: number;
+  posVert: number;
+  compass: number;
+  terrain: number;
+  flags: number;
+}
+
+/** m/s/s per axis + accelerometer clipping counts per IMU. */
+export interface Vibration {
+  x: number;
+  y: number;
+  z: number;
+  clip0: number;
+  clip1: number;
+  clip2: number;
+}
+
+/** Telemetry radio levels in the radio's raw 0-255 units. */
+export interface RadioStatus {
+  rssi: number;
+  remrssi: number;
+  noise: number;
+  remnoise: number;
+  rxerrors: number;
+  fixed: number;
+  txbuf: number;
 }
 
 export interface Snapshot {

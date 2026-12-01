@@ -7,7 +7,9 @@
 use std::time::Instant;
 
 use mavlink::MavHeader;
-use mavlink::dialects::ardupilotmega::{self as apm, MavAutopilot, MavMessage, MavModeFlag, MavType};
+use mavlink::dialects::ardupilotmega::{
+    self as apm, MavAutopilot, MavMessage, MavModeFlag, MavSysStatusSensor, MavType,
+};
 use serde::Serialize;
 
 use crate::modes::{self, Firmware};
@@ -22,6 +24,54 @@ pub struct Home {
     pub lon: f64,
     /// Metres above mean sea level.
     pub alt: f64,
+}
+
+/// EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
+/// Each value is a normalised test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
+#[derive(Debug, Clone, Copy, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct EkfStatus {
+    pub velocity: f32,
+    pub pos_horiz: f32,
+    pub pos_vert: f32,
+    pub compass: f32,
+    pub terrain: f32,
+    /// EKF_STATUS_FLAGS bits (ArduPilot) or ESTIMATOR_STATUS_FLAGS (PX4).
+    pub flags: u16,
+}
+
+impl EkfStatus {
+    /// Worst of the five ratios (what the HUD's EKF indicator colours by).
+    pub fn worst(&self) -> f32 {
+        self.velocity.max(self.pos_horiz).max(self.pos_vert).max(self.compass).max(self.terrain)
+    }
+}
+
+/// VIBRATION: accelerometer vibration levels (m/s/s) and clipping counts per IMU.
+#[derive(Debug, Clone, Copy, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct Vibration {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub clip0: u32,
+    pub clip1: u32,
+    pub clip2: u32,
+}
+
+/// RADIO_STATUS from a telemetry radio (e.g. SiK): signal levels are the radio's raw 0-255
+/// units, as Mission Planner shows them.
+#[derive(Debug, Clone, Copy, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct RadioStatus {
+    pub rssi: u8,
+    pub remrssi: u8,
+    pub noise: u8,
+    pub remnoise: u8,
+    pub rxerrors: u16,
+    pub fixed: u16,
+    /// Free space in the radio's transmit buffer, percent.
+    pub txbuf: u8,
 }
 
 /// Everything the UI needs to draw one vehicle. All angles in degrees, distances in metres,
@@ -91,6 +141,15 @@ pub struct VehicleState {
     /// 0-100, over the whole connection.
     pub link_quality: f32,
 
+    // --- health ---
+    /// Pre-arm checks passing (SYS_STATUS pre-arm bit). None until SYS_STATUS arrives. When the
+    /// autopilot doesn't run pre-arm checks at all it counts as passing (as Mission Planner does).
+    pub prearm_ok: Option<bool>,
+    pub ekf: Option<EkfStatus>,
+    pub vibration: Option<Vibration>,
+    /// From any telemetry radio on the link (radios have their own system id).
+    pub radio: Option<RadioStatus>,
+
     #[serde(skip)]
     last_heartbeat: Instant,
     #[serde(skip)]
@@ -143,6 +202,10 @@ impl VehicleState {
             packets_received: 0,
             packets_lost: 0,
             link_quality: 100.0,
+            prearm_ok: None,
+            ekf: None,
+            vibration: None,
+            radio: None,
             last_heartbeat: Instant::now(),
             last_seq: None,
             last_attitude: None,
@@ -180,6 +243,19 @@ impl VehicleState {
         self.packets_received += 1;
         let total = self.packets_received + self.packets_lost;
         self.link_quality = 100.0 * self.packets_received as f32 / total as f32;
+    }
+
+    /// Telemetry radio status (the hub also calls this for radios with their own system id).
+    pub fn apply_radio(&mut self, r: &apm::RADIO_STATUS_DATA) {
+        self.radio = Some(RadioStatus {
+            rssi: r.rssi,
+            remrssi: r.remrssi,
+            noise: r.noise,
+            remnoise: r.remnoise,
+            rxerrors: r.rxerrors,
+            fixed: r.fixed,
+            txbuf: r.txbuf,
+        });
     }
 
     /// Apply one message from this vehicle's autopilot component.
@@ -228,7 +304,44 @@ impl VehicleState {
                     s.current_battery as f32 / 100.0
                 };
                 self.battery_remaining = s.battery_remaining;
+                let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
+                self.prearm_ok = Some(
+                    !s.onboard_control_sensors_enabled.contains(prearm)
+                        || s.onboard_control_sensors_health.contains(prearm),
+                );
             }
+            MavMessage::EKF_STATUS_REPORT(e) => {
+                self.ekf = Some(EkfStatus {
+                    velocity: e.velocity_variance,
+                    pos_horiz: e.pos_horiz_variance,
+                    pos_vert: e.pos_vert_variance,
+                    compass: e.compass_variance,
+                    terrain: e.terrain_alt_variance,
+                    flags: e.flags.bits(),
+                });
+            }
+            // PX4 reports the same kind of test ratios here (ArduPilot uses EKF_STATUS_REPORT).
+            MavMessage::ESTIMATOR_STATUS(e) if self.firmware == Firmware::Px4 => {
+                self.ekf = Some(EkfStatus {
+                    velocity: e.vel_ratio,
+                    pos_horiz: e.pos_horiz_ratio,
+                    pos_vert: e.pos_vert_ratio,
+                    compass: e.mag_ratio,
+                    terrain: e.hagl_ratio,
+                    flags: e.flags.bits(),
+                });
+            }
+            MavMessage::VIBRATION(vb) => {
+                self.vibration = Some(Vibration {
+                    x: vb.vibration_x,
+                    y: vb.vibration_y,
+                    z: vb.vibration_z,
+                    clip0: vb.clipping_0,
+                    clip1: vb.clipping_1,
+                    clip2: vb.clipping_2,
+                });
+            }
+            MavMessage::RADIO_STATUS(r) => self.apply_radio(r),
             MavMessage::GPS_RAW_INT(g) => {
                 self.gps_fix = g.fix_type as u8;
                 self.gps_sats = g.satellites_visible;
@@ -350,5 +463,62 @@ mod tests {
         assert_eq!(v.vehicle_class, "vtol");
         assert_eq!(v.mode_name, "QLoiter");
         assert!(v.armed);
+    }
+
+    fn sys_status(enabled: MavSysStatusSensor, health: MavSysStatusSensor) -> MavMessage {
+        MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+            onboard_control_sensors_enabled: enabled,
+            onboard_control_sensors_health: health,
+            voltage_battery: 12_600,
+            current_battery: 150,
+            battery_remaining: 80,
+            ..Default::default()
+        })
+    }
+
+    #[test]
+    fn prearm_bit_follows_sys_status() {
+        let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
+        let none = MavSysStatusSensor::empty();
+        let mut v = VehicleState::new(1, 1);
+        assert_eq!(v.prearm_ok, None);
+        v.update(&MavHeader::default(), &sys_status(prearm, none));
+        assert_eq!(v.prearm_ok, Some(false), "checks enabled and failing");
+        v.update(&MavHeader::default(), &sys_status(prearm, prearm));
+        assert_eq!(v.prearm_ok, Some(true), "checks enabled and passing");
+        v.update(&MavHeader::default(), &sys_status(none, none));
+        assert_eq!(v.prearm_ok, Some(true), "checks not run counts as passing");
+        assert!((v.battery_voltage - 12.6).abs() < 1e-4);
+        assert!((v.battery_current - 1.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn ekf_vibration_and_radio_are_decoded() {
+        let mut v = VehicleState::new(1, 1);
+        let h = MavHeader::default();
+        v.update(&h, &MavMessage::EKF_STATUS_REPORT(apm::EKF_STATUS_REPORT_DATA {
+            velocity_variance: 0.1,
+            pos_horiz_variance: 0.2,
+            pos_vert_variance: 0.9,
+            compass_variance: 0.3,
+            terrain_alt_variance: 0.0,
+            ..Default::default()
+        }));
+        assert!((v.ekf.unwrap().worst() - 0.9).abs() < 1e-6);
+        v.update(&h, &MavMessage::VIBRATION(apm::VIBRATION_DATA {
+            vibration_x: 12.0,
+            vibration_y: 35.0,
+            vibration_z: 8.0,
+            clipping_1: 4,
+            ..Default::default()
+        }));
+        let vib = v.vibration.unwrap();
+        assert_eq!((vib.y, vib.clip1), (35.0, 4));
+        v.update(&h, &MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA {
+            rssi: 180,
+            remrssi: 170,
+            ..Default::default()
+        }));
+        assert_eq!(v.radio.map(|r| (r.rssi, r.remrssi)), Some((180, 170)));
     }
 }

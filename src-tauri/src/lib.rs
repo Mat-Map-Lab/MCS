@@ -73,6 +73,11 @@ async fn set_mode(state: State<'_, AppState>, sysid: u8, mode: u32) -> Result<()
 }
 
 #[tauri::command]
+async fn run_prearm_checks(state: State<'_, AppState>, sysid: u8) -> Result<(), String> {
+    state.hub.run_prearm_checks(sysid)
+}
+
+#[tauri::command]
 async fn rtl(state: State<'_, AppState>, sysid: u8) -> Result<(), String> {
     state.hub.rtl(sysid)
 }
@@ -230,6 +235,7 @@ pub fn run() {
             arm,
             set_mode,
             rtl,
+            run_prearm_checks,
             get_modes,
             set_map_online,
             map_cache_dir,

@@ -1,0 +1,174 @@
+// Detail popups opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
+// Text panels, so they refresh at a few Hz (useThrottledStore), not every telemetry frame.
+import { useEffect, useMemo } from "react";
+import { api } from "../../core/api";
+import { useThrottledStore } from "../../core/store";
+import { messagesStore, vehicleStore } from "../../core/telemetry";
+
+/** ArduPilot repeats pre-arm failures every 30 s while disarmed; keep a little longer. */
+const PREARM_WINDOW_MS = 60_000;
+/** While the popup is open, ask the autopilot to re-run its checks this often. */
+const PREARM_RECHECK_MS = 5_000;
+
+function Popup(props: { title: string; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <div className="hud-popup" onClick={(e) => e.stopPropagation()}>
+      <div className="hud-popup-head">
+        <span>{props.title}</span>
+        {props.actions}
+        <button className="hud-popup-close" onClick={props.onClose} title="Close">✕</button>
+      </div>
+      <div className="hud-popup-body">{props.children}</div>
+    </div>
+  );
+}
+
+export function PrearmPopup({ onClose }: { onClose: () => void }) {
+  const v = useThrottledStore(vehicleStore, 250);
+  const messages = useThrottledStore(messagesStore, 250);
+  const sysid = v?.sysid;
+  const canCheck = !!v && v.connected && !v.armed;
+
+  const recheck = () => {
+    if (sysid !== undefined) api.runPrearmChecks(sysid).catch(() => {});
+  };
+  useEffect(() => {
+    if (!canCheck) return;
+    recheck();
+    const t = window.setInterval(recheck, PREARM_RECHECK_MS);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canCheck, sysid]);
+
+  // Distinct recent "PreArm: …" messages from this vehicle, newest first.
+  const failures = useMemo(() => {
+    const cutoff = Date.now() - PREARM_WINDOW_MS;
+    const seen = new Set<string>();
+    const out: { text: string; time: number }[] = [];
+    for (const m of messages) {
+      if (m.time < cutoff) break;
+      if (m.source !== "vehicle" || m.sysid !== sysid || !/^prearm/i.test(m.text)) continue;
+      const text = m.text.replace(/^prearm:?\s*/i, "");
+      if (seen.has(text)) continue;
+      seen.add(text);
+      out.push({ text, time: m.time });
+    }
+    return out;
+  }, [messages, sysid]);
+
+  let body: React.ReactNode;
+  if (!v) body = <p className="muted">No vehicle connected.</p>;
+  else if (v.armed) body = <p className="muted">The vehicle is armed.</p>;
+  else if (failures.length) {
+    body = (
+      <ul className="prearm-list">
+        {failures.map((f) => (
+          <li key={f.text}>{f.text}</li>
+        ))}
+      </ul>
+    );
+  } else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
+  else body = <p className="muted">Pre-arm checks are failing. Waiting for the reasons from the vehicle…</p>;
+
+  return (
+    <Popup
+      title="Pre-arm checks"
+      onClose={onClose}
+      actions={canCheck && <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>}
+    >
+      {body}
+    </Popup>
+  );
+}
+
+/** Horizontal bar 0..max with caution/bad colouring. */
+function LevelBar(props: { label: string; value: number; max: number; caution: number; bad: number; fmt?: (n: number) => string }) {
+  const { label, value, max, caution, bad } = props;
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  const cls = value < caution ? "good" : value < bad ? "caution" : "bad";
+  return (
+    <div className="level-row">
+      <span className="level-label">{label}</span>
+      <span className="level-track">
+        <span className={`level-fill ${cls}`} style={{ width: `${pct}%` }} />
+        <span className="level-mark" style={{ left: `${(caution / max) * 100}%` }} />
+        <span className="level-mark" style={{ left: `${(bad / max) * 100}%` }} />
+      </span>
+      <span className="level-value">{props.fmt ? props.fmt(value) : value.toFixed(2)}</span>
+    </div>
+  );
+}
+
+// ArduPilot EKF_STATUS_FLAGS: what the estimator currently provides.
+const EKF_FLAGS: [number, string][] = [
+  [1, "Attitude"],
+  [2, "Horizontal velocity"],
+  [4, "Vertical velocity"],
+  [8, "Horizontal position (relative)"],
+  [16, "Horizontal position (absolute)"],
+  [32, "Vertical position (absolute)"],
+  [64, "Vertical position (above ground)"],
+  [128, "Constant position mode"],
+  [256, "Predicted horizontal position (relative)"],
+  [512, "Predicted horizontal position (absolute)"],
+];
+const EKF_UNINITIALIZED = 1024;
+const EKF_GPS_GLITCHING = 32768;
+
+export function EkfPopup({ onClose }: { onClose: () => void }) {
+  const v = useThrottledStore(vehicleStore, 250);
+  const e = v?.ekf;
+  const px4 = v?.firmware === "Px4";
+  return (
+    <Popup title="EKF status" onClose={onClose}>
+      {!e ? (
+        <p className="muted">No EKF status received from the vehicle yet.</p>
+      ) : (
+        <>
+          <LevelBar label="Velocity" value={e.velocity} max={1.2} caution={0.5} bad={0.8} />
+          <LevelBar label="Position (horiz)" value={e.posHoriz} max={1.2} caution={0.5} bad={0.8} />
+          <LevelBar label="Position (vert)" value={e.posVert} max={1.2} caution={0.5} bad={0.8} />
+          <LevelBar label="Compass" value={e.compass} max={1.2} caution={0.5} bad={0.8} />
+          <LevelBar label="Terrain alt" value={e.terrain} max={1.2} caution={0.5} bad={0.8} />
+          {!px4 && (
+            <div className="ekf-flags">
+              {(e.flags & EKF_UNINITIALIZED) !== 0 && <div className="bad-text">EKF not initialised</div>}
+              {(e.flags & EKF_GPS_GLITCHING) !== 0 && <div className="bad-text">GPS glitching</div>}
+              {EKF_FLAGS.map(([bit, name]) => (
+                <div key={bit} className={(e.flags & bit) !== 0 ? "flag-on" : "flag-off"}>
+                  {(e.flags & bit) !== 0 ? "✔" : "✖"} {name}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </Popup>
+  );
+}
+
+export function VibePopup({ onClose }: { onClose: () => void }) {
+  const v = useThrottledStore(vehicleStore, 250);
+  const vb = v?.vibration;
+  const fmt = (n: number) => n.toFixed(1);
+  return (
+    <Popup title="Vibration (m/s²)" onClose={onClose}>
+      {!vb ? (
+        <p className="muted">No vibration data received from the vehicle yet.</p>
+      ) : (
+        <>
+          <LevelBar label="X" value={vb.x} max={90} caution={30} bad={60} fmt={fmt} />
+          <LevelBar label="Y" value={vb.y} max={90} caution={30} bad={60} fmt={fmt} />
+          <LevelBar label="Z" value={vb.z} max={90} caution={30} bad={60} fmt={fmt} />
+          <div className="clip-row">
+            <span>Clipping</span>
+            <span className={vb.clip0 ? "bad-text" : ""}>IMU1 {vb.clip0}</span>
+            <span className={vb.clip1 ? "bad-text" : ""}>IMU2 {vb.clip1}</span>
+            <span className={vb.clip2 ? "bad-text" : ""}>IMU3 {vb.clip2}</span>
+          </div>
+          <p className="muted small">Below 30 is good, above 60 is a problem. Clipping counts should stay at 0.</p>
+        </>
+      )}
+    </Popup>
+  );
+}

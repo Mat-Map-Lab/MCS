@@ -274,6 +274,12 @@ impl Hub {
         }
     }
 
+    /// Ask the autopilot to run its pre-arm checks now; failures come back as "PreArm: …"
+    /// status texts (ArduPilot otherwise repeats them only every 30 s while disarmed).
+    pub fn run_prearm_checks(&self, sysid: u8) -> Result<(), String> {
+        self.command_long(sysid, MavCmd::MAV_CMD_RUN_PREARM_CHECKS, [0.0; 7])
+    }
+
     pub fn command_long(&self, sysid: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
         let compid = self
             .shared
@@ -366,6 +372,15 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
             if vehicle::is_vehicle_heartbeat(hb) && !vehicles.contains_key(&sysid) {
                 vehicles.insert(sysid, VehicleState::new(sysid, h.component_id));
                 found = true;
+            }
+        }
+        // A telemetry radio (e.g. SiK) reports RADIO_STATUS under its own system id; it
+        // describes this link, so it applies to every vehicle on it.
+        if let MavMessage::RADIO_STATUS(r) = m {
+            let from_autopilot = vehicles.get(&sysid).is_some_and(|v| v.compid == h.component_id);
+            if !from_autopilot {
+                vehicles.values_mut().for_each(|v| v.apply_radio(r));
+                shared.version.fetch_add(1, Ordering::Relaxed);
             }
         }
         if let Some(v) = vehicles.get_mut(&sysid) {

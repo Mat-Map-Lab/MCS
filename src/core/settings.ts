@@ -28,12 +28,15 @@ export function setSetting<T>(key: string, value: T) {
   listeners.get(key)?.forEach((l) => l());
 }
 
+/** Call `fn` whenever the setting changes (for code outside React, e.g. canvas drawing). */
+export function subscribeSetting(key: string, fn: () => void): () => void {
+  if (!listeners.has(key)) listeners.set(key, new Set());
+  listeners.get(key)!.add(fn);
+  return () => listeners.get(key)!.delete(fn);
+}
+
 export function useSetting<T>(key: string, fallback: T): [T, (v: T) => void] {
-  const subscribe = useCallback((fn: () => void) => {
-    if (!listeners.has(key)) listeners.set(key, new Set());
-    listeners.get(key)!.add(fn);
-    return () => listeners.get(key)!.delete(fn);
-  }, [key]);
+  const subscribe = useCallback((fn: () => void) => subscribeSetting(key, fn), [key]);
   const value = useSyncExternalStore(subscribe, () => getSetting(key, fallback));
   const set = useCallback((v: T) => setSetting(key, v), [key]);
   return [value, set];
