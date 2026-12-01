@@ -18,6 +18,16 @@ export function getSetting<T>(key: string, fallback: T): T {
   return value;
 }
 
+/** True when the setting has really been saved, not just read with a default (getSetting
+ *  remembers the first default it was asked with, so it can't tell the two apart). */
+export function isSettingSaved(key: string): boolean {
+  try {
+    return localStorage.getItem(PREFIX + key) !== null;
+  } catch {
+    return cache.has(key);
+  }
+}
+
 export function setSetting<T>(key: string, value: T) {
   cache.set(key, value);
   try {

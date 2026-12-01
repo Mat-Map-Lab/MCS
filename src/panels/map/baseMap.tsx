@@ -5,7 +5,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect } from "react";
 import { Map as MlMap, NavigationControl, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
-import { getSetting, setSetting, useSetting } from "../../core/settings";
+import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
 import { ALL_LAYERS, MAP_TYPES, buildStyle, visibleLayers } from "./mapTypes";
 
 interface View {
@@ -16,11 +16,35 @@ interface View {
 export const MAP_TYPE_KEY = "map.type";
 export const MAP_ONLINE_KEY = "map.online";
 
+/** Fresh install: over the former Meigs Field, Chicago (lon, lat; the user's chosen centre). */
+const MEIGS_VIEW: View = { center: [-87.6084718, 41.8593747], zoom: 14 };
+
+/** A usable map position: finite, on the map, and not "Null Island" (0,0 is what an autopilot
+ *  reports before it has a position, so a view there is a leftover of following one). */
+export function isRealPlace(lat: number, lon: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90) return false;
+  const w = ((((lon + 180) % 360) + 360) % 360) - 180; // the map can report lon beyond ±180 after panning around
+  return Math.abs(lat) > 0.001 || Math.abs(w) > 0.001;
+}
+
+const isValidView = (v: View | null | undefined): v is View =>
+  !!v && Array.isArray(v.center) && isRealPlace(v.center[1], v.center[0]) && Number.isFinite(v.zoom);
+
+/** Where a map starts when it has no (valid) saved view: the last SITL start location, else
+ *  Meigs Field. */
+export function defaultView(): View {
+  // Only a location the user really set (SIMULATION reads the options with Meigs as its default).
+  const sim = isSettingSaved("sim.options") ? getSetting<{ homeLat?: number; homeLon?: number } | null>("sim.options", null) : null;
+  if (sim && typeof sim.homeLat === "number" && typeof sim.homeLon === "number" && isRealPlace(sim.homeLat, sim.homeLon)) {
+    return { center: [sim.homeLon, sim.homeLat], zoom: 15 };
+  }
+  return MEIGS_VIEW;
+}
+
 /** Create a map in `container`. `viewKey` names the setting its centre/zoom is saved under. */
 export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
-  // First launch: over the former Meigs Field, Chicago (lon, lat).
-  const fallback = getSetting<View>("map.view", { center: [-87.6084718, 41.8593747], zoom: 14 });
-  const view = getSetting<View>(viewKey, fallback);
+  const saved = getSetting<View | null>(viewKey, null);
+  const view = isValidView(saved) ? saved : defaultView();
   const map = new MlMap({
     container,
     style: buildStyle(getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)),
@@ -37,7 +61,8 @@ export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
   map.doubleClickZoom.disable(); // double-click is used for editing on the PLAN map
   map.on("moveend", () => {
     const c = map.getCenter();
-    setSetting<View>(viewKey, { center: [c.lng, c.lat], zoom: map.getZoom() });
+    const v: View = { center: [c.lng, c.lat], zoom: map.getZoom() };
+    if (isValidView(v)) setSetting<View>(viewKey, v);
   });
   const ro = new ResizeObserver(() => map.resize());
   ro.observe(container);

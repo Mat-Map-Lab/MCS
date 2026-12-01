@@ -189,6 +189,12 @@ Dev helpers (env vars):
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
   `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
+- Maps start at their saved view (`map.view` / `plan.view` / `sim.view`), else `defaultView()` in
+  `panels/map/baseMap.tsx`: the last SITL start location (`sim.options`), else Meigs Field. Views at
+  0,0 are never used or saved; `VehicleState.has_position` is false within 0.001° of 0,0 (what an
+  autopilot reports before it has a position).
+- `getSetting(key, fallback)` caches the first fallback it is given as the value; to know whether
+  the user really saved a setting use `isSettingSaved(key)`.
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); the dock layout
   is saved under `layout.flightData.v1` — bump the version if panel ids change incompatibly.
 

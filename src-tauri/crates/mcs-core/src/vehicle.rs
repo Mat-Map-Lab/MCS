@@ -306,7 +306,7 @@ impl VehicleState {
             MavMessage::GLOBAL_POSITION_INT(p) => {
                 self.lat = p.lat as f64 / 1e7;
                 self.lon = p.lon as f64 / 1e7;
-                self.has_position = p.lat != 0 || p.lon != 0;
+                self.has_position = is_real_position(p.lat, p.lon);
                 self.alt_msl = p.alt as f32 / 1000.0;
                 self.alt_rel = p.relative_alt as f32 / 1000.0;
                 if p.hdg != u16::MAX {
@@ -395,7 +395,7 @@ impl VehicleState {
                 self.aspd_error = n.aspd_error;
             }
             MavMessage::MISSION_CURRENT(m) => self.current_wp = m.seq,
-            MavMessage::HOME_POSITION(h) => {
+            MavMessage::HOME_POSITION(h) if is_real_position(h.latitude, h.longitude) => {
                 self.home = Some(Home {
                     lat: h.latitude as f64 / 1e7,
                     lon: h.longitude as f64 / 1e7,
@@ -405,6 +405,14 @@ impl VehicleState {
             _ => {}
         }
     }
+}
+
+/// Before its EKF has an origin, an autopilot reports lat/lon 0 or a few 1e-7° of noise around it
+/// (seen from ArduPilot SITL: 0.0000013, 0.0000169), which is "no position", not a place
+/// ("Null Island", in the Gulf of Guinea). Anything within 0.001° (~110 m) of 0,0 counts as none.
+pub fn is_real_position(lat_e7: i32, lon_e7: i32) -> bool {
+    const NEAR_ZERO: i32 = 10_000; // 0.001° in 1e-7° units
+    lat_e7.abs() > NEAR_ZERO || lon_e7.abs() > NEAR_ZERO
 }
 
 /// Is this HEARTBEAT from something we should treat as a vehicle (not a GCS, camera, gimbal…)?
@@ -559,6 +567,30 @@ mod tests {
             ..Default::default()
         }));
         assert_eq!(v.radio.map(|r| (r.rssi, r.remrssi)), Some((180, 170)));
+    }
+
+    #[test]
+    fn position_near_zero_is_no_position() {
+        let mut v = VehicleState::new(1, 1);
+        let h = MavHeader::default();
+        let pos = |lat: i32, lon: i32| MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat, lon, ..Default::default() });
+        // What ArduPilot SITL sent before it had a GPS fix: 0.0000013, 0.0000169.
+        v.update(&h, &pos(13, 169));
+        assert!(!v.has_position, "noise around 0,0 is not a position");
+        v.update(&h, &pos(0, 0));
+        assert!(!v.has_position);
+        // Meigs Field, and places near the equator / prime meridian (but not at 0,0) are real.
+        v.update(&h, &pos(418_594_300, -876_086_870));
+        assert!(v.has_position);
+        v.update(&h, &pos(51_000, 5_000_000)); // 0.0051° N, 0.5° E
+        assert!(v.has_position);
+        v.update(&h, &pos(0, -3_000_000)); // on the equator, 0.3° W
+        assert!(v.has_position);
+        // A HOME_POSITION at 0,0 is ignored; a real one is kept.
+        v.update(&h, &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA { latitude: 4, longitude: -7, ..Default::default() }));
+        assert!(v.home.is_none());
+        v.update(&h, &MavMessage::HOME_POSITION(apm::HOME_POSITION_DATA { latitude: 418_594_300, longitude: -876_086_870, ..Default::default() }));
+        assert!(v.home.is_some());
     }
 
     #[test]
