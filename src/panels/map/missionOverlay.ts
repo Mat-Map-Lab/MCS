@@ -5,6 +5,7 @@ import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { MissionItem } from "../../core/types";
 import { isPositional } from "../../mission/catalogue";
 import { missionPath } from "../../mission/geo";
+import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 
 export interface MissionOverlayOptions {
   /** Unique prefix for this overlay's map sources/layers. */
@@ -27,6 +28,7 @@ export class MissionOverlay {
   private slots: Slot[] = [];
   private home: Slot | null = null;
   private ready = false;
+  private pathKey = "";
   private pending: (() => void) | null = null;
 
   constructor(private map: MlMap, private opts: MissionOverlayOptions) {
@@ -55,15 +57,20 @@ export class MissionOverlay {
       this.pending = () => this.update(home, items, selected, current);
       return;
     }
-    // Path line.
-    const path = missionPath(home, items);
-    (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features:
-        path.length > 1
-          ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: path.map((p) => [p.lon, p.lat]) } }]
+    // Path line: great circles, as a straight Mercator line is not the shortest way on long legs.
+    // Only rebuilt when the path changes (the DATA map calls this on every telemetry snapshot).
+    const path = missionPath(home, items).map((p): LonLat => [p.lon, p.lat]);
+    const pathKey = path.join(";");
+    if (pathKey !== this.pathKey) {
+      this.pathKey = pathKey;
+      const coordinates = splitAntimeridian(greatCirclePath(path));
+      (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
+        type: "FeatureCollection",
+        features: coordinates.length
+          ? [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates } }]
           : [],
-    });
+      });
+    }
 
     // Item markers (positional items only), reusing marker objects by position in the list.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it));
