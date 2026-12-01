@@ -1,5 +1,5 @@
 // A dockable workspace (used by the DATA and PLAN screens). Panels can be dragged into tabs,
-// splits or floating windows; each workspace saves its arrangement separately.
+// splits or their own OS windows; each workspace saves its arrangement separately.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DockviewReact,
@@ -18,7 +18,7 @@ import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { GroupActions, WindowMenuContext } from "./GroupActions";
-import { TILES, dockGroup, floatGroup, locationOf, popOutGroup, tileGroup } from "./windowing";
+import { dropZones, keepSizesOnRemove, locationOf, popOutGroup, tiledLayout } from "./windowing";
 
 export interface WorkspaceDef {
   /** Unique id; also the settings key for the saved layout. */
@@ -35,6 +35,7 @@ export interface WorkspaceDef {
 interface LiveWorkspace {
   def: WorkspaceDef;
   api: DockviewApi;
+  el: HTMLElement;
 }
 
 /** Workspaces currently on screen, for the settings menu (add panel / reset layout). */
@@ -43,59 +44,78 @@ export const workspaces = createStore<Record<string, LiveWorkspace>>({});
 // v2: layouts saved by v1 could have been measured while hidden (squashed panels).
 const layoutKey = (def: WorkspaceDef) => `layout.${def.id}.v${def.layoutVersion ?? 2}`;
 
-export function resetLayout(id: string) {
-  const ws = workspaces.get()[id];
-  if (ws) ws.def.defaultLayout(ws.api);
+/** Run `fn` once `el` has a size: screens that start hidden have zero size, and laying out then
+ *  squashes every panel. */
+function whenVisible(el: HTMLElement, fn: () => void) {
+  if (el.clientWidth > 0) return fn();
+  const ro = new ResizeObserver(() => {
+    if (el.clientWidth === 0) return;
+    ro.disconnect();
+    fn();
+  });
+  ro.observe(el);
 }
 
-/** Where showPanel puts a hidden panel: a tab in a group, or a floating window (optionally at a
- *  given place in the workspace). */
-export type PanelPlace = DockviewGroupPanel | { x?: number; y?: number; width?: number; height?: number };
+/** Back to the default layout: pop-out windows close and every panel returns to its place. */
+export function resetLayout(id: string) {
+  const ws = workspaces.get()[id];
+  if (!ws) return;
+  // Forget the saved layout too, in case MCS closes before a hidden screen is shown again.
+  setSetting(layoutKey(ws.def), null);
+  // Nothing in it: not laid out yet (it will start from the default), or a reset is already waiting.
+  if (ws.api.groups.length === 0) return;
+  ws.api.clear();
+  whenVisible(ws.el, () => {
+    ws.api.layout(ws.el.clientWidth, ws.el.clientHeight);
+    ws.def.defaultLayout(ws.api);
+  });
+}
+
+/** Reset every screen's layout. */
+export function resetAllLayouts() {
+  Object.keys(workspaces.get()).forEach(resetLayout);
+}
+
+/** Where showPanel puts a hidden panel: a tab in a group, or a tab beside the first of `tabWith`
+ *  that is open in the grid, else a split below `below`. */
+export type PanelPlace = DockviewGroupPanel | { tabWith: string[]; below: string };
 
 /** Show a panel; if it's already open, bring its tab to the front. */
 export function showPanel(workspaceId: string, panelId: string, place?: PanelPlace) {
   const ws = workspaces.get()[workspaceId];
   const def = ws?.def.panels.find((p) => p.id === panelId);
   if (!ws || !def) return;
-  const existing = ws.api.getPanel(panelId);
+  const { api } = ws;
+  const existing = api.getPanel(panelId);
   if (existing) {
     existing.api.setActive();
     return;
   }
-  const isGroup = place && "api" in place;
-  const box = !isGroup ? (place as Exclude<PanelPlace, DockviewGroupPanel> | undefined) : undefined;
-  ws.api.addPanel({
+  const inGrid = (g: DockviewGroupPanel) => locationOf(g) === "grid" && g.api.isVisible;
+  const gridGroupOf = (id: string) => {
+    const g = api.getPanel(id)?.group;
+    return g && inGrid(g) ? g : undefined;
+  };
+  let group: DockviewGroupPanel | undefined;
+  let below: DockviewGroupPanel | undefined;
+  if (place && "api" in place) group = place;
+  else if (place) {
+    group = place.tabWith.map(gridGroupOf).find((g) => g);
+    if (!group) below = gridGroupOf(place.below);
+  }
+  // Otherwise a tab in the active group, like VS Code (or any group, if that one is popped out).
+  if (!group && !below) group = api.activeGroup && inGrid(api.activeGroup) ? api.activeGroup : api.groups.find(inGrid);
+  api.addPanel({
     id: panelId,
     component: panelId,
     title: def.title,
     renderer: def.renderer,
-    ...(isGroup
-      ? { position: { referenceGroup: place as DockviewGroupPanel } }
-      : { floating: { width: box?.width ?? 460, height: box?.height ?? 340, ...(box?.x !== undefined ? { x: box.x, y: box.y } : {}) } }),
+    position: group
+      ? { referenceGroup: group }
+      : below
+        ? { referenceGroup: below, direction: "below" }
+        : { direction: "right" },
   });
-}
-
-/**
- * The layout as saved: popped-out windows are stored as floating windows. A pop-out can't be
- * reopened at startup (windows open only from a click), and dockview's fallback for that
- * scrambles the rest of the layout, so after a restart they come back floating inside MCS.
- */
-function savableLayout(layout: ReturnType<DockviewApi["toJSON"]>): ReturnType<DockviewApi["toJSON"]> {
-  const popouts = layout.popoutGroups ?? [];
-  if (!popouts.length) return layout;
-  const floating = [...(layout.floatingGroups ?? [])];
-  popouts.forEach((p, i) => {
-    floating.push({
-      data: p.data,
-      position: {
-        top: 40 + i * 30,
-        left: 40 + i * 30,
-        width: Math.round(p.position?.width ?? 520),
-        height: Math.round(p.position?.height ?? 400),
-      },
-    } as (typeof floating)[number]);
-  });
-  return { ...layout, floatingGroups: floating, popoutGroups: [] };
 }
 
 export function Workspace({ def }: { def: WorkspaceDef }) {
@@ -111,6 +131,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const apiRef = useRef<DockviewApi>(undefined);
+  const resolver = useMemo(() => dropZones(() => apiRef.current), []);
   const [menu, setMenu] = useState<{ x: number; y: number; group?: DockviewGroupPanel } | null>(null);
   const [, rerender] = useState(0);
 
@@ -118,7 +139,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const MENU_W = 236;
   const openMenu = (x: number, y: number, group?: DockviewGroupPanel) => {
     // Keep the menu on screen (right-hand columns sit against the window edge).
-    const h = 230 + def.panels.length * 28;
+    const h = 150 + def.panels.length * 28;
     setMenu({
       x: Math.max(0, Math.min(x, window.innerWidth - MENU_W - 4)),
       y: Math.max(0, Math.min(y, window.innerHeight - h)),
@@ -172,16 +193,20 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     (e: DockviewReadyEvent) => {
       const api = e.api;
       apiRef.current = api;
-      workspaces.update((w) => ({ ...w, [def.id]: { def, api } }));
+      keepSizesOnRemove(api);
+      const el = wrapRef.current!;
+      workspaces.update((w) => ({ ...w, [def.id]: { def, api, el } }));
       api.onDidOpenPopoutWindowFail(() => logMessage("Couldn't open a pop-out window; the panel stayed in MCS.", 4));
 
       const init = () => {
+        // Dockview may not have measured itself yet; default sizes need the real size.
+        api.layout(el.clientWidth, el.clientHeight);
         const known = new Set(def.panels.map((p) => p.id));
         const saved = getSetting<unknown>(layoutKey(def), null);
         let restored = false;
         if (saved) {
           try {
-            api.fromJSON(saved as Parameters<DockviewApi["fromJSON"]>[0]);
+            api.fromJSON(tiledLayout(saved as Parameters<DockviewApi["fromJSON"]>[0]));
             // A saved layout referencing a panel that no longer exists is unusable.
             restored = api.panels.length > 0 && api.panels.every((p) => known.has(p.id));
           } catch {
@@ -189,8 +214,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           }
         }
         if (!restored) def.defaultLayout(api);
-        // A popped-out panel leaves an empty placeholder in the grid (so it can return to the same
-        // spot); it is restored floating instead, so drop placeholders left in the saved layout.
+        // A popped-out group leaves an empty placeholder in the grid (so it can return to the same
+        // spot). tiledLayout refills them; drop any left over in the saved layout.
         for (const g of [...api.groups]) {
           if (g.panels.length === 0 && g.api.location.type === "grid") api.removeGroup(g);
         }
@@ -199,7 +224,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         const save = () => {
           // Never save a layout measured while the screen was hidden (zero size).
           if ((wrapRef.current?.clientWidth ?? 0) === 0) return;
-          const layout = savableLayout(api.toJSON());
+          const layout = tiledLayout(api.toJSON());
           const text = JSON.stringify(layout);
           if (text === lastSaved) return;
           lastSaved = text;
@@ -209,24 +234,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           clearTimeout(saveTimer.current);
           saveTimer.current = window.setTimeout(save, 500);
         });
-        // Not every change raises onDidLayoutChange (floating a group, moving or resizing a
-        // floating window), so also compare once a second and save only if it differs.
+        // Not every change raises onDidLayoutChange, so also compare once a second and save only
+        // if it differs.
         saveInterval.current = window.setInterval(save, 1000);
       };
 
-      // Screens that start hidden have zero size; laying out then squashes every panel.
-      // Wait until the workspace is actually visible.
-      const el = wrapRef.current;
-      if (!el || el.clientWidth > 0) init();
-      else {
-        const ro = new ResizeObserver(() => {
-          if (el.clientWidth > 0) {
-            ro.disconnect();
-            init();
-          }
-        });
-        ro.observe(el);
-      }
+      whenVisible(el, init);
     },
     [def],
   );
@@ -238,9 +251,11 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           components={components}
           defaultTabComponent={def.hideTabClose ? TabWithoutClose : undefined}
           rightHeaderActionsComponent={GroupActions}
-          // Floating windows snap to the workspace edges and to each other while dragged.
-          smartGuides={{ snapDistance: 12 }}
-          floatingGroupBounds="boundedWithinViewport"
+          // Drops split or tab the group under the pointer, by VS Code's rules; no floating windows,
+          // and no extra whole-workspace drop zones along the outer edges.
+          disableFloatingGroups
+          dndEdges={false}
+          dropPositionResolver={resolver}
           onReady={onReady}
           theme={themeAbyss}
         />
@@ -251,27 +266,9 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
             <>
               <div className="settings-title">Window</div>
               <div className="window-actions">
-                {locationOf(menu.group) !== "floating" && (
-                  <button onClick={() => windowAction((api, g) => floatGroup(api, g))} title="Float over the workspace; drag it anywhere">
-                    Float
-                  </button>
-                )}
                 <button onClick={() => windowAction((api, g) => popOutGroup(api, g))} title="Its own OS window: any monitor, Windows Snap">
                   Pop out
                 </button>
-                {locationOf(menu.group) !== "grid" && (
-                  <button onClick={() => windowAction((_api, g) => dockGroup(g))} title="Back into the tiled layout">Dock</button>
-                )}
-              </div>
-              <div className="tile-row">
-                <span className="muted">Tile</span>
-                <div className="tile-grid">
-                  {TILES.map((t) => (
-                    <button key={t.id} className={`tile tile-${t.id}`} title={t.label} onClick={() => windowAction((api, g) => tileGroup(api, g, t.id))}>
-                      <span />
-                    </button>
-                  ))}
-                </div>
               </div>
               <hr />
             </>
@@ -295,7 +292,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
  * One panel inside its error boundary. When the panel moves into a different window (popped out,
  * or returned), it is re-created there: maps, canvases and observers bind to the window they are
  * created in (MapLibre's drag listeners, animation frames…), so a moved-but-not-rebuilt panel
- * would half-work. Moves within the same window (float / tile / dock) keep it as it is.
+ * would half-work. Moves within the same window (tabs, splits) keep it as it is.
  */
 function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }) {
   const ref = useRef<HTMLDivElement>(null);

@@ -1,63 +1,99 @@
-// Window operations on a workspace's panel groups (a group = a tab bar and its panels):
-//  - float:   a window over the workspace, dragged anywhere inside MCS (edges snap: Smart Guides)
-//  - tile:    float it at an exact half / quarter / full size of the workspace
-//  - pop out: a real OS window (drag it anywhere, other monitors, Windows Snap). The panel keeps
-//             running in the main window's JavaScript, so it shares telemetry and edits live.
-//  - dock:    back into the tiled grid
-import type { DockviewApi, DockviewGroupPanel } from "dockview-react";
+// Window operations on a workspace's panel groups (a group = a tab bar and its panels). A group is
+// either tiled in the workspace's grid or popped out; nothing floats over the workspace.
+//  - drop zones: where a dragged tab or group lands in the grid (same rules as VS Code)
+//  - pop out:    a real OS window (drag it anywhere, other monitors, Windows Snap). The panel keeps
+//                running in the main window's JavaScript, so it shares telemetry and edits live.
+//  - dock:       back into the tiled grid
+import { type DockviewApi, type DockviewGroupPanel, getPanelData, type PositionResolver } from "dockview-react";
 
-export type Tile = "tl" | "top" | "tr" | "left" | "full" | "right" | "bl" | "bottom" | "br";
+export type GroupLocation = "grid" | "popout";
 
-/** 3 x 3 picker order, as drawn in the menu. */
-export const TILES: { id: Tile; label: string }[] = [
-  { id: "tl", label: "Top-left quarter" },
-  { id: "top", label: "Top half" },
-  { id: "tr", label: "Top-right quarter" },
-  { id: "left", label: "Left half" },
-  { id: "full", label: "Full workspace" },
-  { id: "right", label: "Right half" },
-  { id: "bl", label: "Bottom-left quarter" },
-  { id: "bottom", label: "Bottom half" },
-  { id: "br", label: "Bottom-right quarter" },
-];
+export const locationOf = (group: DockviewGroupPanel): GroupLocation =>
+  group.api.location.type === "popout" ? "popout" : "grid";
 
-export type GroupLocation = "grid" | "floating" | "popout";
+/** Edge band that splits instead of adding a tab. Dragging a whole group (by its tab bar) uses a
+ *  wider band left/right, as VS Code does. */
+const EDGE = 0.1;
+const EDGE_GROUP_X = 0.3;
 
-export const locationOf = (group: DockviewGroupPanel): GroupLocation => group.api.location.type as GroupLocation;
+/**
+ * VS Code's drop zones for the body of a group: the middle adds a tab; near an edge, the left and
+ * right thirds split sideways and the middle third splits up or down. (Tab bars are separate:
+ * a tab dropped there goes between the tabs.)
+ */
+export function dropZones(getApi: () => DockviewApi | undefined): PositionResolver {
+  return {
+    resolve: ({ x, y, width, height, event }) => {
+      const drag = getPanelData();
+      const wholeGroup = !!drag && drag.panelId === null;
+      const source = drag && getApi()?.groups.find((g) => g.id === drag.groupId);
+      // A group can't be split off itself: offer nothing rather than a drop that does nothing.
+      if (source && (wholeGroup || source.panels.length < 2) && isOver(source, event)) return null;
 
-/** Float a group (from the grid or a popout) over the workspace. */
-export function floatGroup(api: DockviewApi, group: DockviewGroupPanel, bounds?: { x: number; y: number; width: number; height: number }) {
-  const W = api.width;
-  const H = api.height;
-  const width = bounds?.width ?? Math.min(Math.max(group.width, 360), W * 0.6);
-  const height = bounds?.height ?? Math.min(Math.max(group.height, 260), H * 0.6);
-  api.addFloatingGroup(group, {
-    x: bounds?.x ?? Math.round((W - width) / 2),
-    y: bounds?.y ?? Math.round((H - height) / 3),
-    width: Math.round(width),
-    height: Math.round(height),
-  });
+      const edgeX = width * (wholeGroup ? EDGE_GROUP_X : EDGE);
+      const edgeY = height * EDGE;
+      if (x > edgeX && x < width - edgeX && y > edgeY && y < height - edgeY) return { position: "center" };
+      if (x < width / 3) return { position: "left" };
+      if (x > (width * 2) / 3) return { position: "right" };
+      return { position: y < height / 2 ? "top" : "bottom" };
+    },
+  };
 }
 
-/** Float a group at an exact part of the workspace. */
-export function tileGroup(api: DockviewApi, group: DockviewGroupPanel, tile: Tile) {
-  const W = api.width;
-  const H = api.height;
-  const hw = Math.floor(W / 2);
-  const hh = Math.floor(H / 2);
-  const boxes: Record<Tile, [number, number, number, number]> = {
-    tl: [0, 0, hw, hh],
-    top: [0, 0, W, hh],
-    tr: [hw, 0, W - hw, hh],
-    left: [0, 0, hw, H],
-    full: [0, 0, W, H],
-    right: [hw, 0, W - hw, H],
-    bl: [0, hh, hw, H - hh],
-    bottom: [0, hh, W, H - hh],
-    br: [hw, hh, W - hw, H - hh],
+function isOver(group: DockviewGroupPanel, e: DragEvent | PointerEvent): boolean {
+  // Popped-out windows have their own coordinates.
+  if (e.view && e.view !== group.element.ownerDocument.defaultView) return false;
+  const r = group.element.getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
+}
+
+/** Refuse files dropped on a window: WebView2 would open the file in place of MCS. */
+export function refuseFileDrops(win: Window) {
+  const refuse = (e: DragEvent) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "none";
   };
-  const [x, y, width, height] = boxes[tile];
-  floatGroup(api, group, { x, y, width, height });
+  win.addEventListener("dragover", refuse);
+  win.addEventListener("drop", refuse);
+}
+
+/** The dockview internals used by `keepSizesOnRemove` (no public option for it in dockview 8). */
+interface GridBranch {
+  children: unknown[];
+  isChildVisible(i: number): boolean;
+  getChildSize(i: number): number;
+  resizeChild(i: number, size: number): void;
+}
+interface GridInternals {
+  getNode(location: number[]): [unknown, GridBranch];
+  removeView(location: number[], sizing?: unknown): unknown;
+}
+
+/**
+ * When a group leaves the grid, give its space to its neighbour and leave every other size alone,
+ * as VS Code does. Dockview instead evens out the whole row or column, so closing one panel would
+ * undo every size the user had dragged.
+ */
+export function keepSizesOnRemove(api: DockviewApi) {
+  const grid = (api as unknown as { component?: { gridview?: GridInternals } }).component?.gridview;
+  if (!grid?.removeView || !grid.getNode) return;
+  const removeView = grid.removeView.bind(grid);
+  grid.removeView = (location) => {
+    const index = location[location.length - 1];
+    const [, parent] = grid.getNode(location.slice(0, -1));
+    const before = parent.children.map((_, i) => (parent.isChildVisible(i) ? parent.getChildSize(i) : null));
+    const view = removeView(location);
+    const freed = before.splice(index, 1)[0];
+    // With one child left, dockview merges it into the row or column above; it fills the space.
+    if (before.length < 2 || freed === null) return view;
+    const visible = before.flatMap((size, i) => (size === null ? [] : [i]));
+    const neighbour = visible.filter((i) => i < index).pop() ?? visible[0];
+    if (neighbour === undefined) return view;
+    before[neighbour]! += freed;
+    for (const i of visible) parent.resizeChild(i, before[i]!);
+    return view;
+  };
 }
 
 /** Pop a group out into its own OS window, placed where the group is now. */
@@ -68,6 +104,7 @@ export async function popOutGroup(api: DockviewApi, group: DockviewGroupPanel): 
   const frameY = window.outerHeight - window.innerHeight - frameX;
   return api.addPopoutGroup(group, {
     popoutUrl: "/popout.html",
+    onDidOpen: ({ window: win }) => refuseFileDrops(win),
     position: {
       left: Math.round(window.screenX + frameX + r.left + 30),
       top: Math.round(window.screenY + frameY + r.top + 30),
@@ -77,7 +114,74 @@ export async function popOutGroup(api: DockviewApi, group: DockviewGroupPanel): 
   });
 }
 
-/** Put a floating or popped-out group back into the tiled grid (at the right-hand side). */
+/** Put a popped-out group back into the tiled grid (at the right-hand side). */
 export function dockGroup(group: DockviewGroupPanel) {
   group.api.moveTo({ position: "right" });
+}
+
+type Layout = ReturnType<DockviewApi["toJSON"]>;
+
+/** The parts of dockview's saved layout used by `tiledLayout`. */
+interface GroupState { id: string; views: string[]; activeView?: string }
+interface GridNode { type: "leaf" | "branch"; data: GridNode[] | GroupState; size?: number; visible?: boolean }
+interface SavedWindow { data?: GroupState; grid?: { root: GridNode }; gridReferenceGroup?: string }
+
+function leavesOf(node: GridNode): GridNode[] {
+  return node.type === "leaf" ? [node] : (node.data as GridNode[]).flatMap(leavesOf);
+}
+
+/** Show a hidden group again, taking its space back from the biggest sibling. */
+function unhide(node: GridNode, leaf: GridNode) {
+  if (node.type === "leaf") return;
+  const children = node.data as GridNode[];
+  if (!children.includes(leaf)) return children.forEach((c) => unhide(c, leaf));
+  if (leaf.visible !== false) return;
+  delete leaf.visible;
+  const [biggest] = children.filter((c) => c !== leaf && c.visible !== false).sort((a, b) => (b.size ?? 0) - (a.size ?? 0));
+  if (biggest?.size && leaf.size && biggest.size > leaf.size) biggest.size -= leaf.size;
+}
+
+/**
+ * The layout with every window put back into the grid, used both to save and to restore. A pop-out
+ * can't be reopened at startup (windows open only from a click), so its panels go back to the spot
+ * it was popped out of (dockview keeps that group in the grid, hidden and empty). Layouts saved
+ * when MCS had floating windows are tiled the same way.
+ */
+export function tiledLayout(saved: Layout): Layout {
+  if (!saved.popoutGroups?.length && !saved.floatingGroups?.length) return saved;
+  const layout = structuredClone(saved);
+  const root = layout.grid.root as unknown as GridNode;
+  const windows = [...(layout.popoutGroups ?? []), ...(layout.floatingGroups ?? [])] as unknown as SavedWindow[];
+  for (const w of windows) {
+    const groups = w.grid ? leavesOf(w.grid.root).map((l) => l.data as GroupState) : w.data ? [w.data] : [];
+    const views = groups.flatMap((g) => g.views);
+    if (!views.length) continue;
+    const leaves = leavesOf(root);
+    const state = (l: GridNode) => l.data as GroupState;
+    const home =
+      leaves.find((l) => w.gridReferenceGroup !== undefined && state(l).id === w.gridReferenceGroup) ??
+      leaves.find((l) => state(l).views.length === 0);
+    if (home) {
+      const t = state(home);
+      if (!t.views.length) t.activeView = groups[0].activeView ?? views[0];
+      t.views.push(...views);
+      unhide(root, home);
+    } else {
+      // Nowhere to return to: its own column (or row), so it isn't hidden behind another tab.
+      const { orientation, width, height } = layout.grid;
+      let horizontal = orientation === "HORIZONTAL";
+      let parent = root.data as GridNode[];
+      // The root may only wrap the real top-level split (which runs the other way).
+      while (parent.length === 1 && parent[0].type === "branch") {
+        parent = parent[0].data as GridNode[];
+        horizontal = !horizontal;
+      }
+      parent.push({ type: "leaf", data: { ...groups[0], views }, size: Math.round((horizontal ? width : height) / 3) });
+    }
+  }
+  delete layout.floatingGroups;
+  delete layout.popoutGroups;
+  // The active group may have been one of the windows.
+  if (!leavesOf(root).some((l) => (l.data as GroupState).id === layout.activeGroup)) delete layout.activeGroup;
+  return layout;
 }

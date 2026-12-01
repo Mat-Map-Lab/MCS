@@ -1,5 +1,5 @@
 // Buttons at the right of every tab bar: pop the group out into its own OS window, or open the
-// window menu (float / tile / dock + which panels are shown). In a popped-out window there is a
+// window menu (pop out, which panels are shown). In a popped-out window there is a
 // single "return" button instead. Rendered by dockview inside each group's header.
 import { createContext, useContext, useEffect, useState } from "react";
 import type { DockviewGroupPanel, IDockviewHeaderActionsProps } from "dockview-react";
@@ -57,7 +57,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
         ⇱
       </button>
       <button
-        title="Window: float, tile, dock, panels"
+        title="Window: pop out, panels"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           openMenu(r.right, r.bottom + 2, props.group);
