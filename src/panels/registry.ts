@@ -3,6 +3,7 @@
 // "Show panel" menu and saved layouts all work from these lists automatically.
 import type { FunctionComponent } from "react";
 import { HudPanel } from "./hud/HudPanel";
+import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { MapPanel } from "./map/MapPanel";
 import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
@@ -28,6 +29,10 @@ export const DATA_PANELS: PanelDef[] = [
   { id: "actions", title: "Actions", component: ActionsPanel },
   { id: "messages", title: "Messages", component: MessagesPanel },
   { id: "status", title: "Status", component: StatusPanel },
+  // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
+  { id: "prearm", title: "Pre-arm checks", component: PrearmPanel },
+  { id: "ekf", title: "EKF status", component: EkfPanel },
+  { id: "vibe", title: "Vibration (m/s²)", component: VibePanel },
 ];
 
 export const PLAN_PANELS: PanelDef[] = [

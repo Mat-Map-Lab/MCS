@@ -179,6 +179,45 @@ fn install_panic_log() {
     }));
 }
 
+/// The main window, built here (tauri.conf.json has `"create": false`) so it can allow pop-out
+/// windows: panels popped out of the dock open as real OS windows via `window.open` on MCS's own
+/// pages. Their content stays driven by the main window's JavaScript, so telemetry, the mission
+/// being edited and settings are shared without copying. Any other URL is refused.
+fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+        .expect("tauri.conf.json defines the main window");
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .on_new_window(|url, _features| {
+            if is_app_url(&url) {
+                tauri::webview::NewWindowResponse::Allow
+            } else {
+                tauri::webview::NewWindowResponse::Deny
+            }
+        })
+        .build()?;
+    Ok(())
+}
+
+/// MCS's own pages: the Vite dev server, or the bundled app (tauri://localhost on macOS/Linux,
+/// http(s)://tauri.localhost on Windows). `about:blank` is how browsers start a popup.
+fn is_app_url(url: &tauri::Url) -> bool {
+    match url.scheme() {
+        "about" => url.path() == "blank",
+        "tauri" => url.host_str() == Some("localhost"),
+        "http" | "https" => matches!(
+            (url.host_str(), url.port()),
+            (Some("tauri.localhost"), _) | (Some("localhost"), Some(1420))
+        ),
+        _ => false,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     install_panic_log();
@@ -196,6 +235,7 @@ pub fn run() {
             });
         })
         .setup(move |app| {
+            create_main_window(app)?;
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             spawn_telemetry_pump(app.handle().clone(), hub.clone());

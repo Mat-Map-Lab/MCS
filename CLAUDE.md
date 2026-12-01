@@ -59,7 +59,9 @@ src/                    web UI (TypeScript/React)
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
-                        PlanView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton
+                        PlanView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        windowing (float / tile / pop out / dock), GroupActions (tab-bar ⇱ ▾ ⇲)
+public/popout.html      empty page dockview moves popped-out panels into
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
 ```
 
@@ -105,6 +107,17 @@ Dev helpers (env vars):
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Adding a panel:** create `src/panels/<name>/`, add one entry to `panels/registry.ts`.
+- **Windows (float / tile / pop out):** any panel group can float over its workspace (Smart
+  Guides edge snapping, Tile menu for halves/quarters) or pop out into a real OS window
+  (dockview `addPopoutGroup` → `window.open('/popout.html')`, allowed only for MCS's own URLs by
+  `create_main_window` in `src-tauri/src/lib.rs`; the main window is built there, `"create": false`
+  in tauri.conf.json). A popped-out panel still runs in the main window's JS, so stores are shared.
+  Rules for panel code: use the panel's own window (`el.ownerDocument.defaultView`) for
+  `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. `PanelHost` (Workspace)
+  re-creates a panel when it moves to another window, so MapLibre etc. bind to the right one.
+  Saved layouts store pop-outs as floating windows (they can't reopen without a click).
+  Known gaps: keyboard shortcuts (PLAN Ctrl+Z) and the tab-bar right-click menu only work in
+  the main window.
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
   command like Mission Planner does. Every column↔P1-P4 mapping lives in
   `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);

@@ -1,4 +1,5 @@
-// Detail popups opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
+// Detail panels opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
+// Ordinary dock panels (DATA screen), so they float, tile, dock or pop out like any other.
 // Text panels, so they refresh at a few Hz (useThrottledStore), not every telemetry frame.
 import { useEffect, useMemo } from "react";
 import { api } from "../../core/api";
@@ -7,23 +8,23 @@ import { messagesStore, vehicleStore } from "../../core/telemetry";
 
 /** ArduPilot repeats pre-arm failures every 30 s while disarmed; keep a little longer. */
 const PREARM_WINDOW_MS = 60_000;
-/** While the popup is open, ask the autopilot to re-run its checks this often. */
+/** While the panel is open, ask the autopilot to re-run its checks this often. */
 const PREARM_RECHECK_MS = 5_000;
 
-function Popup(props: { title: string; onClose: () => void; children: React.ReactNode; actions?: React.ReactNode }) {
+function DetailPanel(props: { toolbar?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="hud-popup" onClick={(e) => e.stopPropagation()}>
-      <div className="hud-popup-head">
-        <span>{props.title}</span>
-        {props.actions}
-        <button className="hud-popup-close" onClick={props.onClose} title="Close">✕</button>
-      </div>
-      <div className="hud-popup-body">{props.children}</div>
+    <div className="detail-panel">
+      {props.toolbar && <div className="panel-toolbar">{props.toolbar}</div>}
+      <div className="detail-body">{props.children}</div>
     </div>
   );
 }
 
-export function PrearmPopup({ onClose }: { onClose: () => void }) {
+/** Messages that differ only in measured values ("heater temp low (33.8 < 40)") are one item.
+ *  Small whole numbers are kept: they are instance numbers ("Compass 2", "GPS 1", "IMU3"). */
+const sameKind = (text: string) => text.replace(/-?\d+\.\d+|-?\d{2,}/g, "#");
+
+export function PrearmPanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const messages = useThrottledStore(messagesStore, 250);
   const sysid = v?.sysid;
@@ -49,8 +50,9 @@ export function PrearmPopup({ onClose }: { onClose: () => void }) {
       if (m.time < cutoff) break;
       if (m.source !== "vehicle" || m.sysid !== sysid || !/^prearm/i.test(m.text)) continue;
       const text = m.text.replace(/^prearm:?\s*/i, "");
-      if (seen.has(text)) continue;
-      seen.add(text);
+      // Newest first, so the first of each kind is the latest (e.g. the current temperature).
+      if (seen.has(sameKind(text))) continue;
+      seen.add(sameKind(text));
       out.push({ text, time: m.time });
     }
     return out;
@@ -71,13 +73,18 @@ export function PrearmPopup({ onClose }: { onClose: () => void }) {
   else body = <p className="muted">Pre-arm checks are failing. Waiting for the reasons from the vehicle…</p>;
 
   return (
-    <Popup
-      title="Pre-arm checks"
-      onClose={onClose}
-      actions={canCheck && <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>}
+    <DetailPanel
+      toolbar={
+        canCheck && (
+          <>
+            <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>
+            <span className="muted small">Re-checks every {PREARM_RECHECK_MS / 1000} s while open</span>
+          </>
+        )
+      }
     >
       {body}
-    </Popup>
+    </DetailPanel>
   );
 }
 
@@ -115,12 +122,12 @@ const EKF_FLAGS: [number, string][] = [
 const EKF_UNINITIALIZED = 1024;
 const EKF_GPS_GLITCHING = 32768;
 
-export function EkfPopup({ onClose }: { onClose: () => void }) {
+export function EkfPanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const e = v?.ekf;
   const px4 = v?.firmware === "Px4";
   return (
-    <Popup title="EKF status" onClose={onClose}>
+    <DetailPanel>
       {!e ? (
         <p className="muted">No EKF status received from the vehicle yet.</p>
       ) : (
@@ -143,16 +150,16 @@ export function EkfPopup({ onClose }: { onClose: () => void }) {
           )}
         </>
       )}
-    </Popup>
+    </DetailPanel>
   );
 }
 
-export function VibePopup({ onClose }: { onClose: () => void }) {
+export function VibePanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const vb = v?.vibration;
   const fmt = (n: number) => n.toFixed(1);
   return (
-    <Popup title="Vibration (m/s²)" onClose={onClose}>
+    <DetailPanel>
       {!vb ? (
         <p className="muted">No vibration data received from the vehicle yet.</p>
       ) : (
@@ -169,6 +176,6 @@ export function VibePopup({ onClose }: { onClose: () => void }) {
           <p className="muted small">Below 30 is good, above 60 is a problem. Clipping counts should stay at 0.</p>
         </>
       )}
-    </Popup>
+    </DetailPanel>
   );
 }

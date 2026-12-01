@@ -42,9 +42,14 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let size = { w: 0, h: 0 };
     let layout: HudLayout = getHudLayout();
     let lastSecond = -1;
+    let dpr = 1;
+    // The window this canvas is in right now: a panel popped out into its own OS window moves
+    // there, and must use that window's frames (the main window's stop while it's minimised).
+    const win = () => canvas.ownerDocument.defaultView ?? window;
+    let rafWin = win();
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
+      dpr = win().devicePixelRatio || 1;
       size = { w: wrap.clientWidth, h: wrap.clientHeight };
       canvas.width = Math.max(1, Math.round(size.w * dpr));
       canvas.height = Math.max(1, Math.round(size.h * dpr));
@@ -69,7 +74,11 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     ];
 
     const frame = () => {
-      raf = requestAnimationFrame(frame);
+      rafWin = win();
+      raf = rafWin.requestAnimationFrame(frame);
+      // Size check every frame too: a ResizeObserver from the main window can't be relied on
+      // once the panel lives in a pop-out window (also catches a move to a different-DPI monitor).
+      if (wrap.clientWidth !== size.w || wrap.clientHeight !== size.h || (rafWin.devicePixelRatio || 1) !== dpr) resize();
       const now = new Date();
       if (now.getSeconds() !== lastSecond) {
         lastSecond = now.getSeconds(); // clock widget; also expires old HUD messages
@@ -84,10 +93,10 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnitSystem(), message, now, editing });
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     };
-    raf = requestAnimationFrame(frame);
+    raf = rafWin.requestAnimationFrame(frame);
 
     return () => {
-      cancelAnimationFrame(raf);
+      rafWin.cancelAnimationFrame(raf);
       ro.disconnect();
       unsubs.forEach((u) => u());
     };
