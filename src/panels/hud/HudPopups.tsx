@@ -1,5 +1,5 @@
 // Detail panels opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
-// Ordinary dock panels (DATA screen), so they float, tile, dock or pop out like any other.
+// Ordinary dock panels (DATA screen), so they move, tab, split or pop out like any other.
 // Text panels, so they refresh at a few Hz (useThrottledStore), not every telemetry frame.
 import { useEffect, useMemo } from "react";
 import { api } from "../../core/api";

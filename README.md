@@ -58,8 +58,10 @@ simulator program; "Cancel" is fine because MCS connects to it on this PC.
 
 ## Customising
 
-- Drag panel tabs to rearrange the DATA screen: tabs, splits, or floating windows. The layout
-  is saved automatically. **⚙ → Reset layout** restores the Mission Planner arrangement.
+- Drag panel tabs to rearrange the DATA screen, as in VS Code: drop in the middle of a panel to add
+  a tab, near an edge to split it. **⇱** pops a panel out into its own window. The layout is saved
+  automatically. **Reset layout** (top bar, click twice) closes pop-out windows and restores
+  the default arrangement on every screen.
 - **Quick** tab: click ✎ to choose which values are shown and how many columns.
 - **⚙ → Units**: metric, aviation (ft, kt) or imperial.
 

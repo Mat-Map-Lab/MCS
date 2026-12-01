@@ -245,6 +245,9 @@ fn create_popout_window(
     let blank = "about:blank".parse().expect("valid url");
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
         .title("MCS")
+        // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
+        // The main window has it off too: `dragDropEnabled` in tauri.conf.json.
+        .disable_drag_drop_handler()
         .window_features(features)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {

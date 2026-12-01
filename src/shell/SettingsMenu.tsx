@@ -42,7 +42,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
                 </button>
               ))}
               <button className="settings-item" onClick={() => { resetLayout(ws.def.id); setOpen(false); }}>
-                Reset layout to default
+                Reset this screen's layout
               </button>
             </div>
           )}

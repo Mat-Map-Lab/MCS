@@ -3,6 +3,7 @@
 // instant and maps/HUD keep their state.
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
+import { ConfirmButton } from "./ConfirmButton";
 import { ConnectionControls } from "./ConnectionControls";
 import { ConfigView } from "./ConfigView";
 import { DATA_WORKSPACE, FlightDataView } from "./FlightDataView";
@@ -10,6 +11,8 @@ import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE, PlanView } from "./PlanView";
 import { SettingsMenu } from "./SettingsMenu";
 import { SimView } from "./SimView";
+import { refuseFileDrops } from "./windowing";
+import { resetAllLayouts } from "./Workspace";
 
 interface Screen {
   id: string;
@@ -29,6 +32,8 @@ const SCREENS: Screen[] = [
   { id: "sim", label: "SIMULATION", icon: "◈", ready: true },
   { id: "help", label: "HELP", icon: "?", ready: false },
 ];
+
+refuseFileDrops(window);
 
 export function App() {
   const [screen, setScreen] = useState("data");
@@ -55,6 +60,13 @@ export function App() {
           ))}
         </nav>
         <div className="brand">MCS</div>
+        <ConfirmButton
+          className="reset-layout"
+          label="Reset layout"
+          confirmLabel="Click to confirm"
+          title="Close pop-out windows and put every panel back in its default place, on all screens"
+          onConfirm={resetAllLayouts}
+        />
         <SettingsMenu workspaceId={current.workspace} />
         <ConnectionControls />
       </header>

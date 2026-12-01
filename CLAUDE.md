@@ -67,7 +67,7 @@ src/                    web UI (TypeScript/React)
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
                         PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
-                        windowing (float / tile / pop out / dock), GroupActions (tab-bar ⇱ ▾ ⇲)
+                        windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar ⇱ ▾ ⇲)
 public/popout.html      empty page dockview moves popped-out panels into
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
 ```
@@ -114,8 +114,9 @@ Dev helpers (env vars):
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Adding a panel:** create `src/panels/<name>/`, add one entry to `panels/registry.ts`.
-- **Windows (float / tile / pop out):** any panel group can float over its workspace (Smart
-  Guides edge snapping, Tile menu for halves/quarters) or pop out into a real OS window
+- **Windows (tile / pop out):** panel groups are tiled in the workspace grid (tabs and splits, VS Code
+  drop zones: `dropZones` in `shell/windowing.ts`) or popped out into a real OS window. There are
+  **no floating windows (user requirement)**: never use `addFloatingGroup` / `floating:`. Pop-out:
   (dockview `addPopoutGroup` → `window.open('/popout.html')`, allowed only for MCS's own URLs by
   `create_main_window` in `src-tauri/src/lib.rs`, which opens them as Tauri windows (no URL bar)
   titled from `document.title`, set in `GroupActions`; `styles.css` hides a lone tab bar there; the main window is built there, `"create": false`
@@ -123,7 +124,7 @@ Dev helpers (env vars):
   Rules for panel code: use the panel's own window (`el.ownerDocument.defaultView`) for
   `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. `PanelHost` (Workspace)
   re-creates a panel when it moves to another window, so MapLibre etc. bind to the right one.
-  Saved layouts store pop-outs as floating windows (they can't reopen without a click).
+  Saved layouts store pop-outs back in their grid spot (`tiledLayout`; they can't reopen without a click).
   Known gaps: keyboard shortcuts (PLAN Ctrl+Z) and the tab-bar right-click menu only work in
   the main window.
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
@@ -176,6 +177,10 @@ Compatibility kept with Mission Planner:
 - dockview workspaces must not lay out while hidden (zero size squashes panels): `Workspace`
   waits until visible and never saves a zero-size layout. Saved layouts are `layout.<id>.v<n>` (`WorkspaceDef.layoutVersion`,
   default 2; PLAN is 3) — bump a workspace's version when its default layout changes.
+- Tauri's file-drop handler blocks HTML drag and drop on Windows (no-entry cursor on panel tabs): keep
+  `dragDropEnabled: false` (main window) and `disable_drag_drop_handler()` (pop-outs).
+- dockview 8 evens out a row/column when a group leaves it; `keepSizesOnRemove` (windowing.ts) patches
+  its internal gridview so only the neighbour grows. Recheck it when upgrading dockview.
 - dockview 8: React bindings are the separate `dockview-react` package.
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.
