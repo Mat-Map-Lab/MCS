@@ -5,6 +5,7 @@ import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } fro
 import type { MissionItem } from "../../core/types";
 import { isPositional } from "../../mission/catalogue";
 import { missionPath } from "../../mission/geo";
+import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 
 export interface MissionOverlayOptions {
   /** Unique prefix for this overlay's map sources/layers. */
@@ -35,6 +36,7 @@ export class MissionOverlay {
   private home: Slot | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
+  private pathKey = "";
   private pending: (() => void) | null = null;
   private onZoom = () => this.updateInsertVisibility();
 
@@ -65,15 +67,21 @@ export class MissionOverlay {
       this.pending = () => this.update(home, items, selected, current);
       return;
     }
-    // Path line.
+    // Path line: great circles, as a straight Mercator line is not the shortest way on long legs.
+    // Only rebuilt when the path changes (the DATA map calls this on every telemetry snapshot).
     const path = missionPath(home, items);
-    (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
-      type: "FeatureCollection",
-      features:
-        path.length > 1
-          ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: path.map((p) => [p.lon, p.lat]) } }]
+    const points = path.map((p): LonLat => [p.lon, p.lat]);
+    const pathKey = points.join(";");
+    if (pathKey !== this.pathKey) {
+      this.pathKey = pathKey;
+      const coordinates = splitAntimeridian(greatCirclePath(points));
+      (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
+        type: "FeatureCollection",
+        features: coordinates.length
+          ? [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates } }]
           : [],
-    });
+      });
+    }
 
     // Item markers (positional items only), reusing marker objects by position in the list.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it));
@@ -108,7 +116,7 @@ export class MissionOverlay {
     if (this.opts.editable && this.opts.onInsert) this.updateInserts(path);
   }
 
-  /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn straight line). */
+  /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
   private updateInserts(path: { index: number; lat: number; lon: number }[]) {
     const legs = path.slice(1).map((q, k) => ({ p: path[k], q }));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
@@ -118,13 +126,14 @@ export class MissionOverlay {
         slot = { ...this.makeInsertMarker(), a: [0, 0], b: [0, 0] };
         this.inserts.push(slot);
       }
-      slot.a = [p.lon, p.lat];
-      slot.b = [q.lon, q.lat];
       slot.el.dataset.index = String(q.index);
       slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
-      // Midpoint in Web Mercator, so it lies on the line as drawn.
-      const ma = MercatorCoordinate.fromLngLat(slot.a);
-      const mb = MercatorCoordinate.fromLngLat(slot.b);
+      const leg = greatCirclePath([[p.lon, p.lat], [q.lon, q.lat]]);
+      slot.a = leg[0];
+      slot.b = leg[leg.length - 1]; // longitude continuous with a, also across the antimeridian
+      // Middle of the drawn line; between two points, halfway in Web Mercator.
+      const ma = MercatorCoordinate.fromLngLat(leg[Math.floor((leg.length - 1) / 2)]);
+      const mb = MercatorCoordinate.fromLngLat(leg[Math.ceil((leg.length - 1) / 2)]);
       const mid = new MercatorCoordinate((ma.x + mb.x) / 2, (ma.y + mb.y) / 2).toLngLat();
       slot.marker.setLngLat(mid);
     });

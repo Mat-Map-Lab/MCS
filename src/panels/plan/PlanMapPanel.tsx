@@ -6,6 +6,7 @@ import { useSetting } from "../../core/settings";
 import { vehicleStore } from "../../core/telemetry";
 import { isPositional } from "../../mission/catalogue";
 import { missionPath } from "../../mission/geo";
+import { greatCirclePath, wrapLon } from "../../mission/greatCircle";
 import {
   addItem,
   checkpoint,
@@ -105,9 +106,9 @@ export function PlanMapPanel() {
     m.on("contextmenu", (e: MapMouseEvent) => {
       e.preventDefault();
       if (onMarker(e)) return;
-      setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: e.lngLat.lng, index: null });
+      setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng), index: null });
     });
-    m.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(7)}, ${e.lngLat.lng.toFixed(7)}`));
+    m.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(7)}, ${wrapLon(e.lngLat.lng).toFixed(7)}`));
     m.on("movestart", () => setMenu(null));
 
     // Live vehicle position, as on Mission Planner's plan screen.
@@ -144,8 +145,9 @@ export function PlanMapPanel() {
     const s = planStore.get();
     const pts = missionPath(s.home, s.items);
     if (!pts.length || !mapRef.current) return;
-    const b = new LngLatBounds([pts[0].lon, pts[0].lat], [pts[0].lon, pts[0].lat]);
-    pts.forEach((p) => b.extend([p.lon, p.lat]));
+    const path = greatCirclePath(pts.map((p) => [p.lon, p.lat]));
+    const b = new LngLatBounds(path[0], path[0]);
+    path.forEach((p) => b.extend(p));
     mapRef.current.fitBounds(b, { padding: 60, maxZoom: 17, duration: 300 });
   };
 

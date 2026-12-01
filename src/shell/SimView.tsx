@@ -7,6 +7,7 @@ import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import type { SitlChannel, SitlOptions, SitlVehicle } from "../core/types";
+import { wrapLon } from "../mission/greatCircle";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
 import { vehicleSvg } from "../panels/map/vehicleIcon";
 import { sitlLog, sitlStore } from "../sim/sitlStore";
@@ -65,12 +66,12 @@ export function SimView({ active }: { active: boolean }) {
       .addTo(m);
     marker.on("dragend", () => {
       const p = marker.getLngLat();
-      setOpts({ ...optsRef.current, homeLat: p.lat, homeLon: p.lng });
+      setOpts({ ...optsRef.current, homeLat: p.lat, homeLon: wrapLon(p.lng) });
     });
     homeMarker.current = marker;
     m.on("click", (e: MapMouseEvent) => {
       if ((e.originalEvent.target as HTMLElement).closest(".maplibregl-marker")) return;
-      setOpts({ ...optsRef.current, homeLat: e.lngLat.lat, homeLon: e.lngLat.lng });
+      setOpts({ ...optsRef.current, homeLat: e.lngLat.lat, homeLon: wrapLon(e.lngLat.lng) });
     });
     return () => m.remove();
   }, []);

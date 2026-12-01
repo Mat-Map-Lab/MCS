@@ -3,7 +3,8 @@ import { getSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem } from "../core/types";
-import { type Family, PLANE, familyOf, getField, setField } from "./catalogue";
+import { type Family, PLANE, familyOf, getField, isPositional, setField } from "./catalogue";
+import { wrapLon } from "./greatCircle";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -19,7 +20,20 @@ export interface PlanState {
 }
 
 let nextUid = 1;
-const withUid = (it: MissionItem): PlanItem => ({ ...it, uid: nextUid++ });
+const withUid = (it: MissionItem): PlanItem => ({ ...normalise(it), uid: nextUid++ });
+
+/** Frames whose x/y are latitude/longitude (same list as `is_global` in mission.rs). */
+const GLOBAL_FRAMES = new Set([0, 3, 5, 6, 10, 11]);
+
+/**
+ * Keep longitude in -180..180. Clicking a repeated copy of the world on the map gives e.g. 218,
+ * which would overflow MAVLink's 1e7-scaled int32 on upload.
+ */
+function normalise<T extends MissionItem>(it: T): T {
+  if (!GLOBAL_FRAMES.has(it.frame) || !isPositional(it)) return it;
+  const y = wrapLon(it.y);
+  return y === it.y ? it : { ...it, y };
+}
 
 export const planStore = createStore<PlanState>({ home: null, items: [], selected: null, dirty: false });
 
@@ -101,7 +115,7 @@ export function newWaypoint(lat: number, lon: number): MissionItem {
 
 export function loadMission(m: Mission, dirty = false) {
   checkpoint();
-  planStore.set({ home: m.home, items: m.items.map(withUid), selected: null, dirty });
+  planStore.set({ home: m.home && normalise(m.home), items: m.items.map(withUid), selected: null, dirty });
 }
 
 export function toMission(s: PlanState = planStore.get()): Mission {
@@ -169,7 +183,7 @@ export function insertItem(item: MissionItem, index: number) {
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true) {
-  apply((s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...fn(it), uid } : it)) }), record);
+  apply((s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid } : it)) }), record);
 }
 
 export function removeItem(uid: number) {
@@ -194,7 +208,7 @@ export function clearMission() {
 export function setHome(lat: number, lon: number, alt?: number, record = true) {
   apply((s) => {
     const base = s.home ?? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, autocontinue: true };
-    return { home: { ...base, x: lat, y: lon, z: alt ?? base.z } };
+    return { home: { ...base, x: lat, y: wrapLon(lon), z: alt ?? base.z } };
   }, record);
 }
 

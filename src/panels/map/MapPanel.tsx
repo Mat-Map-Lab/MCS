@@ -6,6 +6,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
+import { wrapLon } from "../../mission/greatCircle";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
 import { MissionOverlay } from "./missionOverlay";
@@ -39,7 +40,7 @@ export function MapPanel() {
     setMapInstance(map);
     const missionOverlay = new MissionOverlay(map, { id: "vmission", editable: false, showHome: false });
 
-    map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${e.lngLat.lng.toFixed(6)}`));
+    map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${wrapLon(e.lngLat.lng).toFixed(6)}`));
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting("map.follow", false));
 
