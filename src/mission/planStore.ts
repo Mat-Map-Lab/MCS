@@ -3,7 +3,7 @@ import { getSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem } from "../core/types";
-import { type Family, PLANE, familyOf, isPositional } from "./catalogue";
+import { type Family, PLANE, familyOf, getField, isPositional, setField } from "./catalogue";
 import { wrapLon } from "./greatCircle";
 
 export interface PlanItem extends MissionItem {
@@ -126,14 +126,58 @@ export function markSaved() {
   planStore.set({ ...planStore.get(), dirty: false });
 }
 
+// ---------------------------------------------------------------- jump targets
+/** Mission sequence number of items[0]: ArduPilot counts home as item 0, PX4 has no home item.
+ *  (On ArduPilot this makes a jump target equal the row number shown in the table.) */
+function firstSeq(): number {
+  return vehicleStore.get()?.firmware === "Px4" ? 0 : 1;
+}
+
+/**
+ * After items were inserted, removed or reordered, re-point every DO_JUMP (any command with a
+ * "jumpTo" field) at the same item it targeted before. If that item was deleted, the jump goes
+ * to the item that took its place (the next surviving one, else the previous one). Targets that
+ * didn't point at an item to begin with are left alone.
+ */
+export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = currentFamily(), off = firstSeq()): PlanItem[] {
+  const newIndex = new Map(after.map((it, i) => [it.uid, i]));
+  let changed = false;
+  const out = after.map((it) => {
+    const target = getField(it, "jumpTo", family);
+    if (target === undefined) return it;
+    const oldIdx = target - off;
+    if (!Number.isInteger(oldIdx) || oldIdx < 0 || oldIdx >= before.length) return it;
+    let ni: number | undefined;
+    for (let k = oldIdx; k < before.length && ni === undefined; k++) ni = newIndex.get(before[k].uid);
+    for (let k = oldIdx - 1; k >= 0 && ni === undefined; k--) ni = newIndex.get(before[k].uid);
+    if (ni === undefined || ni + off === target) return it;
+    changed = true;
+    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid };
+  });
+  return changed ? out : after;
+}
+
+/** Like apply(), for changes that insert/remove/reorder items: keeps DO_JUMP targets right. */
+function applyStructural(change: (s: PlanState) => Partial<PlanState>) {
+  apply((s) => {
+    const r = change(s);
+    return r.items ? { ...r, items: keepJumpTargets(s.items, r.items) } : r;
+  });
+}
+
 /** Insert after the selected item (or at the end) and select the new one. */
 export function addItem(item: MissionItem, atEnd = true) {
+  const s = planStore.get();
+  const selIdx = s.items.findIndex((i) => i.uid === s.selected);
+  insertItem(item, atEnd || selIdx < 0 ? s.items.length : selIdx + 1);
+}
+
+/** Insert at list position `index` (0 = first item after home) and select the new one. */
+export function insertItem(item: MissionItem, index: number) {
   const added = withUid(item);
-  apply((s) => {
+  applyStructural((s) => {
     const items = [...s.items];
-    const selIdx = s.items.findIndex((i) => i.uid === s.selected);
-    const at = atEnd || selIdx < 0 ? items.length : selIdx + 1;
-    items.splice(at, 0, added);
+    items.splice(Math.max(0, Math.min(index, items.length)), 0, added);
     return { items, selected: added.uid };
   });
 }
@@ -143,11 +187,11 @@ export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, re
 }
 
 export function removeItem(uid: number) {
-  apply((s) => ({ items: s.items.filter((i) => i.uid !== uid), selected: s.selected === uid ? null : s.selected }));
+  applyStructural((s) => ({ items: s.items.filter((i) => i.uid !== uid), selected: s.selected === uid ? null : s.selected }));
 }
 
 export function moveItem(uid: number, delta: number) {
-  apply((s) => {
+  applyStructural((s) => {
     const items = [...s.items];
     const i = items.findIndex((x) => x.uid === uid);
     const j = i + delta;

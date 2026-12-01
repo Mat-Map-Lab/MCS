@@ -1,7 +1,7 @@
 // Draws a mission on a MapLibre map: numbered markers + path line. Used read-only on the DATA
 // map and editable (draggable markers) on the PLAN map. Markers are reused between updates so
 // dragging and redrawing stay smooth with hundreds of waypoints.
-import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
+import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import type { MissionItem } from "../../core/types";
 import { isPositional } from "../../mission/catalogue";
 import { missionPath } from "../../mission/geo";
@@ -17,6 +17,10 @@ export interface MissionOverlayOptions {
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
+  /** Editable maps: a ⊕ at the middle of each leg inserts a waypoint into it. `index` is the
+   *  list position to insert at (the leg's end item); click inserts at the midpoint, drag
+   *  inserts where the ⊕ is dropped. */
+  onInsert?: (index: number, lat: number, lon: number) => void;
 }
 
 interface Slot {
@@ -24,14 +28,20 @@ interface Slot {
   el: HTMLDivElement;
 }
 
+/** ⊕ markers are hidden on legs shorter than this on screen (they'd sit on the waypoints). */
+const MIN_LEG_PX = 48;
+
 export class MissionOverlay {
   private slots: Slot[] = [];
   private home: Slot | null = null;
+  private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
   private pending: (() => void) | null = null;
+  private onZoom = () => this.updateInsertVisibility();
 
   constructor(private map: MlMap, private opts: MissionOverlayOptions) {
+    if (opts.editable && opts.onInsert) map.on("zoom", this.onZoom);
     const init = () => {
       const src = `${opts.id}-path`;
       if (!map.getSource(src)) {
@@ -59,11 +69,12 @@ export class MissionOverlay {
     }
     // Path line: great circles, as a straight Mercator line is not the shortest way on long legs.
     // Only rebuilt when the path changes (the DATA map calls this on every telemetry snapshot).
-    const path = missionPath(home, items).map((p): LonLat => [p.lon, p.lat]);
-    const pathKey = path.join(";");
+    const path = missionPath(home, items);
+    const points = path.map((p): LonLat => [p.lon, p.lat]);
+    const pathKey = points.join(";");
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
-      const coordinates = splitAntimeridian(greatCirclePath(path));
+      const coordinates = splitAntimeridian(greatCirclePath(points));
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: coordinates.length
@@ -101,6 +112,74 @@ export class MissionOverlay {
       this.home.marker.remove();
       this.home = null;
     }
+
+    if (this.opts.editable && this.opts.onInsert) this.updateInserts(path);
+  }
+
+  /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
+  private updateInserts(path: { index: number; lat: number; lon: number }[]) {
+    const legs = path.slice(1).map((q, k) => ({ p: path[k], q }));
+    while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
+    legs.forEach(({ p, q }, k) => {
+      let slot = this.inserts[k];
+      if (!slot) {
+        slot = { ...this.makeInsertMarker(), a: [0, 0], b: [0, 0] };
+        this.inserts.push(slot);
+      }
+      slot.el.dataset.index = String(q.index);
+      slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
+      const leg = greatCirclePath([[p.lon, p.lat], [q.lon, q.lat]]);
+      slot.a = leg[0];
+      slot.b = leg[leg.length - 1]; // longitude continuous with a, also across the antimeridian
+      // Middle of the drawn line; between two points, halfway in Web Mercator.
+      const ma = MercatorCoordinate.fromLngLat(leg[Math.floor((leg.length - 1) / 2)]);
+      const mb = MercatorCoordinate.fromLngLat(leg[Math.ceil((leg.length - 1) / 2)]);
+      const mid = new MercatorCoordinate((ma.x + mb.x) / 2, (ma.y + mb.y) / 2).toLngLat();
+      slot.marker.setLngLat(mid);
+    });
+    this.updateInsertVisibility();
+  }
+
+  private updateInsertVisibility() {
+    for (const s of this.inserts) {
+      const pa = this.map.project(s.a);
+      const pb = this.map.project(s.b);
+      s.el.style.display = Math.hypot(pa.x - pb.x, pa.y - pb.y) < MIN_LEG_PX ? "none" : "";
+    }
+  }
+
+  private makeInsertMarker(): Slot {
+    const el = document.createElement("div");
+    el.className = "wp-insert";
+    el.textContent = "+";
+    const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
+    const idx = () => Number(el.dataset.index);
+    let dragged = false;
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      const p = marker.getLngLat();
+      this.opts.onInsert?.(idx(), p.lat, p.lng);
+    });
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+    marker.on("drag", () => {
+      dragged = true;
+    });
+    marker.on("dragend", () => {
+      const p = marker.getLngLat();
+      this.opts.onInsert?.(idx(), p.lat, p.lng);
+      // A click may or may not follow a drag; don't let a stale flag eat the next real click.
+      setTimeout(() => {
+        dragged = false;
+      }, 0);
+    });
+    return { marker, el };
   }
 
   private makeMarker(className: string): Slot {
@@ -134,6 +213,9 @@ export class MissionOverlay {
     this.slots = [];
     this.home?.marker.remove();
     this.home = null;
+    this.inserts.forEach((s) => s.marker.remove());
+    this.inserts = [];
+    this.map.off("zoom", this.onZoom);
     const id = `${this.opts.id}-path`;
     if (this.map.getLayer(id)) this.map.removeLayer(id);
     if (this.map.getSource(id)) this.map.removeSource(id);

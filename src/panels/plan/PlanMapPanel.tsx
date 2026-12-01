@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { useSetting } from "../../core/settings";
 import { vehicleStore } from "../../core/telemetry";
+import { isPositional } from "../../mission/catalogue";
 import { missionPath } from "../../mission/geo";
 import { greatCirclePath, wrapLon } from "../../mission/greatCircle";
 import {
   addItem,
   checkpoint,
   clearMission,
+  insertItem,
   newWaypoint,
   planStore,
   removeItem,
@@ -69,6 +71,19 @@ export function PlanMapPanel() {
         const s = planStore.get();
         const it = index === -1 ? s.home : s.items[index];
         if (it) setMenu({ x, y, lat: it.x, lon: it.y, index });
+      },
+      onInsert: (index, lat, lon) => {
+        setMenu(null);
+        const items = planStore.get().items;
+        const next = items[index];
+        // Previous waypoint on the leg (skipping non-positional items like DO_ commands).
+        const prev = items.slice(0, index).reverse().find(isPositional);
+        const wp = newWaypoint(lat, lon);
+        if (next) {
+          wp.frame = next.frame;
+          wp.z = prev && prev.frame === next.frame ? (prev.z + next.z) / 2 : next.z;
+        }
+        insertItem(wp, index);
       },
     });
 
