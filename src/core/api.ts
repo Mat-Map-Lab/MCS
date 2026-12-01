@@ -1,6 +1,6 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Catalogue, LinkConfig, LinkStatus, Mission, ModeInfo, PortInfo, SitlOptions } from "./types";
+import type { Catalogue, Firmware, LinkConfig, LinkStatus, MetaSet, Mission, ModeInfo, ParamSet, PortInfo, SitlOptions } from "./types";
 
 export const api = {
   listPorts: () => invoke<PortInfo[]>("list_ports"),
@@ -21,6 +21,14 @@ export const api = {
   missionUpload: (sysid: number, mission: Mission) => invoke<void>("mission_upload", { sysid, mission }),
   missionLoadFile: (path: string) => invoke<Mission>("mission_load_file", { path }),
   missionSaveFile: (path: string, mission: Mission) => invoke<void>("mission_save_file", { path, mission }),
+
+  // CONFIG: parameters
+  paramsDownload: (sysid: number) => invoke<ParamSet>("params_download", { sysid }),
+  paramSet: (sysid: number, name: string, value: number, ptype: number) => invoke<number>("param_set", { sysid, name, value, ptype }),
+  paramsCommit: (sysid: number) => invoke<void>("params_commit", { sysid }),
+  paramMeta: (firmware: Firmware) => invoke<MetaSet>("param_meta", { firmware }),
+  paramsLoadFile: (path: string) => invoke<[string, number][]>("params_load_file", { path }),
+  paramsSaveFile: (path: string, params: [string, number][]) => invoke<void>("params_save_file", { path, params }),
   terrainElevations: (points: [number, number][]) => invoke<(number | null)[]>("terrain_elevations", { points }),
 
   // SIMULATION

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
 import { ConnectionControls } from "./ConnectionControls";
+import { ConfigView } from "./ConfigView";
 import { DATA_WORKSPACE, FlightDataView } from "./FlightDataView";
 import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE, PlanView } from "./PlanView";
@@ -23,7 +24,7 @@ const SCREENS: Screen[] = [
   { id: "data", label: "DATA", icon: "✈", workspace: DATA_WORKSPACE.id, ready: true },
   { id: "plan", label: "PLAN", icon: "⌖", workspace: PLAN_WORKSPACE.id, ready: true },
   { id: "setup", label: "SETUP", icon: "⚒", ready: false },
-  { id: "config", label: "CONFIG", icon: "☰", ready: false },
+  { id: "config", label: "CONFIG", icon: "☰", ready: true },
   { id: "layout", label: "LAYOUT", icon: "▦", ready: true },
   { id: "sim", label: "SIMULATION", icon: "◈", ready: true },
   { id: "help", label: "HELP", icon: "?", ready: false },
@@ -63,6 +64,9 @@ export function App() {
         </div>
         <div className="screen" style={show("plan")}>
           <PlanView active={screen === "plan"} />
+        </div>
+        <div className="screen" style={show("config")}>
+          <ConfigView />
         </div>
         <div className="screen" style={show("layout")}>
           <LayoutView />

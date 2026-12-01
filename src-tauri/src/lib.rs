@@ -6,6 +6,7 @@
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
 //! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
 
+mod config;
 mod plan;
 mod sim;
 
@@ -33,6 +34,8 @@ pub(crate) struct AppState {
     pub sitl: Arc<Sitl>,
     /// Only one mission transfer at a time.
     pub mission_busy: Arc<AtomicBool>,
+    /// Only one parameter download at a time.
+    pub param_busy: Arc<AtomicBool>,
 }
 
 // ------------------------------------------------------------------ commands
@@ -262,6 +265,7 @@ pub fn run() {
                 srtm: Arc::new(Srtm::mission_planner_default()),
                 sitl: Arc::new(Sitl::new(Sitl::default_root())),
                 mission_busy: Arc::new(AtomicBool::new(false)),
+                param_busy: Arc::new(AtomicBool::new(false)),
             });
             sim::autostart_from_env(app.handle());
             Ok(())
@@ -279,6 +283,12 @@ pub fn run() {
             get_modes,
             set_map_online,
             map_cache_dir,
+            config::params_download,
+            config::param_set,
+            config::params_commit,
+            config::param_meta,
+            config::params_load_file,
+            config::params_save_file,
             plan::mission_catalogue,
             plan::mission_download,
             plan::mission_upload,

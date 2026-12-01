@@ -5,11 +5,11 @@
 //! way Mission Planner does it (`ExtLibs/ArduPilot/Common.cs`): `main_mode << 16 | sub_mode << 24`,
 //! which is exactly the PX4 `custom_mode` value carried in HEARTBEAT.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Which flight stack (and ArduPilot vehicle firmware) a vehicle runs. Decides mode tables,
 /// HUD layout details and which commands make sense.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Firmware {
     ArduPlane,
     ArduCopter,

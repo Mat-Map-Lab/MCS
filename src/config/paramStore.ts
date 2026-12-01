@@ -1,0 +1,288 @@
+// Vehicle parameters for the CONFIG screen: the values read from the vehicle, the user's
+// edits that haven't been written yet ("pending", like Mission Planner's yellow cells), the
+// documentation for the vehicle type, and the actions (refresh, write, files, compare, commit).
+// Framework-free; the page subscribes with useStore / useThrottledStore.
+import { listen } from "@tauri-apps/api/event";
+import { api } from "../core/api";
+import { createStore } from "../core/store";
+import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
+import type { Firmware, MetaSet, Param, ParamMeta } from "../core/types";
+
+export interface ParamState {
+  /** Vehicle the list came from; null when showing a file opened without a vehicle. */
+  sysid: number | null;
+  firmware: Firmware | null;
+  params: Param[];
+  byName: Map<string, Param>;
+  hasDefaults: boolean;
+  /** "MAVFTP", "parameter list", or "file <name>". */
+  source: string;
+  /** Edits not yet written to the vehicle, by name. */
+  pending: Map<string, number>;
+  loading: { done: number; total: number } | null;
+  writing: { done: number; total: number } | null;
+  error: string | null;
+}
+
+const empty: ParamState = {
+  sysid: null,
+  firmware: null,
+  params: [],
+  byName: new Map(),
+  hasDefaults: false,
+  source: "",
+  pending: new Map(),
+  loading: null,
+  writing: null,
+  error: null,
+};
+
+export const paramStore = createStore<ParamState>(empty);
+
+/** Documentation for the current vehicle type (null while loading / unavailable). */
+export const metaStore = createStore<{ firmware: Firmware; source: string; params: Record<string, ParamMeta> } | null>(null);
+
+const update = (patch: Partial<ParamState>) => paramStore.set({ ...paramStore.get(), ...patch });
+
+/** Natural order: "SERVO2_" before "SERVO10_", like Mission Planner. */
+export function naturalCompare(a: string, b: string): number {
+  return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+}
+
+function setParams(params: Param[], patch: Partial<ParamState>) {
+  const sorted = [...params].sort((a, b) => naturalCompare(a.name, b.name));
+  update({ ...patch, params: sorted, byName: new Map(sorted.map((p) => [p.name, p])) });
+}
+
+export const metaFor = (name: string): ParamMeta | undefined => metaStore.get()?.params[name];
+
+/** Value shown for a parameter: the pending edit if any, else the vehicle's. */
+export function shownValue(p: Param, pending = paramStore.get().pending): number {
+  return pending.get(p.name) ?? p.value;
+}
+
+/** Integers for integer types and for documented options/bitmasks; floats otherwise. */
+export function isIntegerParam(p: Param): boolean {
+  return p.ptype !== 9 && p.ptype !== 10;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vehicle
+// ---------------------------------------------------------------------------------------------
+
+export async function refreshParams(sysid = vehicleStore.get()?.sysid): Promise<void> {
+  if (sysid === undefined || sysid === null) throw new Error("No vehicle connected");
+  const firmware = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? null;
+  update({ loading: { done: 0, total: 0 }, error: null });
+  try {
+    const set = await api.paramsDownload(sysid);
+    const keepPending = paramStore.get().sysid === sysid ? paramStore.get().pending : new Map<string, number>();
+    setParams(set.params, {
+      sysid,
+      firmware,
+      hasDefaults: set.hasDefaults,
+      source: set.via === "ftp" ? "MAVFTP" : "parameter list",
+      pending: keepPending,
+      loading: null,
+    });
+    if (firmware) loadMeta(firmware);
+  } catch (e) {
+    update({ loading: null, error: String(e) });
+    throw e;
+  }
+}
+
+let metaLoading: Firmware | null = null;
+export async function loadMeta(firmware: Firmware) {
+  const cur = metaStore.get();
+  if ((cur && cur.firmware === firmware) || metaLoading === firmware) return;
+  if (firmware === "Px4" || firmware === "Unknown") return;
+  metaLoading = firmware;
+  try {
+    const m: MetaSet = await api.paramMeta(firmware);
+    metaStore.set({ firmware, source: m.source, params: m.params });
+  } catch (e) {
+    logMessage(`Parameter descriptions: ${e}`, 4);
+  } finally {
+    metaLoading = null;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Edits
+// ---------------------------------------------------------------------------------------------
+
+/** Record an edit; editing back to the vehicle's value clears it. */
+export function setPending(name: string, value: number) {
+  const s = paramStore.get();
+  const p = s.byName.get(name);
+  if (!p || !Number.isFinite(value)) return;
+  const pending = new Map(s.pending);
+  if (Math.abs(value - p.value) < 1e-7 * Math.max(1, Math.abs(p.value))) pending.delete(name);
+  else pending.set(name, value);
+  update({ pending });
+}
+
+export function discardPending(name?: string) {
+  const s = paramStore.get();
+  if (!name) return update({ pending: new Map() });
+  const pending = new Map(s.pending);
+  pending.delete(name);
+  update({ pending });
+}
+
+/** Problems with the pending edits that deserve a confirmation before writing. */
+export function pendingWarnings(): string[] {
+  const s = paramStore.get();
+  const out: string[] = [];
+  for (const [name, v] of s.pending) {
+    const m = metaFor(name);
+    if (m?.readOnly) out.push(`${name} is read-only`);
+    else if (m?.range && (v < m.range[0] || v > m.range[1])) out.push(`${name} = ${v} is outside ${m.range[0]} … ${m.range[1]}`);
+  }
+  return out;
+}
+
+export interface WriteResult {
+  written: string[];
+  failed: string[];
+  rebootNeeded: string[];
+  enabledFeature: boolean;
+}
+
+/** Write every pending edit (…_ENABLE last, as Mission Planner does, so a feature is set up
+ *  before it's switched on). Each is confirmed by the value the vehicle reports back. */
+export async function writePending(): Promise<WriteResult> {
+  const s = paramStore.get();
+  if (s.sysid === null) throw new Error("These parameters aren't from a connected vehicle");
+  if (!vehicleStore.get()?.connected || vehicleStore.get()?.sysid !== s.sysid) throw new Error("Vehicle not connected");
+  const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));
+  const result: WriteResult = { written: [], failed: [], rebootNeeded: [], enabledFeature: false };
+  update({ writing: { done: 0, total: names.length } });
+  for (const [i, name] of names.entries()) {
+    const p = paramStore.get().byName.get(name);
+    const value = paramStore.get().pending.get(name);
+    if (!p || value === undefined) continue;
+    try {
+      const got = await api.paramSet(s.sysid, name, value, p.ptype);
+      const cur = paramStore.get();
+      const params = cur.params.map((x) => (x.name === name ? { ...x, value: got } : x));
+      const pending = new Map(cur.pending);
+      if (Math.abs(got - value) <= 1e-4 * Math.max(1, Math.abs(value))) {
+        pending.delete(name);
+        result.written.push(name);
+        if (metaFor(name)?.rebootRequired) result.rebootNeeded.push(name);
+        if (name.endsWith("_ENABLE")) result.enabledFeature = true;
+      } else {
+        result.failed.push(`${name}: the vehicle kept ${got}`);
+      }
+      setParams(params, { pending, writing: { done: i + 1, total: names.length } });
+    } catch (e) {
+      result.failed.push(`${name}: ${e}`);
+      update({ writing: { done: i + 1, total: names.length } });
+    }
+  }
+  update({ writing: null });
+  return result;
+}
+
+export async function commitToFlash() {
+  const s = paramStore.get();
+  if (s.sysid === null) throw new Error("No vehicle");
+  await api.paramsCommit(s.sysid);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Files
+// ---------------------------------------------------------------------------------------------
+
+export interface FileLoadResult {
+  changed: number;
+  unchanged: number;
+  unknown: string[];
+}
+
+/** Load a .param file. With vehicle parameters: its values become pending edits (only the
+ *  ones that differ). Without: the file itself is shown, for viewing/editing offline. */
+export async function loadFile(path: string): Promise<FileLoadResult> {
+  const entries = await api.paramsLoadFile(path);
+  const s = paramStore.get();
+  if (s.sysid === null || s.params.length === 0) {
+    const file = path.split(/[\\/]/).pop() ?? path;
+    setParams(
+      entries.map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 6 : 9, default: null })),
+      { sysid: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
+    );
+    return { changed: 0, unchanged: entries.length, unknown: [] };
+  }
+  const pending = new Map(s.pending);
+  const result: FileLoadResult = { changed: 0, unchanged: 0, unknown: [] };
+  for (const [name, value] of entries) {
+    const p = s.byName.get(name);
+    if (!p) result.unknown.push(name);
+    else if (Math.abs(p.value - value) > 1e-6 * Math.max(1, Math.abs(value))) {
+      pending.set(name, value);
+      result.changed++;
+    } else result.unchanged++;
+  }
+  update({ pending });
+  return result;
+}
+
+/** Save the shown values (vehicle values with pending edits applied). */
+export async function saveFile(path: string) {
+  const s = paramStore.get();
+  await api.paramsSaveFile(path, s.params.map((p) => [p.name, shownValue(p, s.pending)]));
+}
+
+export interface CompareRow {
+  name: string;
+  current: number | null;
+  file: number;
+}
+
+/** Differences between the shown values and a .param file. */
+export async function compareWithFile(path: string): Promise<CompareRow[]> {
+  const entries = await api.paramsLoadFile(path);
+  const s = paramStore.get();
+  const rows: CompareRow[] = [];
+  for (const [name, file] of entries) {
+    const p = s.byName.get(name);
+    const current = p ? shownValue(p, s.pending) : null;
+    if (current === null || Math.abs(current - file) > 1e-6 * Math.max(1, Math.abs(file))) rows.push({ name, current, file });
+  }
+  return rows.sort((a, b) => naturalCompare(a.name, b.name));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Auto-download on connect (like Mission Planner), progress events
+// ---------------------------------------------------------------------------------------------
+
+let started = false;
+export async function startParams() {
+  if (started) return;
+  started = true;
+  await listen<{ done: number; total: number }>("param-progress", (e) => {
+    if (paramStore.get().loading) update({ loading: e.payload });
+  });
+
+  const fetched = new Set<number>();
+  snapshotStore.subscribe(() => {
+    for (const v of snapshotStore.get().vehicles) {
+      if (fetched.has(v.sysid) || !v.connected) continue;
+      fetched.add(v.sysid);
+      loadMeta(v.firmware);
+      // After the mission read (1.5 s) so the two transfers don't share a slow radio link.
+      setTimeout(() => {
+        if (vehicleStore.get()?.sysid !== v.sysid) return; // only the vehicle being shown
+        refreshParams(v.sysid).catch((err) => {
+          fetched.delete(v.sysid);
+          logMessage(`Could not read parameters from vehicle ${v.sysid}: ${err}`, 4);
+        });
+      }, 3000);
+    }
+  });
+  linkStore.subscribe(() => {
+    if (!linkStore.get().connected) fetched.clear();
+  });
+}

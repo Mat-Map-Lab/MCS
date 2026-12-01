@@ -1,0 +1,480 @@
+// CONFIG > Full Parameter Tree, after Mission Planner's: a prefix tree on the left, the
+// parameters of the chosen group on the right (Name, Value, Default, Units, Options,
+// Description, Fav), edits held as pending (highlighted) until "Write Params". Search, Modified /
+// Non-default / Favourites filters, .param load/save, compare with a file, commit to flash.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
+import { useSetting } from "../core/settings";
+import { useStore, useThrottledStore } from "../core/store";
+import { vehicleStore } from "../core/telemetry";
+import type { Firmware, Param, ParamMeta } from "../core/types";
+import {
+  type CompareRow,
+  commitToFlash,
+  compareWithFile,
+  discardPending,
+  isIntegerParam,
+  loadFile,
+  loadMeta,
+  metaStore,
+  paramStore,
+  pendingWarnings,
+  refreshParams,
+  saveFile,
+  setPending,
+  writePending,
+} from "./paramStore";
+import { type TreeNode, buildTree } from "./paramTree";
+
+const FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
+const ROW_H = 28;
+const FIRMWARES: { id: Firmware; label: string }[] = [
+  { id: "ArduPlane", label: "Plane" },
+  { id: "ArduCopter", label: "Copter" },
+  { id: "ArduRover", label: "Rover" },
+  { id: "ArduSub", label: "Sub" },
+];
+
+/** Compact number text: integers as integers, floats to ~7 significant digits (float32). */
+export function fmt(v: number | null | undefined, integer = false): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "";
+  if (integer || Number.isInteger(v)) return String(Math.round(v));
+  return String(Number(v.toPrecision(7)));
+}
+
+const bitsOf = (v: number) => Math.round(v) >>> 0;
+
+export function FullParamTree() {
+  const s = useThrottledStore(paramStore, 100);
+  const meta = useStore(metaStore);
+  const vehicle = useThrottledStore(vehicleStore, 500);
+  const [favs, setFavs] = useSetting<string[]>("params.favourites", []);
+  const [search, setSearch] = useState("");
+  const [onlyModified, setOnlyModified] = useState(false);
+  const [onlyNonDefault, setOnlyNonDefault] = useState(false);
+  const [onlyFavs, setOnlyFavs] = useState(false);
+  const [group, setGroup] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [compare, setCompare] = useState<CompareRow[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const favSet = useMemo(() => new Set(favs), [favs]);
+
+  const tree = useMemo(() => buildTree(s.params.map((p) => p.name)), [s.params]);
+  const m = meta?.params;
+
+  const rows = useMemo(() => {
+    const q = search.trim().toUpperCase();
+    const list = s.params.filter((p) => {
+      if (group && !p.name.startsWith(group)) return false;
+      if (onlyModified && !s.pending.has(p.name)) return false;
+      if (onlyFavs && !favSet.has(p.name)) return false;
+      if (onlyNonDefault && (p.default === null || Math.abs(p.value - p.default) < 1e-6)) return false;
+      if (q) {
+        const d = m?.[p.name];
+        const hay = `${p.name} ${d?.displayName ?? ""} ${d?.description ?? ""}`.toUpperCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    // Favourites first, like Mission Planner.
+    return [...list.filter((p) => favSet.has(p.name)), ...list.filter((p) => !favSet.has(p.name))];
+  }, [s.params, s.pending, group, onlyModified, onlyFavs, onlyNonDefault, search, favSet, m]);
+
+  const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
+  const canRead = !!vehicle?.connected;
+  const selParam = selected ? s.byName.get(selected) : undefined;
+
+  const toggleFav = (name: string) => setFavs(favSet.has(name) ? favs.filter((f) => f !== name) : [...favs, name]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      await message(String(e), { title: "Parameters", kind: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onRefresh = () =>
+    run(async () => {
+      if (vehicle?.armed && !(await ask("The vehicle is ARMED. Re-read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
+      await refreshParams();
+    });
+
+  const onWrite = () =>
+    run(async () => {
+      const warnings = pendingWarnings();
+      const n = s.pending.size;
+      const armedNote = vehicle?.armed ? "\n\nThe vehicle is ARMED." : "";
+      const text = warnings.length
+        ? `Write ${n} parameter${n === 1 ? "" : "s"}?\n\n${warnings.join("\n")}${armedNote}`
+        : vehicle?.armed ? `Write ${n} parameter${n === 1 ? "" : "s"}?${armedNote}` : "";
+      if (text && !(await ask(text, { title: "Write Params", kind: "warning" }))) return;
+      const r = await writePending();
+      const lines: string[] = [];
+      if (r.failed.length) lines.push(`Not written:\n${r.failed.join("\n")}`);
+      if (r.rebootNeeded.length) lines.push(`Reboot the autopilot for these to take effect:\n${r.rebootNeeded.join(", ")}`);
+      if (lines.length) await message(lines.join("\n\n"), { title: "Write Params", kind: r.failed.length ? "warning" : "info" });
+      // Enabling a feature makes its parameters appear: read them, as Mission Planner does.
+      if (r.enabledFeature) await refreshParams();
+    });
+
+  const onLoad = () =>
+    run(async () => {
+      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+      if (typeof path !== "string") return;
+      const r = await loadFile(path);
+      if (r.unknown.length || r.changed || r.unchanged) {
+        const parts = [`${r.changed} value${r.changed === 1 ? "" : "s"} differ and are ready to write (highlighted).`];
+        if (r.unknown.length) parts.push(`Not on this vehicle (${r.unknown.length}): ${r.unknown.slice(0, 20).join(", ")}${r.unknown.length > 20 ? " …" : ""}`);
+        if (s.sysid !== null) await message(parts.join("\n\n"), { title: "Load from file", kind: "info" });
+      }
+    });
+
+  const onSave = () =>
+    run(async () => {
+      const path = await save({ filters: FILTERS, defaultPath: "params.param" });
+      if (path) await saveFile(path);
+    });
+
+  const onCompare = () =>
+    run(async () => {
+      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+      if (typeof path === "string") setCompare(await compareWithFile(path));
+    });
+
+  const onCommit = () =>
+    run(async () => {
+      await commitToFlash();
+      await message("Parameters committed to the autopilot's permanent storage.", { title: "Commit Params", kind: "info" });
+    });
+
+  return (
+    <div className="param-page">
+      <div className="param-toolbar">
+        <button onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title="Read all parameters from the vehicle">
+          ⟳ Refresh Params
+        </button>
+        <button className={s.pending.size ? "primary" : ""} onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
+          ⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}
+        </button>
+        <button onClick={() => discardPending()} disabled={!s.pending.size || busy} title="Forget all unwritten changes">
+          Discard
+        </button>
+        <span className="sep" />
+        <button onClick={onLoad} disabled={busy} title="Load a .param file (its values become changes to write)">Load from file</button>
+        <button onClick={onSave} disabled={busy || !s.params.length} title="Save the shown values to a .param file">Save to file</button>
+        <button onClick={onCompare} disabled={busy || !s.params.length} title="Compare with a .param file and pick values to take">Compare Params</button>
+        <button onClick={onCommit} disabled={!connected || busy} title="Save to the autopilot's permanent storage (ArduPilot already does this on every write)">Commit Params</button>
+        <span className="sep" />
+        <input className="param-search" placeholder="Search name or description…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <label title="Only parameters with unwritten changes"><input type="checkbox" checked={onlyModified} onChange={(e) => setOnlyModified(e.target.checked)} /> Modified</label>
+        <label title={s.hasDefaults ? "Only parameters that differ from the firmware default" : "Defaults are only known when read over MAVFTP (ArduPilot)"}>
+          <input type="checkbox" disabled={!s.hasDefaults} checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} /> Non-default
+        </label>
+        <label title="Only favourites (★)"><input type="checkbox" checked={onlyFavs} onChange={(e) => setOnlyFavs(e.target.checked)} /> ★</label>
+      </div>
+
+      <div className="param-status">
+        {s.loading ? (
+          <span className="param-progress">
+            Reading parameters… {s.loading.total ? `${Math.round((100 * s.loading.done) / s.loading.total)}%` : ""}
+            <span className="bar"><span style={{ width: `${s.loading.total ? (100 * s.loading.done) / s.loading.total : 5}%` }} /></span>
+          </span>
+        ) : s.writing ? (
+          <span className="param-progress">
+            Writing {s.writing.done} / {s.writing.total}
+            <span className="bar"><span style={{ width: `${(100 * s.writing.done) / Math.max(1, s.writing.total)}%` }} /></span>
+          </span>
+        ) : s.params.length ? (
+          <span>
+            {s.params.length} parameters · {s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
+            {s.sysid !== null && !connected && <span className="bad-text"> · not connected (values may be stale)</span>}
+          </span>
+        ) : (
+          <span className="muted">{canRead ? "No parameters read yet: Refresh Params." : "Connect a vehicle to read its parameters, or Load from file to view one offline."}</span>
+        )}
+        {s.error && <span className="bad-text"> · {s.error}</span>}
+        <span className="grow" />
+        <span className="muted">
+          Descriptions: {meta ? meta.source : s.firmware === "Px4" ? "not available for PX4" : "loading / not available"}
+        </span>
+        {s.sysid === null && s.params.length > 0 && (
+          <select value={meta?.firmware ?? ""} onChange={(e) => loadMeta(e.target.value as Firmware)} title="Vehicle type for the descriptions of this file">
+            <option value="" disabled>Vehicle type…</option>
+            {FIRMWARES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>
+        )}
+      </div>
+
+      <div className="param-main">
+        <nav className="param-tree">
+          <TreeView node={tree} group={group} onPick={setGroup} depth={0} />
+        </nav>
+        <div className="param-right">
+          <ParamGrid
+            rows={rows}
+            meta={m}
+            pending={s.pending}
+            hasDefaults={s.hasDefaults}
+            favs={favSet}
+            selected={selected}
+            onSelect={setSelected}
+            onToggleFav={toggleFav}
+          />
+          <ParamDetail param={selParam} meta={selParam ? m?.[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} />
+        </div>
+      </div>
+
+      {compare && <CompareDialog rows={compare} onClose={() => setCompare(null)} />}
+    </div>
+  );
+}
+
+function TreeView(props: { node: TreeNode; group: string; onPick: (p: string) => void; depth: number }) {
+  const { node, group, onPick, depth } = props;
+  const [open, setOpen] = useState(depth === 0);
+  const active = group === node.prefix;
+  // Keep the branch holding the chosen group open.
+  useEffect(() => {
+    if (group.startsWith(node.prefix) && node.prefix) setOpen(true);
+  }, [group, node.prefix]);
+  return (
+    <div className="tree-node">
+      <div className={`tree-row ${active ? "active" : ""}`} style={{ paddingLeft: 6 + depth * 14 }} onClick={() => onPick(node.prefix)}>
+        {node.children.length ? (
+          <span className="tree-toggle" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{open ? "▾" : "▸"}</span>
+        ) : (
+          <span className="tree-toggle" />
+        )}
+        <span className="tree-label">{node.label}</span>
+        <span className="tree-count">{node.count}</span>
+      </div>
+      {open && node.children.map((c) => <TreeView key={c.prefix} node={c} group={group} onPick={onPick} depth={depth + 1} />)}
+    </div>
+  );
+}
+
+function ParamGrid(props: {
+  rows: Param[];
+  meta: Record<string, ParamMeta> | undefined;
+  pending: Map<string, number>;
+  hasDefaults: boolean;
+  favs: Set<string>;
+  selected: string | null;
+  onSelect: (n: string) => void;
+  onToggleFav: (n: string) => void;
+}) {
+  const { rows, meta, pending, hasDefaults } = props;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState({ top: 0, height: 600 });
+  useEffect(() => {
+    const el = scrollRef.current!;
+    const ro = new ResizeObserver(() => setScroll((s) => ({ ...s, height: el.clientHeight })));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // Back to the top when the list changes (new group / filter).
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [rows.length]);
+
+  // Only the visible rows are rendered (1,500+ parameters stay smooth).
+  const first = Math.max(0, Math.floor(scroll.top / ROW_H) - 10);
+  const last = Math.min(rows.length, Math.ceil((scroll.top + scroll.height) / ROW_H) + 10);
+
+  return (
+    <div className={`param-grid ${hasDefaults ? "" : "no-defaults"}`}>
+      <div className="param-row param-head">
+        <span>Name</span><span>Value</span><span className="col-default">Default</span><span>Units</span><span>Options</span><span>Description</span><span title="Favourite">★</span>
+      </div>
+      <div className="param-scroll" ref={scrollRef} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
+        <div style={{ height: rows.length * ROW_H, position: "relative" }}>
+          {rows.slice(first, last).map((p, i) => (
+            <ParamRow
+              key={p.name}
+              top={(first + i) * ROW_H}
+              p={p}
+              meta={meta?.[p.name]}
+              pending={pending.get(p.name)}
+              fav={props.favs.has(p.name)}
+              selected={props.selected === p.name}
+              onSelect={() => props.onSelect(p.name)}
+              onToggleFav={() => props.onToggleFav(p.name)}
+            />
+          ))}
+        </div>
+        {rows.length === 0 && <div className="param-empty muted">No parameters match.</div>}
+      </div>
+    </div>
+  );
+}
+
+function ParamRow(props: {
+  top: number;
+  p: Param;
+  meta: ParamMeta | undefined;
+  pending: number | undefined;
+  fav: boolean;
+  selected: boolean;
+  onSelect: () => void;
+  onToggleFav: () => void;
+}) {
+  const { p, meta, pending } = props;
+  const value = pending ?? p.value;
+  const integer = isIntegerParam(p) || !!meta?.values.length || !!meta?.bitmask.length;
+  const outOfRange = !!meta?.range && (value < meta.range[0] || value > meta.range[1]);
+  const nonDefault = p.default !== null && Math.abs(p.value - p.default) > 1e-6;
+  const cls = ["param-row", props.selected ? "selected" : "", pending !== undefined ? "pending" : "", outOfRange ? "out-of-range" : ""].join(" ");
+  return (
+    <div className={cls} style={{ top: props.top }} onMouseDown={props.onSelect}>
+      <span className="col-name" title={meta?.displayName || p.name}>{p.name}</span>
+      <span>
+        <ValueInput value={value} integer={integer} readOnly={!!meta?.readOnly} onCommit={(v) => setPending(p.name, v)} title={outOfRange ? `Outside ${meta!.range![0]} … ${meta!.range![1]}` : undefined} />
+      </span>
+      <span className={`col-default ${nonDefault ? "non-default" : ""}`}>{fmt(p.default, integer)}</span>
+      <span className="col-units" title={meta?.units}>{meta?.units}</span>
+      <span className="col-options"><OptionsCell p={p} meta={meta} value={value} /></span>
+      <span className="col-desc" title={meta?.description}>{meta?.displayName ? `${meta.displayName}: ` : ""}{meta?.description}</span>
+      <span>
+        <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? "Remove from favourites" : "Add to favourites"}>{props.fav ? "★" : "☆"}</button>
+      </span>
+    </div>
+  );
+}
+
+/** Number input: commits on Enter / blur, Esc reverts. */
+function ValueInput(props: { value: number; integer: boolean; readOnly: boolean; onCommit: (v: number) => void; title?: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const shown = text ?? fmt(props.value, props.integer);
+  const commit = () => {
+    if (text === null) return;
+    const n = Number(text.trim().replace(",", "."));
+    if (text.trim() !== "" && Number.isFinite(n)) props.onCommit(props.integer ? Math.round(n) : n);
+    setText(null);
+  };
+  return (
+    <input
+      className="param-value"
+      value={shown}
+      readOnly={props.readOnly}
+      title={props.readOnly ? "Read-only" : props.title}
+      onFocus={(e) => { setText(fmt(props.value, props.integer)); e.target.select(); }}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") { setText(null); (e.target as HTMLInputElement).blur(); }
+      }}
+    />
+  );
+}
+
+function OptionsCell({ p, meta, value }: { p: Param; meta: ParamMeta | undefined; value: number }) {
+  if (meta?.values.length) {
+    const known = meta.values.some(([v]) => v === value);
+    return (
+      <select value={String(value)} disabled={meta.readOnly} onChange={(e) => setPending(p.name, Number(e.target.value))} title={meta.values.find(([v]) => v === value)?.[1]}>
+        {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
+        {meta.values.map(([v, label]) => <option key={v} value={String(v)}>{fmt(v)}: {label}</option>)}
+      </select>
+    );
+  }
+  if (meta?.bitmask.length) {
+    const bits = bitsOf(value);
+    const on = meta.bitmask.filter(([b]) => (bits & (1 << b)) !== 0).map(([, l]) => l);
+    return <span className="bitmask-summary" title={on.join(", ") || "none"}>{on.length ? on.join(", ") : "none"} <span className="muted">(edit below)</span></span>;
+  }
+  if (meta?.range) return <span className="muted">{fmt(meta.range[0])} … {fmt(meta.range[1])}{meta.increment ? `, step ${fmt(meta.increment)}` : ""}</span>;
+  return null;
+}
+
+function ParamDetail({ param, meta, pending }: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined }) {
+  if (!param) return <div className="param-detail muted">Select a parameter to see its description and options.</div>;
+  const value = pending ?? param.value;
+  const integer = isIntegerParam(param) || !!meta?.values.length || !!meta?.bitmask.length;
+  const facts: string[] = [];
+  if (meta?.units) facts.push(`Units: ${meta.units}`);
+  if (meta?.range) facts.push(`Range: ${fmt(meta.range[0])} … ${fmt(meta.range[1])}`);
+  if (meta?.increment) facts.push(`Increment: ${fmt(meta.increment)}`);
+  if (param.default !== null) facts.push(`Default: ${fmt(param.default, integer)}`);
+  if (meta?.user) facts.push(meta.user);
+  if (meta?.rebootRequired) facts.push("Reboot required");
+  if (meta?.readOnly) facts.push("Read-only");
+  return (
+    <div className="param-detail">
+      <div className="detail-head">
+        <span className="detail-name">{param.name}</span>
+        {meta?.displayName && <span className="detail-display">{meta.displayName}</span>}
+        <span className="grow" />
+        <span className="muted">Value</span>
+        <ValueInput value={value} integer={integer} readOnly={!!meta?.readOnly} onCommit={(v) => setPending(param.name, v)} />
+        {pending !== undefined && (
+          <button onClick={() => discardPending(param.name)} title={`Back to the vehicle's value (${fmt(param.value, integer)})`}>Undo</button>
+        )}
+      </div>
+      {meta?.description ? <p className="detail-desc">{meta.description}</p> : <p className="muted">No description available.</p>}
+      {facts.length > 0 && <div className="detail-facts">{facts.join(" · ")}</div>}
+      {meta?.bitmask.length ? (
+        <div className="bitmask-grid">
+          {meta.bitmask.map(([b, label]) => {
+            const on = (bitsOf(value) & (1 << b)) !== 0;
+            return (
+              <label key={b} title={`bit ${b} (${2 ** b})`}>
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={meta.readOnly}
+                  onChange={() => setPending(param.name, (bitsOf(value) ^ (1 << b)) >>> 0)}
+                />
+                {label}
+              </label>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function CompareDialog({ rows, onClose }: { rows: CompareRow[]; onClose: () => void }) {
+  const [take, setTake] = useState<Set<string>>(() => new Set(rows.filter((r) => r.current !== null).map((r) => r.name)));
+  const apply = () => {
+    for (const r of rows) if (take.has(r.name) && r.current !== null) setPending(r.name, r.file);
+    onClose();
+  };
+  const toggle = (n: string) => {
+    const t = new Set(take);
+    if (t.has(n)) t.delete(n);
+    else t.add(n);
+    setTake(t);
+  };
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal compare-modal" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="modal-head">Compare Params: {rows.length} difference{rows.length === 1 ? "" : "s"}</div>
+        <div className="compare-table">
+          <div className="compare-row compare-head"><span /><span>Name</span><span>Current</span><span>File</span></div>
+          {rows.map((r) => (
+            <label key={r.name} className={`compare-row ${r.current === null ? "missing" : ""}`}>
+              <input type="checkbox" disabled={r.current === null} checked={take.has(r.name)} onChange={() => toggle(r.name)} />
+              <span>{r.name}</span>
+              <span>{r.current === null ? "not on vehicle" : fmt(r.current)}</span>
+              <span>{fmt(r.file)}</span>
+            </label>
+          ))}
+          {rows.length === 0 && <div className="muted" style={{ padding: 12 }}>The file matches the shown values.</div>}
+        </div>
+        <div className="modal-actions">
+          <button onClick={() => setTake(new Set(rows.filter((r) => r.current !== null).map((r) => r.name)))}>All</button>
+          <button onClick={() => setTake(new Set())}>None</button>
+          <span className="grow" />
+          <button onClick={onClose}>Cancel</button>
+          <button className="primary" onClick={apply} disabled={!take.size}>Take {take.size} value{take.size === 1 ? "" : "s"} from file</button>
+        </div>
+      </div>
+    </div>
+  );
+}

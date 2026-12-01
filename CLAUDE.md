@@ -12,8 +12,8 @@ for its users: faster, less crash-prone, easier to customise, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL).
-SETUP / CONFIG / HELP are placeholders. Future requirement: an **offline installer** (bundle
+Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
+**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL). SETUP / HELP are placeholders. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Layout
@@ -41,9 +41,14 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object
+  src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
+                        + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
+  src/ftp.rs            minimal MAVLink FTP client (read one file)
+  src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml (downloaded + cached in
+                        %LOCALAPPDATA%\MCS\params) or Mission Planner's installed XML offline
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
-                        sitl_live (real ArduPlane; #[ignore], needs internet first time)
+                        sitl_live, sitl_params_live (real ArduPlane; #[ignore], internet first time)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -58,8 +63,10 @@ src/                    web UI (TypeScript/React)
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor)
+  config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
+                        auto-read on connect), paramTree (prefix tree), FullParamTree (the page)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
-                        PlanView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (float / tile / pop out / dock), GroupActions (tab-bar ⇱ ▾ ⇲)
 public/popout.html      empty page dockview moves popped-out panels into
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
@@ -127,6 +134,13 @@ Dev helpers (env vars):
 - **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
   float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (stored separately in
   `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.
+- **Parameter protocol:** ArduPilot values are numeric floats ("C cast"); PX4 integer params are
+  bytewise in the float: `params::encode_value/decode_value` handle both, the UI sees numbers.
+  Downloads try MAVFTP `@PARAM/param.pck?withdefaults=1` first (gives defaults; ~1400 plane params
+  in ~2 s on SITL), then fall back to the list protocol. A write is "done" only when the echoed
+  PARAM_VALUE matches; `*_ENABLE` params are written last and trigger a re-read (new params appear).
+- **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
+  cached a week, else read from Mission Planner's install (`param_meta::load`).
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`

@@ -222,3 +222,37 @@ export type SitlEvent =
   | { kind: "status"; message: string; progress: number | null }
   | { kind: "started"; pid: number; command: string }
   | { kind: "exited"; message: string };
+
+// ---------------------------------------------------------------- parameters (CONFIG)
+export interface Param {
+  name: string;
+  value: number;
+  /** MAV_PARAM_TYPE number (9 float, 6 int32, 4 int16, 2 int8…). */
+  ptype: number;
+  /** Firmware default when the vehicle reports it (ArduPilot via MAVFTP). */
+  default: number | null;
+}
+
+export interface ParamSet {
+  params: Param[];
+  hasDefaults: boolean;
+  via: "ftp" | "list";
+}
+
+export interface ParamMeta {
+  displayName: string;
+  description: string;
+  units: string;
+  range: [number, number] | null;
+  increment: number | null;
+  values: [number, string][];
+  bitmask: [number, string][];
+  readOnly: boolean;
+  rebootRequired: boolean;
+  user: string;
+}
+
+export interface MetaSet {
+  source: string;
+  params: Record<string, ParamMeta>;
+}
