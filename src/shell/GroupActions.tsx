@@ -17,6 +17,26 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
     return () => sub.dispose();
   }, [props.api, props.group]);
 
+  // A popped-out window is titled after the panels showing in it, one per group if it is split
+  // (Rust copies document.title to the OS window title).
+  const { activePanel, containerApi } = props;
+  useEffect(() => {
+    const at = props.api.location;
+    if (location !== "popout" || at.type !== "popout") return;
+    const win = at.getWindow();
+    const update = () => {
+      if (win.closed) return;
+      const titles = containerApi.groups
+        .filter((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win)
+        .flatMap((g) => (g.activePanel ? [g.activePanel.title ?? g.activePanel.id] : []));
+      if (titles.length) win.document.title = `${titles.join(", ")} - MCS`;
+    };
+    update();
+    const subs = [containerApi.onDidLayoutChange(update), containerApi.onDidRemoveGroup(update)];
+    if (activePanel) subs.push(activePanel.api.onDidTitleChange(update));
+    return () => subs.forEach((s) => s.dispose());
+  }, [location, props.api, containerApi, activePanel]);
+
   if (location === "popout") {
     // Closing the window is what returns a popout to where it came from (dockview restores it);
     // if the window can't be found, dock it instead.

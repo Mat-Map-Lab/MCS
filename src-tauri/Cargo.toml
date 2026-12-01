@@ -21,6 +21,10 @@ serde_json = "1"
 log = "0.4"
 tauri-plugin-dialog = "2"
 
+[target.'cfg(windows)'.dependencies]
+# Same version as tauri/wry use (its types cross the API; see create_popout_window).
+webview2-com = "0.39"
+
 # src-tauri is the top of the Rust side (Tauri's standard project structure); the core library
 # is a workspace member so both share one Cargo.lock and target/.
 [workspace]
