@@ -42,14 +42,17 @@ export function defaultView(): View {
   return MEIGS_VIEW;
 }
 
-/** Create a map in `container`. `viewKey` names the setting its centre/zoom is saved under. */
-export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
+/** Create a map in `container`. `viewKey` names the setting its centre/zoom is saved under
+ *  (`startViewKey`: where it starts if that has none, e.g. a new copy of a map starts where the
+ *  first one is); `typeKey` the setting for its map type (default: shared by all maps). */
+export function createBaseMap(container: HTMLElement, viewKey: string, opts: { typeKey?: string; startViewKey?: string } = {}): MlMap {
   const saved = getSetting<View | null>(viewKey, null);
-  const view = isValidView(saved) ? saved : defaultView();
+  const start = opts.startViewKey ? getSetting<View | null>(opts.startViewKey, null) : null;
+  const view = isValidView(saved) ? saved : isValidView(start) ? start : defaultView();
   let tileKey = dataDirStore.get().tileKey;
   const map = new MlMap({
     container,
-    style: buildStyle(getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id), tileKey),
+    style: buildStyle(getSetting(opts.typeKey ?? MAP_TYPE_KEY, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)), tileKey),
     center: view.center,
     zoom: view.zoom,
     maxZoom: 21,
@@ -85,9 +88,9 @@ export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
   return map;
 }
 
-/** Keep a map's tile layers in sync with the chosen map type. */
-export function useMapTypeSync(map: MlMap | null) {
-  const [mapType] = useSetting(MAP_TYPE_KEY, MAP_TYPES[0].id);
+/** Keep a map's tile layers in sync with the chosen map type (`typeKey`: its own type setting). */
+export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
+  const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   useEffect(() => {
     if (!map) return;
     const apply = () => {
@@ -101,9 +104,10 @@ export function useMapTypeSync(map: MlMap | null) {
   }, [map, mapType]);
 }
 
-/** Map type dropdown + "Online" toggle (shared settings across all maps). */
-export function MapTypeControls() {
-  const [mapType, setMapType] = useSetting(MAP_TYPE_KEY, MAP_TYPES[0].id);
+/** Map type dropdown + "Online" toggle. The type is shared by all maps unless `typeKey` gives a
+ *  map its own (copies of the Flight Map); Online is always shared. */
+export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
+  const [mapType, setMapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
   useEffect(() => {
     api.setMapOnline(online).catch(() => {});

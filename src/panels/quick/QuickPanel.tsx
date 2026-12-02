@@ -1,9 +1,9 @@
 // "Quick" tab: big readouts, like Mission Planner's. Right-click anywhere in the tab for
 // "Set view count…" (columns × rows); right-click a box for "Change color…" too. Click ✎ to
-// choose what each box shows. Everything is saved.
+// choose what each box shows. Everything is saved, per copy of the panel (panels/instances).
 import { useEffect, useState } from "react";
 import { FIELDS, FIELD_BY_ID, fieldUnit, formatField } from "../../core/fields";
-import { useSetting } from "../../core/settings";
+import { usePanelSetting } from "../instances";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { useUnits } from "../../core/units";
@@ -41,11 +41,11 @@ export function QuickPanel() {
   const units = useUnits();
   // The stored list may be longer than the grid: shrinking the grid keeps the hidden boxes'
   // choices so growing it again brings them back.
-  const [fieldIds, setFieldIds] = useSetting<string[]>("quick.fields", DEFAULT_FIELDS);
-  const [columns, setColumns] = useSetting<number>("quick.columns", 2);
-  const [rows, setRows] = useSetting<number>("quick.rows", Math.max(1, Math.ceil(fieldIds.length / columns)));
+  const [fieldIds, setFieldIds] = usePanelSetting<string[]>("quick.fields", DEFAULT_FIELDS);
+  const [columns, setColumns] = usePanelSetting<number>("quick.columns", 2);
+  const [rows, setRows] = usePanelSetting<number>("quick.rows", Math.max(1, Math.ceil(fieldIds.length / columns)));
   /** Per-box colour overrides, by box index (null/missing = default colour). */
-  const [colors, setColors] = useSetting<(string | null)[]>("quick.colors", []);
+  const [colors, setColors] = usePanelSetting<(string | null)[]>("quick.colors", []);
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<Menu | null>(null);
 

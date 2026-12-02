@@ -14,6 +14,7 @@ import { loadMission, markSaved, toMission } from "../mission/planStore";
 import { readFromVehicle, vehicleMissionStore, writeToVehicle } from "../mission/vehicleMission";
 import { armedSince } from "../panels/hud/armTimer";
 import { screenStore } from "../shell/navigation";
+import { screenById } from "../shell/screens";
 import {
   ACTION_BY_KIND, HUD_COLORS, SCREEN_CHOICES, type Action, type LogicContext, type LogicControl, type LogicRule,
   MESSAGE_WINDOW_MS, asksFirst, evalCondition, inputFor, newId,
@@ -225,7 +226,7 @@ export function describeAction(a: Action): string {
       const c = controlsStore.get().find((x) => x.id === p.control);
       return `${p.state === "toggle" ? "toggle" : `turn ${p.state}`} the switch "${c?.name ?? "?"}"`;
     }
-    case "screen": return `switch to ${SCREEN_CHOICES.find((s) => s.value === p.screen)?.label ?? p.screen}`;
+    case "screen": return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
     default: return a.kind;
   }
 }
@@ -273,7 +274,8 @@ function runAction(rule: LogicRule, a: Action) {
       playSound(String(p.sound));
       break;
     case "screen":
-      screenStore.set(String(p.screen));
+      // A screen the user has deleted since: nothing to switch to.
+      if (screenById(String(p.screen))) screenStore.set(String(p.screen));
       break;
     case "setSwitch":
       if (p.control) setSwitch(String(p.control), p.state === "off" ? "off" : p.state === "toggle" ? "toggle" : "on");

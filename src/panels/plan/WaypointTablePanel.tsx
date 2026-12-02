@@ -3,7 +3,7 @@
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSetting } from "../../core/settings";
+import { usePanelSetting } from "../instances";
 import { MissionButtons } from "./MissionButtons";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
@@ -224,10 +224,10 @@ function ListTable() {
   const { family } = usePlanFamily();
   const units = useUnits();
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
-  const [hiddenCols, setHiddenCols] = useSetting<string[]>("plan.hiddenCols", []);
-  const [raw, setRaw] = useSetting("plan.rawParams", false);
+  const [hiddenCols, setHiddenCols] = usePanelSetting<string[]>("plan.hiddenCols", []);
+  const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
   // Column choice per list (each list has its own commands and so its own columns).
-  const [chosenCols, setChosenCols] = useSetting<string[] | null>(isMission ? "plan.columns" : `plan.columns.${mode}`, null);
+  const [chosenCols, setChosenCols] = usePanelSetting<string[] | null>(isMission ? "plan.columns" : `plan.columns.${mode}`, null);
   // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt). Shared
   // with the Mission panel's "New waypoints" settings; existing items are never changed by them.
   const [defaultAlt, setDefaultAlt] = useDefaultAlt();
@@ -236,7 +236,7 @@ function ListTable() {
   const [defaultFenceRadius, setDefaultFenceRadius] = useDefaultFenceRadius();
   /** Widths the user dragged columns to (px), by column key ("lat", field id, "P1"…). Columns
    *  not listed here fit their content (fitWidths), re-measured as the mission changes. */
-  const [colWidths, setColWidths] = useSetting<Record<string, number>>("plan.colWidths", {});
+  const [colWidths, setColWidths] = usePanelSetting<Record<string, number>>("plan.colWidths", {});
   const [fitWidths, setFitWidths] = useState<Record<string, number>>({});
   const tableRef = useRef<HTMLTableElement>(null);
   const clampW = (w: number) => Math.round(Math.min(600, Math.max(28, w)));

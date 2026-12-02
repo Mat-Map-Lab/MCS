@@ -13,7 +13,8 @@ Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Stand
 the UI is drawn by the system WebView2, not a browser.
 
 Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
-**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL). SETUP / HELP are placeholders. Future requirement: an **offline installer** (bundle
+**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL), user-defined screens (Blender-style
+"scenes": saved dock layouts). SETUP / HELP are placeholders. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Layout
@@ -65,7 +66,8 @@ src/                    web UI (TypeScript/React)
   sim/                  SITL status store
   logic/                logic functions (CONFIG > Logic Functions): model (inputs, operators, actions,
                         examples), engine (evaluates ~10 Hz in the main window, runs actions, HUD texts)
-  panels/               one folder per dockable module + registry.ts (MODULES, each with its home screen)
+  panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
+                        + instances.ts (panel copies: instance ids, per-copy settings)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
                         (fence polygons/circles + rally points), track, WindIndicator (DATA map
                         wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV)
@@ -80,9 +82,13 @@ src/                    web UI (TypeScript/React)
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
                         SystemSettings (CONFIG > System: MCS's own settings, display units,
                         map and terrain data folder)
-  shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
-                        PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
-                        windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar ⇱ ▾ ⇲)
+  shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
+                        ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
+                        dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
+                        PlanView (DATA / PLAN default layouts = templates), planShortcuts, ConfigView,
+                        LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
+                        ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into
 reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
 ```
@@ -130,11 +136,39 @@ Dev helpers (env vars):
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
+- **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
+  workspace screens (DATA, PLAN and screens the user adds with "+": a copy of a screen, or the
+  DATA / PLAN / empty template) and built-in pages (SETUP, CONFIG, LAYOUT, SIMULATION, HELP: locked,
+  drawn with 🔒, still special-cased in App). The screen buttons scroll sideways in their own
+  strip when they don't fit (wheel, ‹ › arrows at an edge with more past it, ▾ lists them all); +, ▾ and RESET SCREENS stay
+  outside it, always visible. Drag screen buttons to reorder. Right-click a screen:
+  rename, icon, duplicate, delete (user screens), hide (built-ins; + menu shows them again), reset
+  layout (DATA / PLAN only: user screens have no default, they only start from a template:
+  `WorkspaceDef.resettable`). A screen's layout is saved under
+  its workspace id (`workspaceIdOf`: DATA is "flightData" for old layouts). User screens mount on
+  first visit. The Logic "Switch screen" action lists the screens live (`SCREEN_CHOICES()`).
+  Resets name what they reset: "⟲ RESET SCREENS" at the end of the screen buttons (emergency, two
+  clicks: built-in screens all shown, default names, default order ahead of user screens; DATA /
+  PLAN layouts to default, their pop-outs closed; user screens are never touched); "Reset <SCREEN> layout" in the window menu,
+  ⚙ menu and screen right-click menu; "Reset HUD" on LAYOUT; ⚙ > "Reset all UI…" (`resetAllUi`:
+  deletes user screens and panel-copy settings, built-ins + DATA / PLAN layouts to default; keeps
+  units, HUD layout, logic functions, param groups, data folder).
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
-  `panels/registry.ts` with its `home` (data / plan / config). DATA and PLAN both offer every module;
-  the tab-bar right-click menu lists them in one column per home screen. Ids are global and saved
-  in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use
-  `addModule()` so titles come from the registry.
+  `panels/registry.ts` with its `home` (data / plan / config: its column in the add-panel menu).
+  Every workspace screen offers every module. Ids are global and saved in layouts: to rename one,
+  add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()` so titles come from the
+  registry. `resizePriority` (high: maps, low: HUD) drives window-resize behaviour.
+- **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
+  *adds* a module as a tab in that group. `multi: true` modules (Quick, Status, Messages, Flight
+  Map, Waypoints) get another copy; others are one per screen and are moved there instead. A panel's
+  dockview id is its instance id: the first copy's is the module id (plain settings keys, shared
+  across screens as before), extra copies are `<module>~<unique>` with settings under
+  `<key>@<instance id>` (starting from the first copy's). Always use `moduleOf(panel.id)` /
+  `moduleDef(id)` (accepts instance ids), never compare panel ids to module ids for multi modules.
+  In a panel use `usePanelSetting` / `usePanelKey` for settings that should differ per copy. Titles
+  are renumbered ("Quick 2"). Unknown modules in a saved layout are dropped, not the whole layout.
+- **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy;
+  middle-click closes. `hideTabClose` (DATA template) only hides the ✕.
 - **Windows (tile / pop out):** panel groups are tiled in the workspace grid (tabs and splits, VS Code
   drop zones: `dropZones` in `shell/windowing.ts`) or popped out into a real OS window. There are
   **no floating windows (user requirement)**: never use `addFloatingGroup` / `floating:`. Pop-out:
@@ -146,8 +180,11 @@ Dev helpers (env vars):
   `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. `PanelHost` (Workspace)
   re-creates a panel when it moves to another window, so MapLibre etc. bind to the right one.
   Saved layouts store pop-outs back in their grid spot (`tiledLayout`; they can't reopen without a click).
-  Known gaps: keyboard shortcuts (PLAN Ctrl+Z) and the tab-bar right-click menu only work in
-  the main window.
+  Pop-out windows get the tab-bar right-click menu and planning shortcuts through `onPopoutWindow`
+  (Workspace), and a ▾ menu (pop-out → "Return to MCS"). A single-panel pop-out hides its tab bar;
+  its ⇲ ▾ buttons appear in the top-right corner on hover (styles.css). Pop-out titles carry the
+  screen name. Planning shortcuts (`shell/planShortcuts.ts`: Ctrl+Z/Y, Delete) work on any screen
+  whose grid holds the Planner Map or a Waypoints table, and in pop-outs holding one.
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
   command like Mission Planner does. Every column↔P1-P4 mapping lives in
   `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
@@ -221,8 +258,8 @@ Dev helpers (env vars):
   autopilot reports before it has a position).
 - `getSetting(key, fallback)` caches the first fallback it is given as the value; to know whether
   the user really saved a setting use `isSettingSaved(key)`.
-- Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); the dock layout
-  is saved under `layout.flightData.v1` — bump the version if panel ids change incompatibly.
+- Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); dock layouts are
+  saved under `layout.<workspace id>.v<n>` — bump a built-in's version if panel ids change incompatibly.
 
 ## Mission Planner as reference
 

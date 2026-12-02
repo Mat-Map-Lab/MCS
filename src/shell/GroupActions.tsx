@@ -1,16 +1,60 @@
-// Buttons at the right of every tab bar: pop the group out into its own OS window, or open the
-// window menu (pop out, which panels are shown). In a popped-out window there is a
-// single "return" button instead. Rendered by dockview inside each group's header.
+// Tab-bar parts rendered by dockview inside each group's header:
+//  - GroupActions, the buttons at the right of every tab bar: pop the group out into its own OS
+//    window (⇱) or, in a popped-out window, return it (⇲); ▾ opens the window menu (pop out /
+//    return, add panels here).
+//  - PanelTab, every tab: right-click for its menu (close, close others, pop out this tab, add
+//    another copy); middle-click closes it.
 import { createContext, useContext, useEffect, useState } from "react";
-import type { DockviewGroupPanel, IDockviewHeaderActionsProps } from "dockview-react";
-import { dockGroup, type GroupLocation, locationOf, popOutGroup } from "./windowing";
+import {
+  DockviewDefaultTab,
+  type DockviewGroupPanel,
+  type IDockviewHeaderActionsProps,
+  type IDockviewPanel,
+  type IDockviewPanelHeaderProps,
+} from "dockview-react";
+import { type GroupLocation, locationOf, popOutGroup, returnToMcs } from "./windowing";
 
-/** Opens the workspace's window menu for a group at a screen point (provided by Workspace). */
 /** Opens the window menu at (x, y) in `doc` (the window the click happened in). */
 export const WindowMenuContext = createContext<(x: number, y: number, group: DockviewGroupPanel, doc: Document) => void>(() => {});
 
+/** The workspace a tab bar belongs to (provided by Workspace). */
+export const WorkspaceContext = createContext<{
+  /** Screen name, for pop-out window titles. */
+  label?: string;
+  /** Tabs without the ✕ button (close from the tab menu or a middle click). */
+  hideClose: boolean;
+  openTabMenu: (x: number, y: number, doc: Document, panel: IDockviewPanel) => void;
+}>({ hideClose: false, openTabMenu: () => {} });
+
+/** Every tab: dockview's own, plus a right-click menu and middle-click to close. */
+export function PanelTab(props: IDockviewPanelHeaderProps) {
+  const ws = useContext(WorkspaceContext);
+  return (
+    <div
+      style={{ display: "contents" }}
+      onContextMenu={(e) => {
+        const panel = props.containerApi.getPanel(props.api.id);
+        if (!panel) return;
+        e.preventDefault();
+        e.stopPropagation();
+        ws.openTabMenu(e.clientX, e.clientY, e.currentTarget.ownerDocument, panel);
+      }}
+      // Middle button: no auto-scroll on press, close on release (like VS Code / browsers).
+      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+      onAuxClick={(e) => {
+        if (e.button !== 1) return;
+        e.preventDefault();
+        props.api.close();
+      }}
+    >
+      <DockviewDefaultTab {...props} hideClose={ws.hideClose} />
+    </div>
+  );
+}
+
 export function GroupActions(props: IDockviewHeaderActionsProps) {
   const openMenu = useContext(WindowMenuContext);
+  const { label } = useContext(WorkspaceContext);
   const [location, setLocation] = useState<GroupLocation>(() => locationOf(props.group));
   useEffect(() => {
     setLocation(locationOf(props.group));
@@ -30,25 +74,31 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
       const titles = containerApi.groups
         .filter((g) => g.api.location.type === "popout" && g.api.location.getWindow() === win)
         .flatMap((g) => (g.activePanel ? [g.activePanel.title ?? g.activePanel.id] : []));
-      if (titles.length) win.document.title = `${titles.join(", ")} - MCS`;
+      if (titles.length) win.document.title = `${titles.join(", ")}${label ? ` (${label})` : ""} - MCS`;
     };
     update();
     const subs = [containerApi.onDidLayoutChange(update), containerApi.onDidRemoveGroup(update)];
     if (activePanel) subs.push(activePanel.api.onDidTitleChange(update));
     return () => subs.forEach((s) => s.dispose());
-  }, [location, props.api, containerApi, activePanel]);
+  }, [location, props.api, containerApi, activePanel, label]);
+
+  const menuButton = (
+    <button
+      title="Window: pop out / return, add panels here"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        openMenu(r.right, r.bottom + 2, props.group, e.currentTarget.ownerDocument);
+      }}
+    >
+      ▾
+    </button>
+  );
 
   if (location === "popout") {
-    // Closing the window is what returns a popout to where it came from (dockview restores it);
-    // if the window can't be found, dock it instead.
-    const returnToMcs = () => {
-      const w = props.group.element.ownerDocument.defaultView;
-      if (w && w !== window) w.close();
-      else dockGroup(props.group);
-    };
     return (
       <div className="group-actions">
-        <button title="Return to the MCS window (closing this window does the same)" onClick={returnToMcs}>⇲</button>
+        <button title="Return to the MCS window (closing this window does the same)" onClick={() => returnToMcs(props.group)}>⇲</button>
+        {menuButton}
       </div>
     );
   }
@@ -57,15 +107,7 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
       <button title="Pop out into its own window (drag it anywhere, even to another monitor)" onClick={() => popOutGroup(props.containerApi, props.group)}>
         ⇱
       </button>
-      <button
-        title="Window: pop out, panels"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          openMenu(r.right, r.bottom + 2, props.group, e.currentTarget.ownerDocument);
-        }}
-      >
-        ▾
-      </button>
+      {menuButton}
     </div>
   );
 }

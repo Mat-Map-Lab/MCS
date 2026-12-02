@@ -16,7 +16,7 @@ import {
 import {
   ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
   INPUT_GROUPS, type InputDef, type LogicContext, type LogicControl, type LogicRule, OP_LABEL, type Scalar,
-  asksFirst, controlInput, defaultAction, defaultCondition, evalCondition, inputFor, newId, newRule, opsFor, parsePoint, ruleInput,
+  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, evalCondition, inputFor, newId, newRule, opsFor, parsePoint, ruleInput,
 } from "../logic/model";
 import { catalogueStore } from "../mission/catalogue";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -720,7 +720,7 @@ function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefi
           {p.type === "number" && <NumField value={Number(a.params[p.key] ?? 0)} onChange={(n) => setParam(p.key, n)} width={p.width ?? 60} />}
           {p.type === "select" && (
             <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
-              {p.options!.map((o) => (
+              {optionsOf(p).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>

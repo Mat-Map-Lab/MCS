@@ -311,7 +311,7 @@ export function HudLayoutEditor() {
         <div className="side-head">
           <span>HUD elements</span>
           <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size">
-            Reset all
+            Reset HUD
           </button>
         </div>
         <div className="hud-element-list">

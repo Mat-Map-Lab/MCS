@@ -55,10 +55,31 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   border-bottom: 1px solid #000;
   flex: none;
 }
-.menu { display: flex; gap: 2px; }
+.menu { display: flex; gap: 2px; min-width: 0; flex: 0 1 auto; }
+/* The screen buttons scroll sideways when they don't fit; +, ▾ and RESET SCREENS stay outside. */
+.menu-strip-wrap { position: relative; display: flex; min-width: 0; }
+.menu-strip {
+  display: flex; gap: 2px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.menu-strip::-webkit-scrollbar { display: none; }
+.menu-strip > .menu-item { flex: none; }
+/* ‹ › at an edge of the strip while more screens are hidden past it (click: scroll a page). */
+.strip-arrow {
+  position: absolute; top: 0; bottom: 0; z-index: 2; width: 26px; padding: 0; border: none; border-radius: 0;
+  font-size: 26px; line-height: 1; color: var(--text); cursor: pointer;
+}
+.strip-arrow.left { left: 0; background: linear-gradient(to right, #26292c 55%, transparent); text-align: left; padding-left: 4px; }
+.strip-arrow.right { right: 0; background: linear-gradient(to left, #26292c 55%, transparent); text-align: right; padding-right: 4px; }
+.strip-arrow:hover { color: var(--accent); }
+.menu > :not(.menu-strip-wrap), .topbar > :not(.menu) { flex-shrink: 0; }
+/* Long screen names: one line, cut with "…" (the ▾ list shows them in full). */
+.menu-item .menu-label { max-width: 100%; padding: 0 8px; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-list { max-height: 70vh; overflow-y: auto; }
+.screen-list button.active { color: var(--accent); }
+.screen-list-icon { display: inline-block; width: 20px; text-align: center; }
 .menu-item {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 78px; border: none; border-radius: 0; background: transparent; padding: 4px 0;
+  width: auto; min-width: 78px; max-width: 150px; border: none; border-radius: 0; background: transparent; padding: 4px 0;
   color: var(--text-muted);
 }
 .menu-item:hover:not(:disabled) { background: rgba(255,255,255,0.05); color: var(--text); }
@@ -79,29 +100,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .settings-section + .settings-section { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; }
 .settings-title { font-weight: 700; color: var(--text-muted); margin-bottom: 4px; font-size: 11px; text-transform: uppercase; }
 .settings-section label { display: block; padding: 2px 0; }
-.topbar .reset-layout { align-self: center; width: 118px; white-space: nowrap; margin-right: 8px; }
 /* Narrow windows (e.g. snapped to half of a monitor): the top bar packs tighter so the connect
    controls always fit. The window's minimum width (tauri.conf.json) is 800. */
 @media (max-width: 1200px) {
   .brand { display: none; }
-  .menu-item { width: 60px; }
+  .menu-item { min-width: 60px; max-width: 120px; }
   .menu-label { font-size: 10px; letter-spacing: 0; }
-  .topbar .reset-layout { width: auto; padding: 3px 6px; margin-right: 0; }
-  .conn-fields select { width: 130px; }
+  .conn-port.serial { width: 120px; }
+  .conn-host { width: 84px; }
 }
 @media (max-width: 960px) {
   .topbar { gap: 4px; padding: 0 4px; }
-  .menu-item { width: 50px; }
+  .menu-item { min-width: 50px; max-width: 100px; }
   .menu-label { font-size: 9px; }
   .menu-icon { font-size: 18px; }
-  .conn-fields select { width: 112px; }
+  .conn-port.serial { width: 100px; }
+  .conn-host { width: 72px; }
 }
 .settings-item { display: block; width: 100%; text-align: left; margin: 2px 0; background: transparent; }
+.settings-item.settings-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.settings-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
 
 .conn { display: flex; align-items: center; gap: 8px; }
-.conn-fields { display: flex; flex-direction: column; gap: 4px; }
-.conn-fields select { width: 170px; }
-.conn-net { display: flex; gap: 4px; }
+/* One line: protocol + (host) + port, or serial port + baud. */
+.conn-fields { display: flex; align-items: center; gap: 4px; }
+.conn-port { width: 76px; }
+.conn-port.serial { width: 150px; }
+.conn-baud { width: 84px; }
+.conn-host { width: 96px; }
+.conn-portnum { width: 62px; }
+.conn-portnum::-webkit-inner-spin-button, .conn-portnum::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .conn-vehicle { width: 150px; }
 .conn-button {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -116,7 +144,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .screen { position: absolute; inset: 0; }
 .placeholder { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text-muted); }
 .placeholder-title { font-size: 28px; font-weight: 800; letter-spacing: 0.15em; color: var(--text); margin-bottom: 8px; }
-.workspace { height: 100%; }
+.workspace { height: 100%; position: relative; }
 .workspace .dockview-theme-abyss, .workspace .dv-dockview {
   --dv-background-color: var(--bg);
   --dv-group-view-background-color: var(--bg-panel);
@@ -631,7 +659,16 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 /* A popped-out window showing a single panel needs no tab bar: the OS window is titled after the
    panel and its close button returns it to MCS. The bar comes back with a second tab or a split.
    (CSS rather than dockview's header.hidden, which would be saved in the layout.) */
+/* Its ⇲ / ▾ buttons stay reachable: they appear in the top-right corner while the mouse is over
+   them. */
+.dv-popout-window .dv-groupview { position: relative; }
 .dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) {
+  position: absolute; top: 0; right: 0; z-index: 50; width: auto; height: 26px;
+  background: var(--bg-panel); border: 1px solid var(--border); border-top: none; border-right: none;
+  border-bottom-left-radius: 4px; opacity: 0; transition: opacity 0.15s;
+}
+.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)):hover { opacity: 1; }
+.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) :is(.dv-tabs-container, .dv-void-container) {
   display: none;
 }
 
@@ -827,3 +864,43 @@ button.fav.on { color: #ffd040; }
 .group-rename { padding: 2px 6px; }
 .param-missing { padding: 3px 8px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .param-menu { min-width: 220px; }
+
+/* ---------- screens in the top menu ---------- */
+.menu-item { position: relative; }
+/* Dragging a screen button to reorder: the dragged one dims, a bar shows where it lands. */
+.menu-item.dragging { opacity: 0.4; }
+.menu-item.drop-before { box-shadow: inset 3px 0 var(--accent); }
+.menu-item.drop-after { box-shadow: inset -3px 0 var(--accent); }
+.menu-lock { position: absolute; top: 3px; right: 5px; font-size: 8px; opacity: 0.45; filter: grayscale(1); }
+.menu-add {
+  align-self: center; width: 28px; height: 28px; margin-left: 4px; padding: 0; font-size: 18px; line-height: 1;
+  border: 1px dashed var(--border); background: transparent; color: var(--text-muted); border-radius: 4px;
+}
+.menu-add:hover { color: var(--text); border-color: var(--text-muted); }
+.menu-sep { width: 1px; margin: 12px 6px; background: var(--border); }
+/* RESET ALL: every screen back to its default layout (two clicks). */
+.menu-item.menu-reset { width: auto; padding: 4px 10px; white-space: nowrap; }
+.menu-item.menu-reset .menu-icon { color: #ff8a80; }
+.menu-item.menu-reset.confirm { color: #fff; box-shadow: none; }
+.menu-item.menu-reset.confirm .menu-icon { color: #fff; }
+.screen-menu { width: 250px; z-index: 10000; }
+.screen-menu .settings-title { padding: 2px 8px 4px; }
+.screen-menu .screen-name { width: calc(100% - 16px); margin: 0 8px 6px; }
+.screen-icons { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 0 8px 4px; }
+.context-menu .screen-icons button { width: auto; text-align: center; padding: 3px 0; font-size: 15px; border-radius: 3px; }
+.context-menu .screen-icons button.selected { background: rgba(140,198,63,0.2); outline: 1px solid var(--accent); }
+.screen-menu-note { padding: 4px 8px; line-height: 1.4; }
+.context-menu button:disabled { opacity: 0.4; background: transparent; }
+
+/* ---------- window menu: add panel ---------- */
+.context-menu .module-row { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 3px; }
+.module-row .module-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module-badge { flex: none; font-size: 10px; padding: 0 5px; border-radius: 8px; background: var(--bg-raised); color: var(--text-muted); }
+.module-badge.here { color: #000; background: var(--accent); }
+.tab-menu { min-width: 200px; }
+
+/* An empty workspace screen. */
+.workspace-empty {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; color: var(--text-muted);
+}

@@ -1,10 +1,10 @@
 // Two-click confirm for risky actions: the first click turns the button red and asks to
 // confirm; a second click within 3 s runs the action. No blocking dialogs.
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export function ConfirmButton(props: {
-  label: string;
-  confirmLabel?: string;
+  label: ReactNode;
+  confirmLabel?: ReactNode;
   onConfirm: () => void;
   disabled?: boolean;
   className?: string;
@@ -32,7 +32,7 @@ export function ConfirmButton(props: {
         }
       }}
     >
-      {armed ? (props.confirmLabel ?? `Confirm ${props.label}?`) : props.label}
+      {armed ? (props.confirmLabel ?? (typeof props.label === "string" ? `Confirm ${props.label}?` : "Confirm?")) : props.label}
     </button>
   );
 }

@@ -8,6 +8,7 @@
 import { FIELDS, distanceM } from "../core/fields";
 import type { VehicleState } from "../core/types";
 import type { Quantity } from "../core/units";
+import { screensStore } from "../shell/screens";
 
 export type Match = "all" | "any";
 export type Scalar = string | number | boolean;
@@ -383,7 +384,8 @@ export interface ParamDef {
   label: string;
   /** "mode" = a flight mode; "switch" = one of the user's switches. */
   type: "text" | "number" | "select" | "mode" | "bool" | "switch";
-  options?: { value: string; label: string }[];
+  /** Fixed, or computed when shown (e.g. the screens, which the user can add). */
+  options?: SelectOption[] | (() => SelectOption[]);
   placeholder?: string;
   width?: number;
 }
@@ -418,13 +420,18 @@ export const SOUNDS = [
   { value: "alarm", label: "Alarm" },
 ];
 
-export const SCREEN_CHOICES = [
-  { value: "data", label: "DATA" },
-  { value: "plan", label: "PLAN" },
-  { value: "config", label: "CONFIG" },
-  { value: "layout", label: "LAYOUT" },
-  { value: "sim", label: "SIMULATION" },
-];
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+/** A select parameter's choices. */
+export const optionsOf = (p: { options?: SelectOption[] | (() => SelectOption[]) }): SelectOption[] =>
+  typeof p.options === "function" ? p.options() : (p.options ?? []);
+
+/** Every screen in the top menu (built-in and added by the user), as they are now. */
+export const SCREEN_CHOICES = () =>
+  screensStore.get().filter((s) => s.id !== "setup" && s.id !== "help").map((s) => ({ value: s.id, label: s.label }));
 
 const LEVELS = [
   { value: "info", label: "Info" },

@@ -65,7 +65,14 @@ export function ConnectionControls() {
         </select>
       )}
       <div className="conn-fields">
-        <select value={port} onChange={(e) => setPort(e.target.value)} onFocus={refreshPorts} disabled={link.connected} title="Port">
+        <select
+          className={`conn-port${isSerial ? " serial" : ""}`}
+          value={port}
+          onChange={(e) => setPort(e.target.value)}
+          onFocus={refreshPorts}
+          disabled={link.connected}
+          title={isSerial ? "Serial port" : "Protocol (or a serial port)"}
+        >
           {NET.map((n) => <option key={n} value={n}>{n}</option>)}
           {ports.map((p) => (
             <option key={p.name} value={p.name}>{p.name}{p.description ? ` ${p.description}` : ""}</option>
@@ -73,23 +80,23 @@ export function ConnectionControls() {
           {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{port} (not found)</option>}
         </select>
         {isSerial ? (
-          <select value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={link.connected} title="Baud rate">
+          <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={link.connected} title="Baud rate">
             {BAUDS.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         ) : (
-          <div className="conn-net">
+          <>
             {port !== "UDP" && (
-              <input value={host} onChange={(e) => setHost(e.target.value)} disabled={link.connected} title="Host" style={{ width: 92 }} />
+              <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={link.connected} title="Host" />
             )}
             <input
+              className="conn-portnum"
               type="number"
               value={port === "TCP" ? tcpPort : udpPort}
               onChange={(e) => (port === "TCP" ? setTcpPort : setUdpPort)(Number(e.target.value))}
               disabled={link.connected}
               title={port === "UDP" ? "Listen port" : "Port"}
-              style={{ width: 64 }}
             />
-          </div>
+          </>
         )}
       </div>
       <button className={`conn-button ${link.connected ? "connected" : ""}`} onClick={toggle} disabled={busy}>
