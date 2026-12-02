@@ -261,17 +261,24 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .actions-move button:disabled { opacity: 0.25; }
 .logic-point.bad { border-color: var(--danger); }
 /* DATA > Logic Controls tab */
-.logic-panel { padding: 10px; overflow: auto; height: 100%; display: flex; flex-direction: column; gap: 12px; }
-.logic-panel-controls { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.logic-panel-button, .logic-panel-switch { min-height: 48px; font-size: 14px; font-weight: 600; padding: 6px 10px; }
+.logic-panel { padding: 8px; overflow: auto; height: 100%; display: flex; flex-direction: column; gap: 8px; }
+/* Buttons / switches: fixed-width tiles (wrap to new rows, never stretch, so names don't re-wrap
+   while resizing); name (font fitted by FitName), then the state line. */
+.logic-panel-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.logic-panel-button, .logic-panel-switch {
+  width: 112px; min-height: 46px; padding: 4px 7px; font-weight: 600;
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+}
+.logic-panel-button { align-items: center; text-align: center; }
+.logic-panel-switch { align-items: flex-start; text-align: left; }
+.logic-panel-name { display: block; width: 100%; line-height: 1.15; max-height: 2.3em; overflow: hidden; overflow-wrap: normal; word-break: normal; }
 .logic-panel-button.pressed { background: var(--accent); color: #000; }
-.logic-panel-switch { display: flex; align-items: center; gap: 8px; text-align: left; }
 .logic-panel-switch.on { background: #1f4a2a; border-color: #30d158; }
-.logic-panel-led { width: 12px; height: 12px; border-radius: 50%; background: #4a4f56; flex: none; }
-.logic-panel-switch.on .logic-panel-led { background: #30d158; box-shadow: 0 0 8px #30d158; }
-.logic-panel-state { margin-left: auto; font-size: 11px; color: var(--text-muted); }
+.logic-panel-led { width: 8px; height: 8px; border-radius: 50%; background: #4a4f56; flex: none; }
+.logic-panel-switch.on .logic-panel-led { background: #30d158; box-shadow: 0 0 6px #30d158; }
+.logic-panel-state { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; color: var(--text-muted); }
 .logic-panel-switch.on .logic-panel-state { color: #b8f5c4; }
-.logic-panel-lights { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 8px; border-top: 1px solid var(--border); }
+.logic-panel-lights { display: flex; flex-wrap: wrap; gap: 4px 12px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 12px; }
 .logic-panel-light { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
 .logic-panel-light.on { color: var(--text); }
 .logic-panel-light.on .logic-dot { background: #30d158; box-shadow: 0 0 6px #30d158; }

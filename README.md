@@ -74,6 +74,28 @@ choose the start position, press **Start**. The first start downloads ArduPilot'
 automatically, and the simulator always stops when MCS closes. Windows Firewall asks once per
 simulator program; "Cancel" is fine because MCS connects to it on this PC.
 
+## Logic functions (CONFIG > Logic Functions)
+
+"When all / any of these conditions are true → do these actions", e.g. "airspeed below 12 m/s for
+5 s → write ARSPD_AUTOCAL". Buttons and switches made there are pressed in the **Logic Controls**
+tab, which also shows a light for every function that is on.
+
+How often they are checked, and what that costs:
+
+- **Checked up to ~14 times a second.** A burst of telemetry (it arrives 30 times a second)
+  schedules one check 100 ms later, so telemetry triggers at most ~10 checks a second. A 250 ms
+  timer adds a check even with no new data, so hold times ("for 5 s") and "time since armed"
+  keep counting if the link goes quiet. Each check evaluates every function in one pass.
+- **No extra traffic to the vehicle.** Conditions only read telemetry MCS already has. The vehicle
+  is only sent something when a function's actions run: once when it becomes active (vehicle
+  commands don't repeat within 30 s).
+- **Cheap per check.** Each condition is a lookup and a comparison; "message contains …" only
+  looks at the last few seconds of vehicle messages. The screen only updates when a function
+  turns on or off, not on every check.
+- **Many functions are fine.** Two dozen functions with ~3 conditions each is ~70 comparisons per
+  check: well under 0.1 ms, about 1 ms of work per second (~0.1 % of one CPU core), far less than
+  drawing the HUD and map. These figures are estimates from the code, not a measurement.
+
 ## Customising
 
 - Drag panel tabs to rearrange the DATA screen, as in VS Code: drop in the middle of a panel to add
