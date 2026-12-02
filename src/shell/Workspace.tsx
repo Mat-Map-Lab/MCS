@@ -309,8 +309,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   defRef.current = def;
   const apiRef = useRef<DockviewApi>(undefined);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // React StrictMode (dev) runs the cleanup below and then this effect again right after the
+    // first mount, while dockview's onReady (which registers the workspace) ran only once:
+    // register again here, or the workspace would be missing from `workspaces` in dev.
+    const api = apiRef.current;
+    const el = wrapRef.current;
+    if (api && el) workspaces.update((w) => ({ ...w, [defRef.current.id]: { def: defRef.current, api, el } }));
+    return () => {
       window.clearInterval(saveInterval.current);
       clearTimeout(saveTimer.current);
       stopHudAspect.current?.();
@@ -321,9 +327,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         const { [id]: _gone, ...rest } = w;
         return rest;
       });
-    },
-    [],
-  );
+    };
+  }, []);
 
   // Keep the registered workspace's definition current (it changes when modules are added, e.g.
   // after a live reload, or the screen is renamed), so showPanel / the settings menu see it.

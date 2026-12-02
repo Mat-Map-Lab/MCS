@@ -1,0 +1,98 @@
+---
+name: drive-mcs
+description: Launch MCS (the Tauri desktop app) and drive it from a script - click through the UI, read state, take screenshots of the main window and pop-out windows. Use to check a UI change in the real app or to make screenshots (e.g. for a PR). No Playwright needed.
+---
+
+# Driving MCS
+
+MCS's UI runs in WebView2 (Chromium). Started with a debug port, every MCS window is a Chrome
+DevTools Protocol (CDP) target. `cdp.mjs` (next to this file) is a tiny CDP client using
+Node's built-in `fetch` / `WebSocket` (Node 22+): connect, evaluate JS in the page, screenshot.
+Run everything from Git Bash; prepend `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH.
+
+## 1. Launch (throwaway profile + debug port)
+
+Always give WebView2 its own profile folder in the scratchpad. MCS keeps every setting
+(screens, layouts, units…) in the WebView's localStorage: with the user's real profile, driving
+the app would change their setup.
+
+```sh
+S="<scratchpad, Windows path>"                     # e.g. C:\Users\…\scratchpad
+# optional: a fake ArduPlane flying circles (background task; Mission Planner often holds 14550)
+MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-core --example sim_vehicle   # from src-tauri/
+# the app (background task, from the repo root)
+WEBVIEW2_USER_DATA_FOLDER="$S\\wv2" WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9334" \
+  MCS_AUTOCONNECT=udp:14560 npm run tauri dev
+```
+
+Wait for it (a background command that ends when ready; the first build takes minutes):
+`until curl -s http://127.0.0.1:9334/json | grep -q localhost:1420; do sleep 2; done`
+
+`MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
+new exe (Cancel is fine: everything here is on 127.0.0.1).
+
+## 2. Drive it from a script
+
+```js
+// shots.mjs: node shots.mjs <outdir>
+import { connect, page, INSTALL_HELPERS, sleep } from "file:///<repo>/.claude/skills/drive-mcs/cdp.mjs";
+const out = process.argv[2];
+let m = await connect();                                   // main window
+await m.ev(`localStorage.clear(); location.reload()`);    // start clean (throwaway profile only!)
+m.close(); await sleep(7000); m = await connect();
+// The window may be maximized (2560 px): fix the viewport for consistent images.
+await m.cmd("Emulation.setDeviceMetricsOverride", { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+await m.ev(INSTALL_HELPERS);                               // window.T, see cdp.mjs
+await m.ev(`T.screen("data")`);
+await sleep(4000);                                         // map tiles, telemetry
+await m.shot(`${out}/data.png`);
+await m.ev(`T.click(".group-actions button", "▾", T.group("Quick"))`);   // window menu of a group
+await m.shot(`${out}/menu.png`, { clip: { x: 0, y: 0, width: 800, height: 500 } });
+await m.ev(`T.escape()`);
+await m.ev(`T.rightClick(".dv-tab", "Quick")`);           // tab menu
+console.log(await m.ev(`JSON.stringify(T.api("flightData").panels.map(p => p.id))`));
+```
+
+`T` (installed by `INSTALL_HELPERS`) imports MCS's own modules from the Vite dev server:
+`T.W` (shell/Workspace: `workspaces`, `addPanelHere`, `resetLayout`…), `T.S` (shell/screens),
+`T.nav`, `T.settings` (`setSetting`), `T.inst` (`newCopyId`), `T.load("/src/…")` for any other
+module, `T.api(workspaceId)` (dockview api: "flightData", "plan", or a user screen's id),
+`T.screen(id)`, `T.q / T.click / T.rightClick(selector, text?, root?)`, `T.group(tabTitle)`,
+`T.escape()`. Building a layout directly is often simplest:
+`T.api("flightData").addPanel({ id, component: "quick", title: "Quick", position: { referencePanel: "hud", direction: "right" } })`.
+
+### Pop-out windows
+
+A popped-out panel is its own CDP target: `const p = await connect(page.popout)`. Its DOM is
+still run by the main window's JS, so `p.ev("…click()")` on its buttons works. Give it a
+viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI (a single-panel pop-out's
+⇲ ▾ corner) needs `await p.hover(".dv-tabs-and-actions-container")`. Close it with
+`group.element.ownerDocument.defaultView.close()` from the main window (returns the panel).
+
+## 3. Look at the images
+
+Read every screenshot before using it. A blank or grey frame means the screen wasn't laid out
+yet (workspaces lay out only when visible) or the map had no time to load tiles.
+
+## Pitfalls (each cost time once)
+
+- **Same module instance:** after a hot reload Vite imports a module as `…/Workspace.tsx?t=…`;
+  a plain `import("/src/shell/Workspace.tsx")` then loads a *second, empty* copy (stores look
+  empty). `T.load` imports the exact URL the app loaded. Reload the page after editing code.
+- **React StrictMode (dev):** every component mounts, unmounts and mounts again. Code that
+  registers in a callback that fires once (dockview's `onReady`) and unregisters on unmount
+  must register again on the second mount (see `Workspace`).
+- **Events go to the innermost element:** a `contextmenu` dispatched on dockview's `.dv-tab`
+  never reaches MCS's tab component inside it. `T.rightClick` fires on the element under the
+  target's centre, as a real click does.
+- **Menus** close on Escape (window keydown) or a mousedown elsewhere; close one before taking
+  the next shot. Two-click buttons (RESET SCREENS, Reset all UI, Delete screen) need two
+  `T.click`s within 3 s.
+- **Drag and drop** (screen buttons): dispatch `dragstart` / `dragover` / `drop` / `dragend`
+  `DragEvent`s sharing one `new DataTransfer()`.
+- Only works with `npm run tauri dev` (the Vite dev server serves the modules `T` imports).
+
+## 4. Stop
+
+Stop the background tasks (the `tauri dev` and `sim_vehicle` commands). Closing the MCS window
+also ends `tauri dev`. The scratchpad `wv2` profile can be deleted afterwards.
