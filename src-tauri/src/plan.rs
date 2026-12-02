@@ -6,6 +6,7 @@ use std::sync::atomic::Ordering;
 use mcs_core::kml;
 use mcs_core::mission::{self, Mission, MissionKind};
 use mcs_core::mission_commands::{self, Catalogue};
+use mcs_core::srtm::Terrain;
 use mcs_core::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -110,13 +111,45 @@ pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// Ground elevation (m AMSL) from the SRTM cache, for each point; `null` where unknown.
+/// Ground elevation (m AMSL) from the SRTM cache, for each point; `null` where unknown. Missing
+/// tiles are queued for download (as any terrain lookup in Mission Planner): ask again later.
 #[tauri::command]
 pub async fn terrain_elevations(state: State<'_, AppState>, points: Vec<(f64, f64)>) -> Result<Vec<Option<f64>>, String> {
     let srtm = state.srtm.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        points.iter().map(|(lat, lon)| srtm.elevation(*lat, *lon)).collect()
+        points
+            .iter()
+            .map(|(lat, lon)| match srtm.lookup(*lat, *lon, true) {
+                Terrain::Height(h) => Some(h),
+                Terrain::Ocean => Some(0.0),
+                _ => None,
+            })
+            .collect()
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TerrainAt {
+    /// m AMSL (0 over the ocean); `null` when not known (yet).
+    elevation: Option<f64>,
+    /// "ok", "ocean", "downloading", "missing" (not in the folder, not fetched) or "offline".
+    status: &'static str,
+}
+
+/// Ground elevation at one point (the map's cursor readout). `fetch`: download the tile if it is
+/// missing (the maps ask only when zoomed in, as Mission Planner).
+#[tauri::command]
+pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: bool) -> Result<TerrainAt, String> {
+    let srtm = state.srtm.clone();
+    let t = tauri::async_runtime::spawn_blocking(move || srtm.lookup(lat, lon, fetch)).await.map_err(|e| e.to_string())?;
+    Ok(match t {
+        Terrain::Height(h) => TerrainAt { elevation: Some(h), status: "ok" },
+        Terrain::Ocean => TerrainAt { elevation: Some(0.0), status: "ocean" },
+        Terrain::Downloading => TerrainAt { elevation: None, status: "downloading" },
+        Terrain::Missing => TerrainAt { elevation: None, status: "missing" },
+        Terrain::Offline => TerrainAt { elevation: None, status: "offline" },
+    })
 }

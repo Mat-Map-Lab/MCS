@@ -21,6 +21,7 @@ import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
+import { type CursorPos, CursorReadout } from "./CursorReadout";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -41,7 +42,7 @@ export function MapPanel() {
   const followKey = usePanelKey("map.follow");
   const typeKey = usePanelKey(MAP_TYPE_KEY);
   const [follow, setFollow] = useSetting(followKey, true);
-  const [cursor, setCursor] = useState<string>("");
+  const [cursor, setCursor] = useState<CursorPos | null>(null);
   // Right-click menu (measure distance) and the measuring tool's state for it.
   const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
   const measureRef = useRef<MeasureTool | null>(null);
@@ -93,7 +94,7 @@ export function MapPanel() {
       }),
     ];
 
-    map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${wrapLon(e.lngLat.lng).toFixed(6)}`));
+    map.on("mousemove", (e: MapMouseEvent) => setCursor({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng), zoom: map.getZoom() }));
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting(followKey, false));
 
@@ -275,7 +276,7 @@ export function MapPanel() {
         <span style={{ color: "#ff40ff" }}>━ Track</span>
         <span style={{ color: "#ffe14d" }}>━ Mission</span>
       </div>
-      <div className="map-cursor">{cursor}</div>
+      <CursorReadout pos={cursor} decimals={6} />
       <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see CLAUDE.md). */}
       {menu && createPortal(

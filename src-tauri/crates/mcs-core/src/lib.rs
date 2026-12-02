@@ -18,6 +18,7 @@ pub mod srtm;
 pub mod tiles;
 pub mod vehicle;
 pub mod wpfile;
+pub mod zip;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;

@@ -1,8 +1,6 @@
 //! Shapes from Google Earth `.kml` / `.kmz` files, for importing geofences (polygons) and
 //! points. A `.kmz` is a zip holding a `.kml` (usually `doc.kml`).
 
-use std::io::Read;
-
 use serde::Serialize;
 
 /// A position as (latitude, longitude) in degrees.
@@ -108,43 +106,13 @@ fn close_ring(mut ring: Vec<LatLon>) -> Vec<LatLon> {
     ring
 }
 
-/// The first `.kml` file in a zip (KMZ). Reads the zip's central directory, so entries written
-/// with data descriptors (sizes after the data) work too. Stored and deflated entries only.
+/// The first `.kml` file in a zip (KMZ).
 fn kml_from_zip(zip: &[u8]) -> Result<String, String> {
-    let bad = || "damaged KMZ (zip) file".to_string();
-    let u16_at = |o: usize| zip.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize).ok_or_else(bad);
-    let u32_at = |o: usize| zip.get(o..o + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize).ok_or_else(bad);
-
-    // End of central directory: last occurrence of its signature.
-    let eocd = (0..zip.len().saturating_sub(21)).rev().find(|&i| zip[i..].starts_with(b"PK\x05\x06")).ok_or_else(bad)?;
-    let entries = u16_at(eocd + 10)?;
-    let mut p = u32_at(eocd + 16)?;
-    for _ in 0..entries {
-        if !zip.get(p..).is_some_and(|z| z.starts_with(b"PK\x01\x02")) {
-            return Err(bad());
-        }
-        let method = u16_at(p + 10)?;
-        let csize = u32_at(p + 20)?;
-        let (nlen, xlen, clen) = (u16_at(p + 28)?, u16_at(p + 30)?, u16_at(p + 32)?);
-        let local = u32_at(p + 42)?;
-        let name = String::from_utf8_lossy(zip.get(p + 46..p + 46 + nlen).ok_or_else(bad)?).to_string();
-        p += 46 + nlen + xlen + clen;
-        if !name.to_ascii_lowercase().ends_with(".kml") {
-            continue;
-        }
-        let start = local + 30 + u16_at(local + 26)? + u16_at(local + 28)?;
-        let data = zip.get(start..start + csize).ok_or_else(bad)?;
-        let mut out = Vec::new();
-        match method {
-            0 => out.extend_from_slice(data),
-            8 => {
-                flate2::read::DeflateDecoder::new(data).read_to_end(&mut out).map_err(|e| format!("KMZ: {e}"))?;
-            }
-            m => return Err(format!("KMZ uses an unsupported compression method ({m})")),
-        }
-        return Ok(String::from_utf8_lossy(&out).into_owned());
+    match crate::zip::read_entry(zip, |n| n.to_ascii_lowercase().ends_with(".kml")) {
+        Ok(Some((_, data))) => Ok(String::from_utf8_lossy(&data).into_owned()),
+        Ok(None) => Err("no .kml file inside the KMZ".into()),
+        Err(e) => Err(format!("KMZ: {e}")),
     }
-    Err("no .kml file inside the KMZ".into())
 }
 
 #[cfg(test)]
@@ -172,43 +140,7 @@ mod tests {
 
     #[test]
     fn reads_kml_inside_kmz() {
-        // A zip with one deflated doc.kml, built by hand.
-        let mut deflated = Vec::new();
-        {
-            use std::io::Write;
-            let mut enc = flate2::write::DeflateEncoder::new(&mut deflated, flate2::Compression::default());
-            enc.write_all(SAMPLE.as_bytes()).unwrap();
-            enc.finish().unwrap();
-        }
-        let name = b"doc.kml";
-        let mut zip = Vec::new();
-        let local = |zip: &mut Vec<u8>| {
-            zip.extend_from_slice(b"PK\x03\x04");
-            zip.extend_from_slice(&[20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-            zip.extend_from_slice(&(deflated.len() as u32).to_le_bytes());
-            zip.extend_from_slice(&(SAMPLE.len() as u32).to_le_bytes());
-            zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
-            zip.extend_from_slice(&[0, 0]);
-            zip.extend_from_slice(name);
-            zip.extend_from_slice(&deflated);
-        };
-        local(&mut zip);
-        let cd = zip.len();
-        zip.extend_from_slice(b"PK\x01\x02");
-        zip.extend_from_slice(&[20, 0, 20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        zip.extend_from_slice(&(deflated.len() as u32).to_le_bytes());
-        zip.extend_from_slice(&(SAMPLE.len() as u32).to_le_bytes());
-        zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
-        zip.extend_from_slice(&[0; 12]);
-        zip.extend_from_slice(&0u32.to_le_bytes()); // local header offset
-        zip.extend_from_slice(name);
-        let cd_len = zip.len() - cd;
-        zip.extend_from_slice(b"PK\x05\x06");
-        zip.extend_from_slice(&[0, 0, 0, 0, 1, 0, 1, 0]);
-        zip.extend_from_slice(&(cd_len as u32).to_le_bytes());
-        zip.extend_from_slice(&(cd as u32).to_le_bytes());
-        zip.extend_from_slice(&[0, 0]);
-
+        let zip = crate::zip::build("doc.kml", SAMPLE.as_bytes());
         assert_eq!(parse(&kml_from_zip(&zip).unwrap()).unwrap(), parse(SAMPLE).unwrap());
     }
 }

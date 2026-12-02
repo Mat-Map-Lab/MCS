@@ -130,6 +130,7 @@ async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, param
 #[tauri::command]
 async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
     state.tiles.set_online(online);
+    state.srtm.set_online(online); // terrain downloads follow the maps' "Online" box
     Ok(())
 }
 
@@ -508,6 +509,7 @@ pub fn run() {
             plan::mission_load_file,
             plan::mission_save_file,
             plan::terrain_elevations,
+            plan::terrain_at,
             plan::change_altitude,
             set_data_dir,
             sim::sitl_start,

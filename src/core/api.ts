@@ -1,6 +1,6 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Catalogue, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions } from "./types";
+import type { Catalogue, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions, TerrainAt } from "./types";
 
 export const api = {
   listPorts: () => invoke<PortInfo[]>("list_ports"),
@@ -41,7 +41,10 @@ export const api = {
   paramMeta: (firmware: Firmware) => invoke<MetaSet>("param_meta", { firmware }),
   paramsLoadFile: (path: string) => invoke<[string, number][]>("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => invoke<void>("params_save_file", { path, params }),
+  /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
   terrainElevations: (points: [number, number][]) => invoke<(number | null)[]>("terrain_elevations", { points }),
+  /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
+  terrainAt: (lat: number, lon: number, fetch: boolean) => invoke<TerrainAt>("terrain_at", { lat, lon, fetch }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => invoke<DataDirInfo>("set_data_dir", { dir }),
 

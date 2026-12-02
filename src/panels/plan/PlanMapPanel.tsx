@@ -55,6 +55,7 @@ import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { vehicleSvg } from "../map/vehicleIcon";
+import { type CursorPos, CursorReadout } from "../map/CursorReadout";
 
 interface Menu {
   x: number;
@@ -93,7 +94,7 @@ export function PlanMapPanel() {
   const live = useRef({ clickAdds, fenceTool, drawing });
   live.current = { clickAdds, fenceTool, drawing };
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [cursor, setCursor] = useState("");
+  const [cursor, setCursor] = useState<CursorPos | null>(null);
   // Measure distance (right-click menu); its state decides the menu items.
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
@@ -269,7 +270,7 @@ export function PlanMapPanel() {
         kind: kind === "overlay" ? null : kind,
       });
     });
-    m.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(7)}, ${wrapLon(e.lngLat.lng).toFixed(7)}`));
+    m.on("mousemove", (e: MapMouseEvent) => setCursor({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng), zoom: m.getZoom() }));
     m.on("movestart", () => setMenu(null));
 
     // Live vehicle position, as on Mission Planner's plan screen.
@@ -387,7 +388,7 @@ export function PlanMapPanel() {
         )}
         <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
       </div>
-      <div className="map-cursor">{cursor}</div>
+      <CursorReadout pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
           position: fixed menu (and a popped-out map has its own document). */}
       {menu && createPortal(

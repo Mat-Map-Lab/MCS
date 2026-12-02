@@ -79,6 +79,13 @@ export function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: num
   ctx.fillText(s, x, y);
 }
 
+/** Bold font in the largest size (px, at most `maxPx`) at which `sample` is at most `maxW` wide. */
+function fitFont(ctx: CanvasRenderingContext2D, sample: string, maxW: number, maxPx: number): string {
+  ctx.font = `700 100px ${FONT}`;
+  const px = Math.min(maxPx, (100 * maxW) / Math.max(1, ctx.measureText(sample).width));
+  return `700 ${Math.max(7, Math.floor(px))}px ${FONT}`;
+}
+
 /** A rounded status "button" like Mission Planner's EKF / VIBE / Not Ready to Arm boxes. */
 function pill(ctx: CanvasRenderingContext2D, w: number, h: number, k: number, label: string, bg: string, fg = "#fff") {
   ctx.fillStyle = bg;
@@ -244,10 +251,16 @@ function tape(id: "speed" | "alt"): WidgetDef {
       ctx.lineWidth = 1;
       ctx.fillRect(2, cy - bh / 2, w - 4, bh);
       ctx.strokeRect(2, cy - bh / 2, w - 4, bh);
-      ctx.font = font(k, 13, 700);
+      // Whole numbers, at most 3 characters for speed and 5 for altitude (clamped), in the
+      // largest font that fits the widest such number in the box, so the size never changes.
+      const chars = left ? 3 : 5;
+      const max = 10 ** chars - 1;
+      const min = -(10 ** (chars - 1) - 1);
+      const shown = Math.min(max, Math.max(min, Math.round(value)));
+      ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
-      ctx.fillText(value.toFixed(Math.abs(value) < 100 ? 1 : 0), w / 2, cy);
+      ctx.fillText(String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box.
       const u = unit(left ? "speed" : "alt", d.units).label;
       ctx.font = font(k, 10, 700);

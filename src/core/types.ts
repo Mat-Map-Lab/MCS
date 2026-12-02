@@ -301,6 +301,15 @@ export interface DataDirInfo {
   terrainTiles: number | null;
 }
 
+/** One terrain lookup (Rust `plan::TerrainAt`). */
+export interface TerrainAt {
+  /** m AMSL (0 over the ocean); null when not known (yet). */
+  elevation: number | null;
+  /** missing = not in the terrain folder and not fetched (zoomed out); offline = downloads off
+   *  ("Online" unticked) or the network just failed. */
+  status: "ok" | "ocean" | "downloading" | "missing" | "offline";
+}
+
 // ---------------------------------------------------------------- KML import (crates/mcs-core/src/kml.rs)
 /** [latitude, longitude] in degrees. */
 export type LatLon = [number, number];

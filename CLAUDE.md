@@ -42,10 +42,15 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
                         root switchable at run time (`set_root`, data folder)
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
-  src/kml.rs            Google Earth .kml / .kmz shapes (fence import); tiny zip reader + flate2
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via zip.rs)
   src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
-  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`)
+  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
+                        `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
+                        SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
+                        ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+                        answers `Downloading`, ask again
+  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
                         `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
@@ -75,7 +80,12 @@ src/                    web UI (TypeScript/React)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
                         (fence polygons/circles + rally points), track, WindIndicator (DATA map
-                        wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV)
+                        wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV),
+                        CursorReadout (both maps, bottom left: ground elevation AMSL from SRTM
+                        above the coordinates under the mouse; one terrain lookup at a time; downloads
+                        a missing square only at zoom level ≥ 9 (user choice; MP uses 7), re-asks every 1 s meanwhile). Zoom
+                        levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
+                        zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
@@ -242,7 +252,10 @@ Dev helpers (env vars):
   SITL ship as resources (`src-tauri/sitl-bundle/` → `$INSTDIR\sitl`, fetched by
   `scripts/fetch-sitl.mjs` in `beforeBuildCommand`, git-ignored; ArduPilot publishes Windows SITL
   only for current stable / beta / master). **Never bundle map tiles** (Google / Bing / Esri terms
-  forbid redistribution; user decision) and no terrain either.
+  forbid redistribution; user decision) and no terrain either. **WebView2 is NOT included**
+  (`webviewInstallMode: embedBootstrapper`: setup downloads it if the PC lacks it, so the installer
+  needs internet on such a PC). A true offline installer may be wanted later: switch to
+  `offlineInstaller` (~130 MB more; user decided against it for now).
 - **Buttons never change size when clicked (user requirement):** a button that grows wraps to the
   next row and moves away from the cursor. `ConfirmButton` reserves room for its confirm label
   (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);

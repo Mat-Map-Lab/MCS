@@ -1,0 +1,95 @@
+//! Tiny zip reader: one entry out of a zip held in memory (KMZ files, terrain `.hgt.zip`).
+//! Reads the central directory, so entries written with data descriptors (sizes after the data)
+//! work too. Stored and deflated entries only, which is all these files use.
+
+use std::io::Read;
+
+/// The first entry whose name `want` accepts: `Ok(Some((name, contents)))`, `Ok(None)` if no
+/// entry matches, `Err` if the zip is damaged or the entry uses another compression method.
+pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(String, Vec<u8>)>, String> {
+    let bad = || "damaged zip file".to_string();
+    let u16_at = |o: usize| zip.get(o..o + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as usize).ok_or_else(bad);
+    let u32_at = |o: usize| zip.get(o..o + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize).ok_or_else(bad);
+
+    // End of central directory: last occurrence of its signature.
+    let eocd = (0..zip.len().saturating_sub(21)).rev().find(|&i| zip[i..].starts_with(b"PK\x05\x06")).ok_or_else(bad)?;
+    let entries = u16_at(eocd + 10)?;
+    let mut p = u32_at(eocd + 16)?;
+    for _ in 0..entries {
+        if !zip.get(p..).is_some_and(|z| z.starts_with(b"PK\x01\x02")) {
+            return Err(bad());
+        }
+        let method = u16_at(p + 10)?;
+        let csize = u32_at(p + 20)?;
+        let (nlen, xlen, clen) = (u16_at(p + 28)?, u16_at(p + 30)?, u16_at(p + 32)?);
+        let local = u32_at(p + 42)?;
+        let name = String::from_utf8_lossy(zip.get(p + 46..p + 46 + nlen).ok_or_else(bad)?).to_string();
+        p += 46 + nlen + xlen + clen;
+        if !want(&name) {
+            continue;
+        }
+        let start = local + 30 + u16_at(local + 26)? + u16_at(local + 28)?;
+        let data = zip.get(start..start + csize).ok_or_else(bad)?;
+        let mut out = Vec::new();
+        match method {
+            0 => out.extend_from_slice(data),
+            8 => {
+                flate2::read::DeflateDecoder::new(data).read_to_end(&mut out).map_err(|e| e.to_string())?;
+            }
+            m => return Err(format!("unsupported zip compression method ({m})")),
+        }
+        return Ok(Some((name, out)));
+    }
+    Ok(None)
+}
+
+/// A zip with one deflated entry, built by hand (for tests).
+#[cfg(test)]
+pub fn build(name: &str, contents: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut deflated = Vec::new();
+    {
+        let mut enc = flate2::write::DeflateEncoder::new(&mut deflated, flate2::Compression::default());
+        enc.write_all(contents).unwrap();
+        enc.finish().unwrap();
+    }
+    let name = name.as_bytes();
+    let mut zip = Vec::new();
+    zip.extend_from_slice(b"PK\x03\x04");
+    zip.extend_from_slice(&[20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    zip.extend_from_slice(&(deflated.len() as u32).to_le_bytes());
+    zip.extend_from_slice(&(contents.len() as u32).to_le_bytes());
+    zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
+    zip.extend_from_slice(&[0, 0]);
+    zip.extend_from_slice(name);
+    zip.extend_from_slice(&deflated);
+    let cd = zip.len();
+    zip.extend_from_slice(b"PK\x01\x02");
+    zip.extend_from_slice(&[20, 0, 20, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    zip.extend_from_slice(&(deflated.len() as u32).to_le_bytes());
+    zip.extend_from_slice(&(contents.len() as u32).to_le_bytes());
+    zip.extend_from_slice(&(name.len() as u16).to_le_bytes());
+    zip.extend_from_slice(&[0; 12]); // extra, comment, disk, internal attr, external attr (4)
+    zip.extend_from_slice(&0u32.to_le_bytes()); // local header offset
+    zip.extend_from_slice(name);
+    let cd_len = zip.len() - cd;
+    zip.extend_from_slice(b"PK\x05\x06");
+    zip.extend_from_slice(&[0, 0, 0, 0, 1, 0, 1, 0]);
+    zip.extend_from_slice(&(cd_len as u32).to_le_bytes());
+    zip.extend_from_slice(&(cd as u32).to_le_bytes());
+    zip.extend_from_slice(&[0, 0]);
+    zip
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn reads_a_deflated_entry() {
+        let zip = super::build("N41W088.hgt", b"hello terrain");
+        let (name, data) = super::read_entry(&zip, |n| n.ends_with(".hgt")).unwrap().unwrap();
+        assert_eq!(name, "N41W088.hgt");
+        assert_eq!(data, b"hello terrain");
+        assert!(super::read_entry(&zip, |n| n.ends_with(".kml")).unwrap().is_none());
+        assert!(super::read_entry(b"not a zip", |_| true).is_err());
+    }
+}

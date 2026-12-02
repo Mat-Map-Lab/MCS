@@ -3,7 +3,7 @@
 import "./maplibreSetup";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect } from "react";
-import { Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
+import { type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -12,6 +12,33 @@ import { ALL_LAYERS, MAP_TYPES, buildStyle, tileUrl, visibleLayers } from "./map
 interface View {
   center: [number, number];
   zoom: number;
+}
+
+/** A map's zoom as a tile level: the number Mission Planner shows and MPDataFetcher packages
+ *  ("level 18"). MapLibre counts 512 px tiles and our tiles are 256 px, so it is MapLibre's + 1. */
+export const tileZoom = (mapZoom: number) => mapZoom + 1;
+
+/** The zoom level under the +/- buttons; updated straight in the DOM (no React) while zooming. */
+class ZoomLevelControl implements IControl {
+  private el: HTMLDivElement | null = null;
+  private map: MlMap | null = null;
+  private readonly update = () => {
+    if (this.el && this.map) this.el.textContent = tileZoom(this.map.getZoom()).toFixed(1);
+  };
+  onAdd(map: MlMap): HTMLElement {
+    this.map = map;
+    const el = (this.el = document.createElement("div"));
+    el.className = "maplibregl-ctrl maplibregl-ctrl-group map-zoom-level";
+    el.title = "Zoom level (as Mission Planner and MPDataFetcher count it)";
+    map.on("zoom", this.update);
+    this.update();
+    return el;
+  }
+  onRemove(): void {
+    this.map?.off("zoom", this.update);
+    this.el?.remove();
+    this.el = this.map = null;
+  }
 }
 
 export const MAP_TYPE_KEY = "map.type";
@@ -60,6 +87,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     fadeDuration: 0,
   });
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
+  map.addControl(new ZoomLevelControl(), "top-right");
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();

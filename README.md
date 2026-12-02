@@ -121,6 +121,16 @@ installer asks which folder to use, and **CONFIG > System** can change it later.
 ticked, missing tiles are downloaded and saved into that folder. No map or terrain data ships
 with MCS (map providers' terms don't allow redistributing their tiles).
 
+Terrain (the "Ground" readout above the coordinates on both maps, SITL home altitude) works like
+Mission Planner: when a lookup lands in a 1° square that isn't in the `srtm` folder, MCS downloads
+it from terrain.ardupilot.org (SRTM1, about 30 m, first; else SRTM3, about 90 m; 4-25 MB a
+square), one square at a time, at most one a second. The maps only ask for it when zoomed in
+to level 9 or more (shown under the maps' +/- buttons; Mission Planner uses 7); further
+out the readout says "zoom in for terrain".
+Squares with no tile on the server are ocean (0 m). Downloads follow the same **Online** box as
+map tiles, and pause for 30 s after a network failure. The server's file lists are cached in the
+`srtm` folder for a week (the `SRTM1`, `SRTM3`, `North_America`… files, shared with Mission Planner).
+
 ## Building an installer
 
 ```

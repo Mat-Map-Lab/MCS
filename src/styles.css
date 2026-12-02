@@ -205,11 +205,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   position: absolute; bottom: 8px; right: 8px; display: flex; gap: 10px; font-size: 11px; font-weight: 600;
   background: rgba(20,22,24,0.8); padding: 3px 8px; border-radius: 4px; text-shadow: 0 0 2px #000;
 }
+/* Ground elevation box above the coordinates box (CursorReadout). */
 .map-cursor {
-  position: absolute; bottom: 34px; left: 8px; font: 11px monospace; color: #fff;
-  background: rgba(20,22,24,0.7); padding: 1px 6px; border-radius: 3px;
+  position: absolute; bottom: 34px; left: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none;
 }
-.map-cursor:empty { display: none; }
+.map-cursor-box { font: 11px monospace; color: #fff; background: rgba(20,22,24,0.7); padding: 1px 6px; border-radius: 3px; }
+/* Zoom level under the map's +/- buttons (baseMap ZoomLevelControl): as wide as the buttons. */
+.maplibregl-ctrl-group.map-zoom-level { width: 29px; box-sizing: border-box; padding: 3px 0; text-align: center; font: 11px monospace; color: #222; cursor: default; user-select: none; }
 /* CONFIG > System */
 .system-settings { padding: 14px 20px; overflow: auto; height: 100%; box-sizing: border-box; max-width: 860px; }
 .system-settings h2 { margin: 0 0 12px; font-size: 18px; }
