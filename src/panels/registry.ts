@@ -1,4 +1,4 @@
-// Every dockable module in MCS is listed here. To add one: create a folder in src/panels/,
+// Every dockable module in MCS is listed here (one entry each). To add one: create a folder in src/panels/,
 // export a React component, and add one entry to MODULES (with the screen it belongs to). The
 // DATA and PLAN workspaces, the tab-bar right-click menu (one column per home screen) and saved
 // layouts all work from this list automatically.
@@ -11,6 +11,7 @@ import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
+import { LogicControlsPanel } from "./logic/LogicControlsPanel";
 import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
 import { PlanToolsPanel } from "./plan/PlanToolsPanel";
@@ -61,6 +62,8 @@ export const MODULES: PanelDef[] = [
   { id: "params", title: "Parameters", component: FullParamTree, home: "config" },
   // Your parameter groups (right-click a parameter → Add to …), tabs per group, editable.
   { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "config" },
+  // Buttons / switches for logic functions (CONFIG > Logic Functions) and their active lights.
+  { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "config" },
 ];
 
 export const moduleDef = (id: string) => MODULES.find((m) => m.id === id);

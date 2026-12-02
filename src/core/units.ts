@@ -1,4 +1,4 @@
-// Display units, chosen per quantity on CONFIG > Planner. Everything inside MCS (telemetry, the
+// Display units, chosen per quantity on CONFIG > System. Everything inside MCS (telemetry, the
 // mission / fence / rally documents, files, what is sent to the vehicle) stays SI: metres, m/s.
 // Conversion happens only where a value is shown or typed in. Parameters are never converted.
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";

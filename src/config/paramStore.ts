@@ -66,6 +66,30 @@ export function isIntegerParam(p: Param): boolean {
   return p.ptype !== 9 && p.ptype !== 10;
 }
 
+/** The first of `names` this vehicle has (its parameters must have been read). */
+export function findParam(sysid: number, names: string[]): Param | undefined {
+  const s = paramStore.get();
+  if (s.sysid !== sysid) return undefined;
+  for (const n of names) {
+    const p = s.byName.get(n);
+    if (p) return p;
+  }
+  return undefined;
+}
+
+/** Write one parameter straight away (outside the pending edits): for buttons and logic
+ *  functions. Needs the vehicle's parameter list (for the type). Done only when the vehicle
+ *  reports the new value back; the list is updated with what it reports. Returns that value. */
+export async function writeParamNow(sysid: number, name: string, value: number): Promise<number> {
+  const p = findParam(sysid, [name]);
+  if (!p) throw new Error(`${name || "(no name)"} isn't in this vehicle's parameter list (read the parameters first)`);
+  const got = await api.paramSet(sysid, name, value, p.ptype);
+  const cur = paramStore.get();
+  setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
+  if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
+  return got;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vehicle
 // ---------------------------------------------------------------------------------------------

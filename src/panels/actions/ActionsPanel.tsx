@@ -1,4 +1,5 @@
-// "Actions" tab: arm/disarm, mission item (go to / previous / next), mode change, RTL. Dangerous actions use a two-click confirm (the
+// "Actions" tab: arm/disarm, mission item (go to / previous / next), speed / altitude / loiter
+// radius, mode change, RTL. Dangerous actions use a two-click confirm (the
 // button turns red and must be clicked again within 3 s), so there are no blocking dialogs.
 import { useEffect, useState } from "react";
 import { ConfirmButton } from "../../shell/ConfirmButton";
@@ -8,7 +9,11 @@ import { shortCommandName } from "../../mission/abbrev";
 import { catalogueStore } from "../../mission/catalogue";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { logMessage, vehicleStore } from "../../core/telemetry";
-import type { Firmware, ModeInfo } from "../../core/types";
+import type { Firmware, ModeInfo, VehicleState } from "../../core/types";
+import { useSetting } from "../../core/settings";
+import { type Quantity, convert, decimalsFor, unit, useUnits } from "../../core/units";
+import { findParam, isIntegerParam, paramStore, writeParamNow } from "../../config/paramStore";
+import { UnitInput } from "../../shell/UnitInput";
 
 /** Shortcut buttons per firmware, by mode name. */
 const QUICK_MODES: Record<Firmware, string[]> = {
@@ -102,11 +107,116 @@ function MissionControl({ sysid, firmware, currentSeq }: { sysid: number; firmwa
   );
 }
 
+const ALT_FRAMES = [
+  { frame: 3, label: "Relative (home)", hint: "Above the home position" },
+  { frame: 0, label: "Absolute (MSL)", hint: "Above mean sea level" },
+  { frame: 10, label: "Terrain", hint: "Above the ground below (needs terrain data on the vehicle)" },
+];
+
+/** Loiter radius parameter per vehicle (Plane WP_LOITER_RAD, Rover LOIT_RADIUS), in metres. */
+const LOITER_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
+
+/**
+ * Change speed / altitude / loiter radius in flight (Mission Planner's Actions tab fields).
+ * Typed in the display units, always sent in metres and m/s:
+ *  - speed: MAV_CMD_DO_CHANGE_SPEED (airspeed for planes, ground speed for others);
+ *  - altitude: MISSION_ITEM "altitude change only" (current = 3) in the chosen frame;
+ *  - loiter radius: the WP_LOITER_RAD / LOIT_RADIUS parameter (keeps a negative = anticlockwise sign).
+ */
+function FlightTargets({ v }: { v: VehicleState }) {
+  const units = useUnits();
+  useStore(paramStore); // loiter radius follows the parameter list
+  const [speed, setSpeed] = useState<number | null>(null);
+  const [alt, setAlt] = useState<number | null>(null);
+  const [frame, setFrame] = useSetting<number>("actions.altFrame", 3);
+  const [radius, setRadius] = useState<number | null>(null);
+
+  const isPlane = v.vehicleClass === "plane" || v.vehicleClass === "vtol";
+  const speedKind = isPlane ? "airspeed" : "ground speed";
+  const loiterParam = findParam(v.sysid, LOITER_PARAMS);
+  // Show the vehicle's radius until the user types another.
+  const radiusShown = radius ?? (loiterParam ? Math.abs(loiterParam.value) : null);
+  const u = (q: Quantity) => unit(q, units).label;
+  const fmt = (q: Quantity, si: number) => `${convert(q, si, units).toFixed(decimalsFor(q, 1, units))} ${u(q)}`;
+
+  const changeSpeed = () => {
+    if (speed === null || !(speed > 0)) return;
+    // P1 speed type: 0 airspeed, 1 ground speed; P3 throttle -1 = no change.
+    run(`Change ${speedKind} to ${fmt("speed", speed)}`, api.sendCommand(v.sysid, 178, [isPlane ? 0 : 1, speed, -1, 0, 0, 0, 0]));
+  };
+  const changeAlt = () => {
+    if (alt === null) return;
+    const f = ALT_FRAMES.find((x) => x.frame === frame) ?? ALT_FRAMES[0];
+    run(`Change altitude to ${fmt("alt", alt)} (${f.label})`, api.changeAltitude(v.sysid, alt, f.frame));
+  };
+  const setLoiterRadius = () => {
+    if (!loiterParam || radiusShown === null || !(radiusShown > 0)) return;
+    // Keep the direction: a negative WP_LOITER_RAD means loiter anticlockwise.
+    const value = (loiterParam.value < 0 ? -1 : 1) * (isIntegerParam(loiterParam) ? Math.round(radiusShown) : radiusShown);
+    run(`Set ${loiterParam.name} to ${value} m`, writeParamNow(v.sysid, loiterParam.name, value).then(() => setRadius(null)));
+  };
+
+  return (
+    <section>
+      <h4>Speed, altitude &amp; loiter radius</h4>
+      <div className="flight-targets">
+        <label title={`Target ${speedKind} (MAV_CMD_DO_CHANGE_SPEED). Now: ${fmt("speed", isPlane ? v.airspeed : v.groundspeed)}`}>
+          {isPlane ? "Airspeed" : "Speed"}
+        </label>
+        <span className="ft-value">
+          <UnitInput q="speed" value={speed} onChange={setSpeed} placeholder={convert("speed", isPlane ? v.airspeed : v.groundspeed, units).toFixed(1)} style={{ width: 70 }} />
+          <span className="muted">{u("speed")}</span>
+        </span>
+        {/* ArduPlane accepts a speed change only in Auto / Guided (FAILED in Loiter, RTL, manual modes). */}
+        {isPlane && v.firmware === "ArduPlane" && !/^(auto|guided)$/i.test(v.modeName) ? (
+          <span className="small ft-warn" title="ArduPlane only changes speed in Auto or Guided; in other modes it refuses (FAILED)">
+            Auto / Guided only
+          </span>
+        ) : (
+          <span />
+        )}
+        <button disabled={speed === null || !(speed > 0)} onClick={changeSpeed}>Change Speed</button>
+
+        <label title="New target altitude; where the vehicle is going stays the same">Altitude</label>
+        <span className="ft-value">
+          <UnitInput q="alt" value={alt} onChange={setAlt} placeholder={convert("alt", v.altRel, units).toFixed(0)} style={{ width: 70 }} />
+          <span className="muted">{u("alt")}</span>
+        </span>
+        <select value={frame} onChange={(e) => setFrame(Number(e.target.value))} title={ALT_FRAMES.find((x) => x.frame === frame)?.hint}>
+          {ALT_FRAMES.map((f) => (
+            <option key={f.frame} value={f.frame} title={f.hint}>{f.label}</option>
+          ))}
+        </select>
+        <button disabled={alt === null} onClick={changeAlt}>Change Altitude</button>
+
+        <label
+          title={
+            loiterParam
+              ? `Sets ${loiterParam.name}${isIntegerParam(loiterParam) ? " (whole metres)" : ""}${loiterParam.value < 0 ? "; anticlockwise kept" : ""}`
+              : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"
+          }
+        >
+          Loiter radius
+        </label>
+        <span className="ft-value">
+          <UnitInput q="short" value={radiusShown} onChange={setRadius} disabled={!loiterParam} decimals={0} style={{ width: 70 }} />
+          <span className="muted">{u("short")}</span>
+        </span>
+        <span className="muted small ft-note">{loiterParam ? (loiterParam.value < 0 ? "anticlockwise" : "") : "no parameter"}</span>
+        <button disabled={!loiterParam || radiusShown === null || !(radiusShown > 0) || radius === null} onClick={setLoiterRadius}>
+          Set Loiter Radius
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function ActionsPanel() {
   const v = useThrottledStore(vehicleStore, 200);
   const [modes, setModes] = useState<ModeInfo[]>([]);
   const [selectedMode, setSelectedMode] = useState<number | null>(null);
   const [force, setForce] = useState(false);
+  const [order, setOrder] = useSectionOrder();
   const sysid = v?.sysid;
   const firmware = v?.firmware;
 
@@ -121,8 +231,8 @@ export function ActionsPanel() {
     .map((name) => modes.find((m) => m.name === name))
     .filter((m): m is ModeInfo => !!m);
 
-  return (
-    <div className="actions-panel">
+  const sections: Record<SectionId, React.ReactNode> = {
+    arming: (
       <section>
         <h4>Arming</h4>
         <div className="row">
@@ -137,9 +247,10 @@ export function ActionsPanel() {
           <span className={`pill ${v.armed ? "pill-armed" : ""}`}>{v.armed ? "ARMED" : "DISARMED"}</span>
         </div>
       </section>
-
-      <MissionControl sysid={v.sysid} firmware={v.firmware} currentSeq={v.currentWp} />
-
+    ),
+    mission: <MissionControl sysid={v.sysid} firmware={v.firmware} currentSeq={v.currentWp} />,
+    targets: <FlightTargets v={v} />,
+    modes: (
       <section>
         <h4>Flight mode <span className="muted">— current: {v.modeName}</span></h4>
         <div className="row">
@@ -174,6 +285,47 @@ export function ActionsPanel() {
           )}
         </div>
       </section>
+    ),
+  };
+
+  const move = (id: SectionId, by: -1 | 1) => {
+    const list = [...order];
+    const i = list.indexOf(id);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j], list[i]];
+    setOrder(list);
+  };
+
+  return (
+    <div className="actions-panel">
+      {order.map((id, i) => (
+        <div key={id} className="actions-block">
+          <div className="actions-move">
+            <button title={`Move "${SECTION_TITLES[id]}" up`} disabled={i === 0} onClick={() => move(id, -1)}>▲</button>
+            <button title={`Move "${SECTION_TITLES[id]}" down`} disabled={i === order.length - 1} onClick={() => move(id, 1)}>▼</button>
+          </div>
+          {sections[id]}
+        </div>
+      ))}
     </div>
   );
+}
+
+type SectionId = "arming" | "mission" | "modes" | "targets";
+const SECTION_TITLES: Record<SectionId, string> = {
+  arming: "Arming",
+  mission: "Mission",
+  modes: "Flight mode",
+  targets: "Speed, altitude & loiter radius",
+};
+const DEFAULT_ORDER: SectionId[] = ["arming", "mission", "modes", "targets"];
+
+/** The user's section order (▲ / ▼ on each section): saved, with new sections added at the end
+ *  and unknown ones dropped, so an older saved order keeps working. */
+function useSectionOrder(): [SectionId[], (o: SectionId[]) => void] {
+  const [saved, setSaved] = useSetting<string[]>("actions.order", DEFAULT_ORDER);
+  const known = saved.filter((s): s is SectionId => (DEFAULT_ORDER as string[]).includes(s));
+  const order = [...new Set([...known, ...DEFAULT_ORDER])];
+  return [order, setSaved];
 }

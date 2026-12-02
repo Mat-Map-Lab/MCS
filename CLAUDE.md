@@ -35,13 +35,14 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/modes.rs          flight-mode tables per firmware
-  src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it)
+  src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
+                        root switchable at run time (`set_root`, data folder)
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import); tiny zip reader + flate2
   src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
-  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache
+  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`)
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
@@ -55,12 +56,15 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
-                        settings (localStorage), units, fields (registry of readouts)
+                        settings (localStorage), units, fields (registry of readouts),
+                        dataDir (map + terrain data folder, applied before the UI renders)
   mission/              catalogue (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store
+  logic/                logic functions (CONFIG > Logic Functions): model (inputs, operators, actions,
+                        examples), engine (evaluates ~10 Hz in the main window, runs actions, HUD texts)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home screen)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
                         (fence polygons/circles + rally points), track, WindIndicator (DATA map
@@ -74,7 +78,8 @@ src/                    web UI (TypeScript/React)
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
-                        PlannerSettings (CONFIG > Planner: MCS's own settings, display units)
+                        SystemSettings (CONFIG > System: MCS's own settings, display units,
+                        map and terrain data folder)
   shell/                App (top menu), Workspace (generic dockview screen), FlightDataView,
                         PlanView, ConfigView, LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar ⇱ ▾ ⇲)
@@ -166,6 +171,12 @@ Dev helpers (env vars):
 - **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
   float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (stored separately in
   `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.
+- **Actions tab "Change Altitude"** = MISSION_ITEM_INT with `current = 3` (ArduPilot's "altitude
+  change only", as Mission Planner), answered by MISSION_ACK, so it shares the mission-transfer lock
+  (`plan::change_altitude`). "Change Speed" = DO_CHANGE_SPEED; ArduPlane accepts it only in Auto /
+  Guided (FAILED otherwise; verified on SITL). Loiter radius writes WP_LOITER_RAD / LOIT_RADIUS
+  via `paramStore.writeParamNow` (keeps a negative = anticlockwise sign). Sections can be
+  reordered (▲ ▼, setting `actions.order`).
 - **Parameter protocol:** ArduPilot values are numeric floats ("C cast"); PX4 integer params are
   bytewise in the float: `params::encode_value/decode_value` handle both, the UI sees numbers.
   Downloads try MAVFTP `@PARAM/param.pck?withdefaults=1` first (gives defaults; ~1400 plane params
@@ -175,6 +186,21 @@ Dev helpers (env vars):
   cached a week, else read from Mission Planner's install (`param_meta::load`).
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
+- **Logic functions** (setting `logic.rules.v1`): "when all/any conditions → actions". Inputs are
+  `INPUTS` in `logic/model.ts` (every numeric `FIELDS` readout is one automatically; numbers stored
+  SI, edited in display units; `arg: "point"` inputs take a lat, lon in `Condition.arg`); actions
+  are `ACTIONS` (+ a case in `engine.ts`). Vehicle commands run once per activation, only to a
+  connected vehicle, ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`)
+  is off (Send / Don't send, 20 s, no answer = not sent; arm / disarm always ask, reading never
+  does: `asksFirst()`), and don't repeat within 30 s; other one-off actions not within 5 s; that
+  repeat guard is skipped when a button press started the function. "Write mission" refuses an
+  empty plan. HUD text actions draw through the `logicText` HUD widget. Buttons / switches
+  (setting `logic.controls.v1`; switch positions are not saved, all start off) are inputs
+  `ctrl:<id>` and are pressed in the "Logic Controls" module (`panels/logic`, home: config, opened on DATA). Export /
+  import: JSON `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references
+  remapped). Vehicle telemetry for it: `rc_channels`, `servo_outputs`, `fence_breached`,
+  `last_wp_reached`, `landed_state` in `VehicleState`. Keep it easy to read: the editor shows a
+  one-sentence summary and each condition's live value.
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
   (default placement = centre as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
   The LAYOUT editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
@@ -185,7 +211,7 @@ Dev helpers (env vars):
 - **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and
   everything sent to the vehicle). Convert only where a value is shown or typed in, via
   `core/units.ts` (`useUnits`/`getUnits`, `convert`/`toSI`, `formatQ`, `decimalsFor`; per-quantity
-  choice on CONFIG > Planner, setting `units.v2`). Quantities: speed, alt, dist (ground distances),
+  choice on CONFIG > System, setting `units.v2`). Quantities: speed, alt, dist (ground distances),
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
   `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
@@ -209,6 +235,10 @@ Compatibility kept with Mission Planner:
 - GCS identity sysid 255 / compid 190.
 - Map tiles read from/written to `%ProgramData%\Mission Planner\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg`
   (same layout the user's MPDataFetcher tool produces). SRTM terrain lives in `...\Mission Planner\srtm\`.
+  CONFIG > System can point both at a custom data folder with the same layout (setting `data.dir`,
+  `core/dataDir.ts` → `set_data_dir` in lib.rs). Tile URLs then carry `?d=<folder hash>` (ignored by
+  Rust) so maps and the WebView cache never mix tiles from two folders; Mission Planner's folder
+  keeps plain URLs.
 
 ## Library notes (versions that bit us)
 

@@ -21,9 +21,15 @@ const MAX_ZOOM: Record<string, number> = { BingSatelliteMap: 20, BingHybridMap: 
 
 const ALL_LAYERS = [...new Set(MAP_TYPES.flatMap((t) => t.layers))];
 
+/** Tile URL template for a layer. `tileKey` tags the data folder (see core/dataDir.ts); the
+ *  Rust side ignores the query, it only keeps tiles from different folders apart in caches. */
+export function tileUrl(name: string, tileKey: string): string {
+  return `${TILE_BASE}/${name}/{z}/{x}/{y}${tileKey ? `?d=${tileKey}` : ""}`;
+}
+
 /** One style holding every tile layer; switching map type only toggles visibility, so the
  *  vehicle/track overlays are never torn down. */
-export function buildStyle(activeId: string): StyleSpecification {
+export function buildStyle(activeId: string, tileKey = ""): StyleSpecification {
   const active = MAP_TYPES.find((t) => t.id === activeId) ?? MAP_TYPES[0];
   const style: StyleSpecification = {
     version: 8,
@@ -33,7 +39,7 @@ export function buildStyle(activeId: string): StyleSpecification {
   for (const name of ALL_LAYERS) {
     style.sources[name] = {
       type: "raster",
-      tiles: [`${TILE_BASE}/${name}/{z}/{x}/{y}`],
+      tiles: [tileUrl(name, tileKey)],
       tileSize: 256,
       maxzoom: MAX_ZOOM[name] ?? 21,
     };

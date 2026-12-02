@@ -1,5 +1,5 @@
 // Which top-menu screen is shown, so code outside App can switch it (e.g. ⚙ > Units… opens
-// CONFIG > Planner).
+// CONFIG > System).
 import { setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 

@@ -86,7 +86,7 @@ export function setField(item: MissionItem, field: string, value: number, family
 }
 
 /** Columns holding a length / speed / altitude (always SI in the item and on the vehicle). The
- *  table shows and takes them in the units chosen on CONFIG > Planner; Raw P1-P4 never converts. */
+ *  table shows and takes them in the units chosen on CONFIG > System; Raw P1-P4 never converts. */
 export const FIELD_QUANTITY: Record<string, Quantity> = {
   radius: "short",
   acceptRadius: "short",

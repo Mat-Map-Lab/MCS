@@ -306,6 +306,13 @@ impl Hub {
         self.send(&command_long_msg(sysid, compid, cmd, p))
     }
 
+    /// COMMAND_LONG by command number (MAV_CMD_*), for user-defined commands.
+    pub fn command_by_number(&self, sysid: u8, command: u16, p: [f32; 7]) -> Result<(), String> {
+        use num_traits::FromPrimitive;
+        let cmd = MavCmd::from_u16(command).ok_or_else(|| format!("{command} is not a MAVLink command MCS knows"))?;
+        self.command_long(sysid, cmd, p)
+    }
+
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
         match self.link.lock().unwrap().as_ref() {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),

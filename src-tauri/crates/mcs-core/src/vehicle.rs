@@ -175,6 +175,19 @@ pub struct VehicleState {
     /// Estimated wind; None until the autopilot reports one.
     pub wind: Option<Wind>,
 
+    // --- for logic functions (CONFIG > Logic Functions) ---
+    /// RC inputs in µs (RC_CHANNELS), index 0 = channel 1; empty until reported, 0 = no channel.
+    pub rc_channels: Vec<u16>,
+    /// Servo outputs in µs (SERVO_OUTPUT_RAW port 0), index 0 = output 1; empty until reported.
+    pub servo_outputs: Vec<u16>,
+    /// FENCE_STATUS: outside the fence now; None while the vehicle doesn't report a fence.
+    pub fence_breached: Option<bool>,
+    /// MISSION_ITEM_REACHED: the last mission item reached (vehicle numbering).
+    pub last_wp_reached: Option<u16>,
+    /// EXTENDED_SYS_STATE landed state (MAV_LANDED_STATE: 1 on ground, 2 in air, 3 taking off,
+    /// 4 landing); None when the vehicle doesn't send it.
+    pub landed_state: Option<u8>,
+
     #[serde(skip)]
     last_heartbeat: Instant,
     #[serde(skip)]
@@ -232,6 +245,11 @@ impl VehicleState {
             vibration: None,
             radio: None,
             wind: None,
+            rc_channels: Vec::new(),
+            servo_outputs: Vec::new(),
+            fence_breached: None,
+            last_wp_reached: None,
+            landed_state: None,
             last_heartbeat: Instant::now(),
             last_seq: None,
             last_attitude: None,
@@ -395,6 +413,29 @@ impl VehicleState {
                 self.aspd_error = n.aspd_error;
             }
             MavMessage::MISSION_CURRENT(m) => self.current_wp = m.seq,
+            MavMessage::MISSION_ITEM_REACHED(m) => self.last_wp_reached = Some(m.seq),
+            MavMessage::RC_CHANNELS(r) => {
+                let all = [
+                    r.chan1_raw, r.chan2_raw, r.chan3_raw, r.chan4_raw, r.chan5_raw, r.chan6_raw, r.chan7_raw, r.chan8_raw,
+                    r.chan9_raw, r.chan10_raw, r.chan11_raw, r.chan12_raw, r.chan13_raw, r.chan14_raw, r.chan15_raw,
+                    r.chan16_raw, r.chan17_raw, r.chan18_raw,
+                ];
+                let n = (r.chancount as usize).min(all.len());
+                // UINT16_MAX = unused channel.
+                self.rc_channels = all.iter().enumerate().map(|(i, &c)| if i < n && c != u16::MAX { c } else { 0 }).collect();
+            }
+            MavMessage::SERVO_OUTPUT_RAW(s) if s.port == 0 => {
+                self.servo_outputs = vec![
+                    s.servo1_raw, s.servo2_raw, s.servo3_raw, s.servo4_raw, s.servo5_raw, s.servo6_raw, s.servo7_raw,
+                    s.servo8_raw, s.servo9_raw, s.servo10_raw, s.servo11_raw, s.servo12_raw, s.servo13_raw,
+                    s.servo14_raw, s.servo15_raw, s.servo16_raw,
+                ];
+            }
+            MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
+            MavMessage::EXTENDED_SYS_STATE(e) => {
+                let s = e.landed_state as u8;
+                self.landed_state = if s == 0 { None } else { Some(s) }; // 0 = undefined
+            }
             MavMessage::HOME_POSITION(h) if is_real_position(h.latitude, h.longitude) => {
                 self.home = Some(Home {
                     lat: h.latitude as f64 / 1e7,
@@ -617,5 +658,44 @@ mod tests {
         assert_eq!(v.wind, Some(w));
         // Wind from due north: air moving south.
         assert!((Wind::from_ned(-5.0, 0.0, 0.0).direction - 0.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn logic_inputs_are_decoded() {
+        let mut v = VehicleState::new(1, 1);
+        let h = MavHeader::default();
+        assert!(v.rc_channels.is_empty() && v.servo_outputs.is_empty());
+        assert_eq!((v.fence_breached, v.last_wp_reached, v.landed_state), (None, None, None));
+
+        // 8 channels reported: 9-18 read as 0 (not present), and UINT16_MAX inside the count too.
+        v.update(&h, &MavMessage::RC_CHANNELS(apm::RC_CHANNELS_DATA {
+            chancount: 8,
+            chan1_raw: 1500,
+            chan7_raw: 1900,
+            chan8_raw: u16::MAX,
+            chan9_raw: 1234,
+            ..Default::default()
+        }));
+        assert_eq!(v.rc_channels.len(), 18);
+        assert_eq!((v.rc_channels[0], v.rc_channels[6], v.rc_channels[7], v.rc_channels[8]), (1500, 1900, 0, 0));
+
+        // Only port 0 (outputs 1-16); other ports are ignored.
+        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { servo3_raw: 1100, servo12_raw: 1700, ..Default::default() }));
+        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port: 1, servo3_raw: 999, ..Default::default() }));
+        assert_eq!((v.servo_outputs[2], v.servo_outputs[11]), (1100, 1700));
+
+        v.update(&h, &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA { breach_status: 1, ..Default::default() }));
+        assert_eq!(v.fence_breached, Some(true));
+        v.update(&h, &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA { breach_status: 0, ..Default::default() }));
+        assert_eq!(v.fence_breached, Some(false));
+
+        v.update(&h, &MavMessage::MISSION_ITEM_REACHED(apm::MISSION_ITEM_REACHED_DATA { seq: 4 }));
+        assert_eq!(v.last_wp_reached, Some(4));
+
+        v.update(&h, &MavMessage::EXTENDED_SYS_STATE(apm::EXTENDED_SYS_STATE_DATA {
+            landed_state: apm::MavLandedState::MAV_LANDED_STATE_IN_AIR,
+            ..Default::default()
+        }));
+        assert_eq!(v.landed_state, Some(2));
     }
 }

@@ -1,5 +1,5 @@
 // Number input for a length / speed / altitude: shows and takes the value in the units chosen on
-// CONFIG > Planner, hands the caller SI. Keeps what is being typed until Enter / blur, so a
+// CONFIG > System, hands the caller SI. Keeps what is being typed until Enter / blur, so a
 // half-typed value isn't rounded away by the conversion.
 import { useState } from "react";
 import { type Quantity, convert, toSI, useUnits } from "../core/units";

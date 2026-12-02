@@ -67,6 +67,18 @@ export interface VehicleState {
   radio: RadioStatus | null;
   /** Autopilot's wind estimate; null until reported. */
   wind: Wind | null;
+
+  // For logic functions.
+  /** RC inputs in µs, [0] = channel 1; empty until reported, 0 = no such channel. */
+  rcChannels: number[];
+  /** Servo outputs in µs, [0] = output 1; empty until reported. */
+  servoOutputs: number[];
+  /** Outside the fence now; null while no fence is reported. */
+  fenceBreached: boolean | null;
+  /** Last mission item reached (vehicle numbering). */
+  lastWpReached: number | null;
+  /** MAV_LANDED_STATE: 1 on ground, 2 in air, 3 taking off, 4 landing; null if not sent. */
+  landedState: number | null;
 }
 
 /** Wind estimate: `direction` is degrees true the wind comes FROM; speeds m/s (speedZ + = up). */
@@ -270,6 +282,19 @@ export interface ParamMeta {
 export interface MetaSet {
   source: string;
   params: Record<string, ParamMeta>;
+}
+
+// ---------------------------------------------------------------- data folder (src-tauri/src/lib.rs)
+export interface DataDirInfo {
+  /** The data folder in use (holds gmapcache\TileDBv3\… and srtm\). */
+  dir: string;
+  /** Mission Planner's: %ProgramData%\Mission Planner. */
+  defaultDir: string;
+  exists: boolean;
+  /** Map layers with tiles there; null = no map cache. */
+  mapLayers: string[] | null;
+  /** Terrain .hgt tiles; null = no srtm folder. */
+  terrainTiles: number | null;
 }
 
 // ---------------------------------------------------------------- KML import (crates/mcs-core/src/kml.rs)

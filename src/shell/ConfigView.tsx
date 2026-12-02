@@ -1,8 +1,9 @@
 // CONFIG screen: a list of configuration pages on the left (like Mission Planner's Config tab)
-// and the chosen page on the right. Pages are added as entries in PAGES.
+// and the chosen page on the right. Pages are added as entries in PAGES (and imported above).
 import { FullParamTree } from "../config/FullParamTree";
+import { LogicFunctions } from "../config/LogicFunctions";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
-import { PlannerSettings } from "../config/PlannerSettings";
+import { SystemSettings } from "../config/SystemSettings";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
@@ -16,12 +17,17 @@ interface ConfigPage {
 const PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
-  { id: "planner", label: "Planner", description: "MCS settings: display units", page: PlannerSettings },
+  { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions },
+  { id: "system", label: "System", description: "MCS settings: units, map and terrain data", page: SystemSettings },
 ];
+
+/** Old page ids still saved in `config.page`. */
+const PAGE_ALIASES: Record<string, string> = { planner: "system" };
 
 export function ConfigView() {
   const [current, setCurrent] = useSetting<string>("config.page", "params");
-  const page = PAGES.find((p) => p.id === current) ?? PAGES[0];
+  const id = PAGE_ALIASES[current] ?? current;
+  const page = PAGES.find((p) => p.id === id) ?? PAGES[0];
   const Page = page.page;
   return (
     <div className="layout-screen">

@@ -1,0 +1,182 @@
+// CONFIG > System: settings of MCS itself (not the vehicle).
+//  - Display units, chosen per quantity. They change only what is shown and typed in: missions,
+//    fences, rally points and everything else sent to the vehicle stay in its units (metres,
+//    m/s), and parameters are never converted.
+//  - The data folder that map tiles and terrain come from (core/dataDir.ts).
+import { useState } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
+import { useStore } from "../core/store";
+import type { DataDirInfo } from "../core/types";
+import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
+
+const ROWS: { q: Quantity; label: string; hint: string; example: number; base: number }[] = [
+  { q: "speed", label: "Speed", hint: "Air and ground speed, wind, mission speed changes", example: 25, base: 1 },
+  { q: "alt", label: "Altitude", hint: "Altitudes on the HUD, readouts, mission / rally altitudes, SITL ground", example: 120, base: 0 },
+  { q: "dist", label: "Distance", hint: "Distance to waypoint / home, mission legs and length, map measuring", example: 2500, base: 0 },
+  { q: "short", label: "Radius / short distance", hint: "Loiter, acceptance and fence radii, crosstrack error, WP Radius", example: 60, base: 0 },
+  { q: "vspeed", label: "Vertical speed", hint: "Climb / descent rate", example: 2.5, base: 1 },
+];
+
+export function SystemSettings() {
+  const units = useUnits();
+  return (
+    <div className="system-settings">
+      <h2>System</h2>
+      <section>
+        <div className="system-head">
+          <h3>Units</h3>
+          <button onClick={resetUnits} title="Metres and metres per second everywhere">Reset to metric</button>
+        </div>
+        <p className="muted small">
+          Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle
+          (missions, fences, rally points, commands) is always in the vehicle's own units, metres and m/s, and
+          parameters are never converted.
+        </p>
+        <div className="system-units">
+          {ROWS.map((r) => (
+            <label key={r.q} className="system-unit-row" title={r.hint}>
+              <span className="system-unit-label">
+                {r.label}
+                <span className="muted small">{r.hint}</span>
+              </span>
+              <select value={units[r.q]} onChange={(e) => setUnit(r.q, e.target.value)}>
+                {UNIT_CHOICES[r.q].map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+              <span className="system-unit-example muted" title="Example">
+                {formatQ(r.q, r.example, r.base, units)}
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+      <DataFolderSection />
+    </div>
+  );
+}
+
+const LAYER_LABELS: Record<string, string> = {
+  GoogleSatelliteMap: "Google Satellite",
+  GoogleHybridMap: "Google Hybrid labels",
+  GoogleMap: "Google Map",
+  BingSatelliteMap: "Bing Satellite",
+  BingHybridMap: "Bing Hybrid",
+};
+
+/** Where map tiles and terrain are read from: Mission Planner's data folder or a custom one
+ *  laid out the same way. */
+function DataFolderSection() {
+  const { info } = useStore(dataDirStore);
+  const [setting, setLocal] = useState(getDataDirSetting);
+  const [draft, setDraft] = useState(setting.custom);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const choose = (s: DataDirSetting) => {
+    setLocal(s);
+    setDraft(s.custom);
+    setBusy(true);
+    setError(null);
+    setDataDirSetting(s)
+      .catch((e) => setError(String(e)))
+      .finally(() => setBusy(false));
+  };
+  const commitDraft = () => {
+    if (draft.trim() !== setting.custom.trim()) choose({ source: "custom", custom: draft.trim() });
+  };
+  const browse = async () => {
+    const dir = await open({ directory: true, multiple: false, defaultPath: setting.custom || info?.defaultDir });
+    if (typeof dir === "string") choose({ source: "custom", custom: dir });
+  };
+
+  const custom = setting.source === "custom";
+  return (
+    <section className="system-section">
+      <div className="system-head">
+        <h3>Map and terrain data</h3>
+      </div>
+      <p className="muted small">
+        Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A
+        custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it:{" "}
+        <code>gmapcache\TileDBv3\…</code> for map tiles and <code>srtm\*.hgt</code> for terrain.
+      </p>
+      <div className="system-choices">
+        <label className="system-choice">
+          <input type="radio" name="data-dir" checked={!custom} onChange={() => choose({ ...setting, source: "missionPlanner" })} />
+          <span className="system-choice-text">
+            <b>Mission Planner's folder</b>
+            <span className="muted small system-path-text">{info?.defaultDir ?? "%ProgramData%\\Mission Planner"}</span>
+          </span>
+        </label>
+        <label className="system-choice">
+          <input type="radio" name="data-dir" checked={custom} onChange={() => choose({ ...setting, source: "custom" })} />
+          <span className="system-choice-text">
+            <b>Custom folder</b>
+          </span>
+        </label>
+        <div className="system-path-row">
+          <input
+            type="text"
+            value={draft}
+            placeholder="Folder that holds gmapcache and srtm"
+            spellCheck={false}
+            disabled={!custom}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={commitDraft}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitDraft();
+              if (e.key === "Escape") setDraft(setting.custom);
+            }}
+          />
+          <button disabled={!custom} onClick={() => browse().catch((e) => setError(String(e)))}>
+            Browse…
+          </button>
+        </div>
+      </div>
+      <DataFolderStatus info={info} setting={setting} busy={busy} error={error} />
+    </section>
+  );
+}
+
+function DataFolderStatus(props: { info: DataDirInfo | null; setting: DataDirSetting; busy: boolean; error: string | null }) {
+  const { info, setting, busy, error } = props;
+  if (error) return <div className="system-status bad">Could not switch folder: {error}</div>;
+  if (busy || !info) return <div className="system-status muted">Checking the folder…</div>;
+  const lines: { ok: boolean; text: string }[] = [];
+  if (setting.source === "custom" && !dataDirFor(setting)) {
+    lines.push({ ok: false, text: "Choose a folder. Until then Mission Planner's folder is used." });
+  }
+  if (!info.exists) {
+    lines.push({ ok: false, text: `${info.dir} doesn't exist.` });
+  } else {
+    const layers = info.mapLayers;
+    lines.push(
+      layers === null
+        ? { ok: false, text: "No map tiles here (no gmapcache\\TileDBv3\\en folder)." }
+        : layers.length === 0
+          ? { ok: false, text: "The map cache is empty." }
+          : { ok: true, text: `Map tiles: ${layers.map((l) => LAYER_LABELS[l] ?? l).join(", ")}` },
+    );
+    const t = info.terrainTiles;
+    lines.push(
+      t === null
+        ? { ok: false, text: "No terrain here (no srtm folder)." }
+        : t === 0
+          ? { ok: false, text: "No terrain tiles (.hgt) in the srtm folder." }
+          : { ok: true, text: `Terrain: ${t} tile${t === 1 ? "" : "s"} (.hgt)` },
+    );
+    // A common slip: picking the gmapcache / srtm folder itself instead of the one holding both.
+    if (layers === null && t === null && /[\\/](gmapcache|TileDBv3|srtm)[\\/]?$/i.test(info.dir)) {
+      lines.push({ ok: false, text: "Pick the folder that contains gmapcache and srtm, not one of them." });
+    }
+  }
+  return (
+    <div className="system-status">
+      {lines.map((l, i) => (
+        <div key={i} className={l.ok ? "good" : "warn"}>
+          {l.ok ? "✓" : "⚠"} {l.text}
+        </div>
+      ))}
+    </div>
+  );
+}

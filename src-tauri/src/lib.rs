@@ -99,6 +99,34 @@ async fn get_modes(state: State<'_, AppState>, sysid: u8) -> Result<Vec<ModeInfo
     Ok(modes::modes(state.hub.firmware_of(sysid)).to_vec())
 }
 
+/// Flight modes of a firmware, for editors that work without a vehicle (CONFIG > Logic Functions).
+#[tauri::command]
+async fn modes_for(firmware: modes::Firmware) -> Vec<ModeInfo> {
+    modes::modes(firmware).to_vec()
+}
+
+/// Read a whole text file (UTF-8), e.g. imported logic functions.
+#[tauri::command]
+async fn text_file_read(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}")))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Write a whole text file (UTF-8), e.g. exported logic functions.
+#[tauri::command]
+async fn text_file_write(path: String, text: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || std::fs::write(&path, text).map_err(|e| format!("{path}: {e}")))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Any MAVLink command (COMMAND_LONG) by number, e.g. from a logic function.
+#[tauri::command]
+async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, params: [f32; 7]) -> Result<(), String> {
+    state.hub.command_by_number(sysid, command, params)
+}
+
 #[tauri::command]
 async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
     state.tiles.set_online(online);
@@ -108,6 +136,47 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
 #[tauri::command]
 async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
     Ok(state.tiles.root().display().to_string())
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DataDirInfo {
+    /// The data folder in use now (holds `gmapcache\TileDBv3\…` and `srtm\`).
+    dir: String,
+    /// Mission Planner's, `%ProgramData%\Mission Planner`.
+    default_dir: String,
+    exists: bool,
+    /// Map layers with tiles in the folder; `null` = no map cache there.
+    map_layers: Option<Vec<&'static str>>,
+    /// Terrain `.hgt` tiles; `null` = no `srtm` folder there.
+    terrain_tiles: Option<usize>,
+}
+
+/// Choose the data folder map tiles and terrain are read from (and downloaded tiles written
+/// to), laid out like Mission Planner's: `None` / empty = Mission Planner's own. Returns what
+/// the folder holds, so the UI can show whether it is the right one.
+#[tauri::command]
+async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result<DataDirInfo, String> {
+    let (tiles, srtm) = (state.tiles.clone(), state.srtm.clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let default_dir = mcs_core::tiles::mission_planner_data_dir();
+        let dir = match dir.as_deref().map(str::trim) {
+            Some(d) if !d.is_empty() => std::path::PathBuf::from(d),
+            _ => default_dir.clone(),
+        };
+        tiles.set_root(mcs_core::tiles::cache_dir_in(&dir));
+        let srtm_dir = mcs_core::srtm::dir_in(&dir);
+        srtm.set_dir(srtm_dir.clone());
+        DataDirInfo {
+            exists: dir.is_dir(),
+            map_layers: tiles.layers_present(),
+            terrain_tiles: mcs_core::srtm::count_tiles(&srtm_dir),
+            dir: dir.display().to_string(),
+            default_dir: default_dir.display().to_string(),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // ------------------------------------------------------------------ plumbing
@@ -384,6 +453,10 @@ pub fn run() {
             set_mission_current,
             run_prearm_checks,
             get_modes,
+            modes_for,
+            send_command,
+            text_file_read,
+            text_file_write,
             set_map_online,
             map_cache_dir,
             config::params_download,
@@ -399,6 +472,8 @@ pub fn run() {
             plan::mission_load_file,
             plan::mission_save_file,
             plan::terrain_elevations,
+            plan::change_altitude,
+            set_data_dir,
             sim::sitl_start,
             sim::sitl_stop,
             sim::sitl_status,

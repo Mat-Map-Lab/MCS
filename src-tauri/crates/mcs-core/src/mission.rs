@@ -219,6 +219,41 @@ fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 
     }
 }
 
+/// Change the altitude the vehicle is flying to, without changing where it goes (Mission Planner's
+/// "Change Alt"): ArduPilot reads a MISSION_ITEM with `current = 3` as "new target altitude
+/// only" (Plane: the current waypoint / loiter / guided target). `frame` is the altitude frame
+/// (3 relative to home, 0 above mean sea level, 10 above terrain); `alt` in metres. Waits for
+/// the vehicle's MISSION_ACK. Don't call it during a mission transfer (it answers with a
+/// MISSION_ACK too).
+pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
+    if !matches!(frame, 0 | 3 | 10) {
+        return Err(format!("altitude frame {frame} is not supported"));
+    }
+    let (compid, _) = hub.vehicle_target(sysid)?;
+    let sub = hub.subscribe(from_vehicle(sysid));
+    let msg = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+        seq: 0,
+        command: MavCmd::MAV_CMD_NAV_WAYPOINT,
+        frame: MavFrame::from_u8(frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
+        current: 3, // "altitude change only"
+        autocontinue: 1,
+        z: alt,
+        target_system: sysid,
+        target_component: compid,
+        mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
+        ..Default::default()
+    });
+    let result = request(hub, &sub, "change altitude", &msg, |m| match m {
+        MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
+        _ => None,
+    })?;
+    if result == MavMissionResult::MAV_MISSION_ACCEPTED {
+        Ok(())
+    } else {
+        Err(format!("the vehicle refused the altitude change ({result:?})"))
+    }
+}
+
 /// Read the mission, fence or rally list stored on the vehicle.
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;

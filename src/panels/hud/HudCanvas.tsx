@@ -6,6 +6,8 @@ import { subscribeSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnits, subscribeUnits } from "../../core/units";
+import { hudTextStore } from "../../logic/engine";
+import { armedBannerVisible } from "./armTimer";
 import { drawHud } from "./drawHud";
 import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout } from "./hudWidgets";
 import { DEMO_VEHICLE } from "./hudDemo";
@@ -51,6 +53,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let layout: HudLayout = getHudLayout();
     let horizon: HorizonStyle = getHorizonStyle();
     let lastSecond = -1;
+    let lastArmedBanner = false;
     let dpr = 1;
     // The window this canvas is in right now: a panel popped out into its own OS window moves
     // there, and must use that window's frames (the main window's stop while it's minimised).
@@ -79,6 +82,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     markDirtyRef.current = markDirty;
     const unsubs = [
       vehicleStore.subscribe(markDirty),
+      hudTextStore.subscribe(markDirty),
       messagesStore.subscribe(markDirty),
       subscribeUnits(markDirty),
       subscribeSetting(HORIZON_KEY, () => {
@@ -102,6 +106,11 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
         lastSecond = now.getSeconds(); // clock widget; also expires old HUD messages
         dirty = true;
       }
+      const armedBanner = source !== "demo" && armedBannerVisible(now.getTime());
+      if (armedBanner !== lastArmedBanner) {
+        lastArmedBanner = armedBanner; // "ARMED" goes away 5 s after arming, not at the next second tick
+        dirty = true;
+      }
       if (!dirty || size.w === 0 || size.h === 0) return;
       dirty = false;
       const demo = source === "demo";
@@ -110,7 +119,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, editing, horizon, horizonImage: horizonImg });
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), editing, horizon, horizonImage: horizonImg });
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     };
     raf = rafWin.requestAnimationFrame(frame);

@@ -25,6 +25,10 @@ export interface HudData {
   /** Latest status text to flash on the HUD, if recent. */
   message: { text: string; severity: number } | null;
   now: Date;
+  /** Show "ARMED": the vehicle armed only a few seconds ago (armTimer.ts). */
+  armedBanner?: boolean;
+  /** Texts from active logic functions (CONFIG > Logic Functions), top to bottom. */
+  logicTexts?: { text: string; color: string; large: boolean }[];
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
   editing: boolean;
   /** Sky / ground colours, horizon line and optional background image (LAYOUT > Horizon). */
@@ -483,18 +487,20 @@ const clock: WidgetDef = {
 const armed: WidgetDef = {
   id: "armed",
   label: "Armed state",
-  hint: "Big DISARMED / ARMED text",
+  hint: "Big DISARMED text while disarmed; ARMED for 5 s after arming",
   defaults: { x: 0.5, y: 0.355, scale: 1, visible: true },
-  size: (_W, _H, k) => ({ w: 190 * k, h: 36 * k }),
+  size: (_W, _H, k) => ({ w: 230 * k, h: 70 * k }),
   draw(ctx, w, h, k, d) {
     if (!d.v) return false;
     ctx.textAlign = "center";
     if (!d.v.armed) {
       ctx.font = font(k, 27, 700);
       text(ctx, "DISARMED", w / 2, h / 2, "#ff2020");
-    } else {
-      ctx.font = font(k, 20, 700);
+    } else if (d.armedBanner || d.editing) {
+      ctx.font = font(k, 60, 700);
       text(ctx, "ARMED", w / 2, h / 2, "#30ff60");
+    } else {
+      return false;
     }
   },
 };
@@ -515,6 +521,28 @@ const message: WidgetDef = {
   },
 };
 
+const logicText: WidgetDef = {
+  id: "logicText",
+  label: "Logic function text",
+  hint: "Text from active logic functions (CONFIG > Logic Functions), stacked from the top of the box",
+  defaults: { x: 0.5, y: 0.64, scale: 1, visible: true },
+  size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 96 * k }),
+  draw(ctx, w, _h, k, d) {
+    const lines = d.logicTexts?.length ? d.logicTexts : d.editing ? [{ text: "Logic function text", color: "#30ff60", large: true }] : [];
+    if (!lines.length) return false;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    let y = 0;
+    for (const l of lines) {
+      const size = l.large ? 34 : 20;
+      const lineH = size * 1.25 * k;
+      ctx.font = font(k, size, 700);
+      text(ctx, l.text, w / 2, y + lineH / 2, l.color);
+      y += lineH;
+    }
+  },
+};
+
 /** All widgets, in drawing order (later ones draw on top). */
 export const HUD_WIDGETS: WidgetDef[] = [
   rollArc,
@@ -524,6 +552,7 @@ export const HUD_WIDGETS: WidgetDef[] = [
   vsi,
   armed,
   message,
+  logicText,
   speeds,
   mode,
   waypoint,

@@ -31,8 +31,8 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
             <div className="muted small settings-units">
               {unit("speed", units).label} · {unit("alt", units).label} alt · {unit("dist", units).label} dist
             </div>
-            <button className="settings-item" onClick={() => { openConfigPage("planner"); setOpen(false); }}>
-              Change units… (CONFIG › Planner)
+            <button className="settings-item" onClick={() => { openConfigPage("system"); setOpen(false); }}>
+              Change units… (CONFIG › System)
             </button>
           </div>
           {ws && (

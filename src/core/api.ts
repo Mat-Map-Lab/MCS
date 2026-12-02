@@ -1,6 +1,6 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Catalogue, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions } from "./types";
+import type { Catalogue, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions } from "./types";
 
 export const api = {
   listPorts: () => invoke<PortInfo[]>("list_ports"),
@@ -14,6 +14,12 @@ export const api = {
   setMissionCurrent: (sysid: number, seq: number) => invoke<void>("set_mission_current", { sysid, seq }),
   runPrearmChecks: (sysid: number) => invoke<void>("run_prearm_checks", { sysid }),
   getModes: (sysid: number) => invoke<ModeInfo[]>("get_modes", { sysid }),
+  /** Flight modes of a firmware (no vehicle needed). */
+  modesFor: (firmware: Firmware) => invoke<ModeInfo[]>("modes_for", { firmware }),
+  /** Any MAVLink command (COMMAND_LONG) by number, params P1-P7. */
+  sendCommand: (sysid: number, command: number, params: number[]) => invoke<void>("send_command", { sysid, command, params }),
+  textFileRead: (path: string) => invoke<string>("text_file_read", { path }),
+  textFileWrite: (path: string, text: string) => invoke<void>("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => invoke<void>("set_map_online", { online }),
   mapCacheDir: () => invoke<string>("map_cache_dir"),
 
@@ -24,6 +30,9 @@ export const api = {
   kmlLoadFile: (path: string) => invoke<KmlShape[]>("kml_load_file", { path }),
   missionLoadFile: (path: string) => invoke<Mission>("mission_load_file", { path }),
   missionSaveFile: (path: string, mission: Mission) => invoke<void>("mission_save_file", { path, mission }),
+  /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
+   *  vehicle's acceptance. */
+  changeAltitude: (sysid: number, alt: number, frame: number) => invoke<void>("change_altitude", { sysid, alt, frame }),
 
   // CONFIG: parameters
   paramsDownload: (sysid: number) => invoke<ParamSet>("params_download", { sysid }),
@@ -33,6 +42,8 @@ export const api = {
   paramsLoadFile: (path: string) => invoke<[string, number][]>("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => invoke<void>("params_save_file", { path, params }),
   terrainElevations: (points: [number, number][]) => invoke<(number | null)[]>("terrain_elevations", { points }),
+  /** Data folder for map tiles + terrain: null = Mission Planner's. */
+  setDataDir: (dir: string | null) => invoke<DataDirInfo>("set_data_dir", { dir }),
 
   // SIMULATION
   sitlStart: (options: SitlOptions) => invoke<void>("sitl_start", { options }),

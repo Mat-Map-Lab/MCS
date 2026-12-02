@@ -3,10 +3,11 @@
 import "./maplibreSetup";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect } from "react";
-import { Map as MlMap, NavigationControl, ScaleControl } from "maplibre-gl";
+import { Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
-import { ALL_LAYERS, MAP_TYPES, buildStyle, visibleLayers } from "./mapTypes";
+import { ALL_LAYERS, MAP_TYPES, buildStyle, tileUrl, visibleLayers } from "./mapTypes";
 
 interface View {
   center: [number, number];
@@ -45,9 +46,10 @@ export function defaultView(): View {
 export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
   const saved = getSetting<View | null>(viewKey, null);
   const view = isValidView(saved) ? saved : defaultView();
+  let tileKey = dataDirStore.get().tileKey;
   const map = new MlMap({
     container,
-    style: buildStyle(getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)),
+    style: buildStyle(getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id), tileKey),
     center: view.center,
     zoom: view.zoom,
     maxZoom: 21,
@@ -66,7 +68,20 @@ export function createBaseMap(container: HTMLElement, viewKey: string): MlMap {
   });
   const ro = new ResizeObserver(() => map.resize());
   ro.observe(container);
-  map.on("remove", () => ro.disconnect());
+  // Another data folder (CONFIG > System): reload every tile layer from it.
+  const unsubDataDir = dataDirStore.subscribe(() => {
+    const key = dataDirStore.get().tileKey;
+    if (key === tileKey) return;
+    tileKey = key;
+    for (const name of ALL_LAYERS) {
+      const src = map.getSource(name);
+      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, key)]);
+    }
+  });
+  map.on("remove", () => {
+    ro.disconnect();
+    unsubDataDir();
+  });
   return map;
 }
 

@@ -73,6 +73,22 @@ pub async fn mission_upload(
     transfer(app, &state, "upload", kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
 }
 
+/// New target altitude only (Actions tab "Change Altitude"): metres in `frame` (3 relative to
+/// home, 0 MSL, 10 terrain). Shares the mission-transfer lock, since both use MISSION_ACK.
+#[tauri::command]
+pub async fn change_altitude(state: State<'_, AppState>, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
+    if state.mission_busy.swap(true, Ordering::SeqCst) {
+        return Err("a mission transfer is in progress; try again when it has finished".into());
+    }
+    let hub = state.hub.clone();
+    let busy = state.mission_busy.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || mission::change_altitude(&hub, sysid, alt, frame))
+        .await
+        .map_err(|e| e.to_string());
+    busy.store(false, Ordering::SeqCst);
+    result?
+}
+
 /// `.waypoints` files hold missions, fences and rally points alike (as Mission Planner writes
 /// them, with a home line first).
 #[tauri::command]

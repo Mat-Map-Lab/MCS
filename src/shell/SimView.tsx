@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { api } from "../core/api";
+import { dataDirStore } from "../core/dataDir";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
@@ -90,7 +91,8 @@ export function SimView({ active }: { active: boolean }) {
     return () => m.remove();
   }, []);
 
-  // Keep marker in sync and look up the terrain height at home.
+  // Keep marker in sync and look up the terrain height at home (again if the data folder changes).
+  const dataDir = useStore(dataDirStore).info?.dir;
   useEffect(() => {
     homeMarker.current?.setLngLat([opts.homeLon, opts.homeLat]);
     let cancelled = false;
@@ -101,7 +103,7 @@ export function SimView({ active }: { active: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [opts.homeLat, opts.homeLon]);
+  }, [opts.homeLat, opts.homeLon, dataDir]);
 
   // The map was created while possibly hidden; fix its size when the screen is shown.
   useEffect(() => {

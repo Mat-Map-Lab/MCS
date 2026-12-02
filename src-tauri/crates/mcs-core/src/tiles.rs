@@ -12,7 +12,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
@@ -71,7 +71,8 @@ pub struct Tile {
 }
 
 pub struct TileStore {
-    root: PathBuf,
+    /// `...\gmapcache\TileDBv3`; changed at run time when the user picks another data folder.
+    root: RwLock<PathBuf>,
     lang: String,
     agent: ureq::Agent,
     online: Mutex<OnlineState>,
@@ -90,7 +91,7 @@ impl TileStore {
             .build()
             .into();
         Self {
-            root: cache_root,
+            root: RwLock::new(cache_root),
             lang: lang.to_string(),
             agent,
             online: Mutex::new(OnlineState { enabled: true, failed_at: None }),
@@ -99,11 +100,26 @@ impl TileStore {
 
     /// Mission Planner's default location: `%ProgramData%\Mission Planner\gmapcache\TileDBv3`.
     pub fn mission_planner_default() -> Self {
-        Self::new(mission_planner_data_dir().join("gmapcache").join("TileDBv3"), "en")
+        Self::new(cache_dir_in(&mission_planner_data_dir()), "en")
     }
 
-    pub fn root(&self) -> &Path {
-        &self.root
+    pub fn root(&self) -> PathBuf {
+        self.root.read().unwrap().clone()
+    }
+
+    /// Read (and write downloaded) tiles under `cache_root` from now on.
+    pub fn set_root(&self, cache_root: PathBuf) {
+        *self.root.write().unwrap() = cache_root;
+    }
+
+    /// Known map layers that have a folder in the cache (`None` if the cache folder itself is
+    /// missing), e.g. to show whether a chosen data folder really holds map tiles.
+    pub fn layers_present(&self) -> Option<Vec<&'static str>> {
+        let lang_dir = self.root().join(&self.lang);
+        if !lang_dir.is_dir() {
+            return None;
+        }
+        Some(LAYERS.iter().map(|l| l.name).filter(|n| lang_dir.join(n).is_dir()).collect())
     }
 
     pub fn set_online(&self, enabled: bool) {
@@ -113,7 +129,7 @@ impl TileStore {
     }
 
     fn tile_path(&self, layer: &Layer, z: u32, x: u32, y: u32) -> PathBuf {
-        self.root
+        self.root()
             .join(&self.lang)
             .join(layer.name)
             .join(z.to_string())
@@ -175,6 +191,11 @@ impl TileStore {
     }
 }
 
+/// The tile cache inside a Mission Planner-style data folder: `<data>\gmapcache\TileDBv3`.
+pub fn cache_dir_in(data_dir: &Path) -> PathBuf {
+    data_dir.join("gmapcache").join("TileDBv3")
+}
+
 /// `%ProgramData%\Mission Planner` (where MP keeps gmapcache and srtm).
 pub fn mission_planner_data_dir() -> PathBuf {
     let base = std::env::var_os("ProgramData")
@@ -234,6 +255,28 @@ mod tests {
         assert_eq!(t.content_type, "image/jpeg");
         assert!(store.get("GoogleSatelliteMap", 3, 2, 6).is_none());
         assert!(store.get("..\\..\\Windows", 3, 2, 5).is_none());
+        assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap"]));
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn switching_root_reads_the_new_folder() {
+        let base = std::env::temp_dir().join(format!("mcs-tiles-switch-{}", std::process::id()));
+        let (a, b) = (cache_dir_in(&base.join("a")), cache_dir_in(&base.join("b")));
+        for (root, byte) in [(&a, 1u8), (&b, 2u8)] {
+            let d = root.join("en").join("BingSatelliteMap").join("4").join("6");
+            fs::create_dir_all(&d).unwrap();
+            fs::write(d.join("3.jpg"), [0xFF, 0xD8, byte]).unwrap();
+        }
+        let store = TileStore::new(base.join("none"), "en");
+        store.set_online(false);
+        assert!(store.get("BingSatelliteMap", 4, 3, 6).is_none());
+        assert_eq!(store.layers_present(), None);
+        store.set_root(a.clone());
+        assert_eq!(store.get("BingSatelliteMap", 4, 3, 6).unwrap().bytes[2], 1);
+        store.set_root(b.clone());
+        assert_eq!(store.get("BingSatelliteMap", 4, 3, 6).unwrap().bytes[2], 2);
+        assert_eq!(store.root(), b);
+        let _ = fs::remove_dir_all(base);
     }
 }
