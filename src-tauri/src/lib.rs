@@ -22,7 +22,7 @@ use mcs_core::sitl::Sitl;
 use mcs_core::srtm::Srtm;
 use mcs_core::tiles::TileStore;
 use tauri::http::Response;
-use tauri::webview::{NewWindowFeatures, NewWindowResponse};
+use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
 use tauri::{
     AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -278,6 +278,7 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .expect("tauri.conf.json defines the main window");
     let handle = app.handle().clone();
     let count = AtomicUsize::new(0);
+    let maximized = config.maximized;
     let main = WebviewWindowBuilder::from_config(app.handle(), &config)?
         .on_new_window(move |url, features| {
             if !is_app_url(&url) {
@@ -292,7 +293,21 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
                 }
             }
         })
+        // Created hidden (`"visible": false`) and shown once the page has loaded, so the native
+        // window never paints its default light background before WebView2 is ready.
+        .on_page_load(move |window, payload| {
+            if payload.event() == PageLoadEvent::Finished {
+                reveal_main_window(&window, maximized);
+            }
+        })
         .build()?;
+
+    // Fallback: never leave the window hidden if the page fails to load.
+    let late = main.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        reveal_main_window(&late, maximized);
+    });
 
     // Pop-outs are driven by the main window: they can't outlive it.
     let handle = app.handle().clone();
@@ -308,6 +323,19 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Show the main window the first time only (a dev reload must not re-maximise it).
+fn reveal_main_window(window: &WebviewWindow, maximized: bool) {
+    static SHOWN: AtomicBool = AtomicBool::new(false);
+    if SHOWN.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    if maximized {
+        let _ = window.maximize();
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
 /// Window labels of pop-outs (no capability lists them, so they get no plugin permissions).
 const POPOUT_PREFIX: &str = "popout-";
 
@@ -320,6 +348,8 @@ fn create_popout_window(
     let blank = "about:blank".parse().expect("valid url");
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
         .title("MCS")
+        // Same dark background as the app (styles.css --bg), so no white flash while loading.
+        .background_color(tauri::window::Color(0x1e, 0x20, 0x22, 0xff))
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
         // The main window has it off too: `dragDropEnabled` in tauri.conf.json.
         .disable_drag_drop_handler()

@@ -20,7 +20,9 @@
         "height": 900,
         "minWidth": 800,
         "minHeight": 560,
-        "maximized": true
+        "maximized": true,
+        "visible": false,
+        "backgroundColor": "#1e2022"
       }
     ],
     "security": {
