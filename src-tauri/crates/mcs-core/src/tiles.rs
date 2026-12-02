@@ -98,9 +98,9 @@ impl TileStore {
         }
     }
 
-    /// Mission Planner's default location: `%ProgramData%\Mission Planner\gmapcache\TileDBv3`.
-    pub fn mission_planner_default() -> Self {
-        Self::new(cache_dir_in(&mission_planner_data_dir()), "en")
+    /// In the default data folder ([`default_data_dir`]): `<data>\gmapcache\TileDBv3`.
+    pub fn at_default_dir() -> Self {
+        Self::new(cache_dir_in(&default_data_dir()), "en")
     }
 
     pub fn root(&self) -> PathBuf {
@@ -196,12 +196,65 @@ pub fn cache_dir_in(data_dir: &Path) -> PathBuf {
     data_dir.join("gmapcache").join("TileDBv3")
 }
 
+fn program_data() -> PathBuf {
+    std::env::var_os("ProgramData")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"))
+}
+
 /// `%ProgramData%\Mission Planner` (where MP keeps gmapcache and srtm).
 pub fn mission_planner_data_dir() -> PathBuf {
-    let base = std::env::var_os("ProgramData")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(r"C:\ProgramData"));
-    base.join("Mission Planner")
+    program_data().join("Mission Planner")
+}
+
+/// The data folder used unless the user picks another on CONFIG > System: the one chosen in
+/// the installer (registry `Software\MCS` `DataFolder`, per user first, then all users), else
+/// Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).
+pub fn default_data_dir() -> PathBuf {
+    if let Some(dir) = installer_data_dir() {
+        return dir;
+    }
+    let mp = mission_planner_data_dir();
+    if mp.is_dir() {
+        mp
+    } else {
+        program_data().join("MCS")
+    }
+}
+
+/// The data folder the installer recorded (`HKCU`, then `HKLM` `Software\MCS` `DataFolder`).
+#[cfg(windows)]
+pub fn installer_data_dir() -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_ROUTINE_FLAGS, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6432KEY,
+    };
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (key, value) = (wide(r"Software\MCS"), wide("DataFolder"));
+    let read = |root: HKEY, view: REG_ROUTINE_FLAGS| -> Option<PathBuf> {
+        let mut buf = vec![0u16; 1024];
+        let mut bytes = (buf.len() * 2) as u32;
+        // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
+        let err = unsafe {
+            RegGetValueW(root, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes)
+        };
+        if err != 0 {
+            return None;
+        }
+        buf.truncate((bytes as usize / 2).saturating_sub(1)); // drop the terminating NUL
+        let s = std::ffi::OsString::from_wide(&buf);
+        let p = PathBuf::from(s.to_string_lossy().trim());
+        (!p.as_os_str().is_empty()).then_some(p)
+    };
+    // The installer is a 32-bit program: its HKLM writes may land in the 32-bit registry view.
+    [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE]
+        .into_iter()
+        .find_map(|root| read(root, 0).or_else(|| read(root, RRF_SUBKEY_WOW6432KEY)))
+}
+
+#[cfg(not(windows))]
+pub fn installer_data_dir() -> Option<PathBuf> {
+    None
 }
 
 fn sniff(bytes: &[u8]) -> &'static str {

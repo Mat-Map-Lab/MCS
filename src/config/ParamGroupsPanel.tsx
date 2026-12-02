@@ -94,7 +94,11 @@ export function ParamGroupsPanel() {
         <span className="sep" />
         <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy}
           title="Write all highlighted changes to the vehicle (also changes made outside this group)">
-          ⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}
+          {/* Room for a 4-digit count, so the button doesn't change width as edits come and go. */}
+          <span className="size-stack">
+            <span>⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}</span>
+            <span className="size-hidden" aria-hidden>⇪ Write Params (8888)</span>
+          </span>
         </button>
         <button onClick={() => groupParams.forEach((n) => discardPending(n))} disabled={!groupPending || busy}
           title="Forget the unwritten changes to this group's parameters">

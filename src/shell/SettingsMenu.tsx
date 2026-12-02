@@ -41,6 +41,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           )}
           <hr />
           <ConfirmButton
+            keepSize={false}
             className="settings-item danger-text"
             label="Reset all UI…"
             confirmLabel="Click again: deletes your screens"

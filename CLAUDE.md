@@ -14,7 +14,9 @@ the UI is drawn by the system WebView2, not a browser.
 
 Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL), user-defined screens (Blender-style
-"scenes": saved dock layouts). SETUP / HELP are placeholders. Future requirement: an **offline installer** (bundle
+"scenes": saved dock layouts), **HELP** (about: version + build commit, GitHub link, authors;
+`shell/HelpView.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
+through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Layout
@@ -44,7 +46,10 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`)
-  src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object
+  src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
+                        stable binaries copied from the installer's bundle (`with_bundled`) first;
+                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
+                        and `extra_args` (appended, `split_args`) from the SIMULATION page
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            minimal MAVLink FTP client (read one file)
@@ -219,9 +224,30 @@ Dev helpers (env vars):
   Downloads try MAVFTP `@PARAM/param.pck?withdefaults=1` first (gives defaults; ~1400 plane params
   in ~2 s on SITL), then fall back to the list protocol. A write is "done" only when the echoed
   PARAM_VALUE matches; `*_ENABLE` params are written last and trigger a re-read (new params appear).
+  **MCS never reads the full parameter list on its own (user requirement).** Only: Refresh Params,
+  the read on connect when "Pull params on connect" is ticked (box under the connection fields,
+  setting `conn.pullParams`, default on; checked at connect time), and the re-read after writing an
+  `*_ENABLE` param. **Armed vehicle:** every full read or write asks first while armed (Refresh
+  Params, Write Params, the post-`*_ENABLE` re-read), and the read on connect waits until the
+  vehicle disarms (`paramStore.waitingForDisarm`; reading all params over a weak link in flight
+  takes minutes).
 - **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
   cached a week, else read from Mission Planner's install (`param_meta::load`).
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
+- **Installer** (NSIS, `bundle.windows.nsis` in tauri.conf.json): install mode `both` (just me →
+  %LOCALAPPDATA%\MCS, all users → Program Files). `src-tauri/installer-hooks.nsh` adds the "Map and
+  terrain data" folder page (after the files are installed: hooks can only add a page at
+  `NSIS_HOOK_PREFINISHPAGE`) and records it in SHCTX `Software\MCS` `DataFolder`; written against
+  tauri-cli 2.13's installer.nsi, recheck on upgrade. The stable ArduPlane / ArduCopter / ArduRover
+  SITL ship as resources (`src-tauri/sitl-bundle/` → `$INSTDIR\sitl`, fetched by
+  `scripts/fetch-sitl.mjs` in `beforeBuildCommand`, git-ignored; ArduPilot publishes Windows SITL
+  only for current stable / beta / master). **Never bundle map tiles** (Google / Bing / Esri terms
+  forbid redistribution; user decision) and no terrain either.
+- **Buttons never change size when clicked (user requirement):** a button that grows wraps to the
+  next row and moves away from the cursor. `ConfirmButton` reserves room for its confirm label
+  (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);
+  a label with a changing count reserves its widest text (`.size-stack`, e.g. Write Params);
+  progress is shown inside the button (MissionButtons `progressFill`), not as text beside it.
 - **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
 - **Logic functions** (setting `logic.rules.v1`): "when all/any conditions → actions". Inputs are
   `INPUTS` in `logic/model.ts` (every numeric `FIELDS` readout is one automatically; numbers stored
@@ -272,10 +298,12 @@ Compatibility kept with Mission Planner:
 - GCS identity sysid 255 / compid 190.
 - Map tiles read from/written to `%ProgramData%\Mission Planner\gmapcache\TileDBv3\<lang>\<Layer>\<z>\<y>\<x>.jpg`
   (same layout the user's MPDataFetcher tool produces). SRTM terrain lives in `...\Mission Planner\srtm\`.
+  The default data folder (`tiles::default_data_dir`) is the installer's choice (registry), else
+  Mission Planner's when it exists, else `%ProgramData%\MCS` (same layout).
   CONFIG > System can point both at a custom data folder with the same layout (setting `data.dir`,
-  `core/dataDir.ts` → `set_data_dir` in lib.rs). Tile URLs then carry `?d=<folder hash>` (ignored by
-  Rust) so maps and the WebView cache never mix tiles from two folders; Mission Planner's folder
-  keeps plain URLs.
+  `core/dataDir.ts` → `set_data_dir` in lib.rs; source "missionPlanner" = the default folder).
+  Tile URLs then carry `?d=<folder hash>` (ignored by Rust) so maps and the WebView cache never mix
+  tiles from two folders; the default folder keeps plain URLs.
 
 ## Library notes (versions that bit us)
 

@@ -259,6 +259,7 @@ export function ScreenMenu() {
             their default order before the user's screens, default names); DATA and PLAN to their
             default layouts, their pop-outs closed. Screens the user made are left alone. */}
         <ConfirmButton
+          keepSize={false}
           className="menu-item menu-reset"
           label={<><span className="menu-icon">⟲</span><span className="menu-label">RESET SCREENS</span></>}
           confirmLabel={<><span className="menu-icon">⟲</span><span className="menu-label">CONFIRM</span></>}
@@ -373,6 +374,7 @@ export function ScreenMenu() {
               </>
             ) : (
               <ConfirmButton
+                keepSize={false}
                 className="danger-text"
                 label="Delete screen"
                 confirmLabel="Click again to delete"

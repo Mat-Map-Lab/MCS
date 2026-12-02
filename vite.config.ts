@@ -2,11 +2,29 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
 import process from "node:process";
+// @ts-expect-error type error without @types/node package
+import { execSync } from "node:child_process";
 const host = process.env.TAURI_DEV_HOST;
+
+/** Output of a git command, or "" when git or the repository isn't there (e.g. a source zip). */
+function git(args: string): string {
+  try {
+    return String(execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] })).trim();
+  } catch {
+    return "";
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react()],
+  // Build stamp shown on the HELP page: the commit this build was made from (when Vite started,
+  // in dev), its date, and whether there were uncommitted changes.
+  define: {
+    __MCS_COMMIT__: JSON.stringify(git("rev-parse HEAD")),
+    __MCS_COMMIT_DATE__: JSON.stringify(git("log -1 --format=%cs")),
+    __MCS_DIRTY__: JSON.stringify(git("status --porcelain --untracked-files=no") !== ""),
+  },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
   build: { chunkSizeWarningLimit: 4000 },
 

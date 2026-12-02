@@ -40,6 +40,17 @@ button.active { background: var(--accent-dim); border-color: var(--accent); }
 button.primary { background: var(--accent-dim); border-color: var(--accent); font-weight: 600; }
 button.danger { background: #6a2020; border-color: var(--danger); font-weight: 600; }
 button.confirm { background: var(--danger); border-color: #ff8080; color: #fff; font-weight: 700; }
+/* ConfirmButton: both labels in one cell, so asking to confirm never resizes the button. The
+   bold confirm style is reserved too (bold text is wider). */
+.confirm-stack { display: inline-grid; }
+.confirm-stack > span { grid-area: 1 / 1; justify-self: center; white-space: nowrap; }
+.confirm-stack > span:last-child { font-weight: 700; }
+.confirm-stack > .confirm-hidden { visibility: hidden; }
+button.confirm:has(> .confirm-stack) { font-weight: inherit; }
+/* Same trick for a label whose text changes (a count): the hidden span holds the widest text. */
+.size-stack { display: inline-grid; }
+.size-stack > span { grid-area: 1 / 1; justify-self: center; white-space: nowrap; }
+.size-stack > .size-hidden { visibility: hidden; }
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); vertical-align: middle; }
 
 .app { display: flex; flex-direction: column; height: 100%; }
@@ -124,6 +135,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .conn { display: flex; align-items: center; gap: 8px; }
 /* One line: protocol + (host) + port, or serial port + baud. */
 .conn-fields { display: flex; align-items: center; gap: 4px; }
+/* Fields with the "Pull params on connect" box under them. */
+.conn-stack { display: flex; flex-direction: column; gap: 3px; }
+.conn-option { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-muted); white-space: nowrap; cursor: pointer; }
+.conn-option input { margin: 0; }
 .conn-port { width: 76px; }
 .conn-port.serial { width: 150px; }
 .conn-baud { width: 84px; }
@@ -143,6 +158,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .screens { position: relative; flex: 1; min-height: 0; }
 .screen { position: absolute; inset: 0; }
 .placeholder { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text-muted); }
+.help-page { padding: 18px 24px; overflow: auto; height: 100%; box-sizing: border-box; }
+.help-page h2 { margin: 0 0 4px; font-size: 20px; }
+.help-page p { margin: 0 0 16px; }
+.help-about { border-collapse: collapse; }
+.help-about th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 4px 18px 4px 0; vertical-align: top; white-space: nowrap; }
+.help-about td { padding: 4px 0; }
+.help-page a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.help-page a:hover { text-decoration: underline; }
+.help-page code { font-size: 12px; }
 .placeholder-title { font-size: 28px; font-weight: 800; letter-spacing: 0.15em; color: var(--text); margin-bottom: 8px; }
 .workspace { height: 100%; position: relative; }
 .workspace .dockview-theme-abyss, .workspace .dv-dockview {
@@ -558,6 +582,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .sim-vehicles button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-weight: 600; }
 .sim-vehicles button svg { width: 34px; height: 34px; }
 .sim-buttons { margin-top: 10px; }
+.sim-advanced { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); }
+.sim-advanced .row { flex-wrap: nowrap; margin-bottom: 2px; }
+.sim-options .field input.sim-path { width: 100%; box-sizing: border-box; font-family: var(--mono, monospace); font-size: 12px; }
+.sim-options .field .row input.sim-path { flex: 1; min-width: 0; width: auto; }
 button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .sim-log {
   margin-top: 10px; height: 220px; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace;

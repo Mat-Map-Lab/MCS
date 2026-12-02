@@ -29,6 +29,8 @@ fn real_arduplane_mission_round_trip() {
         speedup: 1,
         wipe: true,
         update: false,
+        custom_binary: None,
+        extra_args: String::new(),
     };
     sitl.start(&opts, &srtm, &|e| println!("sitl: {e:?}")).expect("start sitl");
 
@@ -106,6 +108,8 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
         speedup: 1,
         wipe: true,
         update: false,
+        custom_binary: None,
+        extra_args: String::new(),
     };
     sitl.start(&opts, &srtm, &|e| println!("sitl: {e:?}")).expect("start sitl");
     let hub = Hub::new(|e| {

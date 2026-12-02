@@ -25,6 +25,8 @@ fn real_arduplane_parameters() {
         speedup: 1,
         wipe: true,
         update: false,
+        custom_binary: None,
+        extra_args: String::new(),
     };
     sitl.start(&opts, &srtm, &|_| {}).expect("start sitl");
     let hub = Hub::new(|_| {});

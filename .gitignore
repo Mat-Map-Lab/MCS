@@ -29,3 +29,7 @@ Thumbs.db
 *.njsproj
 *.sln
 *.sw?
+
+# SITL simulators bundled into the installer (fetched by scripts/fetch-sitl.mjs)
+/src-tauri/sitl-bundle/*
+!/src-tauri/sitl-bundle/README.md

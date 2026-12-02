@@ -9,6 +9,11 @@
 //!   `<channel>\`       binaries + DLLs per release channel
 //!   `params\`          default parameter files from the ArduPilot repo
 //!   `run\<vehicle>\`   per-vehicle working dir (EEPROM, logs, `sitl.log` with console output)
+//!
+//! The installer can carry the stable simulators (`$INSTDIR\sitl\`: ArduPlane / ArduCopter /
+//! ArduRover `.exe`, the cygwin DLLs, `params\…`; fetched at build time by
+//! `scripts/fetch-sitl.mjs`). A missing stable binary or parameter file is copied from there
+//! instead of downloaded, so SITL works on a PC without internet.
 
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -123,6 +128,44 @@ pub struct SitlOptions {
     pub wipe: bool,
     /// Re-download the binary even if one is cached.
     pub update: bool,
+    /// A SITL program of the user's own (Windows build, `.exe` or `.elf`) to run instead of the
+    /// downloaded one; the vehicle still picks the model and default parameters.
+    #[serde(default)]
+    pub custom_binary: Option<String>,
+    /// Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
+    /// command line"); split on spaces, "double quotes" keep spaces together.
+    #[serde(default)]
+    pub extra_args: String,
+}
+
+/// Split a command line the simple way: on whitespace, with "double quotes" grouping (and
+/// removed). Backslashes are kept as typed, so Windows paths work.
+pub fn split_args(s: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let (mut quoted, mut any) = (false, false);
+    for c in s.chars() {
+        match c {
+            '"' => {
+                quoted = !quoted;
+                any = true;
+            }
+            c if c.is_whitespace() && !quoted => {
+                if any {
+                    out.push(std::mem::take(&mut cur));
+                    any = false;
+                }
+            }
+            c => {
+                cur.push(c);
+                any = true;
+            }
+        }
+    }
+    if any {
+        out.push(cur);
+    }
+    out
 }
 
 /// Progress reports while preparing / running.
@@ -136,6 +179,8 @@ pub enum SitlEvent {
 
 pub struct Sitl {
     root: PathBuf,
+    /// Simulators shipped with the installer (stable channel), copied in when missing.
+    bundled: Option<PathBuf>,
     child: Mutex<Option<Child>>,
     agent: ureq::Agent,
     #[cfg(windows)]
@@ -151,11 +196,24 @@ impl Sitl {
             .into();
         Self {
             root,
+            bundled: None,
             child: Mutex::new(None),
             agent,
             #[cfg(windows)]
             job: job::KillOnClose::new(),
         }
+    }
+
+    /// Use the simulators shipped in `dir` (the installer's `sitl` folder) before downloading.
+    pub fn with_bundled(mut self, dir: PathBuf) -> Self {
+        self.bundled = Some(dir).filter(|d| d.is_dir());
+        self
+    }
+
+    /// The bundled copy of `file` (path relative to the bundle, `/`-separated), if there is one.
+    fn bundled_file(&self, file: &str) -> Option<PathBuf> {
+        let p = self.bundled.as_ref()?.join(file.replace('/', "\\"));
+        p.is_file().then_some(p)
     }
 
     /// `%LOCALAPPDATA%\MCS\sitl`.
@@ -204,25 +262,60 @@ impl Sitl {
         };
         let bin_dir = self.root.join(channel_dir);
         fs::create_dir_all(&bin_dir).map_err(|e| format!("create {}: {e}", bin_dir.display()))?;
-        let exe = bin_dir.join(format!("{}.exe", p.binary));
-        if opts.update || !exe.exists() {
-            let url = format!("{BASE_URL}{url_dir}{}.elf", p.binary);
-            self.download(&url, &exe, &|frac| {
-                status(format!("Downloading {} simulator", p.binary), Some(frac))
-            })?;
-        }
+        // Stable files shipped with the installer are copied in rather than downloaded.
+        let use_bundle = opts.channel == SitlChannel::Stable && !opts.update;
+
+        // Runtime DLLs (cygwin): needed by every Windows SITL build, a custom one too (it finds
+        // them through PATH unless it has its own next to it).
         for (i, dll) in DLLS.iter().enumerate() {
             let path = bin_dir.join(dll);
             if opts.update || !path.exists() {
-                status(format!("Downloading runtime files ({}/{})", i + 1, DLLS.len()), None);
-                self.download(&format!("{BASE_URL}{url_dir}{dll}"), &path, &|_| {})?;
+                match self.bundled_file(dll).filter(|_| use_bundle) {
+                    Some(src) => copy_file(&src, &path)?,
+                    None => {
+                        status(format!("Downloading runtime files ({}/{})", i + 1, DLLS.len()), None);
+                        self.download(&format!("{BASE_URL}{url_dir}{dll}"), &path, &|_| {})?;
+                    }
+                }
             }
         }
+
+        let custom = opts.custom_binary.as_deref().map(str::trim).filter(|s| !s.is_empty());
+        let exe = match custom {
+            Some(custom) => self.prepare_custom(Path::new(custom))?,
+            None => {
+                let exe_name = format!("{}.exe", p.binary);
+                let exe = bin_dir.join(&exe_name);
+                if use_bundle && !exe.exists() {
+                    if let Some(src) = self.bundled_file(&exe_name) {
+                        status(format!("Installing the bundled {} simulator", p.binary), None);
+                        copy_file(&src, &exe)?;
+                    }
+                }
+                if opts.update || !exe.exists() {
+                    let url = format!("{BASE_URL}{url_dir}{}.elf", p.binary);
+                    self.download(&url, &exe, &|frac| {
+                        status(format!("Downloading {} simulator", p.binary), Some(frac))
+                    })?;
+                }
+                exe
+            }
+        };
 
         // --- default parameters (best effort: SITL runs without them, just less tuned)
         let mut param_paths = Vec::new();
         for rel in p.params {
             let path = self.root.join("params").join(rel.replace('/', "\\"));
+            if !opts.update && !path.exists() {
+                if let Some(src) = self.bundled_file(&format!("params/{rel}")) {
+                    if let Some(dir) = path.parent() {
+                        let _ = fs::create_dir_all(dir);
+                    }
+                    if let Err(e) = copy_file(&src, &path) {
+                        log::warn!("bundled params {rel}: {e}");
+                    }
+                }
+            }
             if opts.update || !path.exists() {
                 status(format!("Downloading default parameters ({rel})"), None);
                 if let Some(dir) = path.parent() {
@@ -260,6 +353,7 @@ impl Sitl {
         if opts.wipe {
             args.push("--wipe".into());
         }
+        args.extend(split_args(&opts.extra_args));
 
         let log_path = run_dir.join("sitl.log");
         let log = File::create(&log_path).map_err(|e| format!("{}: {e}", log_path.display()))?;
@@ -290,10 +384,32 @@ impl Sitl {
                 log::warn!("could not tie the simulator to MCS's lifetime (job object)");
             }
         }
-        let command = format!("{} {}", exe.display(), args.join(" "));
+        let quote = |s: &str| if s.is_empty() || s.contains(char::is_whitespace) { format!("\"{s}\"") } else { s.to_string() };
+        let command = std::iter::once(quote(&exe.display().to_string()))
+            .chain(args.iter().map(|a| quote(a)))
+            .collect::<Vec<_>>()
+            .join(" ");
         on(SitlEvent::Started { pid: child.id(), command });
         *self.child.lock().unwrap() = Some(child);
         Ok(())
+    }
+
+    /// The user's own SITL program, ready to run. An `.exe` runs where it is (so DLLs next to it
+    /// are found first); anything else (ArduPilot's builds are named `.elf`) is copied to
+    /// `custom\<name>.exe` first, as Windows only starts programs named `.exe`.
+    fn prepare_custom(&self, path: &Path) -> Result<PathBuf, String> {
+        if !path.is_file() {
+            return Err(format!("custom simulator not found: {}", path.display()));
+        }
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+            return Ok(path.to_path_buf());
+        }
+        let dir = self.root.join("custom");
+        fs::create_dir_all(&dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
+        let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "custom".into());
+        let exe = dir.join(format!("{stem}.exe"));
+        copy_file(path, &exe)?;
+        Ok(exe)
     }
 
     /// Last lines of the running/last simulator's console output (for error messages).
@@ -336,6 +452,13 @@ impl Sitl {
         fs::rename(&tmp, dest).map_err(|e| format!("{}: {e}", dest.display()))?;
         Ok(())
     }
+}
+
+/// Copy via a temporary name, so an interrupted copy never leaves a half file that looks done.
+fn copy_file(from: &Path, to: &Path) -> Result<(), String> {
+    let tmp = to.with_extension("part");
+    fs::copy(from, &tmp).map_err(|e| format!("copy {} to {}: {e}", from.display(), tmp.display()))?;
+    fs::rename(&tmp, to).map_err(|e| format!("{}: {e}", to.display()))
 }
 
 impl Drop for Sitl {
@@ -398,5 +521,121 @@ mod job {
                 CloseHandle(self.0);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stable simulator shipped with the installer is copied in (with its DLLs and default
+    /// parameters) instead of downloaded. The "binary" here is a dummy, so starting it fails
+    /// after the copy, without touching the network.
+    #[test]
+    fn bundled_stable_simulator_is_copied_not_downloaded() {
+        let base = std::env::temp_dir().join(format!("mcs-sitl-bundle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (bundle, root) = (base.join("bundle"), base.join("root"));
+        fs::create_dir_all(bundle.join("params").join("models")).unwrap();
+        fs::write(bundle.join("ArduPlane.exe"), b"not a real program").unwrap();
+        for d in DLLS {
+            fs::write(bundle.join(d), d.as_bytes()).unwrap();
+        }
+        fs::write(bundle.join("params").join("models").join("plane.parm"), b"ARSPD_USE 1\n").unwrap();
+
+        let sitl = Sitl::new(root.clone()).with_bundled(bundle);
+        let opts = SitlOptions {
+            vehicle: SitlVehicle::Plane,
+            channel: SitlChannel::Stable,
+            home_lat: 41.86,
+            home_lon: -87.61,
+            home_alt: Some(180.0),
+            heading: 0.0,
+            speedup: 1,
+            wipe: false,
+            update: false,
+            custom_binary: None,
+            extra_args: String::new(),
+        };
+        let messages = Mutex::new(Vec::new());
+        let result = sitl.start(&opts, &Srtm::new(base.join("srtm")), &|e| {
+            if let SitlEvent::Status { message, .. } = e {
+                messages.lock().unwrap().push(message);
+            }
+        });
+        assert!(result.is_err(), "the dummy binary can't actually run");
+        let messages = messages.into_inner().unwrap();
+        assert!(messages.iter().any(|m| m.contains("bundled ArduPlane")), "{messages:?}");
+        assert!(!messages.iter().any(|m| m.contains("Downloading")), "{messages:?}");
+        let bin = root.join("PlaneStable");
+        assert_eq!(fs::read(bin.join("ArduPlane.exe")).unwrap(), b"not a real program");
+        for d in DLLS {
+            assert!(bin.join(d).is_file(), "{d} copied");
+        }
+        assert!(root.join("params").join("models").join("plane.parm").is_file());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn extra_arguments_split_like_a_command_line() {
+        assert_eq!(split_args(""), Vec::<String>::new());
+        assert_eq!(split_args("  --serial1 udpclient:127.0.0.1:14560  "), ["--serial1", "udpclient:127.0.0.1:14560"]);
+        assert_eq!(
+            split_args(r#"--defaults "C:\My Params\a.parm",b.parm -s2"#),
+            [r"--defaults", r"C:\My Params\a.parm,b.parm", "-s2"]
+        );
+        assert_eq!(split_args(r#"--name """#), ["--name", ""]); // an empty quoted argument is kept
+    }
+
+    /// A custom `.elf` is copied to `custom\<name>.exe` and run with the extra arguments last;
+    /// the stable runtime DLLs are still prepared (from the bundle here, so no network).
+    #[test]
+    fn custom_binary_and_extra_arguments() {
+        let base = std::env::temp_dir().join(format!("mcs-sitl-custom-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let (bundle, root) = (base.join("bundle"), base.join("root"));
+        fs::create_dir_all(bundle.join("params").join("models")).unwrap();
+        for d in DLLS {
+            fs::write(bundle.join(d), d.as_bytes()).unwrap();
+        }
+        fs::write(bundle.join("params").join("models").join("plane.parm"), b"ARSPD_USE 1\n").unwrap();
+        let elf = base.join("MyPlane.elf");
+        fs::write(&elf, b"my own build").unwrap();
+
+        let sitl = Sitl::new(root.clone()).with_bundled(bundle);
+        let opts = SitlOptions {
+            vehicle: SitlVehicle::Plane,
+            channel: SitlChannel::Stable,
+            home_lat: 41.86,
+            home_lon: -87.61,
+            home_alt: Some(180.0),
+            heading: 0.0,
+            speedup: 1,
+            wipe: false,
+            update: false,
+            custom_binary: Some(elf.display().to_string()),
+            extra_args: "--serial1 udpclient:127.0.0.1:14560".into(),
+        };
+        let messages = Mutex::new(Vec::new());
+        let result = sitl.start(&opts, &Srtm::new(base.join("srtm")), &|e| {
+            if let SitlEvent::Status { message, .. } = e {
+                messages.lock().unwrap().push(message);
+            }
+        });
+        let err = result.expect_err("the dummy program can't actually run");
+        assert!(err.contains("MyPlane.exe"), "{err}");
+        let messages = messages.into_inner().unwrap();
+        assert!(!messages.iter().any(|m| m.contains("Downloading")), "{messages:?}");
+        assert_eq!(fs::read(root.join("custom").join("MyPlane.exe")).unwrap(), b"my own build");
+        assert!(!root.join("PlaneStable").join("ArduPlane.exe").exists(), "stable binary not needed");
+        for d in DLLS {
+            assert!(root.join("PlaneStable").join(d).is_file(), "{d} prepared");
+        }
+
+        // A missing custom program is a clear error, not a download.
+        let missing = SitlOptions { custom_binary: Some(base.join("nope.exe").display().to_string()), ..opts };
+        let err = sitl.start(&missing, &Srtm::new(base.join("srtm")), &|_| {}).unwrap_err();
+        assert!(err.contains("not found"), "{err}");
+        let _ = fs::remove_dir_all(&base);
     }
 }

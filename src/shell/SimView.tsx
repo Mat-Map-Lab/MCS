@@ -1,7 +1,9 @@
-// SIMULATION screen: start ArduPilot SITL (downloaded on first use, like Mission Planner) at a
-// home position picked on the map, then connect to it automatically.
+// SIMULATION screen: start ArduPilot SITL (bundled with the installer, else downloaded on first
+// use, like Mission Planner; or the user's own program) at a home position picked on the map,
+// with optional extra command-line arguments, then connect to it automatically.
 import { useEffect, useRef, useState } from "react";
 import { type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { dataDirStore } from "../core/dataDir";
 import { useSetting } from "../core/settings";
@@ -44,6 +46,8 @@ const DEFAULTS: Saved = {
   heading: 0,
   speedup: 1,
   wipe: false,
+  customBinary: null,
+  extraArgs: "",
 };
 
 export function SimView({ active }: { active: boolean }) {
@@ -114,7 +118,7 @@ export function SimView({ active }: { active: boolean }) {
     sitlStore.update((s) => ({ ...s, starting: true, log: [] }));
     sitlLog(`Starting ${VEHICLES.find((v) => v.id === opts.vehicle)?.label} simulator`);
     try {
-      await api.sitlStart({ ...opts, update });
+      await api.sitlStart({ ...opts, customBinary: opts.customBinary?.trim() || null, extraArgs: opts.extraArgs ?? "", update });
       sitlLog("Ready: MCS is connected to the simulator. Switch to DATA to fly.", { starting: false });
       setUpdate(false);
     } catch (e) {
@@ -132,6 +136,16 @@ export function SimView({ active }: { active: boolean }) {
   };
 
   const busy = sitl.starting;
+  const custom = opts.customBinary?.trim() || "";
+  const browseCustom = async () => {
+    const file = await open({
+      multiple: false,
+      directory: false,
+      defaultPath: custom || undefined,
+      filters: [{ name: "SITL program", extensions: ["exe", "elf"] }, { name: "All files", extensions: ["*"] }],
+    });
+    if (typeof file === "string") set({ customBinary: file });
+  };
 
   return (
     <div className="sim-view">
@@ -153,7 +167,7 @@ export function SimView({ active }: { active: boolean }) {
 
         <label className="field">
           Release
-          <select value={opts.channel} disabled={busy} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
+          <select value={opts.channel} disabled={busy || !!custom} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
             {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </label>
@@ -202,6 +216,39 @@ export function SimView({ active }: { active: boolean }) {
           <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
         </label>
 
+        <div className="sim-advanced">
+          <label className="field" title="Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters.">
+            Custom SITL program <span className="muted">(optional)</span>
+            <div className="row">
+              <input
+                type="text"
+                className="sim-path"
+                value={opts.customBinary ?? ""}
+                placeholder="Use the downloaded simulator"
+                title={custom || undefined}
+                spellCheck={false}
+                disabled={busy}
+                onChange={(e) => set({ customBinary: e.target.value })}
+              />
+              <button disabled={busy} onClick={() => browseCustom().catch((e) => sitlLog(`Browse failed: ${e}`))}>Browse…</button>
+              {custom && <button disabled={busy} title="Use the downloaded simulator again" onClick={() => set({ customBinary: null })}>✕</button>}
+            </div>
+            {custom && <span className="muted small">Release is ignored; runtime files still come from the stable release.</span>}
+          </label>
+          <label className="field" title="Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.">
+            Extra arguments <span className="muted">(optional)</span>
+            <input
+              type="text"
+              className="sim-path"
+              value={opts.extraArgs ?? ""}
+              placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
+              spellCheck={false}
+              disabled={busy}
+              onChange={(e) => set({ extraArgs: e.target.value })}
+            />
+          </label>
+        </div>
+
         <div className="row sim-buttons">
           <button className="primary big" disabled={busy} onClick={start}>
             {sitl.running ? "Restart" : "Start"}
@@ -217,7 +264,7 @@ export function SimView({ active }: { active: boolean }) {
         <div className="sim-log">
           {sitl.log.length === 0 && (
             <div className="muted">
-              The first start downloads the simulator (about 15 MB) from firmware.ardupilot.org. Later starts work offline.
+              The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.
             </div>
           )}
           {sitl.log.map((l, i) => <div key={i}>{l}</div>)}

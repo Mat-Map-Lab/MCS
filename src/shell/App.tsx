@@ -12,6 +12,7 @@ import { ConfigView } from "./ConfigView";
 import { DATA_WORKSPACE } from "./FlightDataView";
 import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE } from "./PlanView";
+import { HelpView } from "./HelpView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
@@ -100,7 +101,12 @@ export function App() {
         <div className="screen" style={show("sim")}>
           <SimView active={screen === "sim"} />
         </div>
-        {(screen === "setup" || screen === "help") && (
+        {screen === "help" && (
+          <div className="screen">
+            <HelpView />
+          </div>
+        )}
+        {screen === "setup" && (
           <div className="screen placeholder">
             <div>
               <div className="placeholder-title">{current?.label}</div>

@@ -143,7 +143,8 @@ async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
 struct DataDirInfo {
     /// The data folder in use now (holds `gmapcache\TileDBv3\…` and `srtm\`).
     dir: String,
-    /// Mission Planner's, `%ProgramData%\Mission Planner`.
+    /// The default folder (`tiles::default_data_dir`): the one chosen in the installer, else
+    /// Mission Planner's if installed, else `%ProgramData%\MCS`.
     default_dir: String,
     exists: bool,
     /// Map layers with tiles in the folder; `null` = no map cache there.
@@ -153,13 +154,13 @@ struct DataDirInfo {
 }
 
 /// Choose the data folder map tiles and terrain are read from (and downloaded tiles written
-/// to), laid out like Mission Planner's: `None` / empty = Mission Planner's own. Returns what
+/// to), laid out like Mission Planner's: `None` / empty = the default folder. Returns what
 /// the folder holds, so the UI can show whether it is the right one.
 #[tauri::command]
 async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result<DataDirInfo, String> {
     let (tiles, srtm) = (state.tiles.clone(), state.srtm.clone());
     tauri::async_runtime::spawn_blocking(move || {
-        let default_dir = mcs_core::tiles::mission_planner_data_dir();
+        let default_dir = mcs_core::tiles::default_data_dir();
         let dir = match dir.as_deref().map(str::trim) {
             Some(d) if !d.is_empty() => std::path::PathBuf::from(d),
             _ => default_dir.clone(),
@@ -426,7 +427,7 @@ fn is_app_url(url: &tauri::Url) -> bool {
 pub fn run() {
     install_panic_log();
 
-    let tiles = Arc::new(TileStore::mission_planner_default());
+    let tiles = Arc::new(TileStore::at_default_dir());
     let tiles_for_protocol = tiles.clone();
 
     tauri::Builder::default()
@@ -463,8 +464,12 @@ pub fn run() {
             app.manage(AppState {
                 hub,
                 tiles,
-                srtm: Arc::new(Srtm::mission_planner_default()),
-                sitl: Arc::new(Sitl::new(Sitl::default_root())),
+                srtm: Arc::new(Srtm::at_default_dir()),
+                // Simulators shipped with the installer ($INSTDIR\sitl; tauri.conf.json resources).
+                sitl: Arc::new(match app.path().resource_dir() {
+                    Ok(res) => Sitl::new(Sitl::default_root()).with_bundled(res.join("sitl")),
+                    Err(_) => Sitl::new(Sitl::default_root()),
+                }),
                 mission_busy: Arc::new(AtomicBool::new(false)),
                 param_busy: Arc::new(AtomicBool::new(false)),
             });
@@ -472,6 +477,7 @@ pub fn run() {
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             list_ports,
             connect,

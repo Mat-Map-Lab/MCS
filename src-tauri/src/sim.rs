@@ -119,6 +119,8 @@ pub fn autostart_from_env(app: &AppHandle) {
         speedup: 1,
         wipe: false,
         update: false,
+        custom_binary: None,
+        extra_args: String::new(),
     };
     let app = app.clone();
     std::thread::spawn(move || {

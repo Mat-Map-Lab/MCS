@@ -43,8 +43,9 @@ impl Srtm {
         Self { inner: Mutex::new(Inner { dir, cache: HashMap::new() }) }
     }
 
-    pub fn mission_planner_default() -> Self {
-        Self::new(dir_in(&crate::tiles::mission_planner_data_dir()))
+    /// In the default data folder ([`crate::tiles::default_data_dir`]): `<data>\srtm`.
+    pub fn at_default_dir() -> Self {
+        Self::new(dir_in(&crate::tiles::default_data_dir()))
     }
 
     pub fn dir(&self) -> PathBuf {

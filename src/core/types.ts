@@ -243,6 +243,10 @@ export interface SitlOptions {
   speedup: number;
   wipe: boolean;
   update: boolean;
+  /** The user's own SITL program (.exe / .elf) to run instead of the downloaded one. */
+  customBinary?: string | null;
+  /** Appended to the SITL command line (as Mission Planner's "Extra command line"). */
+  extraArgs?: string;
 }
 
 export type SitlEvent =

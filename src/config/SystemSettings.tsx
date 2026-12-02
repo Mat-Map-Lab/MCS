@@ -63,8 +63,9 @@ const LAYER_LABELS: Record<string, string> = {
   BingHybridMap: "Bing Hybrid",
 };
 
-/** Where map tiles and terrain are read from: Mission Planner's data folder or a custom one
- *  laid out the same way. */
+/** Where map tiles and terrain are read from: the default data folder (the installer's choice,
+ *  else Mission Planner's, else %ProgramData%\MCS; setting value "missionPlanner" kept for
+ *  saved settings) or a custom one laid out the same way. */
 function DataFolderSection() {
   const { info } = useStore(dataDirStore);
   const [setting, setLocal] = useState(getDataDirSetting);
@@ -104,8 +105,11 @@ function DataFolderSection() {
         <label className="system-choice">
           <input type="radio" name="data-dir" checked={!custom} onChange={() => choose({ ...setting, source: "missionPlanner" })} />
           <span className="system-choice-text">
-            <b>Mission Planner's folder</b>
+            <b>Default folder</b>
             <span className="muted small system-path-text">{info?.defaultDir ?? "%ProgramData%\\Mission Planner"}</span>
+            <span className="muted small">
+              Chosen when MCS was installed; otherwise Mission Planner's folder if it is installed, else %ProgramData%\MCS.
+            </span>
           </span>
         </label>
         <label className="system-choice">
@@ -144,10 +148,13 @@ function DataFolderStatus(props: { info: DataDirInfo | null; setting: DataDirSet
   if (busy || !info) return <div className="system-status muted">Checking the folder…</div>;
   const lines: { ok: boolean; text: string }[] = [];
   if (setting.source === "custom" && !dataDirFor(setting)) {
-    lines.push({ ok: false, text: "Choose a folder. Until then Mission Planner's folder is used." });
+    lines.push({ ok: false, text: "Choose a folder. Until then the default folder is used." });
   }
   if (!info.exists) {
-    lines.push({ ok: false, text: `${info.dir} doesn't exist.` });
+    lines.push({
+      ok: false,
+      text: setting.source === "custom" ? `${info.dir} doesn't exist.` : `${info.dir} doesn't exist yet: it is created when map tiles are downloaded.`,
+    });
   } else {
     const layers = info.mapLayers;
     lines.push(

@@ -4,6 +4,7 @@
 // Framework-free; the page subscribes with useStore / useThrottledStore.
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../core/api";
+import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
 import type { Firmware, MetaSet, Param, ParamMeta } from "../core/types";
@@ -22,6 +23,9 @@ export interface ParamState {
   loading: { done: number; total: number } | null;
   writing: { done: number; total: number } | null;
   error: string | null;
+  /** Vehicle connected while armed: its automatic read waits until it disarms (reading every
+   *  parameter over a weak link in flight can take minutes). Refresh Params reads it now. */
+  waitingForDisarm: number | null;
 }
 
 const empty: ParamState = {
@@ -34,6 +38,7 @@ const empty: ParamState = {
   pending: new Map(),
   loading: null,
   writing: null,
+  waitingForDisarm: null,
   error: null,
 };
 
@@ -94,10 +99,14 @@ export async function writeParamNow(sysid: number, name: string, value: number):
 // Vehicle
 // ---------------------------------------------------------------------------------------------
 
+/** Vehicles whose parameters were read (or are being read) since connecting: no automatic read. */
+const fetched = new Set<number>();
+
 export async function refreshParams(sysid = vehicleStore.get()?.sysid): Promise<void> {
   if (sysid === undefined || sysid === null) throw new Error("No vehicle connected");
   const firmware = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? null;
-  update({ loading: { done: 0, total: 0 }, error: null });
+  fetched.add(sysid);
+  update({ loading: { done: 0, total: 0 }, error: null, waitingForDisarm: paramStore.get().waitingForDisarm === sysid ? null : paramStore.get().waitingForDisarm });
   try {
     const set = await api.paramsDownload(sysid);
     const keepPending = paramStore.get().sysid === sysid ? paramStore.get().pending : new Map<string, number>();
@@ -282,6 +291,11 @@ export async function compareWithFile(path: string): Promise<CompareRow[]> {
 // Auto-download on connect (like Mission Planner), progress events
 // ---------------------------------------------------------------------------------------------
 
+/** Setting for the "Pull params on connect" box under the connection fields (default on). MCS
+ *  never reads the full list on its own otherwise (user requirement): only Refresh Params, this
+ *  read on connect, and the re-read after writing an *_ENABLE parameter. */
+export const PULL_ON_CONNECT_KEY = "conn.pullParams";
+
 let started = false;
 export async function startParams() {
   if (started) return;
@@ -290,15 +304,36 @@ export async function startParams() {
     if (paramStore.get().loading) update({ loading: e.payload });
   });
 
-  const fetched = new Set<number>();
   snapshotStore.subscribe(() => {
     for (const v of snapshotStore.get().vehicles) {
       if (fetched.has(v.sysid) || !v.connected) continue;
+      // Not wanted: treat this connection as handled (ticking the box later doesn't start a read;
+      // it applies from the next connect).
+      if (!getSetting(PULL_ON_CONNECT_KEY, true)) {
+        fetched.add(v.sysid);
+        if (paramStore.get().waitingForDisarm === v.sysid) update({ waitingForDisarm: null });
+        loadMeta(v.firmware);
+        continue;
+      }
+      // Armed (likely flying): don't pull every parameter now; read once it disarms.
+      if (v.armed) {
+        if (paramStore.get().waitingForDisarm !== v.sysid && vehicleStore.get()?.sysid === v.sysid) {
+          update({ waitingForDisarm: v.sysid });
+          loadMeta(v.firmware);
+          logMessage(`Vehicle ${v.sysid} is armed: parameters will be read when it disarms (or press Refresh Params on CONFIG).`, 5);
+        }
+        continue;
+      }
+      if (paramStore.get().waitingForDisarm === v.sysid) update({ waitingForDisarm: null });
       fetched.add(v.sysid);
       loadMeta(v.firmware);
       // After the mission read (1.5 s) so the two transfers don't share a slow radio link.
       setTimeout(() => {
         if (vehicleStore.get()?.sysid !== v.sysid) return; // only the vehicle being shown
+        if (vehicleStore.get()?.armed) {
+          fetched.delete(v.sysid); // armed meanwhile: wait for it to disarm (above)
+          return;
+        }
         refreshParams(v.sysid).catch((err) => {
           fetched.delete(v.sysid);
           logMessage(`Could not read parameters from vehicle ${v.sysid}: ${err}`, 4);
@@ -307,6 +342,9 @@ export async function startParams() {
     }
   });
   linkStore.subscribe(() => {
-    if (!linkStore.get().connected) fetched.clear();
+    if (!linkStore.get().connected) {
+      fetched.clear();
+      if (paramStore.get().waitingForDisarm !== null) update({ waitingForDisarm: null });
+    }
   });
 }

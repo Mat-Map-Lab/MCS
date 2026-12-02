@@ -69,8 +69,14 @@ screen's Waypoints tab) picks which list you are editing; the other two stay on 
 ## Simulator (SIMULATION)
 
 Pick a vehicle (Plane, QuadPlane, Copter, Heli, Rover, Boat) and release, click the map to
-choose the start position, press **Start**. The first start downloads ArduPilot's Windows SITL
-(about 15 MB) into `%LOCALAPPDATA%\MCS\sitl`; later starts work offline. MCS connects to it
+choose the start position, press **Start**. The installer includes the current stable ArduPlane,
+ArduCopter and ArduRover simulators, so Plane, QuadPlane, Copter, Rover and Boat start without
+internet. Heli, Beta and Latest are downloaded from ArduPilot (about 15 MB) on their first start.
+Simulators are kept in `%LOCALAPPDATA%\MCS\sitl`; later starts work offline.
+**Custom SITL program** runs your own Windows SITL build (`.exe`, or ArduPilot's `.elf`) instead;
+the vehicle buttons still pick the model and default parameters. **Extra arguments** are added to
+the end of the simulator's command line, like Mission Planner's "Extra command line" (e.g.
+`--serial1 udpclient:127.0.0.1:14560` to also send MAVLink to another program). MCS connects to it
 automatically, and the simulator always stops when MCS closes. Windows Firewall asks once per
 simulator program; "Cancel" is fine because MCS connects to it on this PC.
 
@@ -107,9 +113,13 @@ How often they are checked, and what that costs:
 
 ## Maps offline
 
-MCS reads Mission Planner's map cache (`C:\ProgramData\Mission Planner\gmapcache`), so anywhere
-you have viewed in Mission Planner, or packaged with MPDataFetcher, works offline. With **Online**
-ticked, missing tiles are downloaded and saved into the same cache.
+MCS reads map tiles and terrain from a data folder laid out like Mission Planner's
+(`gmapcache\TileDBv3\…` and `srtm\*.hgt`). By default that is Mission Planner's own folder
+(`C:\ProgramData\Mission Planner`), so anywhere you have viewed in Mission Planner, or packaged
+with MPDataFetcher, works offline. Without Mission Planner it is `C:\ProgramData\MCS`. The
+installer asks which folder to use, and **CONFIG > System** can change it later. With **Online**
+ticked, missing tiles are downloaded and saved into that folder. No map or terrain data ships
+with MCS (map providers' terms don't allow redistributing their tiles).
 
 ## Building an installer
 
@@ -117,4 +127,19 @@ ticked, missing tiles are downloaded and saved into the same cache.
 npm run tauri build
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`.
+The installer is written to `src-tauri/target/release/bundle/nsis/`. Running it asks:
+
+1. **Just me or all users.** "Just me" needs no administrator rights and installs into
+   `%LOCALAPPDATA%\MCS`; "all users" installs into `C:\Program Files\MCS`.
+2. The program folder.
+3. After installing, the **map and terrain data folder** (see above). Silent installs (`/S`) use
+   the default.
+
+The build also fetches the stable ArduPlane / ArduCopter / ArduRover SITL simulators into
+`src-tauri/sitl-bundle/` (`scripts/fetch-sitl.mjs`; about 40 MB, kept for later builds) and puts
+them in the installer. `node scripts/fetch-sitl.mjs --update` refreshes them to the current
+stable release.
+
+`mcs.exe` (`src-tauri/target/release/`) also runs on its own without installing, as long as the
+PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
+then has no bundled simulators and uses the default data folder.

@@ -48,8 +48,20 @@ export async function writeParamsInteractive(): Promise<void> {
   if (r.failed.length) lines.push(`Not written:\n${r.failed.join("\n")}`);
   if (r.rebootNeeded.length) lines.push(`Reboot the autopilot for these to take effect:\n${r.rebootNeeded.join(", ")}`);
   if (lines.length) await message(lines.join("\n\n"), { title: "Write Params", kind: r.failed.length ? "warning" : "info" });
-  // Enabling a feature makes its parameters appear: read them, as Mission Planner does.
-  if (r.enabledFeature) await refreshParams();
+  // Enabling a feature makes its parameters appear: read them, as Mission Planner does (asking
+  // first while armed: reading every parameter over a weak link in flight can take minutes).
+  if (r.enabledFeature) {
+    const armedNow = vehicleStore.get()?.armed;
+    if (
+      !armedNow ||
+      (await ask("New parameters appeared after enabling a feature. The vehicle is ARMED: re-read all parameters now?", {
+        title: "Refresh Params",
+        kind: "warning",
+      }))
+    ) {
+      await refreshParams();
+    }
+  }
 }
 
 const FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }];
@@ -189,7 +201,11 @@ export function FullParamTree() {
           ⟳ Refresh Params
         </button>
         <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
-          ⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}
+          {/* Room for a 4-digit count, so the button doesn't change width as edits come and go. */}
+          <span className="size-stack">
+            <span>⇪ Write Params{s.pending.size ? ` (${s.pending.size})` : ""}</span>
+            <span className="size-hidden" aria-hidden>⇪ Write Params (8888)</span>
+          </span>
         </button>
         <button onClick={() => discardPending()} disabled={!s.pending.size || busy} title="Forget all unwritten changes">
           Discard
@@ -224,8 +240,13 @@ export function FullParamTree() {
             {s.params.length} parameters · {s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
             {s.sysid !== null && !connected && <span className="bad-text"> · not connected (values may be stale)</span>}
           </span>
-        ) : (
+        ) : s.waitingForDisarm !== null ? null : (
           <span className="muted">{canRead ? "No parameters read yet: Refresh Params." : "Connect a vehicle to read its parameters, or Load from file to view one offline."}</span>
+        )}
+        {s.waitingForDisarm !== null && !s.loading && (
+          <span className="warn-text">
+            {s.params.length ? " · " : ""}Vehicle {s.waitingForDisarm} is armed: its parameters will be read when it disarms (Refresh Params reads them now)
+          </span>
         )}
         {s.error && <span className="bad-text"> · {s.error}</span>}
         <span className="grow" />

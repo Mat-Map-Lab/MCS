@@ -206,7 +206,7 @@ function ControlsEditor({ controls }: { controls: LogicControl[] }) {
             {c.type === "button" ? "▣" : sw[c.id] ? "◉" : "○"}
           </span>
           <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} spellCheck={false} />
-          <ConfirmButton label="✕" confirmLabel="Delete?" className="logic-remove" onConfirm={() => remove(c)} title="Delete" />
+          <ConfirmButton keepSize={false} label="✕" confirmLabel="Delete?" className="logic-remove" onConfirm={() => remove(c)} title="Delete" />
         </div>
       ))}
       <div className="logic-list-buttons">

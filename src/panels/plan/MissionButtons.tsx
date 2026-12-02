@@ -64,6 +64,16 @@ export function MissionButtons(props: {
   const c = props.compact;
   const noun = kindNoun(mode);
   const empty = useStore(docStore(mode)).items.length === 0;
+  // Transfer progress fills the Read / Write button from the left instead of adding text next
+  // to it, so nothing in the toolbar moves while it runs (the numbers are in the tooltip).
+  const progressFill = (op: "download" | "upload"): React.CSSProperties | undefined => {
+    if (!transfer || transfer.op !== op) return undefined;
+    const pct = transfer.total ? Math.round((100 * transfer.done) / transfer.total) : 0;
+    return { backgroundImage: `linear-gradient(to right, rgba(140,198,63,0.55) ${pct}%, transparent ${pct}%)` };
+  };
+  const progressTitle = transfer
+    ? `${transfer.op === "download" ? "Reading" : "Writing"} ${kindNoun(transfer.kind)} ${transfer.done}/${transfer.total}`
+    : null;
 
   const read = (e: React.MouseEvent) =>
     runMissionAction(`Read ${noun}`, async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode), e.currentTarget.ownerDocument);
@@ -96,28 +106,26 @@ export function MissionButtons(props: {
             className="primary"
             disabled={!vehicle || busy}
             onClick={read}
-            title={vehicle ? `Download the ${noun} from the vehicle` : `Connect a vehicle to read its ${noun}`}
+            style={progressFill("download")}
+            title={progressTitle ?? (vehicle ? `Download the ${noun} from the vehicle` : `Connect a vehicle to read its ${noun}`)}
           >
             ⇩ Read
           </button>
           <ConfirmButton
             label="⇧ Write"
-            confirmLabel="Vehicle is ARMED — write?"
+            confirmLabel="ARMED: write?"
             needsConfirm={!!vehicle?.armed}
             className="primary"
             disabled={!vehicle || busy}
             title={
-              vehicle
+              progressTitle ??
+              (vehicle
                 ? `Upload this ${noun} to the vehicle (replaces its ${noun}${empty ? "; empty = clears it" : ""})`
-                : `Connect a vehicle to write the ${noun}`
+                : `Connect a vehicle to write the ${noun}`)
             }
             onConfirm={write}
+            style={progressFill("upload")}
           />
-          {transfer && c && (
-            <span className="muted" title={`${transfer.op} ${transfer.done}/${transfer.total}`}>
-              {transfer.op === "download" ? "Reading" : "Writing"} {kindNoun(transfer.kind)} {transfer.done}/{transfer.total}
-            </span>
-          )}
         </>
       )}
       {show !== "vehicle" && (

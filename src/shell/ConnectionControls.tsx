@@ -4,6 +4,7 @@ import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
 import { linkStore, logMessage, selectedSysidStore, snapshotStore } from "../core/telemetry";
+import { PULL_ON_CONNECT_KEY } from "../config/paramStore";
 import type { LinkConfig, PortInfo } from "../core/types";
 
 const BAUDS = [9600, 19200, 38400, 57600, 111100, 115200, 230400, 460800, 500000, 921600, 1500000];
@@ -19,6 +20,7 @@ export function ConnectionControls() {
   const [udpPort, setUdpPort] = useSetting("conn.udpPort", 14550);
   const [host, setHost] = useSetting("conn.host", "127.0.0.1");
   const [tcpPort, setTcpPort] = useSetting("conn.tcpPort", 5760);
+  const [pullParams, setPullParams] = useSetting(PULL_ON_CONNECT_KEY, true);
   const [busy, setBusy] = useState(false);
 
   const refreshPorts = () => api.listPorts().then(setPorts).catch(() => setPorts([]));
@@ -64,40 +66,48 @@ export function ConnectionControls() {
           ))}
         </select>
       )}
-      <div className="conn-fields">
-        <select
-          className={`conn-port${isSerial ? " serial" : ""}`}
-          value={port}
-          onChange={(e) => setPort(e.target.value)}
-          onFocus={refreshPorts}
-          disabled={link.connected}
-          title={isSerial ? "Serial port" : "Protocol (or a serial port)"}
-        >
-          {NET.map((n) => <option key={n} value={n}>{n}</option>)}
-          {ports.map((p) => (
-            <option key={p.name} value={p.name}>{p.name}{p.description ? ` ${p.description}` : ""}</option>
-          ))}
-          {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{port} (not found)</option>}
-        </select>
-        {isSerial ? (
-          <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={link.connected} title="Baud rate">
-            {BAUDS.map((b) => <option key={b} value={b}>{b}</option>)}
+      <div className="conn-stack">
+        <div className="conn-fields">
+          <select
+            className={`conn-port${isSerial ? " serial" : ""}`}
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+            onFocus={refreshPorts}
+            disabled={link.connected}
+            title={isSerial ? "Serial port" : "Protocol (or a serial port)"}
+          >
+            {NET.map((n) => <option key={n} value={n}>{n}</option>)}
+            {ports.map((p) => (
+              <option key={p.name} value={p.name}>{p.name}{p.description ? ` ${p.description}` : ""}</option>
+            ))}
+            {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{port} (not found)</option>}
           </select>
-        ) : (
-          <>
-            {port !== "UDP" && (
-              <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={link.connected} title="Host" />
-            )}
-            <input
-              className="conn-portnum"
-              type="number"
-              value={port === "TCP" ? tcpPort : udpPort}
-              onChange={(e) => (port === "TCP" ? setTcpPort : setUdpPort)(Number(e.target.value))}
-              disabled={link.connected}
-              title={port === "UDP" ? "Listen port" : "Port"}
-            />
-          </>
-        )}
+          {isSerial ? (
+            <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={link.connected} title="Baud rate">
+              {BAUDS.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          ) : (
+            <>
+              {port !== "UDP" && (
+                <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={link.connected} title="Host" />
+              )}
+              <input
+                className="conn-portnum"
+                type="number"
+                value={port === "TCP" ? tcpPort : udpPort}
+                onChange={(e) => (port === "TCP" ? setTcpPort : setUdpPort)(Number(e.target.value))}
+                disabled={link.connected}
+                title={port === "UDP" ? "Listen port" : "Port"}
+              />
+            </>
+          )}
+        </div>
+        <label
+          className="conn-option"
+          title="Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on CONFIG."
+        >
+          <input type="checkbox" checked={pullParams} onChange={(e) => setPullParams(e.target.checked)} /> Pull params on connect
+        </label>
       </div>
       <button className={`conn-button ${link.connected ? "connected" : ""}`} onClick={toggle} disabled={busy}>
         <span className="conn-icon">{link.connected ? "⏏" : "⇄"}</span>
