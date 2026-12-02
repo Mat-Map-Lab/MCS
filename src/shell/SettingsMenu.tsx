@@ -1,9 +1,11 @@
-// Small settings popover in the top bar: units, and the current screen's panels/layout.
+// Small settings popover in the top bar: units, the current screen's layout, and the full UI reset.
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
 import { openConfigPage } from "./navigation";
-import { resetLayout, showPanel, workspaces } from "./Workspace";
+import { ConfirmButton } from "./ConfirmButton";
+import { resetAllUi } from "./ScreenMenu";
+import { resetLayout, workspaces } from "./Workspace";
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
@@ -26,28 +28,28 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
       <button className="settings-button" onClick={() => setOpen(!open)} title="Settings">⚙</button>
       {open && (
         <div className="settings-menu">
-          <div className="settings-section">
-            <div className="settings-title">Units</div>
-            <div className="muted small settings-units">
-              {unit("speed", units).label} · {unit("alt", units).label} alt · {unit("dist", units).label} dist
-            </div>
-            <button className="settings-item" onClick={() => { openConfigPage("system"); setOpen(false); }}>
-              Change units… (CONFIG › System)
+          <button className="settings-item settings-row" onClick={() => { openConfigPage("system"); setOpen(false); }} title="CONFIG › System">
+            <span>Units…</span>
+            <span className="muted small">
+              {unit("speed", units).label} · {unit("alt", units).label} · {unit("dist", units).label}
+            </span>
+          </button>
+          {ws?.def.resettable && (
+            <button className="settings-item" onClick={() => { resetLayout(ws.def.id); setOpen(false); }}>
+              Reset {ws.def.label ?? "screen"} layout
             </button>
-          </div>
-          {ws && (
-            <div className="settings-section">
-              <div className="settings-title">Panels (this screen)</div>
-              {ws.def.panels.map((p) => (
-                <button key={p.id} className="settings-item" onClick={() => { showPanel(ws.def.id, p.id); setOpen(false); }}>
-                  Show {p.title}
-                </button>
-              ))}
-              <button className="settings-item" onClick={() => { resetLayout(ws.def.id); setOpen(false); }}>
-                Reset this screen's layout
-              </button>
-            </div>
           )}
+          <hr />
+          <ConfirmButton
+            className="settings-item danger-text"
+            label="Reset all UI…"
+            confirmLabel="Click again: deletes your screens"
+            title="Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+            onConfirm={() => {
+              resetAllUi();
+              setOpen(false);
+            }}
+          />
         </div>
       )}
     </div>

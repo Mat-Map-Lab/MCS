@@ -1,11 +1,9 @@
-// The PLAN screen: map on top, waypoint table below it, mission tools on the right (Mission
-// Planner's arrangement, but every panel can be moved). Keyboard: Ctrl+Z / Ctrl+Y undo/redo,
-// Delete removes the selected item (when not typing in a cell).
-import { useEffect } from "react";
+// The PLAN screen's default layout: map on top, waypoint table below it, mission tools on the
+// right (Mission Planner's arrangement, but every panel can be moved). Its keyboard shortcuts
+// (Ctrl+Z / Ctrl+Y, Delete) are in planShortcuts.ts and work on any screen with a planning panel.
 import type { DockviewApi } from "dockview-react";
 import { MODULES } from "../panels/registry";
-import { activePlanStore, planModeStore, redo, removeItem, undo } from "../mission/planStore";
-import { Workspace, type WorkspaceDef, addModule } from "./Workspace";
+import { type WorkspaceDef, addModule } from "./Workspace";
 
 function defaultLayout(api: DockviewApi) {
   api.clear();
@@ -28,30 +26,4 @@ function missionColumnWidth(workspaceWidth: number): number {
 }
 
 // layoutVersion 3: the v2 default could leave the Mission column squashed.
-export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", panels: MODULES, defaultLayout, layoutVersion: 3 };
-
-export function PlanView({ active }: { active: boolean }) {
-  useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).closest("input, select, textarea");
-      // Overlay mode edits no list: undo / delete would act on one that isn't shown.
-      if (typing || planModeStore.get() === "overlay") return;
-      const ctrl = e.ctrlKey || e.metaKey;
-      if (ctrl && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        e.preventDefault();
-        undo();
-      } else if (ctrl && (e.key.toLowerCase() === "y" || (e.key.toLowerCase() === "z" && e.shiftKey))) {
-        e.preventDefault();
-        redo();
-      } else if (e.key === "Delete") {
-        const sel = activePlanStore.get().selected;
-        if (sel !== null) removeItem(sel);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
-
-  return <Workspace def={PLAN_WORKSPACE} />;
-}
+export const PLAN_WORKSPACE: WorkspaceDef = { id: "plan", label: "PLAN", panels: MODULES, defaultLayout, layoutVersion: 3 };

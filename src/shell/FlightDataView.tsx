@@ -1,9 +1,9 @@
-// The DATA screen: HUD top-left, tabbed Quick/Actions/Messages/Status below it, map right
-// (Mission Planner's arrangement). Everything can be rearranged, and any module (also the PLAN
-// and CONFIG ones) can be added from the tab-bar right-click menu; see Workspace.
+// The DATA screen's default layout: HUD top-left, tabbed Quick/Actions/Messages/Status below it,
+// map right (Mission Planner's arrangement). Everything can be rearranged, and any module (also
+// the PLAN and CONFIG ones) can be added from the window menu; see Workspace.
 import type { DockviewApi } from "dockview-react";
 import { MODULES } from "../panels/registry";
-import { Workspace, type WorkspaceDef, addModule } from "./Workspace";
+import { type WorkspaceDef, addModule } from "./Workspace";
 
 function defaultLayout(api: DockviewApi) {
   api.clear();
@@ -19,6 +19,7 @@ function defaultLayout(api: DockviewApi) {
 
 export const DATA_WORKSPACE: WorkspaceDef = {
   id: "flightData",
+  label: "DATA",
   panels: MODULES,
   defaultLayout,
   hideTabClose: true,
@@ -28,7 +29,3 @@ export const DATA_WORKSPACE: WorkspaceDef = {
     { id: "params", beside: ["map"] },
   ],
 };
-
-export function FlightDataView() {
-  return <Workspace def={DATA_WORKSPACE} />;
-}

@@ -1,85 +1,96 @@
-// Application shell: Mission Planner-style top menu (DATA, PLAN, SETUP, CONFIG, LAYOUT, SIMULATION,
-// HELP) with connection controls on the right. Screens stay mounted when hidden so switching is
-// instant and maps/HUD keep their state.
-import { useEffect } from "react";
+// Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
+// adds are dock workspaces; SETUP, CONFIG, LAYOUT, SIMULATION, HELP are built-in pages) with
+// connection controls on the right. Screens stay mounted once shown, so switching is instant and
+// maps/HUD keep their state (screens the user added are mounted the first time they are shown).
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
 import { useStore } from "../core/store";
+import { MODULES } from "../panels/registry";
 import { screenStore } from "./navigation";
-import { ConfirmButton } from "./ConfirmButton";
 import { ConnectionControls } from "./ConnectionControls";
 import { ConfigView } from "./ConfigView";
-import { DATA_WORKSPACE, FlightDataView } from "./FlightDataView";
+import { DATA_WORKSPACE } from "./FlightDataView";
 import { LayoutView } from "./LayoutView";
-import { PLAN_WORKSPACE, PlanView } from "./PlanView";
+import { PLAN_WORKSPACE } from "./PlanView";
+import { handlePlanKey, isPlanPanel } from "./planShortcuts";
+import { ScreenMenu } from "./ScreenMenu";
+import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
 import { SimView } from "./SimView";
-import { refuseFileDrops } from "./windowing";
-import { resetAllLayouts } from "./Workspace";
-
-interface Screen {
-  id: string;
-  label: string;
-  icon: string;
-  /** Dockable workspace id, if the screen has one (for the settings menu). */
-  workspace?: string;
-  ready: boolean;
-}
-
-const SCREENS: Screen[] = [
-  { id: "data", label: "DATA", icon: "✈", workspace: DATA_WORKSPACE.id, ready: true },
-  { id: "plan", label: "PLAN", icon: "⌖", workspace: PLAN_WORKSPACE.id, ready: true },
-  { id: "setup", label: "SETUP", icon: "⚒", ready: false },
-  { id: "config", label: "CONFIG", icon: "☰", ready: true },
-  { id: "layout", label: "LAYOUT", icon: "▦", ready: true },
-  { id: "sim", label: "SIMULATION", icon: "◈", ready: true },
-  { id: "help", label: "HELP", icon: "?", ready: false },
-];
+import { locationOf, refuseFileDrops } from "./windowing";
+import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 
 refuseFileDrops(window);
 
+/** A workspace screen's definition: DATA / PLAN as built in, others from their template. */
+function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
+  if (s.id === "data") return { ...DATA_WORKSPACE, label: s.label, resettable: true };
+  if (s.id === "plan") return { ...PLAN_WORKSPACE, label: s.label, resettable: true };
+  const t = s.template === "data" ? DATA_WORKSPACE : s.template === "plan" ? PLAN_WORKSPACE : null;
+  return {
+    id: workspaceIdOf(s.id),
+    label: s.label,
+    panels: MODULES,
+    defaultLayout: t?.defaultLayout ?? ((a) => a.clear()),
+    hideTabClose: t?.hideTabClose,
+  };
+}
+
+function ScreenWorkspace({ screen }: { screen: ScreenEntry }) {
+  const def = useMemo(() => workspaceDefFor(screen), [screen.id, screen.label, screen.template]);
+  return <Workspace def={def} />;
+}
+
+/** The planning shortcuts in the main window: on when the shown screen has a planning panel in
+ *  its grid (pop-out windows have their own, see Workspace). */
+function usePlanShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const ws = workspaces.get()[workspaceIdOf(screenStore.get())];
+      handlePlanKey(e, !!ws?.api.panels.some((p) => isPlanPanel(p.id) && locationOf(p.group) === "grid"));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+}
+
 export function App() {
+  const screens = useStore(screensStore);
   const screen = useStore(screenStore);
-  const setScreen = screenStore.set;
+  // Screens shown so far (user screens mount on first visit; DATA and PLAN always).
+  const [visited, setVisited] = useState<Set<string>>(() => new Set(["data", "plan"]));
+  useEffect(() => {
+    if (!visited.has(screen)) setVisited(new Set(visited).add(screen));
+  }, [screen, visited]);
+  // A deleted (or unknown) screen: back to DATA.
+  useEffect(() => {
+    if (!screens.some((s) => s.id === screen)) screenStore.set("data");
+  }, [screens, screen]);
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
-    api.startupScreen().then((s) => s && SCREENS.some((x) => x.id === s) && setScreen(s)).catch(() => {});
+    api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
   }, []);
-  const current = SCREENS.find((s) => s.id === screen)!;
+  usePlanShortcuts();
+
+  const current = screens.find((s) => s.id === screen);
   const show = (id: string) => ({ display: screen === id ? "block" : "none" });
 
   return (
     <div className="app">
       <header className="topbar">
-        <nav className="menu">
-          {SCREENS.map((s) => (
-            <button
-              key={s.id}
-              className={`menu-item ${screen === s.id ? "active" : ""}`}
-              onClick={() => setScreen(s.id)}
-            >
-              <span className="menu-icon">{s.icon}</span>
-              <span className="menu-label">{s.label}</span>
-            </button>
-          ))}
-        </nav>
+        <ScreenMenu />
         <div className="brand">MCS</div>
-        <ConfirmButton
-          className="reset-layout"
-          label="Reset layout"
-          confirmLabel="Click to confirm"
-          title="Close pop-out windows and put every panel back in its default place, on all screens"
-          onConfirm={resetAllLayouts}
-        />
-        <SettingsMenu workspaceId={current.workspace} />
+        <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
         <ConnectionControls />
       </header>
       <main className="screens">
-        <div className="screen" style={show("data")}>
-          <FlightDataView />
-        </div>
-        <div className="screen" style={show("plan")}>
-          <PlanView active={screen === "plan"} />
-        </div>
+        {screens
+          .filter((s) => s.kind === "workspace" && visited.has(s.id))
+          .map((s) => (
+            <div key={s.id} className="screen" style={show(s.id)}>
+              <ScreenWorkspace screen={s} />
+            </div>
+          ))}
         <div className="screen" style={show("config")}>
           <ConfigView />
         </div>
@@ -89,15 +100,13 @@ export function App() {
         <div className="screen" style={show("sim")}>
           <SimView active={screen === "sim"} />
         </div>
-        {SCREENS.filter((s) => !s.ready).map((s) =>
-          screen === s.id ? (
-            <div key={s.id} className="screen placeholder">
-              <div>
-                <div className="placeholder-title">{s.label}</div>
-                <div>This screen is planned for a later milestone.</div>
-              </div>
+        {(screen === "setup" || screen === "help") && (
+          <div className="screen placeholder">
+            <div>
+              <div className="placeholder-title">{current?.label}</div>
+              <div>This screen is planned for a later milestone.</div>
             </div>
-          ) : null,
+          </div>
         )}
       </main>
     </div>

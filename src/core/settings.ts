@@ -38,6 +38,41 @@ export function setSetting<T>(key: string, value: T) {
   listeners.get(key)?.forEach((l) => l());
 }
 
+/** Every saved setting key (without the prefix). */
+function savedKeys(): string[] {
+  const out: string[] = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith(PREFIX)) out.push(k.slice(PREFIX.length));
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return out;
+}
+
+/** Copy every setting saved for one panel instance ("<key>@<from>") to another ("<key>@<to>"). */
+export function copyInstanceSettings(from: string, to: string) {
+  const suffix = `@${from}`;
+  for (const k of savedKeys()) {
+    if (k.endsWith(suffix)) setSetting(k.slice(0, -suffix.length) + `@${to}`, getSetting(k, null));
+  }
+}
+
+/** Forget every setting saved for one panel instance, or under a key prefix. */
+export function removeSettings(match: (key: string) => boolean) {
+  for (const k of savedKeys()) {
+    if (!match(k)) continue;
+    cache.delete(k);
+    try {
+      localStorage.removeItem(PREFIX + k);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
 /** Call `fn` whenever the setting changes (for code outside React, e.g. canvas drawing). */
 export function subscribeSetting(key: string, fn: () => void): () => void {
   if (!listeners.has(key)) listeners.set(key, new Set());

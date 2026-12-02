@@ -1,7 +1,8 @@
 // Every dockable module in MCS is listed here (one entry each). To add one: create a folder in src/panels/,
-// export a React component, and add one entry to MODULES (with the screen it belongs to). The
-// DATA and PLAN workspaces, the tab-bar right-click menu (one column per home screen) and saved
-// layouts all work from this list automatically.
+// export a React component, and add one entry to MODULES (with the column it is listed under). Every
+// workspace screen, the window menu's "add panel" columns and saved layouts all work from this list
+// automatically. A panel's dockview id is its instance id (panels/instances.ts), not always the
+// module id: use moduleOf(panel.id) to find its module.
 import type { FunctionComponent } from "react";
 import { FullParamTree } from "../config/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
@@ -16,6 +17,7 @@ import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
 import { PlanToolsPanel } from "./plan/PlanToolsPanel";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
+import { moduleOf } from "./instances";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
 export type ModuleHome = "data" | "plan" | "config";
@@ -29,6 +31,11 @@ export interface PanelDef {
   home: ModuleHome;
   /** "always" keeps the panel alive while its tab is hidden (map, HUD: expensive to rebuild). */
   renderer?: "always" | "onlyWhenVisible";
+  /** Can be open more than once on a screen (each copy with its own settings: panels/instances).
+   *  Others are one per screen: "add" moves the open one instead. */
+  multi?: boolean;
+  /** Window resizes go to "high" groups first (maps) and to "low" ones last (HUD). */
+  resizePriority?: "high" | "low";
 }
 
 /** Columns of the module menu, in order. */
@@ -41,20 +48,20 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
   // ---- native to DATA
-  { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always" },
-  { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always" },
-  { id: "quick", title: "Quick", component: QuickPanel, home: "data" },
+  { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
+  { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
+  { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },
   { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
-  { id: "messages", title: "Messages", component: MessagesPanel, home: "data" },
-  { id: "status", title: "Status", component: StatusPanel, home: "data" },
+  { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
+  { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel, home: "data" },
   { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },
   { id: "vibe", title: "Vibration (m/s²)", component: VibePanel, home: "data" },
   // ---- native to PLAN
-  { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always" },
+  { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always", resizePriority: "high" },
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
-  { id: "waypoints", title: "Waypoints", component: WaypointTablePanel, home: "plan" },
+  { id: "waypoints", title: "Waypoints", component: WaypointTablePanel, home: "plan", multi: true },
   { id: "planTools", title: "Mission", component: PlanToolsPanel, home: "plan" },
   // ---- native to CONFIG
   // The Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters and
@@ -66,7 +73,8 @@ export const MODULES: PanelDef[] = [
   { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "config" },
 ];
 
-export const moduleDef = (id: string) => MODULES.find((m) => m.id === id);
+/** A module by its id, or by the id of one of its panel instances ("quick~…"). */
+export const moduleDef = (id: string) => MODULES.find((m) => m.id === moduleOf(id));
 
 /** Old panel ids in saved layouts → current ids (PLAN had its own copy of Messages). */
 export const MODULE_ID_ALIASES: Record<string, string> = { planMessages: "messages" };

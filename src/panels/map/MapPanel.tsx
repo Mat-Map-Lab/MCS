@@ -9,7 +9,8 @@ import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
-import { MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { MAP_TYPE_KEY, MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { usePanelKey } from "../instances";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
@@ -35,7 +36,11 @@ export function MapPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
-  const [follow, setFollow] = useSetting("map.follow", true);
+  // Each copy of the Flight Map has its own view, follow and map type (panels/instances).
+  const viewKey = usePanelKey("map.view");
+  const followKey = usePanelKey("map.follow");
+  const typeKey = usePanelKey(MAP_TYPE_KEY);
+  const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<string>("");
   // Right-click menu (measure distance) and the measuring tool's state for it.
   const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
@@ -44,11 +49,11 @@ export function MapPanel() {
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
   const followRef = useRef(follow);
   followRef.current = follow;
-  useMapTypeSync(mapInstance);
+  useMapTypeSync(mapInstance, typeKey);
 
   // Create the map once.
   useEffect(() => {
-    const map = createBaseMap(containerRef.current!, "map.view");
+    const map = createBaseMap(containerRef.current!, viewKey, { typeKey, startViewKey: "map.view" });
     mapRef.current = map;
     setMapInstance(map);
     // KML overlays first, so they are drawn under everything else.
@@ -83,14 +88,14 @@ export function MapPanel() {
         if (!z?.points.length) return;
         const b = new LngLatBounds();
         z.points.forEach(([lat, lon]) => b.extend([lon, lat]));
-        setSetting("map.follow", false); // or following the vehicle would undo the zoom
+        setSetting(followKey, false); // or following the vehicle would undo the zoom
         map.fitBounds(b, { padding: 60, maxZoom: 17, duration: 300 });
       }),
     ];
 
     map.on("mousemove", (e: MapMouseEvent) => setCursor(`${e.lngLat.lat.toFixed(6)}, ${wrapLon(e.lngLat.lng).toFixed(6)}`));
     // Dragging the map turns off follow, like Mission Planner.
-    map.on("dragstart", () => setSetting("map.follow", false));
+    map.on("dragstart", () => setSetting(followKey, false));
 
     const markers = new Map<number, { marker: Marker; el: HTMLDivElement; cls: string }>();
     const homes = new Map<number, Marker>();
@@ -257,7 +262,7 @@ export function MapPanel() {
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
       <div className="map-toolbar">
-        <MapTypeControls />
+        <MapTypeControls typeKey={typeKey} />
         <label title="Keep the selected vehicle centred">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
         </label>

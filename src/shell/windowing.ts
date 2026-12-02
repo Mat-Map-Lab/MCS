@@ -4,8 +4,9 @@
 //  - pop out:    a real OS window (drag it anywhere, other monitors, Windows Snap). The panel keeps
 //                running in the main window's JavaScript, so it shares telemetry and edits live.
 //  - dock:       back into the tiled grid
-import { type DockviewApi, type DockviewGroupPanel, getPanelData, type PositionResolver } from "dockview-react";
+import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPanelData, type PositionResolver } from "dockview-react";
 import { getSetting, setSetting } from "../core/settings";
+import { moduleDef } from "../panels/registry";
 
 export type GroupLocation = "grid" | "popout";
 
@@ -97,15 +98,26 @@ export function keepSizesOnRemove(api: DockviewApi) {
   };
 }
 
-/** Pop a group out into its own OS window, placed where the group is now. */
-export async function popOutGroup(api: DockviewApi, group: DockviewGroupPanel): Promise<boolean> {
+/** Called with each new pop-out window of a workspace (Workspace adds its right-click menu and
+ *  keyboard shortcuts there: events in a pop-out never reach the main window). */
+const popoutHooks = new WeakMap<DockviewApi, (win: Window) => void>();
+export function onPopoutWindow(api: DockviewApi, fn: (win: Window) => void) {
+  popoutHooks.set(api, fn);
+}
+
+/** Pop a group, or a single tab, out into its own OS window, placed where it is now. */
+export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | IDockviewPanel): Promise<boolean> {
+  const group = "panels" in item ? item : item.group;
   const r = group.element.getBoundingClientRect();
   // Screen position of the page's top-left (outer window minus its title bar / frame).
   const frameX = (window.outerWidth - window.innerWidth) / 2;
   const frameY = window.outerHeight - window.innerHeight - frameX;
-  return api.addPopoutGroup(group, {
+  return api.addPopoutGroup(item, {
     popoutUrl: "/popout.html",
-    onDidOpen: ({ window: win }) => refuseFileDrops(win),
+    onDidOpen: ({ window: win }) => {
+      refuseFileDrops(win);
+      popoutHooks.get(api)?.(win);
+    },
     position: {
       left: Math.round(window.screenX + frameX + r.left + 30),
       top: Math.round(window.screenY + frameY + r.top + 30),
@@ -118,6 +130,14 @@ export async function popOutGroup(api: DockviewApi, group: DockviewGroupPanel): 
 /** Put a popped-out group back into the tiled grid (at the right-hand side). */
 export function dockGroup(group: DockviewGroupPanel) {
   group.api.moveTo({ position: "right" });
+}
+
+/** Return a popped-out group to the MCS window: closing its window does that (dockview puts it
+ *  back where it came from); if the window can't be found, dock it instead. */
+export function returnToMcs(group: DockviewGroupPanel) {
+  const w = group.element.ownerDocument.defaultView;
+  if (w && w !== window) w.close();
+  else dockGroup(group);
 }
 
 type Layout = ReturnType<DockviewApi["toJSON"]>;
@@ -187,10 +207,6 @@ export function tiledLayout(saved: Layout): Layout {
   return layout;
 }
 
-/** Groups holding these panels take window resizes first (the maps can show more or less). */
-const RESIZE_FIRST = new Set(["map", "planMap"]);
-/** Groups holding these keep their size longest (the HUD keeps its proportions). */
-const RESIZE_LAST = new Set(["hud"]);
 
 /**
  * When the MCS window (or a workspace) changes size, dockview by default shrinks every group in
@@ -202,8 +218,9 @@ const RESIZE_LAST = new Set(["hud"]);
  */
 export function applyResizePriorities(api: DockviewApi) {
   for (const g of api.groups) {
-    const ids = g.panels.map((p) => p.id);
-    const priority = ids.some((id) => RESIZE_FIRST.has(id)) ? "high" : ids.some((id) => RESIZE_LAST.has(id)) ? "low" : "normal";
+    // From the registry (PanelDef.resizePriority): maps first, the HUD last.
+    const wants = g.panels.map((p) => moduleDef(p.id)?.resizePriority);
+    const priority = wants.includes("high") ? "high" : wants.includes("low") ? "low" : "normal";
     (g as unknown as { _priority?: string })._priority = priority;
   }
   type Node = { children?: Node[]; orientation?: string; invalidateCachedSizes?: () => void; splitview?: { proportionalLayout: boolean } };
