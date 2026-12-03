@@ -2,6 +2,8 @@
 // today; other panels and screens can be added here as entries) and its editor on the right.
 import { useSetting } from "../core/settings";
 import { HudLayoutEditor } from "../layout/HudLayoutEditor";
+import { ActionsLayoutEditor } from "../layout/ActionsLayoutEditor";
+import { ConfirmationsEditor } from "../layout/ConfirmationsEditor";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 interface LayoutItem {
@@ -13,6 +15,8 @@ interface LayoutItem {
 
 const ITEMS: LayoutItem[] = [
   { id: "hud", label: "AHRS / HUD", description: "Move, resize, show or hide the HUD's elements", editor: HudLayoutEditor },
+  { id: "actions", label: "Actions tab", description: "Order and show sections; how its buttons confirm", editor: ActionsLayoutEditor },
+  { id: "confirm", label: "Confirmations", description: "How every risky button asks: click twice, hold, window…", editor: ConfirmationsEditor },
 ];
 
 export function LayoutView() {
@@ -29,7 +33,7 @@ export function LayoutView() {
             <span className="layout-nav-desc">{i.description}</span>
           </button>
         ))}
-        <div className="layout-nav-note">More screens and panels will be customisable here.</div>
+        <div className="layout-nav-note">More panels will be customisable here.</div>
       </nav>
       <section className="layout-body">
         {Editor ? (

@@ -122,6 +122,7 @@ export function ThemeSection() {
         )}
         {userPreset && naming === null && (
           <ConfirmButton
+            confirmId="delete"
             label="Delete preset"
             confirmLabel="Delete it?"
             onConfirm={() => {

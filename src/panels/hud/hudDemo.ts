@@ -45,6 +45,7 @@ export const DEMO_VEHICLE: VehicleState = {
   packetsLost: 4,
   linkQuality: 96,
   prearmOk: false,
+  outputsActive: false,
   ekf: { velocity: 0.12, posHoriz: 0.2, posVert: 0.15, compass: 0.3, terrain: 0, flags: 0 },
   vibration: { x: 9, y: 12, z: 18, clip0: 0, clip1: 0, clip2: 0 },
   radio: { rssi: 180, remrssi: 171, noise: 40, remnoise: 38, rxerrors: 0, fixed: 0, txbuf: 100 },

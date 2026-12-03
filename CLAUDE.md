@@ -228,7 +228,10 @@ Dev helpers (env vars):
   (`plan::change_altitude`). "Change Speed" = DO_CHANGE_SPEED; ArduPlane accepts it only in Auto /
   Guided (FAILED otherwise; verified on SITL). Loiter radius writes WP_LOITER_RAD / LOIT_RADIUS
   via `paramStore.writeParamNow` (keeps a negative = anticlockwise sign). Sections can be
-  reordered (▲ ▼, setting `actions.order`).
+  reordered (▲ ▼, setting `actions.order`). Hardware safety switch (Arming row: "Servos Safed" /
+  "Servos Active"): state = SYS_STATUS MOTOR_OUTPUTS enabled (`VehicleState.outputs_active`);
+  toggle = DO_SET_MODE base mode 128 (MAV_MODE_FLAG_DECODE_POSITION_SAFETY), custom 1 = safe,
+  0 = live (as Mission Planner); making servos live needs two clicks. Verified on SITL.
 - **Parameter protocol:** ArduPilot values are numeric floats ("C cast"); PX4 integer params are
   bytewise in the float: `params::encode_value/decode_value` handle both, the UI sees numbers.
   Downloads try MAVFTP `@PARAM/param.pck?withdefaults=1` first (gives defaults; ~1400 plane params
@@ -284,6 +287,14 @@ Dev helpers (env vars):
   AOA_SSA) takes its zone angles from LAYOUT (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
+  LAYOUT has: AHRS / HUD, Actions tab (`layout/ActionsLayoutEditor.tsx`: section order + show/hide,
+  settings `actions.order` / `actions.hidden` via `panels/actions/actionsLayout.ts`), Confirmations.
+- **Confirmations (user choice per button):** every risky button is a `ConfirmButton` with a
+  `confirmId` registered in `CONFIRMABLE` (`shell/confirmStyles.ts`, setting `confirm.styles.v1`):
+  styles "Click twice" (default), "Click, then hold" (hold time; a double click or a bouncing mouse
+  can't trigger it; default for safing the servos, 3 s), "Confirm window" (plain-DOM modal, works in
+  pop-outs; Confirm enabled after 400 ms) and "No confirmation". LAYOUT > Confirmations lists them
+  all with a "Try it" button. A new risky button: add a `CONFIRMABLE` entry and pass its id.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
   `src/core/types.ts` in sync by hand when changing them.
 - **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and

@@ -43,6 +43,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           <ConfirmButton
             keepSize={false}
             className="settings-item danger-text"
+            confirmId="resetAllUi"
             label="Reset all UI…"
             confirmLabel="Click again: deletes your screens"
             title="Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."

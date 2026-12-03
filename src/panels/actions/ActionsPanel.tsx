@@ -1,4 +1,4 @@
-// "Actions" tab: arm/disarm, mission item (go to / previous / next), speed / altitude / loiter
+// "Actions" tab (layout: LAYOUT > Actions tab): arm/disarm + hardware safety switch, mission item (go to / previous / next), speed / altitude / loiter
 // radius, mode change, RTL. Dangerous actions use a two-click confirm (the
 // button turns red and must be clicked again within 3 s), so there are no blocking dialogs.
 import { useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import { useSetting } from "../../core/settings";
 import { type Quantity, convert, decimalsFor, unit, useUnits } from "../../core/units";
 import { findParam, isIntegerParam, paramStore, writeParamNow } from "../../config/paramStore";
 import { UnitInput } from "../../shell/UnitInput";
+import { SECTION_TITLES, type SectionId, useActionsLayout } from "./actionsLayout";
 
 /** Shortcut buttons per firmware, by mode name. */
 const QUICK_MODES: Record<Firmware, string[]> = {
@@ -104,6 +105,38 @@ function MissionControl({ sysid, firmware, currentSeq }: { sysid: number; firmwa
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The hardware safety switch, from the ground (ArduPilot; as Mission Planner's "Toggle Safety
+ * Switch"): MAV_CMD_DO_SET_MODE with base mode MAV_MODE_FLAG_DECODE_POSITION_SAFETY (128) and
+ * custom mode 1 = safety on (outputs off) / 0 = safety off. Its state comes from SYS_STATUS
+ * (motor outputs enabled = live). Making servos live asks first (two clicks); making them safe
+ * doesn't. Hidden when the vehicle doesn't report a safety state.
+ */
+function SafetySwitch({ sysid, active }: { sysid: number; active: boolean | null }) {
+  if (active === null) return null;
+  const set = (live: boolean) =>
+    run(live ? "Servos active (safety off)" : "Servos safed (safety on)", api.sendCommand(sysid, 176, [128, live ? 0 : 1, 0, 0, 0, 0, 0]));
+  return active ? (
+    <ConfirmButton
+      label="Servos Active"
+      confirmLabel="Safe the servos?"
+      confirmId="servosSafe"
+      className="safety-btn safety-active"
+      title="Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
+      onConfirm={() => set(false)}
+    />
+  ) : (
+    <ConfirmButton
+      label="Servos Safed"
+      confirmLabel="Make servos live?"
+      confirmId="servosLive"
+      className="safety-btn safety-safed"
+      title="Servos and motors are safed (safety switch on). Click twice to make them live (safety off)."
+      onConfirm={() => set(true)}
+    />
   );
 }
 
@@ -216,7 +249,7 @@ export function ActionsPanel() {
   const [modes, setModes] = useState<ModeInfo[]>([]);
   const [selectedMode, setSelectedMode] = useState<number | null>(null);
   const [force, setForce] = useState(false);
-  const [order, setOrder] = useSectionOrder();
+  const layout = useActionsLayout();
   const sysid = v?.sysid;
   const firmware = v?.firmware;
 
@@ -237,14 +270,15 @@ export function ActionsPanel() {
         <h4>Arming</h4>
         <div className="row">
           {v.armed ? (
-            <ConfirmButton label="Disarm" className="danger" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
+            <ConfirmButton label="Disarm" confirmId="disarm" className="danger" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
           ) : (
-            <ConfirmButton label="Arm" className="primary" onConfirm={() => run("Arm", api.arm(v.sysid, true, force))} />
+            <ConfirmButton label="Arm" confirmId="arm" className="primary" onConfirm={() => run("Arm", api.arm(v.sysid, true, force))} />
           )}
           <label title="Bypass pre-arm checks / disarm in flight. Use with care.">
             <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} /> Force
           </label>
           <span className={`pill ${v.armed ? "pill-armed" : ""}`}>{v.armed ? "ARMED" : "DISARMED"}</span>
+          <SafetySwitch sysid={v.sysid} active={v.outputsActive} />
         </div>
       </section>
     ),
@@ -272,7 +306,7 @@ export function ActionsPanel() {
         <div className="mode-grid">
           {quick.map((m) =>
             m.name === "RTL" ? (
-              <ConfirmButton key={m.number} label="RTL" className={v.modeNum === m.number ? "active" : ""} onConfirm={() => run("RTL", api.rtl(v.sysid))} />
+              <ConfirmButton key={m.number} label="RTL" confirmId="rtl" className={v.modeNum === m.number ? "active" : ""} onConfirm={() => run("RTL", api.rtl(v.sysid))} />
             ) : (
               <button
                 key={m.number}
@@ -288,44 +322,21 @@ export function ActionsPanel() {
     ),
   };
 
-  const move = (id: SectionId, by: -1 | 1) => {
-    const list = [...order];
-    const i = list.indexOf(id);
-    const j = i + by;
-    if (i < 0 || j < 0 || j >= list.length) return;
-    [list[i], list[j]] = [list[j], list[i]];
-    setOrder(list);
-  };
+  // Sections hidden on LAYOUT > Actions tab are left out; ▲ ▼ move among the shown ones.
+  const shown = layout.order.filter((id) => !layout.hidden.has(id));
 
   return (
     <div className="actions-panel">
-      {order.map((id, i) => (
+      {shown.map((id, i) => (
         <div key={id} className="actions-block">
           <div className="actions-move">
-            <button title={`Move "${SECTION_TITLES[id]}" up`} disabled={i === 0} onClick={() => move(id, -1)}>▲</button>
-            <button title={`Move "${SECTION_TITLES[id]}" down`} disabled={i === order.length - 1} onClick={() => move(id, 1)}>▼</button>
+            <button title={`Move "${SECTION_TITLES[id]}" up`} disabled={i === 0} onClick={() => layout.move(id, -1, shown)}>▲</button>
+            <button title={`Move "${SECTION_TITLES[id]}" down`} disabled={i === shown.length - 1} onClick={() => layout.move(id, 1, shown)}>▼</button>
           </div>
           {sections[id]}
         </div>
       ))}
+      {!shown.length && <div className="panel-empty">Every section is hidden (LAYOUT › Actions tab).</div>}
     </div>
   );
-}
-
-type SectionId = "arming" | "mission" | "modes" | "targets";
-const SECTION_TITLES: Record<SectionId, string> = {
-  arming: "Arming",
-  mission: "Mission",
-  modes: "Flight mode",
-  targets: "Speed, altitude & loiter radius",
-};
-const DEFAULT_ORDER: SectionId[] = ["arming", "mission", "modes", "targets"];
-
-/** The user's section order (▲ / ▼ on each section): saved, with new sections added at the end
- *  and unknown ones dropped, so an older saved order keeps working. */
-function useSectionOrder(): [SectionId[], (o: SectionId[]) => void] {
-  const [saved, setSaved] = useSetting<string[]>("actions.order", DEFAULT_ORDER);
-  const known = saved.filter((s): s is SectionId => (DEFAULT_ORDER as string[]).includes(s));
-  const order = [...new Set([...known, ...DEFAULT_ORDER])];
-  return [order, setSaved];
 }

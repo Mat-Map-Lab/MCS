@@ -54,7 +54,17 @@ button.danger { background: var(--danger-dim); border-color: var(--danger); font
 button.confirm { background: var(--danger); border-color: #ff8080; color: #fff; font-weight: 700; }
 /* ConfirmButton: both labels in one cell, so asking to confirm never resizes the button. The
    bold confirm style is reserved too (bold text is wider). */
-.confirm-stack { display: inline-grid; }
+.confirm-stack { display: inline-grid; position: relative; }
+/* "Click, then hold": the button fills up while held (ConfirmButton). */
+.confirm-holdable { position: relative; overflow: hidden; touch-action: none; }
+.confirm-hold-fill {
+  position: absolute; inset: 0; transform-origin: left center; pointer-events: none;
+  background: rgba(255,255,255,0.38);
+}
+/* "Confirm window" */
+.confirm-dialog { padding: 16px 18px; min-width: 300px; gap: 14px; }
+.confirm-dialog h3 { margin: 0; font-size: 15px; }
+.confirm-dialog-buttons { display: flex; gap: 8px; justify-content: flex-end; }
 .confirm-stack > span { grid-area: 1 / 1; justify-self: center; white-space: nowrap; }
 .confirm-stack > span:last-child { font-weight: 700; }
 .confirm-stack > .confirm-hidden { visibility: hidden; }
@@ -455,6 +465,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-control-step button { padding: 6px 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { padding: 2px 8px; border-radius: 10px; background: #5a2020; color: #ffb0b0; font-weight: 700; font-size: 11px; }
 .pill-armed { background: #20502a; color: #b0ffb8; }
+/* Actions > Arming: hardware safety switch. Own colours (readable in any theme); one width for
+   both states and the confirm text, so it never changes size when clicked. */
+.safety-btn { min-width: 150px; font-weight: 700; color: #fff; }
+.safety-btn.safety-safed { background: #1d6b30; border-color: #30d158; }
+.safety-btn.safety-active { background: #b42318; border-color: #ff6b5e; }
+.safety-btn.safety-safed.confirm { background: var(--danger); border-color: #ff8080; }
 
 .messages-panel { display: flex; flex-direction: column; height: 100%; }
 .messages-list { flex: 1; overflow: auto; font-size: 12px; user-select: text; }
@@ -698,6 +714,29 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .layout-nav-desc { font-size: 11px; color: var(--text-muted); }
 .layout-nav-note { margin-top: auto; font-size: 11px; color: var(--text-muted); padding: 6px; }
 .layout-body { flex: 1; min-width: 0; }
+/* LAYOUT pages other than the HUD (Actions tab, Confirmations) */
+.layout-page { padding: 14px 20px 40px; overflow: auto; height: 100%; box-sizing: border-box; max-width: 980px; }
+.layout-page-head { display: flex; align-items: center; gap: 14px; }
+.layout-page-head h2 { margin: 0; font-size: 18px; }
+.layout-page-sub { margin: 26px 0 4px; font-size: 14px; }
+.layout-page-intro { max-width: 760px; margin: 6px 0 12px; }
+.actions-sections { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
+.actions-section-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
+.actions-section-row.hidden-section { opacity: 0.55; }
+.actions-section-move { display: inline-flex; gap: 2px; }
+.actions-section-move button { padding: 0 6px; font-size: 10px; line-height: 18px; }
+.actions-section-label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.actions-section-label > span { display: flex; flex-direction: column; gap: 2px; }
+.confirm-table { display: flex; flex-direction: column; gap: 14px; }
+.confirm-group { display: flex; flex-direction: column; gap: 4px; }
+.confirm-group-title { font-weight: 600; padding-bottom: 3px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
+.confirm-row { display: grid; grid-template-columns: minmax(220px, 1fr) 150px 74px 260px 72px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--row-line); }
+.confirm-head { font-weight: 600; color: var(--text-muted); font-size: 12px; border-bottom: 1px solid var(--border); }
+.confirm-try { display: flex; align-items: center; gap: 6px; }
+.confirm-tried { color: var(--accent); font-weight: 700; font-size: 16px; opacity: 0; transition: opacity 0.15s; }
+.confirm-tried.shown { opacity: 1; }
+.confirm-row-label { display: flex; flex-direction: column; gap: 1px; }
+.confirm-row-note.warn { color: var(--warn); font-weight: 600; white-space: nowrap; }
 
 .hud-editor { display: flex; height: 100%; }
 .hud-editor-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }

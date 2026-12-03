@@ -206,7 +206,7 @@ function ControlsEditor({ controls }: { controls: LogicControl[] }) {
             {c.type === "button" ? "▣" : sw[c.id] ? "◉" : "○"}
           </span>
           <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} spellCheck={false} />
-          <ConfirmButton keepSize={false} label="✕" confirmLabel="Delete?" className="logic-remove" onConfirm={() => remove(c)} title="Delete" />
+          <ConfirmButton keepSize={false} confirmId="delete" label="✕" confirmLabel="Delete?" className="logic-remove" onConfirm={() => remove(c)} title="Delete" />
         </div>
       ))}
       <div className="logic-list-buttons">
@@ -300,7 +300,7 @@ function RuleEditor(props: {
         </label>
         <span className="logic-spacer" />
         <button onClick={props.onDuplicate}>Duplicate</button>
-        <ConfirmButton label="Delete" confirmLabel="Delete it?" onConfirm={props.onDelete} />
+        <ConfirmButton label="Delete" confirmId="delete" confirmLabel="Delete it?" onConfirm={props.onDelete} />
       </div>
       <Summary rule={rule} rules={rules} env={env} />
 

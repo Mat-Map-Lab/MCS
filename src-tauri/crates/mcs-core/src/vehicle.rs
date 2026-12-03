@@ -168,6 +168,9 @@ pub struct VehicleState {
     /// Pre-arm checks passing (SYS_STATUS pre-arm bit). None until SYS_STATUS arrives. When the
     /// autopilot doesn't run pre-arm checks at all it counts as passing (as Mission Planner does).
     pub prearm_ok: Option<bool>,
+    /// Hardware safety switch (ArduPilot, SYS_STATUS motor outputs): true = servos / motors live
+    /// (safety off), false = safed; None when the vehicle doesn't report it.
+    pub outputs_active: Option<bool>,
     pub ekf: Option<EkfStatus>,
     pub vibration: Option<Vibration>,
     /// From any telemetry radio on the link (radios have their own system id).
@@ -244,6 +247,7 @@ impl VehicleState {
             packets_lost: 0,
             link_quality: 100.0,
             prearm_ok: None,
+            outputs_active: None,
             ekf: None,
             vibration: None,
             radio: None,
@@ -358,6 +362,12 @@ impl VehicleState {
                     !s.onboard_control_sensors_enabled.contains(prearm)
                         || s.onboard_control_sensors_health.contains(prearm),
                 );
+                // ArduPilot: motor outputs "enabled" = the safety switch is off (servos live).
+                let outputs = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_MOTOR_OUTPUTS;
+                self.outputs_active = s
+                    .onboard_control_sensors_present
+                    .contains(outputs)
+                    .then(|| s.onboard_control_sensors_enabled.contains(outputs));
             }
             MavMessage::EKF_STATUS_REPORT(e) => {
                 self.ekf = Some(EkfStatus {
@@ -571,6 +581,27 @@ mod tests {
             battery_remaining: 80,
             ..Default::default()
         })
+    }
+
+    #[test]
+    fn safety_switch_follows_motor_outputs() {
+        let out = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_MOTOR_OUTPUTS;
+        let mut v = VehicleState::new(1, 1);
+        let h = MavHeader::default();
+        let status = |present, enabled| {
+            MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: present,
+                onboard_control_sensors_enabled: enabled,
+                ..Default::default()
+            })
+        };
+        assert_eq!(v.outputs_active, None);
+        v.update(&h, &status(out, out)); // safety off: outputs live
+        assert_eq!(v.outputs_active, Some(true));
+        v.update(&h, &status(out, MavSysStatusSensor::empty())); // safety on
+        assert_eq!(v.outputs_active, Some(false));
+        v.update(&h, &status(MavSysStatusSensor::empty(), MavSysStatusSensor::empty())); // not reported
+        assert_eq!(v.outputs_active, None);
     }
 
     #[test]

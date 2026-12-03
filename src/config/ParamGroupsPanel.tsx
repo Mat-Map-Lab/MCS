@@ -109,6 +109,7 @@ export function ParamGroupsPanel() {
           ＋ New group
         </button>
         <ConfirmButton
+          confirmId="delete"
           label="Delete group"
           confirmLabel={group ? `Delete "${group.name}"?` : "Delete?"}
           className="danger"

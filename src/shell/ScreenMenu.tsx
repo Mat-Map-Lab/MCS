@@ -261,6 +261,7 @@ export function ScreenMenu() {
         <ConfirmButton
           keepSize={false}
           className="menu-item menu-reset"
+          confirmId="resetScreens"
           label={<><span className="menu-icon">⟲</span><span className="menu-label">RESET SCREENS</span></>}
           confirmLabel={<><span className="menu-icon">⟲</span><span className="menu-label">CONFIRM</span></>}
           title="Built-in screens back to default: all shown, in their usual order, DATA and PLAN in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
@@ -376,6 +377,7 @@ export function ScreenMenu() {
               <ConfirmButton
                 keepSize={false}
                 className="danger-text"
+                confirmId="deleteScreen"
                 label="Delete screen"
                 confirmLabel="Click again to delete"
                 title="Delete this screen and its layout"

@@ -62,6 +62,9 @@ export interface VehicleState {
   linkQuality: number;
   /** SYS_STATUS pre-arm bit; null until reported. */
   prearmOk: boolean | null;
+  /** Hardware safety switch: true = servos / motors live (safety off), false = safed; null when
+   *  not reported (ArduPilot SYS_STATUS motor outputs). */
+  outputsActive: boolean | null;
   ekf: EkfStatus | null;
   vibration: Vibration | null;
   radio: RadioStatus | null;

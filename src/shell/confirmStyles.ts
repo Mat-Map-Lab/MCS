@@ -1,0 +1,110 @@
+// How each risky button asks for confirmation (LAYOUT > Confirmations / Actions tab). Every
+// ConfirmButton with a `confirmId` reads its style from here; the defaults are MCS's behaviour.
+//   double: click, then click again within 3 s (the original two-click confirm)
+//   hold:   click, then press and hold for `holdMs` (a double click or a bouncing mouse button
+//           can't trigger it)
+//   dialog: a window with Confirm / Cancel
+//   none:   runs on the first click
+import { getSetting, setSetting, useSetting } from "../core/settings";
+
+export type ConfirmMode = "double" | "hold" | "dialog" | "none";
+
+export interface ConfirmStyle {
+  mode: ConfirmMode;
+  /** Hold time for "hold", in ms. */
+  holdMs: number;
+}
+
+export interface ConfirmableDef {
+  id: string;
+  label: string;
+  /** Where the button is, for grouping in the editor. */
+  where: "Actions tab" | "Planning" | "Screens and settings" | "Editing";
+  hint?: string;
+  def: ConfirmStyle;
+  /** The button as it looks in MCS (for the "Try it" sample on LAYOUT > Confirmations). */
+  sample: { label: string; confirmLabel?: string; className?: string };
+}
+
+const DOUBLE: ConfirmStyle = { mode: "double", holdMs: 3000 };
+
+export const CONFIRMABLE: ConfirmableDef[] = [
+  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, sample: { label: "Arm", className: "primary" } },
+  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, sample: { label: "Disarm", className: "danger" } },
+  {
+    id: "servosSafe", label: "Safe the servos (Servos Active)", where: "Actions tab",
+    hint: "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default.",
+    def: { mode: "hold", holdMs: 3000 },
+    sample: { label: "Servos Active", confirmLabel: "Safe the servos?", className: "safety-btn safety-active" },
+  },
+  {
+    id: "servosLive", label: "Make servos live (Servos Safed)", where: "Actions tab", hint: "Turns the safety switch off", def: DOUBLE,
+    sample: { label: "Servos Safed", confirmLabel: "Make servos live?", className: "safety-btn safety-safed" },
+  },
+  { id: "rtl", label: "RTL mode button", where: "Actions tab", def: DOUBLE, sample: { label: "RTL" } },
+  {
+    id: "missionWriteArmed", label: "Write mission / fence / rally while armed", where: "Planning", def: DOUBLE,
+    sample: { label: "⇧ Write", confirmLabel: "ARMED: write?", className: "primary" },
+  },
+  { id: "missionClear", label: "Clear the plan", where: "Planning", def: DOUBLE, sample: { label: "Clear", className: "danger" } },
+  { id: "resetScreens", label: "RESET SCREENS", where: "Screens and settings", def: DOUBLE, sample: { label: "⟲ RESET SCREENS", confirmLabel: "⟲ CONFIRM" } },
+  {
+    id: "resetAllUi", label: "Reset all UI (⚙ menu)", where: "Screens and settings", def: DOUBLE,
+    sample: { label: "Reset all UI…", confirmLabel: "Click again: deletes your screens" },
+  },
+  {
+    id: "deleteScreen", label: "Delete a screen", where: "Screens and settings", def: DOUBLE,
+    sample: { label: "Delete screen", confirmLabel: "Click again to delete" },
+  },
+  {
+    id: "delete", label: "Delete (logic functions, buttons, groups, presets, overlays)", where: "Editing",
+    hint: "The small delete / remove buttons in editors", def: DOUBLE,
+    sample: { label: "Delete", confirmLabel: "Delete it?" },
+  },
+  {
+    id: "overwritePreset", label: "Overwrite a HUD preset", where: "Editing", def: DOUBLE,
+    sample: { label: "Preset 1", confirmLabel: "Overwrite?" },
+  },
+];
+
+export const CONFIRMABLE_BY_ID = new Map(CONFIRMABLE.map((c) => [c.id, c]));
+
+export const MODE_LABEL: Record<ConfirmMode, string> = {
+  double: "Click twice",
+  hold: "Click, then hold",
+  dialog: "Confirm window",
+  none: "No confirmation",
+};
+
+const KEY = "confirm.styles.v1";
+export const MIN_HOLD_MS = 500;
+export const MAX_HOLD_MS = 10_000;
+
+function clean(s: Partial<ConfirmStyle> | undefined, def: ConfirmStyle): ConfirmStyle {
+  const mode = s?.mode && s.mode in MODE_LABEL ? s.mode : def.mode;
+  const hold = Number(s?.holdMs);
+  return { mode, holdMs: Number.isFinite(hold) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, hold)) : def.holdMs };
+}
+
+/** The style of a button (its saved choice, else its default; unknown ids click twice). */
+export function getConfirmStyle(id: string | undefined): ConfirmStyle {
+  const def = (id && CONFIRMABLE_BY_ID.get(id)?.def) || DOUBLE;
+  if (!id) return def;
+  return clean(getSetting<Record<string, Partial<ConfirmStyle>>>(KEY, {})[id], def);
+}
+
+/** Same, re-rendering when the choice changes. */
+export function useConfirmStyle(id: string | undefined): ConfirmStyle {
+  useSetting<Record<string, Partial<ConfirmStyle>>>(KEY, {});
+  return getConfirmStyle(id);
+}
+
+export function setConfirmStyle(id: string, s: ConfirmStyle) {
+  const all = { ...getSetting<Record<string, Partial<ConfirmStyle>>>(KEY, {}) };
+  all[id] = s;
+  setSetting(KEY, all);
+}
+
+export function resetConfirmStyles() {
+  setSetting(KEY, {});
+}

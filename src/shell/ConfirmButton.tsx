@@ -1,10 +1,22 @@
-// Two-click confirm for risky actions: the first click turns the button red and asks to
-// confirm; a second click within 3 s runs the action. No blocking dialogs.
+// A button for risky actions that asks for confirmation in the user's chosen style
+// (LAYOUT > Confirmations, shell/confirmStyles.ts; `confirmId` picks the button's entry):
+//   double: the first click turns it red and asks; a second click within 3 s runs it
+//   hold:   the first click turns it red and asks to hold; pressing and holding for the set time
+//           runs it (the button fills up; letting go early cancels). A double click or a
+//           bouncing mouse button can't trigger it.
+//   dialog: a window with Confirm / Cancel (plain DOM, so it works in pop-out windows)
+//   none:   runs on the first click
+// No blocking dialogs in any style.
 //
-// The button keeps its size while it asks (both labels share one grid cell, the hidden one
+// The button keeps its size while it asks (the labels share one grid cell, the hidden ones
 // invisible), so it never grows, wraps to the next row and moves away from the cursor before
-// the second click (user requirement).
+// the second click / the hold (user requirement).
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ConfirmMode, useConfirmStyle } from "./confirmStyles";
+
+/** How long the button waits for the second click / the hold after the first click. */
+const ASK_MS = 3000;
+const ASK_HOLD_MS = 5000;
 
 export function ConfirmButton(props: {
   label: ReactNode;
@@ -19,41 +31,163 @@ export function ConfirmButton(props: {
   /** Reserve room for the confirm label so the button never changes size (default). Turn off
    *  for small icon buttons (✕) at the end of a row, where growing moves nothing. */
   keepSize?: boolean;
+  /** Which entry of LAYOUT > Confirmations sets the style (default: click twice). */
+  confirmId?: string;
+  /** Force a style (the "Try it" buttons on LAYOUT). */
+  styleOverride?: { mode: ConfirmMode; holdMs: number };
 }) {
-  const [armed, setArmed] = useState(false);
-  const timer = useRef<number>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const needs = props.needsConfirm ?? true;
+  const saved = useConfirmStyle(props.confirmId);
+  const style = props.styleOverride ?? saved;
+  const mode: ConfirmMode = (props.needsConfirm ?? true) ? style.mode : "none";
+  const [asking, setAsking] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const askTimer = useRef<number>(undefined);
+  const holdTimer = useRef<number>(undefined);
+  /** The hold just finished: ignore the click that ends that press. */
+  const justFired = useRef(false);
+  useEffect(
+    () => () => {
+      clearTimeout(askTimer.current);
+      clearTimeout(holdTimer.current);
+    },
+    [],
+  );
+
   const confirmText = props.confirmLabel ?? (typeof props.label === "string" ? `Confirm ${props.label}?` : "Confirm?");
-  // Only while a confirmation can be asked: no reserved room when it runs on the first click.
-  const stacked = needs && (props.keepSize ?? true);
+  const holdSecs = Math.round((style.holdMs / 1000) * 10) / 10;
+  // Short, so it fits the button (the fill shows the rest).
+  const holdText = `Hold ${holdSecs} s`;
+  const prompt = mode === "hold" ? holdText : confirmText;
+  // Room is reserved only while a confirmation can be asked in the button itself.
+  const stacked = (mode === "double" || mode === "hold") && (props.keepSize ?? true);
+
+  const reset = () => {
+    clearTimeout(askTimer.current);
+    clearTimeout(holdTimer.current);
+    setAsking(false);
+    setHolding(false);
+  };
+  const fire = () => {
+    reset();
+    props.onConfirm();
+  };
+  const ask = (ms: number) => {
+    setAsking(true);
+    clearTimeout(askTimer.current);
+    askTimer.current = window.setTimeout(reset, ms);
+  };
+
+  const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (justFired.current) {
+      justFired.current = false;
+      return;
+    }
+    if (mode === "none") return fire();
+    if (mode === "dialog") {
+      askInWindow(e.currentTarget.ownerDocument, confirmText, props.label).then((ok) => ok && props.onConfirm());
+      return;
+    }
+    if (mode === "double") {
+      if (asking) fire();
+      else ask(ASK_MS);
+      return;
+    }
+    // hold: the first click asks; holding is done with the pointer (below).
+    if (!asking) ask(ASK_HOLD_MS);
+  };
+
+  const startHold = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (mode !== "hold" || !asking || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    clearTimeout(askTimer.current); // no timeout while holding
+    setHolding(true);
+    holdTimer.current = window.setTimeout(() => {
+      justFired.current = true;
+      fire();
+    }, style.holdMs);
+  };
+  const stopHold = () => {
+    if (!holding) return;
+    clearTimeout(holdTimer.current);
+    setHolding(false);
+    ask(ASK_HOLD_MS); // still asking: hold again, or let it time out
+  };
+
   return (
     <button
       disabled={props.disabled}
-      title={props.title}
+      title={mode === "hold" && asking ? `Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
       style={props.style}
-      className={`${props.className ?? ""} ${armed ? "confirm" : ""}`}
-      onClick={() => {
-        if (!needs || armed) {
-          clearTimeout(timer.current);
-          setArmed(false);
-          props.onConfirm();
-        } else {
-          setArmed(true);
-          timer.current = window.setTimeout(() => setArmed(false), 3000);
-        }
-      }}
+      className={`${props.className ?? ""} ${asking ? "confirm" : ""} ${mode === "hold" ? "confirm-holdable" : ""}`}
+      onClick={onClick}
+      onPointerDown={startHold}
+      onPointerUp={stopHold}
+      onPointerCancel={stopHold}
+      onLostPointerCapture={stopHold}
     >
+      {mode === "hold" && (
+        <span
+          className="confirm-hold-fill"
+          style={{
+            transform: `scaleX(${holding ? 1 : 0})`,
+            transition: holding ? `transform ${style.holdMs}ms linear` : "none",
+          }}
+        />
+      )}
       {stacked ? (
         <span className="confirm-stack">
-          <span className={armed ? "confirm-hidden" : ""}>{props.label}</span>
-          <span className={armed ? "" : "confirm-hidden"} aria-hidden={!armed}>{confirmText}</span>
+          <span className={asking ? "confirm-hidden" : ""}>{props.label}</span>
+          <span className={asking ? "" : "confirm-hidden"} aria-hidden={!asking}>{prompt}</span>
         </span>
-      ) : armed ? (
-        confirmText
+      ) : asking ? (
+        prompt
       ) : (
         props.label
       )}
     </button>
   );
+}
+
+/** "Confirm window": a small modal in the button's own window (works in pop-outs). Confirm is
+ *  enabled only after a moment, so a double click on the button can't also confirm. */
+function askInWindow(doc: Document, question: ReactNode, label: ReactNode): Promise<boolean> {
+  return new Promise((resolve) => {
+    const text = (n: ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
+    const backdrop = doc.createElement("div");
+    backdrop.className = "modal-backdrop";
+    const box = doc.createElement("div");
+    box.className = "modal confirm-dialog";
+    box.setAttribute("role", "alertdialog");
+    const h = doc.createElement("h3");
+    h.textContent = text(question) || (text(label) ? `${text(label)}?` : "Are you sure?");
+    const buttons = doc.createElement("div");
+    buttons.className = "confirm-dialog-buttons";
+    const ok = doc.createElement("button");
+    ok.className = "danger";
+    ok.textContent = "Confirm";
+    ok.disabled = true;
+    const cancel = doc.createElement("button");
+    cancel.textContent = "Cancel";
+    buttons.append(ok, cancel);
+    box.append(h, buttons);
+    backdrop.appendChild(box);
+    const done = (v: boolean) => {
+      doc.removeEventListener("keydown", onKey, true);
+      backdrop.remove();
+      resolve(v);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        done(false);
+      }
+    };
+    doc.addEventListener("keydown", onKey, true);
+    backdrop.addEventListener("mousedown", (e) => e.target === backdrop && done(false));
+    ok.addEventListener("click", () => done(true));
+    cancel.addEventListener("click", () => done(false));
+    doc.body.appendChild(backdrop);
+    cancel.focus(); // Enter / Space cancel by default
+    setTimeout(() => (ok.disabled = false), 400);
+  });
 }

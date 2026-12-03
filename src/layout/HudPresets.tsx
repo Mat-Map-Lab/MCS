@@ -76,6 +76,7 @@ export function HudPresets({ onLoaded }: { onLoaded?: () => void }) {
           return (
             <ConfirmButton
               key={n}
+              confirmId="overwritePreset"
               label={presetName(id)}
               confirmLabel="Overwrite?"
               needsConfirm={overwrite}

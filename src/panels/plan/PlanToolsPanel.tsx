@@ -113,7 +113,7 @@ export function PlanToolsPanel() {
         <h4>File</h4>
         <div className="row">
           <MissionButtons show="file" />
-          <ConfirmButton label="Clear" className="danger" onConfirm={() => clearMission()} disabled={!plan.items.length}
+          <ConfirmButton label="Clear" confirmId="missionClear" className="danger" onConfirm={() => clearMission()} disabled={!plan.items.length}
             title={`Remove every item from the ${noun} being edited (Undo brings it back)`} />
         </div>
         <div className="row">

@@ -112,6 +112,7 @@ export function MissionButtons(props: {
             ⇩ Read
           </button>
           <ConfirmButton
+            confirmId="missionWriteArmed"
             label="⇧ Write"
             confirmLabel="ARMED: write?"
             needsConfirm={!!vehicle?.armed}

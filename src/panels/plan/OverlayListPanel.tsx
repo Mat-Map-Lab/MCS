@@ -68,7 +68,7 @@ export function OverlayListPanel() {
                   <td className="muted overlay-file" title={o.file}>{o.file.split(/[\/]/).pop()}</td>
                   <td className="row-actions">
                     <button title="Zoom the maps to this overlay" onClick={() => zoomToOverlay(o.id)}>Zoom</button>
-                    <ConfirmButton keepSize={false} label="✕" confirmLabel="Remove?" title="Remove this overlay from the maps" onConfirm={() => removeOverlay(o.id)} />
+                    <ConfirmButton keepSize={false} confirmId="delete" label="✕" confirmLabel="Remove?" title="Remove this overlay from the maps" onConfirm={() => removeOverlay(o.id)} />
                   </td>
                 </tr>
               ))}
