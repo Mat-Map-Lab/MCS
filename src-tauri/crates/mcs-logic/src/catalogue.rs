@@ -238,7 +238,8 @@ pub fn inputs() -> &'static [InputDef] {
 }
 
 pub fn input(id: &str) -> Option<&'static InputDef> {
-    inputs().iter().find(|i| i.id == id)
+    static BY_ID: OnceLock<std::collections::HashMap<&'static str, &'static InputDef>> = OnceLock::new();
+    BY_ID.get_or_init(|| inputs().iter().map(|i| (i.id.as_str(), i)).collect()).get(id).copied()
 }
 
 // ------------------------------------------------------------------ input values
@@ -673,5 +674,72 @@ mod tests {
         assert_eq!(parse_point(Some("41.85")), None);
         assert_eq!(parse_point(Some("a, b")), None);
         assert_eq!(parse_point(None), None);
+    }
+}
+
+/// `npm run check:contract`: the editor's lists (src/core/generated/logicCatalogue.ts) and Rust's
+/// description of sample actions (logic-describe-samples.json; src/logic/describe.test.ts checks
+/// the editor words them the same).
+#[cfg(all(test, feature = "ts"))]
+mod export {
+    use super::*;
+    use crate::model::{ControlType, When};
+
+    fn dir() -> std::path::PathBuf {
+        let d = std::path::PathBuf::from(std::env::var("TS_RS_EXPORT_DIR").unwrap_or_else(|_| "./bindings".into()));
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn export_bindings_logic_catalogue() {
+        let inputs = serde_json::to_string_pretty(inputs()).unwrap();
+        let actions = serde_json::to_string_pretty(actions()).unwrap();
+        let text = format!(
+            "// Generated from src-tauri/crates/mcs-logic/src/catalogue.rs by `npm run check:contract`. Do not edit.\n\
+             import type {{ ActionDef }} from \"./ActionDef\";\n\
+             import type {{ InputDef }} from \"./InputDef\";\n\n\
+             /** What a condition can look at (besides other functions and the user's buttons / switches). */\n\
+             export const INPUTS: InputDef[] = {inputs};\n\n\
+             /** What a function can do, in the editor's order. */\n\
+             export const ACTIONS: ActionDef[] = {actions};\n\n\
+             /** A vehicle message counts for this long after it arrives (ms). */\n\
+             export const MESSAGE_WINDOW_MS = {MESSAGE_WINDOW_MS};\n"
+        );
+        std::fs::write(dir().join("logicCatalogue.ts"), text).unwrap();
+    }
+
+    #[derive(Serialize)]
+    struct Sample {
+        action: Action,
+        text: String,
+    }
+
+    #[test]
+    fn export_bindings_logic_describe_samples() {
+        use Scalar::{Number, Text};
+        let controls = vec![LogicControl { id: "s1".into(), name: "Hold".into(), kind: ControlType::Switch }];
+        let mut samples = Vec::new();
+        let mut n = 0;
+        let mut add = |kind: ActionKind, params: Vec<(&str, Scalar)>| {
+            n += 1;
+            let mut p = action(kind).defaults.clone();
+            p.extend(params.into_iter().map(|(k, v)| (k.to_string(), v)));
+            let a = Action { id: format!("a{n}"), kind, when: When::Start, params: p };
+            samples.push(Sample { text: describe(&a, &controls), action: a });
+        };
+        for a in actions() {
+            add(a.kind, vec![]);
+        }
+        add(ActionKind::HudText, vec![("text", Text("LOW".into()))]);
+        add(ActionKind::SetMode, vec![("mode", Text("Loiter".into()))]);
+        add(ActionKind::GotoWp, vec![("seq", Number(2.5))]);
+        add(ActionKind::Command, vec![("command", Number(183.0)), ("p1", Number(9.0)), ("p2", Number(1900.0))]);
+        add(ActionKind::SetParam, vec![("name", Text("ARSPD_AUTOCAL".into())), ("value", Number(0.25))]);
+        add(ActionKind::SetSwitch, vec![("control", Text("s1".into())), ("state", Text("toggle".into()))]);
+        add(ActionKind::SetSwitch, vec![("control", Text("s1".into())), ("state", Text("off".into()))]);
+        add(ActionKind::SetRelay, vec![("relay", Number(1.0)), ("state", Text("off".into()))]);
+        let json = serde_json::json!({ "controls": controls, "samples": samples });
+        std::fs::write(dir().join("logic-describe-samples.json"), serde_json::to_string_pretty(&json).unwrap() + "\n").unwrap();
     }
 }

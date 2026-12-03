@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { Firmware, LinkConfig, Mission, MissionKind, SitlOptions, StartupMark } from "./types";
+import type { Firmware, LinkConfig, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -45,6 +45,17 @@ export const api = {
   chartStatus: () => call("chart_status"),
   /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
+
+  // Logic functions (run in Rust: mcs-logic)
+  logicState: () => call("logic_state"),
+  logicSetRules: (rules: LogicRule[]) => call("logic_set_rules", { rules }),
+  logicSetControls: (controls: LogicControl[]) => call("logic_set_controls", { controls }),
+  logicPress: (id: string) => call("logic_press", { id }),
+  logicSetSwitch: (id: string, state: SwitchState) => call("logic_set_switch", { id, state }),
+  /** The vehicle the functions watch (the one selected here); null = the first. */
+  logicSelectVehicle: (sysid: number | null) => call("logic_select_vehicle", { sysid }),
+  logicAnswer: (id: number, send: boolean) => call("logic_answer", { id, send }),
+  logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
 
   // PLAN
   missionCatalogue: () => call("mission_catalogue"),

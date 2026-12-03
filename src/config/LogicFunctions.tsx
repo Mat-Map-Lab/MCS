@@ -6,17 +6,17 @@ import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
-import type { Firmware } from "../core/types";
+import type { ConditionLive, Firmware } from "../core/types";
 import { convert, decimalsFor, unit, useUnits } from "../core/units";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import {
-  activeStore, buildContext, conditionsMet, controlsStore, describeAction, exportText, importText, rulesStore, saveControls,
-  saveRules, switchStore,
+  activeStore, controlsStore, describeAction, exportText, importText, liveStore, rulesStore, saveControls, saveRules,
+  switchStore,
 } from "../logic/engine";
 import {
   ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
-  INPUT_GROUPS, type InputDef, type LogicContext, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
-  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, evalCondition, inputFor, newId, newRule, opsFor, parsePoint, ruleInput,
+  INPUT_GROUPS, type InputDef, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
+  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, inputFor, metByLive, type ActionKind, type Op, newId, newRule, opsFor, parsePoint, ruleInput,
 } from "../logic/model";
 import { catalogueStore } from "../mission/catalogue";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -259,10 +259,9 @@ function RuleEditor(props: {
   onDuplicate: () => void;
 }) {
   const { rule, rules, env, onChange } = props;
-  // Live values (~4 Hz is plenty to read).
-  useThrottledStore(vehicleStore, 250);
-  const ctx = buildContext();
-  const met = conditionsMet(rule, ctx, rules, props.controls);
+  // Live values from the Rust engine (~4 Hz is plenty to read).
+  const live = useThrottledStore(liveStore, 250)[rule.id];
+  const met = metByLive(rule, live);
   const set = (patch: Partial<LogicRule>) => onChange({ ...rule, ...patch });
   const setCondition = (c: Condition) => set({ conditions: rule.conditions.map((x) => (x.id === c.id ? c : x)) });
   const setAction = (a: Action) => set({ actions: rule.actions.map((x) => (x.id === a.id ? a : x)) });
@@ -321,7 +320,7 @@ function RuleEditor(props: {
               rule={rule}
               rules={rules}
               env={env}
-              ctx={ctx}
+              live={live?.[c.id]}
               onChange={setCondition}
               onRemove={() => set({ conditions: rule.conditions.filter((x) => x.id !== c.id) })}
             />
@@ -344,7 +343,7 @@ function RuleEditor(props: {
           <ActionRow key={a.id} a={a} env={env} confirm={rule.confirm} onChange={setAction} onRemove={() => set({ actions: rule.actions.filter((x) => x.id !== a.id) })} />
         ))}
         {!rule.actions.length && <div className="muted small logic-empty">Nothing happens yet: add an action below.</div>}
-        <select className="logic-add" value="" onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value)] })}>
+        <select className="logic-add" value="" onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value as ActionKind)] })}>
           <option value="">＋ Add an action…</option>
           <ActionOptions />
         </select>
@@ -445,7 +444,8 @@ function ConditionRow(props: {
   rule: LogicRule;
   rules: LogicRule[];
   env: ChoiceEnv;
-  ctx: LogicContext;
+  /** What Rust says about it now (absent until the engine has seen it). */
+  live?: ConditionLive;
   onChange: (c: Condition) => void;
   onRemove: () => void;
 }) {
@@ -453,7 +453,7 @@ function ConditionRow(props: {
   const units = useUnits();
   const controls = useStore(controlsStore);
   const input = inputFor(c.input, rules, controls);
-  const live = evalCondition(c, input, props.ctx);
+  const live = props.live ?? { ok: false, value: null };
   const ops = input ? opsFor(input) : [];
   return (
     <div className={`logic-row ${live.ok ? "ok" : ""}`}>
@@ -470,12 +470,12 @@ function ConditionRow(props: {
         <span className="muted">This input no longer exists</span>
       ) : (
         <>
-          {input.arg === "point" && <PointField value={c.arg ?? ""} ctx={props.ctx} onChange={(arg) => onChange({ ...c, arg })} />}
+          {input.arg === "point" && <PointField value={c.arg ?? ""} onChange={(arg) => onChange({ ...c, arg })} />}
           {ops.length > 1 ? (
             <select
               value={c.op}
               onChange={(e) => {
-                const op = e.target.value;
+                const op = e.target.value as Op;
                 // Single-value comparisons keep just the first value; "between" needs two.
                 const values = op === "between" ? [c.values[0] ?? 0, c.values[1] ?? c.values[0] ?? 0] : op === "is" || op === "isNot" ? c.values : [c.values[0]];
                 onChange({ ...c, op, values });
@@ -501,9 +501,9 @@ function ConditionRow(props: {
 }
 
 /** "lat, lon" for "Distance from a point", with a button to take the vehicle's position. */
-function PointField({ value, ctx, onChange }: { value: string; ctx: LogicContext; onChange: (s: string) => void }) {
+function PointField({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const v = ctx.v;
+  const v = useThrottledStore(vehicleStore, 1000);
   const bad = (draft ?? value).trim() !== "" && !parsePoint(draft ?? value);
   return (
     <span className="logic-values">
@@ -687,7 +687,7 @@ function ActionOptions() {
   );
 }
 
-function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefined; onChange: (a: Action) => void; onRemove: () => void }) {
+function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; onChange: (a: Action) => void; onRemove: () => void }) {
   const { a, env, onChange } = props;
   const controls = useStore(controlsStore);
   const def = ACTION_BY_KIND.get(a.kind);
@@ -707,7 +707,7 @@ function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefi
       <select
         className="logic-kind"
         value={a.kind}
-        onChange={(e) => onChange({ ...defaultAction(e.target.value), id: a.id, when: a.when })}
+        onChange={(e) => onChange({ ...defaultAction(e.target.value as ActionKind), id: a.id, when: a.when })}
       >
         <ActionOptions />
       </select>
@@ -718,7 +718,7 @@ function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefi
             <input type="text" value={String(a.params[p.key] ?? "")} placeholder={p.placeholder} style={{ width: p.width }} onChange={(e) => setParam(p.key, e.target.value)} />
           )}
           {p.type === "number" && <NumField value={Number(a.params[p.key] ?? 0)} onChange={(n) => setParam(p.key, n)} width={p.width ?? 60} />}
-          {p.type === "select" && (
+          {(p.type === "select" || p.type === "screen") && (
             <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
               {optionsOf(p).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>

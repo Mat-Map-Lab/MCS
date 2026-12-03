@@ -12,7 +12,8 @@
 //! - "function X is active" sees X's state from this evaluation: chains settle in one step,
 //!   whatever the order of the list.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -49,7 +50,9 @@ pub struct Run {
 
 #[derive(Debug, Default)]
 pub struct Engine {
-    rules: Vec<LogicRule>,
+    /// Shared, so an evaluation pass holds them without copying.
+    rules: Arc<Vec<LogicRule>>,
+    rule_ids: HashSet<String>,
     controls: Vec<LogicControl>,
     /// Switch positions; not saved (every switch starts off).
     switches: BTreeMap<String, bool>,
@@ -80,7 +83,8 @@ impl Engine {
         self.true_since.retain(|k, _| ids.contains(k.as_str()));
         self.started_by_button.retain(|k| ids.contains(k.as_str()));
         self.live.retain(|k, _| ids.contains(k.as_str()));
-        self.rules = rules;
+        self.rule_ids = rules.iter().map(|r| r.id.clone()).collect();
+        self.rules = Arc::new(rules);
     }
 
     pub fn set_controls(&mut self, controls: Vec<LogicControl>) {
@@ -166,9 +170,9 @@ impl Engine {
     /// One pass over the list; true if a function changed state.
     fn pass(&mut self, ctx: &Context, now: Instant, changed: &mut BTreeSet<String>, runs: &mut Vec<Run>) -> bool {
         let mut any = false;
-        for i in 0..self.rules.len() {
-            let rule = self.rules[i].clone();
-            let (met, live) = self.conditions_met(&rule, ctx);
+        let rules = self.rules.clone();
+        for rule in rules.iter() {
+            let (met, live) = self.conditions_met(rule, ctx);
             self.live.insert(rule.id.clone(), live);
             if changed.contains(&rule.id) {
                 continue;
@@ -188,8 +192,8 @@ impl Engine {
             changed.insert(rule.id.clone());
             self.active.insert(rule.id.clone(), active);
             if active {
-                let by_button = self.pressed_by_button(&rule);
-                self.run_actions(&rule, When::Start, by_button, now, runs);
+                let by_button = self.pressed_by_button(rule);
+                self.run_actions(rule, When::Start, by_button, now, runs);
                 if by_button {
                     self.started_by_button.insert(rule.id.clone());
                 } else {
@@ -197,7 +201,7 @@ impl Engine {
                 }
             } else if rule.enabled {
                 let by_button = self.started_by_button.contains(&rule.id);
-                self.run_actions(&rule, When::End, by_button, now, runs);
+                self.run_actions(rule, When::End, by_button, now, runs);
             }
         }
         any
@@ -218,7 +222,7 @@ impl Engine {
 
     fn eval(&self, c: &Condition, ctx: &Context) -> ConditionLive {
         let (kind, value) = if let Some(id) = c.input.strip_prefix("rule:") {
-            if !self.rules.iter().any(|r| r.id == id) {
+            if !self.rule_ids.contains(id) {
                 return ConditionLive { ok: false, value: None };
             }
             (InputType::Bool, Some(Scalar::Bool(self.is_active(id))))

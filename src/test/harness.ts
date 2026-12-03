@@ -3,8 +3,8 @@
 // the Rust pump does and see every command the UI invokes.
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { vi } from "vitest";
-import type { Snapshot, VehicleState } from "../core/types";
-import type { Action, Condition, LogicRule } from "../logic/model";
+import type { LogicEvent, LogicSnapshot, LogicState, Snapshot, VehicleState } from "../core/types";
+import type { Action, ActionKind, Condition, LogicRule, Op } from "../logic/model";
 import { referenceReadouts } from "./readoutReference";
 
 /** A connected ArduPlane in Auto, battery 80 %; override what the test needs. `readouts` are
@@ -31,9 +31,9 @@ let nextId = 0;
 const id = () => `t${++nextId}`;
 
 /** "battery left <op> values" etc.: a condition on any INPUTS id. */
-export const cond = (input: string, op: string, values: Condition["values"]): Condition => ({ id: id(), input, op, values });
+export const cond = (input: string, op: Op, values: Condition["values"]): Condition => ({ id: id(), input, op, values });
 
-export const act = (kind: string, params: Action["params"], when: Action["when"] = "start"): Action => ({ id: id(), kind, when, params });
+export const act = (kind: ActionKind, params: Action["params"], when: Action["when"] = "start"): Action => ({ id: id(), kind, when, params });
 
 export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {
   return { id: id(), name: "test rule", enabled: true, confirm: false, match: "all", holdSec: 0, ...over };
@@ -44,9 +44,21 @@ export interface Invoked {
   args: Record<string, unknown>;
 }
 
+/** The logic engine's state with nothing going on; override what the test needs. */
+export function logicState(over: Partial<LogicState> = {}): LogicState {
+  return { active: {}, switches: {}, pressed: [], live: {}, hud: [], asks: [], ...over };
+}
+
 /** Fresh UI modules (no state left from earlier tests) on a mocked backend. Call after
- *  `vi.useFakeTimers()` if the test controls time: the engine's timers are created here. */
-export async function startApp(opts: { connected?: boolean; reply?: (cmd: string, args: Record<string, unknown>) => unknown } = {}) {
+ *  `vi.useFakeTimers()` if the test controls time. `logic`: what the Rust logic engine has on
+ *  start (`logic_state`). */
+export async function startApp(
+  opts: {
+    connected?: boolean;
+    reply?: (cmd: string, args: Record<string, unknown>) => unknown;
+    logic?: Partial<LogicSnapshot>;
+  } = {},
+) {
   vi.resetModules();
   const calls: Invoked[] = [];
   mockIPC(
@@ -56,6 +68,7 @@ export async function startApp(opts: { connected?: boolean; reply?: (cmd: string
       const custom = opts.reply?.(cmd, a);
       if (custom !== undefined) return custom;
       if (cmd === "link_status") return { connected: opts.connected ?? true, description: "mock", error: null };
+      if (cmd === "logic_state") return { rules: [], controls: [], state: logicState(), stored: true, ...opts.logic };
       return null;
     },
     { shouldMockEvents: true },
@@ -64,16 +77,19 @@ export async function startApp(opts: { connected?: boolean; reply?: (cmd: string
   const telemetry = await import("../core/telemetry");
   await telemetry.startTelemetry();
   const engine = await import("../logic/engine");
-  engine.startLogic();
+  await engine.startLogic();
   let version = 1;
   /** What the Rust telemetry pump sends (one vehicle). */
   const sendTelemetry = async (v: VehicleState | VehicleState[]) => {
     const snap: Snapshot = { version: version++, vehicles: Array.isArray(v) ? v : [v] };
     await emit("telemetry", snap);
   };
-  /** Vehicle commands the UI sent (anything but the event plumbing and status reads). */
-  const commands = () => calls.filter((c) => !c.cmd.startsWith("plugin:") && c.cmd !== "link_status");
-  return { calls, commands, engine, telemetry, sendTelemetry, emit };
+  /** What the Rust logic engine sends (the "logic" event). */
+  const sendLogic = (e: LogicEvent) => emit("logic", e);
+  /** Commands the UI sent (anything but the event plumbing and status reads). */
+  const commands = () =>
+    calls.filter((c) => !c.cmd.startsWith("plugin:") && !["link_status", "logic_state", "logic_select_vehicle"].includes(c.cmd));
+  return { calls, commands, engine, telemetry, sendTelemetry, sendLogic, emit };
 }
 
 export type App = Awaited<ReturnType<typeof startApp>>;

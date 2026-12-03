@@ -1,71 +1,38 @@
-// Runs the logic functions (model.ts) in the main window (plus buttons / switches, import /
-// export): evaluates every enabled rule ~10 times a second against the selected vehicle, and runs
-// its actions when it becomes active / stops.
+// The UI side of logic functions. They run in Rust (src-tauri/crates/mcs-logic: evaluated beside
+// the link, so a reload or a busy WebView doesn't stop them); this module mirrors their state
+// into stores (editor, Logic Controls, HUD), sends edits / presses / the selected vehicle to
+// Rust, and carries out what only the UI can: messages, speech, sounds, switching screens,
+// asking Send / Don't send, and supplying the planned mission.
 //
-// Safety: vehicle commands happen once per activation (never repeated while active), only to a
-// connected vehicle, and ask first unless "Prompt for confirmation" is off for the function
-// (arm / disarm always ask). Every action that does something is written to the Messages tab.
-import { api, commandParams } from "../core/api";
-import { getSetting, setSetting } from "../core/settings";
+// Started once, in the main window (main.tsx). Every action that does something is written to the
+// Messages tab by Rust.
+import { api } from "../core/api";
+import { onEvent } from "../core/events";
+import { getSetting, isSettingSaved } from "../core/settings";
 import { createStore } from "../core/store";
-import { linkStore, logMessage, messagesStore, vehicleStore } from "../core/telemetry";
-import { writeParamNow } from "../config/paramStore";
-import { loadMission, markSaved, toMission } from "../mission/planStore";
-import { readFromVehicle, vehicleMissionStore, writeToVehicle } from "../mission/vehicleMission";
-import { armedSince } from "../panels/hud/armTimer";
+import { logMessage, selectedSysidStore } from "../core/telemetry";
+import type { Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState } from "../core/types";
+import { noteParamWritten } from "../config/paramStore";
+import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStore";
+import { vehicleListStore } from "../mission/vehicleMission";
 import { screenStore } from "../shell/navigation";
 import { screenById } from "../shell/screens";
-import {
-  ACTION_BY_KIND, HUD_COLORS, SCREEN_CHOICES, type Action, type LogicContext, type LogicControl, type LogicRule,
-  MESSAGE_WINDOW_MS, asksFirst, evalCondition, inputFor, newId,
-} from "./model";
+import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, newId } from "./model";
 
-const RULES_KEY = "logic.rules.v1";
+/** Where the functions lived before they moved to Rust (migrated once, then left as a backup). */
+const OLD_RULES_KEY = "logic.rules.v1";
+const OLD_CONTROLS_KEY = "logic.controls.v1";
 
-export const rulesStore = createStore<LogicRule[]>(getSetting<LogicRule[]>(RULES_KEY, []));
-
-export function saveRules(rules: LogicRule[]) {
-  rulesStore.set(rules);
-  setSetting(RULES_KEY, rules);
-}
-
+export const rulesStore = createStore<LogicRule[]>([]);
+export const controlsStore = createStore<LogicControl[]>([]);
 /** Which functions are active now (by rule id). */
 export const activeStore = createStore<Record<string, boolean>>({});
-
-// ------------------------------------------------------------------ buttons and switches
-
-const CONTROLS_KEY = "logic.controls.v1";
-
-export const controlsStore = createStore<LogicControl[]>(getSetting<LogicControl[]>(CONTROLS_KEY, []));
-
-export function saveControls(controls: LogicControl[]) {
-  controlsStore.set(controls);
-  setSetting(CONTROLS_KEY, controls);
-}
-
-/** Switch positions (by control id). Not saved: every switch starts off when MCS starts. */
+/** Switch positions (by control id). Every switch starts off when MCS starts. */
 export const switchStore = createStore<Record<string, boolean>>({});
-/** Buttons being pressed: true for a moment (BUTTON_MS) after a press. */
+/** Buttons being pressed now. */
 export const pressedStore = createStore<Record<string, boolean>>({});
-const BUTTON_MS = 400;
-
-export function setSwitch(id: string, state: "on" | "off" | "toggle") {
-  const cur = switchStore.get();
-  const on = state === "toggle" ? !cur[id] : state === "on";
-  if (!!cur[id] === on) return;
-  switchStore.set({ ...cur, [id]: on });
-  tick();
-}
-
-export function pressButton(id: string) {
-  pressedStore.set({ ...pressedStore.get(), [id]: true });
-  tick();
-  setTimeout(() => {
-    const { [id]: _, ...rest } = pressedStore.get();
-    pressedStore.set(rest);
-    tick();
-  }, BUTTON_MS);
-}
+/** Each condition's live value (rule id → condition id → ✓ / ✗ and value), for the editor. */
+export const liveStore = createStore<Record<string, Record<string, ConditionLive>>>({});
 
 export interface HudLogicText {
   text: string;
@@ -76,129 +43,119 @@ export interface HudLogicText {
 /** Texts the active functions put on the HUD, in list order. */
 export const hudTextStore = createStore<HudLogicText[]>([]);
 
-// ------------------------------------------------------------------ evaluation
-
-/** STATUSTEXT from the selected vehicle that arrived in the last MESSAGE_WINDOW_MS, newest first. */
-function recentVehicleMessages(sysid: number | null): string[] {
-  if (sysid === null) return [];
-  const since = Date.now() - MESSAGE_WINDOW_MS;
-  const out: string[] = [];
-  for (const m of messagesStore.get()) {
-    if (m.time < since) break; // newest first
-    if (m.source === "vehicle" && m.sysid === sysid) out.push(m.text);
-  }
-  return out;
+// Edits go to Rust one after another, in order (each saved there at once).
+let queue: Promise<unknown> = Promise.resolve();
+function send(what: string, f: () => Promise<unknown>) {
+  queue = queue.then(f).catch((e) => logMessage(`Logic functions: could not ${what}: ${e}`, 3));
+  return queue;
 }
 
-/** What the conditions look at right now (also used by the editor for its live ✓ / ✗). */
-export function buildContext(active: Record<string, boolean> = activeStore.get()): LogicContext {
-  const v = vehicleStore.get();
-  let missionCommand: number | null = null;
-  const list = vehicleMissionStore.get();
-  if (v && list && list.sysid === v.sysid) {
-    // ArduPilot numbers home as item 0; PX4 has no home item.
-    const index = v.firmware === "Px4" ? v.currentWp : v.currentWp - 1;
-    missionCommand = list.mission.items[index]?.command ?? null;
-  }
-  const since = armedSince();
-  return {
-    v,
-    missionCommand,
-    armedForSec: v?.armed && since !== null ? (Date.now() - since) / 1000 : null,
-    ruleActive: (id) => !!active[id],
-    control: (id) => !!switchStore.get()[id] || !!pressedStore.get()[id],
-    messages: recentVehicleMessages(v?.sysid ?? null),
-  };
+export function saveRules(rules: LogicRule[]) {
+  rulesStore.set(rules);
+  return send("save the functions", () => api.logicSetRules(rules));
 }
 
-/** Are the rule's conditions met (ignoring hold time)? No conditions = never. */
-export function conditionsMet(rule: LogicRule, ctx: LogicContext, rules: LogicRule[], controls = controlsStore.get()): boolean {
-  if (!rule.conditions.length) return false;
-  const results = rule.conditions.map((c) => evalCondition(c, inputFor(c.input, rules, controls), ctx).ok);
-  return rule.match === "all" ? results.every(Boolean) : results.some(Boolean);
+export function saveControls(controls: LogicControl[]) {
+  controlsStore.set(controls);
+  return send("save the buttons / switches", () => api.logicSetControls(controls));
 }
 
-/** The function was made active by pressing one of its buttons (a deliberate act, so the
- *  repeat guard below doesn't apply). */
-function pressedByButton(rule: LogicRule): boolean {
-  const pressed = pressedStore.get();
-  return rule.conditions.some((c) => c.input.startsWith("ctrl:") && pressed[c.input.slice(5)]);
+export function setSwitch(id: string, state: SwitchState) {
+  const cur = switchStore.get();
+  switchStore.set({ ...cur, [id]: state === "toggle" ? !cur[id] : state === "on" });
+  return send("set the switch", () => api.logicSetSwitch(id, state));
 }
 
-const trueSince = new Map<string, number>();
-/** Functions whose current activation came from a button press. */
-const lastStartByButton = new Set<string>();
+export function pressButton(id: string) {
+  pressedStore.set({ ...pressedStore.get(), [id]: true });
+  return send("press the button", () => api.logicPress(id));
+}
 
-function tick() {
-  const rules = rulesStore.get();
-  const prev = activeStore.get();
-  const next: Record<string, boolean> = {};
-  // "Function X is active": X's state from this pass if already evaluated, else from the last one.
-  const current: Record<string, boolean> = { ...prev };
-  const ctx = buildContext(current);
-  const now = Date.now();
-  for (const rule of rules) {
-    let active = false;
-    if (rule.enabled && conditionsMet(rule, ctx, rules)) {
-      if (!trueSince.has(rule.id)) trueSince.set(rule.id, now);
-      active = now - trueSince.get(rule.id)! >= Math.max(0, rule.holdSec) * 1000;
-    } else {
-      trueSince.delete(rule.id);
+// ------------------------------------------------------------------ state from Rust
+
+function applyState(s: LogicState) {
+  activeStore.set(s.active);
+  switchStore.set(s.switches);
+  pressedStore.set(Object.fromEntries(s.pressed.map((id) => [id, true])));
+  liveStore.set(s.live);
+  hudTextStore.set(s.hud.map((h) => ({ text: h.text, color: HUD_COLORS.find((c) => c.value === h.color)?.css ?? "#ffffff", large: h.large })));
+  syncAsks(s.asks);
+}
+
+function onLogic(e: LogicEvent) {
+  switch (e.type) {
+    case "state":
+      applyState(e);
+      break;
+    case "message":
+      logMessage(e.text, e.severity);
+      if (e.popup) toast(e.text, e.severity);
+      break;
+    case "say":
+      speak(e.text);
+      break;
+    case "sound":
+      playSound(e.sound);
+      break;
+    case "screen":
+      // A screen the user has deleted since: nothing to switch to.
+      if (screenById(e.screen)) screenStore.set(e.screen);
+      break;
+    case "ask":
+      showAsk(e);
+      break;
+    case "askClosed":
+      closeAsk(e.id);
+      break;
+    case "needPlan": {
+      let m: Mission | null = null;
+      try {
+        m = toMission("mission");
+      } catch (err) {
+        logMessage(`Logic functions: could not read the planned mission: ${err}`, 3);
+      }
+      void api.logicPlanReply(e.request, m);
+      break;
     }
-    next[rule.id] = active;
-    current[rule.id] = active;
-    const was = !!prev[rule.id];
-    // Turning a function off (disabling / deleting it) just stops it: no "when it stops" actions.
-    if (active && !was) runActions(rule, "start", pressedByButton(rule));
-    if (!active && was && rule.enabled) runActions(rule, "end", lastStartByButton.has(rule.id));
-    if (active && !was) {
-      if (pressedByButton(rule)) lastStartByButton.add(rule.id);
-      else lastStartByButton.delete(rule.id);
-    }
-  }
-  if (Object.keys(next).some((k) => next[k] !== !!prev[k]) || Object.keys(prev).some((k) => !(k in next))) {
-    activeStore.set(next);
-    updateHudTexts(rules, next);
+    case "missionRead":
+      vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
+      loadMission(e.mission, false, "mission");
+      logMessage(`${capital(kindNoun("mission"))} read from vehicle: ${e.mission.items.length} items`);
+      break;
+    case "missionWritten":
+      vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
+      markSaved("mission");
+      logMessage(`${capital(kindNoun("mission"))} written to vehicle: ${e.mission.items.length} items`);
+      break;
+    case "paramWritten":
+      noteParamWritten(e.sysid, e.name, e.value);
+      break;
   }
 }
 
-function updateHudTexts(rules: LogicRule[], active: Record<string, boolean>) {
-  const texts: HudLogicText[] = [];
-  for (const r of rules) {
-    if (!active[r.id]) continue;
-    for (const a of r.actions) {
-      if (a.kind !== "hudText" || !String(a.params.text ?? "").trim()) continue;
-      const color = HUD_COLORS.find((c) => c.value === a.params.color)?.css ?? "#ffffff";
-      texts.push({ text: String(a.params.text), color, large: a.params.size === "large" });
-    }
-  }
-  hudTextStore.set(texts);
-}
-
-// Texts can change while a function is active (editing it): refresh them with the rules.
-rulesStore.subscribe(() => updateHudTexts(rulesStore.get(), activeStore.get()));
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 let started = false;
-/** Start evaluating (once, in the main window). */
-export function startLogic() {
+/** Connect to the Rust engine (once, in the main window). */
+export async function startLogic() {
   if (started) return;
   started = true;
-  let pending = false;
-  const soon = () => {
-    if (pending) return;
-    pending = true;
-    setTimeout(() => {
-      pending = false;
-      tick();
-    }, 100);
-  };
-  vehicleStore.subscribe(soon);
-  linkStore.subscribe(soon);
-  vehicleMissionStore.subscribe(soon);
-  rulesStore.subscribe(soon);
-  controlsStore.subscribe(soon);
-  messagesStore.subscribe(soon);
-  setInterval(tick, 250); // hold times and "time since armed" move on without new telemetry
+  await onEvent("logic", onLogic);
+  const snap = await api.logicState();
+  let { rules, controls } = snap;
+  // First start since logic functions moved to Rust: bring the ones saved in this window along.
+  if (!snap.stored && !rules.length && (isSettingSaved(OLD_RULES_KEY) || isSettingSaved(OLD_CONTROLS_KEY))) {
+    controls = getSetting<LogicControl[]>(OLD_CONTROLS_KEY, []);
+    rules = getSetting<LogicRule[]>(OLD_RULES_KEY, []).map((r) => ({ ...r, confirm: r.confirm !== false }));
+    await api.logicSetControls(controls);
+    await api.logicSetRules(rules);
+    logMessage(`Logic functions: ${rules.length} moved to MCS's own file (they now run in the background, beside the link)`);
+  }
+  controlsStore.set(controls);
+  rulesStore.set(rules);
+  applyState(snap.state);
+  selectedSysidStore.subscribe(() => void api.logicSelectVehicle(selectedSysidStore.get()));
+  await api.logicSelectVehicle(selectedSysidStore.get());
 }
 
 // ------------------------------------------------------------------ actions
@@ -228,126 +185,6 @@ export function describeAction(a: Action): string {
     }
     case "screen": return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
     default: return a.kind;
-  }
-}
-
-// A value hovering at a threshold (battery 15 % ↔ 14 %) turns a function on and off quickly.
-// One-off actions don't repeat within REPEAT_MS, and a vehicle command isn't asked / sent again
-// while its question is open or within VEHICLE_REPEAT_MS. (A hold time on the function is the
-// user's own tool against this.)
-const REPEAT_MS = 5_000;
-const VEHICLE_REPEAT_MS = 30_000;
-const lastRun = new Map<string, number>();
-const asking = new Set<string>();
-
-function runActions(rule: LogicRule, when: "start" | "end", byButton = false) {
-  const now = Date.now();
-  for (const a of rule.actions) {
-    const def = ACTION_BY_KIND.get(a.kind);
-    if (!def || def.whileActive || a.when !== when) continue;
-    if (asking.has(a.id)) continue;
-    if (!byButton && now - (lastRun.get(a.id) ?? -Infinity) < (def.vehicle ? VEHICLE_REPEAT_MS : REPEAT_MS)) continue;
-    lastRun.set(a.id, now);
-    try {
-      runAction(rule, a);
-    } catch (e) {
-      logMessage(`Logic "${rule.name}": ${describeAction(a)} failed: ${e}`, 4);
-    }
-  }
-}
-
-function runAction(rule: LogicRule, a: Action) {
-  const p = a.params;
-  const def = ACTION_BY_KIND.get(a.kind)!;
-  if (def.vehicle) return vehicleAction(rule, a);
-  switch (a.kind) {
-    case "message": {
-      const severity = p.level === "alert" ? 2 : p.level === "warning" ? 4 : 6;
-      logMessage(String(p.text), severity);
-      if (p.popup) toast(String(p.text), severity);
-      break;
-    }
-    case "say":
-      speak(String(p.text));
-      break;
-    case "sound":
-      playSound(String(p.sound));
-      break;
-    case "screen":
-      // A screen the user has deleted since: nothing to switch to.
-      if (screenById(String(p.screen))) screenStore.set(String(p.screen));
-      break;
-    case "setSwitch":
-      if (p.control) setSwitch(String(p.control), p.state === "off" ? "off" : p.state === "toggle" ? "toggle" : "on");
-      break;
-  }
-}
-
-
-function vehicleAction(rule: LogicRule, a: Action) {
-  const v = vehicleStore.get();
-  const what = describeAction(a);
-  if (!v || !v.connected) {
-    logMessage(`Logic "${rule.name}": not sent (no vehicle connected): ${what}`, 4);
-    return;
-  }
-  const sysid = v.sysid;
-  const send = async () => {
-    const p = a.params;
-    try {
-      switch (a.kind) {
-        case "setMode": {
-          const mode = (await api.getModes(sysid)).find((m) => m.name.toLowerCase() === String(p.mode).toLowerCase());
-          if (!mode) throw new Error(`this vehicle has no mode "${p.mode}"`);
-          await api.setMode(sysid, mode.number);
-          break;
-        }
-        case "rtl":
-          await api.rtl(sysid);
-          break;
-        case "gotoWp":
-          await api.setMissionCurrent(sysid, Math.round(Number(p.seq)));
-          break;
-        case "command":
-          await api.sendCommand(sysid, Math.round(Number(p.command)), commandParams(...[1, 2, 3, 4, 5, 6, 7].map((i) => Number(p[`p${i}`] ?? 0))));
-          break;
-        case "setServo": // MAV_CMD_DO_SET_SERVO
-          await api.sendCommand(sysid, 183, [Math.round(Number(p.servo)), Math.round(Number(p.pwm)), 0, 0, 0, 0, 0]);
-          break;
-        case "setRelay": // MAV_CMD_DO_SET_RELAY
-          await api.sendCommand(sysid, 181, [Math.round(Number(p.relay)), p.state === "on" ? 1 : 0, 0, 0, 0, 0, 0]);
-          break;
-        case "setParam":
-          await writeParamNow(sysid, String(p.name).trim().toUpperCase(), Number(p.value));
-          break;
-        case "arm":
-        case "disarm":
-          await api.arm(sysid, a.kind === "arm", false);
-          break;
-        case "readMission":
-          loadMission(await readFromVehicle(sysid, "mission"), false, "mission");
-          break;
-        case "writeMission": {
-          const m = toMission("mission");
-          // An empty plan would erase the vehicle's mission: never do that from a logic function.
-          if (!m.items.length) throw new Error("the planned mission is empty");
-          await writeToVehicle(sysid, m, "mission");
-          markSaved("mission");
-          break;
-        }
-      }
-      logMessage(`Logic "${rule.name}": sent: ${what}`);
-    } catch (e) {
-      logMessage(`Logic "${rule.name}": ${what} failed: ${e}`, 3);
-    }
-  };
-  if (!asksFirst(rule, a)) void send();
-  else {
-    asking.add(a.id);
-    askToSend(rule.name, what, send, () => {
-      asking.delete(a.id);
-      lastRun.set(a.id, Date.now()); // the 30 s count starts from the answer
-    });
   }
 }
 
@@ -394,16 +231,17 @@ export function importText(text: string): { rules: number; controls: number } {
     confirm: r.confirm !== false,
     match: r.match === "any" ? "any" : "all",
     holdSec: Number(r.holdSec) > 0 ? Number(r.holdSec) : 0,
-    conditions: (Array.isArray(r.conditions) ? r.conditions : []).map((c) => ({
+    // (operators and actions this version doesn't know are left out)
+    conditions: (Array.isArray(r.conditions) ? r.conditions : []).filter((c) => String(c.op) in OP_LABEL).map((c) => ({
       id: newId(),
       input: remap(String(c.input)),
-      op: String(c.op),
+      op: c.op as Op,
       values: Array.isArray(c.values) ? c.values : [],
       ...(c.arg !== undefined ? { arg: String(c.arg) } : {}),
     })),
-    actions: (Array.isArray(r.actions) ? r.actions : []).map((a) => ({
+    actions: (Array.isArray(r.actions) ? r.actions : []).filter((a) => ACTION_BY_KIND.has(a.kind)).map((a) => ({
       id: newId(),
-      kind: String(a.kind),
+      kind: a.kind,
       when: a.when === "end" ? "end" : "start",
       params: {
         ...(a.params ?? {}),
@@ -416,13 +254,21 @@ export function importText(text: string): { rules: number; controls: number } {
   return { rules: rules.length, controls: controls.length };
 }
 
-// ------------------------------------------------------------------ prompts, speech, sound
 
-const ASK_TIMEOUT_S = 20;
+// ------------------------------------------------------------------ questions
 
-/** "Logic function X wants to: … [Send] [Don't send]", bottom right of the main window. Not
- *  answered in time = not sent. */
-function askToSend(name: string, what: string, send: () => void, done: () => void) {
+const asks = new Map<number, { box: HTMLDivElement; timer: number }>();
+
+/** Show the open questions Rust lists (after a reload too), drop the closed ones. */
+function syncAsks(list: Ask[]) {
+  for (const a of list) if (!asks.has(a.id)) showAsk(a, false);
+  for (const id of [...asks.keys()]) if (!list.some((a) => a.id === id)) closeAsk(id);
+}
+
+/** "Logic function X wants to: … [Send] [Don't send]", bottom right of the main window. Rust
+ *  counts it as "don't send" when it isn't answered in time. */
+function showAsk(a: Ask, sound = true) {
+  if (asks.has(a.id)) return;
   const doc = document;
   let host = doc.querySelector<HTMLDivElement>(".logic-asks");
   if (!host) {
@@ -434,37 +280,44 @@ function askToSend(name: string, what: string, send: () => void, done: () => voi
   box.className = "logic-ask";
   const title = doc.createElement("div");
   title.className = "logic-ask-title";
-  title.textContent = `Logic function "${name}" wants to:`;
+  title.textContent = `Logic function "${a.rule}" wants to:`;
   const body = doc.createElement("div");
   body.className = "logic-ask-what";
-  body.textContent = what[0].toUpperCase() + what.slice(1);
+  body.textContent = a.what[0].toUpperCase() + a.what.slice(1);
   const buttons = doc.createElement("div");
   buttons.className = "logic-ask-buttons";
   const yes = doc.createElement("button");
   yes.className = "primary";
   yes.textContent = "Send";
   const no = doc.createElement("button");
-  let left = ASK_TIMEOUT_S;
+  let left = a.secondsLeft;
   no.textContent = `Don't send (${left})`;
   buttons.append(yes, no);
   box.append(title, body, buttons);
   host.appendChild(box);
-  chime();
-  const timer = setInterval(() => {
-    left -= 1;
+  if (sound) chime();
+  const timer = window.setInterval(() => {
+    left = Math.max(0, left - 1);
     no.textContent = `Don't send (${left})`;
-    if (left <= 0) close(false, true);
   }, 1000);
-  const close = (ok: boolean, timedOut = false) => {
-    clearInterval(timer);
-    box.remove();
-    done();
-    if (ok) send();
-    else logMessage(`Logic "${name}": not sent${timedOut ? " (no answer)" : ""}: ${what}`, 4);
+  asks.set(a.id, { box, timer });
+  const answer = (sendIt: boolean) => {
+    closeAsk(a.id);
+    void api.logicAnswer(a.id, sendIt);
   };
-  yes.addEventListener("click", () => close(true));
-  no.addEventListener("click", () => close(false));
+  yes.addEventListener("click", () => answer(true));
+  no.addEventListener("click", () => answer(false));
 }
+
+function closeAsk(id: number) {
+  const a = asks.get(id);
+  if (!a) return;
+  clearInterval(a.timer);
+  a.box.remove();
+  asks.delete(id);
+}
+
+// ------------------------------------------------------------------ messages, speech, sound
 
 function toast(text: string, severity: number) {
   const el = document.createElement("div");

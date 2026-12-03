@@ -95,6 +95,13 @@ export async function writeParamNow(sysid: number, name: string, value: number):
   return got;
 }
 
+/** Something else (a logic function, in Rust) set a parameter: show the vehicle's new value. */
+export function noteParamWritten(sysid: number, name: string, value: number) {
+  const cur = paramStore.get();
+  if (cur.sysid !== sysid || !cur.params.some((x) => x.name === name)) return;
+  setParams(cur.params.map((x) => (x.name === name ? { ...x, value } : x)), {});
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vehicle
 // ---------------------------------------------------------------------------------------------

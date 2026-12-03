@@ -5,6 +5,9 @@ import type { DataDirInfo } from "./DataDirInfo";
 import type { Firmware } from "./Firmware";
 import type { LinkConfig } from "./LinkConfig";
 import type { LinkStatus } from "./LinkStatus";
+import type { LogicControl } from "./LogicControl";
+import type { LogicRule } from "./LogicRule";
+import type { LogicSnapshot } from "./LogicSnapshot";
 import type { MetaSet } from "./MetaSet";
 import type { Mission } from "./Mission";
 import type { MissionKind } from "./MissionKind";
@@ -15,6 +18,7 @@ import type { Shape } from "./Shape";
 import type { SitlOptions } from "./SitlOptions";
 import type { SitlStatus } from "./SitlStatus";
 import type { StartupMark } from "./StartupMark";
+import type { SwitchState } from "./SwitchState";
 import type { TerrainAt } from "./TerrainAt";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
@@ -28,6 +32,14 @@ export interface Commands {
   kml_load_file: { args: { path: string }; result: Array<Shape> };
   link_status: { args: { }; result: LinkStatus };
   list_ports: { args: { }; result: Array<PortInfo> };
+  logic_answer: { args: { id: number; send: boolean }; result: void };
+  logic_plan_reply: { args: { request: number; mission?: Mission | null }; result: void };
+  logic_press: { args: { id: string }; result: void };
+  logic_select_vehicle: { args: { sysid?: number | null }; result: void };
+  logic_set_controls: { args: { controls: Array<LogicControl> }; result: void };
+  logic_set_rules: { args: { rules: Array<LogicRule> }; result: void };
+  logic_set_switch: { args: { id: string; state: SwitchState }; result: void };
+  logic_state: { args: { }; result: LogicSnapshot };
   map_cache_dir: { args: { }; result: string };
   mission_catalogue: { args: { }; result: Catalogue };
   mission_download: { args: { sysid: number; kind: MissionKind }; result: Mission };

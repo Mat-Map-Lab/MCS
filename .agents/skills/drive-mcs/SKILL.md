@@ -14,14 +14,15 @@ Run everything from Git Bash; prepend `$HOME/.cargo/bin` and `/c/Program Files/n
 
 Always give WebView2 its own profile folder in the scratchpad. MCS keeps every setting
 (screens, layouts, units…) in the WebView's localStorage: with the user's real profile, driving
-the app would change their setup.
+the app would change their setup. Logic functions are saved by Rust outside the profile: give them
+a scratch file too (`MCS_LOGIC_FILE`), or the run edits the user's own functions.
 
 ```sh
 S="<scratchpad, Windows path>"                     # e.g. C:\Users\…\scratchpad
 # optional: a fake ArduPlane flying circles (background task; Mission Planner often holds 14550)
 MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-core --example sim_vehicle   # from src-tauri/
 # the app (background task, from the repo root)
-WEBVIEW2_USER_DATA_FOLDER="$S\\wv2" WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9334" \
+WEBVIEW2_USER_DATA_FOLDER="$S\\wv2" MCS_LOGIC_FILE="$S\\logic.json" WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9334" \
   MCS_AUTOCONNECT=udp:14560 npm run tauri dev
 ```
 

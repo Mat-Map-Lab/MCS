@@ -11,14 +11,19 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
   `src/test/harness.ts`: fresh modules, `sendTelemetry` emits what the pump emits, `commands()`
   lists what the UI invoked. Engine timing: `vi.useFakeTimers()` before `startApp`. Components:
   import them after `startApp` (same module instances), render with Testing Library.
-- **Stress** (`*.stress.test.ts`): print their numbers (`npx vitest run <file> --silent=false`)
-  and assert limits loose enough for any PC.
+- **Stress**: print their numbers and assert limits loose enough for any PC (debug builds
+  included): UI `*.stress.test.ts` (`npx vitest run <file> --silent=false`), logic engine
+  `cargo test -p mcs-logic --test engine_stress -- --nocapture` (simulated time).
+- **Logic functions**: behaviour in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
+  with a fake vehicle, the `logic` commands in `ipc_tests.rs`); the UI's tests cover only its side
+  (`src/logic/*.test.ts`: `startApp({ logic })` sets what `logic_state` answers, `sendLogic` emits
+  the `logic` event).
 - **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
   mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
   them, events as it receives them.
 - **Core** (`cargo test -p mcs-core`, `cargo test -p mcs-logic`): unit tests next to the code, loopback
   tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-core's helpers); real SITL tests are `#[ignore]`.
-- **Latency**, UI engine against a Rust prototype: `scripts/logic-bench/README.md`.
+- **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
 - **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
 - A regression test goes into its area's existing test file, not a new file named after the bug.
 

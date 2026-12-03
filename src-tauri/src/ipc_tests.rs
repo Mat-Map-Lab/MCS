@@ -21,7 +21,7 @@ use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets};
 use tauri::webview::InvokeRequest;
-use tauri::{App, Listener, WebviewWindow, WebviewWindowBuilder};
+use tauri::{App, Listener, Manager, WebviewWindow, WebviewWindowBuilder};
 
 use super::AppState;
 
@@ -40,9 +40,20 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
         })
-        .invoke_handler(tauri::generate_handler![super::send_command, super::link_status, super::arm])
+        .invoke_handler(tauri::generate_handler![
+            super::send_command,
+            super::link_status,
+            super::arm,
+            super::logic::logic_state,
+            super::logic::logic_set_rules,
+            super::logic::logic_set_controls,
+            super::logic::logic_press,
+            super::logic::logic_answer,
+        ])
         .build(mock_context(noop_assets()))
         .expect("mock app");
+    // Logic functions as the app runs them (not saved to a file in tests).
+    app.manage(super::logic::start(app.handle(), hub.clone(), Arc::new(AtomicBool::new(false)), None));
     let webview = WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
     (app, webview, hub, port)
 }
@@ -228,4 +239,58 @@ fn telemetry_event_carries_what_logic_functions_read() {
     assert_eq!(veh["readouts"]["batteryRemaining"], json!(49.0));
     assert_eq!(veh["readouts"]["modeName"], json!("Auto"));
     assert!(veh["readouts"].get("batteryCurrent").is_some());
+}
+
+/// Logic functions through the commands the UI uses: rules sent as the editor sends them (JSON),
+/// a low battery at the vehicle, the command back at the vehicle, and the "logic" events the UI
+/// gets on the way (state, the question, the "sent" line).
+#[test]
+fn logic_functions_from_the_ui_to_the_vehicle_and_back() {
+    let (app, webview, hub, port) = app();
+    let events: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let e = events.clone();
+    app.listen("logic", move |ev| e.lock().unwrap().push(serde_json::from_str(ev.payload()).unwrap()));
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let rule = json!({
+        "id": "r1", "name": "Release", "enabled": true, "confirm": true, "match": "all", "holdSec": 0,
+        "conditions": [{ "id": "c1", "input": "field:batteryRemaining", "op": "lt", "values": [20] }],
+        "actions": [
+            { "id": "a1", "kind": "setServo", "when": "start", "params": { "servo": 9, "pwm": 1900 } },
+            { "id": "a2", "kind": "hudText", "when": "start", "params": { "text": "LOW", "color": "red", "size": "large" } }
+        ]
+    });
+    assert_eq!(invoke(&webview, "logic_set_rules", json!({ "rules": [rule] })), Ok(Value::Null));
+    let state = invoke(&webview, "logic_state", json!({})).unwrap();
+    assert_eq!(state["rules"][0]["name"], json!("Release"));
+    assert_eq!(state["rules"][0]["conditions"][0]["op"], json!("lt"));
+
+    let _ = v.send(&H, &battery(15));
+    let ask = |evs: &Vec<Value>| evs.iter().find(|e| e["type"] == json!("ask")).cloned();
+    assert!(wait_until(Duration::from_secs(2), || ask(&events.lock().unwrap()).is_some()), "no question asked");
+    let ask = ask(&events.lock().unwrap()).unwrap();
+    assert_eq!(ask["what"], json!("set servo 9 to 1900 µs"));
+    assert!(events.lock().unwrap().iter().any(|e| e["type"] == json!("state") && e["hud"][0]["text"] == json!("LOW")));
+
+    assert_eq!(invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": true })), Ok(Value::Null));
+    let got = rx
+        .iter()
+        .take_while(|(_, at)| at.elapsed() < Duration::from_secs(3))
+        .find_map(|(m, _)| match m {
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_SET_SERVO => Some(c),
+            _ => None,
+        })
+        .expect("no DO_SET_SERVO at the vehicle");
+    assert_eq!((got.param1, got.param2), (9.0, 1900.0));
+    assert!(wait_until(Duration::from_secs(1), || events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| e["type"] == json!("message") && e["text"] == json!("Logic \"Release\": sent: set servo 9 to 1900 µs"))));
+
+    // A rule the UI got wrong (unknown operator) is refused, not half-applied.
+    let bad = json!({ "rules": [{ "id": "x", "name": "x", "conditions": [{ "id": "c", "input": "armed", "op": "maybe", "values": [] }] }] });
+    assert!(invoke(&webview, "logic_set_rules", bad).is_err());
+    assert_eq!(invoke(&webview, "logic_state", json!({})).unwrap()["rules"][0]["id"], json!("r1"));
 }

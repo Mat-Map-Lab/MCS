@@ -1,215 +1,180 @@
-// Integration tests of the logic engine as the app runs it: telemetry arrives as the Rust pump's
-// "telemetry" event (mocked Tauri events), the engine's own timers run (fake time), and what it
-// sends to the vehicle is what the UI invokes (mocked IPC).
+// Integration tests of the UI side of logic functions (the engine runs in Rust: mcs-logic, tested
+// there). The Rust side is Tauri's mockIPC: what the UI sends is what it invokes, what Rust says
+// is the "logic" event emitted here.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cond, rule, startApp, vehicle, type App } from "../test/harness";
-
-const low = cond("field:batteryRemaining", "lt", [20]);
-const servo = (n = 9, pwm = 1500) => act("setServo", { servo: n, pwm });
-const sent = (app: App) => app.commands().filter((c) => c.cmd === "send_command");
-/** Let the engine see the telemetry (its debounce is 100 ms, its timer 250 ms). */
-const settle = (ms = 300) => vi.advanceTimersByTimeAsync(ms);
-const texts = (app: App) => app.telemetry.messagesStore.get().map((m) => m.text);
+import { act, cond, logicState, rule, startApp, vehicle, type App } from "../test/harness";
+import type { Mission } from "../core/types";
 
 let app: App;
+const texts = () => app.telemetry.messagesStore.get().map((m) => m.text);
+const sentTo = (cmd: string) => app.commands().filter((c) => c.cmd === cmd);
+
 beforeEach(async () => {
   vi.useFakeTimers();
   app = await startApp();
 });
 
-describe("sending vehicle commands", () => {
-  it("sends once when the function becomes active, with the right MAVLink command", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo(9, 1900)] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 80 }));
-    await settle();
-    expect(sent(app)).toHaveLength(0);
-
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    expect(sent(app)).toEqual([{ cmd: "send_command", args: { sysid: 1, command: 183, params: [9, 1900, 0, 0, 0, 0, 0] } }]);
+describe("start", () => {
+  it("shows the functions, buttons and state Rust has", async () => {
+    const r = rule({ conditions: [cond("armed", "is", [true])], actions: [] });
+    app = await startApp({
+      logic: {
+        rules: [r],
+        controls: [{ id: "s", name: "Hold", type: "switch" }],
+        state: logicState({ active: { [r.id]: true }, switches: { s: true } }),
+      },
+    });
+    expect(app.engine.rulesStore.get()).toEqual([r]);
+    expect(app.engine.controlsStore.get()).toHaveLength(1);
+    expect(app.engine.activeStore.get()).toEqual({ [r.id]: true });
+    expect(app.engine.switchStore.get()).toEqual({ s: true });
   });
 
-  it("never repeats while the function stays active", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo()] })]);
-    for (let i = 0; i < 50; i++) {
-      await app.sendTelemetry(vehicle({ batteryRemaining: 15 - (i % 3) }));
-      await settle(100);
-    }
-    await settle(60_000);
-    expect(sent(app)).toHaveLength(1);
+  it("moves the functions saved in this window to Rust once (nothing saved there yet)", async () => {
+    const r = { ...rule({ conditions: [], actions: [] }), confirm: undefined } as never;
+    localStorage.setItem("mcs.logic.rules.v1", JSON.stringify([r]));
+    localStorage.setItem("mcs.logic.controls.v1", JSON.stringify([{ id: "b", name: "Drop", type: "button" }]));
+    app = await startApp({ logic: { stored: false } });
+    const rules = sentTo("logic_set_rules");
+    expect(rules).toHaveLength(1);
+    expect((rules[0].args.rules as { confirm: boolean }[])[0].confirm).toBe(true); // missing = on
+    expect(sentTo("logic_set_controls")).toHaveLength(1);
+    expect(app.engine.rulesStore.get()).toHaveLength(1);
+
+    // Already stored in Rust: never again.
+    app = await startApp({ logic: { stored: true } });
+    expect(sentTo("logic_set_rules")).toHaveLength(0);
   });
 
-  it("does not send to a vehicle that stopped sending heartbeats, and says so", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15, connected: false }));
-    await settle();
-    expect(sent(app)).toHaveLength(0);
-    expect(texts(app).some((t) => t.includes("not sent (no vehicle connected)"))).toBe(true);
-  });
-
-  it("logs a failed command instead of throwing", async () => {
-    app = await startApp({ reply: (cmd) => (cmd === "send_command" ? Promise.reject("no vehicle with system id 1") : undefined) });
-    app.engine.saveRules([rule({ name: "Drop", conditions: [low], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    expect(texts(app).some((t) => t.startsWith('Logic "Drop"') && t.includes("failed"))).toBe(true);
-  });
-
-  it("acts on the vehicle selected in the UI only", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo()] })]);
-    // Vehicle 2 is low but vehicle 1 (selected: the first one) is not.
-    await app.sendTelemetry([vehicle({ sysid: 1 }), vehicle({ sysid: 2, batteryRemaining: 10 })]);
-    await settle();
-    expect(sent(app)).toHaveLength(0);
+  it("tells Rust which vehicle is selected, and when that changes", async () => {
+    await app.sendTelemetry([vehicle({ sysid: 1 }), vehicle({ sysid: 2 })]);
     app.telemetry.selectedSysidStore.set(2);
-    await settle();
-    expect(sent(app).map((c) => c.args.sysid)).toEqual([2]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.calls.filter((c) => c.cmd === "logic_select_vehicle").map((c) => c.args.sysid)).toContain(2);
   });
 });
 
-describe("timing guards", () => {
-  it("hold time: active only after the conditions stay true that long", async () => {
-    app.engine.saveRules([rule({ conditions: [low], holdSec: 3, actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle(2_500);
-    expect(sent(app)).toHaveLength(0);
-    await settle(1_000);
-    expect(sent(app)).toHaveLength(1);
-  });
-
-  it("hold time restarts when the value drops out in between", async () => {
-    app.engine.saveRules([rule({ conditions: [low], holdSec: 3, actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle(2_000);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 25 }));
-    await settle(500);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle(2_500);
-    expect(sent(app)).toHaveLength(0);
-    await settle(1_000);
-    expect(sent(app)).toHaveLength(1);
-  });
-
-  it("a vehicle command is not sent again within 30 s of the last one", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo()] })]);
-    const cycle = async (pct: number) => {
-      await app.sendTelemetry(vehicle({ batteryRemaining: pct }));
-      await settle();
-    };
-    await cycle(15); // sent
-    await cycle(25);
-    await cycle(15); // within 30 s: skipped
-    expect(sent(app)).toHaveLength(1);
-    await cycle(25);
-    await settle(30_000);
-    await cycle(15);
-    expect(sent(app)).toHaveLength(2);
-  });
-
-  it("a button press is deliberate: the repeat guard doesn't apply", async () => {
-    app.engine.saveControls([{ id: "b1", name: "Drop", type: "button" }]);
-    app.engine.saveRules([rule({ conditions: [cond("ctrl:b1", "is", [true])], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle());
-    app.engine.pressButton("b1");
-    await settle(1_000);
-    app.engine.pressButton("b1");
-    await settle(1_000);
-    expect(sent(app)).toHaveLength(2);
-  });
-});
-
-describe("start / end actions and switching off", () => {
-  it("runs 'when it stops' actions when the conditions go false", async () => {
-    app.engine.saveRules([rule({ conditions: [low], actions: [servo(9, 1900), act("setServo", { servo: 9, pwm: 1100 }, "end")] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    await app.sendTelemetry(vehicle({ batteryRemaining: 25 }));
-    await settle();
-    expect(sent(app).map((c) => (c.args.params as number[])[1])).toEqual([1900, 1100]);
-  });
-
-  it("disabling an active function just stops it: no 'when it stops' actions", async () => {
-    const r = rule({ conditions: [low], actions: [servo(9, 1900), act("setServo", { servo: 9, pwm: 1100 }, "end")] });
+describe("edits and controls go to Rust, in order", () => {
+  it("saveRules / saveControls / switches / buttons", async () => {
+    const r = rule({ conditions: [], actions: [] });
     app.engine.saveRules([r]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    app.engine.saveRules([{ ...r, enabled: false }]);
-    await settle();
-    expect(sent(app)).toHaveLength(1);
-    expect(app.engine.activeStore.get()[r.id]).toBe(false);
+    app.engine.saveRules([{ ...r, name: "renamed" }]);
+    app.engine.saveControls([{ id: "b", name: "Drop", type: "button" }]);
+    app.engine.pressButton("b");
+    app.engine.setSwitch("s", "toggle");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.commands().map((c) => c.cmd)).toEqual([
+      "logic_set_rules", "logic_set_rules", "logic_set_controls", "logic_press", "logic_set_switch",
+    ]);
+    expect((app.commands()[1].args.rules as { name: string }[])[0].name).toBe("renamed");
+    expect(app.commands()[4].args).toEqual({ id: "s", state: "toggle" });
+    expect(app.engine.switchStore.get()).toEqual({ s: true }); // shown at once
   });
 
-  it("match 'any' vs 'all'", async () => {
-    const armed = cond("armed", "is", [true]);
-    const any = rule({ match: "any", conditions: [low, armed], actions: [servo(1)] });
-    const all = rule({ match: "all", conditions: [low, armed], actions: [servo(2)] });
-    app.engine.saveRules([any, all]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15, armed: false }));
-    await settle();
-    expect(app.engine.activeStore.get()).toEqual({ [any.id]: true, [all.id]: false });
-  });
-
-  it("a function with no conditions never runs", async () => {
-    app.engine.saveRules([rule({ conditions: [], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle());
-    await settle(5_000);
-    expect(sent(app)).toHaveLength(0);
+  it("a failed save is reported, and later edits still go", async () => {
+    app = await startApp({ reply: (cmd) => (cmd === "logic_set_rules" ? Promise.reject("disk full") : undefined) });
+    app.engine.saveRules([]);
+    app.engine.saveControls([]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(texts().some((t) => t.includes("could not save the functions: disk full"))).toBe(true);
+    expect(sentTo("logic_set_controls")).toHaveLength(1);
   });
 });
 
-describe("asking first", () => {
-  const question = () => document.querySelector(".logic-ask");
-  const button = (label: RegExp) =>
-    [...document.querySelectorAll<HTMLButtonElement>(".logic-ask button")].find((b) => label.test(b.textContent ?? ""))!;
+describe("what Rust says", () => {
+  it("state: active functions, HUD texts in their colours, live values", async () => {
+    await app.sendLogic({
+      type: "state",
+      ...logicState({
+        active: { r: true },
+        pressed: ["b"],
+        hud: [{ text: "LOW", color: "red", large: true }],
+        live: { r: { c: { ok: true, value: 15 } } },
+      }),
+    });
+    expect(app.engine.activeStore.get()).toEqual({ r: true });
+    expect(app.engine.pressedStore.get()).toEqual({ b: true });
+    expect(app.engine.hudTextStore.get()).toEqual([{ text: "LOW", color: "#ff4848", large: true }]);
+    expect(app.engine.liveStore.get().r.c).toEqual({ ok: true, value: 15 });
+  });
 
-  it("with 'Prompt for confirmation' on, nothing is sent until Send is clicked", async () => {
-    app.engine.saveRules([rule({ confirm: true, conditions: [low], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    expect(question()).not.toBeNull();
-    expect(sent(app)).toHaveLength(0);
+  it("messages go to the Messages tab", async () => {
+    await app.sendLogic({ type: "message", text: 'Logic "R": sent: return to launch (RTL)', severity: 6, popup: false });
+    expect(texts()).toContain('Logic "R": sent: return to launch (RTL)');
+  });
+
+  it("asks Send / Don't send and answers Rust", async () => {
+    const q = () => document.querySelectorAll(".logic-ask");
+    const button = (label: RegExp) => [...document.querySelectorAll<HTMLButtonElement>(".logic-ask button")].find((b) => label.test(b.textContent ?? ""))!;
+    await app.sendLogic({ type: "ask", id: 7, rule: "Payload", what: "set servo 9 to 1900 µs", secondsLeft: 20 });
+    expect(q()).toHaveLength(1);
+    expect(q()[0].textContent).toContain("Set servo 9 to 1900 µs");
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(button(/Don't send/).textContent).toBe("Don't send (17)");
     button(/^Send$/).click();
-    await settle();
-    expect(sent(app)).toHaveLength(1);
-    expect(question()).toBeNull();
+    expect(q()).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sentTo("logic_answer").map((c) => c.args)).toEqual([{ id: 7, send: true }]);
   });
 
-  it("no answer in 20 s = not sent", async () => {
-    app.engine.saveRules([rule({ confirm: true, conditions: [low], actions: [servo()] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle(21_000);
-    expect(question()).toBeNull();
-    expect(sent(app)).toHaveLength(0);
-    expect(texts(app).some((t) => t.includes("not sent (no answer)"))).toBe(true);
-  });
-
-  it("arm always asks, even with the prompt off", async () => {
-    app.engine.saveRules([rule({ confirm: false, conditions: [cond("armed", "is", [false])], actions: [act("arm", {})] })]);
-    await app.sendTelemetry(vehicle({ armed: false }));
-    await settle();
-    expect(question()).not.toBeNull();
-    expect(app.commands().filter((c) => c.cmd === "arm")).toHaveLength(0);
-    button(/Don't send/).click();
-    await settle();
-    expect(app.commands().filter((c) => c.cmd === "arm")).toHaveLength(0);
-  });
-
-  it("does not ask twice while a question is open", async () => {
-    app.engine.saveRules([rule({ confirm: true, conditions: [low], actions: [servo()] })]);
-    for (const pct of [15, 25, 15, 25, 15]) {
-      await app.sendTelemetry(vehicle({ batteryRemaining: pct }));
-      await settle();
-    }
+  it("questions follow Rust's list: shown again after a reload, gone when Rust closes them", async () => {
+    const ask = { id: 3, rule: "R", what: "arm the vehicle", secondsLeft: 12 };
+    app = await startApp({ logic: { state: logicState({ asks: [ask] }) } });
     expect(document.querySelectorAll(".logic-ask")).toHaveLength(1);
+    await app.sendLogic({ type: "askClosed", id: 3 }); // timed out in Rust
+    expect(document.querySelectorAll(".logic-ask")).toHaveLength(0);
+  });
+
+  it("supplies the planned mission for 'write the mission'", async () => {
+    const planStore = await import("../mission/planStore");
+    const m: Mission = {
+      home: null,
+      items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41, y: -87, z: 100, autocontinue: true }],
+    };
+    planStore.loadMission(m, true, "mission");
+    await app.sendLogic({ type: "needPlan", request: 5 });
+    const reply = sentTo("logic_plan_reply");
+    expect(reply).toHaveLength(1);
+    expect(reply[0].args.request).toBe(5);
+    expect((reply[0].args.mission as Mission).items).toHaveLength(1);
+
+    await app.sendLogic({ type: "missionWritten", sysid: 1, mission: m });
+    expect(planStore.docStore("mission").get().dirty).toBe(false);
+    expect(texts().some((t) => t.includes("written to vehicle: 1 items"))).toBe(true);
+  });
+
+  it("shows a mission a function read in PLAN", async () => {
+    const planStore = await import("../mission/planStore");
+    const m: Mission = {
+      home: null,
+      items: [{ command: 22, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41, y: -87, z: 50, autocontinue: true }],
+    };
+    await app.sendLogic({ type: "missionRead", sysid: 1, mission: m });
+    expect(planStore.docStore("mission").get().items).toHaveLength(1);
+  });
+
+  it("switches screen only to a screen that exists", async () => {
+    const nav = await import("../shell/navigation");
+    await app.sendLogic({ type: "screen", screen: "plan" });
+    expect(nav.screenStore.get()).toBe("plan");
+    await app.sendLogic({ type: "screen", screen: "deleted-one" });
+    expect(nav.screenStore.get()).toBe("plan");
   });
 });
 
-describe("mission actions", () => {
-  it("'Write mission' refuses an empty plan (it would erase the vehicle's mission)", async () => {
-    app.engine.saveRules([rule({ name: "W", conditions: [low], actions: [act("writeMission", {})] })]);
-    await app.sendTelemetry(vehicle({ batteryRemaining: 15 }));
-    await settle();
-    expect(app.commands().filter((c) => c.cmd === "mission_upload")).toHaveLength(0);
-    expect(texts(app).some((t) => t.includes("the planned mission is empty"))).toBe(true);
+describe("files", () => {
+  it("import leaves out actions and operators this version doesn't know", () => {
+    const text = JSON.stringify({
+      format: "mcs-logic-functions",
+      rules: [{
+        id: "x", name: "From the future",
+        conditions: [cond("armed", "is", [true]), { id: "c", input: "armed", op: "isMaybe", values: [] }],
+        actions: [act("rtl", {}), { id: "a", kind: "teleport", when: "start", params: {} }],
+      }],
+    });
+    expect(app.engine.importText(text)).toEqual({ rules: 1, controls: 0 });
+    const r = app.engine.rulesStore.get()[0];
+    expect(r.conditions.map((c) => c.op)).toEqual(["is"]);
+    expect(r.actions.map((a) => a.kind)).toEqual(["rtl"]);
   });
 });

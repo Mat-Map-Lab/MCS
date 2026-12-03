@@ -9,6 +9,7 @@
 mod config;
 #[cfg(test)]
 mod ipc_tests;
+mod logic;
 mod plan;
 mod sim;
 mod startup;
@@ -231,6 +232,7 @@ ui_events! {
     "param-progress" => config::ParamProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_core::sitl::SitlEvent,
+    "logic" => mcs_logic::runner::LogicEvent,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -531,6 +533,8 @@ pub fn run() {
                     }
                 });
             }
+            let mission_busy = Arc::new(AtomicBool::new(false));
+            app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -540,7 +544,7 @@ pub fn run() {
                     Ok(res) => Sitl::new(Sitl::default_root()).with_bundled(res.join("sitl")),
                     Err(_) => Sitl::new(Sitl::default_root()),
                 }),
-                mission_busy: Arc::new(AtomicBool::new(false)),
+                mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
             });
             sim::autostart_from_env(app.handle());
@@ -589,6 +593,14 @@ pub fn run() {
             sim::sitl_status,
             sim::startup_screen,
             startup::startup_report,
+            logic::logic_state,
+            logic::logic_set_rules,
+            logic::logic_set_controls,
+            logic::logic_press,
+            logic::logic_set_switch,
+            logic::logic_select_vehicle,
+            logic::logic_answer,
+            logic::logic_plan_reply,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

@@ -1,0 +1,304 @@
+{
+  "controls": [
+    {
+      "id": "s1",
+      "name": "Hold",
+      "type": "switch"
+    }
+  ],
+  "samples": [
+    {
+      "action": {
+        "id": "a1",
+        "kind": "hudText",
+        "params": {
+          "color": "green",
+          "size": "normal",
+          "text": ""
+        },
+        "when": "start"
+      },
+      "text": "show \"\" on the HUD"
+    },
+    {
+      "action": {
+        "id": "a2",
+        "kind": "message",
+        "params": {
+          "level": "info",
+          "popup": false,
+          "text": ""
+        },
+        "when": "start"
+      },
+      "text": "show the message \"\""
+    },
+    {
+      "action": {
+        "id": "a3",
+        "kind": "say",
+        "params": {
+          "text": ""
+        },
+        "when": "start"
+      },
+      "text": "say \"\""
+    },
+    {
+      "action": {
+        "id": "a4",
+        "kind": "sound",
+        "params": {
+          "sound": "chime"
+        },
+        "when": "start"
+      },
+      "text": "play the chime sound"
+    },
+    {
+      "action": {
+        "id": "a5",
+        "kind": "setMode",
+        "params": {
+          "mode": ""
+        },
+        "when": "start"
+      },
+      "text": "change mode to ?"
+    },
+    {
+      "action": {
+        "id": "a6",
+        "kind": "rtl",
+        "params": {},
+        "when": "start"
+      },
+      "text": "return to launch (RTL)"
+    },
+    {
+      "action": {
+        "id": "a7",
+        "kind": "gotoWp",
+        "params": {
+          "seq": 1.0
+        },
+        "when": "start"
+      },
+      "text": "go to waypoint 1"
+    },
+    {
+      "action": {
+        "id": "a8",
+        "kind": "setServo",
+        "params": {
+          "pwm": 1500.0,
+          "servo": 9.0
+        },
+        "when": "start"
+      },
+      "text": "set servo 9 to 1500 µs"
+    },
+    {
+      "action": {
+        "id": "a9",
+        "kind": "setRelay",
+        "params": {
+          "relay": 0.0,
+          "state": "on"
+        },
+        "when": "start"
+      },
+      "text": "turn relay 0 on"
+    },
+    {
+      "action": {
+        "id": "a10",
+        "kind": "setParam",
+        "params": {
+          "name": "",
+          "value": 0.0
+        },
+        "when": "start"
+      },
+      "text": "set parameter ? to 0"
+    },
+    {
+      "action": {
+        "id": "a11",
+        "kind": "arm",
+        "params": {},
+        "when": "start"
+      },
+      "text": "ARM the vehicle"
+    },
+    {
+      "action": {
+        "id": "a12",
+        "kind": "disarm",
+        "params": {},
+        "when": "start"
+      },
+      "text": "DISARM the vehicle"
+    },
+    {
+      "action": {
+        "id": "a13",
+        "kind": "readMission",
+        "params": {},
+        "when": "start"
+      },
+      "text": "read the mission from the vehicle"
+    },
+    {
+      "action": {
+        "id": "a14",
+        "kind": "writeMission",
+        "params": {},
+        "when": "start"
+      },
+      "text": "write the mission to the vehicle"
+    },
+    {
+      "action": {
+        "id": "a15",
+        "kind": "command",
+        "params": {
+          "command": 0.0,
+          "p1": 0.0,
+          "p2": 0.0,
+          "p3": 0.0,
+          "p4": 0.0,
+          "p5": 0.0,
+          "p6": 0.0,
+          "p7": 0.0
+        },
+        "when": "start"
+      },
+      "text": "send MAV_CMD 0 (0, 0, 0, 0, 0, 0, 0)"
+    },
+    {
+      "action": {
+        "id": "a16",
+        "kind": "setSwitch",
+        "params": {
+          "control": "",
+          "state": "on"
+        },
+        "when": "start"
+      },
+      "text": "turn on the switch \"?\""
+    },
+    {
+      "action": {
+        "id": "a17",
+        "kind": "screen",
+        "params": {
+          "screen": "data"
+        },
+        "when": "start"
+      },
+      "text": "switch to data"
+    },
+    {
+      "action": {
+        "id": "a18",
+        "kind": "hudText",
+        "params": {
+          "color": "green",
+          "size": "normal",
+          "text": "LOW"
+        },
+        "when": "start"
+      },
+      "text": "show \"LOW\" on the HUD"
+    },
+    {
+      "action": {
+        "id": "a19",
+        "kind": "setMode",
+        "params": {
+          "mode": "Loiter"
+        },
+        "when": "start"
+      },
+      "text": "change mode to Loiter"
+    },
+    {
+      "action": {
+        "id": "a20",
+        "kind": "gotoWp",
+        "params": {
+          "seq": 2.5
+        },
+        "when": "start"
+      },
+      "text": "go to waypoint 2.5"
+    },
+    {
+      "action": {
+        "id": "a21",
+        "kind": "command",
+        "params": {
+          "command": 183.0,
+          "p1": 9.0,
+          "p2": 1900.0,
+          "p3": 0.0,
+          "p4": 0.0,
+          "p5": 0.0,
+          "p6": 0.0,
+          "p7": 0.0
+        },
+        "when": "start"
+      },
+      "text": "send MAV_CMD 183 (9, 1900, 0, 0, 0, 0, 0)"
+    },
+    {
+      "action": {
+        "id": "a22",
+        "kind": "setParam",
+        "params": {
+          "name": "ARSPD_AUTOCAL",
+          "value": 0.25
+        },
+        "when": "start"
+      },
+      "text": "set parameter ARSPD_AUTOCAL to 0.25"
+    },
+    {
+      "action": {
+        "id": "a23",
+        "kind": "setSwitch",
+        "params": {
+          "control": "s1",
+          "state": "toggle"
+        },
+        "when": "start"
+      },
+      "text": "toggle the switch \"Hold\""
+    },
+    {
+      "action": {
+        "id": "a24",
+        "kind": "setSwitch",
+        "params": {
+          "control": "s1",
+          "state": "off"
+        },
+        "when": "start"
+      },
+      "text": "turn off the switch \"Hold\""
+    },
+    {
+      "action": {
+        "id": "a25",
+        "kind": "setRelay",
+        "params": {
+          "relay": 1.0,
+          "state": "off"
+        },
+        "when": "start"
+      },
+      "text": "turn relay 1 off"
+    }
+  ]
+}

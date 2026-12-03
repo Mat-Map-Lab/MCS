@@ -83,8 +83,9 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
-  logic/                logic functions (CONFIG > Logic Functions): model (inputs, operators, actions,
-                        examples), engine (evaluates ~10 Hz in the main window, runs actions, HUD texts)
+  logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
+                        (editor side of the generated catalogue, examples), engine (client of the Rust
+                        engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
@@ -151,6 +152,8 @@ Dev helpers (env vars):
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1` — sim vehicle destination / start flying.
 - `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat` — start real SITL (stable) on launch.
 - `MCS_START_SCREEN=data|plan|sim` — opening screen (useful for screenshots/testing).
+- `MCS_LOGIC_FILE=<path>` — logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json` (use it with a
+  throwaway WebView2 profile when driving MCS, so the user's functions are never touched).
 - **Windows Firewall:** binding a non-loopback port prompts once per new exe; Rust test exes
   get a new name on every rebuild. Tests and the sim bind **127.0.0.1 only**
   (`LinkConfig::UdpIn { local_only: true }`, `tests/common`) — keep it that way. SITL itself
@@ -302,21 +305,33 @@ Dev helpers (env vars):
   `value`, sent as `VehicleState.readouts`); `npm run check:contract -- --write` regenerates the UI list
   (`core/generated/readouts.ts`) and the samples; add its old-style formula to `src/test/readoutReference.ts`
   (`core/fields.test.ts` checks both agree). Quick, Status and logic conditions pick it up.
-- **Logic functions** (setting `logic.rules.v1`): "when all/any conditions → actions". Inputs are
-  `INPUTS` in `logic/model.ts` (every numeric `FIELDS` readout is one automatically; numbers stored
-  SI, edited in display units; `arg: "point"` inputs take a lat, lon in `Condition.arg`); actions
-  are `ACTIONS` (+ a case in `engine.ts`). Vehicle commands run once per activation, only to a
-  connected vehicle, ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`)
-  is off (Send / Don't send, 20 s, no answer = not sent; arm / disarm always ask, reading never
-  does: `asksFirst()`), and don't repeat within 30 s; other one-off actions not within 5 s; that
-  repeat guard is skipped when a button press started the function. "Write mission" refuses an
-  empty plan. HUD text actions draw through the `logicText` HUD widget. Buttons / switches
-  (setting `logic.controls.v1`; switch positions are not saved, all start off) are inputs
-  `ctrl:<id>` and are pressed in the "Logic Controls" module (`panels/logic`, home: config, opened on DATA). Export /
-  import: JSON `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references
-  remapped). Vehicle telemetry for it: `rc_channels`, `servo_outputs`, `fence_breached`,
-  `last_wp_reached`, `landed_state` in `VehicleState`. Keep it easy to read: the editor shows a
-  one-sentence summary and each condition's live value.
+- **Logic functions** run in Rust (`crates/mcs-logic`, started in Tauri setup; commands + the `logic`
+  event in `src-tauri/src/logic.rs`), beside the link, so a UI reload, a busy JS thread or a crashed
+  WebView doesn't stop them (measured: `scripts/logic-bench/README.md`). "When all/any conditions →
+  actions". Saved by Rust in `%LOCALAPPDATA%\MCS\logic.json` (export format; `MCS_LOGIC_FILE` overrides;
+  the old `logic.rules.v1` / `logic.controls.v1` settings are migrated once when Rust has no file, then
+  left as a backup). Inputs and actions: `catalogue.rs` (every numeric readout is an input; numbers SI,
+  edited in display units; `arg: "point"` inputs take a lat, lon), generated for the editor as
+  `core/generated/logicCatalogue.ts`; `logic/model.ts` adds the editor's side (choices from the
+  vehicle's modes / mission commands, operator words, defaults, examples). A new action: an
+  `ActionKind` + catalogue entry + a case in `runner.rs` (`carry_out` / `execute`) + its words in
+  `catalogue::describe` and `logic/engine.ts` `describeAction` (`logic-describe-samples.json` checks
+  both agree). The engine (`engine.rs`, pure, clock passed in) evaluates 20 Hz against the vehicle
+  selected in the UI (`logic_select_vehicle`; open question for the PR: per-vehicle functions),
+  chains settle in one step. Vehicle commands run once per activation, only to a connected vehicle,
+  ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`) is off (Send /
+  Don't send shown by the UI, answered with `logic_answer`; 20 s, no answer = not sent, counted in
+  Rust; arm / disarm always ask, reading never does: `asks_first`), and don't repeat within 30 s;
+  other one-off actions not within 5 s; that guard is skipped when a button press started the
+  function. "Write mission" asks the UI for the plan (`needPlan` → `logic_plan_reply`, 5 s) and
+  refuses an empty one. The UI (`logic/engine.ts`) mirrors the state (active, switches, pressed,
+  live condition values, HUD texts through the `logicText` widget, open questions) and does what
+  only it can: messages, speech, sounds, switching screens, PLAN updates. Buttons / switches
+  (switch positions not saved, all start off) are inputs `ctrl:<id>`, pressed in the "Logic
+  Controls" module (`panels/logic`, home: config, opened on DATA). Export / import: JSON
+  `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references remapped; unknown
+  actions / operators left out). Keep it easy to read: the editor shows a one-sentence summary and
+  each condition's live value (from Rust).
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
   (default placement = centre as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
   The LAYOUT editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.

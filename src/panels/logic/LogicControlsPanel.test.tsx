@@ -1,8 +1,8 @@
-// Component test (React Testing Library): the Logic Controls tab drives the real engine, which
-// sends through the mocked Tauri backend.
+// Component test (React Testing Library): the Logic Controls tab sends presses and switches to
+// the Rust engine (mocked Tauri backend) and shows what it reports back.
 import { act as reactAct, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cond, rule, startApp, vehicle, type App } from "../../test/harness";
+import { cond, logicState, rule, startApp, type App } from "../../test/harness";
 
 let app: App;
 let Panel: typeof import("./LogicControlsPanel").LogicControlsPanel;
@@ -14,7 +14,8 @@ beforeEach(async () => {
   Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
 });
 
-const settle = (ms = 300) => reactAct(() => vi.advanceTimersByTimeAsync(ms));
+const settle = (ms = 0) => reactAct(() => vi.advanceTimersByTimeAsync(ms));
+const tell = (state: Parameters<typeof logicState>[0]) => reactAct(() => app.sendLogic({ type: "state", ...logicState(state) }));
 
 describe("Logic Controls panel", () => {
   it("shows a hint when there are no buttons or switches", () => {
@@ -22,43 +23,38 @@ describe("Logic Controls panel", () => {
     expect(screen.getByText("No buttons or switches yet.")).toBeInTheDocument();
   });
 
-  it("pressing a button runs its function: the command goes to the vehicle and the light comes on", async () => {
-    app.engine.saveControls([{ id: "drop", name: "Drop payload", type: "button" }]);
-    app.engine.saveRules([
-      rule({ name: "Release", conditions: [cond("ctrl:drop", "is", [true])], actions: [act("setServo", { servo: 9, pwm: 1900 })] }),
-    ]);
-    await app.sendTelemetry(vehicle());
+  it("a button press goes to Rust; the light follows what Rust reports", async () => {
+    const r = rule({ name: "Release", conditions: [cond("ctrl:drop", "is", [true])], actions: [] });
+    app = await startApp({ logic: { controls: [{ id: "drop", name: "Drop payload", type: "button" }], rules: [r] } });
+    Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
     render(<Panel />);
     fireEvent.click(screen.getByRole("button", { name: /Drop payload/ }));
-    await settle(50);
-    expect(screen.getByTitle("Active now")).toHaveTextContent("Release");
     await settle();
-    expect(app.commands().filter((c) => c.cmd === "send_command")).toEqual([
-      { cmd: "send_command", args: { sysid: 1, command: 183, params: [9, 1900, 0, 0, 0, 0, 0] } },
-    ]);
-    await settle(500); // the button lets go after 400 ms
+    expect(app.commands()).toEqual([{ cmd: "logic_press", args: { id: "drop" } }]);
+    expect(screen.getByTitle("Not active")).toHaveTextContent("Release");
+    await tell({ active: { [r.id]: true }, pressed: ["drop"] });
+    expect(screen.getByTitle("Active now")).toHaveTextContent("Release");
+    await tell({ active: { [r.id]: false } });
     expect(screen.getByTitle("Not active")).toHaveTextContent("Release");
   });
 
-  it("a switch toggles ON / OFF and its function follows it", async () => {
-    app.engine.saveControls([{ id: "lights", name: "Lights", type: "switch" }]);
-    app.engine.saveRules([rule({ name: "Nav lights", conditions: [cond("ctrl:lights", "is", [true])], actions: [] })]);
-    await app.sendTelemetry(vehicle());
+  it("a switch shows ON at once and goes to Rust", async () => {
+    app = await startApp({ logic: { controls: [{ id: "lights", name: "Lights", type: "switch" }] } });
+    Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
     render(<Panel />);
     const sw = screen.getByRole("button", { name: /Lights/ });
     expect(sw).toHaveTextContent("OFF");
     fireEvent.click(sw);
     await settle();
     expect(sw).toHaveTextContent("ON");
-    expect(screen.getByTitle("Active now")).toHaveTextContent("Nav lights");
-    fireEvent.click(sw);
-    await settle();
+    expect(app.commands()).toEqual([{ cmd: "logic_set_switch", args: { id: "lights", state: "toggle" } }]);
+    await tell({ switches: { lights: false } }); // e.g. a function turned it off
     expect(sw).toHaveTextContent("OFF");
-    expect(screen.getByTitle("Not active")).toBeInTheDocument();
   });
 
   it("disabled functions get no light", async () => {
-    app.engine.saveRules([rule({ name: "Off one", enabled: false, conditions: [cond("armed", "is", [true])], actions: [] })]);
+    app = await startApp({ logic: { rules: [rule({ name: "Off one", enabled: false, conditions: [cond("armed", "is", [true])], actions: [] })] } });
+    Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
     render(<Panel />);
     expect(screen.queryByText("Off one")).toBeNull();
   });
