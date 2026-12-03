@@ -12,6 +12,7 @@ import { removeSettings } from "../core/settings";
 import { useStore } from "../core/store";
 import { ConfirmButton } from "./ConfirmButton";
 import { screenStore } from "./navigation";
+import { useUiLocked } from "./uiLock";
 import {
   SCREEN_ICONS,
   type ScreenEntry,
@@ -81,6 +82,11 @@ export function ScreenMenu() {
   const screens = useStore(screensStore);
   const current = useStore(screenStore);
   const [menu, setMenu] = useState<Menu | null>(null);
+  // The layout lock: screens can still be switched (and listed), not changed.
+  const locked = useUiLocked();
+  useEffect(() => {
+    if (locked) setMenu((m) => (m?.kind === "all" ? m : null));
+  }, [locked]);
   const navRef = useRef<HTMLElement>(null);
   // Dragging a screen button: which one, and where it would land (before / after a button).
   const [dragging, setDragging] = useState<string | null>(null);
@@ -198,7 +204,7 @@ export function ScreenMenu() {
                 dropAt?.id === s.id ? (dropAt.after ? " drop-after" : " drop-before") : ""
               }`}
               onClick={() => screenStore.set(s.id)}
-              draggable
+              draggable={!locked}
               onDragStart={(e) => {
                 e.dataTransfer.setData("application/x-mcs-screen", s.id);
                 e.dataTransfer.effectAllowed = "move";
@@ -221,7 +227,7 @@ export function ScreenMenu() {
               onDragEnd={endDrag}
               onContextMenu={(e) => {
                 e.preventDefault();
-                menuAt(s.id);
+                if (!locked) menuAt(s.id);
               }}
             >
               <span className="menu-icon">{s.icon}</span>
@@ -244,6 +250,7 @@ export function ScreenMenu() {
             ▾
           </button>
         )}
+        {!locked && (<>
         <button
           className="menu-add"
           title="Add a screen"
@@ -271,6 +278,7 @@ export function ScreenMenu() {
             resetLayouts(screensStore.get().filter((s) => s.kind === "workspace" && s.builtIn).map((s) => workspaceIdOf(s.id)));
           }}
         />
+        </>)}
       </nav>
 
       {menu?.kind === "all" && createPortal(

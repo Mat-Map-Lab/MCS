@@ -5,6 +5,7 @@ import { unit, useUnits } from "../core/units";
 import { openConfigPage } from "./navigation";
 import { ConfirmButton } from "./ConfirmButton";
 import { resetAllUi } from "./ScreenMenu";
+import { useUiLocked } from "./uiLock";
 import { resetLayout, workspaces } from "./Workspace";
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
@@ -12,6 +13,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
+  const locked = useUiLocked();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,11 +36,13 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               {unit("speed", units).label} · {unit("alt", units).label} · {unit("dist", units).label}
             </span>
           </button>
-          {ws?.def.resettable && (
+          {locked && <div className="muted small">Screens are locked (🔒 under ⚙): unlock to reset layouts.</div>}
+          {!locked && ws?.def.resettable && (
             <button className="settings-item" onClick={() => { resetLayout(ws.def.id); setOpen(false); }}>
               Reset {ws.def.label ?? "screen"} layout
             </button>
           )}
+          {!locked && (<>
           <hr />
           <ConfirmButton
             keepSize={false}
@@ -52,6 +56,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               setOpen(false);
             }}
           />
+          </>)}
         </div>
       )}
     </div>

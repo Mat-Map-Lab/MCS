@@ -23,8 +23,10 @@ export const WorkspaceContext = createContext<{
   label?: string;
   /** Tabs without the ✕ button (close from the tab menu or a middle click). */
   hideClose: boolean;
+  /** The layout lock (uiLock.tsx) is on: no tab menu, no closing, no pop-out buttons. */
+  locked: boolean;
   openTabMenu: (x: number, y: number, doc: Document, panel: IDockviewPanel) => void;
-}>({ hideClose: false, openTabMenu: () => {} });
+}>({ hideClose: false, locked: false, openTabMenu: () => {} });
 
 /** Every tab: dockview's own, plus a right-click menu and middle-click to close. */
 export function PanelTab(props: IDockviewPanelHeaderProps) {
@@ -44,7 +46,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps) {
       onAuxClick={(e) => {
         if (e.button !== 1) return;
         e.preventDefault();
-        props.api.close();
+        if (!ws.locked) props.api.close();
       }}
     >
       <DockviewDefaultTab {...props} hideClose={ws.hideClose} />
@@ -54,7 +56,7 @@ export function PanelTab(props: IDockviewPanelHeaderProps) {
 
 export function GroupActions(props: IDockviewHeaderActionsProps) {
   const openMenu = useContext(WindowMenuContext);
-  const { label } = useContext(WorkspaceContext);
+  const { label, locked } = useContext(WorkspaceContext);
   const [location, setLocation] = useState<GroupLocation>(() => locationOf(props.group));
   useEffect(() => {
     setLocation(locationOf(props.group));
@@ -94,6 +96,8 @@ export function GroupActions(props: IDockviewHeaderActionsProps) {
     </button>
   );
 
+  // Locked: no pop out / return / window menu (dockview still asks for the component).
+  if (locked) return <div className="group-actions" />;
   if (location === "popout") {
     return (
       <div className="group-actions">

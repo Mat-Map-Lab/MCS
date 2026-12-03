@@ -184,6 +184,12 @@ Dev helpers (env vars):
   `moduleDef(id)` (accepts instance ids), never compare panel ids to module ids for multi modules.
   In a panel use `usePanelSetting` / `usePanelKey` for settings that should differ per copy. Titles
   are renumbered ("Quick 2"). Unknown modules in a saved layout are dropped, not the whole layout.
+- **Layout lock** (🔒 button under the ⚙ in the top bar, `shell/uiLock.tsx`, setting `ui.locked`):
+  dockview `disableDnd` (no dragging, pop-outs included; resizing panels still works by user choice), no tab-bar ⇱ ▾,
+  tab ✕, tab / window menus, middle-click close or "Add panel…"; screen buttons can't be dragged,
+  right-clicked, added (+) or reset; ⚙ hides the resets. Switching screens / tabs and everything
+  inside panels still work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI
+  must check `useUiLocked()` / `isUiLocked()`.
 - **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy;
   middle-click closes. `hideTabClose` (DATA template) only hides the ✕.
 - **Windows (tile / pop out):** panel groups are tiled in the workspace grid (tabs and splits, VS Code
