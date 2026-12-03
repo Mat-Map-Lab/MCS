@@ -224,4 +224,8 @@ fn telemetry_event_carries_what_logic_functions_read() {
     }
     assert_eq!(veh["connected"], json!(true));
     assert_eq!(veh["modeName"], json!("Auto"));
+    // Readouts (Quick, Status, logic conditions) arrive computed by Rust, in step with the raw value.
+    assert_eq!(veh["readouts"]["batteryRemaining"], json!(49.0));
+    assert_eq!(veh["readouts"]["modeName"], json!("Auto"));
+    assert!(veh["readouts"].get("batteryCurrent").is_some());
 }

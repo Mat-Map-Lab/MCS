@@ -3,6 +3,7 @@ import type { EkfStatus } from "./EkfStatus";
 import type { Firmware } from "./Firmware";
 import type { Home } from "./Home";
 import type { RadioStatus } from "./RadioStatus";
+import type { ReadoutValue } from "./ReadoutValue";
 import type { VehicleClass } from "./VehicleClass";
 import type { Vibration } from "./Vibration";
 import type { Wind } from "./Wind";
@@ -78,4 +79,8 @@ lastWpReached: number | null,
  * EXTENDED_SYS_STATE landed state (MAV_LANDED_STATE: 1 on ground, 2 in air, 3 taking off,
  * 4 landing); None when the vehicle doesn't send it.
  */
-landedState: number | null, };
+landedState: number | null, 
+/**
+ * Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
+ */
+readouts: { [key in string]: ReadoutValue }, };

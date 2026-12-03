@@ -13,6 +13,8 @@ use mavlink::dialects::ardupilotmega::{
 use serde::Serialize;
 
 use crate::modes::{self, Firmware};
+use crate::readouts::{self, ReadoutValue};
+use std::collections::BTreeMap;
 
 /// How long without a HEARTBEAT before a vehicle is shown as lost.
 pub const HEARTBEAT_TIMEOUT_MS: u64 = 3000;
@@ -217,6 +219,8 @@ pub struct VehicleState {
     /// EXTENDED_SYS_STATE landed state (MAV_LANDED_STATE: 1 on ground, 2 in air, 3 taking off,
     /// 4 landing); None when the vehicle doesn't send it.
     pub landed_state: Option<u8>,
+    /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
+    pub readouts: BTreeMap<String, ReadoutValue>,
 
     #[serde(skip)]
     last_heartbeat: Instant,
@@ -283,6 +287,7 @@ impl VehicleState {
             fence_breached: None,
             last_wp_reached: None,
             landed_state: None,
+            readouts: BTreeMap::new(),
             last_heartbeat: Instant::now(),
             last_seq: None,
             last_attitude: None,
@@ -304,6 +309,7 @@ impl VehicleState {
         let mut s = self.clone();
         s.ms_since_heartbeat = self.heartbeat_age_ms();
         s.connected = s.ms_since_heartbeat < HEARTBEAT_TIMEOUT_MS;
+        s.readouts = readouts::all(&s);
         s
     }
 

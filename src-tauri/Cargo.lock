@@ -2123,6 +2123,7 @@ dependencies = [
  "num-traits",
  "roxmltree",
  "serde",
+ "serde_json",
  "serialport",
  "ts-rs",
  "ureq",

@@ -57,4 +57,5 @@ export const DEMO_VEHICLE: VehicleState = {
   fenceBreached: null,
   lastWpReached: null,
   landedState: null,
+  readouts: {}, // the HUD draws from the raw values
 };

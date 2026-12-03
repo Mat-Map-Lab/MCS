@@ -5,10 +5,12 @@ import { mockIPC } from "@tauri-apps/api/mocks";
 import { vi } from "vitest";
 import type { Snapshot, VehicleState } from "../core/types";
 import type { Action, Condition, LogicRule } from "../logic/model";
+import { referenceReadouts } from "./readoutReference";
 
-/** A connected ArduPlane in Auto, battery 80 %; override what the test needs. */
+/** A connected ArduPlane in Auto, battery 80 %; override what the test needs. `readouts` are
+ *  computed from the result, as Rust does (unless the override gives them). */
 export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
-  return {
+  const v = {
     sysid: 1, compid: 1, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
     armed: false, modeNum: 10, modeName: "Auto", systemStatus: 4, connected: true, msSinceHeartbeat: 100,
     roll: 0, pitch: 0, yaw: 0,
@@ -22,6 +24,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null,
     ...over,
   } as VehicleState;
+  return over.readouts ? v : { ...v, readouts: referenceReadouts(v) };
 }
 
 let nextId = 0;

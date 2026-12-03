@@ -291,7 +291,10 @@ Dev helpers (env vars):
   (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);
   a label with a changing count reserves its widest text (`.size-stack`, e.g. Write Params);
   progress is shown inside the button (MissionButtons `progressFill`), not as text beside it.
-- **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
+- **Adding a readout:** readouts are computed in Rust (`mcs-core/src/readouts.rs`: `READOUTS` + a case in
+  `value`, sent as `VehicleState.readouts`); `npm run check:contract -- --write` regenerates the UI list
+  (`core/generated/readouts.ts`) and the samples; add its old-style formula to `src/test/readoutReference.ts`
+  (`core/fields.test.ts` checks both agree). Quick, Status and logic conditions pick it up.
 - **Logic functions** (setting `logic.rules.v1`): "when all/any conditions → actions". Inputs are
   `INPUTS` in `logic/model.ts` (every numeric `FIELDS` readout is one automatically; numbers stored
   SI, edited in display units; `arg: "point"` inputs take a lat, lon in `Condition.arg`); actions

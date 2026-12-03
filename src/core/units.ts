@@ -4,8 +4,10 @@
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 
 /** alt: altitudes. dist: distances along the ground (to WP / home, legs, measure).
- *  short: radii and other short lengths (loiter / accept / fence radius, crosstrack). */
-export type Quantity = "alt" | "dist" | "short" | "speed" | "vspeed";
+ *  short: radii and other short lengths (loiter / accept / fence radius, crosstrack).
+ *  The list is Rust's (readouts.rs `Quantity`). */
+export type { Quantity } from "./generated/Quantity";
+import type { Quantity } from "./generated/Quantity";
 
 interface UnitDef {
   id: string;

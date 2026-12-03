@@ -38,7 +38,9 @@ try {
   console.error("contract: cargo failed (see above)");
   process.exit(1);
 }
-const generatedTypes = new Set(fs.readdirSync(tmp).filter((f) => f.endsWith(".ts")).map((f) => f.slice(0, -3)));
+// Types are PascalCase files (one per Rust type); other generated files (readouts.ts, samples)
+// are data written by Rust tests named export_bindings_*.
+const generatedTypes = new Set(fs.readdirSync(tmp).filter((f) => /^[A-Z]\w*\.ts$/.test(f)).map((f) => f.slice(0, -3)));
 
 // ------------------------------------------------------------------ 2. commands and events
 

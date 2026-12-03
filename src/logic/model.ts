@@ -240,8 +240,8 @@ const BASE_INPUTS: InputDef[] = [
 ];
 
 // Every numeric readout MCS has (core/fields.ts), so new readouts show up here too.
-const NOT_CONDITIONS = new Set(["lat", "lon", "sysid", "modeName", "gpsFix"]);
-const READOUT_INPUTS: InputDef[] = FIELDS.filter((f) => !NOT_CONDITIONS.has(f.id)).map((f) => ({
+const NOT_CONDITIONS = new Set(["lat", "lon", "sysid"]);
+const READOUT_INPUTS: InputDef[] = FIELDS.filter((f) => !f.text && !NOT_CONDITIONS.has(f.id)).map((f) => ({
   id: `field:${f.id}`,
   label: f.label,
   group: f.id === "currentWp" || f.id === "wpDist" || f.id === "xtrackError" ? "Mission" : "Readouts",
