@@ -448,7 +448,7 @@ export const optionsOf = (p: { options?: SelectOption[] | (() => SelectOption[])
 
 /** Every screen in the top menu (built-in and added by the user), as they are now. */
 export const SCREEN_CHOICES = () =>
-  screensStore.get().filter((s) => s.id !== "setup" && s.id !== "help").map((s) => ({ value: s.id, label: s.label }));
+  screensStore.get().filter((s) => s.id !== "setup").map((s) => ({ value: s.id, label: s.label }));
 
 const LEVELS = [
   { value: "info", label: "Info" },

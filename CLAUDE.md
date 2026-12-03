@@ -7,15 +7,15 @@ Guidance for Claude Code when working in this repository.
 **MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
 Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
 for its users: faster, less crash-prone, easier to customise, with a familiar layout
-(DATA / PLAN / SETUP / CONFIG / SIMULATION / HELP top menu, HUD + tabs + map on the DATA screen).
+(DATA / PLAN / SETUP / CONFIG / SIMULATION top menu, HUD + tabs + map on the DATA screen).
 
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
 Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
-"scenes": saved dock layouts), **HELP** (about: version + build commit, GitHub link, authors;
-`shell/HelpView.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
+"scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
+link, authors; `shell/AboutDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
 through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
@@ -155,7 +155,7 @@ Dev helpers (env vars):
   `useThrottledStore` (4–10 Hz).
 - **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
   workspace screens (DATA, PLAN, SIMULATION and screens the user adds with "+": a copy of a screen, or the
-  DATA / PLAN / SIMULATION / empty template) and built-in pages (SETUP, CONFIG, LAYOUT, HELP: locked,
+  DATA / PLAN / SIMULATION / empty template) and built-in pages (SETUP, CONFIG, LAYOUT: locked,
   drawn with 🔒, still special-cased in App). The screen buttons scroll sideways in their own
   strip when they don't fit (wheel, ‹ › arrows at an edge with more past it, ▾ lists them all); +, ▾ and RESET SCREENS stay
   outside it, always visible. Drag screen buttons to reorder. Right-click a screen:

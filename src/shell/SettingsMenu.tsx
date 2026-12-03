@@ -1,8 +1,11 @@
-// Small settings popover in the top bar: units, the current screen's layout, and the full UI reset.
+// Small settings popover in the top bar: units, the current screen's layout, the full UI reset and
+// About MCS (the About dialog stays open after the menu closes).
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
 import { openConfigPage } from "./navigation";
+import { AboutDialog } from "./AboutDialog";
 import { ConfirmButton } from "./ConfirmButton";
 import { resetAllUi } from "./ScreenMenu";
 import { useUiLocked } from "./uiLock";
@@ -10,6 +13,7 @@ import { resetLayout, workspaces } from "./Workspace";
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
+  const [about, setAbout] = useState(false);
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
@@ -57,8 +61,13 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
             }}
           />
           </>)}
+          <hr />
+          <button className="settings-item" onClick={() => { setAbout(true); setOpen(false); }}>
+            About MCS…
+          </button>
         </div>
       )}
+      {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
     </div>
   );
 }

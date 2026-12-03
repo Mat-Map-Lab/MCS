@@ -194,15 +194,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .screens { position: relative; flex: 1; min-height: 0; }
 .screen { position: absolute; inset: 0; }
 .placeholder { display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text-muted); }
-.help-page { padding: 18px 24px; overflow: auto; height: 100%; box-sizing: border-box; }
-.help-page h2 { margin: 0 0 4px; font-size: 20px; }
-.help-page p { margin: 0 0 16px; }
-.help-about { border-collapse: collapse; }
-.help-about th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 4px 18px 4px 0; vertical-align: top; white-space: nowrap; }
-.help-about td { padding: 4px 0; }
-.help-page a { color: var(--accent); text-decoration: none; cursor: pointer; }
-.help-page a:hover { text-decoration: underline; }
-.help-page code { font-size: 12px; }
+.modal.about-dialog { display: block; padding: 16px 20px 12px; min-width: 380px; }
+.about-dialog h2 { margin: 0 0 4px; font-size: 18px; }
+.about-dialog p { margin: 0 0 14px; }
+.about-table { border-collapse: collapse; }
+.about-table th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 4px 18px 4px 0; vertical-align: top; white-space: nowrap; }
+.about-table td { padding: 4px 0; }
+.about-dialog a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.about-dialog a:hover { text-decoration: underline; }
+.about-dialog code { font-size: 12px; }
+.about-buttons { display: flex; justify-content: flex-end; margin-top: 14px; }
 .placeholder-title { font-size: 28px; font-weight: 800; letter-spacing: 0.15em; color: var(--text); margin-bottom: 8px; }
 .workspace { height: 100%; position: relative; }
 .workspace .dockview-theme-abyss, .workspace .dv-dockview {

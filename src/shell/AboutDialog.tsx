@@ -1,5 +1,6 @@
-// HELP screen: about MCS — version (app version + the git commit the build was made from, stamped
-// by vite.config.ts), the GitHub repository, and its authors. Links open in the system browser.
+// About MCS (⚙ menu > About MCS…): version (app version + the git commit the build was made from,
+// stamped by vite.config.ts), the GitHub repository, and its authors. Links open in the system
+// browser. Closes on the backdrop, Close or Escape.
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -22,19 +23,27 @@ function Link({ href, children }: { href: string; children: React.ReactNode }) {
   );
 }
 
-export function HelpView() {
+export function AboutDialog({ onClose }: { onClose: () => void }) {
   const [version, setVersion] = useState<string | null>(null);
   useEffect(() => {
     getVersion().then(setVersion, () => setVersion(null));
   }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const commit = __MCS_COMMIT__;
   const short = commit.slice(0, 7);
 
   return (
-    <div className="help-page">
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal about-dialog" role="dialog" aria-label="About MCS" onMouseDown={(e) => e.stopPropagation()}>
       <h2>MCS - Mission Control System</h2>
       <p className="muted">Ground control station for ArduPilot and PX4 vehicles.</p>
-      <table className="help-about">
+      <table className="about-table">
         <tbody>
           <tr>
             <th>Version</th>
@@ -71,6 +80,10 @@ export function HelpView() {
           </tr>
         </tbody>
       </table>
+      <div className="about-buttons">
+        <button onClick={onClose} autoFocus>Close</button>
+      </div>
+      </div>
     </div>
   );
 }

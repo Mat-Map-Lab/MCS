@@ -1,5 +1,5 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; SETUP, CONFIG, LAYOUT, HELP are built-in pages) with
+// adds are dock workspaces, as is SIMULATION; SETUP, CONFIG, LAYOUT are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +13,6 @@ import { DATA_WORKSPACE } from "./FlightDataView";
 import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE } from "./PlanView";
 import { SIM_WORKSPACE } from "./SimView";
-import { HelpView } from "./HelpView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
@@ -104,11 +103,6 @@ export function App() {
         <div className="screen" style={show("layout")}>
           <LayoutView />
         </div>
-        {screen === "help" && (
-          <div className="screen">
-            <HelpView />
-          </div>
-        )}
         {screen === "setup" && (
           <div className="screen placeholder">
             <div>

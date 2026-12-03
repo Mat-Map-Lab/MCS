@@ -1,6 +1,6 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (CONFIG, LAYOUT, SETUP, HELP) is a fixed page, shown locked for now.
+// a page screen (CONFIG, LAYOUT, SETUP) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { getSetting, setSetting } from "../core/settings";
@@ -36,7 +36,6 @@ const BUILT_IN: ScreenEntry[] = [
   { id: "config", label: "CONFIG", icon: "☰", kind: "page", builtIn: true },
   { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
   { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
-  { id: "help", label: "HELP", icon: "?", kind: "page", builtIn: true },
 ];
 
 /** Icons offered for workspace screens. */
