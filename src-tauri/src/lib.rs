@@ -134,6 +134,18 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
     Ok(())
 }
 
+/// Move the mouse cursor by (dx, dy) physical pixels: a map being dragged wraps the cursor to its
+/// opposite edge (panels/map/dragWrap.ts). Desktop coordinates, so it works over pop-outs too.
+#[tauri::command]
+async fn move_cursor_by(app: AppHandle, dx: f64, dy: f64) -> Result<(), String> {
+    let main = app.get_webview_window("main").ok_or("no main window")?;
+    let p = app.cursor_position().map_err(|e| e.to_string())?;
+    let o = main.inner_position().map_err(|e| e.to_string())?;
+    let x = (p.x + dx).round() as i32 - o.x;
+    let y = (p.y + dy).round() as i32 - o.y;
+    main.set_cursor_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
+}
+
 /// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
 #[tauri::command]
 async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::ChartStatus, String> {
@@ -504,6 +516,7 @@ pub fn run() {
             set_map_online,
             map_cache_dir,
             chart_status,
+            move_cursor_by,
             config::params_download,
             config::param_set,
             config::params_commit,

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
+import { enableDragWrap } from "./dragWrap";
 import { type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
@@ -97,6 +98,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
   map.doubleClickZoom.disable(); // double-click is used for editing on the PLAN map
+  const stopDragWrap = enableDragWrap(map); // panning past an edge: the cursor wraps to the other
   map.on("moveend", () => {
     const c = map.getCenter();
     const v: View = { center: [c.lng, c.lat], zoom: map.getZoom() };
@@ -122,6 +124,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   });
   map.on("remove", () => {
     ro.disconnect();
+    stopDragWrap();
     unsubDataDir();
     unsubChart();
   });
