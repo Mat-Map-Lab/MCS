@@ -29,8 +29,8 @@ export interface ConfirmableDef {
 const DOUBLE: ConfirmStyle = { mode: "double", holdMs: 3000 };
 
 export const CONFIRMABLE: ConfirmableDef[] = [
-  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, sample: { label: "Arm", className: "primary" } },
-  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, sample: { label: "Disarm", className: "danger" } },
+  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, sample: { label: "Arm", className: "danger" } },
+  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, sample: { label: "Disarm", className: "primary" } },
   {
     id: "servosSafe", label: "Safe the servos (Servos Active)", where: "Actions tab",
     hint: "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default.",

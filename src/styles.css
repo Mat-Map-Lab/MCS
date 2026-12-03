@@ -501,11 +501,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .pill { padding: 2px 8px; border-radius: 10px; background: #5a2020; color: #ffb0b0; font-weight: 700; font-size: 11px; }
 .pill-armed { background: #20502a; color: #b0ffb8; }
 /* Actions > Arming: hardware safety switch. Own colours (readable in any theme); one width for
-   both states and the confirm text, so it never changes size when clicked. */
+   both states and the confirm text, so it never changes size when clicked. Colours show the
+   vehicle's state (user choice): servos live = green (flying), safed = red (on the ground);
+   the confirm prompt is red in both states. */
 .safety-btn { min-width: 150px; font-weight: 700; color: #fff; }
-.safety-btn.safety-safed { background: #1d6b30; border-color: #30d158; }
-.safety-btn.safety-active { background: #b42318; border-color: #ff6b5e; }
-.safety-btn.safety-safed.confirm { background: var(--danger); border-color: #ff8080; }
+.safety-btn.safety-safed { background: #b42318; border-color: #ff6b5e; }
+.safety-btn.safety-active { background: #1d6b30; border-color: #30d158; }
+.safety-btn.confirm { background: var(--danger); border-color: #ff8080; }
 
 .messages-panel { display: flex; flex-direction: column; height: 100%; }
 .messages-list { flex: 1; overflow: auto; font-size: 12px; user-select: text; }

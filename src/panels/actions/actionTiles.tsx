@@ -67,12 +67,14 @@ export interface TileProps {
 
 // ------------------------------------------------------------------ arming
 
+/** Colours show the vehicle's state, not the action (user choice): armed = green ("Disarm"),
+ *  disarmed = red ("Arm"), like the armed indicator. */
 function ArmTile({ v }: TileProps) {
   const force = useStore(forceStore);
   return v.armed ? (
-    <ConfirmButton label="Disarm" confirmId="disarm" className="danger" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
+    <ConfirmButton label="Disarm" confirmId="disarm" className="primary" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
   ) : (
-    <ConfirmButton label="Arm" confirmId="arm" className="primary" onConfirm={() => run("Arm", api.arm(v.sysid, true, force))} />
+    <ConfirmButton label="Arm" confirmId="arm" className="danger" onConfirm={() => run("Arm", api.arm(v.sysid, true, force))} />
   );
 }
 
