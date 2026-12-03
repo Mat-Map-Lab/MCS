@@ -173,6 +173,11 @@ const eventsTs =
   "export interface Events {\n" +
   events.map((e) => `  "${e.name}": ${e.type};\n`).join("") +
   "}\n";
+const indexTs =
+  HEADER("the generated types") +
+  [...generatedTypes].sort().map((t) => `export type { ${t} } from "./${t}";\n`).join("") +
+  'export type { Commands } from "./commands";\nexport type { Events } from "./events";\n';
+fs.writeFileSync(path.join(tmp, "index.ts"), indexTs);
 fs.writeFileSync(path.join(tmp, "commands.ts"), commandsTs);
 fs.writeFileSync(path.join(tmp, "events.ts"), eventsTs);
 

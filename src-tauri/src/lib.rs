@@ -11,6 +11,7 @@ mod config;
 mod ipc_tests;
 mod plan;
 mod sim;
+mod startup;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -358,7 +359,11 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         // Created hidden (`"visible": false`) and shown once the page has loaded, so the native
         // window never paints its default light background before WebView2 is ready.
         .on_page_load(move |window, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                startup::mark("rust:page-started");
+            }
             if payload.event() == PageLoadEvent::Finished {
+                startup::mark("rust:page-loaded");
                 reveal_main_window(&window, maximized);
             }
         })
@@ -395,6 +400,7 @@ fn reveal_main_window(window: &WebviewWindow, maximized: bool) {
         let _ = window.maximize();
     }
     let _ = window.show();
+    startup::mark("rust:window-shown");
     let _ = window.set_focus();
 }
 
@@ -486,6 +492,7 @@ fn is_app_url(url: &tauri::Url) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    startup::mark("rust:main");
     install_panic_log();
 
     let tiles = Arc::new(TileStore::at_default_dir());
@@ -501,7 +508,9 @@ pub fn run() {
             });
         })
         .setup(move |app| {
+            startup::mark("rust:setup");
             create_main_window(app)?;
+            startup::mark("rust:window-created");
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             spawn_telemetry_pump(app.handle().clone(), hub.clone());
@@ -535,6 +544,7 @@ pub fn run() {
                 param_busy: Arc::new(AtomicBool::new(false)),
             });
             sim::autostart_from_env(app.handle());
+            startup::mark("rust:setup-done");
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -578,6 +588,7 @@ pub fn run() {
             sim::sitl_stop,
             sim::sitl_status,
             sim::startup_screen,
+            startup::startup_report,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

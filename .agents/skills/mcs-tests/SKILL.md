@@ -19,6 +19,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 - **Core** (`cargo test -p mcs-core`): unit tests next to the code, loopback tests in
   `src-tauri/crates/mcs-core/tests/`; real SITL tests are `#[ignore]`.
 - **Latency**, UI engine against a Rust prototype: `scripts/logic-bench/README.md`.
+- **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
 - A regression test goes into its area's existing test file, not a new file named after the bug.
 
 ## Rules

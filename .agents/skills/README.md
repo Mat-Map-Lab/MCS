@@ -12,4 +12,5 @@ until then agents read them by path from `AGENTS.md`.
 |---|---|
 | [`mcs-contract`](mcs-contract/SKILL.md) | changes a Tauri command, an event or a Rust type the UI sends or receives |
 | [`mcs-tests`](mcs-tests/SKILL.md) | writes, places or runs tests, stress tests or the latency benchmark |
+| [`mcs-startup`](mcs-startup/SKILL.md) | touches what runs while MCS starts, adds a dependency, or sees check:bundle / check:startup fail |
 | [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script: clicks, state, screenshots |

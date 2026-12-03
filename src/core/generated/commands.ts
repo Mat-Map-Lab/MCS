@@ -14,6 +14,7 @@ import type { PortInfo } from "./PortInfo";
 import type { Shape } from "./Shape";
 import type { SitlOptions } from "./SitlOptions";
 import type { SitlStatus } from "./SitlStatus";
+import type { StartupMark } from "./StartupMark";
 import type { TerrainAt } from "./TerrainAt";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
@@ -51,6 +52,7 @@ export interface Commands {
   sitl_start: { args: { options: SitlOptions }; result: void };
   sitl_status: { args: { }; result: SitlStatus };
   sitl_stop: { args: { }; result: void };
+  startup_report: { args: { ui: Array<StartupMark> }; result: void };
   startup_screen: { args: { }; result: string | null };
   terrain_at: { args: { lat: number; lon: number; fetch: boolean }; result: TerrainAt };
   terrain_elevations: { args: { points: Array<[number, number]> }; result: Array<number | null> };

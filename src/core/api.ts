@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { Firmware, LinkConfig, Mission, MissionKind, SitlOptions } from "./types";
+import type { Firmware, LinkConfig, Mission, MissionKind, SitlOptions, StartupMark } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -76,6 +76,8 @@ export const api = {
   sitlStop: () => call("sitl_stop"),
   sitlStatus: () => call("sitl_status"),
   startupScreen: () => call("startup_screen"),
+  /** The UI's startup marks (src/core/startup.ts); written out only when MCS_STARTUP_REPORT is set. */
+  startupReport: (ui: StartupMark[]) => call("startup_report", { ui }),
 };
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
