@@ -21,6 +21,7 @@ use crate::modes::{self, Firmware};
 use crate::vehicle::{self, VehicleState};
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct StatusText {
     pub sysid: u8,
@@ -28,10 +29,12 @@ pub struct StatusText {
     pub severity: u8,
     pub text: String,
     /// Unix time in ms.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub time: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CommandAck {
     pub sysid: u8,
@@ -41,6 +44,7 @@ pub struct CommandAck {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkStatus {
     pub connected: bool,
@@ -61,9 +65,11 @@ pub enum HubEvent {
 
 /// What the UI gets on every tick.
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
     /// Changes whenever any telemetry changed; lets the poller skip identical frames.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
     pub vehicles: Vec<VehicleState>,
 }

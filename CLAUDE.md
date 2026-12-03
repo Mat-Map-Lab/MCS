@@ -1,6 +1,9 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository.
+@AGENTS.md
+
+Guidance for Claude Code when working in this repository. AGENTS.md (hard rules + skill router,
+skills in `.agents/skills/`) is taking over from this file one area at a time; both apply.
 
 ## What this is
 
@@ -120,10 +123,17 @@ Tools: Rust (rustup, MSVC), Node LTS. In Git Bash prepend `$HOME/.cargo/bin` and
 npm run tauri dev                      # run the app (hot reload for UI, rebuilds Rust on change)
 npm run tauri build                    # release installer (NSIS) in src-tauri/target/release/bundle/
 npx tsc --noEmit                       # type-check the UI
+npm test                               # UI tests: Vitest + jsdom + React Testing Library, the Rust side
+                                       # replaced by Tauri's mockIPC (src/test/harness.ts: startApp emits
+                                       # "telemetry" like the pump and records every invoke); *.test.ts(x)
+                                       # next to the code; *.stress.test.ts print numbers (--silent=false)
 # from src-tauri/
 cargo test -p mcs-core                 # core unit + loopback tests
+cargo test -p mcs --lib                # Tauri commands / events on the mock runtime (tauri::test,
+                                       # src/ipc_tests.rs; a real Hub + fake vehicle on loopback)
 cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip
 cargo run -p mcs-core --example sim_vehicle            # fake ArduPlane → UDP 127.0.0.1:14550
+# logic function latency benchmark (UI engine vs Rust prototype): scripts/logic-bench/README.md
 cargo run -p mcs-core --example vehicle_lists          # dump mission/fence/rally as stored ON the vehicle
                                                        # (raw SI; SITL's 2nd port 127.0.0.1:5762, MCS can stay on 5760)
 ```
@@ -312,8 +322,8 @@ Dev helpers (env vars):
   can't trigger it; default for safing the servos, 3 s), "Confirm window" (plain-DOM modal, works in
   pop-outs; Confirm enabled after 400 ms) and "No confirmation". LAYOUT > Confirmations lists them
   all with a "Try it" button. A new risky button: add a `CONFIRMABLE` entry and pass its id.
-- **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
-  `src/core/types.ts` in sync by hand when changing them.
+- **Rust ↔ TS contract:** generated from Rust, checked by `npm run check:contract`; rules in
+  `.agents/skills/mcs-contract/SKILL.md` (moved to AGENTS.md).
 - **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and
   everything sent to the vehicle). Convert only where a value is shown or typed in, via
   `core/units.ts` (`useUnits`/`getUnits`, `convert`/`toSI`, `formatQ`, `decimalsFor`; per-quantity

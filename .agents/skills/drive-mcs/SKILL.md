@@ -35,7 +35,7 @@ new exe (Cancel is fine: everything here is on 127.0.0.1).
 
 ```js
 // shots.mjs: node shots.mjs <outdir>
-import { connect, page, INSTALL_HELPERS, sleep } from "file:///<repo>/.claude/skills/drive-mcs/cdp.mjs";
+import { connect, page, INSTALL_HELPERS, sleep } from "file:///<repo>/.agents/skills/drive-mcs/cdp.mjs";
 const out = process.argv[2];
 let m = await connect();                                   // main window
 await m.ev(`localStorage.clear(); location.reload()`);    // start clean (throwaway profile only!)

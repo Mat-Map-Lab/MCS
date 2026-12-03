@@ -1,0 +1,3 @@
+# Generated from the Rust types by `npm run check:contract -- --write`: never edited by hand
+# (the check fails if they differ); collapsed in GitHub diffs.
+src/core/generated/** linguist-generated=true

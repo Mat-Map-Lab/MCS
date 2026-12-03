@@ -1,0 +1,76 @@
+// Test harness for code that talks to the Rust side: a fresh copy of the UI modules wired to a
+// mocked backend (Tauri's mockIPC with mocked events), so a test can emit "telemetry" exactly as
+// the Rust pump does and see every command the UI invokes.
+import { mockIPC } from "@tauri-apps/api/mocks";
+import { vi } from "vitest";
+import type { Snapshot, VehicleState } from "../core/types";
+import type { Action, Condition, LogicRule } from "../logic/model";
+
+/** A connected ArduPlane in Auto, battery 80 %; override what the test needs. */
+export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
+  return {
+    sysid: 1, compid: 1, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
+    armed: false, modeNum: 10, modeName: "Auto", systemStatus: 4, connected: true, msSinceHeartbeat: 100,
+    roll: 0, pitch: 0, yaw: 0,
+    lat: 41.87, lon: -87.61, hasPosition: true, altMsl: 200, altRel: 100, heading: 90,
+    groundspeed: 20, airspeed: 21, climb: 0, throttle: 50,
+    wpDist: 300, navBearing: 90, targetBearing: 90, xtrackError: 0, altError: 0, aspdError: 0, currentWp: 1, home: null,
+    gpsFix: 3, gpsSats: 12, gpsHdop: 0.8,
+    batteryVoltage: 12.6, batteryCurrent: 1.5, batteryRemaining: 80,
+    packetsReceived: 0, packetsLost: 0, linkQuality: 100,
+    prearmOk: true, outputsActive: true, ekf: null, vibration: null, radio: null, wind: null, aoa: null, ssa: null,
+    rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null,
+    ...over,
+  } as VehicleState;
+}
+
+let nextId = 0;
+const id = () => `t${++nextId}`;
+
+/** "battery left <op> values" etc.: a condition on any INPUTS id. */
+export const cond = (input: string, op: string, values: Condition["values"]): Condition => ({ id: id(), input, op, values });
+
+export const act = (kind: string, params: Action["params"], when: Action["when"] = "start"): Action => ({ id: id(), kind, when, params });
+
+export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {
+  return { id: id(), name: "test rule", enabled: true, confirm: false, match: "all", holdSec: 0, ...over };
+}
+
+export interface Invoked {
+  cmd: string;
+  args: Record<string, unknown>;
+}
+
+/** Fresh UI modules (no state left from earlier tests) on a mocked backend. Call after
+ *  `vi.useFakeTimers()` if the test controls time: the engine's timers are created here. */
+export async function startApp(opts: { connected?: boolean; reply?: (cmd: string, args: Record<string, unknown>) => unknown } = {}) {
+  vi.resetModules();
+  const calls: Invoked[] = [];
+  mockIPC(
+    (cmd, args) => {
+      const a = (args ?? {}) as Record<string, unknown>;
+      calls.push({ cmd, args: a });
+      const custom = opts.reply?.(cmd, a);
+      if (custom !== undefined) return custom;
+      if (cmd === "link_status") return { connected: opts.connected ?? true, description: "mock", error: null };
+      return null;
+    },
+    { shouldMockEvents: true },
+  );
+  const { emit } = await import("@tauri-apps/api/event");
+  const telemetry = await import("../core/telemetry");
+  await telemetry.startTelemetry();
+  const engine = await import("../logic/engine");
+  engine.startLogic();
+  let version = 1;
+  /** What the Rust telemetry pump sends (one vehicle). */
+  const sendTelemetry = async (v: VehicleState | VehicleState[]) => {
+    const snap: Snapshot = { version: version++, vehicles: Array.isArray(v) ? v : [v] };
+    await emit("telemetry", snap);
+  };
+  /** Vehicle commands the UI sent (anything but the event plumbing and status reads). */
+  const commands = () => calls.filter((c) => !c.cmd.startsWith("plugin:") && c.cmd !== "link_status");
+  return { calls, commands, engine, telemetry, sendTelemetry, emit };
+}
+
+export type App = Awaited<ReturnType<typeof startApp>>;

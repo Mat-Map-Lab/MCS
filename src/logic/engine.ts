@@ -5,7 +5,7 @@
 // Safety: vehicle commands happen once per activation (never repeated while active), only to a
 // connected vehicle, and ask first unless "Prompt for confirmation" is off for the function
 // (arm / disarm always ask). Every action that does something is written to the Messages tab.
-import { api } from "../core/api";
+import { api, commandParams } from "../core/api";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, messagesStore, vehicleStore } from "../core/telemetry";
@@ -309,7 +309,7 @@ function vehicleAction(rule: LogicRule, a: Action) {
           await api.setMissionCurrent(sysid, Math.round(Number(p.seq)));
           break;
         case "command":
-          await api.sendCommand(sysid, Math.round(Number(p.command)), [1, 2, 3, 4, 5, 6, 7].map((i) => Number(p[`p${i}`] ?? 0)));
+          await api.sendCommand(sysid, Math.round(Number(p.command)), commandParams(...[1, 2, 3, 4, 5, 6, 7].map((i) => Number(p[`p${i}`] ?? 0))));
           break;
         case "setServo": // MAV_CMD_DO_SET_SERVO
           await api.sendCommand(sysid, 183, [Math.round(Number(p.servo)), Math.round(Number(p.pwm)), 0, 0, 0, 0, 0]);

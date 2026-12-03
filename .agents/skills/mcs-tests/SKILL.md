@@ -1,0 +1,33 @@
+---
+name: mcs-tests
+description: "Use when writing, placing or running tests in MCS: UI tests (Vitest), Tauri command and event tests, core loopback tests, stress tests, or the logic function latency benchmark."
+---
+
+# Where tests go and how to run them
+
+## Placement
+- **UI** (`npm test`): `*.test.ts(x)` next to the code. Vitest + jsdom + React Testing Library;
+  the Rust side is Tauri's `mockIPC`. Code that talks to Rust uses `startApp()` from
+  `src/test/harness.ts`: fresh modules, `sendTelemetry` emits what the pump emits, `commands()`
+  lists what the UI invoked. Engine timing: `vi.useFakeTimers()` before `startApp`. Components:
+  import them after `startApp` (same module instances), render with Testing Library.
+- **Stress** (`*.stress.test.ts`): print their numbers (`npx vitest run <file> --silent=false`)
+  and assert limits loose enough for any PC.
+- **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
+  mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
+  them, events as it receives them.
+- **Core** (`cargo test -p mcs-core`): unit tests next to the code, loopback tests in
+  `src-tauri/crates/mcs-core/tests/`; real SITL tests are `#[ignore]`.
+- **Latency**, UI engine against a Rust prototype: `scripts/logic-bench/README.md`.
+- A regression test goes into its area's existing test file, not a new file named after the bug.
+
+## Rules
+- Sockets bind 127.0.0.1 only (each rebuilt test exe would get a firewall prompt), never a port
+  Mission Planner holds (14550).
+- Fake vehicles only (`examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
+- No wall-clock timing in pass/fail except stress tests' loose limits.
+- A test that asserts a bug fixed fails without the fix: run it once without it.
+
+## Running everything
+`npm run check` before committing: the router and skills (`npm run check:agents`), the contract
+(`npm run check:contract`, includes tsc), the UI tests and the Rust tests.

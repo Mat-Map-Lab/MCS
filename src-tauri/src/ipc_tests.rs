@@ -1,0 +1,227 @@
+//! IPC tests on Tauri's mock runtime (`tauri::test`, Tauri's recommended way to test commands
+//! and events without a window): the path logic functions use. A fake vehicle on loopback UDP
+//! talks to a real `Hub`; the tests invoke commands exactly as the WebView does and listen to the
+//! events it receives.
+//!
+//!   cargo test -p mcs ipc_tests -- --nocapture      (from src-tauri/)
+
+use std::net::UdpSocket;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::{Duration, Instant};
+
+use mcs_core::hub::Hub;
+use mcs_core::link::LinkConfig;
+use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
+use mcs_core::mavlink::{Connectable, Connection, MavConnection, MavHeader, UdpConfig, UdpMode};
+use mcs_core::sitl::Sitl;
+use mcs_core::srtm::Srtm;
+use mcs_core::tiles::TileStore;
+use serde_json::{Value, json};
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder, mock_context, noop_assets};
+use tauri::webview::InvokeRequest;
+use tauri::{App, Listener, WebviewWindow, WebviewWindowBuilder};
+
+use super::AppState;
+
+/// The app with a real Hub listening on a free loopback port, plus a webview to invoke from.
+fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
+    let port = UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let hub = Arc::new(Hub::new(|_| {}));
+    hub.connect(LinkConfig::UdpIn { port, local_only: true }).expect("listen");
+    let scratch = std::env::temp_dir().join("mcs-ipc-tests");
+    let app = mock_builder()
+        .manage(AppState {
+            hub: hub.clone(),
+            tiles: Arc::new(TileStore::new(scratch.join("tiles"), "en")),
+            srtm: Arc::new(Srtm::new(scratch.join("srtm"))),
+            sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
+            mission_busy: Arc::new(AtomicBool::new(false)),
+            param_busy: Arc::new(AtomicBool::new(false)),
+        })
+        .invoke_handler(tauri::generate_handler![super::send_command, super::link_status, super::arm])
+        .build(mock_context(noop_assets()))
+        .expect("mock app");
+    let webview = WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
+    (app, webview, hub, port)
+}
+
+fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
+    get_ipc_response(
+        webview,
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: "http://tauri.localhost".parse().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )
+    .map(|b| b.deserialize::<Value>().unwrap())
+}
+
+/// A fake ArduPlane (sysid 1) on loopback; incoming messages go to the returned channel.
+fn vehicle(port: u16) -> (Arc<Connection<MavMessage>>, mpsc::Receiver<(MavMessage, Instant)>) {
+    let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
+    sock.connect(("127.0.0.1", port)).unwrap();
+    sock.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+    let conn = Arc::new(UdpConfig::from_socket(sock, UdpMode::Udpout).unwrap().connect::<MavMessage>().unwrap());
+    let (tx, rx) = mpsc::channel();
+    let c = conn.clone();
+    std::thread::spawn(move || {
+        loop {
+            match c.recv() {
+                Ok((_, m)) => {
+                    if tx.send((m, Instant::now())).is_err() {
+                        return;
+                    }
+                }
+                Err(_) => std::thread::sleep(Duration::from_millis(1)),
+            }
+        }
+    });
+    (conn, rx)
+}
+
+const H: MavHeader = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+
+fn heartbeat() -> MavMessage {
+    MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        custom_mode: 10,
+        mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        system_status: apm::MavState::MAV_STATE_ACTIVE,
+        mavlink_version: 3,
+    })
+}
+
+fn battery(pct: i8) -> MavMessage {
+    MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+        voltage_battery: 12_600,
+        current_battery: 150,
+        battery_remaining: pct,
+        ..Default::default()
+    })
+}
+
+fn wait_until(timeout: Duration, mut f: impl FnMut() -> bool) -> bool {
+    let end = Instant::now() + timeout;
+    while Instant::now() < end {
+        if f() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    false
+}
+
+fn discovered(hub: &Hub, v: &Connection<MavMessage>) {
+    assert!(
+        wait_until(Duration::from_secs(3), || {
+            let _ = v.send(&H, &heartbeat());
+            hub.snapshot().vehicles.iter().any(|v| v.sysid == 1)
+        }),
+        "hub never saw the vehicle"
+    );
+}
+
+#[test]
+fn send_command_reaches_the_vehicle_as_command_long() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }));
+    assert_eq!(r, Ok(Value::Null));
+    let got = rx
+        .iter()
+        .take_while(|(_, at)| at.elapsed() < Duration::from_secs(3))
+        .find_map(|(m, _)| match m {
+            // (the Hub also sends its own commands, e.g. stream requests)
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_SET_SERVO => Some(c),
+            _ => None,
+        })
+        .expect("no DO_SET_SERVO at the vehicle");
+    assert_eq!((got.param1, got.param2), (9.0, 1900.0));
+    assert_eq!((got.target_system, got.target_component), (1, 1));
+}
+
+#[test]
+fn send_command_errors_reach_the_ui_as_text() {
+    let (_app, webview, hub, port) = app();
+    // No vehicle yet: the UI gets a readable error (the logic engine logs it).
+    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900, 0, 0, 0, 0, 0] }));
+    assert_eq!(r, Err(json!("no vehicle with system id 1")));
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 65000, "params": [0, 0, 0, 0, 0, 0, 0] }));
+    assert!(r.is_err(), "unknown command number accepted: {r:?}");
+    // Wrong argument shape (a UI bug): rejected, not sent.
+    let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900] }));
+    assert!(r.is_err());
+}
+
+#[test]
+fn link_status_reports_the_connection() {
+    let (_app, webview, _hub, _port) = app();
+    let r = invoke(&webview, "link_status", json!({})).unwrap();
+    assert_eq!(r["connected"], json!(true));
+}
+
+/// The "telemetry" event is what the logic engine reads: its field names must match
+/// src/core/types.ts (camelCase), and a new value must reach the UI within the pump period.
+#[test]
+fn telemetry_event_carries_what_logic_functions_read() {
+    let (app, _webview, hub, port) = app();
+    let frames: Arc<Mutex<Vec<(Value, Instant)>>> = Arc::default();
+    let f = frames.clone();
+    app.listen("telemetry", move |e| {
+        f.lock().unwrap().push((serde_json::from_str(e.payload()).unwrap(), Instant::now()));
+    });
+    super::spawn_telemetry_pump(app.handle().clone(), hub.clone());
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let with = |pct: i64| {
+        move |frames: &Vec<(Value, Instant)>| {
+            frames.iter().find(|(s, _)| s["vehicles"][0]["batteryRemaining"] == json!(pct)).map(|(s, at)| (s.clone(), *at))
+        }
+    };
+    v.send(&H, &battery(80)).unwrap();
+    assert!(wait_until(Duration::from_secs(2), || with(80)(&frames.lock().unwrap()).is_some()));
+
+    // Latency of this stage: vehicle packet → Hub → pump → event (the UI adds its own on top).
+    let mut lat = Vec::new();
+    for i in 0..40 {
+        let pct = 10 + i;
+        std::thread::sleep(Duration::from_millis(7 * (i as u64 % 5) + 20)); // don't lock to the pump
+        let t0 = Instant::now();
+        v.send(&H, &battery(pct as i8)).unwrap();
+        assert!(wait_until(Duration::from_secs(1), || with(pct)(&frames.lock().unwrap()).is_some()));
+        let (_, at) = with(pct)(&frames.lock().unwrap()).unwrap();
+        lat.push(at.duration_since(t0).as_secs_f64() * 1000.0);
+    }
+    lat.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    println!(
+        "[ipc] vehicle packet -> telemetry event: median {:.1} ms, max {:.1} ms (pump period {:.1} ms)",
+        lat[lat.len() / 2],
+        lat[lat.len() - 1],
+        1000.0 / super::TELEMETRY_HZ as f64
+    );
+    assert!(lat[lat.len() - 1] < 1000.0 / super::TELEMETRY_HZ as f64 + 50.0);
+
+    let (snap, _) = with(49)(&frames.lock().unwrap()).unwrap();
+    let veh = &snap["vehicles"][0];
+    for key in [
+        "sysid", "connected", "armed", "modeName", "batteryRemaining", "batteryVoltage", "systemStatus",
+        "rcChannels", "servoOutputs", "fenceBreached", "lastWpReached", "landedState", "currentWp", "hasPosition",
+    ] {
+        assert!(veh.get(key).is_some(), "telemetry has no `{key}` (src/core/types.ts expects it)");
+    }
+    assert_eq!(veh["connected"], json!(true));
+    assert_eq!(veh["modeName"], json!("Auto"));
+}

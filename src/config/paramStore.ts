@@ -2,7 +2,7 @@
 // edits that haven't been written yet ("pending", like Mission Planner's yellow cells), the
 // documentation for the vehicle type, and the actions (refresh, write, files, compare, commit).
 // Framework-free; the page subscribes with useStore / useThrottledStore.
-import { listen } from "@tauri-apps/api/event";
+import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -300,8 +300,8 @@ let started = false;
 export async function startParams() {
   if (started) return;
   started = true;
-  await listen<{ done: number; total: number }>("param-progress", (e) => {
-    if (paramStore.get().loading) update({ loading: e.payload });
+  await onEvent("param-progress", (payload) => {
+    if (paramStore.get().loading) update({ loading: payload });
   });
 
   snapshotStore.subscribe(() => {

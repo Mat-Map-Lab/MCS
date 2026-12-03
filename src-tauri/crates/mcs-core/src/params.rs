@@ -23,6 +23,7 @@ use crate::modes::Firmware;
 
 /// One parameter as the UI sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Param {
     pub name: String,
@@ -34,13 +35,25 @@ pub struct Param {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamSet {
     pub params: Vec<Param>,
     /// True when `default` is filled in (MAVFTP download with defaults).
     pub has_defaults: bool,
-    /// "ftp" or "list": how the list was fetched (shown in the UI).
-    pub via: &'static str,
+    /// How the list was fetched (shown in the UI).
+    pub via: ParamSource,
+}
+
+/// How a parameter list was fetched.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum ParamSource {
+    /// MAVFTP `param.pck` (with defaults).
+    Ftp,
+    /// PARAM_REQUEST_LIST.
+    List,
 }
 
 const LIST_IDLE: Duration = Duration::from_millis(1500);
@@ -182,7 +195,7 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
     if params.len() != num_params {
         return Err(format!("param.pck: expected {num_params} parameters, found {}", params.len()));
     }
-    Ok(ParamSet { params, has_defaults: with_defaults, via: "ftp" })
+    Ok(ParamSet { params, has_defaults: with_defaults, via: ParamSource::Ftp })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -285,7 +298,7 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
     if got.len() < total {
         return Err(format!("received {} of {total} parameters; try Refresh", got.len()));
     }
-    Ok(ParamSet { params: got.into_values().collect(), has_defaults: false, via: "list" })
+    Ok(ParamSet { params: got.into_values().collect(), has_defaults: false, via: ParamSource::List })
 }
 
 // ---------------------------------------------------------------------------------------------

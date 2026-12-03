@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 /// Which flight stack (and ArduPilot vehicle firmware) a vehicle runs. Decides mode tables,
 /// HUD layout details and which commands make sense.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Firmware {
     ArduPlane,
     ArduCopter,
@@ -20,6 +21,7 @@ pub enum Firmware {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ModeInfo {
     pub number: u32,
     pub name: &'static str,

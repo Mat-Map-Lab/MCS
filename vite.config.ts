@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 // @ts-expect-error type error without @types/node package
@@ -24,6 +25,14 @@ export default defineConfig(() => ({
     __MCS_COMMIT__: JSON.stringify(git("rev-parse HEAD")),
     __MCS_COMMIT_DATE__: JSON.stringify(git("log -1 --format=%cs")),
     __MCS_DIRTY__: JSON.stringify(git("status --porcelain --untracked-files=no") !== ""),
+  },
+  // Unit / integration tests (Vitest, `npm test`): jsdom stands in for WebView2 and the Rust side
+  // is replaced by Tauri's IPC mocks (@tauri-apps/api/mocks), see src/test/setup.ts.
+  test: {
+    environment: "jsdom",
+    setupFiles: ["src/test/setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    restoreMocks: true,
   },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
   build: { chunkSizeWarningLimit: 4000 },

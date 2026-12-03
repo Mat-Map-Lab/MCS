@@ -94,15 +94,21 @@ fn parse_service_edition(json: &str) -> Option<i64> {
 
 /// What the UI needs for the "chart out of date" advisory.
 #[derive(Debug, Clone, serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ChartStatus {
     /// Day (since 1970) the oldest chart tile shown since start-up was fetched; None = none shown.
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub oldest_tile_day: Option<i64>,
     /// Edition the FAA service says it holds (from its description); None = not known (offline).
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub service_edition_day: Option<i64>,
     /// Edition in force today by the 56-day cycle.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub current_edition_day: i64,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub cycle_days: i64,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub today: i64,
 }
 

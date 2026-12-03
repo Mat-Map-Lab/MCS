@@ -1,6 +1,6 @@
 // What is on the vehicle: its mission, geofence and rally points (shown on the DATA map), and
 // transfer progress. Each list is read automatically when a vehicle connects.
-import { listen } from "@tauri-apps/api/event";
+import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
@@ -64,7 +64,7 @@ let started = false;
 export async function startVehicleMission() {
   if (started) return;
   started = true;
-  await listen<TransferProgress>("mission-progress", (e) => transferStore.set(e.payload));
+  await onEvent("mission-progress", (payload) => transferStore.set(payload));
 
   // Like Mission Planner: fetch each vehicle's lists shortly after it appears. Driven by the
   // live vehicle list (not a one-off event) so it also works after a UI reload.

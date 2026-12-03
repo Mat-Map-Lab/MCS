@@ -1,7 +1,7 @@
 // Tiny Chrome DevTools Protocol client for driving MCS's WebView2 (no Playwright: Node 22+ has
 // fetch and WebSocket built in). Import it from a script, see SKILL.md.
 //
-//   import { connect, page } from "./.claude/skills/drive-mcs/cdp.mjs";
+//   import { connect, page } from "./.agents/skills/drive-mcs/cdp.mjs";
 //   const m = await connect();                 // the main window
 //   await m.ev("document.title");              // evaluate in the page (awaits promises)
 //   await m.shot("out/data.png");              // screenshot (whole page, or { clip })

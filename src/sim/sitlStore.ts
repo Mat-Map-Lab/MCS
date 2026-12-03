@@ -1,9 +1,8 @@
 // SITL state for the SIMULATION screen, fed by `sitl-event`s from the backend.
-import { listen } from "@tauri-apps/api/event";
+import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
-import type { SitlEvent } from "../core/types";
 
 export interface SitlState {
   running: boolean;
@@ -23,8 +22,7 @@ let started = false;
 export async function startSitlEvents() {
   if (started) return;
   started = true;
-  await listen<SitlEvent>("sitl-event", (e) => {
-    const ev = e.payload;
+  await onEvent("sitl-event", (ev) => {
     if (ev.kind === "status") {
       const s = sitlStore.get();
       // Download progress arrives many times a second: update in place instead of logging each.
