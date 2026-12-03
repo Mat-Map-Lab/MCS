@@ -30,4 +30,9 @@ hud: Array<HudText>,
 /**
  * Open questions, oldest first.
  */
-asks: Array<Ask>, };
+asks: Array<Ask>, 
+/**
+ * The vehicle each function watches now (function id → system id). A function missing here
+ * doesn't apply: no vehicle of its kind is connected (or no vehicle at all, and it names one).
+ */
+watching: { [key in string]: number }, };

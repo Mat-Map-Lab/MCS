@@ -176,5 +176,20 @@ describe("files", () => {
     const r = app.engine.rulesStore.get()[0];
     expect(r.conditions.map((c) => c.op)).toEqual(["is"]);
     expect(r.actions.map((a) => a.kind)).toEqual(["rtl"]);
+    expect([r.vehicle, r.vehicleKind]).toEqual([{ kind: "selected" }, "any"]);
+  });
+
+  it("import keeps a function's vehicle and kind, and drops ones it doesn't know", () => {
+    const text = JSON.stringify({
+      format: "mcs-logic-functions",
+      rules: [
+        { id: "a", name: "A", conditions: [], actions: [], vehicle: { kind: "sysid", sysid: 2 }, vehicleKind: "fixedWing" },
+        { id: "b", name: "B", conditions: [], actions: [], vehicle: { kind: "sysid", sysid: 999 }, vehicleKind: "submarine" },
+      ],
+    });
+    app.engine.importText(text);
+    const [a, b] = app.engine.rulesStore.get();
+    expect([a.vehicle, a.vehicleKind]).toEqual([{ kind: "sysid", sysid: 2 }, "fixedWing"]);
+    expect([b.vehicle, b.vehicleKind]).toEqual([{ kind: "selected" }, "any"]);
   });
 });

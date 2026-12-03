@@ -316,9 +316,16 @@ Dev helpers (env vars):
   vehicle's modes / mission commands, operator words, defaults, examples). A new action: an
   `ActionKind` + catalogue entry + a case in `runner.rs` (`carry_out` / `execute`) + its words in
   `catalogue::describe` and `logic/engine.ts` `describeAction` (`logic-describe-samples.json` checks
-  both agree). The engine (`engine.rs`, pure, clock passed in) evaluates 20 Hz against the vehicle
-  selected in the UI (`logic_select_vehicle`; open question for the PR: per-vehicle functions),
-  chains settle in one step. Vehicle commands run once per activation, only to a connected vehicle,
+  both agree). The engine (`engine.rs`, pure, clock passed in) evaluates 20 Hz, chains settle in one
+  step. **Each function watches one vehicle** (maintainer decision, PR #12): "Vehicle"
+  (`LogicRule.vehicle`: the one selected in the UI, `logic_select_vehicle`, else the first; or a
+  fixed system id) and "For" (`vehicleKind`: any / fixed wing incl. VTOL / multirotor incl. heli,
+  from `VehicleClass`; with "selected", the selected vehicle if it is of that kind, else the first
+  of that kind). Defaults (selected, any) = nothing to set up with one vehicle; radios etc. are
+  never vehicles (`is_vehicle_heartbeat`). No vehicle of its kind: it doesn't apply (stops without
+  "end" actions, as if disabled; `LogicState.watching` lacks it, the editor says so). When the
+  vehicle a function watches changes (another one selected), it takes that vehicle's state without
+  running actions, and so do functions that follow it ("function X is active") in that step. Vehicle commands run once per activation, only to a connected vehicle,
   ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`) is off (Send /
   Don't send shown by the UI, answered with `logic_answer`; 20 s, no answer = not sent, counted in
   Rust; arm / disarm always ask, reading never does: `asks_first`), and don't repeat within 30 s;

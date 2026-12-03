@@ -5,19 +5,21 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { snapshotStore, vehicleStore } from "../core/telemetry";
 import type { ConditionLive, Firmware } from "../core/types";
 import { convert, decimalsFor, unit, useUnits } from "../core/units";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   activeStore, controlsStore, describeAction, exportText, importText, liveStore, rulesStore, saveControls, saveRules,
-  switchStore,
+  switchStore, watchingStore,
 } from "../logic/engine";
 import {
   ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
   INPUT_GROUPS, type InputDef, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
   asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, inputFor, metByLive, type ActionKind, type Op, newId, newRule, opsFor, parsePoint, ruleInput,
+  VEHICLE_KINDS, vehicleWords,
 } from "../logic/model";
+import type { VehicleKind } from "../core/types";
 import { catalogueStore } from "../mission/catalogue";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
@@ -266,8 +268,11 @@ function RuleEditor(props: {
   const setCondition = (c: Condition) => set({ conditions: rule.conditions.map((x) => (x.id === c.id ? c : x)) });
   const setAction = (a: Action) => set({ actions: rule.actions.map((x) => (x.id === a.id ? a : x)) });
 
+  const watching = useStore(watchingStore)[rule.id];
   const status = !rule.enabled
     ? { cls: "off", text: "Turned off" }
+    : watching === undefined && !isDefaultVehicle(rule)
+      ? { cls: "off", text: "Doesn't apply now" }
     : props.active
       ? { cls: "on", text: "Active now" }
       : met && rule.holdSec > 0
@@ -301,6 +306,7 @@ function RuleEditor(props: {
         <button onClick={props.onDuplicate}>Duplicate</button>
         <ConfirmButton label="Delete" confirmId="delete" confirmLabel="Delete it?" onConfirm={props.onDelete} />
       </div>
+      <VehicleLine rule={rule} watching={watching} onChange={set} />
       <Summary rule={rule} rules={rules} env={env} />
 
       <h4 className="logic-section">
@@ -352,6 +358,46 @@ function RuleEditor(props: {
   );
 }
 
+const isDefaultVehicle = (r: LogicRule) => r.vehicle.kind === "selected" && r.vehicleKind === "any";
+
+/** Which vehicle the function watches ("Vehicle") and which kind it is for ("For"), and which
+ *  one it watches now. */
+function VehicleLine({ rule, watching, onChange }: { rule: LogicRule; watching: number | undefined; onChange: (p: Partial<LogicRule>) => void }) {
+  const vehicles = useThrottledStore(snapshotStore, 1000).vehicles;
+  const ids = [...new Set([...vehicles.map((v) => v.sysid), ...(rule.vehicle.kind === "sysid" ? [rule.vehicle.sysid] : [])])].sort((a, b) => a - b);
+  const kindWord = rule.vehicleKind === "fixedWing" ? "fixed-wing " : rule.vehicleKind === "multirotor" ? "multirotor " : "";
+  const note =
+    watching !== undefined ? (vehicles.length > 1 || !isDefaultVehicle(rule) ? `Watching vehicle ${watching}` : "")
+    : rule.vehicle.kind === "sysid" ? `Doesn't apply: vehicle ${rule.vehicle.sysid} is not ${kindWord ? `a ${kindWord.trim()} vehicle` : "connected"}`
+    : `Doesn't apply: no ${kindWord}vehicle connected`;
+  return (
+    <div className="logic-vehicle">
+      <label title="Which vehicle this function watches, and sends its commands to">
+        Vehicle{" "}
+        <select
+          value={rule.vehicle.kind === "sysid" ? String(rule.vehicle.sysid) : "selected"}
+          onChange={(e) => onChange({ vehicle: e.target.value === "selected" ? { kind: "selected" } : { kind: "sysid", sysid: Number(e.target.value) } })}
+        >
+          <option value="selected">Selected vehicle</option>
+          {ids.map((id) => (
+            <option key={id} value={id}>Vehicle {id}</option>
+          ))}
+        </select>
+      </label>
+      <label title={"Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n" +
+        "it stays off, as if turned off, so one set of functions serves a plane and a copter."}>
+        For{" "}
+        <select value={rule.vehicleKind} onChange={(e) => onChange({ vehicleKind: e.target.value as VehicleKind })}>
+          {VEHICLE_KINDS.map((k) => (
+            <option key={k.value} value={k.value}>{k.label}</option>
+          ))}
+        </select>
+      </label>
+      {note && <span className={`muted small ${watching === undefined ? "logic-vehicle-idle" : ""}`}>{note}</span>}
+    </div>
+  );
+}
+
 /** The whole function in one plain sentence. */
 function Summary({ rule, rules, env }: { rule: LogicRule; rules: LogicRule[]; env: ChoiceEnv }) {
   const units = useUnits();
@@ -367,7 +413,7 @@ function Summary({ rule, rules, env }: { rule: LogicRule; rules: LogicRule[]; en
   const ends = rule.actions.filter((a) => !ACTION_BY_KIND.get(a.kind)?.whileActive && a.when === "end").map(describeAction);
   return (
     <p className="logic-summary">
-      When {conds.length ? conds.join(rule.match === "all" ? " and " : " or ") : "…"}
+      {isDefaultVehicle(rule) ? "When" : `On ${vehicleWords(rule)}, when`} {conds.length ? conds.join(rule.match === "all" ? " and " : " or ") : "…"}
       {rule.holdSec > 0 ? ` for ${rule.holdSec} s` : ""}: {starts.length ? starts.join(", ") : "nothing"}
       {ends.length ? `; when it stops: ${ends.join(", ")}` : ""}.
       {rule.confirm === false && rule.actions.some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle) && (

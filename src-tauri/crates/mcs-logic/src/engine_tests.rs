@@ -42,6 +42,8 @@ fn rule(conditions: Vec<Condition>, actions: Vec<Action>) -> LogicRule {
         conditions,
         hold_sec: 0.0,
         actions,
+        vehicle: VehicleTarget::Selected,
+        vehicle_kind: VehicleKind::Any,
     }
 }
 fn low() -> Condition {
@@ -328,4 +330,131 @@ fn live_values_for_the_editor() {
     let mut e = engine(vec![LogicRule { enabled: false, ..r.clone() }]);
     e.step(&ctx(15), Instant::now());
     assert_eq!(e.live()[&r.id][&cid], ConditionLive { ok: true, value: Some(n(15.0)) }, "disabled functions too");
+}
+
+// --- Which vehicle a function watches (VehicleTarget, VehicleKind) ---
+
+fn veh(sysid: u8, class: mcs_core::vehicle::VehicleClass, battery: i8) -> Context {
+    let mut v = VehicleState::new(sysid, 1);
+    v.vehicle_class = class;
+    v.battery_remaining = battery;
+    Context { v: Some(v.snapshot()), ..Default::default() }
+}
+fn fleet(selected: u8, contexts: Vec<Context>) -> Vehicles {
+    Vehicles { contexts, selected: Some(selected), none: Context::default() }
+}
+fn start_end() -> Vec<Action> {
+    vec![servo(1900.0), act(ActionKind::SetServo, &[("servo", n(9.0)), ("pwm", n(1100.0))], When::End)]
+}
+
+#[test]
+fn a_function_for_a_kind_of_vehicle_applies_only_to_that_kind() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], vec![servo(1900.0)]) };
+    let mut e = engine(vec![r.clone()]);
+    let t = Instant::now();
+    assert!(e.step_vehicles(&fleet(1, vec![veh(1, Copter, 15)]), t).is_empty(), "a copter: doesn't apply");
+    assert!(!e.watching().contains_key(&r.id));
+    for class in [Plane, Vtol] {
+        let mut e = engine(vec![r.clone()]);
+        assert_eq!(pwms(&e.step_vehicles(&fleet(1, vec![veh(1, class, 15)]), t)), [1900.0], "{class:?}");
+    }
+    let mr = LogicRule { vehicle_kind: VehicleKind::Multirotor, ..r.clone() };
+    for (class, runs) in [(Copter, 1), (Heli, 1), (Plane, 0), (Rover, 0)] {
+        let mut e = engine(vec![mr.clone()]);
+        assert_eq!(e.step_vehicles(&fleet(1, vec![veh(1, class, 15)]), t).len(), runs, "{class:?}");
+    }
+}
+
+#[test]
+fn a_function_whose_kind_of_vehicle_goes_away_stops_without_end_actions() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], start_end()) };
+    let mut e = engine(vec![r.clone()]);
+    let t = Instant::now();
+    assert_eq!(pwms(&e.step_vehicles(&fleet(1, vec![veh(1, Plane, 15)]), t)), [1900.0]);
+    assert!(e.step_vehicles(&fleet(2, vec![veh(2, Copter, 15)]), t).is_empty(), "no end action");
+    assert!(!e.is_active(&r.id));
+    assert!(e.step_vehicles(&Vehicles::default(), t).is_empty(), "nothing connected: still nothing");
+}
+
+#[test]
+fn a_function_for_the_selected_vehicle_takes_the_first_of_its_kind_when_the_selected_one_is_not() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], vec![servo(1900.0)]) };
+    let mut e = engine(vec![r.clone()]);
+    let runs = e.step_vehicles(&fleet(1, vec![veh(1, Copter, 15), veh(3, Plane, 15)]), Instant::now());
+    assert_eq!(runs.len(), 1);
+    assert_eq!(runs[0].sysid, Some(3));
+    assert_eq!(e.watching().get(&r.id), Some(&Some(3)));
+}
+
+#[test]
+fn a_function_naming_a_vehicle_watches_and_commands_it_whatever_is_selected() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let fixed = LogicRule { vehicle: VehicleTarget::Sysid { sysid: 2 }, ..rule(vec![low()], vec![servo(1900.0)]) };
+    let selected = rule(vec![low()], vec![servo(1500.0)]);
+    let mut e = engine(vec![fixed.clone(), selected.clone()]);
+    let runs = e.step_vehicles(&fleet(1, vec![veh(1, Plane, 80), veh(2, Plane, 15)]), Instant::now());
+    assert_eq!(pwms(&runs), [1900.0], "only vehicle 2 is low");
+    assert_eq!(runs[0].sysid, Some(2));
+    // Vehicle 2 gone: the function has nothing to watch (as with no vehicle), so it stops.
+    let mut e = engine(vec![LogicRule { vehicle_kind: VehicleKind::FixedWing, ..fixed }]);
+    assert!(e.step_vehicles(&fleet(1, vec![veh(1, Plane, 15)]), Instant::now()).is_empty());
+    assert!(!e.watching().contains_key(&e.rules()[0].id));
+}
+
+#[test]
+fn selecting_another_vehicle_runs_no_actions() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let r = rule(vec![low()], start_end());
+    let mut e = engine(vec![r.clone()]);
+    let t = Instant::now();
+    let both = |sel| fleet(sel, vec![veh(1, Plane, 15), veh(2, Plane, 80)]);
+    assert_eq!(pwms(&e.step_vehicles(&both(1), t)), [1900.0]);
+    assert!(e.step_vehicles(&both(2), t).is_empty(), "vehicle 2 isn't low: off, no end action");
+    assert!(!e.is_active(&r.id));
+    assert!(e.step_vehicles(&both(1), t).is_empty(), "back to 1: on again, no start action");
+    assert!(e.is_active(&r.id));
+    // A real change on the watched vehicle still runs its actions.
+    assert_eq!(pwms(&e.step_vehicles(&fleet(1, vec![veh(1, Plane, 25), veh(2, Plane, 80)]), t)), [1100.0]);
+}
+
+#[test]
+fn functions_that_follow_a_switched_function_stay_quiet_too() {
+    use mcs_core::vehicle::VehicleClass::*;
+    let a = rule(vec![low()], vec![]);
+    // Listed first, so it changes in a later pass than A.
+    let b = LogicRule {
+        vehicle: VehicleTarget::Sysid { sysid: 1 },
+        ..rule(vec![cond(&format!("rule:{}", a.id), Op::Is, vec![b(true)])], start_end())
+    };
+    let mut e = engine(vec![b.clone(), a.clone()]);
+    let t = Instant::now();
+    let both = |sel| fleet(sel, vec![veh(1, Plane, 15), veh(2, Plane, 80)]);
+    assert_eq!(pwms(&e.step_vehicles(&both(1), t)), [1900.0]);
+    assert!(e.step_vehicles(&both(2), t).is_empty());
+    assert!(!e.is_active(&b.id));
+}
+
+#[test]
+fn with_no_vehicle_a_function_for_any_vehicle_still_runs_on_its_button() {
+    let ctrl = LogicControl { id: "go".into(), name: "Go".into(), kind: ControlType::Button };
+    let any = rule(vec![cond("ctrl:go", Op::Is, vec![b(true)])], vec![act(ActionKind::Say, &[("text", s("hi"))], When::Start)]);
+    let plane = LogicRule { id: id(), vehicle_kind: VehicleKind::FixedWing, ..any.clone() };
+    let mut e = engine(vec![any.clone(), plane]);
+    e.set_controls(vec![ctrl]);
+    let t = Instant::now();
+    e.press("go", t);
+    let runs = e.step_vehicles(&Vehicles::default(), t);
+    assert_eq!(runs.len(), 1, "only the function for any vehicle");
+    assert_eq!(runs[0].rule_id, any.id);
+    assert_eq!(runs[0].sysid, None);
+}
+
+#[test]
+fn old_functions_watch_the_selected_vehicle_of_any_kind() {
+    let r: LogicRule = serde_json::from_str(r#"{"id":"a","name":"A","conditions":[],"actions":[]}"#).unwrap();
+    assert_eq!(r.vehicle, VehicleTarget::Selected);
+    assert_eq!(r.vehicle_kind, VehicleKind::Any);
 }

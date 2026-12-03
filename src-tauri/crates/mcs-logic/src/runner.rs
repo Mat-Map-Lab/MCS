@@ -1,6 +1,7 @@
 //! Runs logic functions beside the link: a thread evaluates them [`RATE`] times a second (and at
-//! once when a button is pressed or the functions change) against the vehicle the UI has
-//! selected, and carries out their actions. The UI is told what to show (HUD texts, messages,
+//! once when a button is pressed or the functions change), each against the vehicle it watches
+//! (the one selected in the UI unless it names one; see `model::VehicleTarget`), and carries out
+//! their actions. The UI is told what to show (HUD texts, messages,
 //! questions, sounds) through [`LogicEvent`]s and answers through [`Logic`]'s methods; it is
 //! never needed for the functions to keep running, except to answer a question and to supply the
 //! planned mission for "write the mission".
@@ -17,7 +18,7 @@ use mcs_core::mavlink::dialects::ardupilotmega::MavCmd;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{self, Context, MESSAGE_WINDOW_MS};
-use crate::engine::{ConditionLive, Engine, HudText, Run};
+use crate::engine::{ConditionLive, Engine, HudText, Run, Vehicles};
 use crate::model::{Action, ActionKind, LogicControl, LogicRule};
 use crate::store;
 use mcs_core::hub::Hub;
@@ -67,6 +68,9 @@ pub struct LogicState {
     pub hud: Vec<HudText>,
     /// Open questions, oldest first.
     pub asks: Vec<Ask>,
+    /// The vehicle each function watches now (function id → system id). A function missing here
+    /// doesn't apply: no vehicle of its kind is connected (or no vehicle at all, and it names one).
+    pub watching: BTreeMap<String, u8>,
 }
 
 /// What the UI needs on start (and after a reload).
@@ -299,6 +303,7 @@ fn state_of(st: &St, now: Instant) -> LogicState {
         pressed: st.engine.pressed().cloned().collect(),
         live: st.engine.live().clone(),
         hud: st.engine.hud_texts(),
+        watching: st.engine.watching().iter().filter_map(|(k, v)| v.map(|v| (k.clone(), v))).collect(),
         asks: st
             .asks
             .iter()
@@ -366,26 +371,30 @@ impl Inner {
         }
     }
 
-    /// The selected vehicle (else the first), and what the conditions look at.
-    fn context(&self, selected: Option<u8>) -> Context {
-        let ids = self.hub.vehicle_ids();
-        let sysid = selected.filter(|s| ids.contains(s)).or_else(|| ids.first().copied());
-        let Some(v) = sysid.and_then(|s| self.hub.vehicle_snapshot(s)) else { return Context::default() };
-        Context {
-            mission_command: self.hub.mission_command(v.sysid, v.current_wp),
-            armed_for_sec: v.armed_for().map(|d| d.as_secs_f64()),
-            messages: self.hub.recent_texts(v.sysid, Duration::from_millis(MESSAGE_WINDOW_MS)),
-            v: Some(v),
-        }
+    /// What the conditions look at: every vehicle, and the selected one.
+    fn vehicles(&self, selected: Option<u8>) -> Vehicles {
+        let contexts = self
+            .hub
+            .vehicle_ids()
+            .into_iter()
+            .filter_map(|s| self.hub.vehicle_snapshot(s))
+            .map(|v| Context {
+                mission_command: self.hub.mission_command(v.sysid, v.current_wp),
+                armed_for_sec: v.armed_for().map(|d| d.as_secs_f64()),
+                messages: self.hub.recent_texts(v.sysid, Duration::from_millis(MESSAGE_WINDOW_MS)),
+                v: Some(v),
+            })
+            .collect();
+        Vehicles { contexts, selected, none: Context::default() }
     }
 
     fn evaluate(self: &Arc<Self>) {
         let selected = self.lock().selected;
-        let ctx = self.context(selected);
+        let vs = self.vehicles(selected);
         let now = Instant::now();
         let (runs, controls, timed_out) = {
             let mut st = self.lock();
-            let runs = match std::panic::catch_unwind(AssertUnwindSafe(|| st.engine.step(&ctx, now))) {
+            let runs = match std::panic::catch_unwind(AssertUnwindSafe(|| st.engine.step_vehicles(&vs, now))) {
                 Ok(r) => {
                     st.panicked = false;
                     r
@@ -404,7 +413,8 @@ impl Inner {
             self.close_ask(id, Answer::TimedOut);
         }
         for run in runs {
-            let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.carry_out(run, &controls, ctx.v.as_ref())));
+            let v = run.sysid.and_then(|s| vs.get(s)).and_then(|c| c.v.as_ref());
+            let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.carry_out(run, &controls, v)));
             if r.is_err() {
                 (self.ui)(message("Logic functions: internal error running an action (see crash.log)".into(), 3));
             }
@@ -418,7 +428,9 @@ impl Inner {
         let due = match &st.sent {
             None => true,
             Some((last, at)) => {
-                let shape = |s: &LogicState| (s.active.clone(), s.switches.clone(), s.pressed.clone(), s.hud.clone(), s.asks.iter().map(|a| a.id).collect::<Vec<_>>());
+                let shape = |s: &LogicState| {
+                    (s.active.clone(), s.switches.clone(), s.pressed.clone(), s.hud.clone(), s.asks.iter().map(|a| a.id).collect::<Vec<_>>(), s.watching.clone())
+                };
                 if shape(last) != shape(&state) {
                     true
                 } else {

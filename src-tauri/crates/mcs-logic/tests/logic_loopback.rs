@@ -28,6 +28,8 @@ struct Knobs {
 
 struct Rig {
     hub: Arc<Hub>,
+    /// The hub's UDP port (for a second vehicle).
+    port: u16,
     knobs: Arc<Knobs>,
     /// Everything the vehicle received.
     got: Arc<Mutex<Vec<MavMessage>>>,
@@ -133,7 +135,7 @@ fn rig() -> Rig {
         });
     }
     assert!(wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == SYSID)), "no vehicle");
-    Rig { hub, knobs, got, say }
+    Rig { hub, port, knobs, got, say }
 }
 
 type Events = Arc<Mutex<Vec<LogicEvent>>>;
@@ -156,7 +158,7 @@ fn act(kind: ActionKind, params: &[(&str, Scalar)]) -> Action {
     Action { id: id(), kind, when: When::Start, params: params.iter().map(|(k, v)| ((*k).into(), v.clone())).collect() }
 }
 fn rule(confirm: bool, conditions: Vec<Condition>, actions: Vec<Action>) -> LogicRule {
-    LogicRule { id: id(), name: "R".into(), enabled: true, confirm, match_: Match::All, conditions, hold_sec: 0.0, actions }
+    LogicRule { id: id(), name: "R".into(), enabled: true, confirm, match_: Match::All, conditions, hold_sec: 0.0, actions, vehicle: Default::default(), vehicle_kind: Default::default() }
 }
 fn low() -> Condition {
     cond("field:batteryRemaining", Op::Lt, vec![Scalar::Number(20.0)])
@@ -376,4 +378,85 @@ fn functions_are_saved_and_come_back() {
     assert_eq!(s.rules, vec![f]);
     drop(l);
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A second vehicle on the same link: heartbeat + battery at 20 Hz; records what it receives.
+/// Returns what it got (both vehicles' sockets may get commands: UDP replies go to the last
+/// sender, so tests check the command's target system).
+fn second_vehicle(r: &Rig, sysid: u8, mavtype: apm::MavType, battery: i8) -> Arc<Mutex<Vec<MavMessage>>> {
+    let v = Arc::new(fake_vehicle(r.port));
+    let got: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
+    let h = MavHeader { system_id: sysid as u32, component_id: 1, sequence: 0 };
+    {
+        let (v, knobs) = (v.clone(), r.knobs.clone());
+        std::thread::spawn(move || {
+            while !knobs.stop.load(Ordering::Relaxed) {
+                let _ = v.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                    custom_mode: 0,
+                    mavtype,
+                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                    system_status: apm::MavState::MAV_STATE_STANDBY,
+                    mavlink_version: 3,
+                }));
+                let _ = v.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { battery_remaining: battery, ..Default::default() }));
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        });
+    }
+    {
+        let (v, knobs, got) = (v.clone(), r.knobs.clone(), got.clone());
+        std::thread::spawn(move || {
+            while !knobs.stop.load(Ordering::Relaxed) {
+                if let Ok((_, m)) = v.recv() {
+                    got.lock().unwrap().push(m);
+                }
+            }
+        });
+    }
+    assert!(wait_for(Duration::from_secs(3), || r.hub.snapshot().vehicles.iter().any(|v| v.sysid == sysid)), "no vehicle {sysid}");
+    got
+}
+
+/// (target system, pwm) of every DO_SET_SERVO either vehicle received.
+fn servo_targets(lists: &[&Arc<Mutex<Vec<MavMessage>>>]) -> Vec<(u8, f32)> {
+    let mut out: Vec<(u8, f32)> = lists
+        .iter()
+        .flat_map(|l| l.lock().unwrap().clone())
+        .filter_map(|m| match m {
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_SET_SERVO => Some((c.target_system, c.param2)),
+            _ => None,
+        })
+        .collect();
+    out.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    out
+}
+
+#[test]
+fn each_function_watches_and_commands_its_own_vehicle() {
+    let r = rig(); // vehicle 1: a plane at 80 %
+    let copter = second_vehicle(&r, 2, apm::MavType::MAV_TYPE_QUADROTOR, 15);
+    let (l, _ev) = logic(&r, None);
+    l.select_vehicle(Some(1));
+    let named = LogicRule { vehicle: VehicleTarget::Sysid { sysid: 2 }, ..rule(false, vec![low()], vec![servo(1900.0)]) };
+    let plane = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(false, vec![low()], vec![servo(1500.0)]) };
+    let multirotor = LogicRule { vehicle_kind: VehicleKind::Multirotor, ..rule(false, vec![low()], vec![servo(1700.0)]) };
+    let selected = rule(false, vec![low()], vec![servo(1100.0)]);
+    l.set_rules(vec![named.clone(), plane.clone(), multirotor.clone(), selected.clone()]).unwrap();
+
+    assert!(
+        wait_for(Duration::from_secs(2), || servo_targets(&[&r.got, &copter]) == [(2, 1700.0), (2, 1900.0)]),
+        "got {:?}",
+        servo_targets(&[&r.got, &copter])
+    );
+    let w = l.snapshot().state.watching;
+    assert_eq!((w[&named.id], w[&plane.id], w[&multirotor.id], w[&selected.id]), (2, 1, 2, 1));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(servo_targets(&[&r.got, &copter]).len(), 2, "the plane isn't low; nothing else sent");
+
+    // Selecting the copter: the "selected vehicle" function takes its state, sends nothing.
+    l.select_vehicle(Some(2));
+    assert!(wait_for(Duration::from_secs(1), || l.snapshot().state.active.get(&selected.id) == Some(&true)));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(servo_targets(&[&r.got, &copter]).len(), 2, "a selection change runs no actions");
 }

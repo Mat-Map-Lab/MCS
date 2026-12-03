@@ -10,7 +10,7 @@
 import { ACTIONS as GEN_ACTIONS, INPUTS as GEN_INPUTS } from "../core/generated/logicCatalogue";
 import type {
   Action, ActionDef, ActionKind, Condition, InputChoice, InputDef as GenInputDef, InputGroup, LogicControl, LogicRule,
-  Op, ParamDef, Scalar, When,
+  Op, ParamDef, Scalar, VehicleKind, When,
 } from "../core/types";
 import { screensStore } from "../shell/screens";
 
@@ -173,7 +173,25 @@ export function defaultAction(kind: ActionKind): Action {
 }
 
 export function newRule(name = "New logic function"): LogicRule {
-  return { id: newId(), name, enabled: true, confirm: true, match: "all", conditions: [], holdSec: 0, actions: [] };
+  return {
+    id: newId(), name, enabled: true, confirm: true, match: "all", conditions: [], holdSec: 0, actions: [],
+    vehicle: { kind: "selected" }, vehicleKind: "any",
+  };
+}
+
+/** "For" choices: which kind of vehicle a function is for (Rust: model::VehicleKind). */
+export const VEHICLE_KINDS: { value: VehicleKind; label: string }[] = [
+  { value: "any", label: "Any vehicle" },
+  { value: "fixedWing", label: "Fixed wing (incl. VTOL)" },
+  { value: "multirotor", label: "Multirotor / heli" },
+];
+const KIND_WORDS: Record<VehicleKind, string> = { any: "", fixedWing: "fixed-wing ", multirotor: "multirotor " };
+
+/** "the selected vehicle", "the fixed-wing vehicle", "vehicle 2 (if fixed-wing)"… (the editor's summary). */
+export function vehicleWords(rule: Pick<LogicRule, "vehicle" | "vehicleKind">): string {
+  const kind = KIND_WORDS[rule.vehicleKind] ?? "";
+  if (rule.vehicle.kind === "sysid") return `vehicle ${rule.vehicle.sysid}${kind ? ` (if ${kind.trim()})` : ""}`;
+  return kind ? `the ${kind}vehicle` : "the selected vehicle";
 }
 
 /** Does this action ask Send / Don't send before it runs? Rust: catalogue::asks_first. */
@@ -259,6 +277,7 @@ export const EXAMPLES: Example[] = [
     description: "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts",
     make: () => one({
       ...newRule("High AOA"),
+      vehicleKind: "fixedWing",
       conditions: [cond("field:aoa", "ge", [9])],
       actions: [act("hudText", { text: "High AOA", color: "yellow", size: "normal" })],
     }),
@@ -309,6 +328,7 @@ export const EXAMPLES: Example[] = [
     description: "The autopilot says airspeed sensor 1 failed / is unhealthy: set ARSPD_AUTOCAL to 1 (after asking) and say so",
     make: () => one({
       ...newRule("Airspeed failure → ARSPD_AUTOCAL"),
+      vehicleKind: "fixedWing",
       conditions: [
         // ArduPilot (AP_Airspeed_Health): "Airspeed sensor 1 failure. Disabling";
         // (AP_Airspeed, failed calibration): "Airspeed 1 unhealthy".

@@ -17,7 +17,7 @@ fn ctx(battery: i8) -> Context {
 }
 
 fn rule(id: String, conditions: Vec<Condition>, actions: Vec<Action>) -> LogicRule {
-    LogicRule { id, name: "r".into(), enabled: true, confirm: false, match_: Match::All, conditions, hold_sec: 0.0, actions }
+    LogicRule { id, name: "r".into(), enabled: true, confirm: false, match_: Match::All, conditions, hold_sec: 0.0, actions, vehicle: Default::default(), vehicle_kind: Default::default() }
 }
 fn below(id: &str, pct: f64) -> Condition {
     Condition { id: id.into(), input: "field:batteryRemaining".into(), op: Op::Lt, values: vec![Scalar::Number(pct)], arg: None }

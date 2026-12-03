@@ -11,7 +11,7 @@ import { onEvent } from "../core/events";
 import { getSetting, isSettingSaved } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
-import type { Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState } from "../core/types";
+import type { Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
 import { noteParamWritten } from "../config/paramStore";
 import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStore";
 import { vehicleListStore } from "../mission/vehicleMission";
@@ -27,6 +27,8 @@ export const rulesStore = createStore<LogicRule[]>([]);
 export const controlsStore = createStore<LogicControl[]>([]);
 /** Which functions are active now (by rule id). */
 export const activeStore = createStore<Record<string, boolean>>({});
+/** The vehicle each function watches now (function id → system id); missing = it doesn't apply. */
+export const watchingStore = createStore<Record<string, number>>({});
 /** Switch positions (by control id). Every switch starts off when MCS starts. */
 export const switchStore = createStore<Record<string, boolean>>({});
 /** Buttons being pressed now. */
@@ -75,6 +77,7 @@ export function pressButton(id: string) {
 
 function applyState(s: LogicState) {
   activeStore.set(s.active);
+  watchingStore.set(s.watching);
   switchStore.set(s.switches);
   pressedStore.set(Object.fromEntries(s.pressed.map((id) => [id, true])));
   liveStore.set(s.live);
@@ -202,6 +205,12 @@ export function exportText(rules = rulesStore.get()): string {
   return JSON.stringify({ format: FILE_FORMAT, version: 1, rules, controls }, null, 2);
 }
 
+function importTarget(v: unknown): VehicleTarget {
+  const t = v as { kind?: string; sysid?: unknown } | undefined;
+  const sysid = Number(t?.sysid);
+  return t?.kind === "sysid" && Number.isInteger(sysid) && sysid >= 1 && sysid <= 255 ? { kind: "sysid", sysid } : { kind: "selected" };
+}
+
 /** Add the functions and buttons / switches from a file (as new copies: nothing is replaced). */
 export function importText(text: string): { rules: number; controls: number } {
   let d: { format?: string; rules?: unknown; controls?: unknown };
@@ -231,6 +240,8 @@ export function importText(text: string): { rules: number; controls: number } {
     confirm: r.confirm !== false,
     match: r.match === "any" ? "any" : "all",
     holdSec: Number(r.holdSec) > 0 ? Number(r.holdSec) : 0,
+    vehicle: importTarget(r.vehicle),
+    vehicleKind: r.vehicleKind === "fixedWing" || r.vehicleKind === "multirotor" ? r.vehicleKind : "any",
     // (operators and actions this version doesn't know are left out)
     conditions: (Array.isArray(r.conditions) ? r.conditions : []).filter((c) => String(c.op) in OP_LABEL).map((c) => ({
       id: newId(),

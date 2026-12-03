@@ -2,6 +2,8 @@
 import type { Action } from "./Action";
 import type { Condition } from "./Condition";
 import type { Match } from "./Match";
+import type { VehicleKind } from "./VehicleKind";
+import type { VehicleTarget } from "./VehicleTarget";
 
 export type LogicRule = { id: string, name: string, enabled: boolean, 
 /**
@@ -11,4 +13,13 @@ confirm: boolean, match: Match, conditions: Array<Condition>,
 /**
  * The conditions must stay true this long (s) before the function becomes active.
  */
-holdSec: number, actions: Array<Action>, };
+holdSec: number, actions: Array<Action>, 
+/**
+ * Which vehicle it watches and commands (missing = the selected one).
+ */
+vehicle: VehicleTarget, 
+/**
+ * Which kind of vehicle it is for (missing = any). With none of that kind connected, it
+ * doesn't apply: it stays off, as if disabled.
+ */
+vehicleKind: VehicleKind, };

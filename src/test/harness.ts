@@ -36,7 +36,7 @@ export const cond = (input: string, op: Op, values: Condition["values"]): Condit
 export const act = (kind: ActionKind, params: Action["params"], when: Action["when"] = "start"): Action => ({ id: id(), kind, when, params });
 
 export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {
-  return { id: id(), name: "test rule", enabled: true, confirm: false, match: "all", holdSec: 0, ...over };
+  return { id: id(), name: "test rule", enabled: true, confirm: false, match: "all", holdSec: 0, vehicle: { kind: "selected" }, vehicleKind: "any", ...over };
 }
 
 export interface Invoked {
@@ -46,7 +46,7 @@ export interface Invoked {
 
 /** The logic engine's state with nothing going on; override what the test needs. */
 export function logicState(over: Partial<LogicState> = {}): LogicState {
-  return { active: {}, switches: {}, pressed: [], live: {}, hud: [], asks: [], ...over };
+  return { active: {}, switches: {}, pressed: [], live: {}, hud: [], asks: [], watching: {}, ...over };
 }
 
 /** Fresh UI modules (no state left from earlier tests) on a mocked backend. Call after

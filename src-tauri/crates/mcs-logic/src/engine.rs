@@ -10,7 +10,11 @@
 //!   counted from the answer when it asked), nor while its question is open; a button press is a
 //!   deliberate act, so a function started by one skips that guard;
 //! - "function X is active" sees X's state from this evaluation: chains settle in one step,
-//!   whatever the order of the list.
+//!   whatever the order of the list;
+//! - each function watches one vehicle ([`VehicleTarget`], [`VehicleKind`]). One whose kind of
+//!   vehicle isn't connected doesn't apply: it stops without its "end" actions, as if disabled.
+//!   When the vehicle it watches changes to another one (the user selects another), it takes that
+//!   vehicle's state without running actions: nobody touched the function.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
@@ -19,7 +23,7 @@ use std::time::{Duration, Instant};
 use serde::Serialize;
 
 use crate::catalogue::{self, Context, InputType};
-use crate::model::{Action, ActionKind, Condition, ControlType, LogicControl, LogicRule, Match, Op, Scalar, When};
+use crate::model::{Action, ActionKind, Condition, ControlType, LogicControl, LogicRule, Match, Op, Scalar, VehicleKind, VehicleTarget, When};
 
 /// One-off actions don't repeat within this (a value hovering at a threshold).
 pub const REPEAT: Duration = Duration::from_secs(5);
@@ -46,6 +50,48 @@ pub struct Run {
     /// The function asks before vehicle commands (`LogicRule::confirm`).
     pub confirm: bool,
     pub action: Action,
+    /// The vehicle the function watches (its commands go there); None = no vehicle connected.
+    pub sysid: Option<u8>,
+}
+
+/// What the functions look at in one step: every connected vehicle, and the one selected in MCS.
+#[derive(Debug, Clone, Default)]
+pub struct Vehicles {
+    /// One per vehicle (`v` set), by system id.
+    pub contexts: Vec<Context>,
+    pub selected: Option<u8>,
+    /// For functions with no vehicle to watch (buttons, switches still work).
+    pub none: Context,
+}
+
+impl Vehicles {
+    /// Just this one (selected).
+    pub fn one(ctx: Context) -> Self {
+        let selected = ctx.v.as_ref().map(|v| v.sysid);
+        if selected.is_none() {
+            return Vehicles { none: ctx, ..Default::default() };
+        }
+        Vehicles { contexts: vec![ctx], selected, none: Context::default() }
+    }
+
+    pub fn get(&self, sysid: u8) -> Option<&Context> {
+        self.contexts.iter().find(|c| c.v.as_ref().is_some_and(|v| v.sysid == sysid))
+    }
+
+    /// The context a function evaluates against; None = it doesn't apply now (no vehicle of its kind).
+    pub fn resolve(&self, target: VehicleTarget, kind: VehicleKind) -> Option<&Context> {
+        let fits = |c: &&Context| c.v.as_ref().is_some_and(|v| kind.fits(v.vehicle_class));
+        let found = match target {
+            VehicleTarget::Sysid { sysid } => self.get(sysid).filter(fits),
+            VehicleTarget::Selected => self
+                .selected
+                .and_then(|s| self.get(s))
+                .filter(fits)
+                .or_else(|| self.contexts.iter().find(fits)),
+        };
+        // With no vehicle at all, a function for any vehicle still runs (on its buttons, switches).
+        found.or((kind == VehicleKind::Any).then_some(&self.none))
+    }
 }
 
 #[derive(Debug, Default)]
@@ -66,6 +112,9 @@ pub struct Engine {
     /// Actions whose question (Send / Don't send) is open.
     asking: BTreeSet<String>,
     live: BTreeMap<String, BTreeMap<String, ConditionLive>>,
+    /// The vehicle each function watched at the last step (None: no vehicle); missing = it
+    /// didn't apply.
+    watching: BTreeMap<String, Option<u8>>,
 }
 
 impl Engine {
@@ -83,6 +132,7 @@ impl Engine {
         self.true_since.retain(|k, _| ids.contains(k.as_str()));
         self.started_by_button.retain(|k| ids.contains(k.as_str()));
         self.live.retain(|k, _| ids.contains(k.as_str()));
+        self.watching.retain(|k, _| ids.contains(k.as_str()));
         self.rule_ids = rules.iter().map(|r| r.id.clone()).collect();
         self.rules = Arc::new(rules);
     }
@@ -133,6 +183,12 @@ impl Engine {
         &self.live
     }
 
+    /// The vehicle each function watches now (rule id → system id; None = no vehicle connected).
+    /// A function missing here doesn't apply (no vehicle of its kind).
+    pub fn watching(&self) -> &BTreeMap<String, Option<u8>> {
+        &self.watching
+    }
+
     /// A question about `action_id` is open: no repeat meanwhile.
     pub fn begin_ask(&mut self, action_id: &str) {
         self.asking.insert(action_id.to_string());
@@ -151,16 +207,44 @@ impl Engine {
         rule.conditions.iter().any(|c| c.input.strip_prefix("ctrl:").is_some_and(|id| self.pressed.contains_key(id)))
     }
 
-    /// Evaluate every function against `ctx` at `now`; returns the one-off actions to carry
-    /// out, in order. Switches set by actions take effect within the same step.
+    /// [`Engine::step_vehicles`] with one vehicle (or none).
     pub fn step(&mut self, ctx: &Context, now: Instant) -> Vec<Run> {
+        self.step_vehicles(&Vehicles::one(ctx.clone()), now)
+    }
+
+    /// Evaluate every function against its vehicle at `now`; returns the one-off actions to carry
+    /// out, in order. Switches set by actions take effect within the same step.
+    pub fn step_vehicles(&mut self, vs: &Vehicles, now: Instant) -> Vec<Run> {
         self.pressed.retain(|_, until| *until > now);
         let mut runs = Vec::new();
         // A function changes state at most once per step (an "A is not B" / "B is A" loop
         // can't spin); every other change settles in further passes.
         let mut changed: BTreeSet<String> = BTreeSet::new();
+        // Functions now watching another vehicle than at the last step: they take its state in
+        // this step without running actions (so do functions that depend on them, in later passes).
+        let mut switched: BTreeSet<String> = BTreeSet::new();
+        let rules = self.rules.clone();
+        for rule in rules.iter() {
+            match vs.resolve(rule.vehicle, rule.vehicle_kind) {
+                Some(ctx) => {
+                    let sysid = ctx.v.as_ref().map(|v| v.sysid);
+                    if let (Some(Some(was)), Some(now_id)) = (self.watching.get(&rule.id), sysid) {
+                        if *was != now_id {
+                            switched.insert(rule.id.clone());
+                        }
+                    }
+                    if self.watching.get(&rule.id) != Some(&sysid) {
+                        self.watching.insert(rule.id.clone(), sysid);
+                    }
+                }
+                None => {
+                    self.watching.remove(&rule.id);
+                }
+            }
+        }
+        let mut quiet: BTreeSet<String> = BTreeSet::new();
         for _ in 0..=self.rules.len() {
-            if !self.pass(ctx, now, &mut changed, &mut runs) {
+            if !self.pass(vs, now, &switched, &mut quiet, &mut changed, &mut runs) {
                 break;
             }
         }
@@ -168,19 +252,30 @@ impl Engine {
     }
 
     /// One pass over the list; true if a function changed state.
-    fn pass(&mut self, ctx: &Context, now: Instant, changed: &mut BTreeSet<String>, runs: &mut Vec<Run>) -> bool {
+    fn pass(&mut self, vs: &Vehicles, now: Instant, switched: &BTreeSet<String>, quiet: &mut BTreeSet<String>, changed: &mut BTreeSet<String>, runs: &mut Vec<Run>) -> bool {
         let mut any = false;
         let rules = self.rules.clone();
         for rule in rules.iter() {
+            let resolved = vs.resolve(rule.vehicle, rule.vehicle_kind);
+            let applies = resolved.is_some();
+            let ctx = resolved.unwrap_or(&vs.none);
+            let sysid = resolved.and_then(|c| c.v.as_ref()).map(|v| v.sysid);
+            let own_switch = switched.contains(&rule.id);
             let (met, live) = self.conditions_met(rule, ctx);
             self.live.insert(rule.id.clone(), live);
             if changed.contains(&rule.id) {
                 continue;
             }
+            let on = rule.enabled && applies;
             let mut active = false;
-            if rule.enabled && met {
-                let since = *self.true_since.entry(rule.id.clone()).or_insert(now);
-                active = now.duration_since(since).as_secs_f64() >= rule.hold_sec.max(0.0);
+            if on && met {
+                if own_switch {
+                    self.true_since.insert(rule.id.clone(), now);
+                    active = true;
+                } else {
+                    let since = *self.true_since.entry(rule.id.clone()).or_insert(now);
+                    active = now.duration_since(since).as_secs_f64() >= rule.hold_sec.max(0.0);
+                }
             } else {
                 self.true_since.remove(&rule.id);
             }
@@ -191,17 +286,23 @@ impl Engine {
             any = true;
             changed.insert(rule.id.clone());
             self.active.insert(rule.id.clone(), active);
+            let follows_quiet = rule.conditions.iter().any(|c| c.input.strip_prefix("rule:").is_some_and(|id| quiet.contains(id)));
+            if own_switch || follows_quiet {
+                quiet.insert(rule.id.clone());
+                self.started_by_button.remove(&rule.id);
+                continue;
+            }
             if active {
                 let by_button = self.pressed_by_button(rule);
-                self.run_actions(rule, When::Start, by_button, now, runs);
+                self.run_actions(rule, When::Start, by_button, sysid, now, runs);
                 if by_button {
                     self.started_by_button.insert(rule.id.clone());
                 } else {
                     self.started_by_button.remove(&rule.id);
                 }
-            } else if rule.enabled {
+            } else if on {
                 let by_button = self.started_by_button.contains(&rule.id);
-                self.run_actions(rule, When::End, by_button, now, runs);
+                self.run_actions(rule, When::End, by_button, sysid, now, runs);
             }
         }
         any
@@ -241,7 +342,7 @@ impl Engine {
         ConditionLive { ok: compare(c.op, kind, &value, &c.values), value: Some(value) }
     }
 
-    fn run_actions(&mut self, rule: &LogicRule, when: When, by_button: bool, now: Instant, runs: &mut Vec<Run>) {
+    fn run_actions(&mut self, rule: &LogicRule, when: When, by_button: bool, sysid: Option<u8>, now: Instant, runs: &mut Vec<Run>) {
         for a in &rule.actions {
             let def = catalogue::action(a.kind);
             if def.while_active || a.when != when || self.asking.contains(&a.id) {
@@ -258,7 +359,7 @@ impl Engine {
                 let state = if state == "off" || state == "toggle" { state } else { "on".into() };
                 self.set_switch(&a.text("control"), &state);
             }
-            runs.push(Run { rule_id: rule.id.clone(), rule_name: rule.name.clone(), confirm: rule.confirm, action: a.clone() });
+            runs.push(Run { rule_id: rule.id.clone(), rule_name: rule.name.clone(), confirm: rule.confirm, action: a.clone(), sysid });
         }
     }
 

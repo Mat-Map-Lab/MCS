@@ -6,6 +6,7 @@
 
 use std::collections::BTreeMap;
 
+use mcs_core::vehicle::VehicleClass;
 use serde::{Deserialize, Serialize};
 
 /// A value in a condition or an action parameter.
@@ -204,4 +205,47 @@ pub struct LogicRule {
     pub hold_sec: f64,
     #[serde(default)]
     pub actions: Vec<Action>,
+    /// Which vehicle it watches and commands (missing = the selected one).
+    #[serde(default)]
+    pub vehicle: VehicleTarget,
+    /// Which kind of vehicle it is for (missing = any). With none of that kind connected, it
+    /// doesn't apply: it stays off, as if disabled.
+    #[serde(default)]
+    pub vehicle_kind: VehicleKind,
+}
+
+/// Which vehicle a function watches and commands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum VehicleTarget {
+    /// The vehicle selected in MCS, else the first one; with a [`VehicleKind`], the selected one
+    /// if it is of that kind, else the first of that kind.
+    #[default]
+    Selected,
+    /// One vehicle, by MAVLink system id.
+    Sysid { sysid: u8 },
+}
+
+/// Which kind of vehicle a function is for, so one set of functions serves a plane and a copter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum VehicleKind {
+    #[default]
+    Any,
+    /// Planes, VTOL / QuadPlanes included.
+    FixedWing,
+    /// Multirotors and helicopters.
+    Multirotor,
+}
+
+impl VehicleKind {
+    pub fn fits(self, class: VehicleClass) -> bool {
+        match self {
+            VehicleKind::Any => true,
+            VehicleKind::FixedWing => matches!(class, VehicleClass::Plane | VehicleClass::Vtol),
+            VehicleKind::Multirotor => matches!(class, VehicleClass::Copter | VehicleClass::Heli),
+        }
+    }
 }
