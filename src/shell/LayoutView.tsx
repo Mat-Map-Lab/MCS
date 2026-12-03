@@ -15,7 +15,7 @@ interface LayoutItem {
 
 const ITEMS: LayoutItem[] = [
   { id: "hud", label: "AHRS / HUD", description: "Move, resize, show or hide the HUD's elements", editor: HudLayoutEditor },
-  { id: "actions", label: "Actions tab", description: "Order and show sections; how its buttons confirm", editor: ActionsLayoutEditor },
+  { id: "actions", label: "Actions tab", description: "The tab's button grid (lockable); how its buttons confirm", editor: ActionsLayoutEditor },
   { id: "confirm", label: "Confirmations", description: "How every risky button asks: click twice, hold, window…", editor: ConfirmationsEditor },
 ];
 

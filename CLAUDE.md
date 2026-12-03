@@ -235,11 +235,20 @@ Dev helpers (env vars):
   change only", as Mission Planner), answered by MISSION_ACK, so it shares the mission-transfer lock
   (`plan::change_altitude`). "Change Speed" = DO_CHANGE_SPEED; ArduPlane accepts it only in Auto /
   Guided (FAILED otherwise; verified on SITL). Loiter radius writes WP_LOITER_RAD / LOIT_RADIUS
-  via `paramStore.writeParamNow` (keeps a negative = anticlockwise sign). Sections can be
-  reordered (▲ ▼, setting `actions.order`). Hardware safety switch (Arming row: "Servos Safed" /
-  "Servos Active"): state = SYS_STATUS MOTOR_OUTPUTS enabled (`VehicleState.outputs_active`);
-  toggle = DO_SET_MODE base mode 128 (MAV_MODE_FLAG_DECODE_POSITION_SAFETY), custom 1 = safe,
-  0 = live (as Mission Planner); making servos live needs two clicks. Verified on SITL.
+  via `paramStore.writeParamNow` (keeps a negative = anticlockwise sign). Hardware safety switch
+  ("Servos Safed" / "Servos Active"): state = SYS_STATUS MOTOR_OUTPUTS enabled
+  (`VehicleState.outputs_active`); toggle = DO_SET_MODE base mode 128
+  (MAV_MODE_FLAG_DECODE_POSITION_SAFETY), custom 1 = safe, 0 = live (as Mission Planner); safing
+  is click-then-hold 3 s by default. Verified on SITL.
+- **Actions tab = a grid of tiles (user requirement: arranged ONLY on LAYOUT > Actions tab, never
+  on the tab itself).** `panels/actions/actionsGrid.ts` (setting `actions.grid.v2`: cols × rows,
+  `locked`, tiles with x / y / w / h; `fits` = inside and on free cells only), tiles in
+  `actionTiles.tsx` (`TILE_DEFS`: arm, force, armed indicator, safety, mode button (quick slot of
+  the firmware's `QUICK_MODES` or a fixed mode), mode list, current mode, WP pick / prev / next,
+  speed / altitude / loiter, heading). `ActionsGridView`: rows are a normal button (30 px, 13 px
+  text) and never grow (user: big stretched buttons were rejected); only a too-short panel shrinks
+  rows + text to fit, so no scroll bar. Default = the original tab with section headings. Editor `layout/ActionsLayoutEditor.tsx`: real tiles as a preview, drag to
+  move, corner to resize, add / remove, "Lock grid" freezes it. A new action: add a tile type.
 - **Parameter protocol:** ArduPilot values are numeric floats ("C cast"); PX4 integer params are
   bytewise in the float: `params::encode_value/decode_value` handle both, the UI sees numbers.
   Downloads try MAVFTP `@PARAM/param.pck?withdefaults=1` first (gives defaults; ~1400 plane params
@@ -295,8 +304,8 @@ Dev helpers (env vars):
   AOA_SSA) takes its zone angles from LAYOUT (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
-  LAYOUT has: AHRS / HUD, Actions tab (`layout/ActionsLayoutEditor.tsx`: section order + show/hide,
-  settings `actions.order` / `actions.hidden` via `panels/actions/actionsLayout.ts`), Confirmations.
+  LAYOUT has: AHRS / HUD, Actions tab (the tile grid editor, see "Actions tab = a grid of tiles"),
+  Confirmations.
 - **Confirmations (user choice per button):** every risky button is a `ConfirmButton` with a
   `confirmId` registered in `CONFIRMABLE` (`shell/confirmStyles.ts`, setting `confirm.styles.v1`):
   styles "Click twice" (default), "Click, then hold" (hold time; a double click or a bouncing mouse

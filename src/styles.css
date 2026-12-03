@@ -367,18 +367,53 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .logic-control-kind.on { color: #30d158; }
 .logic-point { width: 190px; font-family: monospace; }
 .logic-phrase { width: 210px; }
-/* Actions tab: speed / altitude / loiter radius */
-.flight-targets { display: grid; grid-template-columns: auto auto minmax(0, auto) auto; gap: 6px 8px; align-items: center; justify-content: start; }
-.flight-targets .ft-value { display: inline-flex; align-items: center; gap: 4px; }
-.flight-targets .ft-note { white-space: nowrap; }
-.flight-targets .ft-warn { white-space: nowrap; color: var(--warn); }
-/* Actions tab: each section can be moved up / down */
-.actions-block { position: relative; }
-.actions-move { position: absolute; top: 0; right: 0; display: flex; gap: 2px; opacity: 0.35; transition: opacity 0.15s; }
-.actions-block:hover .actions-move { opacity: 1; }
-.actions-move button { padding: 0 5px; font-size: 10px; line-height: 16px; background: transparent; border-color: transparent; color: var(--text-muted); }
-.actions-move button:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
-.actions-move button:disabled { opacity: 0.25; }
+/* Actions tab: the tile grid (ActionsPanel / actionTiles). It always fills the panel; the font
+   size (set on .act-grid from the cell size) scales every tile's text. */
+.act-grid { display: grid; height: 100%; width: 100%; box-sizing: border-box; overflow: hidden; }
+.act-grid.preview { pointer-events: none; }
+.act-tile { display: flex; min-width: 0; min-height: 0; }
+.act-tile > * { flex: 1 1 auto; min-width: 0; }
+.act-tile button { height: 100%; padding: 0 0.4em; font-size: inherit; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-tile > button { width: 100%; }
+.act-tile .safety-btn { min-width: 0; }
+.act-check { display: flex; align-items: center; justify-content: center; gap: 0.3em; border: 1px solid var(--border); border-radius: 3px; cursor: pointer; white-space: nowrap; }
+.act-pill.pill { display: flex; align-items: center; justify-content: center; font-size: inherit; border-radius: 6px; white-space: nowrap; overflow: hidden; }
+.act-field { display: flex; align-items: stretch; gap: 0.3em; height: 100%; }
+.act-field select, .act-field input { height: 100%; min-width: 0; font-size: inherit; padding: 0 0.3em; }
+.act-field select { flex: 1 1 0; }
+.act-field input { flex: 1 1 0; min-width: 3em; text-align: right; }
+.act-field > button { flex: none; padding: 0 0.7em; }
+.act-altitude .act-field select { flex: 0 1 auto; }
+.act-label { display: flex; align-items: center; white-space: nowrap; color: var(--text-muted); }
+.act-label.warn { color: var(--warn); }
+.act-unit { display: flex; align-items: center; white-space: nowrap; }
+.act-readout { display: flex; align-items: center; justify-content: center; gap: 0.4em; white-space: nowrap; overflow: hidden; }
+.act-empty { display: flex; align-items: center; justify-content: center; font-size: 0.85em; text-align: center; }
+/* Section heading, as the original tab's (small capitals, at the bottom of its row). */
+.act-heading { display: flex; align-items: flex-end; padding-bottom: 0.15em; font-size: 0.92em; font-weight: 600; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-heading .muted { text-transform: uppercase; font-weight: 400; margin-left: 0.3em; }
+/* LAYOUT > Actions tab: the grid editor */
+.act-editor-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 900px; margin: 6px 0; }
+.act-lock { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.act-lock.on { color: var(--warn); font-weight: 700; }
+.act-note { color: var(--warn); margin: 2px 0 6px; }
+.act-editor { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.act-stage { position: relative; flex: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
+.act-stage-preview, .act-stage-layer { position: absolute; inset: 0; }
+.act-cell { position: absolute; border: 1px dashed color-mix(in srgb, var(--text-muted) 35%, transparent); border-radius: 3px; pointer-events: none; }
+.act-box { position: absolute; border: 1px dashed transparent; border-radius: 3px; cursor: grab; }
+.act-box:hover { border-color: var(--text-muted); background: var(--hover); }
+.act-box.selected { border: 2px solid var(--accent); }
+.act-box.dragging { opacity: 0.45; }
+.act-stage.locked .act-box { cursor: default; }
+.act-box-label { position: absolute; top: -19px; left: -2px; font-size: 11px; background: var(--accent); color: #000; padding: 0 5px; border-radius: 3px; white-space: nowrap; pointer-events: none; z-index: 2; }
+.act-box-size { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; cursor: nwse-resize; background: var(--accent); border-radius: 2px 0 3px 0; opacity: 0; }
+.act-box:hover .act-box-size, .act-box.selected .act-box-size { opacity: 1; }
+.act-ghost { position: absolute; border: 2px solid; border-radius: 3px; pointer-events: none; }
+.act-ghost.ok { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.act-ghost.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.act-detail { width: 250px; display: flex; flex-direction: column; gap: 8px; }
+.act-detail-row { display: flex; align-items: center; gap: 6px; }
 .logic-point.bad { border-color: var(--danger); }
 /* DATA > Logic Controls tab */
 .logic-panel { padding: 8px; overflow: auto; height: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -462,21 +497,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .quick-stepper span { flex: 1; }
 .quick-stepper input { width: 44px; text-align: center; }
 
-.actions-panel { padding: 8px 10px; overflow: auto; height: 100%; }
-.actions-panel section { margin-bottom: 14px; }
-.actions-panel h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
-.actions-panel .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.actions-panel .row select { min-width: 150px; }
-.mode-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
-.mode-grid button { padding: 8px 4px; font-weight: 600; }
-/* Mission controls: drop-down + Execute never wrap apart (the drop-down shrinks instead);
-   Previous / Next share the row below. */
-.wp-control { display: flex; flex-direction: column; gap: 6px; }
-.wp-control-pick { display: flex; gap: 6px; align-items: stretch; flex-wrap: nowrap; }
-.wp-control-pick select { flex: 1 1 auto; min-width: 0; width: 0; }
-.wp-control-pick button { flex: none; padding-left: 14px; padding-right: 14px; font-weight: 600; }
-.wp-control-step { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.wp-control-step button { padding: 6px 4px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill { padding: 2px 8px; border-radius: 10px; background: #5a2020; color: #ffb0b0; font-weight: 700; font-size: 11px; }
 .pill-armed { background: #20502a; color: #b0ffb8; }
 /* Actions > Arming: hardware safety switch. Own colours (readable in any theme); one width for
