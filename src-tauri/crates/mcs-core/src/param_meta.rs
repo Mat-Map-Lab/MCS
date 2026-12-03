@@ -16,6 +16,7 @@ use serde::Serialize;
 use crate::modes::Firmware;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ParamMeta {
     pub display_name: String,
@@ -35,6 +36,7 @@ pub struct ParamMeta {
 }
 
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MetaSet {
     /// Where the descriptions came from, for the UI ("ArduPilot (downloaded 2026-11-30)").

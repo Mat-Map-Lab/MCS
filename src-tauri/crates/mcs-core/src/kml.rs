@@ -7,6 +7,7 @@ use serde::Serialize;
 pub type LatLon = [f64; 2];
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Shape {
     /// A closed area. The closing point (repeat of the first) is removed.

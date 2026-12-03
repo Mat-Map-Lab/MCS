@@ -23,6 +23,7 @@ import { logMessage } from "../core/telemetry";
 import { GroupActions, PanelTab, WindowMenuContext, WorkspaceContext } from "./GroupActions";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { isUiLocked, lockClassFor, uiLockStore, useUiLocked } from "./uiLock";
+import { reportFirstFrame, startupMark } from "../core/startup";
 import {
   applyResizePriorities,
   dropZones,
@@ -523,6 +524,9 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       // Not every change raises onDidLayoutChange, so also compare once a second and save only
       // if it differs.
       saveInterval.current = window.setInterval(save, 1000);
+      // Startup timeline: the first screen is laid out; its first painted frame ends startup.
+      startupMark("ui:screen-laid-out");
+      reportFirstFrame();
     };
 
     whenVisible(el, init);

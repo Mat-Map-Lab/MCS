@@ -7,13 +7,14 @@ use mcs_core::modes::Firmware;
 use mcs_core::param_meta::{self, MetaSet};
 use mcs_core::params::{self, ParamSet};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, State};
 
 use crate::AppState;
 
 #[derive(Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
-struct ParamProgress {
+pub(crate) struct ParamProgress {
     done: usize,
     total: usize,
 }
@@ -28,7 +29,7 @@ pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: 
     let busy = state.param_busy.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let progress = |done, total| {
-            let _ = app.emit("param-progress", ParamProgress { done, total });
+            crate::emit_ui(&app, ParamProgress { done, total });
         };
         params::download(&hub, sysid, &progress)
     })

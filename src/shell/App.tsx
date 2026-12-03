@@ -20,6 +20,7 @@ import { SettingsMenu } from "./SettingsMenu";
 import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
+import { reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
 lockClassFor(document);
@@ -69,6 +70,13 @@ export function App() {
   useEffect(() => {
     if (!screens.some((s) => s.id === screen)) screenStore.set("data");
   }, [screens, screen]);
+  // Startup timeline (src/core/startup.ts): a page that never lays out a screen (CONFIG first)
+  // still reports.
+  useEffect(() => {
+    startupMark("ui:app-mounted");
+    const t = setTimeout(reportFirstFrame, 3000);
+    return () => clearTimeout(t);
+  }, []);
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
     api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});

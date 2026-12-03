@@ -1,3 +1,4 @@
+import "./core/startupMark"; // first: marks when the UI's modules start loading
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./shell/App";
@@ -10,6 +11,9 @@ import { applyDataDir } from "./core/dataDir";
 import { startLogic } from "./logic/engine";
 import "./styles.css";
 import { startTheme } from "./core/theme";
+import { startupMark } from "./core/startup";
+
+startupMark("ui:modules-loaded");
 
 // The saved colour theme, before anything is drawn (no flash of the default colours).
 startTheme();
@@ -29,6 +33,7 @@ window.addEventListener("unhandledrejection", (e) => console.error("Unhandled pr
 // It is a quick call; the timeout only guards against a folder on a drive that doesn't answer.
 const dataDirReady = applyDataDir().catch((e) => console.error("data folder setting failed", e));
 Promise.race([dataDirReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
+  startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       <App />

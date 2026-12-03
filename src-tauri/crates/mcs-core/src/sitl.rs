@@ -45,6 +45,7 @@ const DLLS: &[&str] = &[
 pub const SITL_TCP_PORT: u16 = 5760;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum SitlVehicle {
     Plane,
@@ -56,6 +57,7 @@ pub enum SitlVehicle {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum SitlChannel {
     /// Latest development build (master).
@@ -114,6 +116,7 @@ fn preset(v: SitlVehicle) -> Preset {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SitlOptions {
     pub vehicle: SitlVehicle,
@@ -131,10 +134,12 @@ pub struct SitlOptions {
     /// A SITL program of the user's own (Windows build, `.exe` or `.elf`) to run instead of the
     /// downloaded one; the vehicle still picks the model and default parameters.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional = nullable))]
     pub custom_binary: Option<String>,
     /// Extra command-line arguments, appended after MCS's own (as Mission Planner's "Extra
     /// command line"); split on spaces, "double quotes" keep spaces together.
     #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(as = "Option<String>", optional))]
     pub extra_args: String,
 }
 
@@ -170,6 +175,7 @@ pub fn split_args(s: &str) -> Vec<String> {
 
 /// Progress reports while preparing / running.
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum SitlEvent {
     Status { message: String, progress: Option<f32> },

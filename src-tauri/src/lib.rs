@@ -7,8 +7,12 @@
 //! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
 
 mod config;
+#[cfg(test)]
+mod ipc_tests;
+mod logic;
 mod plan;
 mod sim;
+mod startup;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -24,7 +28,7 @@ use mcs_core::tiles::TileStore;
 use tauri::http::Response;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
 use tauri::{
-    AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, Manager, Runtime, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 /// UI update rate. 30 Hz is smooth for the HUD and costs very little.
@@ -159,6 +163,7 @@ async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
 }
 
 #[derive(serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 struct DataDirInfo {
     /// The data folder in use now (holds `gmapcache\TileDBv3\…` and `srtm\`).
@@ -200,20 +205,59 @@ async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result
     .map_err(|e| e.to_string())
 }
 
-// ------------------------------------------------------------------ plumbing
+// ------------------------------------------------------------------ events to the UI
 
-fn forward_event(app: &AppHandle, e: HubEvent) {
-    let _ = match e {
-        HubEvent::StatusText(s) => app.emit("status-text", s),
-        HubEvent::CommandAck(a) => app.emit("command-ack", a),
-        HubEvent::Link(l) => app.emit("link-status", l),
-        HubEvent::VehicleFound { sysid } => app.emit("vehicle-found", sysid),
+/// An event the UI listens to. Every event is declared once, in `ui_events!` below (name =>
+/// payload type); `npm run check:contract` turns that list into src/core/generated/events.ts,
+/// which types the UI's `onEvent`. Emit only through [`emit_ui`] (the check rejects a bare
+/// `.emit(`).
+pub(crate) trait UiEvent: serde::Serialize + Clone {
+    const NAME: &'static str;
+}
+
+macro_rules! ui_events {
+    ($($name:literal => $ty:ty,)*) => {
+        $(impl UiEvent for $ty {
+            const NAME: &'static str = $name;
+        })*
     };
+}
+
+ui_events! {
+    "telemetry" => mcs_core::hub::Snapshot,
+    "status-text" => mcs_core::hub::StatusText,
+    "command-ack" => mcs_core::hub::CommandAck,
+    "link-status" => LinkStatus,
+    "vehicle-found" => VehicleFound,
+    "param-progress" => config::ParamProgress,
+    "mission-progress" => plan::TransferProgress,
+    "sitl-event" => mcs_core::sitl::SitlEvent,
+    "logic" => mcs_logic::runner::LogicEvent,
+}
+
+/// A vehicle appeared on the link: its system id.
+#[derive(Clone, serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(transparent)]
+pub(crate) struct VehicleFound(u8);
+
+/// Send an event to every window.
+pub(crate) fn emit_ui<R: Runtime, E: UiEvent>(app: &AppHandle<R>, payload: E) {
+    let _ = app.emit(E::NAME, payload);
+}
+
+fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
+    match e {
+        HubEvent::StatusText(s) => emit_ui(app, s),
+        HubEvent::CommandAck(a) => emit_ui(app, a),
+        HubEvent::Link(l) => emit_ui(app, l),
+        HubEvent::VehicleFound { sysid } => emit_ui(app, VehicleFound(sysid)),
+    }
 }
 
 /// Emits telemetry at a fixed rate. Skips unchanged frames, but still sends at least twice a
 /// second so "time since heartbeat" / link-lost indicators keep moving.
-fn spawn_telemetry_pump(app: AppHandle, hub: Arc<Hub>) {
+fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>) {
     std::thread::Builder::new()
         .name("telemetry-pump".into())
         .spawn(move || {
@@ -226,7 +270,7 @@ fn spawn_telemetry_pump(app: AppHandle, hub: Arc<Hub>) {
                 if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
                     last_version = snap.version;
                     last_sent = Instant::now();
-                    let _ = app.emit("telemetry", &snap);
+                    emit_ui(&app, snap);
                 }
                 std::thread::sleep(period.saturating_sub(started.elapsed()));
             }
@@ -317,7 +361,11 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         // Created hidden (`"visible": false`) and shown once the page has loaded, so the native
         // window never paints its default light background before WebView2 is ready.
         .on_page_load(move |window, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                startup::mark("rust:page-started");
+            }
             if payload.event() == PageLoadEvent::Finished {
+                startup::mark("rust:page-loaded");
                 reveal_main_window(&window, maximized);
             }
         })
@@ -354,6 +402,7 @@ fn reveal_main_window(window: &WebviewWindow, maximized: bool) {
         let _ = window.maximize();
     }
     let _ = window.show();
+    startup::mark("rust:window-shown");
     let _ = window.set_focus();
 }
 
@@ -445,6 +494,7 @@ fn is_app_url(url: &tauri::Url) -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    startup::mark("rust:main");
     install_panic_log();
 
     let tiles = Arc::new(TileStore::at_default_dir());
@@ -460,7 +510,9 @@ pub fn run() {
             });
         })
         .setup(move |app| {
+            startup::mark("rust:setup");
             create_main_window(app)?;
+            startup::mark("rust:window-created");
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             spawn_telemetry_pump(app.handle().clone(), hub.clone());
@@ -481,6 +533,8 @@ pub fn run() {
                     }
                 });
             }
+            let mission_busy = Arc::new(AtomicBool::new(false));
+            app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -490,10 +544,11 @@ pub fn run() {
                     Ok(res) => Sitl::new(Sitl::default_root()).with_bundled(res.join("sitl")),
                     Err(_) => Sitl::new(Sitl::default_root()),
                 }),
-                mission_busy: Arc::new(AtomicBool::new(false)),
+                mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
             });
             sim::autostart_from_env(app.handle());
+            startup::mark("rust:setup-done");
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -537,6 +592,15 @@ pub fn run() {
             sim::sitl_stop,
             sim::sitl_status,
             sim::startup_screen,
+            startup::startup_report,
+            logic::logic_state,
+            logic::logic_set_rules,
+            logic::logic_set_controls,
+            logic::logic_press,
+            logic::logic_set_switch,
+            logic::logic_select_vehicle,
+            logic::logic_answer,
+            logic::logic_plan_reply,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

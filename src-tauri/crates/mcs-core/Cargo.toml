@@ -10,8 +10,16 @@ mavlink = { version = "0.21.0", default-features = false, features = ["std", "di
 num-traits = "0.2"
 roxmltree = "0.21.2"
 serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
 serialport = "4.10.1"
 ureq = "3.5.2"
+# TypeScript types for the UI, generated from the Rust types (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[dev-dependencies]
+
+[features]
+ts = ["dep:ts-rs"]
 
 [target."cfg(windows)".dependencies]
 windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Registry", "Win32_System_Threading"] }

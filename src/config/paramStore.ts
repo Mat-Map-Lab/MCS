@@ -2,7 +2,7 @@
 // edits that haven't been written yet ("pending", like Mission Planner's yellow cells), the
 // documentation for the vehicle type, and the actions (refresh, write, files, compare, commit).
 // Framework-free; the page subscribes with useStore / useThrottledStore.
-import { listen } from "@tauri-apps/api/event";
+import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -93,6 +93,13 @@ export async function writeParamNow(sysid: number, name: string, value: number):
   setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
   if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
   return got;
+}
+
+/** Something else (a logic function, in Rust) set a parameter: show the vehicle's new value. */
+export function noteParamWritten(sysid: number, name: string, value: number) {
+  const cur = paramStore.get();
+  if (cur.sysid !== sysid || !cur.params.some((x) => x.name === name)) return;
+  setParams(cur.params.map((x) => (x.name === name ? { ...x, value } : x)), {});
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -300,8 +307,8 @@ let started = false;
 export async function startParams() {
   if (started) return;
   started = true;
-  await listen<{ done: number; total: number }>("param-progress", (e) => {
-    if (paramStore.get().loading) update({ loading: e.payload });
+  await onEvent("param-progress", (payload) => {
+    if (paramStore.get().loading) update({ loading: payload });
   });
 
   snapshotStore.subscribe(() => {

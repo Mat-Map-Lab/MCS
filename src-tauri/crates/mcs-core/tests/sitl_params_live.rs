@@ -45,8 +45,8 @@ fn real_arduplane_parameters() {
     // MAVFTP download, with defaults.
     let t = Instant::now();
     let ftp = params::download(&hub, 1, &|_, _| {}).expect("download");
-    println!("{} parameters via {} in {:.1} s, defaults: {}", ftp.params.len(), ftp.via, t.elapsed().as_secs_f32(), ftp.has_defaults);
-    assert_eq!(ftp.via, "ftp");
+    println!("{} parameters via {:?} in {:.1} s, defaults: {}", ftp.params.len(), ftp.via, t.elapsed().as_secs_f32(), ftp.has_defaults);
+    assert_eq!(ftp.via, mcs_core::params::ParamSource::Ftp);
     assert!(ftp.has_defaults);
     assert!(ftp.params.len() > 500);
     let non_default = ftp.params.iter().filter(|p| p.default.is_some_and(|d| d != p.value)).count();
@@ -55,7 +55,7 @@ fn real_arduplane_parameters() {
     // Classic protocol gives the same names.
     let t = Instant::now();
     let list = params::download_without_ftp(&hub, 1, &|_, _| {}).expect("list download");
-    println!("{} parameters via {} in {:.1} s", list.params.len(), list.via, t.elapsed().as_secs_f32());
+    println!("{} parameters via {:?} in {:.1} s", list.params.len(), list.via, t.elapsed().as_secs_f32());
     let mut a: Vec<&str> = ftp.params.iter().map(|p| p.name.as_str()).collect();
     let mut b: Vec<&str> = list.params.iter().map(|p| p.name.as_str()).collect();
     a.sort();

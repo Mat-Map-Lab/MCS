@@ -13,6 +13,7 @@ pub mod ftp;
 pub mod modes;
 pub mod param_meta;
 pub mod params;
+pub mod readouts;
 pub mod sitl;
 pub mod srtm;
 pub mod tiles;

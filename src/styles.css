@@ -352,6 +352,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .logic-empty { padding: 4px 2px; }
 .logic-add { margin-top: 4px; }
 .logic-hold { margin-top: 10px; }
+.logic-vehicle { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.logic-vehicle-idle { color: var(--warn); }
 .logic-param { display: inline-flex; align-items: center; gap: 4px; }
 .logic-when { white-space: nowrap; }
 .logic-ask-first { white-space: nowrap; color: var(--text-muted); font-size: 12px; }

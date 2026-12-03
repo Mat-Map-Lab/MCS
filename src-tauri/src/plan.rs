@@ -9,17 +9,26 @@ use mcs_core::mission_commands::{self, Catalogue};
 use mcs_core::srtm::Terrain;
 use mcs_core::wpfile;
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, State};
 
 use crate::AppState;
 
 #[derive(Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
-struct TransferProgress {
-    op: &'static str,
+pub(crate) struct TransferProgress {
+    op: TransferOp,
     kind: MissionKind,
     done: usize,
     total: usize,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum TransferOp {
+    Download,
+    Upload,
 }
 
 /// Runs a mission transfer on a worker thread, one at a time, reporting progress as
@@ -27,7 +36,7 @@ struct TransferProgress {
 async fn transfer<T: Send + 'static>(
     app: AppHandle,
     state: &AppState,
-    op: &'static str,
+    op: TransferOp,
     kind: MissionKind,
     f: impl FnOnce(&mcs_core::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
@@ -38,7 +47,7 @@ async fn transfer<T: Send + 'static>(
     let busy = state.mission_busy.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let progress = |done, total| {
-            let _ = app.emit("mission-progress", TransferProgress { op, kind, done, total });
+            crate::emit_ui(&app, TransferProgress { op, kind, done, total });
         };
         f(&hub, &progress)
     })
@@ -60,7 +69,7 @@ pub async fn mission_download(
     sysid: u8,
     kind: MissionKind,
 ) -> Result<Mission, String> {
-    transfer(app, &state, "download", kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
+    transfer(app, &state, TransferOp::Download, kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
 }
 
 #[tauri::command]
@@ -71,7 +80,7 @@ pub async fn mission_upload(
     kind: MissionKind,
     mission: Mission,
 ) -> Result<(), String> {
-    transfer(app, &state, "upload", kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
+    transfer(app, &state, TransferOp::Upload, kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
 }
 
 /// New target altitude only (Actions tab "Change Altitude"): metres in `frame` (3 relative to
@@ -131,12 +140,24 @@ pub async fn terrain_elevations(state: State<'_, AppState>, points: Vec<(f64, f6
 }
 
 #[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct TerrainAt {
     /// m AMSL (0 over the ocean); `null` when not known (yet).
     elevation: Option<f64>,
-    /// "ok", "ocean", "downloading", "missing" (not in the folder, not fetched) or "offline".
-    status: &'static str,
+    status: TerrainStatus,
+}
+
+#[derive(Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+enum TerrainStatus {
+    Ok,
+    Ocean,
+    Downloading,
+    /// Not in the folder and not fetched.
+    Missing,
+    Offline,
 }
 
 /// Ground elevation at one point (the map's cursor readout). `fetch`: download the tile if it is
@@ -146,10 +167,10 @@ pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: b
     let srtm = state.srtm.clone();
     let t = tauri::async_runtime::spawn_blocking(move || srtm.lookup(lat, lon, fetch)).await.map_err(|e| e.to_string())?;
     Ok(match t {
-        Terrain::Height(h) => TerrainAt { elevation: Some(h), status: "ok" },
-        Terrain::Ocean => TerrainAt { elevation: Some(0.0), status: "ocean" },
-        Terrain::Downloading => TerrainAt { elevation: None, status: "downloading" },
-        Terrain::Missing => TerrainAt { elevation: None, status: "missing" },
-        Terrain::Offline => TerrainAt { elevation: None, status: "offline" },
+        Terrain::Height(h) => TerrainAt { elevation: Some(h), status: TerrainStatus::Ok },
+        Terrain::Ocean => TerrainAt { elevation: Some(0.0), status: TerrainStatus::Ocean },
+        Terrain::Downloading => TerrainAt { elevation: None, status: TerrainStatus::Downloading },
+        Terrain::Missing => TerrainAt { elevation: None, status: TerrainStatus::Missing },
+        Terrain::Offline => TerrainAt { elevation: None, status: TerrainStatus::Offline },
     })
 }

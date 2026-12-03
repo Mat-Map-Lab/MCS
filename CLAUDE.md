@@ -1,6 +1,9 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository.
+@AGENTS.md
+
+Guidance for Claude Code when working in this repository. AGENTS.md (hard rules + skill router,
+skills in `.agents/skills/`) is taking over from this file one area at a time; both apply.
 
 ## What this is
 
@@ -23,14 +26,14 @@ WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
 Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
-target/ all live there; the `mcs-core` library crate is a member under `src-tauri/crates/`).
+target/ all live there; the `mcs-core` and `mcs-logic` library crates are members under `src-tauri/crates/`).
 npm commands run from the repo root; cargo commands run from `src-tauri/`.
 
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core, crates/mcs-logic) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
 src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + integration tested)
@@ -64,6 +67,12 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
                         #[ignore], internet first time)
+src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-core's public API only (mcs-core never depends
+                        on it): model (rules as stored / exported), catalogue (inputs + actions: editor
+                        labels and values), engine (pure: activation, hold, chains, repeat guards; tested
+                        with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
+                        sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
+                        tests/logic_loopback (fake ArduPlane on loopback)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -74,8 +83,9 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
-  logic/                logic functions (CONFIG > Logic Functions): model (inputs, operators, actions,
-                        examples), engine (evaluates ~10 Hz in the main window, runs actions, HUD texts)
+  logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
+                        (editor side of the generated catalogue, examples), engine (client of the Rust
+                        engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)
     map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
@@ -120,10 +130,18 @@ Tools: Rust (rustup, MSVC), Node LTS. In Git Bash prepend `$HOME/.cargo/bin` and
 npm run tauri dev                      # run the app (hot reload for UI, rebuilds Rust on change)
 npm run tauri build                    # release installer (NSIS) in src-tauri/target/release/bundle/
 npx tsc --noEmit                       # type-check the UI
+npm test                               # UI tests: Vitest + jsdom + React Testing Library, the Rust side
+                                       # replaced by Tauri's mockIPC (src/test/harness.ts: startApp emits
+                                       # "telemetry" like the pump and records every invoke); *.test.ts(x)
+                                       # next to the code; *.stress.test.ts print numbers (--silent=false)
 # from src-tauri/
 cargo test -p mcs-core                 # core unit + loopback tests
+cargo test -p mcs-logic                # logic functions: engine unit tests + loopback runner tests
+cargo test -p mcs --lib                # Tauri commands / events on the mock runtime (tauri::test,
+                                       # src/ipc_tests.rs; a real Hub + fake vehicle on loopback)
 cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip
 cargo run -p mcs-core --example sim_vehicle            # fake ArduPlane → UDP 127.0.0.1:14550
+# logic function latency benchmark (UI engine vs Rust prototype): scripts/logic-bench/README.md
 cargo run -p mcs-core --example vehicle_lists          # dump mission/fence/rally as stored ON the vehicle
                                                        # (raw SI; SITL's 2nd port 127.0.0.1:5762, MCS can stay on 5760)
 ```
@@ -134,6 +152,8 @@ Dev helpers (env vars):
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1` — sim vehicle destination / start flying.
 - `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat` — start real SITL (stable) on launch.
 - `MCS_START_SCREEN=data|plan|sim` — opening screen (useful for screenshots/testing).
+- `MCS_LOGIC_FILE=<path>` — logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json` (use it with a
+  throwaway WebView2 profile when driving MCS, so the user's functions are never touched).
 - **Windows Firewall:** binding a non-loopback port prompts once per new exe; Rust test exes
   get a new name on every rebuild. Tests and the sim bind **127.0.0.1 only**
   (`LinkConfig::UdpIn { local_only: true }`, `tests/common`) — keep it that way. SITL itself
@@ -281,22 +301,44 @@ Dev helpers (env vars):
   (`.confirm-stack`; `keepSize={false}` only for ✕ icons at a row end and full-width menu items);
   a label with a changing count reserves its widest text (`.size-stack`, e.g. Write Params);
   progress is shown inside the button (MissionButtons `progressFill`), not as text beside it.
-- **Adding a readout:** add a `FieldDef` to `core/fields.ts`; Quick and Status pick it up.
-- **Logic functions** (setting `logic.rules.v1`): "when all/any conditions → actions". Inputs are
-  `INPUTS` in `logic/model.ts` (every numeric `FIELDS` readout is one automatically; numbers stored
-  SI, edited in display units; `arg: "point"` inputs take a lat, lon in `Condition.arg`); actions
-  are `ACTIONS` (+ a case in `engine.ts`). Vehicle commands run once per activation, only to a
-  connected vehicle, ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`)
-  is off (Send / Don't send, 20 s, no answer = not sent; arm / disarm always ask, reading never
-  does: `asksFirst()`), and don't repeat within 30 s; other one-off actions not within 5 s; that
-  repeat guard is skipped when a button press started the function. "Write mission" refuses an
-  empty plan. HUD text actions draw through the `logicText` HUD widget. Buttons / switches
-  (setting `logic.controls.v1`; switch positions are not saved, all start off) are inputs
-  `ctrl:<id>` and are pressed in the "Logic Controls" module (`panels/logic`, home: config, opened on DATA). Export /
-  import: JSON `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references
-  remapped). Vehicle telemetry for it: `rc_channels`, `servo_outputs`, `fence_breached`,
-  `last_wp_reached`, `landed_state` in `VehicleState`. Keep it easy to read: the editor shows a
-  one-sentence summary and each condition's live value.
+- **Adding a readout:** readouts are computed in Rust (`mcs-core/src/readouts.rs`: `READOUTS` + a case in
+  `value`, sent as `VehicleState.readouts`); `npm run check:contract -- --write` regenerates the UI list
+  (`core/generated/readouts.ts`) and the samples; add its old-style formula to `src/test/readoutReference.ts`
+  (`core/fields.test.ts` checks both agree). Quick, Status and logic conditions pick it up.
+- **Logic functions** run in Rust (`crates/mcs-logic`, started in Tauri setup; commands + the `logic`
+  event in `src-tauri/src/logic.rs`), beside the link, so a UI reload, a busy JS thread or a crashed
+  WebView doesn't stop them (measured: `scripts/logic-bench/README.md`). "When all/any conditions →
+  actions". Saved by Rust in `%LOCALAPPDATA%\MCS\logic.json` (export format; `MCS_LOGIC_FILE` overrides;
+  the old `logic.rules.v1` / `logic.controls.v1` settings are migrated once when Rust has no file, then
+  left as a backup). Inputs and actions: `catalogue.rs` (every numeric readout is an input; numbers SI,
+  edited in display units; `arg: "point"` inputs take a lat, lon), generated for the editor as
+  `core/generated/logicCatalogue.ts`; `logic/model.ts` adds the editor's side (choices from the
+  vehicle's modes / mission commands, operator words, defaults, examples). A new action: an
+  `ActionKind` + catalogue entry + a case in `runner.rs` (`carry_out` / `execute`) + its words in
+  `catalogue::describe` and `logic/engine.ts` `describeAction` (`logic-describe-samples.json` checks
+  both agree). The engine (`engine.rs`, pure, clock passed in) evaluates 20 Hz, chains settle in one
+  step. **Each function watches one vehicle** (maintainer decision, PR #12): "Vehicle"
+  (`LogicRule.vehicle`: the one selected in the UI, `logic_select_vehicle`, else the first; or a
+  fixed system id) and "For" (`vehicleKind`: any / fixed wing incl. VTOL / multirotor incl. heli,
+  from `VehicleClass`; with "selected", the selected vehicle if it is of that kind, else the first
+  of that kind). Defaults (selected, any) = nothing to set up with one vehicle; radios etc. are
+  never vehicles (`is_vehicle_heartbeat`). No vehicle of its kind: it doesn't apply (stops without
+  "end" actions, as if disabled; `LogicState.watching` lacks it, the editor says so). When the
+  vehicle a function watches changes (another one selected), it takes that vehicle's state without
+  running actions, and so do functions that follow it ("function X is active") in that step. Vehicle commands run once per activation, only to a connected vehicle,
+  ask first unless the function's "Prompt for confirmation" (`LogicRule.confirm`) is off (Send /
+  Don't send shown by the UI, answered with `logic_answer`; 20 s, no answer = not sent, counted in
+  Rust; arm / disarm always ask, reading never does: `asks_first`), and don't repeat within 30 s;
+  other one-off actions not within 5 s; that guard is skipped when a button press started the
+  function. "Write mission" asks the UI for the plan (`needPlan` → `logic_plan_reply`, 5 s) and
+  refuses an empty one. The UI (`logic/engine.ts`) mirrors the state (active, switches, pressed,
+  live condition values, HUD texts through the `logicText` widget, open questions) and does what
+  only it can: messages, speech, sounds, switching screens, PLAN updates. Buttons / switches
+  (switch positions not saved, all start off) are inputs `ctrl:<id>`, pressed in the "Logic
+  Controls" module (`panels/logic`, home: config, opened on DATA). Export / import: JSON
+  `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references remapped; unknown
+  actions / operators left out). Keep it easy to read: the editor shows a one-sentence summary and
+  each condition's live value (from Rust).
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
   (default placement = centre as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
   The LAYOUT editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
@@ -312,8 +354,8 @@ Dev helpers (env vars):
   can't trigger it; default for safing the servos, 3 s), "Confirm window" (plain-DOM modal, works in
   pop-outs; Confirm enabled after 400 ms) and "No confirmation". LAYOUT > Confirmations lists them
   all with a "Try it" button. A new risky button: add a `CONFIRMABLE` entry and pass its id.
-- **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
-  `src/core/types.ts` in sync by hand when changing them.
+- **Rust ↔ TS contract:** generated from Rust, checked by `npm run check:contract`; rules in
+  `.agents/skills/mcs-contract/SKILL.md` (moved to AGENTS.md).
 - **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and
   everything sent to the vehicle). Convert only where a value is shown or typed in, via
   `core/units.ts` (`useUnits`/`getUnits`, `convert`/`toSI`, `formatQ`, `decimalsFor`; per-quantity

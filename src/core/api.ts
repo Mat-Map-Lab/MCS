@@ -1,62 +1,94 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Catalogue, ChartStatus, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions, TerrainAt } from "./types";
+import type { Commands } from "./generated/commands";
+import type { Firmware, LinkConfig, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+
+type Cmd = keyof Commands;
+type Args<K extends Cmd> = Commands[K]["args"];
+
+/** Invoke a Rust command, typed by generated/commands.ts (made from the Rust signatures by
+ *  `npm run check:contract`): a wrong name, argument or result type fails tsc. */
+function call<K extends Cmd>(cmd: K, ...args: {} extends Args<K> ? [args?: Args<K>] : [args: Args<K>]): Promise<Commands[K]["result"]> {
+  return invoke<Commands[K]["result"]>(cmd, args[0]);
+}
+
+/** P1-P7 of a COMMAND_LONG: exactly seven numbers (Rust takes `[f32; 7]`). */
+export type CommandParams = Args<"send_command">["params"];
+
+/** P1-P7 from up to seven values (missing = 0, extra = an error). */
+export function commandParams(...p: number[]): CommandParams {
+  if (p.length > 7) throw new Error(`a MAVLink command has 7 parameters, not ${p.length}`);
+  return [0, 1, 2, 3, 4, 5, 6].map((i) => p[i] ?? 0) as CommandParams;
+}
 
 export const api = {
-  listPorts: () => invoke<PortInfo[]>("list_ports"),
-  connect: (config: LinkConfig) => invoke<void>("connect", { config }),
-  disconnect: () => invoke<void>("disconnect"),
-  linkStatus: () => invoke<LinkStatus>("link_status"),
-  arm: (sysid: number, arm: boolean, force = false) => invoke<void>("arm", { sysid, arm, force }),
-  setMode: (sysid: number, mode: number) => invoke<void>("set_mode", { sysid, mode }),
-  rtl: (sysid: number) => invoke<void>("rtl", { sysid }),
+  listPorts: () => call("list_ports"),
+  connect: (config: LinkConfig) => call("connect", { config }),
+  disconnect: () => call("disconnect"),
+  linkStatus: () => call("link_status"),
+  arm: (sysid: number, arm: boolean, force = false) => call("arm", { sysid, arm, force }),
+  setMode: (sysid: number, mode: number) => call("set_mode", { sysid, mode }),
+  rtl: (sysid: number) => call("rtl", { sysid }),
   /** Make mission item `seq` (vehicle numbering: ArduPilot home = 0) the current one. */
-  setMissionCurrent: (sysid: number, seq: number) => invoke<void>("set_mission_current", { sysid, seq }),
-  runPrearmChecks: (sysid: number) => invoke<void>("run_prearm_checks", { sysid }),
-  getModes: (sysid: number) => invoke<ModeInfo[]>("get_modes", { sysid }),
+  setMissionCurrent: (sysid: number, seq: number) => call("set_mission_current", { sysid, seq }),
+  runPrearmChecks: (sysid: number) => call("run_prearm_checks", { sysid }),
+  getModes: (sysid: number) => call("get_modes", { sysid }),
   /** Flight modes of a firmware (no vehicle needed). */
-  modesFor: (firmware: Firmware) => invoke<ModeInfo[]>("modes_for", { firmware }),
+  modesFor: (firmware: Firmware) => call("modes_for", { firmware }),
   /** Any MAVLink command (COMMAND_LONG) by number, params P1-P7. */
-  sendCommand: (sysid: number, command: number, params: number[]) => invoke<void>("send_command", { sysid, command, params }),
-  textFileRead: (path: string) => invoke<string>("text_file_read", { path }),
-  textFileWrite: (path: string, text: string) => invoke<void>("text_file_write", { path, text }),
-  setMapOnline: (online: boolean) => invoke<void>("set_map_online", { online }),
-  mapCacheDir: () => invoke<string>("map_cache_dir"),
+  sendCommand: (sysid: number, command: number, params: CommandParams) => call("send_command", { sysid, command, params }),
+  textFileRead: (path: string) => call("text_file_read", { path }),
+  textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
+  setMapOnline: (online: boolean) => call("set_map_online", { online }),
+  mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
-  chartStatus: () => invoke<ChartStatus>("chart_status"),
+  chartStatus: () => call("chart_status"),
   /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
-  moveCursorBy: (dx: number, dy: number) => invoke<void>("move_cursor_by", { dx, dy }),
+  moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
+
+  // Logic functions (run in Rust: mcs-logic)
+  logicState: () => call("logic_state"),
+  logicSetRules: (rules: LogicRule[]) => call("logic_set_rules", { rules }),
+  logicSetControls: (controls: LogicControl[]) => call("logic_set_controls", { controls }),
+  logicPress: (id: string) => call("logic_press", { id }),
+  logicSetSwitch: (id: string, state: SwitchState) => call("logic_set_switch", { id, state }),
+  /** The vehicle the functions watch (the one selected here); null = the first. */
+  logicSelectVehicle: (sysid: number | null) => call("logic_select_vehicle", { sysid }),
+  logicAnswer: (id: number, send: boolean) => call("logic_answer", { id, send }),
+  logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
 
   // PLAN
-  missionCatalogue: () => invoke<Catalogue>("mission_catalogue"),
-  missionDownload: (sysid: number, kind: MissionKind) => invoke<Mission>("mission_download", { sysid, kind }),
-  missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => invoke<void>("mission_upload", { sysid, kind, mission }),
-  kmlLoadFile: (path: string) => invoke<KmlShape[]>("kml_load_file", { path }),
-  missionLoadFile: (path: string) => invoke<Mission>("mission_load_file", { path }),
-  missionSaveFile: (path: string, mission: Mission) => invoke<void>("mission_save_file", { path, mission }),
+  missionCatalogue: () => call("mission_catalogue"),
+  missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
+  missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
+  kmlLoadFile: (path: string) => call("kml_load_file", { path }),
+  missionLoadFile: (path: string) => call("mission_load_file", { path }),
+  missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
-  changeAltitude: (sysid: number, alt: number, frame: number) => invoke<void>("change_altitude", { sysid, alt, frame }),
+  changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),
 
   // CONFIG: parameters
-  paramsDownload: (sysid: number) => invoke<ParamSet>("params_download", { sysid }),
-  paramSet: (sysid: number, name: string, value: number, ptype: number) => invoke<number>("param_set", { sysid, name, value, ptype }),
-  paramsCommit: (sysid: number) => invoke<void>("params_commit", { sysid }),
-  paramMeta: (firmware: Firmware) => invoke<MetaSet>("param_meta", { firmware }),
-  paramsLoadFile: (path: string) => invoke<[string, number][]>("params_load_file", { path }),
-  paramsSaveFile: (path: string, params: [string, number][]) => invoke<void>("params_save_file", { path, params }),
+  paramsDownload: (sysid: number) => call("params_download", { sysid }),
+  paramSet: (sysid: number, name: string, value: number, ptype: number) => call("param_set", { sysid, name, value, ptype }),
+  paramsCommit: (sysid: number) => call("params_commit", { sysid }),
+  paramMeta: (firmware: Firmware) => call("param_meta", { firmware }),
+  paramsLoadFile: (path: string) => call("params_load_file", { path }),
+  paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
-  terrainElevations: (points: [number, number][]) => invoke<(number | null)[]>("terrain_elevations", { points }),
+  terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
-  terrainAt: (lat: number, lon: number, fetch: boolean) => invoke<TerrainAt>("terrain_at", { lat, lon, fetch }),
+  terrainAt: (lat: number, lon: number, fetch: boolean) => call("terrain_at", { lat, lon, fetch }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
-  setDataDir: (dir: string | null) => invoke<DataDirInfo>("set_data_dir", { dir }),
+  setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
 
   // SIMULATION
-  sitlStart: (options: SitlOptions) => invoke<void>("sitl_start", { options }),
-  sitlStop: () => invoke<void>("sitl_stop"),
-  sitlStatus: () => invoke<{ running: boolean }>("sitl_status"),
-  startupScreen: () => invoke<string | null>("startup_screen"),
+  sitlStart: (options: SitlOptions) => call("sitl_start", { options }),
+  sitlStop: () => call("sitl_stop"),
+  sitlStatus: () => call("sitl_status"),
+  startupScreen: () => call("startup_screen"),
+  /** The UI's startup marks (src/core/startup.ts); written out only when MCS_STARTUP_REPORT is set. */
+  startupReport: (ui: StartupMark[]) => call("startup_report", { ui }),
 };
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */

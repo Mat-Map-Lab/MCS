@@ -1,0 +1,39 @@
+---
+name: mcs-tests
+description: "Use when writing, placing or running tests in MCS: UI tests (Vitest), Tauri command and event tests, core loopback tests, stress tests, or the logic function latency benchmark."
+---
+
+# Where tests go and how to run them
+
+## Placement
+- **UI** (`npm test`): `*.test.ts(x)` next to the code. Vitest + jsdom + React Testing Library;
+  the Rust side is Tauri's `mockIPC`. Code that talks to Rust uses `startApp()` from
+  `src/test/harness.ts`: fresh modules, `sendTelemetry` emits what the pump emits, `commands()`
+  lists what the UI invoked. Engine timing: `vi.useFakeTimers()` before `startApp`. Components:
+  import them after `startApp` (same module instances), render with Testing Library.
+- **Stress**: print their numbers and assert limits loose enough for any PC (debug builds
+  included): UI `*.stress.test.ts` (`npx vitest run <file> --silent=false`), logic engine
+  `cargo test -p mcs-logic --test engine_stress -- --nocapture` (simulated time).
+- **Logic functions**: behaviour in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
+  with a fake vehicle, the `logic` commands in `ipc_tests.rs`); the UI's tests cover only its side
+  (`src/logic/*.test.ts`: `startApp({ logic })` sets what `logic_state` answers, `sendLogic` emits
+  the `logic` event).
+- **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
+  mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
+  them, events as it receives them.
+- **Core** (`cargo test -p mcs-core`, `cargo test -p mcs-logic`): unit tests next to the code, loopback
+  tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-core's helpers); real SITL tests are `#[ignore]`.
+- **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
+- **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
+- A regression test goes into its area's existing test file, not a new file named after the bug.
+
+## Rules
+- Sockets bind 127.0.0.1 only (each rebuilt test exe would get a firewall prompt), never a port
+  Mission Planner holds (14550).
+- Fake vehicles only (`examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
+- No wall-clock timing in pass/fail except stress tests' loose limits.
+- A test that asserts a bug fixed fails without the fix: run it once without it.
+
+## Running everything
+`npm run check` before committing: the router and skills (`npm run check:agents`), the contract
+(`npm run check:contract`, includes tsc), the UI tests and the Rust tests.

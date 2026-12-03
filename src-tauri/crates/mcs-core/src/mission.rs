@@ -29,6 +29,7 @@ use crate::modes::Firmware;
 /// Which of the vehicle's three lists a transfer is for. ArduPilot and PX4 store the mission,
 /// the geofence and the rally points as separate lists, all moved with the same protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum MissionKind {
     Mission,
@@ -58,6 +59,7 @@ impl MissionKind {
 /// One mission item as the UI sees it. `x`/`y` are latitude/longitude in degrees for global
 /// frames, or the raw param5/param6 for non-positional commands. `z` is altitude (m) / param7.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MissionItem {
     pub command: u16,
@@ -91,6 +93,7 @@ impl MissionItem {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct Mission {
     pub home: Option<MissionItem>,
@@ -315,11 +318,22 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     } else {
         None
     };
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
+    }
     Ok(Mission { home, items })
 }
 
 /// Replace the vehicle's mission, fence or rally list.
 pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
+    upload_list(hub, sysid, kind, mission, progress)?;
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
+    }
+    Ok(())
+}
+
+fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let mt = kind.mav_type();
     let is_kind = |t: MavMissionType| t == mt;

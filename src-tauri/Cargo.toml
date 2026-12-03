@@ -15,12 +15,22 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 mcs-core = { path = "crates/mcs-core" }
+mcs-logic = { path = "crates/mcs-logic" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 log = "0.4"
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+# Generate the UI's TypeScript types from the Rust ones (`npm run check:contract`).
+ts = ["dep:ts-rs", "mcs-core/ts", "mcs-logic/ts"]
+
+[dev-dependencies]
+# Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.
+tauri = { version = "2", features = ["test"] }
 
 [target.'cfg(windows)'.dependencies]
 # Same version as tauri/wry use (its types cross the API; see create_popout_window).
@@ -30,7 +40,7 @@ webview2-com = "0.39"
 # is a workspace member so both share one Cargo.lock and target/.
 [workspace]
 resolver = "3"
-members = ["crates/mcs-core"]
+members = ["crates/mcs-core", "crates/mcs-logic"]
 
 [profile.release]
 codegen-units = 1

@@ -5,19 +5,21 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
-import type { Firmware } from "../core/types";
+import { snapshotStore, vehicleStore } from "../core/telemetry";
+import type { ConditionLive, Firmware } from "../core/types";
 import { convert, decimalsFor, unit, useUnits } from "../core/units";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import {
-  activeStore, buildContext, conditionsMet, controlsStore, describeAction, exportText, importText, rulesStore, saveControls,
-  saveRules, switchStore,
+  activeStore, controlsStore, describeAction, exportText, importText, liveStore, rulesStore, saveControls, saveRules,
+  switchStore, watchingStore,
 } from "../logic/engine";
 import {
   ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
-  INPUT_GROUPS, type InputDef, type LogicContext, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
-  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, evalCondition, inputFor, newId, newRule, opsFor, parsePoint, ruleInput,
+  INPUT_GROUPS, type InputDef, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
+  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, inputFor, metByLive, type ActionKind, type Op, newId, newRule, opsFor, parsePoint, ruleInput,
+  VEHICLE_KINDS, vehicleWords,
 } from "../logic/model";
+import type { VehicleKind } from "../core/types";
 import { catalogueStore } from "../mission/catalogue";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
@@ -259,16 +261,18 @@ function RuleEditor(props: {
   onDuplicate: () => void;
 }) {
   const { rule, rules, env, onChange } = props;
-  // Live values (~4 Hz is plenty to read).
-  useThrottledStore(vehicleStore, 250);
-  const ctx = buildContext();
-  const met = conditionsMet(rule, ctx, rules, props.controls);
+  // Live values from the Rust engine (~4 Hz is plenty to read).
+  const live = useThrottledStore(liveStore, 250)[rule.id];
+  const met = metByLive(rule, live);
   const set = (patch: Partial<LogicRule>) => onChange({ ...rule, ...patch });
   const setCondition = (c: Condition) => set({ conditions: rule.conditions.map((x) => (x.id === c.id ? c : x)) });
   const setAction = (a: Action) => set({ actions: rule.actions.map((x) => (x.id === a.id ? a : x)) });
 
+  const watching = useStore(watchingStore)[rule.id];
   const status = !rule.enabled
     ? { cls: "off", text: "Turned off" }
+    : watching === undefined && !isDefaultVehicle(rule)
+      ? { cls: "off", text: "Doesn't apply now" }
     : props.active
       ? { cls: "on", text: "Active now" }
       : met && rule.holdSec > 0
@@ -302,6 +306,7 @@ function RuleEditor(props: {
         <button onClick={props.onDuplicate}>Duplicate</button>
         <ConfirmButton label="Delete" confirmId="delete" confirmLabel="Delete it?" onConfirm={props.onDelete} />
       </div>
+      <VehicleLine rule={rule} watching={watching} onChange={set} />
       <Summary rule={rule} rules={rules} env={env} />
 
       <h4 className="logic-section">
@@ -321,7 +326,7 @@ function RuleEditor(props: {
               rule={rule}
               rules={rules}
               env={env}
-              ctx={ctx}
+              live={live?.[c.id]}
               onChange={setCondition}
               onRemove={() => set({ conditions: rule.conditions.filter((x) => x.id !== c.id) })}
             />
@@ -344,11 +349,51 @@ function RuleEditor(props: {
           <ActionRow key={a.id} a={a} env={env} confirm={rule.confirm} onChange={setAction} onRemove={() => set({ actions: rule.actions.filter((x) => x.id !== a.id) })} />
         ))}
         {!rule.actions.length && <div className="muted small logic-empty">Nothing happens yet: add an action below.</div>}
-        <select className="logic-add" value="" onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value)] })}>
+        <select className="logic-add" value="" onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value as ActionKind)] })}>
           <option value="">＋ Add an action…</option>
           <ActionOptions />
         </select>
       </div>
+    </div>
+  );
+}
+
+const isDefaultVehicle = (r: LogicRule) => r.vehicle.kind === "selected" && r.vehicleKind === "any";
+
+/** Which vehicle the function watches ("Vehicle") and which kind it is for ("For"), and which
+ *  one it watches now. */
+function VehicleLine({ rule, watching, onChange }: { rule: LogicRule; watching: number | undefined; onChange: (p: Partial<LogicRule>) => void }) {
+  const vehicles = useThrottledStore(snapshotStore, 1000).vehicles;
+  const ids = [...new Set([...vehicles.map((v) => v.sysid), ...(rule.vehicle.kind === "sysid" ? [rule.vehicle.sysid] : [])])].sort((a, b) => a - b);
+  const kindWord = rule.vehicleKind === "fixedWing" ? "fixed-wing " : rule.vehicleKind === "multirotor" ? "multirotor " : "";
+  const note =
+    watching !== undefined ? (vehicles.length > 1 || !isDefaultVehicle(rule) ? `Watching vehicle ${watching}` : "")
+    : rule.vehicle.kind === "sysid" ? `Doesn't apply: vehicle ${rule.vehicle.sysid} is not ${kindWord ? `a ${kindWord.trim()} vehicle` : "connected"}`
+    : `Doesn't apply: no ${kindWord}vehicle connected`;
+  return (
+    <div className="logic-vehicle">
+      <label title="Which vehicle this function watches, and sends its commands to">
+        Vehicle{" "}
+        <select
+          value={rule.vehicle.kind === "sysid" ? String(rule.vehicle.sysid) : "selected"}
+          onChange={(e) => onChange({ vehicle: e.target.value === "selected" ? { kind: "selected" } : { kind: "sysid", sysid: Number(e.target.value) } })}
+        >
+          <option value="selected">Selected vehicle</option>
+          {ids.map((id) => (
+            <option key={id} value={id}>Vehicle {id}</option>
+          ))}
+        </select>
+      </label>
+      <label title={"Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n" +
+        "it stays off, as if turned off, so one set of functions serves a plane and a copter."}>
+        For{" "}
+        <select value={rule.vehicleKind} onChange={(e) => onChange({ vehicleKind: e.target.value as VehicleKind })}>
+          {VEHICLE_KINDS.map((k) => (
+            <option key={k.value} value={k.value}>{k.label}</option>
+          ))}
+        </select>
+      </label>
+      {note && <span className={`muted small ${watching === undefined ? "logic-vehicle-idle" : ""}`}>{note}</span>}
     </div>
   );
 }
@@ -368,7 +413,7 @@ function Summary({ rule, rules, env }: { rule: LogicRule; rules: LogicRule[]; en
   const ends = rule.actions.filter((a) => !ACTION_BY_KIND.get(a.kind)?.whileActive && a.when === "end").map(describeAction);
   return (
     <p className="logic-summary">
-      When {conds.length ? conds.join(rule.match === "all" ? " and " : " or ") : "…"}
+      {isDefaultVehicle(rule) ? "When" : `On ${vehicleWords(rule)}, when`} {conds.length ? conds.join(rule.match === "all" ? " and " : " or ") : "…"}
       {rule.holdSec > 0 ? ` for ${rule.holdSec} s` : ""}: {starts.length ? starts.join(", ") : "nothing"}
       {ends.length ? `; when it stops: ${ends.join(", ")}` : ""}.
       {rule.confirm === false && rule.actions.some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle) && (
@@ -445,7 +490,8 @@ function ConditionRow(props: {
   rule: LogicRule;
   rules: LogicRule[];
   env: ChoiceEnv;
-  ctx: LogicContext;
+  /** What Rust says about it now (absent until the engine has seen it). */
+  live?: ConditionLive;
   onChange: (c: Condition) => void;
   onRemove: () => void;
 }) {
@@ -453,7 +499,7 @@ function ConditionRow(props: {
   const units = useUnits();
   const controls = useStore(controlsStore);
   const input = inputFor(c.input, rules, controls);
-  const live = evalCondition(c, input, props.ctx);
+  const live = props.live ?? { ok: false, value: null };
   const ops = input ? opsFor(input) : [];
   return (
     <div className={`logic-row ${live.ok ? "ok" : ""}`}>
@@ -470,12 +516,12 @@ function ConditionRow(props: {
         <span className="muted">This input no longer exists</span>
       ) : (
         <>
-          {input.arg === "point" && <PointField value={c.arg ?? ""} ctx={props.ctx} onChange={(arg) => onChange({ ...c, arg })} />}
+          {input.arg === "point" && <PointField value={c.arg ?? ""} onChange={(arg) => onChange({ ...c, arg })} />}
           {ops.length > 1 ? (
             <select
               value={c.op}
               onChange={(e) => {
-                const op = e.target.value;
+                const op = e.target.value as Op;
                 // Single-value comparisons keep just the first value; "between" needs two.
                 const values = op === "between" ? [c.values[0] ?? 0, c.values[1] ?? c.values[0] ?? 0] : op === "is" || op === "isNot" ? c.values : [c.values[0]];
                 onChange({ ...c, op, values });
@@ -501,9 +547,9 @@ function ConditionRow(props: {
 }
 
 /** "lat, lon" for "Distance from a point", with a button to take the vehicle's position. */
-function PointField({ value, ctx, onChange }: { value: string; ctx: LogicContext; onChange: (s: string) => void }) {
+function PointField({ value, onChange }: { value: string; onChange: (s: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
-  const v = ctx.v;
+  const v = useThrottledStore(vehicleStore, 1000);
   const bad = (draft ?? value).trim() !== "" && !parsePoint(draft ?? value);
   return (
     <span className="logic-values">
@@ -687,7 +733,7 @@ function ActionOptions() {
   );
 }
 
-function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefined; onChange: (a: Action) => void; onRemove: () => void }) {
+function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; onChange: (a: Action) => void; onRemove: () => void }) {
   const { a, env, onChange } = props;
   const controls = useStore(controlsStore);
   const def = ACTION_BY_KIND.get(a.kind);
@@ -707,7 +753,7 @@ function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefi
       <select
         className="logic-kind"
         value={a.kind}
-        onChange={(e) => onChange({ ...defaultAction(e.target.value), id: a.id, when: a.when })}
+        onChange={(e) => onChange({ ...defaultAction(e.target.value as ActionKind), id: a.id, when: a.when })}
       >
         <ActionOptions />
       </select>
@@ -718,7 +764,7 @@ function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean | undefi
             <input type="text" value={String(a.params[p.key] ?? "")} placeholder={p.placeholder} style={{ width: p.width }} onChange={(e) => setParam(p.key, e.target.value)} />
           )}
           {p.type === "number" && <NumField value={Number(a.params[p.key] ?? 0)} onChange={(n) => setParam(p.key, n)} width={p.width ?? 60} />}
-          {p.type === "select" && (
+          {(p.type === "select" || p.type === "screen") && (
             <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
               {optionsOf(p).map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>

@@ -31,6 +31,7 @@ const READ_TIMEOUT: Duration = Duration::from_millis(100);
 
 /// How to reach the vehicle. Serialized as `{"kind":"serial","port":"COM3","baud":57600}` etc.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum LinkConfig {
     Serial { port: String, baud: u32 },
@@ -39,6 +40,7 @@ pub enum LinkConfig {
         port: u16,
         /// Bind to 127.0.0.1 only (no firewall prompt; only local programs such as SITL can reach it).
         #[serde(default, rename = "localOnly")]
+        #[cfg_attr(feature = "ts", ts(as = "Option<bool>", optional))]
         local_only: bool,
     },
     /// Send UDP to a host/port.
@@ -243,6 +245,7 @@ fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>) {
 
 /// Serial ports present on this machine, for the connect dropdown.
 #[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct PortInfo {
     pub name: String,
     pub description: String,

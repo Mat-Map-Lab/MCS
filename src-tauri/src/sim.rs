@@ -5,18 +5,19 @@ use std::time::{Duration, Instant};
 use mcs_core::link::LinkConfig;
 use mcs_core::sitl::{SITL_TCP_PORT, SitlChannel, SitlEvent, SitlOptions, SitlVehicle};
 use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
 
 use crate::AppState;
 
 #[derive(Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct SitlStatus {
     pub running: bool,
 }
 
 fn emit(app: &AppHandle, ev: SitlEvent) {
-    let _ = app.emit("sitl-event", ev);
+    crate::emit_ui(app, ev);
 }
 
 /// Download (if needed) and start SITL, then connect MCS to it over TCP 5760. Blocking.
