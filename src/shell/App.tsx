@@ -18,10 +18,12 @@ import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
+import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 
 refuseFileDrops(window);
+lockClassFor(document);
 
 /** A workspace screen's definition: DATA / PLAN as built in, others from their template. */
 function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
@@ -82,7 +84,10 @@ export function App() {
       <header className="topbar">
         <ScreenMenu />
         <div className="brand">MCS</div>
-        <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
+        <div className="topbar-tools">
+          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
+          <LockButton />
+        </div>
         <ConnectionControls />
       </header>
       <main className="screens">

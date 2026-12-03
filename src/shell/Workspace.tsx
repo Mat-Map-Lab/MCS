@@ -22,6 +22,7 @@ import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { GroupActions, PanelTab, WindowMenuContext, WorkspaceContext } from "./GroupActions";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
+import { isUiLocked, lockClassFor, uiLockStore, useUiLocked } from "./uiLock";
 import {
   applyResizePriorities,
   dropZones,
@@ -43,13 +44,18 @@ const EmptyContext = createContext<{ label?: string; openAddMenu: (button: HTMLE
 /** An empty screen: its name and an "Add panel…" button (opens the add-panel menu). */
 function EmptyScreen() {
   const { label, openAddMenu } = useContext(EmptyContext);
+  const locked = useUiLocked();
   return (
     <div className="workspace-empty">
       <div className="placeholder-title">{label ?? "Empty screen"}</div>
       <div>This screen has no panels yet.</div>
-      <button className="big" onClick={(e) => openAddMenu(e.currentTarget)}>
-        Add panel…
-      </button>
+      {locked ? (
+        <div className="muted">Screens are locked (🔒 under ⚙ at the top right): unlock to add panels.</div>
+      ) : (
+        <button className="big" onClick={(e) => openAddMenu(e.currentTarget)}>
+          Add panel…
+        </button>
+      )}
     </div>
   );
 }
@@ -351,6 +357,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const [menu, setMenu] = useState<Menu | null>(null);
 
   const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel, tab?: IDockviewPanel) => {
+    // Locked: no window or tab menu (everything in them changes the layout).
+    if (isUiLocked()) return;
     // Keep the menu on screen (right-hand columns sit against the window edge).
     const win = doc.defaultView ?? window;
     const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).length));
@@ -361,13 +369,15 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const openMenuRef = useRef(openMenu);
   openMenuRef.current = openMenu;
 
+  const locked = useUiLocked();
   const workspaceCtx = useMemo(
     () => ({
       label: def.label,
-      hideClose: !!def.hideTabClose,
+      hideClose: !!def.hideTabClose || locked,
+      locked,
       openTabMenu: (x: number, y: number, doc: Document, panel: IDockviewPanel) => openMenuRef.current(x, y, doc, panel.group, panel),
     }),
-    [def.label, def.hideTabClose],
+    [def.label, def.hideTabClose, locked],
   );
   const emptyCtx = useMemo(
     () => ({
@@ -401,6 +411,17 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const live = (g?: DockviewGroupPanel) => (g && apiRef.current?.groups.includes(g) ? g : undefined);
 
   useEffect(() => {
+    if (locked) setMenu(null);
+  }, [locked]);
+
+  // Locked: no dragging panels (pop-out windows too). Resizing them still works.
+  useEffect(() => {
+    const apply = () => apiRef.current?.updateOptions({ disableDnd: isUiLocked() });
+    apply();
+    return uiLockStore.subscribe(apply);
+  }, []);
+
+  useEffect(() => {
     if (!menu) return;
     const close = (e: Event) => {
       if (e instanceof KeyboardEvent && e.key !== "Escape") return;
@@ -423,6 +444,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     const def = defRef.current;
     apiRef.current = api;
     keepSizesOnRemove(api);
+    api.updateOptions({ disableDnd: isUiLocked() });
     const el = wrapRef.current!;
     workspaces.update((w) => ({ ...w, [def.id]: { def, api, el } }));
     api.onDidOpenPopoutWindowFail(() => logMessage("Couldn't open a pop-out window; the panel stayed in MCS.", 4));
@@ -430,6 +452,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     // A pop-out window is a separate document: give it the tab-bar right-click menu and the
     // planning shortcuts (Ctrl+Z…) when it holds a planning panel.
     onPopoutWindow(api, (win) => {
+      const stopLockClass = lockClassFor(win.document);
+      win.addEventListener("unload", stopLockClass);
       win.document.addEventListener("contextmenu", (ev) => {
         const t = ev.target as HTMLElement;
         if (!t.closest?.(".dv-tabs-and-actions-container")) return;
