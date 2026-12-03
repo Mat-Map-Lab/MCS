@@ -24,6 +24,8 @@ export const api = {
   mapCacheDir: () => invoke<string>("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => invoke<ChartStatus>("chart_status"),
+  /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
+  moveCursorBy: (dx: number, dy: number) => invoke<void>("move_cursor_by", { dx, dy }),
 
   // PLAN
   missionCatalogue: () => invoke<Catalogue>("mission_catalogue"),

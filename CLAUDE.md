@@ -392,5 +392,9 @@ Compatibility kept with Mission Planner:
   fires only once: never `if (isStyleLoaded()) f(); else map.once("load", f)` for later changes
   (a layer toggle made while tiles loaded was silently lost). Use `onStyleReady(map, f)`
   (`panels/map/styleReady.ts`; maps from createBaseMap are tracked).
+- Endless map panning (`panels/map/dragWrap.ts`, on every map via createBaseMap): while the map is
+  dragged, the cursor wraps to the opposite edge of the map (Rust `move_cursor_by` moves it) and
+  MapLibre's internal mouse-pan `_lastPoint` is shifted by the jump so the map doesn't snap back.
+  Internal API: recheck `dragPan._mousePan` when upgrading MapLibre.
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.
