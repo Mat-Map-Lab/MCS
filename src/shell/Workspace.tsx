@@ -35,6 +35,9 @@ import {
 } from "./windowing";
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
+// Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
+const DOCK_THEME = { ...themeAbyss, dndTabIndicator: "line" as const };
+
 const EmptyContext = createContext<{ label?: string; openAddMenu: (button: HTMLElement) => void }>({ openAddMenu: () => {} });
 
 /** An empty screen: its name and an "Add panel…" button (opens the add-panel menu). */
@@ -540,7 +543,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
             // shrinking every panel in proportion.
             proportionalLayout={false}
             onReady={onReady}
-            theme={themeAbyss}
+            theme={DOCK_THEME}
           />
         </WindowMenuContext.Provider>
         </EmptyContext.Provider>
