@@ -174,6 +174,9 @@ pub struct VehicleState {
     pub radio: Option<RadioStatus>,
     /// Estimated wind; None until the autopilot reports one.
     pub wind: Option<Wind>,
+    /// Angle of attack and sideslip in degrees (ArduPilot AOA_SSA); None until reported.
+    pub aoa: Option<f32>,
+    pub ssa: Option<f32>,
 
     // --- for logic functions (CONFIG > Logic Functions) ---
     /// RC inputs in µs (RC_CHANNELS), index 0 = channel 1; empty until reported, 0 = no channel.
@@ -245,6 +248,8 @@ impl VehicleState {
             vibration: None,
             radio: None,
             wind: None,
+            aoa: None,
+            ssa: None,
             rc_channels: Vec::new(),
             servo_outputs: Vec::new(),
             fence_breached: None,
@@ -414,6 +419,10 @@ impl VehicleState {
             }
             MavMessage::MISSION_CURRENT(m) => self.current_wp = m.seq,
             MavMessage::MISSION_ITEM_REACHED(m) => self.last_wp_reached = Some(m.seq),
+            MavMessage::AOA_SSA(a) => {
+                self.aoa = a.AOA.is_finite().then_some(a.AOA);
+                self.ssa = a.SSA.is_finite().then_some(a.SSA);
+            }
             MavMessage::RC_CHANNELS(r) => {
                 let all = [
                     r.chan1_raw, r.chan2_raw, r.chan3_raw, r.chan4_raw, r.chan5_raw, r.chan6_raw, r.chan7_raw, r.chan8_raw,
@@ -697,5 +706,11 @@ mod tests {
             ..Default::default()
         }));
         assert_eq!(v.landed_state, Some(2));
+
+        assert_eq!((v.aoa, v.ssa), (None, None));
+        v.update(&h, &MavMessage::AOA_SSA(apm::AOA_SSA_DATA { time_usec: 1, AOA: 6.5, SSA: -1.25 }));
+        assert_eq!((v.aoa, v.ssa), (Some(6.5), Some(-1.25)));
+        v.update(&h, &MavMessage::AOA_SSA(apm::AOA_SSA_DATA { time_usec: 2, AOA: f32::NAN, SSA: 0.0 }));
+        assert_eq!((v.aoa, v.ssa), (None, Some(0.0)));
     }
 }

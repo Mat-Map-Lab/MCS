@@ -1,6 +1,6 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
-import type { Catalogue, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions, TerrainAt } from "./types";
+import type { Catalogue, ChartStatus, DataDirInfo, Firmware, KmlShape, LinkConfig, LinkStatus, MetaSet, Mission, MissionKind, ModeInfo, ParamSet, PortInfo, SitlOptions, TerrainAt } from "./types";
 
 export const api = {
   listPorts: () => invoke<PortInfo[]>("list_ports"),
@@ -22,6 +22,8 @@ export const api = {
   textFileWrite: (path: string, text: string) => invoke<void>("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => invoke<void>("set_map_online", { online }),
   mapCacheDir: () => invoke<string>("map_cache_dir"),
+  /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
+  chartStatus: () => invoke<ChartStatus>("chart_status"),
 
   // PLAN
   missionCatalogue: () => invoke<Catalogue>("mission_catalogue"),

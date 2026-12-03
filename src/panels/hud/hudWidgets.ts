@@ -3,6 +3,7 @@
 // fraction of the HUD's width/height plus a size factor, so a layout fits any panel size.
 // Drawing is plain canvas (no React); each widget draws into its own box at (0,0)-(w,h).
 import { getSetting, setSetting } from "../../core/settings";
+import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
 import type { VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
@@ -29,6 +30,8 @@ export interface HudData {
   armedBanner?: boolean;
   /** Texts from active logic functions (CONFIG > Logic Functions), top to bottom. */
   logicTexts?: { text: string; color: string; large: boolean }[];
+  /** Colour zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
+  aoaZones?: AoaZones;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
   editing: boolean;
   /** Sky / ground colours, horizon line and optional background image (LAYOUT > Horizon). */
@@ -290,6 +293,58 @@ const vsi: WidgetDef = {
     ctx.fillStyle = climb >= 0 ? "#30ff60" : "#ff8030";
     const len = -c * half;
     ctx.fillRect(1, Math.min(half, half + len), w - 2, Math.abs(len));
+  },
+};
+
+/** Angle-of-attack gauge, as on Mission Planner's HUD: a bar with blue / green / yellow / red
+ *  zones (from the bottom; their angles are set on LAYOUT, Mission Planner's by default) and a
+ *  pointer at the angle of attack. Shown once the vehicle sends AOA (ArduPilot AOA_SSA). */
+const aoaGauge: WidgetDef = {
+  id: "aoa",
+  label: "Angle of attack",
+  hint: "AOA gauge: blue / green / yellow / red zones (angles set under \"Angle of attack gauge\" below); shown when the vehicle sends AOA",
+  defaults: { x: 0.83, y: 0.66, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 48 * k, h: 120 * k }),
+  draw(ctx, w, h, k, d) {
+    const aoa = d.v?.aoa ?? (d.editing ? 4.5 : null);
+    if (aoa === null || aoa === undefined) return false;
+    const z = d.aoaZones ?? DEFAULT_AOA_ZONES;
+    const bw = 22 * k; // bar width
+    const cap = 14 * k; // caption below the bar
+    const pad = bw / 2; // room for the pointer at the ends
+    const bh = h - cap - 2 * pad;
+    const x0 = w - bw - 1;
+    const y0 = pad;
+    /** y of a point `f` (0 bottom … 1 top) of the bar. */
+    const yAt = (f: number) => y0 + bh * (1 - f);
+    const zone = (from: number, to: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x0, yAt(to), bw, yAt(from) - yAt(to));
+    };
+    const fg = aoaFraction(z, z.green);
+    const fy = aoaFraction(z, z.yellow);
+    const fr = aoaFraction(z, z.red);
+    zone(0, fg, "#0000ff");
+    zone(fg, fy, "#008000");
+    zone(fy, fr, "#ffff00");
+    zone(fr, 1, "#ff0000");
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, bw - 1, bh - 1);
+    const py = yAt(aoaFraction(z, aoa));
+    ctx.beginPath();
+    ctx.moveTo(x0 + bw / 5, py);
+    ctx.lineTo(x0 - bw / 2 + bw / 5, py + bw / 2);
+    ctx.lineTo(x0 - bw / 2 + bw / 5, py - bw / 2);
+    ctx.closePath();
+    ctx.fillStyle = "#000000";
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.font = font(k, 10, 600);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    text(ctx, `AOA ${aoa.toFixed(1)}°`, w / 2, h - cap / 2, aoa >= z.red ? "#ff5050" : "#ffffff");
   },
 };
 
@@ -563,6 +618,7 @@ export const HUD_WIDGETS: WidgetDef[] = [
   tape("speed"),
   tape("alt"),
   vsi,
+  aoaGauge,
   armed,
   message,
   logicText,

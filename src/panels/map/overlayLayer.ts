@@ -3,6 +3,7 @@
 // interfere with editing the mission, fence or rally points. Created before the mission
 // overlays, so it is drawn underneath them.
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
+import { onStyleReady } from "./styleReady";
 import type { Feature } from "geojson";
 import { overlayStore } from "../../mission/overlays";
 
@@ -31,8 +32,7 @@ export class OverlayLayer {
       }
       this.draw();
     };
-    if (map.isStyleLoaded()) init();
-    else map.once("load", init);
+    onStyleReady(map, init);
     this.unsub = overlayStore.subscribe(() => this.draw());
   }
 

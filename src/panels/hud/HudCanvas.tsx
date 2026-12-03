@@ -7,6 +7,7 @@ import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnits, subscribeUnits } from "../../core/units";
 import { hudTextStore } from "../../logic/engine";
+import { AOA_ZONES_KEY, getAoaZones } from "./aoaZones";
 import { armedBannerVisible } from "./armTimer";
 import { drawHud } from "./drawHud";
 import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout } from "./hudWidgets";
@@ -85,6 +86,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       hudTextStore.subscribe(markDirty),
       messagesStore.subscribe(markDirty),
       subscribeUnits(markDirty),
+      subscribeSetting(AOA_ZONES_KEY, markDirty),
       subscribeSetting(HORIZON_KEY, () => {
         horizon = getHorizonStyle();
         dirty = true;
@@ -119,7 +121,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), editing, horizon, horizonImage: horizonImg });
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), editing, horizon, horizonImage: horizonImg });
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     };
     raf = rafWin.requestAnimationFrame(frame);

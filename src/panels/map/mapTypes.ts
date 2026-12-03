@@ -15,16 +15,25 @@ export const MAP_TYPES: MapType[] = [
   { id: "google-map", label: "Google Map", layers: ["GoogleMap"] },
   { id: "bing-sat", label: "Bing Satellite", layers: ["BingSatelliteMap"] },
   { id: "bing-hybrid", label: "Bing Hybrid", layers: ["BingHybridMap"] },
+  // FAA VFR sectional chart over satellite (the satellite shows outside the US and below level 8).
+  { id: "faa-sectional", label: "FAA VFR Sectional", layers: ["GoogleSatelliteMap", "FaaVfrSectional"] },
 ];
 
-const MAX_ZOOM: Record<string, number> = { BingSatelliteMap: 20, BingHybridMap: 20 };
+/** The FAA VFR sectional layer (also offered as a see-through overlay on any map type). */
+export const SECTIONAL_LAYER = "FaaVfrSectional";
+export const SECTIONAL_TYPE = "faa-sectional";
+
+const MAX_ZOOM: Record<string, number> = { BingSatelliteMap: 20, BingHybridMap: 20, FaaVfrSectional: 12 };
+/** The FAA service has tile levels 8-12 only (the level numbers MCS shows); MapLibre enlarges 12. */
+const MIN_ZOOM: Record<string, number> = { FaaVfrSectional: 8 };
 
 const ALL_LAYERS = [...new Set(MAP_TYPES.flatMap((t) => t.layers))];
 
 /** Tile URL template for a layer. `tileKey` tags the data folder (see core/dataDir.ts); the
  *  Rust side ignores the query, it only keeps tiles from different folders apart in caches. */
-export function tileUrl(name: string, tileKey: string): string {
-  return `${TILE_BASE}/${name}/{z}/{x}/{y}${tileKey ? `?d=${tileKey}` : ""}`;
+export function tileUrl(name: string, tileKey: string, reload = 0): string {
+  const q = [tileKey && `d=${tileKey}`, name === SECTIONAL_LAYER && reload > 0 && `r=${reload}`].filter(Boolean);
+  return `${TILE_BASE}/${name}/{z}/{x}/{y}${q.length ? `?${q.join("&")}` : ""}`;
 }
 
 /** One style holding every tile layer; switching map type only toggles visibility, so the
@@ -42,6 +51,7 @@ export function buildStyle(activeId: string, tileKey = ""): StyleSpecification {
       tiles: [tileUrl(name, tileKey)],
       tileSize: 256,
       maxzoom: MAX_ZOOM[name] ?? 21,
+      ...(MIN_ZOOM[name] !== undefined ? { minzoom: MIN_ZOOM[name] } : {}),
     };
   }
   // Order layers so overlays (hybrid labels) end up above imagery.
@@ -62,8 +72,11 @@ export function buildStyle(activeId: string, tileKey = ""): StyleSpecification {
   return style;
 }
 
-export function visibleLayers(activeId: string): Set<string> {
-  return new Set((MAP_TYPES.find((t) => t.id === activeId) ?? MAP_TYPES[0]).layers);
+/** Layers shown for a map type, plus the sectional when it's laid over the map. */
+export function visibleLayers(activeId: string, sectionalOverlay = false): Set<string> {
+  const vis = new Set((MAP_TYPES.find((t) => t.id === activeId) ?? MAP_TYPES[0]).layers);
+  if (sectionalOverlay) vis.add(SECTIONAL_LAYER);
+  return vis;
 }
 
 export { ALL_LAYERS };

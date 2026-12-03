@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { HorizonEditor } from "./HorizonEditor";
+import { AoaZonesEditor } from "./AoaZonesEditor";
 import { HudPresets } from "./HudPresets";
 import { HudCanvas, dataHudSizeStore } from "../panels/hud/HudCanvas";
 import {
@@ -362,6 +363,7 @@ export function HudLayoutEditor() {
           </div>
         )}
         <HorizonEditor />
+        <AoaZonesEditor />
       </aside>
     </div>
   );

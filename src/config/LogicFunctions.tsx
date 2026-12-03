@@ -15,7 +15,7 @@ import {
 } from "../logic/engine";
 import {
   ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
-  INPUT_GROUPS, type InputDef, type LogicContext, type LogicControl, type LogicRule, OP_LABEL, type Scalar,
+  INPUT_GROUPS, type InputDef, type LogicContext, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
   asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, evalCondition, inputFor, newId, newRule, opsFor, parsePoint, ruleInput,
 } from "../logic/model";
 import { catalogueStore } from "../mission/catalogue";
@@ -482,7 +482,7 @@ function ConditionRow(props: {
               }}
             >
               {ops.map((o) => (
-                <option key={o} value={o}>{OP_LABEL[o]}</option>
+                <option key={o} value={o}>{opOption(o)}</option>
               ))}
             </select>
           ) : (

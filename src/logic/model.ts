@@ -310,11 +310,28 @@ export const OP_LABEL: Record<string, string> = {
   contains: "contains",
 };
 
+/** The comparison as a symbol, shown next to the words in the operator drop-downs. */
+export const OP_SYMBOL: Record<string, string> = {
+  is: "=",
+  isNot: "≠",
+  atLeast: "≥",
+  below: "<",
+  gt: ">",
+  lt: "<",
+  ge: "≥",
+  le: "≤",
+  between: "≤ x ≤",
+};
+
+/** "is at least (≥)": the drop-down text of an operator. */
+export const opOption = (op: string) => (OP_SYMBOL[op] ? `${OP_LABEL[op] ?? op} (${OP_SYMBOL[op]})` : (OP_LABEL[op] ?? op));
+
+/** Operators offered for an input; the first is what a new condition starts with (≥ for numbers). */
 export function opsFor(input: InputDef): string[] {
   if (input.type === "bool") return ["is"];
   if (input.type === "text") return ["contains"];
   if (input.type === "choice") return input.ordered ? ["is", "isNot", "atLeast", "below"] : ["is", "isNot"];
-  return ["gt", "lt", "ge", "le", "between"];
+  return ["ge", "gt", "le", "lt", "between"];
 }
 
 /** A fresh condition on `input` with sensible starting values. */
@@ -617,6 +634,15 @@ export const EXAMPLES: Example[] = [
       holdSec: 3,
       conditions: [cond("connected", "is", [true]), cond("field:linkQuality", "lt", [60])],
       actions: [act("hudText", { text: "WEAK LINK", color: "yellow", size: "normal" })],
+    }),
+  },
+  {
+    title: "High angle of attack",
+    description: "Angle of attack 9° or more: yellow \"High AOA\" on the HUD while it lasts",
+    make: () => one({
+      ...newRule("High AOA"),
+      conditions: [cond("field:aoa", "ge", [9])],
+      actions: [act("hudText", { text: "High AOA", color: "yellow", size: "normal" })],
     }),
   },
   {

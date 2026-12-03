@@ -67,6 +67,9 @@ export interface VehicleState {
   radio: RadioStatus | null;
   /** Autopilot's wind estimate; null until reported. */
   wind: Wind | null;
+  /** Angle of attack / sideslip in degrees (ArduPilot AOA_SSA); null until reported. */
+  aoa: number | null;
+  ssa: number | null;
 
   // For logic functions.
   /** RC inputs in µs, [0] = channel 1; empty until reported, 0 = no such channel. */
@@ -286,6 +289,19 @@ export interface ParamMeta {
 export interface MetaSet {
   source: string;
   params: Record<string, ParamMeta>;
+}
+
+// ---------------------------------------------------------------- VFR chart status (crates/mcs-core/src/tiles.rs)
+/** Days are days since 1970-01-01 (UTC). */
+export interface ChartStatus {
+  /** Fetch day of the oldest chart tile shown since start-up; null = none shown yet. */
+  oldestTileDay: number | null;
+  /** Edition the FAA service says it holds; null = not known (offline). */
+  serviceEditionDay: number | null;
+  /** Edition in force today (56-day cycle). */
+  currentEditionDay: number;
+  cycleDays: number;
+  today: number;
 }
 
 // ---------------------------------------------------------------- data folder (src-tauri/src/lib.rs)

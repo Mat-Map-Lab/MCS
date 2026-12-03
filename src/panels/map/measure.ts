@@ -4,6 +4,7 @@
 // "Finish measuring" ends it and leaves it on the map until cleared; Esc cancels.
 // Great-circle distances, shown in the chosen units.
 import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { onStyleReady } from "./styleReady";
 import type { Feature } from "geojson";
 import { distanceM } from "../../core/fields";
 import { createStore } from "../../core/store";
@@ -78,8 +79,7 @@ export class MeasureTool {
         paint: { "circle-radius": 4, "circle-color": "#ffffff", "circle-stroke-color": "#000", "circle-stroke-width": 1.5 },
       });
     };
-    if (map.isStyleLoaded()) init();
-    else map.once("load", init);
+    onStyleReady(map, init);
     map.on("mousemove", this.onMove);
     map.on("click", this.onClick);
     map.on("dblclick", this.onDblClick);

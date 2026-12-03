@@ -49,6 +49,8 @@ export const DEMO_VEHICLE: VehicleState = {
   vibration: { x: 9, y: 12, z: 18, clip0: 0, clip1: 0, clip2: 0 },
   radio: { rssi: 180, remrssi: 171, noise: 40, remnoise: 38, rxerrors: 0, fixed: 0, txbuf: 100 },
   wind: { direction: 250, speed: 4.2, speedZ: 0 },
+  aoa: 4.5,
+  ssa: 0.5,
   rcChannels: [],
   servoOutputs: [],
   fenceBreached: null,

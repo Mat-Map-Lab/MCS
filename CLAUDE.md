@@ -280,7 +280,9 @@ Dev helpers (env vars):
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
   (default placement = centre as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
   The LAYOUT editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
-  Clickable widgets open a popup in `HudPanel`.
+  Clickable widgets open a popup in `HudPanel`. The AOA gauge (Mission Planner's, from ArduPilot
+  AOA_SSA) takes its zone angles from LAYOUT (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
+  defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
 - **Rust ↔ TS types:** Rust structs use `#[serde(rename_all = "camelCase")]`; keep
   `src/core/types.ts` in sync by hand when changing them.
@@ -313,6 +315,17 @@ Compatibility kept with Mission Planner:
   (same layout the user's MPDataFetcher tool produces). SRTM terrain lives in `...\Mission Planner\srtm\`.
   The default data folder (`tiles::default_data_dir`) is the installer's choice (registry), else
   Mission Planner's when it exists, else `%ProgramData%\MCS` (same layout).
+  **FAA VFR sectional** (`FaaVfrSectional`, MCS's own folder in that tree; not an MP layer): the FAA's
+  ArcGIS tile service, tile levels 8-12 only (MapLibre enlarges 12), US only. Map type "FAA VFR
+  Sectional" (over satellite) or the "Sectional" overlay box + opacity slider on any map type
+  (setting `map.sectional`). Charts change every 56 days: editions are computed from the anchor
+  3 Sep 2026 (`tiles::chart_edition_start`); a cached chart tile from an older edition or a week old
+  is fetched again when online (else the cached one is shown). The advisory under the map-type list
+  (`ChartAdvisory` in baseMap.tsx, from `chart_status`) shows the edition shown or "Caution: VFR
+  chart is N days out of date". The service's edition comes from its ArcGIS catalogue item snippet
+  (the MapServer description is NOT kept up to date). Ticking Online reloads the chart
+  (`chartReloadStore`, new URL so no cache reuses stale tiles). No bulk download: the service
+  forbids tile export, so only viewed tiles are cached.
   CONFIG > System can point both at a custom data folder with the same layout (setting `data.dir`,
   `core/dataDir.ts` → `set_data_dir` in lib.rs; source "missionPlanner" = the default folder).
   Tile URLs then carry `?d=<folder hash>` (ignored by Rust) so maps and the WebView cache never mix
@@ -338,5 +351,9 @@ Compatibility kept with Mission Planner:
   `position: fixed` element inside a panel is positioned relative to that layer, not the window.
   Context menus / popups go through `createPortal(…, el.ownerDocument.body)` (also right for pop-outs).
 - dockview 8: React bindings are the separate `dockview-react` package.
+- MapLibre `map.isStyleLoaded()` is also false while tiles are downloading, and the "load" event
+  fires only once: never `if (isStyleLoaded()) f(); else map.once("load", f)` for later changes
+  (a layer toggle made while tiles loaded was silently lost). Use `onStyleReady(map, f)`
+  (`panels/map/styleReady.ts`; maps from createBaseMap are tracked).
 - MapLibre 6: no default export; its worker must be registered via `panels/map/maplibreSetup.ts`
   (`setWorkerUrl` with a Vite `?url` import) or tiles won't render.

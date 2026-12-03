@@ -1,13 +1,17 @@
 // Shared map setup for every map in MCS (DATA, PLAN, SIMULATION): same tile layers, controls,
-// map-type switching and per-map saved view.
+// map-type switching (incl. the FAA VFR sectional and its out-of-date advisory) and per-map
+// saved view.
 import "./maplibreSetup";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { ChartStatus } from "../../core/types";
+import { createStore, useStore } from "../../core/store";
+import { onStyleReady, trackStyleReady } from "./styleReady";
 import { type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
-import { ALL_LAYERS, MAP_TYPES, buildStyle, tileUrl, visibleLayers } from "./mapTypes";
+import { ALL_LAYERS, MAP_TYPES, SECTIONAL_LAYER, SECTIONAL_TYPE, buildStyle, tileUrl, visibleLayers } from "./mapTypes";
 
 interface View {
   center: [number, number];
@@ -86,6 +90,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     attributionControl: false,
     fadeDuration: 0,
   });
+  trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
   map.addControl(new ZoomLevelControl(), "top-right");
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
@@ -106,12 +111,19 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     tileKey = key;
     for (const name of ALL_LAYERS) {
       const src = map.getSource(name);
-      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, key)]);
+      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, key, chartReloadStore.get())]);
     }
+  });
+  // Back online: load the chart again (new URL, so neither MapLibre nor the WebView reuses the
+  // out-of-date tiles it has; the Rust side fetches stale ones again).
+  const unsubChart = chartReloadStore.subscribe(() => {
+    const src = map.getSource(SECTIONAL_LAYER);
+    if (src instanceof RasterTileSource) src.setTiles([tileUrl(SECTIONAL_LAYER, tileKey, chartReloadStore.get())]);
   });
   map.on("remove", () => {
     ro.disconnect();
     unsubDataDir();
+    unsubChart();
   });
   return map;
 }
@@ -119,37 +131,136 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
 /** Keep a map's tile layers in sync with the chosen map type (`typeKey`: its own type setting). */
 export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
+  const [sectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   useEffect(() => {
     if (!map) return;
     const apply = () => {
-      const vis = visibleLayers(mapType);
+      const vis = visibleLayers(mapType, sectional.overlay);
       for (const name of ALL_LAYERS) {
         if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", vis.has(name) ? "visible" : "none");
       }
+      // As its own map type the chart is solid; laid over another map it is see-through.
+      if (map.getLayer(SECTIONAL_LAYER)) {
+        map.setPaintProperty(SECTIONAL_LAYER, "raster-opacity", mapType === SECTIONAL_TYPE ? 1 : clampOpacity(sectional.opacity));
+      }
     };
-    if (map.isStyleLoaded()) apply();
-    else map.once("load", apply);
-  }, [map, mapType]);
+    // Not map.isStyleLoaded(): it is false while tiles download (see styleReady.ts).
+    return onStyleReady(map, apply);
+  }, [map, mapType, sectional.overlay, sectional.opacity]);
 }
+
+/** Bumped when the chart should be loaded again (going online); maps re-point their sectional
+ *  source at a new URL and the advisory asks again. */
+export const chartReloadStore = createStore(0);
+
+/** The FAA VFR sectional laid over any map type (shared by all maps, like Online). */
+export interface SectionalSetting {
+  overlay: boolean;
+  /** 0.1 … 1 */
+  opacity: number;
+}
+export const SECTIONAL_KEY = "map.sectional";
+const DEFAULT_SECTIONAL: SectionalSetting = { overlay: false, opacity: 0.6 };
+const clampOpacity = (o: number) => (Number.isFinite(o) ? Math.max(0.1, Math.min(1, o)) : 0.6);
 
 /** Map type dropdown + "Online" toggle. The type is shared by all maps unless `typeKey` gives a
  *  map its own (copies of the Flight Map); Online is always shared. */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   const [mapType, setMapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
+  const [sectional, setSectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   useEffect(() => {
     api.setMapOnline(online).catch(() => {});
   }, [online]);
+  const changeOnline = (on: boolean) => {
+    setOnline(on);
+    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap).
+    if (on) api.setMapOnline(true).then(() => chartReloadStore.update((n) => n + 1)).catch(() => {});
+  };
+  const isChartType = mapType === SECTIONAL_TYPE;
   return (
     <>
-      <select value={mapType} onChange={(e) => setMapType(e.target.value)} title="Map type">
-        {MAP_TYPES.map((t) => (
-          <option key={t.id} value={t.id}>{t.label}</option>
-        ))}
-      </select>
+      <span className="maptype-stack">
+        <select value={mapType} onChange={(e) => setMapType(e.target.value)} title="Map type">
+          {MAP_TYPES.map((t) => (
+            <option key={t.id} value={t.id}>{t.label}</option>
+          ))}
+        </select>
+        {(isChartType || sectional.overlay) && <ChartAdvisory />}
+      </span>
       <label title="Download tiles that are not in the Mission Planner cache (saved into it)">
-        <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /> Online
+        <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
       </label>
+      {!isChartType && (
+        <span className="sectional-overlay" title="Lay the FAA VFR sectional chart over this map (US only; zoom level 8 and closer). The slider sets how see-through it is.">
+          <label>
+            <input type="checkbox" checked={sectional.overlay} onChange={(e) => setSectional({ ...sectional, overlay: e.target.checked })} /> Sectional
+          </label>
+          {sectional.overlay && (
+            <input
+              type="range"
+              min={0.1}
+              max={1}
+              step={0.05}
+              value={clampOpacity(sectional.opacity)}
+              onChange={(e) => setSectional({ ...sectional, opacity: Number(e.target.value) })}
+              aria-label="Sectional opacity"
+            />
+          )}
+        </span>
+      )}
     </>
   );
+}
+
+const DAY_MS = 86_400_000;
+const fmtDay = (day: number, withYear = true) =>
+  new Date(day * DAY_MS).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
+
+/** Which chart edition is on screen and until when it is valid, or a caution when it's out of
+ *  date (charts are replaced every 56 days; cached tiles can be from an older edition when MCS
+ *  is offline). Checked every 10 s while a sectional is shown. */
+function ChartAdvisory() {
+  const [s, setS] = useState<ChartStatus | null>(null);
+  const reload = useStore(chartReloadStore);
+  useEffect(() => {
+    let live = true;
+    const ask = () => api.chartStatus().then((x) => live && setS(x)).catch(() => {});
+    // After a reload, give the maps a moment to fetch the chart again before asking.
+    const first = setTimeout(ask, reload ? 3000 : 0);
+    const t = setInterval(ask, 10_000);
+    return () => {
+      live = false;
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, [reload]);
+  if (!s) return null;
+  const a = chartAdvice(s);
+  if (!a) return <span className="chart-advisory muted" title="No chart tiles shown yet: zoom in to level 8 or closer over the US">VFR chart: zoom in to see it</span>;
+  return (
+    <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
+      {a.text}
+    </span>
+  );
+}
+
+/** The chart edition shown: the older of what the cached tiles were fetched under and what the
+ *  FAA service holds; null when neither is known yet. */
+export function chartAdvice(s: ChartStatus): { text: string; detail: string; caution: boolean } | null {
+  const editionOf = (day: number) => s.currentEditionDay + Math.floor((day - s.currentEditionDay) / s.cycleDays) * s.cycleDays;
+  const fromTiles = s.oldestTileDay !== null ? editionOf(s.oldestTileDay) : null;
+  const shown = fromTiles !== null && s.serviceEditionDay !== null ? Math.min(fromTiles, s.serviceEditionDay) : (fromTiles ?? s.serviceEditionDay);
+  if (shown === null) return null;
+  const expires = shown + s.cycleDays; // the next edition's first day
+  const detail = `Edition ${fmtDay(shown)}, valid to ${fmtDay(expires - 1)}. Current edition: ${fmtDay(s.currentEditionDay)}.`;
+  const late = s.today - expires;
+  if (late >= 0) {
+    return {
+      caution: true,
+      text: late === 0 ? "⚠ Caution: VFR chart expired today" : `⚠ Caution: VFR chart is ${late} day${late === 1 ? "" : "s"} out of date`,
+      detail: `${detail} Go online to load the current edition.`,
+    };
+  }
+  return { caution: false, text: `VFR chart ${fmtDay(shown)}, valid to ${fmtDay(expires - 1, false)}`, detail };
 }

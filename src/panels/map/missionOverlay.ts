@@ -2,6 +2,7 @@
 // map and editable (draggable markers) on the PLAN map. Markers are reused between updates so
 // dragging and redrawing stay smooth with hundreds of waypoints.
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
+import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { paramStore } from "../../config/paramStore";
 import { subscribeSetting } from "../../core/settings";
@@ -107,8 +108,7 @@ export class MissionOverlay {
       this.pending?.();
       this.pending = null;
     };
-    if (map.isStyleLoaded()) init();
-    else map.once("load", init);
+    onStyleReady(map, init);
   }
 
   /** The PLAN map edits the mission only in Mission mode; in Fence / Rally mode it is shown

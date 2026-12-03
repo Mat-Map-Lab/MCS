@@ -3,6 +3,7 @@
 // circle radius handle; ⊕ on each polygon edge inserts a corner); read-only elsewhere (DATA map,
 // and PLAN in other modes, where clicks pass through to the map).
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
+import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
@@ -68,8 +69,7 @@ export class FenceOverlay {
       this.pending = null;
       this.applyEditable();
     };
-    if (map.isStyleLoaded()) init();
-    else map.once("load", init);
+    onStyleReady(map, init);
   }
 
   /** Editable on the PLAN map only in Fence mode; otherwise shown faded, clicks pass through. */

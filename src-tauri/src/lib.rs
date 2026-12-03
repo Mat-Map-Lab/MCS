@@ -134,6 +134,13 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
     Ok(())
 }
 
+/// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
+#[tauri::command]
+async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::ChartStatus, String> {
+    let tiles = state.tiles.clone();
+    tauri::async_runtime::spawn_blocking(move || tiles.chart_status()).await.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
     Ok(state.tiles.root().display().to_string())
@@ -496,6 +503,7 @@ pub fn run() {
             text_file_write,
             set_map_online,
             map_cache_dir,
+            chart_status,
             config::params_download,
             config::param_set,
             config::params_commit,
