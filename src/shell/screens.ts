@@ -1,17 +1,18 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (CONFIG, LAYOUT, SIMULATION, SETUP, HELP) is a fixed page, shown locked for now.
+// a page screen (CONFIG, LAYOUT, SETUP, HELP) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
 /** Default layouts a workspace screen starts from (and returns to on "Reset layout"). */
-export type TemplateId = "data" | "plan" | "empty";
+export type TemplateId = "data" | "plan" | "sim" | "empty";
 
 export const TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: "data", label: "DATA layout" },
   { id: "plan", label: "PLAN layout" },
+  { id: "sim", label: "SIMULATION layout" },
   { id: "empty", label: "Empty" },
 ];
 
@@ -34,7 +35,7 @@ const BUILT_IN: ScreenEntry[] = [
   { id: "setup", label: "SETUP", icon: "⚒", kind: "page", builtIn: true },
   { id: "config", label: "CONFIG", icon: "☰", kind: "page", builtIn: true },
   { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
-  { id: "sim", label: "SIMULATION", icon: "◈", kind: "page", builtIn: true },
+  { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
   { id: "help", label: "HELP", icon: "?", kind: "page", builtIn: true },
 ];
 

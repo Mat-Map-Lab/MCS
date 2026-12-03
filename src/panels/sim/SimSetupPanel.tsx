@@ -1,0 +1,186 @@
+// SIMULATION "Simulator" panel: start ArduPilot SITL (bundled with the installer, else downloaded
+// on first use, like Mission Planner; or the user's own program) at the home position picked on
+// the Start Position map, with optional extra command-line arguments, then connect to it
+// automatically. Its messages go to the Simulator Log panel.
+import { useEffect, useState } from "react";
+import { open } from "@tauri-apps/plugin-dialog";
+import { api } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
+import { useStore } from "../../core/store";
+import { logMessage } from "../../core/telemetry";
+import type { SitlChannel } from "../../core/types";
+import { convert, unit, useUnits } from "../../core/units";
+import { UnitInput } from "../../shell/UnitInput";
+import { sitlLog, sitlStore } from "../../sim/sitlStore";
+import { vehicleSvg } from "../map/vehicleIcon";
+import { CHANNELS, VEHICLES, useSimOptions } from "./simOptions";
+
+export function SimSetupPanel() {
+  const [opts, set] = useSimOptions();
+  const units = useUnits();
+  const altUnit = unit("alt", units).label;
+  const [update, setUpdate] = useState(false);
+  const [ground, setGround] = useState<number | null | undefined>(undefined);
+  const sitl = useStore(sitlStore);
+
+  // The terrain height at home (again if the data folder changes).
+  const dataDir = useStore(dataDirStore).info?.dir;
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .terrainElevations([[opts.homeLat, opts.homeLon]])
+      .then(([h]) => !cancelled && setGround(h))
+      .catch(() => !cancelled && setGround(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [opts.homeLat, opts.homeLon, dataDir]);
+
+  const start = async () => {
+    sitlStore.update((s) => ({ ...s, starting: true, log: [] }));
+    sitlLog(`Starting ${VEHICLES.find((v) => v.id === opts.vehicle)?.label} simulator`);
+    try {
+      await api.sitlStart({ ...opts, customBinary: opts.customBinary?.trim() || null, extraArgs: opts.extraArgs ?? "", update });
+      sitlLog("Ready: MCS is connected to the simulator. Switch to DATA to fly.", { starting: false });
+      setUpdate(false);
+    } catch (e) {
+      sitlLog(`Failed: ${e}`, { starting: false, running: false, progress: null });
+      logMessage(`SITL failed: ${e}`, 3);
+    }
+  };
+
+  const stop = async () => {
+    try {
+      await api.sitlStop();
+    } finally {
+      sitlStore.update((s) => ({ ...s, running: false, starting: false, progress: null }));
+    }
+  };
+
+  const busy = sitl.starting;
+  const custom = opts.customBinary?.trim() || "";
+  const browseCustom = async () => {
+    const file = await open({
+      multiple: false,
+      directory: false,
+      defaultPath: custom || undefined,
+      filters: [{ name: "SITL program", extensions: ["exe", "elf"] }, { name: "All files", extensions: ["*"] }],
+    });
+    if (typeof file === "string") set({ customBinary: file });
+  };
+
+  return (
+    <div className="sim-options">
+      <div className="sim-vehicles">
+        {VEHICLES.map((v) => (
+          <button
+            key={v.id}
+            className={opts.vehicle === v.id ? "active" : ""}
+            disabled={busy}
+            onClick={() => set({ vehicle: v.id })}
+          >
+            <span dangerouslySetInnerHTML={{ __html: vehicleSvg(v.icon, opts.vehicle === v.id ? "#8cc63f" : "#d0d0d0") }} />
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="field">
+        Release
+        <select value={opts.channel} disabled={busy || !!custom} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
+          {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+      </label>
+
+      <div className="field">
+        Start position <span className="muted">(click the Start Position map)</span>
+        <div className="mono">{opts.homeLat.toFixed(6)}, {opts.homeLon.toFixed(6)}</div>
+      </div>
+      <label className="field">
+        Ground altitude ({altUnit} AMSL)
+        <div className="row">
+          <UnitInput
+            q="alt"
+            disabled={busy}
+            placeholder={ground != null ? `${convert("alt", ground, units).toFixed(0)} (terrain)` : "0"}
+            value={opts.homeAlt}
+            onChange={(si) => set({ homeAlt: si })}
+            style={{ width: 110 }}
+          />
+          <span className="muted">
+            {opts.homeAlt !== null
+              ? "manual"
+              : ground != null
+                ? "from terrain cache"
+                : `no terrain data here: 0 ${altUnit}`}
+          </span>
+        </div>
+      </label>
+      <div className="row">
+        <label className="field">
+          Heading (°)
+          <input type="number" disabled={busy} value={opts.heading} style={{ width: 70 }}
+            onChange={(e) => set({ heading: Number(e.target.value) || 0 })} />
+        </label>
+        <label className="field">
+          Speed-up
+          <select value={opts.speedup} disabled={busy} onChange={(e) => set({ speedup: Number(e.target.value) })}>
+            {[1, 2, 3, 5, 10].map((s) => <option key={s} value={s}>{s}×</option>)}
+          </select>
+        </label>
+      </div>
+      <label title="Reset the simulated vehicle's parameters to defaults">
+        <input type="checkbox" checked={opts.wipe} disabled={busy} onChange={(e) => set({ wipe: e.target.checked })} /> Reset parameters
+      </label>
+      <label title="Download the simulator again even if it is already cached">
+        <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
+      </label>
+
+      <div className="sim-advanced">
+        <label className="field" title="Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters.">
+          Custom SITL program <span className="muted">(optional)</span>
+          <div className="row">
+            <input
+              type="text"
+              className="sim-path"
+              value={opts.customBinary ?? ""}
+              placeholder="Use the downloaded simulator"
+              title={custom || undefined}
+              spellCheck={false}
+              disabled={busy}
+              onChange={(e) => set({ customBinary: e.target.value })}
+            />
+            <button disabled={busy} onClick={() => browseCustom().catch((e) => sitlLog(`Browse failed: ${e}`))}>Browse…</button>
+            {custom && <button disabled={busy} title="Use the downloaded simulator again" onClick={() => set({ customBinary: null })}>✕</button>}
+          </div>
+          {custom && <span className="muted small">Release is ignored; runtime files still come from the stable release.</span>}
+        </label>
+        <label className="field" title="Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.">
+          Extra arguments <span className="muted">(optional)</span>
+          <input
+            type="text"
+            className="sim-path"
+            value={opts.extraArgs ?? ""}
+            placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
+            spellCheck={false}
+            disabled={busy}
+            onChange={(e) => set({ extraArgs: e.target.value })}
+          />
+        </label>
+      </div>
+
+      <div className="row sim-buttons">
+        <button className="primary big" disabled={busy} onClick={start}>
+          {sitl.running ? "Restart" : "Start"}
+        </button>
+        <button className="danger big" disabled={!sitl.running && !busy} onClick={stop}>Stop</button>
+      </div>
+      {sitl.progress !== null && busy && (
+        <div className="progress">
+          <div className="progress-bar" style={{ width: `${Math.round(sitl.progress * 100)}%` }} />
+          <span>{sitl.message} {Math.round(sitl.progress * 100)}%</span>
+        </div>
+      )}
+    </div>
+  );
+}

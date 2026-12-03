@@ -2,10 +2,10 @@
 // are more than fit (mouse wheel, the ‹ › arrows shown at an edge while more is hidden there, or
 // drag near an edge); +,
 // the ▾ list of every screen and RESET SCREENS stay outside it, always visible. Drag a screen to reorder. Right-click a screen for its
-// menu: rename, icon, duplicate, delete (screens you added) or reset (DATA / PLAN: only built-in
+// menu: rename, icon, duplicate, delete (screens you added) or reset (DATA / PLAN / SIMULATION: only built-in
 // screens have a default layout to go back to). The built-in pages
-// (SETUP, CONFIG, LAYOUT, SIMULATION, HELP) are locked for now. "+" at the end adds a screen:
-// a copy of the one shown, or one started from the DATA / PLAN layout or empty.
+// (SETUP, CONFIG, LAYOUT, HELP) are locked for now. "+" at the end adds a screen:
+// a copy of the one shown, or one started from the DATA / PLAN / SIMULATION layout or empty.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { removeSettings } from "../core/settings";
