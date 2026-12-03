@@ -2103,6 +2103,7 @@ version = "0.1.0"
 dependencies = [
  "log",
  "mcs-core",
+ "mcs-logic",
  "serde",
  "serde_json",
  "tauri",
@@ -2128,6 +2129,16 @@ dependencies = [
  "ts-rs",
  "ureq",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "mcs-logic"
+version = "0.1.0"
+dependencies = [
+ "mcs-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
 ]
 
 [[package]]

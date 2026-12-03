@@ -6,7 +6,7 @@
 //!
 //! Multiple vehicles on one link are tracked by system id.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, mpsc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -89,7 +89,14 @@ struct Shared {
     /// Protocol helpers (mission transfer, later params) waiting for specific messages.
     subscribers: Mutex<Vec<Subscriber>>,
     next_sub_id: AtomicU64,
+    /// Recent STATUSTEXT (sysid, arrival, text), newest last: logic functions' "message contains".
+    recent_texts: Mutex<VecDeque<(u8, Instant, String)>>,
+    /// The mission commands (MAV_CMD) on each vehicle, as last read from / written to it.
+    missions: Mutex<BTreeMap<u8, Vec<u16>>>,
 }
+
+/// How long [`Hub::recent_texts`] remembers a message.
+const RECENT_TEXTS_KEEP: Duration = Duration::from_secs(10);
 
 type MessageFilter = Box<dyn Fn(&MavHeader, &MavMessage) -> bool + Send>;
 
@@ -146,6 +153,8 @@ impl Hub {
                 }),
                 subscribers: Mutex::new(Vec::new()),
                 next_sub_id: AtomicU64::new(1),
+                recent_texts: Mutex::new(VecDeque::new()),
+                missions: Mutex::new(BTreeMap::new()),
             }),
             link: Arc::new(Mutex::new(None)),
         }
@@ -199,6 +208,8 @@ impl Hub {
         }
         self.shared.vehicles.write().unwrap().clear();
         self.shared.streams_requested.lock().unwrap().clear();
+        self.shared.missions.lock().unwrap().clear();
+        self.shared.recent_texts.lock().unwrap().clear();
         self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -212,6 +223,42 @@ impl Hub {
             version: self.shared.version.load(Ordering::Relaxed),
             vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
         }
+    }
+
+    /// System ids of the vehicles on the link, in order.
+    pub fn vehicle_ids(&self) -> Vec<u8> {
+        self.shared.vehicles.read().unwrap().keys().copied().collect()
+    }
+
+    /// One vehicle's state as a snapshot would carry it.
+    pub fn vehicle_snapshot(&self, sysid: u8) -> Option<VehicleState> {
+        self.shared.vehicles.read().unwrap().get(&sysid).map(VehicleState::snapshot)
+    }
+
+    /// Text messages (STATUSTEXT) from a vehicle that arrived within `within`, newest first.
+    pub fn recent_texts(&self, sysid: u8, within: Duration) -> Vec<String> {
+        let texts = self.shared.recent_texts.lock().unwrap();
+        texts
+            .iter()
+            .rev()
+            .take_while(|(_, at, _)| at.elapsed() <= within)
+            .filter(|(id, _, _)| *id == sysid)
+            .map(|(_, _, t)| t.clone())
+            .collect()
+    }
+
+    /// Note the mission now on a vehicle (after reading or writing it): logic functions'
+    /// "mission command" input.
+    pub fn remember_mission(&self, sysid: u8, commands: Vec<u16>) {
+        self.shared.missions.lock().unwrap().insert(sysid, commands);
+    }
+
+    /// The command of the mission item the vehicle is executing (`current_wp`, vehicle
+    /// numbering), when its mission is known.
+    pub fn mission_command(&self, sysid: u8, current_wp: u16) -> Option<u16> {
+        // ArduPilot numbers home as item 0 (not in the stored list); PX4 has no home item.
+        let index = if self.firmware_of(sysid) == Firmware::Px4 { Some(current_wp) } else { current_wp.checked_sub(1) }?;
+        self.shared.missions.lock().unwrap().get(&sysid)?.get(index as usize).copied()
     }
 
     /// Receive copies of incoming messages for which `filter` returns true.
@@ -371,6 +418,13 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
     match m {
         MavMessage::STATUSTEXT(st) => {
             let text = String::from_utf8_lossy(&st.text[..]).trim_end_matches('\0').to_string();
+            {
+                let mut recent = shared.recent_texts.lock().unwrap();
+                recent.push_back((sysid, Instant::now(), text.clone()));
+                while recent.front().is_some_and(|(_, at, _)| at.elapsed() > RECENT_TEXTS_KEEP) || recent.len() > 256 {
+                    recent.pop_front();
+                }
+            }
             (shared.sink)(HubEvent::StatusText(StatusText {
                 sysid,
                 severity: st.severity as u8,

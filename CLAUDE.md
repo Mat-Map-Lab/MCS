@@ -26,14 +26,14 @@ WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
 Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
-target/ all live there; the `mcs-core` library crate is a member under `src-tauri/crates/`).
+target/ all live there; the `mcs-core` and `mcs-logic` library crates are members under `src-tauri/crates/`).
 npm commands run from the repo root; cargo commands run from `src-tauri/`.
 
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core, crates/mcs-logic) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
 src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + integration tested)
@@ -67,6 +67,12 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
                         #[ignore], internet first time)
+src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-core's public API only (mcs-core never depends
+                        on it): model (rules as stored / exported), catalogue (inputs + actions: editor
+                        labels and values), engine (pure: activation, hold, chains, repeat guards; tested
+                        with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
+                        sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
+                        tests/logic_loopback (fake ArduPlane on loopback)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -129,6 +135,7 @@ npm test                               # UI tests: Vitest + jsdom + React Testin
                                        # next to the code; *.stress.test.ts print numbers (--silent=false)
 # from src-tauri/
 cargo test -p mcs-core                 # core unit + loopback tests
+cargo test -p mcs-logic                # logic functions: engine unit tests + loopback runner tests
 cargo test -p mcs --lib                # Tauri commands / events on the mock runtime (tauri::test,
                                        # src/ipc_tests.rs; a real Hub + fake vehicle on loopback)
 cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # real ArduPlane SITL round trip

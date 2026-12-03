@@ -29,7 +29,7 @@ const read = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcs-contract-"));
 console.log("contract: generating TypeScript types from the Rust types (cargo, feature ts)…");
 try {
-  execFileSync("cargo", ["test", "-q", "-p", "mcs-core", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
+  execFileSync("cargo", ["test", "-q", "-p", "mcs-core", "-p", "mcs-logic", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
     cwd: RUST,
     env: { ...process.env, TS_RS_EXPORT_DIR: tmp },
     stdio: ["ignore", "ignore", "inherit"],
@@ -37,6 +37,28 @@ try {
 } catch {
   console.error("contract: cargo failed (see above)");
   process.exit(1);
+}
+// Every exported type becomes <Name>.ts in one folder: two Rust types with the same name (in
+// different crates or modules) would silently overwrite each other. Rename one instead.
+{
+  const exported = new Map();
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (e.name !== "target" && e.name !== "tests") walk(p);
+      } else if (e.name.endsWith(".rs")) {
+        const text = read(p);
+        for (const m of text.matchAll(/ts\(export[\s\S]*?\b(?:struct|enum)\s+(\w+)/g)) {
+          exported.set(m[1], [...(exported.get(m[1]) ?? []), rel(p)]);
+        }
+      }
+    }
+  };
+  walk(RUST);
+  for (const [name, files] of exported) {
+    if (files.length > 1) problems.push(`two Rust types export as ${name}.ts (one overwrites the other): ${files.join(", ")}`);
+  }
 }
 // Types are PascalCase files (one per Rust type); other generated files (readouts.ts, samples)
 // are data written by Rust tests named export_bindings_*.

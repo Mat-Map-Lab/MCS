@@ -305,6 +305,32 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
 // Set / commit
 // ---------------------------------------------------------------------------------------------
 
+/// Read one parameter by name: its value and MAV_PARAM_TYPE (what [`set`] needs). Errors when
+/// the vehicle doesn't answer, which is what it does for a name it doesn't have.
+pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
+    let (compid, fw) = hub.vehicle_target(sysid)?;
+    if !valid_name(name) {
+        return Err(format!("invalid parameter name {name:?}"));
+    }
+    let wanted = name.to_string();
+    let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
+        h.system_id == sysid as u32 && matches!(m, MavMessage::PARAM_VALUE(p) if id_str(&p.param_id) == wanted)
+    });
+    let msg = MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
+        param_index: -1,
+        target_system: sysid,
+        target_component: compid,
+        param_id: name.into(),
+    });
+    for _ in 0..RETRIES {
+        hub.send(&msg)?;
+        if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(SET_TIMEOUT) {
+            return Ok((decode_value(fw, p.param_value, p.param_type), p.param_type as u8));
+        }
+    }
+    Err(format!("the vehicle has no parameter {name} (no answer when asked for it)"))
+}
+
 /// Set one parameter; returns the value the autopilot now reports (it may refuse or clamp).
 pub fn set(hub: &Hub, sysid: u8, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;

@@ -4,7 +4,7 @@
 //! is a plain data struct: it is updated only by the link thread and handed to the UI as an
 //! immutable snapshot, so the UI can never block or corrupt the link.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{
@@ -224,6 +224,10 @@ pub struct VehicleState {
 
     #[serde(skip)]
     last_heartbeat: Instant,
+    /// When it armed (None while disarmed). A vehicle already armed when first seen counts as
+    /// just armed.
+    #[serde(skip)]
+    armed_since: Option<Instant>,
     #[serde(skip)]
     last_seq: Option<u8>,
     #[serde(skip)]
@@ -289,6 +293,7 @@ impl VehicleState {
             landed_state: None,
             readouts: BTreeMap::new(),
             last_heartbeat: Instant::now(),
+            armed_since: None,
             last_seq: None,
             last_attitude: None,
         }
@@ -300,6 +305,11 @@ impl VehicleState {
     }
 
     /// Ms since the last heartbeat.
+    /// How long it has been armed; None while disarmed.
+    pub fn armed_for(&self) -> Option<Duration> {
+        self.armed_since.filter(|_| self.armed).map(|t| t.elapsed())
+    }
+
     pub fn heartbeat_age_ms(&self) -> u64 {
         self.last_heartbeat.elapsed().as_millis() as u64
     }
@@ -349,7 +359,11 @@ impl VehicleState {
                 self.mav_type = hb.mavtype as u8;
                 self.firmware = firmware_of(hb.autopilot, hb.mavtype);
                 self.vehicle_class = class_of(hb.mavtype);
-                self.armed = hb.base_mode.contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                let armed = hb.base_mode.contains(MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED);
+                if armed && !self.armed {
+                    self.armed_since = Some(Instant::now());
+                }
+                self.armed = armed;
                 self.mode_num = hb.custom_mode;
                 self.mode_name = modes::mode_name(self.firmware, hb.custom_mode);
                 self.system_status = hb.system_status as u8;

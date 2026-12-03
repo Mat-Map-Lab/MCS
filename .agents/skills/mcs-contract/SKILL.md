@@ -1,6 +1,6 @@
 ---
 name: mcs-contract
-description: "Use when changing anything that crosses between Rust and the UI: adding, renaming or changing a Tauri command (its arguments or result), an event, or a Rust type the UI sends or receives (a serde struct or enum in mcs-core or src-tauri)."
+description: "Use when changing anything that crosses between Rust and the UI: adding, renaming or changing a Tauri command (its arguments or result), an event, or a Rust type the UI sends or receives (a serde struct or enum in mcs-core, mcs-logic or src-tauri)."
 ---
 
 # The UI ↔ Rust contract
@@ -24,6 +24,9 @@ files in the same commit as the Rust change.
 5. A TypeScript type narrower than Rust can say (`ts(type = "1 | 2 | 3 | 4")`) only with a Rust
    test that enforces it, named in the field's doc comment.
 6. `src/core/types.ts` re-exports the generated types; only UI-side helpers are written there.
+7. Type names are one namespace for every crate (each becomes `src/core/generated/<Name>.ts`): a
+   second `Choice` would overwrite the first, so the check rejects duplicates. Rename the new one
+   (`InputChoice`).
 
 ## A command
 - `#[tauri::command]` `async fn` (blocking work in `spawn_blocking`), listed in `generate_handler!`.

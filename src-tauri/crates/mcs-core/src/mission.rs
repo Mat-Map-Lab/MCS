@@ -318,11 +318,22 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     } else {
         None
     };
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
+    }
     Ok(Mission { home, items })
 }
 
 /// Replace the vehicle's mission, fence or rally list.
 pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
+    upload_list(hub, sysid, kind, mission, progress)?;
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
+    }
+    Ok(())
+}
+
+fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let mt = kind.mav_type();
     let is_kind = |t: MavMissionType| t == mt;

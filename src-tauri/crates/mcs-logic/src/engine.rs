@@ -1,0 +1,335 @@
+//! Evaluates logic functions: which are active, and which one-off actions to run now. Pure (no
+//! I/O, the clock is passed in), so every rule of behaviour is unit tested here; `runner` feeds
+//! it telemetry and carries out what it decides.
+//!
+//! Safety rules kept from the first (UI) engine:
+//! - a function becomes active when its conditions have held for its hold time; it runs its
+//!   "start" actions once then, its "end" actions once when it stops (not when it is disabled or
+//!   deleted: that just stops it);
+//! - a one-off action doesn't repeat within [`REPEAT`] ([`VEHICLE_REPEAT`] for vehicle commands,
+//!   counted from the answer when it asked), nor while its question is open; a button press is a
+//!   deliberate act, so a function started by one skips that guard;
+//! - "function X is active" sees X's state from this evaluation: chains settle in one step,
+//!   whatever the order of the list.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+
+use crate::catalogue::{self, Context, InputType};
+use crate::model::{Action, ActionKind, Condition, ControlType, LogicControl, LogicRule, Match, Op, Scalar, When};
+
+/// One-off actions don't repeat within this (a value hovering at a threshold).
+pub const REPEAT: Duration = Duration::from_secs(5);
+/// Vehicle commands don't repeat within this.
+pub const VEHICLE_REPEAT: Duration = Duration::from_secs(30);
+/// A button counts as pressed for this long.
+pub const BUTTON: Duration = Duration::from_millis(400);
+
+/// A condition's live value, for the editor's ✓ / ✗.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct ConditionLive {
+    pub ok: bool,
+    /// What the input reads now; null = unknown.
+    pub value: Option<Scalar>,
+}
+
+/// An action to carry out now (its repeat guard has passed).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Run {
+    pub rule_id: String,
+    pub rule_name: String,
+    /// The function asks before vehicle commands (`LogicRule::confirm`).
+    pub confirm: bool,
+    pub action: Action,
+}
+
+#[derive(Debug, Default)]
+pub struct Engine {
+    rules: Vec<LogicRule>,
+    controls: Vec<LogicControl>,
+    /// Switch positions; not saved (every switch starts off).
+    switches: BTreeMap<String, bool>,
+    /// Buttons being pressed, until when.
+    pressed: BTreeMap<String, Instant>,
+    active: BTreeMap<String, bool>,
+    true_since: HashMap<String, Instant>,
+    /// Functions whose current activation came from a button press.
+    started_by_button: BTreeSet<String>,
+    last_run: HashMap<String, Instant>,
+    /// Actions whose question (Send / Don't send) is open.
+    asking: BTreeSet<String>,
+    live: BTreeMap<String, BTreeMap<String, ConditionLive>>,
+}
+
+impl Engine {
+    pub fn rules(&self) -> &[LogicRule] {
+        &self.rules
+    }
+    pub fn controls(&self) -> &[LogicControl] {
+        &self.controls
+    }
+
+    /// Replace the functions. Deleted ones stop without their "end" actions.
+    pub fn set_rules(&mut self, rules: Vec<LogicRule>) {
+        let ids: BTreeSet<&str> = rules.iter().map(|r| r.id.as_str()).collect();
+        self.active.retain(|k, _| ids.contains(k.as_str()));
+        self.true_since.retain(|k, _| ids.contains(k.as_str()));
+        self.started_by_button.retain(|k| ids.contains(k.as_str()));
+        self.live.retain(|k, _| ids.contains(k.as_str()));
+        self.rules = rules;
+    }
+
+    pub fn set_controls(&mut self, controls: Vec<LogicControl>) {
+        let ids: BTreeSet<&str> = controls.iter().map(|c| c.id.as_str()).collect();
+        self.switches.retain(|k, _| ids.contains(k.as_str()));
+        self.pressed.retain(|k, _| ids.contains(k.as_str()));
+        self.controls = controls;
+    }
+
+    /// Set a switch ("on" / "off" / "toggle"); false when nothing changed.
+    pub fn set_switch(&mut self, id: &str, state: &str) -> bool {
+        if !self.controls.iter().any(|c| c.id == id && c.kind == ControlType::Switch) {
+            return false;
+        }
+        let cur = self.switches.get(id).copied().unwrap_or(false);
+        let on = if state == "toggle" { !cur } else { state == "on" };
+        if on == cur {
+            return false;
+        }
+        self.switches.insert(id.to_string(), on);
+        true
+    }
+
+    pub fn press(&mut self, id: &str, now: Instant) -> bool {
+        if !self.controls.iter().any(|c| c.id == id && c.kind == ControlType::Button) {
+            return false;
+        }
+        self.pressed.insert(id.to_string(), now + BUTTON);
+        true
+    }
+
+    pub fn switches(&self) -> &BTreeMap<String, bool> {
+        &self.switches
+    }
+    pub fn pressed(&self) -> impl Iterator<Item = &String> {
+        self.pressed.keys()
+    }
+    pub fn active(&self) -> &BTreeMap<String, bool> {
+        &self.active
+    }
+    pub fn is_active(&self, id: &str) -> bool {
+        self.active.get(id).copied().unwrap_or(false)
+    }
+    /// Live condition values of every function (rule id → condition id → value).
+    pub fn live(&self) -> &BTreeMap<String, BTreeMap<String, ConditionLive>> {
+        &self.live
+    }
+
+    /// A question about `action_id` is open: no repeat meanwhile.
+    pub fn begin_ask(&mut self, action_id: &str) {
+        self.asking.insert(action_id.to_string());
+    }
+    /// The question was answered (or timed out): the repeat guard counts from now.
+    pub fn end_ask(&mut self, action_id: &str, now: Instant) {
+        self.asking.remove(action_id);
+        self.last_run.insert(action_id.to_string(), now);
+    }
+
+    fn control_on(&self, id: &str) -> bool {
+        self.switches.get(id).copied().unwrap_or(false) || self.pressed.contains_key(id)
+    }
+
+    fn pressed_by_button(&self, rule: &LogicRule) -> bool {
+        rule.conditions.iter().any(|c| c.input.strip_prefix("ctrl:").is_some_and(|id| self.pressed.contains_key(id)))
+    }
+
+    /// Evaluate every function against `ctx` at `now`; returns the one-off actions to carry
+    /// out, in order. Switches set by actions take effect within the same step.
+    pub fn step(&mut self, ctx: &Context, now: Instant) -> Vec<Run> {
+        self.pressed.retain(|_, until| *until > now);
+        let mut runs = Vec::new();
+        // A function changes state at most once per step (an "A is not B" / "B is A" loop
+        // can't spin); every other change settles in further passes.
+        let mut changed: BTreeSet<String> = BTreeSet::new();
+        for _ in 0..=self.rules.len() {
+            if !self.pass(ctx, now, &mut changed, &mut runs) {
+                break;
+            }
+        }
+        runs
+    }
+
+    /// One pass over the list; true if a function changed state.
+    fn pass(&mut self, ctx: &Context, now: Instant, changed: &mut BTreeSet<String>, runs: &mut Vec<Run>) -> bool {
+        let mut any = false;
+        for i in 0..self.rules.len() {
+            let rule = self.rules[i].clone();
+            let (met, live) = self.conditions_met(&rule, ctx);
+            self.live.insert(rule.id.clone(), live);
+            if changed.contains(&rule.id) {
+                continue;
+            }
+            let mut active = false;
+            if rule.enabled && met {
+                let since = *self.true_since.entry(rule.id.clone()).or_insert(now);
+                active = now.duration_since(since).as_secs_f64() >= rule.hold_sec.max(0.0);
+            } else {
+                self.true_since.remove(&rule.id);
+            }
+            let was = self.is_active(&rule.id);
+            if active == was {
+                continue;
+            }
+            any = true;
+            changed.insert(rule.id.clone());
+            self.active.insert(rule.id.clone(), active);
+            if active {
+                let by_button = self.pressed_by_button(&rule);
+                self.run_actions(&rule, When::Start, by_button, now, runs);
+                if by_button {
+                    self.started_by_button.insert(rule.id.clone());
+                } else {
+                    self.started_by_button.remove(&rule.id);
+                }
+            } else if rule.enabled {
+                let by_button = self.started_by_button.contains(&rule.id);
+                self.run_actions(&rule, When::End, by_button, now, runs);
+            }
+        }
+        any
+    }
+
+    /// Are the rule's conditions met (ignoring hold time)? No conditions = never.
+    fn conditions_met(&self, rule: &LogicRule, ctx: &Context) -> (bool, BTreeMap<String, ConditionLive>) {
+        let mut live = BTreeMap::new();
+        let mut oks = Vec::with_capacity(rule.conditions.len());
+        for c in &rule.conditions {
+            let l = self.eval(c, ctx);
+            oks.push(l.ok);
+            live.insert(c.id.clone(), l);
+        }
+        let met = !oks.is_empty() && if rule.match_ == Match::All { oks.iter().all(|&x| x) } else { oks.iter().any(|&x| x) };
+        (met, live)
+    }
+
+    fn eval(&self, c: &Condition, ctx: &Context) -> ConditionLive {
+        let (kind, value) = if let Some(id) = c.input.strip_prefix("rule:") {
+            if !self.rules.iter().any(|r| r.id == id) {
+                return ConditionLive { ok: false, value: None };
+            }
+            (InputType::Bool, Some(Scalar::Bool(self.is_active(id))))
+        } else if let Some(id) = c.input.strip_prefix("ctrl:") {
+            if !self.controls.iter().any(|x| x.id == id) {
+                return ConditionLive { ok: false, value: None };
+            }
+            (InputType::Bool, Some(Scalar::Bool(self.control_on(id))))
+        } else {
+            match (catalogue::input(&c.input), catalogue::input_value(&c.input, c.arg.as_deref(), ctx)) {
+                (Some(def), Some(value)) => (def.kind, value),
+                _ => return ConditionLive { ok: false, value: None },
+            }
+        };
+        let Some(value) = value else { return ConditionLive { ok: false, value: None } };
+        ConditionLive { ok: compare(c.op, kind, &value, &c.values), value: Some(value) }
+    }
+
+    fn run_actions(&mut self, rule: &LogicRule, when: When, by_button: bool, now: Instant, runs: &mut Vec<Run>) {
+        for a in &rule.actions {
+            let def = catalogue::action(a.kind);
+            if def.while_active || a.when != when || self.asking.contains(&a.id) {
+                continue;
+            }
+            let guard = if def.vehicle { VEHICLE_REPEAT } else { REPEAT };
+            if !by_button && self.last_run.get(&a.id).is_some_and(|t| now.duration_since(*t) < guard) {
+                continue;
+            }
+            self.last_run.insert(a.id.clone(), now);
+            if a.kind == ActionKind::SetSwitch {
+                // MCS's own state: done here, so the change is seen in this step.
+                let state = a.text("state");
+                let state = if state == "off" || state == "toggle" { state } else { "on".into() };
+                self.set_switch(&a.text("control"), &state);
+            }
+            runs.push(Run { rule_id: rule.id.clone(), rule_name: rule.name.clone(), confirm: rule.confirm, action: a.clone() });
+        }
+    }
+
+    /// Texts the active functions put on the HUD, in list order: (text, colour, large).
+    pub fn hud_texts(&self) -> Vec<HudText> {
+        let mut out = Vec::new();
+        for r in self.rules.iter().filter(|r| self.is_active(&r.id)) {
+            for a in r.actions.iter().filter(|a| a.kind == ActionKind::HudText) {
+                let text = a.text("text");
+                if text.trim().is_empty() {
+                    continue;
+                }
+                out.push(HudText { text, color: a.text("color"), large: a.text("size") == "large" });
+            }
+        }
+        out
+    }
+}
+
+/// A text an active function shows on the HUD.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct HudText {
+    pub text: String,
+    /// A HUD colour name (catalogue::HUD_COLORS); the UI picks the CSS colour.
+    pub color: String,
+    pub large: bool,
+}
+
+/// Same value, as the UI compared them: text without case, else as numbers.
+fn same(a: &Scalar, b: &Scalar) -> bool {
+    if matches!(a, Scalar::Text(_)) || matches!(b, Scalar::Text(_)) {
+        a.text().to_lowercase() == b.text().to_lowercase()
+    } else {
+        a.number() == b.number()
+    }
+}
+
+fn norm(s: &str) -> String {
+    s.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Is `value` (what the input reads) `op` `values`?
+pub fn compare(op: Op, kind: InputType, value: &Scalar, values: &[Scalar]) -> bool {
+    let x = value.number();
+    let v0 = || values.first().map(Scalar::number).unwrap_or(f64::NAN);
+    match op {
+        Op::Contains => {
+            // Any of the phrases (ignoring case and repeated spaces) in any recent message.
+            let text = norm(&value.text());
+            values.iter().any(|p| {
+                let p = norm(&p.text());
+                !p.is_empty() && text.contains(&p)
+            })
+        }
+        Op::Is if kind == InputType::Bool => {
+            let want = values.first().cloned().unwrap_or(Scalar::Bool(true));
+            *value == want
+        }
+        Op::Is => values.iter().any(|v| same(value, v)),
+        Op::IsNot => !values.iter().any(|v| same(value, v)),
+        Op::AtLeast | Op::Ge => x >= v0(),
+        Op::Below | Op::Lt => x < v0(),
+        Op::Gt => x > v0(),
+        Op::Le => x <= v0(),
+        Op::Between => {
+            let a = v0();
+            let b = values.get(1).map(Scalar::number).unwrap_or(f64::NAN);
+            // (an unset bound never matches, as NaN in the UI's Math.min)
+            !a.is_nan() && !b.is_nan() && x >= a.min(b) && x <= a.max(b)
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "engine_tests.rs"]
+mod tests;

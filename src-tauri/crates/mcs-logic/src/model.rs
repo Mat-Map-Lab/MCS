@@ -1,0 +1,207 @@
+//! What a logic function is, as stored (`%LOCALAPPDATA%\MCS\logic.json`), edited by the UI
+//! (CONFIG > Logic Functions) and exported (`.json`, format "mcs-logic-functions"): a rule that
+//! reads like a sentence, "When ALL / ANY of these are true: <conditions> → <actions>".
+//!
+//! Numbers are SI like everything else in MCS (the editor converts for display).
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+
+/// A value in a condition or an action parameter.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(untagged)]
+pub enum Scalar {
+    Bool(bool),
+    Number(f64),
+    Text(String),
+}
+
+impl Scalar {
+    /// As a number, the way the UI did it (JS `Number(x)`): true = 1, "" = 0, other text = NaN.
+    pub fn number(&self) -> f64 {
+        match self {
+            Scalar::Bool(b) => f64::from(u8::from(*b)),
+            Scalar::Number(n) => *n,
+            Scalar::Text(s) => {
+                let t = s.trim();
+                if t.is_empty() { 0.0 } else { t.parse().unwrap_or(f64::NAN) }
+            }
+        }
+    }
+
+    /// As text, the way the UI did it (JS `String(x)`).
+    pub fn text(&self) -> String {
+        match self {
+            Scalar::Bool(b) => b.to_string(),
+            Scalar::Number(n) => js_number_text(*n),
+            Scalar::Text(s) => s.clone(),
+        }
+    }
+}
+
+/// A number written as JS writes it (1, 1.5, not 1.0).
+pub fn js_number_text(n: f64) -> String {
+    if n.is_finite() && n == n.trunc() && n.abs() < 1e15 { format!("{}", n as i64) } else { n.to_string() }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum Match {
+    #[default]
+    All,
+    Any,
+}
+
+/// How a condition compares. Choices: is / isNot (+ atLeast / below when ordered). Numbers:
+/// gt / lt / ge / le / between. Booleans: is. Text: contains.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum Op {
+    Is,
+    IsNot,
+    AtLeast,
+    Below,
+    Gt,
+    Lt,
+    Ge,
+    Le,
+    Between,
+    Contains,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Condition {
+    pub id: String,
+    /// An input id (catalogue), "rule:<id>" (another function is active) or "ctrl:<id>" (a button
+    /// is pressed / a switch is on).
+    pub input: String,
+    pub op: Op,
+    /// Booleans: [true | false]. Choices: one or more values ("Auto or Guided"). Numbers: [x], or
+    /// [low, high] for between, SI. Text: phrases, any of which matches.
+    pub values: Vec<Scalar>,
+    /// Inputs that need one more thing (`InputDef::arg`): "lat, lon" for a point.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub arg: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum ControlType {
+    /// True for a moment each time it is pressed.
+    Button,
+    /// Stays on / off; starts off every time MCS starts; actions can set it.
+    Switch,
+}
+
+/// A button or switch the user adds and presses in the Logic Controls panel.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct LogicControl {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: ControlType,
+}
+
+/// When a one-off action happens: as the function becomes active, or as it stops.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum When {
+    #[default]
+    Start,
+    End,
+}
+
+/// Every kind of action (see `catalogue::ACTIONS` for labels, parameters and flags).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum ActionKind {
+    HudText,
+    Message,
+    Say,
+    Sound,
+    SetMode,
+    Rtl,
+    GotoWp,
+    SetServo,
+    SetRelay,
+    SetParam,
+    Arm,
+    Disarm,
+    ReadMission,
+    WriteMission,
+    Command,
+    SetSwitch,
+    Screen,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Action {
+    pub id: String,
+    pub kind: ActionKind,
+    #[serde(default)]
+    pub when: When,
+    #[serde(default)]
+    pub params: BTreeMap<String, Scalar>,
+}
+
+impl Action {
+    pub fn param(&self, key: &str) -> Option<&Scalar> {
+        self.params.get(key)
+    }
+    pub fn text(&self, key: &str) -> String {
+        self.params.get(key).map(Scalar::text).unwrap_or_default()
+    }
+    /// JS `Number(p ?? 0)`.
+    pub fn number(&self, key: &str) -> f64 {
+        self.params.get(key).map(Scalar::number).unwrap_or(0.0)
+    }
+    /// JS truthiness of a parameter.
+    pub fn flag(&self, key: &str) -> bool {
+        match self.params.get(key) {
+            None => false,
+            Some(Scalar::Bool(b)) => *b,
+            Some(Scalar::Number(n)) => *n != 0.0 && !n.is_nan(),
+            Some(Scalar::Text(s)) => !s.is_empty(),
+        }
+    }
+}
+
+fn yes() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct LogicRule {
+    pub id: String,
+    pub name: String,
+    #[serde(default = "yes")]
+    pub enabled: bool,
+    /// Vehicle commands ask Send / Don't send first (missing = true). Arm / disarm always ask.
+    #[serde(default = "yes")]
+    pub confirm: bool,
+    #[serde(default, rename = "match")]
+    pub match_: Match,
+    #[serde(default)]
+    pub conditions: Vec<Condition>,
+    /// The conditions must stay true this long (s) before the function becomes active.
+    #[serde(default)]
+    pub hold_sec: f64,
+    #[serde(default)]
+    pub actions: Vec<Action>,
+}
