@@ -11,6 +11,18 @@
   --accent-dim: #5d8a26;
   --danger: #e04040;
   --warn: #f0b030;
+  /* More theme colours (CONFIG > System > Theme, core/theme.ts; these are "MCS Default"). */
+  --bg-bar: #1b1d20;
+  --topbar-top: #2c3034;
+  --topbar-bottom: #212427;
+  --row-line: #2c3034;
+  --danger-dim: #6a2020;
+  --chip: #34383e;
+  --led-off: #4a4f56;
+  --connect-bg: #2b3a1c;
+  --disconnect-bg: #3a2020;
+  --hover: rgba(255,255,255,0.05);
+  --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
 }
@@ -20,7 +32,7 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font: 13px/1.35 var(--font);
+  font: var(--font-size)/1.35 var(--font);
   user-select: none;
   overflow: hidden;
 }
@@ -38,7 +50,7 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled, select:disabled, input:disabled { opacity: 0.55; cursor: default; }
 button.active { background: var(--accent-dim); border-color: var(--accent); }
 button.primary { background: var(--accent-dim); border-color: var(--accent); font-weight: 600; }
-button.danger { background: #6a2020; border-color: var(--danger); font-weight: 600; }
+button.danger { background: var(--danger-dim); border-color: var(--danger); font-weight: 600; }
 button.confirm { background: var(--danger); border-color: #ff8080; color: #fff; font-weight: 700; }
 /* ConfirmButton: both labels in one cell, so asking to confirm never resizes the button. The
    bold confirm style is reserved too (bold text is wider). */
@@ -62,7 +74,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   gap: 8px;
   height: 62px;
   padding: 0 8px;
-  background: linear-gradient(#2c3034, #212427);
+  background: linear-gradient(var(--topbar-top), var(--topbar-bottom));
   border-bottom: 1px solid #000;
   flex: none;
 }
@@ -79,8 +91,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   position: absolute; top: 0; bottom: 0; z-index: 2; width: 26px; padding: 0; border: none; border-radius: 0;
   font-size: 26px; line-height: 1; color: var(--text); cursor: pointer;
 }
-.strip-arrow.left { left: 0; background: linear-gradient(to right, #26292c 55%, transparent); text-align: left; padding-left: 4px; }
-.strip-arrow.right { right: 0; background: linear-gradient(to left, #26292c 55%, transparent); text-align: right; padding-right: 4px; }
+.strip-arrow.left { left: 0; background: linear-gradient(to right, color-mix(in srgb, var(--topbar-top), var(--topbar-bottom)) 55%, transparent); text-align: left; padding-left: 4px; }
+.strip-arrow.right { right: 0; background: linear-gradient(to left, color-mix(in srgb, var(--topbar-top), var(--topbar-bottom)) 55%, transparent); text-align: right; padding-right: 4px; }
 .strip-arrow:hover { color: var(--accent); }
 .menu > :not(.menu-strip-wrap), .topbar > :not(.menu) { flex-shrink: 0; }
 /* Long screen names: one line, cut with "…" (the ▾ list shows them in full). */
@@ -93,7 +105,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   width: auto; min-width: 78px; max-width: 150px; border: none; border-radius: 0; background: transparent; padding: 4px 0;
   color: var(--text-muted);
 }
-.menu-item:hover:not(:disabled) { background: rgba(255,255,255,0.05); color: var(--text); }
+.menu-item:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .menu-item.active { color: var(--accent); background: rgba(140,198,63,0.08); box-shadow: inset 0 -3px var(--accent); }
 .menu-icon { font-size: 22px; line-height: 1; }
 .menu-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; margin-top: 4px; }
@@ -149,9 +161,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .conn-button {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 92px; height: 52px; font-weight: 700; font-size: 11px;
-  background: #2b3a1c; border-color: var(--accent-dim);
+  background: var(--connect-bg); border-color: var(--accent-dim);
 }
-.conn-button.connected { background: #3a2020; border-color: var(--danger); }
+.conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
 .conn-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
 
 /* ---------- screens ---------- */
@@ -172,12 +184,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .workspace .dockview-theme-abyss, .workspace .dv-dockview {
   --dv-background-color: var(--bg);
   --dv-group-view-background-color: var(--bg-panel);
-  --dv-tabs-and-actions-container-background-color: #1b1d20;
+  --dv-tabs-and-actions-container-background-color: var(--bg-bar);
   --dv-activegroup-visiblepanel-tab-background-color: var(--bg-panel);
-  --dv-activegroup-hiddenpanel-tab-background-color: #1b1d20;
+  --dv-activegroup-hiddenpanel-tab-background-color: var(--bg-bar);
   --dv-inactivegroup-visiblepanel-tab-background-color: var(--bg-panel);
-  --dv-inactivegroup-hiddenpanel-tab-background-color: #1b1d20;
+  --dv-inactivegroup-hiddenpanel-tab-background-color: var(--bg-bar);
   --dv-activegroup-visiblepanel-tab-color: var(--accent);
+  --dv-activegroup-hiddenpanel-tab-color: var(--text-muted);
+  --dv-inactivegroup-visiblepanel-tab-color: var(--text);
+  --dv-inactivegroup-hiddenpanel-tab-color: var(--text-muted);
   --dv-tab-divider-color: transparent;
   --dv-separator-border: #000;
   --dv-active-sash-color: var(--accent);
@@ -199,13 +214,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .map-canvas { position: absolute; inset: 0; }
 .map-toolbar {
   position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; align-items: center;
-  background: rgba(20,22,24,0.85); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border);
 }
 /* Map type + the VFR chart advisory hanging just below it (doesn't change the toolbar's height). */
 .maptype-stack { position: relative; display: inline-flex; }
 .chart-advisory {
   position: absolute; top: calc(100% + 7px); left: -6px; white-space: nowrap; font-size: 11px; line-height: 1.3;
-  padding: 2px 7px; border-radius: 3px; background: rgba(20,22,24,0.85); border: 1px solid var(--border);
+  padding: 2px 7px; border-radius: 3px; background: color-mix(in srgb, var(--bg-panel) 88%, transparent); border: 1px solid var(--border);
   pointer-events: auto;
 }
 .chart-advisory.muted { color: var(--text-muted); }
@@ -237,7 +252,23 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .system-unit-row select { min-width: 220px; }
 .system-unit-example { justify-content: flex-end; font-variant-numeric: tabular-nums; }
 .system-section { margin-top: 26px; }
-.system-settings code { font-size: 11px; background: rgba(255,255,255,0.06); padding: 0 3px; border-radius: 3px; }
+/* CONFIG > System > Theme */
+.theme-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; max-width: 760px; }
+.theme-label { width: 72px; color: var(--text-muted); }
+.theme-label-right { width: auto; margin-left: 18px; }
+.theme-edited { padding: 1px 8px; border-radius: 9px; background: var(--chip); color: var(--text-muted); font-size: 12px; }
+.theme-name { display: inline-flex; gap: 6px; }
+.theme-name input { width: 200px; }
+.theme-note { margin: 2px 0 6px; color: var(--accent); }
+.theme-note.bad { color: var(--danger); }
+.theme-colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 18px; max-width: 820px; margin-top: 10px; }
+.theme-group { grid-column: 1 / -1; margin-top: 10px; padding-bottom: 3px; border-bottom: 1px solid var(--border); font-weight: 600; }
+.theme-colour { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.theme-colour input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; flex: none; }
+.theme-colour-label { flex: 1; }
+.theme-hex { width: 76px; font-family: monospace; }
+.theme-hex.bad { border-color: var(--danger); }
+.system-settings code { font-size: 11px; background: var(--hover); padding: 0 3px; border-radius: 3px; }
 .system-choices { display: flex; flex-direction: column; gap: 6px; max-width: 640px; border-top: 1px solid var(--border); padding-top: 10px; }
 .system-choice { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .system-choice input { margin-top: 2px; }
@@ -258,7 +289,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .logic-list-item.selected { background: var(--bg-raised); border-color: var(--accent); }
 .logic-list-item.disabled .logic-list-name { color: var(--text-muted); text-decoration: line-through; }
 .logic-list-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.logic-dot { width: 10px; height: 10px; border-radius: 50%; background: #4a4f56; flex: none; }
+.logic-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--led-off); flex: none; }
 .logic-dot.on { background: #30d158; box-shadow: 0 0 6px #30d158; }
 .logic-list-buttons { display: flex; gap: 6px; margin-top: 10px; }
 .logic-examples { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
@@ -270,7 +301,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .logic-rule { max-width: 1100px; }
 .logic-rule-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .logic-name { font-size: 16px; font-weight: 600; width: 320px; max-width: 100%; }
-.logic-status { padding: 2px 10px; border-radius: 10px; background: #34383e; color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.logic-status { padding: 2px 10px; border-radius: 10px; background: var(--chip); color: var(--text-muted); font-size: 12px; white-space: nowrap; }
 .logic-status.on { background: #1f5a2c; color: #b8f5c4; }
 .logic-status.wait { background: #5a4a1a; color: #ffe39a; }
 .logic-status.off { background: transparent; border: 1px solid var(--border); }
@@ -339,7 +370,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .logic-panel-name { display: block; width: 100%; line-height: 1.15; max-height: 2.3em; overflow: hidden; overflow-wrap: normal; word-break: normal; }
 .logic-panel-button.pressed { background: var(--accent); color: #000; }
 .logic-panel-switch.on { background: #1f4a2a; border-color: #30d158; }
-.logic-panel-led { width: 8px; height: 8px; border-radius: 50%; background: #4a4f56; flex: none; }
+.logic-panel-led { width: 8px; height: 8px; border-radius: 50%; background: var(--led-off); flex: none; }
 .logic-panel-switch.on .logic-panel-led { background: #30d158; box-shadow: 0 0 6px #30d158; }
 .logic-panel-state { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; color: var(--text-muted); }
 .logic-panel-switch.on .logic-panel-state { color: #b8f5c4; }
@@ -355,7 +386,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   width: 340px; padding: 12px 14px; background: #2b2a20; border: 1px solid var(--warn); border-radius: 6px;
   box-shadow: 0 8px 28px rgba(0,0,0,0.6);
 }
-.logic-ask-title { color: var(--text-muted); font-size: 12px; }
+.logic-ask { color: #f0f0f0; } /* own dark box: light text in any theme */
+.logic-ask-title { color: #b8b8b8; font-size: 12px; }
 .logic-ask-what { font-size: 15px; font-weight: 600; margin: 4px 0 10px; }
 .logic-ask-buttons { display: flex; gap: 8px; justify-content: flex-end; }
 .toast.logic-toast.info { background: #1f3a52; border-color: #4a90d0; }
@@ -365,6 +397,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   position: absolute; top: 48px; left: 8px; display: flex; flex-direction: column; align-items: center;
   pointer-events: auto; user-select: none; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.6));
 }
+/* The VFR chart date hangs below the map toolbar: move the wind compass under it. */
+.map-panel:has(.chart-advisory) .wind-indicator { top: 80px; }
 .wind-indicator svg { display: block; overflow: visible; }
 .wind-face { fill: rgba(18,20,23,0.78); stroke: rgba(255,255,255,0.22); stroke-width: 1; }
 .wind-tick { stroke: rgba(255,255,255,0.28); stroke-width: 1; }
@@ -424,7 +458,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 .messages-panel { display: flex; flex-direction: column; height: 100%; }
 .messages-list { flex: 1; overflow: auto; font-size: 12px; user-select: text; }
-.msg { display: grid; grid-template-columns: 74px 44px 56px 1fr; gap: 6px; padding: 2px 8px; border-bottom: 1px solid #2c3034; }
+.msg { display: grid; grid-template-columns: 74px 44px 56px 1fr; gap: 6px; padding: 2px 8px; border-bottom: 1px solid var(--row-line); }
 .msg-time, .msg-src { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .msg-sev { font-weight: 700; font-size: 11px; }
 .sev-0 .msg-sev, .sev-1 .msg-sev, .sev-2 .msg-sev, .sev-3 .msg-sev, .sev-0 .msg-text, .sev-1 .msg-text, .sev-2 .msg-text, .sev-3 .msg-text { color: #ff6060; }
@@ -433,7 +467,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .sev-7 .msg-sev { color: var(--text-muted); }
 
 .status-panel { padding: 6px 10px; overflow: auto; height: 100%; columns: 2 220px; column-gap: 18px; }
-.status-row { display: grid; grid-template-columns: 1fr auto 44px; gap: 6px; padding: 2px 0; border-bottom: 1px solid #2c3034; break-inside: avoid; }
+.status-row { display: grid; grid-template-columns: 1fr auto 44px; gap: 6px; padding: 2px 0; border-bottom: 1px solid var(--row-line); break-inside: avoid; }
 .status-label { color: var(--text-muted); }
 .status-value { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
 .status-unit { color: var(--text-muted); }
@@ -540,19 +574,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-table-scroll { flex: 1; overflow: auto; }
 .wp-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .wp-table th {
-  position: sticky; top: 0; z-index: 1; background: #1b1d20; color: var(--text-muted);
+  position: sticky; top: 0; z-index: 1; background: var(--bg-bar); color: var(--text-muted);
   font-weight: 600; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border);
 }
-.wp-table td { padding: 1px 3px; border-bottom: 1px solid #2c3034; }
+.wp-table td { padding: 1px 3px; border-bottom: 1px solid var(--row-line); }
 .wp-table tr.selected td { background: rgba(140,198,63,0.16); }
-.wp-table tr:hover td { background: rgba(255,255,255,0.03); }
-.wp-table tr.home-row td { color: var(--text-muted); background: #222528; }
+.wp-table tr:hover td { background: var(--hover); }
+.wp-table tr.home-row td { color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel), var(--bg-bar)); }
 .wp-table td.na { color: #555b62; text-align: center; }
 .wp-table td.dist { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .wp-table input.num { width: 92px; padding: 2px 4px; text-align: right; font-variant-numeric: tabular-nums; background: transparent; border-color: transparent; }
 .wp-table input.num:hover { border-color: var(--border); }
 .wp-table input.num:focus { background: var(--bg-input); border-color: var(--accent); outline: none; }
-.wp-table input.num.bad { border-color: var(--danger); background: #3a1a1a; }
+.wp-table input.num.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 18%, var(--bg-input)); }
 .wp-table select { padding: 1px 4px; }
 .wp-table select.cmd { width: 170px; }
 .wp-table select.cmd.warn { border-color: var(--warn); }
@@ -761,14 +795,14 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .param-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 12px; }
 .param-row {
   display: grid; grid-template-columns: 170px 110px 80px 70px minmax(160px, 260px) 1fr 30px;
-  align-items: center; height: 26px; border-bottom: 1px solid #2c3035; position: absolute; left: 0; right: 0;
+  align-items: center; height: 26px; border-bottom: 1px solid var(--row-line); position: absolute; left: 0; right: 0;
 }
 .param-grid.no-defaults .param-row { grid-template-columns: 170px 110px 0 70px minmax(160px, 260px) 1fr 30px; }
 .param-grid.no-defaults .col-default { visibility: hidden; }
 .param-row > span { padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .param-head { position: relative; font-weight: 700; color: var(--text-muted); background: var(--bg-panel); border-bottom: 1px solid var(--border); flex: none; }
 .param-scroll { flex: 1; overflow: auto; position: relative; }
-.param-row:not(.param-head):hover { background: rgba(255,255,255,0.03); }
+.param-row:not(.param-head):hover { background: var(--hover); }
 .param-row.selected { background: rgba(140,198,63,0.12); }
 .param-row.pending { background: rgba(240,176,48,0.16); }
 .param-row.pending .param-value { border-color: var(--warn); color: #ffe08a; }
@@ -799,7 +833,7 @@ button.fav.on { color: #ffd040; }
 .modal-actions { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .compare-modal { width: 560px; }
 .compare-table { overflow: auto; font-size: 12px; }
-.compare-row { display: grid; grid-template-columns: 28px 1fr 120px 120px; align-items: center; padding: 3px 10px; border-bottom: 1px solid #2c3035; cursor: pointer; }
+.compare-row { display: grid; grid-template-columns: 28px 1fr 120px 120px; align-items: center; padding: 3px 10px; border-bottom: 1px solid var(--row-line); cursor: pointer; }
 .compare-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .compare-head { font-weight: 700; color: var(--text-muted); cursor: default; position: sticky; top: 0; background: var(--bg-panel); }
 .compare-row.missing { color: var(--text-muted); }
@@ -809,9 +843,9 @@ button.fav.on { color: #ffd040; }
 
 /* Waypoint table: number columns right-aligned, header and values on the same edge (8px =
    cell padding 3 + input border 1 + input padding 4), and a divider between columns. */
-.wp-table th, .wp-table td { border-right: 1px solid #2c3034; }
+.wp-table th, .wp-table td { border-right: 1px solid var(--row-line); }
 .wp-table th:last-child, .wp-table td:last-child { border-right: none; }
-.wp-table th { border-right-color: #34383e; }
+.wp-table th { border-right-color: var(--chip); }
 .wp-table th.num { text-align: right; padding-right: 8px; }
 .wp-table td.na { text-align: right; padding-right: 8px; }
 .wp-table td.dist { padding-right: 8px; }

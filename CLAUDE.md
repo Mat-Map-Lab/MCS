@@ -299,6 +299,15 @@ Dev helpers (env vars):
   autopilot reports before it has a position).
 - `getSetting(key, fallback)` caches the first fallback it is given as the value; to know whether
   the user really saved a setting use `isSettingSaved(key)`.
+- **Themes (CONFIG > System > Theme, `core/theme.ts`, `config/ThemeSettings.tsx`):** a theme = values
+  for the CSS variables in `styles.css` :root (+ light / dark `color-scheme`, base text size),
+  written as a `<style id="mcs-theme">` in the main window and in every pop-out (`themeWindow`,
+  kept updated). Built-ins: "MCS Default" (= the stylesheet's own values) and "High Contrast
+  (Sunlight)"; user presets `theme.presets.v1`, current `theme.current.v1`; export / import
+  `.mcstheme` (`{ format: "mcs-theme" }`). **New UI colours must use the theme variables** (or
+  `color-mix` of them), not fixed hex, unless the element sets both its background and its text
+  (badges, map markers, toasts). Adding a variable: add it to `:root`, `ThemeVar` / `THEME_VARS`
+  and both built-ins (saved themes missing it take it from their built-in / scheme: `cleanTheme`).
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); dock layouts are
   saved under `layout.<workspace id>.v<n>` — bump a built-in's version if panel ids change incompatibly.
 

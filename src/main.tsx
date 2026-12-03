@@ -9,6 +9,10 @@ import { startParams } from "./config/paramStore";
 import { applyDataDir } from "./core/dataDir";
 import { startLogic } from "./logic/engine";
 import "./styles.css";
+import { startTheme } from "./core/theme";
+
+// The saved colour theme, before anything is drawn (no flash of the default colours).
+startTheme();
 
 startTelemetry().catch((e) => console.error("telemetry listener failed", e));
 startVehicleMission().catch((e) => console.error("mission listener failed", e));

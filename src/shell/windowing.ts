@@ -6,6 +6,7 @@
 //  - dock:       back into the tiled grid
 import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPanelData, type PositionResolver } from "dockview-react";
 import { getSetting, setSetting } from "../core/settings";
+import { themeWindow } from "../core/theme";
 import { moduleDef } from "../panels/registry";
 
 export type GroupLocation = "grid" | "popout";
@@ -115,6 +116,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
   return api.addPopoutGroup(item, {
     popoutUrl: "/popout.html",
     onDidOpen: ({ window: win }) => {
+      themeWindow(win); // the colour theme, kept up to date while the window is open
       refuseFileDrops(win);
       popoutHooks.get(api)?.(win);
     },

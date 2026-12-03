@@ -9,6 +9,7 @@ import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDa
 import { useStore } from "../core/store";
 import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
+import { ThemeSection } from "./ThemeSettings";
 
 const ROWS: { q: Quantity; label: string; hint: string; example: number; base: number }[] = [
   { q: "speed", label: "Speed", hint: "Air and ground speed, wind, mission speed changes", example: 25, base: 1 },
@@ -51,6 +52,7 @@ export function SystemSettings() {
         </div>
       </section>
       <DataFolderSection />
+      <ThemeSection />
     </div>
   );
 }
@@ -61,6 +63,7 @@ const LAYER_LABELS: Record<string, string> = {
   GoogleMap: "Google Map",
   BingSatelliteMap: "Bing Satellite",
   BingHybridMap: "Bing Hybrid",
+  FaaVfrSectional: "FAA VFR Sectional",
 };
 
 /** Where map tiles and terrain are read from: the default data folder (the installer's choice,

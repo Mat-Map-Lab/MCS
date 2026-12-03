@@ -18,7 +18,7 @@ const PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions },
-  { id: "system", label: "System", description: "MCS settings: units, map and terrain data", page: SystemSettings },
+  { id: "system", label: "System", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
 
 /** Old page ids still saved in `config.page`. */
