@@ -1,5 +1,5 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces; SETUP, CONFIG, LAYOUT, SIMULATION, HELP are built-in pages) with
+// adds are dock workspaces, as is SIMULATION; SETUP, CONFIG, LAYOUT, HELP are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
@@ -12,12 +12,12 @@ import { ConfigView } from "./ConfigView";
 import { DATA_WORKSPACE } from "./FlightDataView";
 import { LayoutView } from "./LayoutView";
 import { PLAN_WORKSPACE } from "./PlanView";
+import { SIM_WORKSPACE } from "./SimView";
 import { HelpView } from "./HelpView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
-import { SimView } from "./SimView";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 
@@ -27,7 +27,8 @@ refuseFileDrops(window);
 function workspaceDefFor(s: ScreenEntry): WorkspaceDef {
   if (s.id === "data") return { ...DATA_WORKSPACE, label: s.label, resettable: true };
   if (s.id === "plan") return { ...PLAN_WORKSPACE, label: s.label, resettable: true };
-  const t = s.template === "data" ? DATA_WORKSPACE : s.template === "plan" ? PLAN_WORKSPACE : null;
+  if (s.id === "sim") return { ...SIM_WORKSPACE, label: s.label, resettable: true };
+  const t = s.template === "data" ? DATA_WORKSPACE : s.template === "plan" ? PLAN_WORKSPACE : s.template === "sim" ? SIM_WORKSPACE : null;
   return {
     id: workspaceIdOf(s.id),
     label: s.label,
@@ -97,9 +98,6 @@ export function App() {
         </div>
         <div className="screen" style={show("layout")}>
           <LayoutView />
-        </div>
-        <div className="screen" style={show("sim")}>
-          <SimView active={screen === "sim"} />
         </div>
         {screen === "help" && (
           <div className="screen">

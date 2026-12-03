@@ -634,9 +634,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .progress span { position: relative; padding-left: 6px; font-size: 11px; line-height: 18px; }
 
 /* ---------- simulation ---------- */
-.sim-view { display: flex; height: 100%; }
-.sim-options { width: 340px; flex: none; padding: 12px; overflow: auto; background: var(--bg-panel); border-right: 1px solid #000; }
-.sim-options h3 { margin: 0 0 10px; font-size: 14px; }
+.sim-options { height: 100%; box-sizing: border-box; padding: 12px; overflow: auto; }
 .sim-options .field { display: block; margin-bottom: 10px; color: var(--text-muted); }
 .sim-options .field select, .sim-options .field input { display: block; margin-top: 3px; color: var(--text); }
 .sim-options .field .row input { display: inline-block; margin-top: 0; }
@@ -651,10 +649,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .sim-options .field .row input.sim-path { flex: 1; min-width: 0; width: auto; }
 button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .sim-log {
-  margin-top: 10px; height: 220px; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace;
+  height: 100%; box-sizing: border-box; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace;
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; user-select: text; white-space: pre-wrap;
 }
-.sim-map { position: relative; flex: 1; }
 .panel-menu label { display: flex; align-items: center; gap: 6px; padding: 4px 8px; cursor: pointer; border-radius: 3px; }
 .panel-menu label:hover { background: var(--bg-raised); }
 .panel-menu .settings-title { padding: 2px 8px 4px; }
@@ -968,13 +965,14 @@ button.fav.on { color: #ffd040; }
 .overlay-table tr.hidden-overlay td { opacity: 0.55; }
 
 /* Tab-bar right-click menu: modules in one column per home screen (Data / Plan / Config). */
-.module-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+.module-columns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
 .module-column { min-width: 0; }
 .module-column label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .module-column .settings-title { border-bottom: 1px solid var(--border); padding-bottom: 2px; margin-bottom: 2px; }
 .module-column.home-data .settings-title { color: #8cc63f; }
 .module-column.home-plan .settings-title { color: #ffe14d; }
 .module-column.home-config .settings-title { color: #7fd0ff; }
+.module-column.home-sim .settings-title { color: var(--warn); }
 
 /* Measure distance (map right-click menu). */
 .measure-label {

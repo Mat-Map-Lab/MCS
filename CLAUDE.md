@@ -13,7 +13,7 @@ Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Stand
 the UI is drawn by the system WebView2, not a browser.
 
 Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
-**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL), user-defined screens (Blender-style
+**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **HELP** (about: version + build commit, GitHub link, authors;
 `shell/HelpView.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
 through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
@@ -73,7 +73,7 @@ src/                    web UI (TypeScript/React)
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
-  sim/                  SITL status store
+  sim/                  SITL status store (+ log)
   logic/                logic functions (CONFIG > Logic Functions): model (inputs, operators, actions,
                         examples), engine (evaluates ~10 Hz in the main window, runs actions, HUD texts)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
@@ -87,6 +87,8 @@ src/                    web UI (TypeScript/React)
                         levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
                         zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
+                        ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
@@ -100,8 +102,8 @@ src/                    web UI (TypeScript/React)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
-                        PlanView (DATA / PLAN default layouts = templates), planShortcuts, ConfigView,
-                        LayoutView, SimView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
+                        planShortcuts, ConfigView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into
@@ -152,13 +154,13 @@ Dev helpers (env vars):
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
-  workspace screens (DATA, PLAN and screens the user adds with "+": a copy of a screen, or the
-  DATA / PLAN / empty template) and built-in pages (SETUP, CONFIG, LAYOUT, SIMULATION, HELP: locked,
+  workspace screens (DATA, PLAN, SIMULATION and screens the user adds with "+": a copy of a screen, or the
+  DATA / PLAN / SIMULATION / empty template) and built-in pages (SETUP, CONFIG, LAYOUT, HELP: locked,
   drawn with 🔒, still special-cased in App). The screen buttons scroll sideways in their own
   strip when they don't fit (wheel, ‹ › arrows at an edge with more past it, ▾ lists them all); +, ▾ and RESET SCREENS stay
   outside it, always visible. Drag screen buttons to reorder. Right-click a screen:
   rename, icon, duplicate, delete (user screens), hide (built-ins; + menu shows them again), reset
-  layout (DATA / PLAN only: user screens have no default, they only start from a template:
+  layout (DATA / PLAN / SIMULATION only: user screens have no default, they only start from a template:
   `WorkspaceDef.resettable`). A screen's layout is saved under
   its workspace id (`workspaceIdOf`: DATA is "flightData" for old layouts). User screens mount on
   first visit. The Logic "Switch screen" action lists the screens live (`SCREEN_CHOICES()`).
@@ -169,7 +171,7 @@ Dev helpers (env vars):
   deletes user screens and panel-copy settings, built-ins + DATA / PLAN layouts to default; keeps
   units, HUD layout, logic functions, param groups, data folder).
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
-  `panels/registry.ts` with its `home` (data / plan / config: its column in the add-panel menu).
+  `panels/registry.ts` with its `home` (data / plan / config / sim: its column in the add-panel menu).
   Every workspace screen offers every module. Ids are global and saved in layouts: to rename one,
   add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()` so titles come from the
   registry. `resizePriority` (high: maps, low: HUD) drives window-resize behaviour.

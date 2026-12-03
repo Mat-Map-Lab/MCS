@@ -18,9 +18,12 @@ import { WaypointTablePanel } from "./plan/WaypointTablePanel";
 import { PlanToolsPanel } from "./plan/PlanToolsPanel";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
 import { moduleOf } from "./instances";
+import { SimLogPanel } from "./sim/SimLogPanel";
+import { SimMapPanel } from "./sim/SimMapPanel";
+import { SimSetupPanel } from "./sim/SimSetupPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
-export type ModuleHome = "data" | "plan" | "config";
+export type ModuleHome = "data" | "plan" | "config" | "sim";
 
 export interface PanelDef {
   /** Unique id across MCS; used in saved layouts, so don't rename casually. */
@@ -43,6 +46,7 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "plan", label: "Plan" },
   { id: "config", label: "Config" },
+  { id: "sim", label: "Simulation" },
 ];
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
@@ -71,6 +75,10 @@ export const MODULES: PanelDef[] = [
   { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "config" },
   // Buttons / switches for logic functions (CONFIG > Logic Functions) and their active lights.
   { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "config" },
+  // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
+  { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
+  { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high" },
+  { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
 ];
 
 /** A module by its id, or by the id of one of its panel instances ("quick~…"). */

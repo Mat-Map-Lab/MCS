@@ -1,0 +1,63 @@
+// SIMULATION options shared by its panels (Simulator, Start Position map): saved under
+// `sim.options`, so every panel (and every screen showing one) edits the same values.
+import { useEffect } from "react";
+import { getSetting, setSetting, useSetting } from "../../core/settings";
+import type { SitlChannel, SitlOptions, SitlVehicle } from "../../core/types";
+
+export const VEHICLES: { id: SitlVehicle; label: string; icon: "plane" | "vtol" | "copter" | "heli" | "rover" | "boat" }[] = [
+  { id: "plane", label: "Plane", icon: "plane" },
+  { id: "quadPlane", label: "QuadPlane", icon: "vtol" },
+  { id: "copter", label: "Copter", icon: "copter" },
+  { id: "heli", label: "Heli", icon: "heli" },
+  { id: "rover", label: "Rover", icon: "rover" },
+  { id: "boat", label: "Boat", icon: "boat" },
+];
+
+export const CHANNELS: { id: SitlChannel; label: string }[] = [
+  { id: "stable", label: "Stable (latest release)" },
+  { id: "beta", label: "Beta" },
+  { id: "latest", label: "Latest (development)" },
+];
+
+export type SimOptions = Omit<SitlOptions, "update">;
+
+export const SIM_OPTIONS_KEY = "sim.options";
+
+// Default start location: the former Meigs Field, Chicago (ArduPilot's own default is Canberra
+// Model Aircraft Club; options still saved with that exact spot are moved here, see below).
+export const MEIGS_FIELD = { lat: 41.85943, lon: -87.608687, alt: 181 }; // alt: field elevation (593 ft)
+const OLD_DEFAULT_HOME = { lat: -35.363261, lon: 149.16523 };
+const DEFAULTS: SimOptions = {
+  vehicle: "plane",
+  channel: "stable",
+  homeLat: MEIGS_FIELD.lat,
+  homeLon: MEIGS_FIELD.lon,
+  homeAlt: MEIGS_FIELD.alt,
+  heading: 0,
+  speedup: 1,
+  wipe: false,
+  customBinary: null,
+  extraArgs: "",
+};
+
+let migrated = false;
+
+/** The saved options and a `set(patch)` that merges into the latest saved value (safe from map
+ *  event handlers created once). */
+export function useSimOptions(): [SimOptions, (patch: Partial<SimOptions>) => void] {
+  const [opts] = useSetting<SimOptions>(SIM_OPTIONS_KEY, DEFAULTS);
+  // Options saved while the default was Canberra (never moved by the user): use the new default.
+  useEffect(() => {
+    if (migrated) return;
+    migrated = true;
+    const o = getSetting<SimOptions>(SIM_OPTIONS_KEY, DEFAULTS);
+    if (Math.abs(o.homeLat - OLD_DEFAULT_HOME.lat) < 1e-6 && Math.abs(o.homeLon - OLD_DEFAULT_HOME.lon) < 1e-6) {
+      setSetting(SIM_OPTIONS_KEY, { ...o, homeLat: MEIGS_FIELD.lat, homeLon: MEIGS_FIELD.lon, homeAlt: MEIGS_FIELD.alt });
+    }
+  }, []);
+  return [opts, setSimOptions];
+}
+
+export function setSimOptions(patch: Partial<SimOptions>) {
+  setSetting(SIM_OPTIONS_KEY, { ...getSetting<SimOptions>(SIM_OPTIONS_KEY, DEFAULTS), ...patch });
+}
