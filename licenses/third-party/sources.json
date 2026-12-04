@@ -1,0 +1,25 @@
+{
+  "about": "License texts for dependencies whose published package has no license file. Each was taken from the exact source named in 'from'; scripts/third-party-notices.mjs uses a folder only for the package versions listed, and reports a package again when its version changes.",
+  "folders": {
+    "mavlink": {
+      "packages": { "mavlink": "0.21.0", "mavlink-core": "0.21.0", "mavlink-bindgen": "0.21.0" },
+      "from": "https://github.com/mavlink/rust-mavlink/tree/19795337a9c9634b2bebd4100cf5c10f56d340f5 (the commit the crates were published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE"
+    },
+    "webview2-com": {
+      "packages": { "webview2-com": "0.39.1", "webview2-com-sys": "0.39.1", "webview2-com-macros": "0.8.1" },
+      "from": "https://github.com/wravery/webview2-rs/blob/edc2caf886175ccaebe86078c9cfe1ae2a187328/LICENSE (webview2-com, webview2-com-sys; identical at dffa41a8a46d3f5565eefbff2de57d38d399f158, webview2-com-macros)"
+    },
+    "alloc-stdlib": {
+      "packages": { "alloc-stdlib": "0.3.0" },
+      "from": "https://github.com/dropbox/rust-alloc-no-stdlib/blob/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE"
+    },
+    "selectors": {
+      "packages": { "selectors": "0.41.0" },
+      "from": "https://www.mozilla.org/media/MPL/2.0/index.txt (the repository, https://github.com/servo/stylo at 34d25f741765a0bdb894f8271852e633299352d8, has no license file; its source files state MPL 2.0)"
+    },
+    "murmurhash-js": {
+      "packages": { "murmurhash-js": "1.0.0" },
+      "from": "The 'License (MIT)' section of README.md in the published murmurhash-js 1.0.0 package, copied verbatim"
+    }
+  }
+}

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 mod common;
 
-use common::{fake_vehicle, free_port, gcs_config, wait_for};
+use common::{fake_vehicle, listen, wait_for};
 use mcs_core::hub::Hub;
 use mcs_logic::model::*;
 use mcs_logic::runner::{Logic, LogicEvent, LogicOptions, SwitchState};
@@ -44,9 +44,8 @@ impl Drop for Rig {
 }
 
 fn rig() -> Rig {
-    let port = free_port();
     let hub = Arc::new(Hub::new(|_| {}));
-    hub.connect(gcs_config(port)).expect("listen on loopback");
+    let port = listen(&hub);
     let knobs = Arc::new(Knobs { battery: AtomicI8::new(80), ..Default::default() });
     let got: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
     let say: Arc<Mutex<Vec<MavMessage>>> = Arc::default();

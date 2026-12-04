@@ -3,13 +3,24 @@
 A fast, crash-resistant ground control station for ArduPilot and PX4 vehicles, laid out like
 Mission Planner so it feels familiar.
 
-**Status:** early development. Working screens:
+**Status:** early development, Windows only. Working screens:
 - **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
   serial / UDP / TCP connections, multiple vehicles.
-- **PLAN:** mission editor with read/write to the vehicle and `.waypoints` files.
+- **PLAN:** mission, fence and rally editor with read/write to the vehicle and `.waypoints` files.
+- **CONFIG:** full parameter tree, parameter groups, logic functions, MCS's own settings.
+- **LAYOUT:** HUD, Actions tab and confirmation editors.
 - **SIMULATION:** runs ArduPilot's simulator (SITL) and connects to it.
+- Your own screens, built from any of the panels.
 
-SETUP, CONFIG and HELP are coming.
+SETUP is coming.
+
+## Safety
+
+MCS is experimental software under active development. It is not certified or approved for
+any use, and it comes with no warranty (see [LICENSE](LICENSE)). It commands real aircraft and
+vehicles: test every change in the simulator first, keep a way to take control that doesn't
+depend on MCS (an RC transmitter, or another ground station), and follow the rules where you
+operate. You are responsible for the safe operation of your vehicle.
 
 ## Running it (development)
 
@@ -121,6 +132,15 @@ installer asks which folder to use, and **CONFIG > System** can change it later.
 ticked, missing tiles are downloaded and saved into that folder. No map or terrain data ships
 with MCS (map providers' terms don't allow redistributing their tiles).
 
+The map toolbar picks the kind of map (satellite, street map, topographic, FAA VFR sectional…)
+and its source. The default sources are open data that may be downloaded freely: Sentinel-2
+cloudless (EOX, CC BY 4.0) and USGS imagery, OpenStreetMap, USGS topo and the FAA charts; each
+map shows its attribution. Google and Bing tiles already in the folder are shown, but MCS
+downloads new ones only if you turn that on in **CONFIG > System** after reading why (their
+tile servers aren't offered to other programs; an administrator can lock it off for a PC with
+the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). **CONFIG > System** also adds your
+own tile servers (your organisation's imagery, a server on a closed network).
+
 Terrain (the "Ground" readout above the coordinates on both maps, SITL home altitude) works like
 Mission Planner: when a lookup lands in a 1° square that isn't in the `srtm` folder, MCS downloads
 it from terrain.ardupilot.org (SRTM1, about 30 m, first; else SRTM3, about 90 m; 4-25 MB a
@@ -153,3 +173,12 @@ stable release.
 `mcs.exe` (`src-tauri/target/release/`) also runs on its own without installing, as long as the
 PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
 then has no bundled simulators and uses the default data folder.
+
+## License
+
+MCS is free software, licensed under the GNU General Public License v3.0 or later
+(`GPL-3.0-or-later`); see [LICENSE](LICENSE). The third-party packages it is built with keep their
+own licenses: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The ArduPilot simulators in the
+installer are GPLv3 and come with their own notice and source links (`sitl\NOTICE.txt` in the
+installed program). Map imagery belongs to its providers and is shown under their terms (see the
+attribution on each map). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).

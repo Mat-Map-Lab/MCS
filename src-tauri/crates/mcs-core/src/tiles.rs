@@ -9,22 +9,37 @@
 //! When a tile is missing and we're online, it's downloaded and written back into the same tree
 //! (so Mission Planner benefits too). After a network failure we stay "offline" for a while
 //! instead of stalling every tile request on a timeout.
+//!
+//! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
+//! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
+//! other programs: their tiles already in the cache are always shown, but they are downloaded
+//! only when the user turns that on (CONFIG > System, [`TileStore::set_commercial_downloads`]),
+//! and never when an administrator has locked it off for the PC ([`commercial_locked_by_policy`]).
+//! Requests say who they are ([`USER_AGENT`]), as OpenStreetMap's tile policy requires.
+//!
+//! Users can add their own tile servers ([`CustomTileServer`], CONFIG > System), e.g. their
+//! organisation's imagery or a server on an air-gapped network; each is cached in its own folder
+//! (`Custom-<id>`) like the built-in layers.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
-                          (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+/// Sent with every download (tiles, the FAA catalogue, terrain): names MCS honestly, never a browser.
+pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/f16v1per/MCS)");
 const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
 
-/// A cached map layer. `name` is the GMap.NET folder name Mission Planner uses.
+/// A cached map layer. `name` is its folder in the cache: the GMap.NET name Mission Planner uses
+/// for its layers, MCS's own name for the others.
 pub struct Layer {
     pub name: &'static str,
     url: &'static str,
     min_zoom: u32,
     max_zoom: u32,
+    /// Google / Bing: downloaded only when the user allows it ([`TilePolicy`]); cached tiles are
+    /// always shown.
+    pub commercial: bool,
     /// An aeronautical chart that is replaced every chart cycle (FAA VFR sectional): cached tiles
     /// are fetched again when they are from an older edition or a week old (see [`chart_tile_stale`]).
     chart: bool,
@@ -112,13 +127,53 @@ pub struct ChartStatus {
     pub today: i64,
 }
 
-/// Layers we know how to fetch. Names must match Mission Planner's cache folders.
+/// Layers we know how to fetch. Mission Planner's layers keep its cache folder names.
 pub const LAYERS: &[Layer] = &[
+    // Sentinel-2 cloudless 2016 by EOX (CC BY 4.0, so any use incl. commercial; the 2018 and
+    // later years are non-commercial only): the whole world at 10 m, sharp to about level 15.
+    Layer {
+        name: "EoxS2Cloudless",
+        url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
+        min_zoom: 0,
+        max_zoom: 15,
+        commercial: false,
+        chart: false,
+    },
+    // USGS The National Map orthoimagery (US public domain; the US only, cached to level 16;
+    // "no tile" elsewhere, so the layer under it shows through).
+    Layer {
+        name: "UsgsImagery",
+        url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+        min_zoom: 0,
+        max_zoom: 16,
+        commercial: false,
+        chart: false,
+    },
+    // USGS topographic map (US public domain; the US only).
+    Layer {
+        name: "UsgsTopo",
+        url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+        min_zoom: 0,
+        max_zoom: 16,
+        commercial: false,
+        chart: false,
+    },
+    // OpenStreetMap (ODbL, attribution shown). Its tile policy: an honest User-Agent, viewed
+    // tiles only (no bulk download), cached: all true of MCS.
+    Layer {
+        name: "OpenStreetMap",
+        url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        min_zoom: 0,
+        max_zoom: 19,
+        commercial: false,
+        chart: false,
+    },
     Layer {
         name: "GoogleSatelliteMap",
         url: "https://mt{s}.google.com/vt/lyrs=s&hl={lang}&x={x}&y={y}&z={z}",
         min_zoom: 0,
         max_zoom: 22,
+        commercial: true,
         chart: false,
     },
     Layer {
@@ -126,6 +181,7 @@ pub const LAYERS: &[Layer] = &[
         url: "https://mt{s}.google.com/vt/lyrs=h&hl={lang}&x={x}&y={y}&z={z}",
         min_zoom: 0,
         max_zoom: 22,
+        commercial: true,
         chart: false,
     },
     Layer {
@@ -133,6 +189,7 @@ pub const LAYERS: &[Layer] = &[
         url: "https://mt{s}.google.com/vt/lyrs=m&hl={lang}&x={x}&y={y}&z={z}",
         min_zoom: 0,
         max_zoom: 22,
+        commercial: true,
         chart: false,
     },
     Layer {
@@ -140,6 +197,7 @@ pub const LAYERS: &[Layer] = &[
         url: "https://ecn.t{s}.tiles.virtualearth.net/tiles/a{quadkey}.jpeg?g=4810&mkt={lang}&n=z",
         min_zoom: 1,
         max_zoom: 20,
+        commercial: true,
         chart: false,
     },
     Layer {
@@ -147,6 +205,7 @@ pub const LAYERS: &[Layer] = &[
         url: "https://ecn.t{s}.tiles.virtualearth.net/tiles/h{quadkey}.jpeg?g=4810&mkt={lang}&n=z",
         min_zoom: 1,
         max_zoom: 20,
+        commercial: true,
         chart: false,
     },
     // FAA VFR sectional charts (US only). The service has levels 8-12 only; maps enlarge level 12
@@ -156,12 +215,121 @@ pub const LAYERS: &[Layer] = &[
         url: "https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}",
         min_zoom: 8,
         max_zoom: 12,
+        commercial: false,
         chart: true,
     },
 ];
 
+/// Whether Google / Bing tiles are downloaded. Cached ones are shown either way.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct TilePolicy {
+    /// Missing Google / Bing tiles are downloaded (the user turned it on, and it isn't locked).
+    pub commercial_downloads: bool,
+    /// An administrator turned Google / Bing downloads off for this PC (registry
+    /// `HKLM\Software\MCS` `CommercialTileDownloads` = 0): the user can't turn them on.
+    pub locked_off: bool,
+}
+
 pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
+}
+
+/// A tile server the user added (CONFIG > System). Its name, attribution and whether it is an
+/// overlay are the UI's business; Rust needs only where to fetch and where to cache.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct CustomTileServer {
+    /// Letters, digits and '-' (1-40 of them): its layer is `Custom-<id>`, also its cache folder.
+    pub id: String,
+    /// `http(s)://…` with `{z}`, `{x}`, `{y}` (or `{quadkey}`, Bing style); `{s}` = a, b or c.
+    pub url: String,
+    /// The highest tile level the server has (at most 22); maps enlarge it beyond.
+    pub max_zoom: u32,
+}
+
+/// Prefix of a custom server's layer name and cache folder.
+pub const CUSTOM_PREFIX: &str = "Custom-";
+
+impl CustomTileServer {
+    pub fn layer_name(&self) -> String {
+        format!("{CUSTOM_PREFIX}{}", self.id)
+    }
+
+    /// Why this server can't be used, in words for the user; Ok if it can.
+    pub fn check(&self) -> Result<(), String> {
+        let id_ok = !self.id.is_empty() && self.id.len() <= 40 && self.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+        if !id_ok {
+            return Err(format!("tile server id '{}': use 1-40 letters, digits or '-'", self.id));
+        }
+        let url = self.url.trim();
+        let lower = url.to_ascii_lowercase();
+        if !(lower.starts_with("https://") || lower.starts_with("http://")) {
+            return Err("the tile server address must start with https:// (or http://)".into());
+        }
+        let xyz = ["{z}", "{x}", "{y}"].iter().all(|p| url.contains(p));
+        if !xyz && !url.contains("{quadkey}") {
+            return Err("the tile server address must contain {z}, {x} and {y} (or {quadkey})".into());
+        }
+        if self.max_zoom > 22 {
+            return Err("the highest tile level can be at most 22".into());
+        }
+        Ok(())
+    }
+}
+
+/// Where a layer's tiles come from and go: a built-in [`Layer`] or a [`CustomTileServer`].
+struct Source {
+    folder: String,
+    url: String,
+    min_zoom: u32,
+    max_zoom: u32,
+    commercial: bool,
+    chart: bool,
+    custom: bool,
+}
+
+impl From<&Layer> for Source {
+    fn from(l: &Layer) -> Self {
+        Self {
+            folder: l.name.to_string(),
+            url: l.url.to_string(),
+            min_zoom: l.min_zoom,
+            max_zoom: l.max_zoom,
+            commercial: l.commercial,
+            chart: l.chart,
+            custom: false,
+        }
+    }
+}
+
+impl From<&CustomTileServer> for Source {
+    fn from(c: &CustomTileServer) -> Self {
+        Self {
+            folder: c.layer_name(),
+            url: c.url.trim().to_string(),
+            min_zoom: 0,
+            max_zoom: c.max_zoom,
+            commercial: false,
+            chart: false,
+            custom: true,
+        }
+    }
+}
+
+/// A tile's URL from a template: `{z}` `{x}` `{y}` `{quadkey}` `{lang}`, and `{s}` (built-in
+/// layers: 0-3, as Google / Bing name their servers; custom servers: a-c, as most others do).
+fn fill_url(template: &str, lang: &str, z: u32, x: u32, y: u32, custom: bool) -> String {
+    let s = if custom { ["a", "b", "c"][((x + y) % 3) as usize].to_string() } else { ((x + y) % 4).to_string() };
+    template
+        .replace("{s}", &s)
+        .replace("{lang}", lang)
+        .replace("{x}", &x.to_string())
+        .replace("{y}", &y.to_string())
+        .replace("{z}", &z.to_string())
+        .replace("{quadkey}", &quadkey(x, y, z))
 }
 
 pub struct Tile {
@@ -179,6 +347,10 @@ pub struct TileStore {
     chart_oldest: Mutex<Option<i64>>,
     /// The FAA service's edition day and when it was last asked (re-asked every few hours).
     chart_service: Mutex<Option<(Instant, Option<i64>)>>,
+    /// Google / Bing downloads: off until the user turns them on.
+    commercial: Mutex<TilePolicy>,
+    /// Tile servers the user added.
+    custom: RwLock<Vec<CustomTileServer>>,
 }
 
 struct OnlineState {
@@ -200,12 +372,68 @@ impl TileStore {
             online: Mutex::new(OnlineState { enabled: true, failed_at: None }),
             chart_oldest: Mutex::new(None),
             chart_service: Mutex::new(None),
+            commercial: Mutex::new(TilePolicy { commercial_downloads: false, locked_off: false }),
+            custom: RwLock::new(Vec::new()),
         }
     }
 
-    /// In the default data folder ([`default_data_dir`]): `<data>\gmapcache\TileDBv3`.
+    /// In the default data folder ([`default_data_dir`]): `<data>\gmapcache\TileDBv3`, with the
+    /// PC's policy on Google / Bing downloads ([`commercial_locked_by_policy`]).
     pub fn at_default_dir() -> Self {
-        Self::new(cache_dir_in(&default_data_dir()), "en")
+        let store = Self::new(cache_dir_in(&default_data_dir()), "en");
+        if commercial_locked_by_policy() {
+            store.lock_commercial_downloads();
+        }
+        store
+    }
+
+    /// Google / Bing downloads stay off from now on, whatever the user asks (the PC's policy).
+    pub fn lock_commercial_downloads(&self) {
+        *self.commercial.lock().unwrap() = TilePolicy { commercial_downloads: false, locked_off: true };
+    }
+
+    pub fn tile_policy(&self) -> TilePolicy {
+        *self.commercial.lock().unwrap()
+    }
+
+    /// Download missing Google / Bing tiles or not (the user's choice); refused while locked off.
+    /// Returns the policy now in force.
+    pub fn set_commercial_downloads(&self, enabled: bool) -> TilePolicy {
+        let mut p = self.commercial.lock().unwrap();
+        p.commercial_downloads = enabled && !p.locked_off;
+        *p
+    }
+
+    /// Use these tile servers from now on (all of them, replacing the earlier list). Refused as a
+    /// whole, with the reason, if any of them can't be used.
+    pub fn set_custom_servers(&self, servers: Vec<CustomTileServer>) -> Result<(), String> {
+        for (i, s) in servers.iter().enumerate() {
+            s.check()?;
+            if servers[..i].iter().any(|o| o.id == s.id) {
+                return Err(format!("two tile servers have the id '{}'", s.id));
+            }
+        }
+        *self.custom.write().unwrap() = servers;
+        Ok(())
+    }
+
+    /// A layer by name: built-in, or a custom server's (`Custom-<id>`). Unknown names are None,
+    /// so a request can never build a path outside the cache.
+    fn resolve(&self, name: &str) -> Option<Source> {
+        if let Some(l) = layer(name) {
+            return Some(l.into());
+        }
+        let id = name.strip_prefix(CUSTOM_PREFIX)?;
+        self.custom.read().unwrap().iter().find(|c| c.id == id).map(Source::from)
+    }
+
+    /// May a missing tile of `layer` be fetched from the network now?
+    fn may_download(&self, layer: &Source) -> bool {
+        if layer.commercial && !self.tile_policy().commercial_downloads {
+            return false;
+        }
+        let s = self.online.lock().unwrap();
+        s.enabled && !s.failed_at.is_some_and(|t| t.elapsed() < OFFLINE_BACKOFF)
     }
 
     pub fn root(&self) -> PathBuf {
@@ -218,14 +446,18 @@ impl TileStore {
         *self.chart_oldest.lock().unwrap() = None; // the maps reload every tile from the new folder
     }
 
-    /// Known map layers that have a folder in the cache (`None` if the cache folder itself is
-    /// missing), e.g. to show whether a chosen data folder really holds map tiles.
-    pub fn layers_present(&self) -> Option<Vec<&'static str>> {
+    /// Known map layers that have tiles in the cache: a folder with something in it (`None` if the
+    /// cache folder itself is missing). Shows whether a chosen data folder really holds map tiles,
+    /// and the maps offer Google / Bing only where it has them (or downloads are on).
+    pub fn layers_present(&self) -> Option<Vec<String>> {
         let lang_dir = self.root().join(&self.lang);
         if !lang_dir.is_dir() {
             return None;
         }
-        Some(LAYERS.iter().map(|l| l.name).filter(|n| lang_dir.join(n).is_dir()).collect())
+        let custom = self.custom.read().unwrap().iter().map(|c| c.layer_name()).collect::<Vec<_>>();
+        let names = LAYERS.iter().map(|l| l.name.to_string()).chain(custom);
+        let has_tiles = |n: &String| fs::read_dir(lang_dir.join(n)).is_ok_and(|mut d| d.next().is_some());
+        Some(names.filter(has_tiles).collect())
     }
 
     pub fn set_online(&self, enabled: bool) {
@@ -240,10 +472,10 @@ impl TileStore {
         }
     }
 
-    fn tile_path(&self, layer: &Layer, z: u32, x: u32, y: u32) -> PathBuf {
+    fn tile_path(&self, layer: &Source, z: u32, x: u32, y: u32) -> PathBuf {
         self.root()
             .join(&self.lang)
-            .join(layer.name)
+            .join(&layer.folder)
             .join(z.to_string())
             .join(y.to_string())
             .join(format!("{x}.jpg"))
@@ -252,11 +484,11 @@ impl TileStore {
     /// Cache first, then (if allowed) the network. `None` = no tile available.
     pub fn get(&self, layer_name: &str, z: u32, x: u32, y: u32) -> Option<Tile> {
         // Unknown layer names are rejected, so a request can never build a path outside the cache.
-        let layer = layer(layer_name)?;
+        let layer = self.resolve(layer_name)?;
         if z < layer.min_zoom || z > layer.max_zoom || x >= (1 << z) || y >= (1 << z) {
             return None;
         }
-        let path = self.tile_path(layer, z, x, y);
+        let path = self.tile_path(&layer, z, x, y);
         let today = unix_day(SystemTime::now());
         if let Ok(bytes) = fs::read(&path) {
             if !bytes.is_empty() {
@@ -267,7 +499,7 @@ impl TileStore {
                 // that fails, show the cached one (the UI warns when it's out of date).
                 let fetched = fs::metadata(&path).and_then(|m| m.modified()).map(unix_day).unwrap_or(0);
                 if chart_tile_stale(fetched, today) {
-                    if let Some(fresh) = self.download(layer, z, x, y) {
+                    if let Some(fresh) = self.download(&layer, z, x, y) {
                         write_tile(&path, &fresh);
                         self.note_chart_tile(today);
                         return Some(Tile { content_type: sniff(&fresh), bytes: fresh });
@@ -277,7 +509,7 @@ impl TileStore {
                 return Some(Tile { content_type: sniff(&bytes), bytes });
             }
         }
-        let bytes = self.download(layer, z, x, y)?;
+        let bytes = self.download(&layer, z, x, y)?;
         write_tile(&path, &bytes);
         if layer.chart {
             self.note_chart_tile(today);
@@ -325,25 +557,20 @@ impl TileStore {
         parse_service_edition(&resp.body_mut().read_to_string().ok()?)
     }
 
-    fn download(&self, layer: &Layer, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
-        {
-            let s = self.online.lock().unwrap();
-            if !s.enabled || s.failed_at.is_some_and(|t| t.elapsed() < OFFLINE_BACKOFF) {
-                return None;
-            }
+    fn download(&self, layer: &Source, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+        if !self.may_download(layer) {
+            return None;
         }
-        let url = layer
-            .url
-            .replace("{s}", &((x + y) % 4).to_string())
-            .replace("{lang}", &self.lang)
-            .replace("{x}", &x.to_string())
-            .replace("{y}", &y.to_string())
-            .replace("{z}", &z.to_string())
-            .replace("{quadkey}", &quadkey(x, y, z));
+        let url = fill_url(&layer.url, &self.lang, z, x, y, layer.custom);
         match self.agent.get(&url).header("User-Agent", USER_AGENT).call() {
             Ok(mut resp) => resp.body_mut().read_to_vec().ok().filter(|b| !b.is_empty()),
             // 404 etc. means "no imagery here", not "offline".
             Err(ureq::Error::StatusCode(_)) => None,
+            // A user's own server being down says nothing about the internet: don't stop the rest.
+            Err(e) if layer.custom => {
+                log::warn!("tile server {} failed: {e}", layer.folder);
+                None
+            }
             Err(e) => {
                 log::warn!("tile download failed, going offline for a while: {e}");
                 self.online.lock().unwrap().failed_at = Some(Instant::now());
@@ -400,35 +627,61 @@ pub fn default_data_dir() -> PathBuf {
 #[cfg(windows)]
 pub fn installer_data_dir() -> Option<PathBuf> {
     use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::System::Registry::{
-        RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_ROUTINE_FLAGS, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6432KEY,
-    };
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let (key, value) = (wide(r"Software\MCS"), wide("DataFolder"));
-    let read = |root: HKEY, view: REG_ROUTINE_FLAGS| -> Option<PathBuf> {
-        let mut buf = vec![0u16; 1024];
-        let mut bytes = (buf.len() * 2) as u32;
-        // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
-        let err = unsafe {
-            RegGetValueW(root, key.as_ptr(), value.as_ptr(), RRF_RT_REG_SZ | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes)
-        };
-        if err != 0 {
-            return None;
-        }
-        buf.truncate((bytes as usize / 2).saturating_sub(1)); // drop the terminating NUL
-        let s = std::ffi::OsString::from_wide(&buf);
-        let p = PathBuf::from(s.to_string_lossy().trim());
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
+    [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().find_map(|root| {
+        let buf = registry_value(root, "DataFolder", RRF_RT_REG_SZ, 2048)?;
+        // UTF-16 without the terminating NUL.
+        let wide: Vec<u16> = buf.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        let wide = wide.strip_suffix(&[0]).unwrap_or(&wide);
+        let p = PathBuf::from(std::ffi::OsString::from_wide(wide).to_string_lossy().trim());
         (!p.as_os_str().is_empty()).then_some(p)
-    };
-    // The installer is a 32-bit program: its HKLM writes may land in the 32-bit registry view.
-    [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE]
-        .into_iter()
-        .find_map(|root| read(root, 0).or_else(|| read(root, RRF_SUBKEY_WOW6432KEY)))
+    })
 }
 
 #[cfg(not(windows))]
 pub fn installer_data_dir() -> Option<PathBuf> {
     None
+}
+
+/// An administrator turned Google / Bing tile downloads off for every user of this PC: DWORD
+/// `CommercialTileDownloads` = 0 under `HKLM\Software\MCS` (machine-wide only, so a user can't
+/// undo it). E.g. `reg add HKLM\Software\MCS /v CommercialTileDownloads /t REG_DWORD /d 0 /f`.
+#[cfg(windows)]
+pub fn commercial_locked_by_policy() -> bool {
+    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
+    registry_value(HKEY_LOCAL_MACHINE, "CommercialTileDownloads", RRF_RT_REG_DWORD, 4)
+        .is_some_and(|b| b.len() == 4 && u32::from_le_bytes([b[0], b[1], b[2], b[3]]) == 0)
+}
+
+#[cfg(not(windows))]
+pub fn commercial_locked_by_policy() -> bool {
+    false
+}
+
+/// The raw bytes of `Software\MCS` `<name>` under `root` (the 64-bit view, else the 32-bit one:
+/// the installer is a 32-bit program, so its HKLM writes may land there).
+#[cfg(windows)]
+fn registry_value(
+    root: windows_sys::Win32::System::Registry::HKEY,
+    name: &str,
+    kind: windows_sys::Win32::System::Registry::REG_ROUTINE_FLAGS,
+    max_bytes: usize,
+) -> Option<Vec<u8>> {
+    use windows_sys::Win32::System::Registry::{RRF_SUBKEY_WOW6432KEY, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (key, value) = (wide(r"Software\MCS"), wide(name));
+    [0, RRF_SUBKEY_WOW6432KEY].into_iter().find_map(|view| {
+        let mut buf = vec![0u8; max_bytes];
+        let mut bytes = buf.len() as u32;
+        // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
+        let err = unsafe {
+            RegGetValueW(root, key.as_ptr(), value.as_ptr(), kind | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes)
+        };
+        (err == 0).then(|| {
+            buf.truncate(bytes as usize);
+            buf
+        })
+    })
 }
 
 fn sniff(bytes: &[u8]) -> &'static str {
@@ -527,6 +780,118 @@ mod tests {
     }
 
     #[test]
+    fn open_and_commercial_layers() {
+        for name in ["EoxS2Cloudless", "UsgsImagery", "UsgsTopo", "OpenStreetMap", "FaaVfrSectional"] {
+            assert!(!layer(name).unwrap().commercial, "{name}");
+        }
+        for name in ["GoogleSatelliteMap", "GoogleHybridMap", "GoogleMap", "BingSatelliteMap", "BingHybridMap"] {
+            assert!(layer(name).unwrap().commercial, "{name}");
+        }
+        // Only the free 2016 Sentinel-2 year (CC BY 4.0); later years are non-commercial only.
+        assert!(layer("EoxS2Cloudless").unwrap().url.contains("/s2cloudless_3857/"));
+        // Names unique (they are cache folders and map source ids).
+        let mut names: Vec<_> = LAYERS.iter().map(|l| l.name).collect();
+        names.sort();
+        names.dedup();
+        assert_eq!(names.len(), LAYERS.len());
+    }
+
+    #[test]
+    fn user_agent_names_mcs_not_a_browser() {
+        assert!(USER_AGENT.starts_with("MCS/"));
+        assert!(!USER_AGENT.contains("Mozilla") && !USER_AGENT.contains("Chrome"));
+    }
+
+    #[test]
+    fn commercial_downloads_are_off_until_allowed_and_can_be_locked() {
+        let store = TileStore::new(std::env::temp_dir().join("mcs-tiles-policy-none"), "en");
+        let google: Source = layer("GoogleSatelliteMap").unwrap().into();
+        let osm: Source = layer("OpenStreetMap").unwrap().into();
+        let (google, osm) = (&google, &osm);
+        // Default: open layers download, Google / Bing don't.
+        assert_eq!(store.tile_policy(), TilePolicy { commercial_downloads: false, locked_off: false });
+        assert!(store.may_download(osm));
+        assert!(!store.may_download(google));
+        assert!(store.set_commercial_downloads(true).commercial_downloads);
+        assert!(store.may_download(google));
+        // Offline wins over everything.
+        store.set_online(false);
+        assert!(!store.may_download(google) && !store.may_download(osm));
+        store.set_online(true);
+        // The PC's policy: off, and the user can't turn it back on.
+        store.lock_commercial_downloads();
+        assert!(!store.may_download(google));
+        assert_eq!(store.set_commercial_downloads(true), TilePolicy { commercial_downloads: false, locked_off: true });
+        assert!(!store.may_download(google));
+        assert!(store.may_download(osm));
+    }
+
+    #[test]
+    fn cached_commercial_tiles_are_shown_with_downloads_off() {
+        let dir = std::env::temp_dir().join(format!("mcs-tiles-commercial-{}", std::process::id()));
+        let tile_dir = dir.join("en").join("GoogleSatelliteMap").join("5").join("9");
+        fs::create_dir_all(&tile_dir).unwrap();
+        fs::write(tile_dir.join("7.jpg"), [0xFF, 0xD8, 0xFF, 7]).unwrap();
+        let store = TileStore::new(dir.clone(), "en");
+        store.lock_commercial_downloads();
+        assert_eq!(store.get("GoogleSatelliteMap", 5, 7, 9).expect("cached tile").bytes[3], 7);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    fn server(id: &str, url: &str) -> CustomTileServer {
+        CustomTileServer { id: id.into(), url: url.into(), max_zoom: 18 }
+    }
+
+    #[test]
+    fn custom_servers_are_checked() {
+        assert!(server("ab-12", "https://tiles.example.org/{z}/{x}/{y}.png").check().is_ok());
+        assert!(server("q", "http://10.0.0.5:8080/{quadkey}.jpg").check().is_ok());
+        for bad in [
+            server("", "https://t.example/{z}/{x}/{y}"),
+            server("..", "https://t.example/{z}/{x}/{y}"),
+            server("a/b", "https://t.example/{z}/{x}/{y}"),
+            server("a\\b", "https://t.example/{z}/{x}/{y}"),
+            server("ok", "file:///C:/tiles/{z}/{x}/{y}"),
+            server("ok", "https://t.example/{z}/{x}"),
+            CustomTileServer { max_zoom: 23, ..server("ok", "https://t.example/{z}/{x}/{y}") },
+        ] {
+            assert!(bad.check().is_err(), "{bad:?}");
+        }
+        let store = TileStore::new(std::env::temp_dir().join("mcs-tiles-custom-none"), "en");
+        let a = server("a", "https://t.example/{z}/{x}/{y}");
+        assert!(store.set_custom_servers(vec![a.clone(), a.clone()]).is_err());
+        assert!(store.set_custom_servers(vec![a.clone(), server("b/..", "https://x/{z}/{x}/{y}")]).is_err());
+        assert!(store.resolve("Custom-a").is_none(), "a refused list changes nothing");
+        store.set_custom_servers(vec![a]).unwrap();
+        let src = store.resolve("Custom-a").expect("custom layer");
+        assert_eq!((src.folder.as_str(), src.max_zoom, src.commercial), ("Custom-a", 18, false));
+        assert!(store.resolve("Custom-b").is_none() && store.resolve("Custom-").is_none());
+    }
+
+    #[test]
+    fn fills_tile_urls() {
+        assert_eq!(fill_url("https://{s}.t.org/{z}/{x}/{y}.png", "en", 3, 2, 5, true), "https://b.t.org/3/2/5.png");
+        assert_eq!(fill_url("https://mt{s}.g/x={x}&y={y}&z={z}&hl={lang}", "en", 3, 2, 5, false), "https://mt3.g/x=2&y=5&z=3&hl=en");
+        assert_eq!(fill_url("http://h/{quadkey}.jpg", "en", 3, 3, 5, true), "http://h/213.jpg");
+    }
+
+    #[test]
+    fn custom_server_tiles_are_read_from_its_folder() {
+        let dir = std::env::temp_dir().join(format!("mcs-tiles-custom-{}", std::process::id()));
+        let tile_dir = dir.join("en").join("Custom-org-imagery").join("6").join("20");
+        fs::create_dir_all(&tile_dir).unwrap();
+        fs::write(tile_dir.join("11.jpg"), [0x89, b'P', b'N', b'G']).unwrap();
+        let store = TileStore::new(dir.clone(), "en");
+        store.set_online(false);
+        assert!(store.get("Custom-org-imagery", 6, 11, 20).is_none(), "unknown until added");
+        store.set_custom_servers(vec![server("org-imagery", "https://imagery.example.org/{z}/{x}/{y}")]).unwrap();
+        assert_eq!(store.get("Custom-org-imagery", 6, 11, 20).expect("cached").content_type, "image/png");
+        assert!(store.get("Custom-org-imagery", 19, 0, 0).is_none(), "above its max level");
+        assert_eq!(store.layers_present(), Some(vec!["Custom-org-imagery".to_string()]));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn quadkey_matches_bing_docs() {
         // Example from Microsoft's "Bing Maps Tile System" article.
         assert_eq!(quadkey(3, 5, 3), "213");
@@ -545,7 +910,10 @@ mod tests {
         assert_eq!(t.content_type, "image/jpeg");
         assert!(store.get("GoogleSatelliteMap", 3, 2, 6).is_none());
         assert!(store.get("..\\..\\Windows", 3, 2, 5).is_none());
-        assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap"]));
+        assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap".to_string()]));
+        // An empty layer folder (Mission Planner can leave one) is not a cache.
+        fs::create_dir_all(dir.join("en").join("BingSatelliteMap")).unwrap();
+        assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap".to_string()]));
         let _ = fs::remove_dir_all(dir);
     }
 

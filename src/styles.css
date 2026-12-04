@@ -242,9 +242,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: color-mix(in srgb, var(--bg-panel) 88%, transparent); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border);
 }
 /* Map type + the VFR chart advisory hanging just below it (doesn't change the toolbar's height). */
-.maptype-stack { position: relative; display: inline-flex; }
+.maptype-stack { position: relative; display: inline-flex; gap: 4px; }
+/* Fixed width (long tile server names are cut), so switching sources never moves the toolbar. */
+.maptype-stack select.map-source { width: 180px; text-overflow: ellipsis; }
+/* Notes under the map menus: the VFR chart edition, "cached tiles only". */
+.maptype-notes {
+  position: absolute; top: calc(100% + 7px); left: -6px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+}
 .chart-advisory {
-  position: absolute; top: calc(100% + 7px); left: -6px; white-space: nowrap; font-size: 11px; line-height: 1.3;
+  white-space: nowrap; font-size: 11px; line-height: 1.3;
   padding: 2px 7px; border-radius: 3px; background: color-mix(in srgb, var(--bg-panel) 88%, transparent); border: 1px solid var(--border);
   pointer-events: auto;
 }
@@ -252,8 +258,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .chart-advisory.caution { color: #ffb020; border-color: #ffb020; font-weight: 600; background: rgba(60,44,8,0.92); }
 .sectional-overlay { display: inline-flex; align-items: center; gap: 4px; }
 .sectional-overlay input[type="range"] { width: 64px; }
+/* Above the map's attribution line (bottom right). */
 .map-legend {
-  position: absolute; bottom: 8px; right: 8px; display: flex; gap: 10px; font-size: 11px; font-weight: 600;
+  position: absolute; bottom: 30px; right: 8px; display: flex; gap: 10px; font-size: 11px; font-weight: 600;
   background: rgba(20,22,24,0.8); padding: 3px 8px; border-radius: 4px; text-shadow: 0 0 2px #000;
 }
 /* Ground elevation box above the coordinates box (CursorReadout). */
@@ -305,6 +312,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .system-status .good { color: var(--accent); }
 .system-status .warn { color: #e0b040; }
 .system-status.bad { color: #e06060; }
+.system-notice { margin-left: 24px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--hover); max-width: 600px; }
+.system-notice p { margin: 0 0 8px; }
+.system-notice-buttons { display: flex; gap: 8px; }
+.custom-servers { border-collapse: collapse; max-width: 640px; width: 100%; margin-bottom: 8px; }
+.custom-servers td { padding: 6px; border-top: 1px solid var(--border); vertical-align: top; }
+.custom-servers td:last-child { text-align: right; }
+.custom-servers .system-path-text { word-break: break-all; }
+.custom-server-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; max-width: 640px; align-items: center; }
+.custom-server-form > input[aria-label="Address"], .custom-server-form > input[aria-label="Attribution"] { grid-column: 1 / -1; }
+.custom-server-form input[type="number"] { width: 52px; }
 .settings-units { padding: 2px 4px 4px; }
 /* CONFIG > Logic Functions */
 .logic-page { display: grid; grid-template-columns: 250px 1fr; height: 100%; min-height: 0; }

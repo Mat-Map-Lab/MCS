@@ -101,7 +101,7 @@ impl Srtm {
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_connect(Some(Duration::from_secs(10)))
             .timeout_global(Some(Duration::from_secs(600)))
-            .user_agent("MCS ground control station")
+            .user_agent(crate::tiles::USER_AGENT)
             .build()
             .into();
         Self {
