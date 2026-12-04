@@ -118,7 +118,7 @@ src/                    web UI (TypeScript/React)
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into
-reference-code/         NOT part of MCS (git-ignored): Mission Planner source + user's Python tools
+reference-code/         NOT part of MCS (git-ignored): a local copy of Mission Planner source + local tools
 ```
 
 ## Commands
@@ -159,7 +159,7 @@ Dev helpers (env vars):
   get a new name on every rebuild. Tests and the sim bind **127.0.0.1 only**
   (`LinkConfig::UdpIn { local_only: true }`, `tests/common`) — keep it that way. SITL itself
   listens on 0.0.0.0:5760 and prompts once per binary (Cancel is fine; MCS connects locally).
-- **Mission Planner often holds UDP 14550** on this machine. Use another port (e.g. 14560) for
+- **Mission Planner often holds UDP 14550** on a developer PC. Use another port (e.g. 14560) for
   dev testing and never point the sim at a port Mission Planner is using.
 
 ## Architecture rules
@@ -292,6 +292,9 @@ Dev helpers (env vars):
   versions it covers; a new version is reported missing until rechecked). `fetch-sitl.mjs` writes `sitl\NOTICE.txt` (ArduPilot commit and Cygwin
   version read from the binaries, source links) and copies `licenses/` into the bundle; the
   installer ships LICENSE and the notices beside mcs.exe. Contributions are signed off (DCO).
+  Community files: CONTRIBUTING.md, CODE_OF_CONDUCT.md (Contributor Covenant 2.1, verbatim),
+  SECURITY.md, RELEASING.md (release steps, incl. the source of the shipped GPL binaries),
+  `.github/` (CI runs `npm run check` on Windows for every PR; issue / PR templates).
 - **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
   cached a week, else read from Mission Planner's install (`param_meta::load`).
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).
