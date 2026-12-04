@@ -392,7 +392,7 @@ export function PlanMapPanel() {
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
           position: fixed menu (and a popped-out map has its own document). */}
       {menu && createPortal(
-        <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
+        <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
           {/* ---- empty map */}
           {menu.index === null && menu.kind === "mission" && (
             <>

@@ -292,7 +292,7 @@ export function MapPanel() {
       <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
       {menu && createPortal(
-        <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
+        <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
           <div className="menu-coords">{menu.lat.toFixed(7)}, {menu.lon.toFixed(7)}</div>
           <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />

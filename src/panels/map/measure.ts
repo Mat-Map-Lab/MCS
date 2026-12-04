@@ -2,21 +2,27 @@
 // Start at a point; a dashed line follows the mouse with the leg's distance and bearing. Each
 // left-click adds a point (legs and the running total are labelled); double-click, Enter or
 // "Finish measuring" ends it and leaves it on the map until cleared; Esc cancels.
-// Great-circle distances, shown in the chosen units.
+// Great-circle distances and lines (a leg across the antimeridian takes the short way, split at
+// ±180), shown in the chosen units.
 import { type GeoJSONSource, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import type { Feature } from "geojson";
 import { distanceM } from "../../core/fields";
 import { createStore } from "../../core/store";
-import { formatQ } from "../../core/units";
+import { formatQ, getUnits, unit } from "../../core/units";
 import { bearingDeg } from "../../mission/geo";
-import { wrapLon } from "../../mission/greatCircle";
+import { greatCircleMidpoint, greatCirclePath, splitAntimeridian, wrapLon } from "../../mission/greatCircle";
 
 type LonLat = [number, number];
 
-/** In the chosen distance unit: "523 m", "1716 ft", "1.31 mi", "0.28 nm". */
-export function formatDistance(m: number): string {
-  return formatQ("dist", m, 0);
+/** In the chosen distance unit: "523 m", "1.2 km", "15 km", "287 km", "1716 ft", "1.31 mi", "0.28 nm".
+ *  Metres switch to km from 1 km: 2 significant figures, but whole km are never rounded away. */
+export function formatDistance(m: number, units = getUnits()): string {
+  if (unit("dist", units).id === "m" && Math.abs(m) >= 999.5) {
+    const km = m / 1000;
+    return Math.abs(km) >= 9.95 ? `${Math.round(km)} km` : `${Number(km.toPrecision(2))} km`;
+  }
+  return formatQ("dist", m, 0, units);
 }
 
 const legLength = (a: LonLat, b: LonLat) => distanceM(a[1], a[0], b[1], b[0]);
@@ -157,7 +163,10 @@ export class MeasureTool {
   private draw() {
     const pts = this.cursor ? [...this.points, this.cursor] : this.points;
     const features: Feature[] = pts.map((p) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: p } }));
-    if (pts.length >= 2) features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } });
+    // Great circle, cut at the antimeridian into separate lines.
+    if (pts.length >= 2)
+      for (const coordinates of splitAntimeridian(greatCirclePath(pts)))
+        features.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } });
     (this.map.getSource(this.id) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
 
     // Labels: each leg at its middle (distance · bearing), the total at the end.
@@ -169,7 +178,7 @@ export class MeasureTool {
       const b = pts[i];
       const d = legLength(a, b);
       total += d;
-      if (pts.length > 2) this.label([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], `${formatDistance(d)} · ${legBearing(a, b)}°`, "leg");
+      if (pts.length > 2) this.label(greatCircleMidpoint(a, b), `${formatDistance(d)} · ${legBearing(a, b)}°`, "leg");
     }
     if (pts.length >= 2) {
       const last = pts[pts.length - 1];
