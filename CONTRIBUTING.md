@@ -119,7 +119,11 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
 ## Sending a change
 
 - One topic per pull request, with a title a newcomer understands. Fill in the pull request
-  template; add screenshots for visible changes (open map sources only).
+  template.
+- **Screenshots for every change you can see in the UI:** a new or changed panel, dialog, menu,
+  button, map or HUD element. Show the result (before and after when something changed), taken
+  from MCS itself, with only open map sources on any map (no Google / Bing imagery). Leave out
+  anything you don't want public: real locations, names, vehicle ids.
 - Run `npm run check` before pushing. CI runs it on Windows for every pull request.
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 

@@ -35,6 +35,8 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   holds: `.agents/skills/mcs-tests/SKILL.md`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
+- A pull request with a visible UI change has screenshots of it (before / after), open map
+  sources only: `.agents/skills/drive-mcs/SKILL.md`.
 - Before committing: `npm run check` (CI runs it on every PR). `npm run check:agents` checks
   this router and the skills.
 
