@@ -25,7 +25,7 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   deletes user screens and panel-copy settings, built-ins + DATA / PLAN layouts to default; keeps
   units, HUD layout, logic functions, param groups, data folder).
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
-  `panels/registry.ts` with its `home` (data / plan / config / sim: its column in the add-panel menu).
+  `panels/registry.ts` with its `home` (data / plan / config / sim / debug: its add-panel menu column).
   Every workspace screen offers every module. Ids are global and saved in layouts: to rename one,
   add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()` so titles come from the
   registry. `resizePriority` (high: maps, low: HUD) drives window-resize behaviour.

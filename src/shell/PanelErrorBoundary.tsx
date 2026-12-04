@@ -1,6 +1,7 @@
 // Wraps every panel: if a panel throws while rendering, only that panel shows an error (with a
 // retry button). The rest of the ground station keeps running.
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { api } from "../core/api";
 
 interface Props {
   name: string;
@@ -19,6 +20,9 @@ export class PanelErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`Panel "${this.props.name}" crashed`, error, info.componentStack);
+    // Into the system log too (System Log panel), for issue reports.
+    const where = info.componentStack?.trim().split("\n")[0]?.trim();
+    api.systemLogWrite("error", `Panel "${this.props.name}" crashed: ${error.message}${where ? ` (${where})` : ""}`).catch(() => {});
   }
 
   render() {

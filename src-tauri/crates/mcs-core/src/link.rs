@@ -22,6 +22,8 @@ use mavlink::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::log_throttle::{LogThrottle, skipped_note};
+
 /// Our identity on the MAVLink network. 255/190 is what Mission Planner uses, so vehicle
 /// parameters such as SYSID_MYGCS work unchanged.
 pub const GCS_SYSID: u8 = 255;
@@ -194,7 +196,11 @@ where
                 let outcome =
                     catch_unwind(AssertUnwindSafe(|| on_event(LinkEvent::Message(header, msg))));
                 if outcome.is_err() {
-                    log::error!("panic while handling a MAVLink message; continuing");
+                    // A handler that panics on one message type panics on every one of them.
+                    static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(10));
+                    if let Some(skipped) = THROTTLE.allow() {
+                        log::error!("panic while handling a MAVLink message; continuing{}", skipped_note(skipped));
+                    }
                 }
             }
             Err(MessageReadError::Io(e)) if is_timeout(&e) => {}

@@ -1,0 +1,94 @@
+// "System Log" panel (Debug column of the add-panel menu): what MCS's Rust side logged (link,
+// tiles, terrain, SITL, panics) and errors from the UI, live. Also in %LOCALAPPDATA%\MCS\mcs.log.
+// Report an Issue (⚙ menu) attaches the end of the same log.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { api } from "../../core/api";
+import { useSetting } from "../../core/settings";
+import { useStore } from "../../core/store";
+import type { LogLevel } from "../../core/types";
+import { LEVELS, atLeast, lineText, logLinesStore, timeText, useSystemLogPolling } from "./logStore";
+
+const LEVEL_LABEL: Record<LogLevel, string> = { error: "Error", warn: "Warning", info: "Info", debug: "Debug", trace: "Trace" };
+
+export function SystemLogPanel() {
+  useSystemLogPolling();
+  const lines = useStore(logLinesStore);
+  const [min, setMin] = useSetting<LogLevel>("debug.log.level", "info");
+  const [filter, setFilter] = useState("");
+  // "Clear" hides what is there now (the log itself keeps it, for reports).
+  const [clearedAt, setClearedAt] = useState(0);
+  const [follow, setFollow] = useState(true);
+  const [logFile, setLogFile] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const body = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    api.debugInfo().then((d) => setLogFile(d.logFile), () => {});
+  }, []);
+
+  const shown = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    return lines.filter((l) => l.seq > clearedAt && atLeast(l.level, min) && (!f || `${l.target} ${l.text}`.toLowerCase().includes(f)));
+  }, [lines, min, filter, clearedAt]);
+
+  // Keep the newest line in view while following; scrolling up stops following.
+  useLayoutEffect(() => {
+    if (follow && body.current) body.current.scrollTop = body.current.scrollHeight;
+  }, [shown, follow]);
+  const onScroll = () => {
+    const el = body.current;
+    if (el) setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 24);
+  };
+
+  const copy = () => {
+    navigator.clipboard?.writeText(shown.map(lineText).join("\n")).then(
+      () => setNote(`Copied ${shown.length} line${shown.length === 1 ? "" : "s"}`),
+      () => setNote("Could not copy"),
+    );
+  };
+
+  return (
+    <div className="system-log">
+      <div className="panel-toolbar">
+        <select value={min} onChange={(e) => setMin(e.target.value as LogLevel)} title="Lowest level shown: it and everything more serious">
+          {LEVELS.map((l) => (
+            <option key={l} value={l}>
+              {LEVEL_LABEL[l]}
+            </option>
+          ))}
+        </select>
+        <input className="system-log-filter" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <button onClick={copy} disabled={!shown.length}>
+          Copy
+        </button>
+        <button onClick={() => setClearedAt(lines.length ? lines[lines.length - 1].seq : 0)} title="Hide the lines shown now (they stay in the log file)">
+          Clear
+        </button>
+        {logFile && (
+          <button onClick={() => revealItemInDir(logFile).catch(() => setNote("Could not open the folder"))} title={logFile}>
+            Show file
+          </button>
+        )}
+        <span className="muted small">{note}</span>
+        <span className="system-log-count muted small" title="Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)">
+          {shown.length} / {lines.length}
+        </span>
+      </div>
+      <div className="system-log-lines" ref={body} onScroll={onScroll}>
+        {shown.length === 0 ? (
+          <div className="panel-empty">{lines.length ? "No lines match." : "Nothing logged yet."}</div>
+        ) : (
+          shown.map((l) => (
+            <div key={l.seq} className={`system-log-line level-${l.level}`}>
+              <span className="system-log-time">{timeText(l.timeMs)}</span>
+              <span className="system-log-level">{l.level.toUpperCase()}</span>
+              <span className="system-log-target">{l.target}</span>
+              <span className="system-log-text">{l.text}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}

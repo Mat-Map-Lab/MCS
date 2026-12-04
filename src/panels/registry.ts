@@ -21,9 +21,10 @@ import { moduleOf } from "./instances";
 import { SimLogPanel } from "./sim/SimLogPanel";
 import { SimMapPanel } from "./sim/SimMapPanel";
 import { SimSetupPanel } from "./sim/SimSetupPanel";
+import { SystemLogPanel } from "./debug/SystemLogPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
-export type ModuleHome = "data" | "plan" | "config" | "sim";
+export type ModuleHome = "data" | "plan" | "config" | "sim" | "debug";
 
 export interface PanelDef {
   /** Unique id across MCS; used in saved layouts, so don't rename casually. */
@@ -47,6 +48,7 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "plan", label: "Plan" },
   { id: "config", label: "Config" },
   { id: "sim", label: "Simulation" },
+  { id: "debug", label: "Debug" },
 ];
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
@@ -79,6 +81,9 @@ export const MODULES: PanelDef[] = [
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
   { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high" },
   { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
+  // ---- for finding problems (no screen of their own)
+  // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.
+  { id: "systemLog", title: "System Log", component: SystemLogPanel, home: "debug" },
 ];
 
 /** A module by its id, or by the id of one of its panel instances ("quick~…"). */

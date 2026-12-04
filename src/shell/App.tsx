@@ -23,6 +23,24 @@ import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 import { reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
+
+/** Errors nothing caught, into the system log (System Log panel, issue reports). */
+function useUncaughtErrorLog() {
+  useEffect(() => {
+    const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
+    const onError = (e: ErrorEvent) =>
+      // Chromium reports a resize that took more than one frame as an error; nothing failed.
+      !/^ResizeObserver loop/.test(e.message) &&
+      write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
+    const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
+}
 lockClassFor(document);
 
 /** A workspace screen's definition: DATA / PLAN as built in, others from their template. */
@@ -82,6 +100,7 @@ export function App() {
     api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
   }, []);
   usePlanShortcuts();
+  useUncaughtErrorLog();
 
   const current = screens.find((s) => s.id === screen);
   const show = (id: string) => ({ display: screen === id ? "block" : "none" });

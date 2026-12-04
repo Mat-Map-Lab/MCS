@@ -129,7 +129,14 @@ impl Drop for Subscription {
 
 /// Record and announce a link state change.
 fn emit_link(shared: &Shared, status: LinkStatus) {
-    *shared.link_status.lock().unwrap() = status.clone();
+    let was_connected = std::mem::replace(&mut *shared.link_status.lock().unwrap(), status.clone()).connected;
+    match (&status.connected, &status.error) {
+        (true, _) => log::info!("connected: {}", status.description),
+        (false, Some(e)) => log::warn!("link {} lost: {e}", status.description),
+        // Closing a link that was already lost (by the next connect) is not news.
+        (false, None) if was_connected => log::info!("disconnected: {}", status.description),
+        (false, None) => {}
+    }
     (shared.sink)(HubEvent::Link(status));
 }
 
@@ -177,6 +184,7 @@ impl Hub {
             }),
         })
         .map_err(|e| {
+            log::warn!("could not open {description}: {e}");
             if e.kind() == std::io::ErrorKind::AddrInUse {
                 format!(
                     "{description}: that port is already in use by another program \
@@ -446,6 +454,7 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
     // A vehicle is created by its autopilot's heartbeat; after that only that component's
     // telemetry updates it (so a gimbal or companion computer can't overwrite the attitude).
     let mut found = false;
+    let mut found_firmware = None;
     let mut need_streams = None;
     {
         let mut vehicles = shared.vehicles.write().unwrap();
@@ -474,8 +483,12 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
                 }
             }
         }
+        if found {
+            found_firmware = vehicles.get(&sysid).map(|v| v.firmware);
+        }
     }
     if found {
+        log::info!("vehicle found: system id {sysid}, {:?}", found_firmware.unwrap_or(Firmware::Unknown));
         (shared.sink)(HubEvent::VehicleFound { sysid });
     }
 

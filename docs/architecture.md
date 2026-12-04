@@ -16,7 +16,7 @@ the UI is drawn by the system WebView2, not a browser.
 Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
-link, authors; `shell/AboutDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
+link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
 through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
@@ -82,6 +82,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
+  debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
+                        new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
                         presets (up to 10 on this PC), appliedNote (shown after the applying reload)
   logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
@@ -130,9 +132,13 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
 - **Fault isolation:** link callbacks run inside `catch_unwind`; release builds use
   `panic = "unwind"` (src-tauri/Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
   `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
+- **System log** (`src-tauri/src/syslog.rs`): `log::…!` from every crate, panics, and UI errors
+  (`PanelErrorBoundary`, uncaught errors: `system_log_write`) go to memory (last 2000 lines: the System Log
+  panel, `panels/debug/`, polls it while open) and `%LOCALAPPDATA%\MCS\mcs.log` (writer thread; `mcs.previous.log` past 4 MB).
+  `MCS_LOG=debug` for more; other crates only at warn and up.
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
   `useThrottledStore` (4–10 Hz).
 - **Settings:** persistent UI settings go through `src/core/settings.ts` (`mcs.` localStorage
   keys). Rust keeps its own files in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs,
-  crash log).
+  crash log, system log).

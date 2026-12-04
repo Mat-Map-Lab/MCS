@@ -26,6 +26,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::log_throttle::{LogThrottle, skipped_note};
+
 /// Sent with every download (tiles, the FAA catalogue, terrain): names MCS honestly, never a browser.
 pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/f16v1per/MCS)");
 const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
@@ -568,7 +570,13 @@ impl TileStore {
             Err(ureq::Error::StatusCode(_)) => None,
             // A user's own server being down says nothing about the internet: don't stop the rest.
             Err(e) if layer.custom => {
-                log::warn!("tile server {} failed: {e}", layer.folder);
+                // Fails for every tile while the server is down: log it now and then.
+                static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(30));
+                if let Some(skipped) = THROTTLE.allow() {
+                    // A bad URL error repeats the URL, which can carry the user's API key.
+                    let why = if matches!(e, ureq::Error::BadUri(_)) { "its URL is not valid".to_string() } else { e.to_string() };
+                    log::warn!("tile server {} failed: {why}{}", layer.folder, skipped_note(skipped));
+                }
                 None
             }
             Err(e) => {

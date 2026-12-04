@@ -5,6 +5,7 @@
 //!   (or slowly) messages arrive, so the UI frame rate never depends on the link.
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
 //! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
+//! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
 #[cfg(test)]
@@ -13,6 +14,7 @@ mod logic;
 mod plan;
 mod sim;
 mod startup;
+mod syslog;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -321,26 +323,40 @@ fn tile_response(tiles: &TileStore, path: &str) -> Response<Vec<u8>> {
     .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// Panics in any thread are written to `%LOCALAPPDATA%\MCS\crash.log` (worker panics are
-/// caught and the app keeps running; this keeps a record for bug reports).
+/// Panics in any thread are written to `%LOCALAPPDATA%\MCS\crash.log` and the system log (worker
+/// panics are caught and the app keeps running; this keeps a record for bug reports). A panic
+/// that repeats (the same place, e.g. once per MAVLink message) is written at most every 10 s,
+/// with how many were skipped, so it can't fill the disk or flush the system log.
 fn install_panic_log() {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    static SEEN: OnceLock<Mutex<HashMap<String, mcs_core::log_throttle::LogThrottle>>> = OnceLock::new();
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
+        let place = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
+        let allowed = {
+            let mut seen = SEEN.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+            if seen.len() > 256 {
+                seen.clear();
+            }
+            seen.entry(place)
+                .or_insert_with(|| mcs_core::log_throttle::LogThrottle::new(Duration::from_secs(10)))
+                .allow()
+        };
+        let Some(skipped) = allowed else { return };
+        let note = mcs_core::log_throttle::skipped_note(skipped);
+        let thread = std::thread::current();
+        let thread = thread.name().unwrap_or("?");
         if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
             let dir = std::path::PathBuf::from(dir).join("MCS");
             let _ = std::fs::create_dir_all(&dir);
             if let Ok(mut f) =
                 std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log"))
             {
-                let thread = std::thread::current();
-                let _ = writeln!(
-                    f,
-                    "[{:?}] thread '{}': {info}",
-                    std::time::SystemTime::now(),
-                    thread.name().unwrap_or("?")
-                );
+                let _ = writeln!(f, "[{:?}] thread '{thread}': {info}{note}", std::time::SystemTime::now());
             }
         }
+        syslog::record(syslog::LogLevel::Error, "mcs::panic", format!("thread '{thread}': {info}{note}"));
         default_hook(info);
     }));
 }
@@ -515,6 +531,7 @@ fn is_app_url(url: &tauri::Url) -> bool {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     startup::mark("rust:main");
+    syslog::install();
     install_panic_log();
 
     let tiles = Arc::new(TileStore::at_default_dir());
@@ -616,6 +633,9 @@ pub fn run() {
             sim::sitl_status,
             sim::startup_screen,
             startup::startup_report,
+            syslog::system_log,
+            syslog::system_log_write,
+            syslog::debug_info,
             logic::logic_state,
             logic::logic_set_rules,
             logic::logic_set_controls,

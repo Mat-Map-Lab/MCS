@@ -113,6 +113,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   waypoints: ["plan.columns", "plan.columns.fence", "plan.columns.rally", "plan.columns.overlay", "plan.colWidths", "plan.hiddenCols", "plan.rawParams"],
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
   simMap: ["sim.view"],
+  systemLog: ["debug.log.level"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 
