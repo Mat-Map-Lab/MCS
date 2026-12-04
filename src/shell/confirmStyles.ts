@@ -43,6 +43,10 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   },
   { id: "rtl", label: "RTL mode button", where: "Actions tab", def: DOUBLE, sample: { label: "RTL" } },
   {
+    id: "restartMission", label: "Restart Mission", where: "Actions tab", hint: "Makes mission item 1 the current one", def: DOUBLE,
+    sample: { label: "Restart Mission", confirmLabel: "Restart from 1?" },
+  },
+  {
     id: "missionWriteArmed", label: "Write mission / fence / rally while armed", where: "Planning", def: DOUBLE,
     sample: { label: "⇧ Write", confirmLabel: "ARMED: write?", className: "primary" },
   },
