@@ -257,6 +257,65 @@ pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), 
     }
 }
 
+/// How long the vehicle has to report Guided after being asked to switch ("Fly To Here").
+const MODE_SWITCH_TIMEOUT: Duration = Duration::from_secs(3);
+
+/// Fly to a point and hold there (Mission Planner's "Fly To Here" / "Fly To Here Alt"). ArduPilot
+/// only takes a guided target in Guided mode, so the vehicle is switched to Guided first (if it
+/// isn't already) and MCS waits until its heartbeat reports it. Then the point goes as a
+/// MISSION_ITEM with `current = 2` ("guided mode target"). Plane circles the point (loiter
+/// radius), Copter hovers over it, Rover and Sub hold there. `alt` in metres in `frame` (3
+/// relative to home, 0 above mean sea level, 10 above terrain). Waits for the vehicle's
+/// MISSION_ACK. Don't call it during a mission transfer (it answers with a MISSION_ACK too).
+/// Returns the Guided mode number (the DATA map shows the point while the vehicle stays in it).
+pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> Result<u32, String> {
+    if !matches!(frame, 0 | 3 | 10) {
+        return Err(format!("altitude frame {frame} is not supported"));
+    }
+    if !(lat.is_finite() && lon.is_finite() && alt.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0) {
+        return Err(format!("{lat}, {lon} at {alt} m is not a position to fly to"));
+    }
+    let (compid, fw) = hub.vehicle_target(sysid)?;
+    let guided = crate::modes::guided_mode(fw)
+        .ok_or_else(|| format!("Fly To Here works with ArduPilot vehicles only for now (this one is {fw:?})"))?;
+    let mode_now = || hub.vehicle_snapshot(sysid).map(|v| v.mode_num);
+    if mode_now() != Some(guided) {
+        hub.set_mode(sysid, guided)?;
+        let deadline = Instant::now() + MODE_SWITCH_TIMEOUT;
+        while mode_now() != Some(guided) {
+            if Instant::now() >= deadline {
+                let still = hub.vehicle_snapshot(sysid).map(|v| v.mode_name).unwrap_or_default();
+                return Err(format!("the vehicle didn't switch to Guided (still in {still}); no point was sent"));
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+    let sub = hub.subscribe(from_vehicle(sysid));
+    let msg = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+        seq: 0,
+        command: MavCmd::MAV_CMD_NAV_WAYPOINT,
+        frame: MavFrame::from_u8(frame).unwrap_or(MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT),
+        current: 2, // "guided mode target"
+        autocontinue: 1,
+        x: (lat * 1e7).round() as i32,
+        y: (lon * 1e7).round() as i32,
+        z: alt,
+        target_system: sysid,
+        target_component: compid,
+        mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
+        ..Default::default()
+    });
+    let result = request(hub, &sub, "fly to", &msg, |m| match m {
+        MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
+        _ => None,
+    })?;
+    if result == MavMissionResult::MAV_MISSION_ACCEPTED {
+        Ok(guided)
+    } else {
+        Err(format!("the vehicle refused the point ({result:?})"))
+    }
+}
+
 /// Read the mission, fence or rally list stored on the vehicle.
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;

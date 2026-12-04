@@ -99,6 +99,24 @@ pub async fn change_altitude(state: State<'_, AppState>, sysid: u8, alt: f32, fr
     result?
 }
 
+/// Fly to a point and hold there (DATA map right-click "Fly To Here" / "Fly To Here Alt"): Guided
+/// mode, then the point as a guided target. `alt` in metres in `frame` (3 relative to home, 0
+/// MSL, 10 terrain). Shares the mission-transfer lock, since it uses MISSION_ACK. Returns the
+/// Guided mode number: the DATA map shows the point while the vehicle stays in that mode.
+#[tauri::command]
+pub async fn fly_to(state: State<'_, AppState>, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> Result<u32, String> {
+    if state.mission_busy.swap(true, Ordering::SeqCst) {
+        return Err("a mission transfer is in progress; try again when it has finished".into());
+    }
+    let hub = state.hub.clone();
+    let busy = state.mission_busy.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || mission::fly_to(&hub, sysid, lat, lon, alt, frame))
+        .await
+        .map_err(|e| e.to_string());
+    busy.store(false, Ordering::SeqCst);
+    result?
+}
+
 /// `.waypoints` files hold missions, fences and rally points alike (as Mission Planner writes
 /// them, with a home line first).
 #[tauri::command]

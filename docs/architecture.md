@@ -98,7 +98,9 @@ src/                    web UI (TypeScript/React)
                         above the coordinates under the mouse; one terrain lookup at a time; downloads
                         a missing square only at zoom level ≥ 9 (user choice; MP uses 7), re-asks every 1 s meanwhile). Zoom
                         levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
-                        zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons
+                        zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons;
+                        FlyTo (DATA map right-click "Fly To Here" / "Fly To Here Alt…" and its
+                        altitude window; Rust `mission::fly_to`)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)

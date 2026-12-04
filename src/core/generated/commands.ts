@@ -34,6 +34,7 @@ export interface Commands {
   connect: { args: { config: LinkConfig }; result: void };
   debug_info: { args: { }; result: DebugInfo };
   disconnect: { args: { }; result: void };
+  fly_to: { args: { sysid: number; lat: number; lon: number; alt: number; frame: number }; result: number };
   get_modes: { args: { sysid: number }; result: Array<ModeInfo> };
   kml_load_file: { args: { path: string }; result: Array<Shape> };
   link_status: { args: { }; result: LinkStatus };

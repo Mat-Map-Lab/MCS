@@ -26,6 +26,10 @@ const PARAM_FALLBACK: Record<RadiusKind, Partial<Record<Family, string>>> = {
   accept: { [PLANE]: "WP_RADIUS" },
 };
 
+/** The vehicle's own loiter radius, in metres (Plane WP_LOITER_RAD, Rover LOIT_RADIUS; negative
+ *  = anticlockwise): the Actions tab sets it, the DATA map draws it around a guided target. */
+export const LOITER_RADIUS_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
+
 const FIELD: Record<RadiusKind, string> = { loiter: "radius", accept: "acceptRadius" };
 
 export function missionRadii(

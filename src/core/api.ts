@@ -73,6 +73,7 @@ export const api = {
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),
+  flyTo: (sysid: number, lat: number, lon: number, alt: number, frame: number) => call("fly_to", { sysid, lat, lon, alt, frame }),
 
   // CONFIG: parameters
   paramsDownload: (sysid: number) => call("params_download", { sysid }),
