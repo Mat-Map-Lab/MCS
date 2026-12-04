@@ -19,7 +19,7 @@ export interface ConfirmableDef {
   id: string;
   label: string;
   /** Where the button is, for grouping in the editor. */
-  where: "Actions tab" | "Planning" | "Screens and settings" | "Editing";
+  where: "Actions tab" | "Flight map" | "Planning" | "Screens and settings" | "Editing";
   hint?: string;
   def: ConfirmStyle;
   /** The button as it looks in MCS (for the "Try it" sample on LAYOUT > Confirmations). */
@@ -45,6 +45,17 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   {
     id: "restartMission", label: "Restart Mission", where: "Actions tab", hint: "Makes mission item 1 the current one", def: DOUBLE,
     sample: { label: "Restart Mission", confirmLabel: "Restart from 1?" },
+  },
+  {
+    id: "flyToHere", label: "Fly To Here (map right-click)", where: "Flight map",
+    hint: "Switches to Guided and flies to the clicked point at the current altitude", def: DOUBLE,
+    sample: { label: "Fly To Here", confirmLabel: "Fly here? Click again" },
+  },
+  {
+    id: "flyToHereAlt", label: "Fly To Here Alt: Fly button in the altitude popup", where: "Flight map",
+    hint: "Typing an altitude is already a deliberate step, so it runs on the first click by default",
+    def: { mode: "none", holdMs: 3000 },
+    sample: { label: "Fly", className: "primary" },
   },
   {
     id: "missionWriteArmed", label: "Write mission / fence / rally while armed", where: "Planning", def: DOUBLE,

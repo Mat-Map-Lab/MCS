@@ -515,6 +515,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wind-speed small { font-size: 10px; font-weight: 600; color: var(--text-muted); }
 .wind-from { font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .map-vehicle { cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); }
+/* "Fly To Here" target (guided waypoint); its tooltip tells where and how high. */
+.map-guided-pin { width: 26px; height: 36px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
+.map-guided-pin svg { display: block; }
 .map-home {
   width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #c00; font-weight: 800;
   display: flex; align-items: center; justify-content: center; border: 2px solid #c00; font-size: 12px;
@@ -1048,6 +1051,12 @@ button.fav.on { color: #ffd040; }
 .modal-head { padding: 10px 14px; font-weight: 700; border-bottom: 1px solid var(--border); }
 .modal-actions { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--border); }
 .compare-modal { width: 560px; }
+/* DATA map right-click > Fly To Here Alt */
+.fly-to-modal { width: 400px; }
+.fly-to-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.fly-to-row { display: flex; align-items: center; gap: 8px; }
+.fly-to-row input { width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
+.fly-to-note { font-size: 12px; line-height: 1.4; }
 .compare-table { overflow: auto; font-size: 12px; }
 .compare-row { display: grid; grid-template-columns: 28px 1fr 120px 120px; align-items: center; padding: 3px 10px; border-bottom: 1px solid var(--row-line); cursor: pointer; }
 .compare-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

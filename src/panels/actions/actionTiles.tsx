@@ -6,6 +6,7 @@ import { api } from "../../core/api";
 import { createStore, useStore } from "../../core/store";
 import { shortCommandName } from "../../mission/abbrev";
 import { catalogueStore } from "../../mission/catalogue";
+import { LOITER_RADIUS_PARAMS } from "../../mission/radii";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { logMessage } from "../../core/telemetry";
 import type { Firmware, ModeInfo, VehicleState } from "../../core/types";
@@ -255,8 +256,6 @@ const ALT_FRAMES = [
   { frame: 10, label: "Terrain", hint: "Above the ground below (needs terrain data on the vehicle)" },
 ];
 
-/** Loiter radius parameter per vehicle (Plane WP_LOITER_RAD, Rover LOIT_RADIUS), in metres. */
-const LOITER_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
 
 function useFmt() {
   const units = useUnits();
@@ -323,7 +322,7 @@ function LoiterTile({ v }: TileProps) {
   const { u } = useFmt();
   useStore(paramStore); // follows the parameter list
   const [radius, setRadius] = useState<number | null>(null);
-  const p = findParam(v.sysid, LOITER_PARAMS);
+  const p = findParam(v.sysid, LOITER_RADIUS_PARAMS);
   const shown = radius ?? (p ? Math.abs(p.value) : null);
   const set = () => {
     if (!p || shown === null || !(shown > 0)) return;

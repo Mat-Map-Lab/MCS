@@ -627,6 +627,7 @@ pub fn run() {
             plan::terrain_elevations,
             plan::terrain_at,
             plan::change_altitude,
+            plan::fly_to,
             set_data_dir,
             sim::sitl_start,
             sim::sitl_stop,

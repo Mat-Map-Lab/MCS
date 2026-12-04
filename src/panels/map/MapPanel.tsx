@@ -22,6 +22,8 @@ import { useMenuDismiss } from "./useMenuDismiss";
 import { vehicleSvg } from "./vehicleIcon";
 import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
+import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
+import { GuidedTargetOverlay } from "./guidedOverlay";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -43,8 +45,10 @@ export function MapPanel() {
   const typeKey = usePanelKey(MAP_TYPE_KEY);
   const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
-  // Right-click menu (measure distance) and the measuring tool's state for it.
+  // Right-click menu (Fly To Here, measure distance) and the measuring tool's state for it.
   const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
+  /** "Fly To Here Alt": the point the altitude window is asking about. */
+  const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
@@ -67,11 +71,18 @@ export function MapPanel() {
       if ((e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
       setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
     });
-    map.on("movestart", () => setMenu(null));
+    // Only the user's own drag / zoom closes the menu: Follow re-centres the map on every
+    // position update (no originalEvent), which would close it at once in flight. The menu keeps
+    // the point that was right-clicked.
+    map.on("movestart", (e) => {
+      if (e.originalEvent) setMenu(null);
+    });
     const missionOverlay = new MissionOverlay(map, { id: "vmission", editable: false, showHome: false });
     // The selected vehicle's geofence and rally points (read-only), as read from it.
     const fenceOverlay = new FenceOverlay(map, { id: "vfence", editable: false });
     const rallyOverlay = new RallyOverlay(map, { editable: false });
+    // Where "Fly To Here" sent each vehicle: green pin + dashed loiter circle, while in Guided.
+    const guidedOverlay = new GuidedTargetOverlay(map);
     const drawLists = () => {
       const sel = selectedSysidStore.get();
       const f = vehicleListStore("fence").get();
@@ -249,6 +260,7 @@ export function MapPanel() {
       measure.remove();
       measureRef.current = null;
       rallyOverlay.remove();
+      guidedOverlay.remove();
       map.remove();
       mapRef.current = null;
     };
@@ -282,10 +294,12 @@ export function MapPanel() {
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
           <div className="menu-coords">{menu.lat.toFixed(7)}, {menu.lon.toFixed(7)}</div>
+          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
         </div>,
         containerRef.current?.ownerDocument.body ?? document.body,
       )}
+      {askAlt && <FlyToAltDialog point={askAlt} doc={containerRef.current?.ownerDocument ?? document} onClose={() => setAskAlt(null)} />}
     </div>
   );
 }

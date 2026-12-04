@@ -169,9 +169,27 @@ pub fn rtl_mode(fw: Firmware) -> Option<u32> {
     }
 }
 
+/// The mode a "fly to this point" target is flown in: ArduPilot's Guided. (PX4 has no such
+/// mode number; it would take MAV_CMD_DO_REPOSITION instead, not supported yet.)
+pub fn guided_mode(fw: Firmware) -> Option<u32> {
+    match fw {
+        Firmware::ArduPlane | Firmware::ArduRover => Some(15),
+        Firmware::ArduCopter | Firmware::ArduSub => Some(4),
+        Firmware::Px4 | Firmware::Unknown => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guided_is_guided_on_every_ardupilot_vehicle() {
+        for fw in [Firmware::ArduPlane, Firmware::ArduCopter, Firmware::ArduRover, Firmware::ArduSub] {
+            assert_eq!(mode_name(fw, guided_mode(fw).unwrap()), "Guided", "{fw:?}");
+        }
+        assert_eq!(guided_mode(Firmware::Px4), None);
+    }
 
     #[test]
     fn known_and_unknown_modes() {

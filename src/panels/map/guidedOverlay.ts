@@ -1,0 +1,95 @@
+// DATA map: a green pin where each vehicle was sent with "Fly To Here" (its guided target) and,
+// when the vehicle's loiter radius is known (WP_LOITER_RAD on planes, LOIT_RADIUS on rovers,
+// from its parameter list), a dashed green circle of that radius around it: where it will circle.
+// Shown while the vehicle stays in Guided (guidedTarget.ts).
+import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
+import type { Feature } from "geojson";
+import { paramStore } from "../../config/paramStore";
+import { ALT_FRAMES } from "../../mission/catalogue";
+import { circleRing } from "../../mission/radii";
+import { type GuidedTarget, guidedLoiterRadius, guidedTargetStore } from "./guidedTarget";
+import { onStyleReady } from "./styleReady";
+
+/** Same green as the mission's current waypoint. */
+export const GUIDED_COLOR = "#30d158";
+const SOURCE = "guided-target";
+
+const PIN_SVG =
+  `<svg width="26" height="36" viewBox="0 0 26 36" aria-hidden="true">` +
+  `<path d="M13 1C6.4 1 1 6.3 1 12.8 1 21.6 13 35 13 35s12-13.4 12-22.2C25 6.3 19.6 1 13 1z" fill="${GUIDED_COLOR}" stroke="#0b2e14" stroke-width="1.5"/>` +
+  `<circle cx="13" cy="13" r="4.5" fill="#0b2e14"/></svg>`;
+
+function pinTitle(t: GuidedTarget, radius: number | null): string {
+  const frame = ALT_FRAMES.find((f) => f.id === t.frame)?.label ?? `frame ${t.frame}`;
+  return (
+    `Guided target (system ${t.sysid}): ${t.lat.toFixed(7)}, ${t.lon.toFixed(7)} at ${Math.round(t.alt)} m (${frame})` +
+    (radius !== null ? `; loiter radius ${Math.round(radius)} m` : "")
+  );
+}
+
+export class GuidedTargetOverlay {
+  private pins = new Map<number, Marker>();
+  private ready = false;
+  private unsubs: (() => void)[];
+
+  constructor(private map: MlMap) {
+    this.unsubs = [guidedTargetStore.subscribe(() => this.draw()), paramStore.subscribe(() => this.draw())];
+    this.unsubs.push(
+      onStyleReady(map, () => {
+        if (!map.getSource(SOURCE)) {
+          map.addSource(SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({
+            id: SOURCE,
+            type: "line",
+            source: SOURCE,
+            paint: { "line-color": GUIDED_COLOR, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.95 },
+          });
+        }
+        this.ready = true;
+        this.draw();
+      }),
+    );
+    this.draw();
+  }
+
+  private draw() {
+    const targets = guidedTargetStore.get();
+    const circles: Feature[] = [];
+    for (const [sysid, pin] of this.pins) {
+      if (!targets.has(sysid)) {
+        pin.remove();
+        this.pins.delete(sysid);
+      }
+    }
+    for (const t of targets.values()) {
+      const radius = guidedLoiterRadius(t.sysid);
+      let pin = this.pins.get(t.sysid);
+      if (!pin) {
+        const el = document.createElement("div");
+        el.className = "map-guided-pin";
+        el.innerHTML = PIN_SVG;
+        // Position first: addTo() places the marker straight away.
+        pin = new Marker({ element: el, anchor: "bottom" }).setLngLat([t.lon, t.lat]).addTo(this.map);
+        this.pins.set(t.sysid, pin);
+      }
+      pin.setLngLat([t.lon, t.lat]);
+      pin.getElement().title = pinTitle(t, radius);
+      if (radius !== null) {
+        circles.push({
+          type: "Feature",
+          properties: { sysid: t.sysid },
+          geometry: { type: "LineString", coordinates: circleRing(t.lat, t.lon, radius) },
+        });
+      }
+    }
+    if (this.ready) (this.map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: circles });
+  }
+
+  remove() {
+    this.unsubs.forEach((u) => u());
+    this.pins.forEach((p) => p.remove());
+    this.pins.clear();
+    if (this.map.getLayer(SOURCE)) this.map.removeLayer(SOURCE);
+    if (this.map.getSource(SOURCE)) this.map.removeSource(SOURCE);
+  }
+}
