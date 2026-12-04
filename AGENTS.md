@@ -37,8 +37,9 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
 - A pull request with a visible UI change has screenshots of it (before / after), open map
   sources only: `.agents/skills/drive-mcs/SKILL.md`.
-- Before committing: `npm run check` (CI runs it on every PR). `npm run check:agents` checks
-  this router and the skills.
+- CI runs `npm run check` on every PR: don't run it before committing or opening a PR, and
+  don't wait for CI unless asked; fix failures when the user reports them. Generated files are
+  still yours to update: `.agents/skills/mcs-tests/SKILL.md`.
 
 ## Skills: read the one for your task
 Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
@@ -49,7 +50,7 @@ Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
 | `.agents/skills/mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate |
 | `.agents/skills/mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `.agents/skills/mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch |
-| `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages |
+| `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP > Servo Output |
 | `.agents/skills/mcs-logic/SKILL.md` | logic functions, a new readout |
 | `.agents/skills/mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `.agents/skills/mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, SRTM terrain |

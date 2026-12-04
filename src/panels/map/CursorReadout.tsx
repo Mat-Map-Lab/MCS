@@ -1,16 +1,19 @@
 // Bottom-left readout on the Flight Map and Planner Map: the ground elevation (AMSL, from the
-// terrain data folder's SRTM tiles) above the GPS coordinates under the mouse.
+// terrain data folder's SRTM tiles) above the GPS coordinates under the mouse, drawn into the
+// map's slot between the scale and the attribution (baseMap cursorSlotOf).
 // Elevation lookups go to the Rust side; while one is running, only the newest position waits
 // for the next, so moving the mouse quickly never queues up requests. A missing 1° terrain
 // square is downloaded only when zoomed in (as Mission Planner: see mcs_core::srtm); while it
 // downloads the readout asks again every second.
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import type { Map as MlMap } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { useStore } from "../../core/store";
 import type { TerrainAt } from "../../core/types";
 import { formatQ, useUnits } from "../../core/units";
-import { tileZoom } from "./baseMap";
+import { cursorSlotOf, tileZoom } from "./baseMap";
 
 export interface CursorPos {
   lat: number;
@@ -25,7 +28,7 @@ export interface CursorPos {
 export const TERRAIN_FETCH_MIN_ZOOM = 9;
 const RETRY_MS = 1000;
 
-export function CursorReadout({ pos, decimals }: { pos: CursorPos | null; decimals: number }) {
+export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: CursorPos | null; decimals: number }) {
   const units = useUnits();
   const dataDir = useStore(dataDirStore).info?.dir; // look again when the data folder changes
   const [ground, setGround] = useState<TerrainAt | null>(null);
@@ -69,16 +72,17 @@ export function CursorReadout({ pos, decimals }: { pos: CursorPos | null; decima
 
   useEffect(() => () => window.clearTimeout(retry.current), []);
 
-  if (!pos) return null;
-  return (
-    <div className="map-cursor">
-      <div className="map-cursor-box" title={groundTitle(ground, pos.zoom)}>
-        Ground {groundText(ground, pos.zoom, units)}
+  const slot = cursorSlotOf(map);
+  if (!slot) return null;
+  // Shown (with dashes) before the mouse first reaches the map, so the scale above never moves.
+  return createPortal(
+    <>
+      <div className="map-cursor-box" title={pos ? groundTitle(ground, pos.zoom) : undefined}>
+        Ground {pos ? groundText(ground, pos.zoom, units) : "—"}
       </div>
-      <div className="map-cursor-box">
-        {pos.lat.toFixed(decimals)}, {pos.lon.toFixed(decimals)}
-      </div>
-    </div>
+      <div className="map-cursor-box">{pos ? `${pos.lat.toFixed(decimals)}, ${pos.lon.toFixed(decimals)}` : "—, —"}</div>
+    </>,
+    slot,
   );
 }
 

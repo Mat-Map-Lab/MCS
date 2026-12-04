@@ -93,7 +93,10 @@ export const CATEGORIES: SettingsCategory[] = [
     id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, VFR sectional overlay, KML overlays, your tile servers", group: "Settings", defaultOn: true,
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlays", "map.customServers.v1"],
   },
-  { id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width", group: "Settings", keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth"], defaultOn: true },
+  {
+    id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width; SETUP > Servo Output arrow steps", group: "Settings", defaultOn: true,
+    keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx"],
+  },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock", group: "Settings", keys: ["conn.pullParams", "ui.locked"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
@@ -126,7 +129,7 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item", "config.page", "logic.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
+  "layout.item", "config.page", "setup.page", "logic.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
 ];

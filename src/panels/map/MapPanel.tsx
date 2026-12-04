@@ -276,7 +276,7 @@ export function MapPanel() {
         <span style={{ color: "#ff40ff" }}>━ Track</span>
         <span style={{ color: "#ffe14d" }}>━ Mission</span>
       </div>
-      <CursorReadout pos={cursor} decimals={6} />
+      <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
       {menu && createPortal(
