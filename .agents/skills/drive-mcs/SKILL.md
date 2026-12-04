@@ -18,16 +18,25 @@ the app would change their setup. Logic functions are saved by Rust outside the 
 a scratch file too (`MCS_LOGIC_FILE`), or the run edits the user's own functions.
 
 ```sh
-S="<scratchpad, Windows path>"                     # e.g. C:\Users\…\scratchpad
-# optional: a fake ArduPlane flying circles (background task; Mission Planner often holds 14550)
-MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-core --example sim_vehicle   # from src-tauri/
-# the app (background task, from the repo root)
-WEBVIEW2_USER_DATA_FOLDER="$S\\wv2" MCS_LOGIC_FILE="$S\\logic.json" WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS="--remote-debugging-port=9334" \
-  MCS_AUTOCONNECT=udp:14560 npm run tauri dev
+S="<scratchpad, Windows path>\\mcs"                # e.g. C:\Users\…\scratchpad\mcs
+# optional: a fake ArduPlane flying circles (Mission Planner often holds 14550). From src-tauri/:
+# build it first (foreground): a cargo build running while the app launches makes the Tauri CLI
+# panic. Then run it as a background task. LNK1104 here = one is already running: use that one.
+cargo build -q -p mcs-core --example sim_vehicle
+MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-core --example sim_vehicle
+# the app (foreground, from the repo root): returns once the window has rendered, leaves it running
+MCS_AUTOCONNECT=udp:14560 node .agents/skills/drive-mcs/launch.mjs "$S"
 ```
 
-Wait for it (a background command that ends when ready; the first build takes minutes):
-`until curl -s http://127.0.0.1:9334/json | grep -q localhost:1420; do sleep 2; done`
+`launch.mjs` runs `tauri dev` with the profile (`$S\wv2`), the logic file (`$S\logic.json`) and
+the debug port 9334, logs to `$S\mcs.log`, and exits 0 with `READY in … s`. **MCS starts in about
+a second:** once `mcs.exe` runs, the launcher gives the window 15 s, and stops after 20 s with no
+output, 180 s of silent compiling, or the first compile error, a locked exe, or a busy port. On
+failure it prints `FAILED: <why>` and the log tail, and stops what it started. Read that message
+and fix the cause: don't retry the same command, and don't wait on the app with your own loop. An
+up-to-date build is ready in ~7 s; only a cold build takes minutes, with compile lines coming in.
+Stop it with `node .agents/skills/drive-mcs/launch.mjs --stop "$S"` (launching again with the
+same `$S` restarts it).
 
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).
@@ -95,5 +104,6 @@ yet (workspaces lay out only when visible) or the map had no time to load tiles.
 
 ## 4. Stop
 
-Stop the background tasks (the `tauri dev` and `sim_vehicle` commands). Closing the MCS window
-also ends `tauri dev`. The scratchpad `wv2` profile can be deleted afterwards.
+`node .agents/skills/drive-mcs/launch.mjs --stop "$S"`, and stop the `sim_vehicle` background
+task. Closing the MCS window also ends `tauri dev`. The scratchpad `wv2` profile can be deleted
+afterwards.
