@@ -56,6 +56,23 @@ export function greatCirclePath(pts: LonLat[]): LonLat[] {
   return out;
 }
 
+/** Halfway along the great circle from `a` to `b` (longitude in -180..180), e.g. for a leg's label. */
+export function greatCircleMidpoint(a: LonLat, b: LonLat): LonLat {
+  const path = greatCirclePath([a, b]);
+  if (path.length > 2) {
+    // Long leg: the path's points are evenly spaced, so the middle one (or the middle of the two).
+    const n = path.length - 1;
+    const m = n % 2 === 0 ? path[n / 2] : midChord(path[(n - 1) / 2], path[(n + 1) / 2]);
+    return [wrapLon(m[0]), m[1]];
+  }
+  return midChord(path[0], path[path.length - 1]);
+}
+
+const midChord = (a: LonLat, b: LonLat): LonLat => {
+  const [x, y, z] = [0, 1, 2].map((n) => toVec(a)[n] + toVec(b)[n]);
+  return [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
+};
+
 /** Cut a continuous path at the antimeridian into lines whose longitudes are all in -180..180. */
 export function splitAntimeridian(path: LonLat[]): LonLat[][] {
   const lines: LonLat[][] = [];
