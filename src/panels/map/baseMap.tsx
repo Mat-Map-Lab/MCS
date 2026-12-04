@@ -23,7 +23,7 @@ import {
   layerSource,
   kindsOf,
   mapTypeOf,
-  mapTypes,
+  shownMapTypes,
   KIND_SOURCE_KEY,
   tileUrl,
   typeForKind,
@@ -191,10 +191,12 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [sectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   const custom = useStore(customServersStore);
+  const downloads = useStore(tilePolicyStore)?.commercialDownloads ?? false;
+  const cached = useStore(dataDirStore).info?.mapLayers;
   useEffect(() => {
     if (!map) return;
     const apply = () => {
-      const vis = visibleLayers(mapType, sectional.overlay, custom);
+      const vis = visibleLayers(mapType, sectional.overlay, shownMapTypes(custom, downloads, cached ?? []));
       for (const name of allLayers(custom)) {
         if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", vis.has(name) ? "visible" : "none");
       }
@@ -205,7 +207,7 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
     };
     // Not map.isStyleLoaded(): it is false while tiles download (see styleReady.ts).
     return onStyleReady(map, apply);
-  }, [map, mapType, sectional.overlay, sectional.opacity, custom]);
+  }, [map, mapType, sectional.overlay, sectional.opacity, custom, downloads, cached]);
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
@@ -243,10 +245,12 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
     // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap).
     if (on) api.setMapOnline(true).then(() => chartReloadStore.update((n) => n + 1)).catch(() => {});
   };
-  const types = mapTypes(custom);
-  const active = mapTypeOf(mapType, custom);
+  const cached = useStore(dataDirStore).info?.mapLayers;
+  // Google / Bing sources appear only with tiles in the cache or downloads on (shownMapTypes).
+  const types = shownMapTypes(custom, !cachedOnly, cached ?? []);
+  const active = mapTypeOf(mapType, types);
   const setMapType = (id: string) => {
-    const t = mapTypeOf(id, custom);
+    const t = mapTypeOf(id, types);
     setKindSource({ ...kindSource, [t.kind]: t.id });
     setMapTypeSetting(t.id);
   };

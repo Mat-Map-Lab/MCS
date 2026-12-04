@@ -371,7 +371,10 @@ Dev helpers (env vars):
   layers (Sentinel-2 cloudless 2016 by EOX: CC BY 4.0, NOT a later year, those are non-commercial;
   USGS imagery / topo: public domain, US only, level ≤ 16; OpenStreetMap; the FAA chart) are the
   default map types and download freely. Google / Bing (`Layer::commercial`) are not offered for
-  other programs: their cached tiles always show, but missing ones download only after the user
+  other programs: their cached tiles always show, and a Google / Bing source is in the menus only
+  when the cache has its tiles (`shownMapTypes`; Rust `layers_present` counts non-empty folders)
+  or downloads are on; a saved choice not offered shows the default and is kept. Missing tiles
+  download only after the user
   accepts the notice on CONFIG > System (`config/MapSourceSettings.tsx`, setting
   `map.commercialTiles`, default off) and never when `HKLM\Software\MCS` DWORD
   `CommercialTileDownloads` = 0 (`commercial_locked_by_policy`, for organisations). Every layer

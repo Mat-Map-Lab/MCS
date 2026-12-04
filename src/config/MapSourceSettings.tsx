@@ -39,8 +39,9 @@ function CommercialTilesSection() {
         <h3>Google and Bing maps</h3>
       </div>
       <p className="muted small">
-        The open map types (Satellite, OpenStreetMap, USGS Topo, FAA VFR Sectional) download freely. Google and Bing
-        tiles already in the cache are always shown; downloading missing ones is off unless you turn it on here.
+        The open map sources (Sentinel-2 and USGS satellite, OpenStreetMap, USGS Topo, FAA VFR Sectional) download
+        freely. Google and Bing appear in the map menus only where the map cache already has their tiles (from Mission
+        Planner or MPDataFetcher, for example), unless you turn on downloading them here.
       </p>
       <div className="system-choices">
         <label className="system-choice" title={locked ? "Turned off for this PC by your administrator" : undefined}>

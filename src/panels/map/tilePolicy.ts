@@ -2,8 +2,11 @@
 // downloads missing ones only when the user turns that on (CONFIG > System; setting
 // `map.commercialTiles`, off by default) and never when the PC's policy locks it off (registry,
 // read by Rust: mcs_core::tiles::commercial_locked_by_policy). Tiles already in the cache are
-// always shown. The Rust side enforces it; this keeps the UI's view of it.
+// shown, and a Google / Bing source is offered in the map menus only when the cache has its tiles
+// or downloads are on (mapTypes.ts shownMapTypes). The Rust side enforces it; this keeps the UI's
+// view of it.
 import { api } from "../../core/api";
+import { applyDataDir } from "../../core/dataDir";
 import { getSetting, setSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
 import type { TilePolicy } from "../../core/types";
@@ -31,10 +34,13 @@ export function applyCommercialTiles(): Promise<TilePolicy> {
   });
 }
 
-/** The user's choice (CONFIG > System). Returns the policy in force (off when locked). */
+/** The user's choice (CONFIG > System). Returns the policy in force (off when locked). Turning
+ *  downloads off asks Rust again which layers the cache holds, so sources downloaded meanwhile
+ *  stay in the menus. */
 export function setCommercialTiles(enabled: boolean): Promise<TilePolicy> {
   setSetting(COMMERCIAL_TILES_KEY, enabled);
-  return api.setCommercialTiles(enabled).then((p) => {
+  return api.setCommercialTiles(enabled).then(async (p) => {
+    if (!p.commercialDownloads) await applyDataDir().catch(() => {});
     adopt(p);
     return p;
   });

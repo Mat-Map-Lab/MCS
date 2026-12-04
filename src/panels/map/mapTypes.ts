@@ -7,12 +7,14 @@
 // carries its attribution, shown on the map while it is visible.
 import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { TILE_BASE } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
 import { type CustomServer, customLayerName, customServersStore, escapeHtml } from "./customTiles";
+import { tilePolicyStore } from "./tilePolicy";
 
 /** What a map shows, the first menu; in menu order. */
 export const MAP_KINDS = [
   { id: "satellite", label: "Satellite" },
-  { id: "hybrid", label: "Hybrid (satellite + labels)" },
+  { id: "hybrid", label: "Hybrid" },
   { id: "street", label: "Street map" },
   { id: "topo", label: "Topographic" },
   { id: "sectional", label: "FAA VFR Sectional" },
@@ -112,7 +114,8 @@ const MIN_ZOOM: Record<string, number> = { FaaVfrSectional: 8 };
 /** Drawn above every other tile layer, in this order: the chart, then Google's hybrid labels. */
 const TOP_LAYERS = [SECTIONAL_LAYER, "GoogleHybridMap"];
 
-/** Every map type: the built-in ones, then the user's tile servers. */
+/** Every map type: the built-in ones, then the user's tile servers. Every one has its layers in
+ *  the map style; the menus offer only `shownMapTypes()`. */
 export function mapTypes(custom: CustomServer[] = customServersStore.get()): MapType[] {
   return [
     ...MAP_TYPES,
@@ -125,10 +128,23 @@ export function mapTypes(custom: CustomServer[] = customServersStore.get()): Map
   ];
 }
 
-/** The map type with this id, else the default (e.g. a deleted custom server). */
-export function mapTypeOf(id: string, custom?: CustomServer[]): MapType {
-  const all = mapTypes(custom);
-  return all.find((t) => t.id === id) ?? all[0];
+/** The map types the menus offer: all of them, except a Google / Bing source with nothing in the
+ *  cache while downloading it is off (it would only show an empty map). For Hybrid that means
+ *  imagery and labels both. `cached`: layers with tiles in the data folder (Rust
+ *  `layers_present`, in dataDirStore). */
+export function shownMapTypes(
+  custom: CustomServer[] = customServersStore.get(),
+  downloads: boolean = tilePolicyStore.get()?.commercialDownloads ?? false,
+  cached: string[] = dataDirStore.get().info?.mapLayers ?? [],
+): MapType[] {
+  return mapTypes(custom).filter((t) => !t.commercial || downloads || t.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)));
+}
+
+/** The map type with this id among `shown`, else the default: a deleted custom server, or a
+ *  Google / Bing source not offered now. The saved setting is left as it is, so the choice comes
+ *  back when it is offered again. */
+export function mapTypeOf(id: string, shown: MapType[] = shownMapTypes()): MapType {
+  return shown.find((t) => t.id === id) ?? shown[0] ?? MAP_TYPES[0];
 }
 
 /** Every tile layer, bottom to top: imagery in map-type order, the user's servers, then
@@ -164,8 +180,8 @@ export function tileUrl(name: string, tileKey: string, reload = 0): string {
 
 /** One style holding every tile layer; switching map type only toggles visibility, so the
  *  vehicle/track overlays are never torn down. */
-export function buildStyle(activeId: string, tileKey = "", custom?: CustomServer[]): StyleSpecification {
-  const active = mapTypeOf(activeId, custom);
+export function buildStyle(activeId: string, tileKey = "", custom?: CustomServer[], shown = shownMapTypes(custom)): StyleSpecification {
+  const active = mapTypeOf(activeId, shown);
   const style: StyleSpecification = {
     version: 8,
     sources: {},
@@ -184,8 +200,8 @@ export function buildStyle(activeId: string, tileKey = "", custom?: CustomServer
 }
 
 /** Layers shown for a map type, plus the sectional when it's laid over the map. */
-export function visibleLayers(activeId: string, sectionalOverlay = false, custom?: CustomServer[]): Set<string> {
-  const vis = new Set(mapTypeOf(activeId, custom).layers);
+export function visibleLayers(activeId: string, sectionalOverlay = false, shown = shownMapTypes()): Set<string> {
+  const vis = new Set(mapTypeOf(activeId, shown).layers);
   if (sectionalOverlay) vis.add(SECTIONAL_LAYER);
   return vis;
 }

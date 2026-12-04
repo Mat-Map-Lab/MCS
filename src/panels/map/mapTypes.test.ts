@@ -14,6 +14,7 @@ import {
   mapTypeLabel,
   mapTypeOf,
   mapTypes,
+  shownMapTypes,
   typeForKind,
   visibleLayers,
 } from "./mapTypes";
@@ -35,7 +36,7 @@ describe("map types", () => {
     expect(MAP_TYPES[0].commercial).toBeFalsy();
     expect(MAP_TYPES[0].layers.some((l) => COMMERCIAL_LAYERS.has(l))).toBe(false);
     // The sectional chart sits on open imagery too.
-    expect(mapTypeOf("faa-sectional").layers.some((l) => COMMERCIAL_LAYERS.has(l))).toBe(false);
+    expect(mapTypeOf("faa-sectional", mapTypes([])).layers.some((l) => COMMERCIAL_LAYERS.has(l))).toBe(false);
   });
 
   it("only Google and Bing layers are commercial", () => {
@@ -66,9 +67,9 @@ describe("map types", () => {
       "Bing",
       "Org imagery",
     ]);
-    expect([...visibleLayers("custom:org", false, list)]).toEqual(["Custom-org"]);
-    expect([...visibleLayers("custom:labels", false, list)]).toEqual(["EoxS2Cloudless", "UsgsImagery", "Custom-labels"]);
-    const src = buildStyle("custom:org", "", list).sources["Custom-org"] as RasterSourceSpecification;
+    expect([...visibleLayers("custom:org", false, mapTypes(list))]).toEqual(["Custom-org"]);
+    expect([...visibleLayers("custom:labels", false, mapTypes(list))]).toEqual(["EoxS2Cloudless", "UsgsImagery", "Custom-labels"]);
+    const src = buildStyle("custom:org", "", list, mapTypes(list)).sources["Custom-org"] as RasterSourceSpecification;
     expect(src.maxzoom).toBe(18);
     expect(src.attribution).toBe("© Org &lt;b&gt;x&lt;/b&gt;");
   });
@@ -78,13 +79,13 @@ describe("map types", () => {
     expect(kindsOf(types).map((k) => k.id)).toEqual(["satellite", "hybrid", "street", "topo", "sectional"]);
     expect(kindsOf(mapTypes([server({ kind: "custom" })])).map((k) => k.id)).toContain("custom");
     // Another kind keeps the source when that kind has it, else takes the kind's first (open) one.
-    expect(typeForKind("hybrid", mapTypeOf("google-sat"), types).id).toBe("google-hybrid");
-    expect(typeForKind("street", mapTypeOf("google-hybrid"), types).id).toBe("google-map");
-    expect(typeForKind("street", mapTypeOf("bing-sat"), types).id).toBe("osm");
-    expect(typeForKind("satellite", mapTypeOf("osm"), types).id).toBe("open-sat");
+    expect(typeForKind("hybrid", mapTypeOf("google-sat", types), types).id).toBe("google-hybrid");
+    expect(typeForKind("street", mapTypeOf("google-hybrid", types), types).id).toBe("google-map");
+    expect(typeForKind("street", mapTypeOf("bing-sat", types), types).id).toBe("osm");
+    expect(typeForKind("satellite", mapTypeOf("osm", types), types).id).toBe("open-sat");
     // The source last chosen for a kind wins: open satellite → (Google) hybrid → open satellite again.
-    expect(typeForKind("satellite", mapTypeOf("google-hybrid"), types, { satellite: "open-sat" }).id).toBe("open-sat");
-    expect(typeForKind("satellite", mapTypeOf("osm"), types, { satellite: "gone" }).id).toBe("open-sat");
+    expect(typeForKind("satellite", mapTypeOf("google-hybrid", types), types, { satellite: "open-sat" }).id).toBe("open-sat");
+    expect(typeForKind("satellite", mapTypeOf("osm", types), types, { satellite: "gone" }).id).toBe("open-sat");
     // Every kind offers an open source first, except hybrid (no open labels layer).
     for (const k of kindsOf(types)) {
       const first = types.find((t) => t.kind === k.id)!;
@@ -92,12 +93,26 @@ describe("map types", () => {
     }
     // Ids saved before the two-step menu.
     for (const id of ["google-hybrid", "google-sat", "google-map", "bing-sat", "bing-hybrid", "faa-sectional"]) {
-      expect(mapTypeOf(id).id).toBe(id);
+      expect(mapTypeOf(id, types).id).toBe(id);
     }
   });
 
+  it("offers Google / Bing only with tiles in the cache or downloads on", () => {
+    const ids = (downloads: boolean, cached: string[]) => shownMapTypes([], downloads, cached).map((t) => t.id);
+    const open = ["open-sat", "osm", "usgs-topo", "faa-sectional"];
+    expect(ids(false, [])).toEqual(open);
+    expect(kindsOf(shownMapTypes([], false, [])).map((k) => k.id)).toEqual(["satellite", "street", "topo", "sectional"]);
+    expect(ids(true, [])).toEqual(MAP_TYPES.map((t) => t.id));
+    // Google satellite cached: Google satellite only; hybrid needs the labels too.
+    expect(ids(false, ["GoogleSatelliteMap"])).toEqual(["open-sat", "google-sat", "osm", "usgs-topo", "faa-sectional"]);
+    expect(ids(false, ["GoogleSatelliteMap", "GoogleHybridMap"])).toContain("google-hybrid");
+    // A saved Google choice with no cache shows the default map; the choice itself is kept.
+    expect(mapTypeOf("google-hybrid", shownMapTypes([], false, [])).id).toBe("open-sat");
+    expect(visibleLayers("google-hybrid", false, shownMapTypes([], false, []))).toEqual(new Set(["EoxS2Cloudless", "UsgsImagery"]));
+  });
+
   it("a deleted server's saved map type falls back to the default", () => {
-    expect(mapTypeOf("custom:gone", []).id).toBe("open-sat");
+    expect(mapTypeOf("custom:gone", mapTypes([])).id).toBe("open-sat");
   });
 
   it("server ids are safe and unique", () => {

@@ -446,8 +446,9 @@ impl TileStore {
         *self.chart_oldest.lock().unwrap() = None; // the maps reload every tile from the new folder
     }
 
-    /// Known map layers that have a folder in the cache (`None` if the cache folder itself is
-    /// missing), e.g. to show whether a chosen data folder really holds map tiles.
+    /// Known map layers that have tiles in the cache: a folder with something in it (`None` if the
+    /// cache folder itself is missing). Shows whether a chosen data folder really holds map tiles,
+    /// and the maps offer Google / Bing only where it has them (or downloads are on).
     pub fn layers_present(&self) -> Option<Vec<String>> {
         let lang_dir = self.root().join(&self.lang);
         if !lang_dir.is_dir() {
@@ -455,7 +456,8 @@ impl TileStore {
         }
         let custom = self.custom.read().unwrap().iter().map(|c| c.layer_name()).collect::<Vec<_>>();
         let names = LAYERS.iter().map(|l| l.name.to_string()).chain(custom);
-        Some(names.filter(|n| lang_dir.join(n).is_dir()).collect())
+        let has_tiles = |n: &String| fs::read_dir(lang_dir.join(n)).is_ok_and(|mut d| d.next().is_some());
+        Some(names.filter(has_tiles).collect())
     }
 
     pub fn set_online(&self, enabled: bool) {
@@ -908,6 +910,9 @@ mod tests {
         assert_eq!(t.content_type, "image/jpeg");
         assert!(store.get("GoogleSatelliteMap", 3, 2, 6).is_none());
         assert!(store.get("..\\..\\Windows", 3, 2, 5).is_none());
+        assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap".to_string()]));
+        // An empty layer folder (Mission Planner can leave one) is not a cache.
+        fs::create_dir_all(dir.join("en").join("BingSatelliteMap")).unwrap();
         assert_eq!(store.layers_present(), Some(vec!["GoogleSatelliteMap".to_string()]));
         let _ = fs::remove_dir_all(dir);
     }
