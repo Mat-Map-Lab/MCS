@@ -1,6 +1,7 @@
 // Tile servers the user adds (CONFIG > System; setting `map.customServers.v1`): their
 // organisation's imagery, a server on an air-gapped network, any XYZ / quadkey service they may
-// use. Each becomes a map type on every map. Rust fetches and caches the tiles (layer
+// use. Each becomes a source of the kind of map the user chose for it (satellite, street map…)
+// on every map. Rust fetches and caches the tiles (layer
 // `Custom-<id>`, its own cache folder) and is the one that checks a server
 // (mcs_core::tiles::CustomTileServer::check); name, attribution and overlay are the UI's.
 // Servers are added and removed, never edited: a new address is a new id, so tiles cached from
@@ -8,11 +9,17 @@
 import { api } from "../../core/api";
 import { getSetting, setSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
+import type { MapKind } from "./mapTypes";
+
+/** Kinds a server can be listed under (mapTypes.ts MAP_KINDS; a type import only, no cycle). */
+const KINDS: readonly MapKind[] = ["satellite", "hybrid", "street", "topo", "sectional", "custom"];
 
 export interface CustomServer {
   /** Letters, digits and '-': the layer is `Custom-<id>`. */
   id: string;
   name: string;
+  /** The map kind it is listed under (its source in the second menu is its name). */
+  kind: MapKind;
   /** `https://…/{z}/{x}/{y}.png` (or `{quadkey}`); `{s}` = a, b or c. */
   url: string;
   /** The highest tile level the server has (maps enlarge beyond it). */
@@ -35,6 +42,7 @@ function clean(list: unknown): CustomServer[] {
     .map((s) => ({
       id: s.id,
       name: typeof s.name === "string" && s.name.trim() ? s.name : s.id,
+      kind: KINDS.includes(s.kind) ? s.kind : "custom",
       url: s.url,
       maxZoom: Number.isFinite(s.maxZoom) ? s.maxZoom : 18,
       attribution: typeof s.attribution === "string" ? s.attribution : "",

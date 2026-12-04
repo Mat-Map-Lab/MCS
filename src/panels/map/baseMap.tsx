@@ -21,9 +21,12 @@ import {
   allLayers,
   buildStyle,
   layerSource,
+  kindsOf,
   mapTypeOf,
   mapTypes,
+  KIND_SOURCE_KEY,
   tileUrl,
+  typeForKind,
   visibleLayers,
 } from "./mapTypes";
 import { CUSTOM_PREFIX, customServersStore } from "./customTiles";
@@ -219,10 +222,11 @@ export const SECTIONAL_KEY = "map.sectional";
 const DEFAULT_SECTIONAL: SectionalSetting = { overlay: false, opacity: 0.6 };
 const clampOpacity = (o: number) => (Number.isFinite(o) ? Math.max(0.1, Math.min(1, o)) : 0.6);
 
-/** Map type dropdown + "Online" toggle. The type is shared by all maps unless `typeKey` gives a
- *  map its own (copies of the Flight Map); Online is always shared. */
+/** Map kind + source dropdowns and the "Online" toggle. The type is shared by all maps unless
+ *  `typeKey` gives a map its own (copies of the Flight Map); Online is always shared. */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
-  const [mapType, setMapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
+  const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
+  const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
   const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
   const [sectional, setSectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   const custom = useStore(customServersStore);
@@ -239,26 +243,47 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
     // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap).
     if (on) api.setMapOnline(true).then(() => chartReloadStore.update((n) => n + 1)).catch(() => {});
   };
-  const isChartType = mapType === SECTIONAL_TYPE;
+  const types = mapTypes(custom);
+  const active = mapTypeOf(mapType, custom);
+  const setMapType = (id: string) => {
+    const t = mapTypeOf(id, custom);
+    setKindSource({ ...kindSource, [t.kind]: t.id });
+    setMapTypeSetting(t.id);
+  };
+  const sources = types.filter((t) => t.kind === active.kind);
+  const isChartType = active.id === SECTIONAL_TYPE;
   return (
     <>
       <span className="maptype-stack">
-        <select
-          value={mapTypeOf(mapType, custom).id}
-          onChange={(e) => setMapType(e.target.value)}
-          title={
-            cachedOnly
-              ? "Map type. Google and Bing show only tiles already in the cache: downloading them is off (CONFIG > System)."
-              : "Map type"
-          }
-        >
-          {mapTypes(custom).map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.commercial && cachedOnly ? `${t.label} (cached only)` : t.label}
-            </option>
+        <select value={active.kind} onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)} title="Map type" aria-label="Map type">
+          {kindsOf(types).map((k) => (
+            <option key={k.id} value={k.id}>{k.label}</option>
           ))}
         </select>
-        {(isChartType || sectional.overlay) && <ChartAdvisory />}
+        {/* Always there and one width, so the controls after it never move. */}
+        <select
+          className="map-source"
+          value={active.id}
+          onChange={(e) => setMapType(e.target.value)}
+          disabled={sources.length < 2}
+          title={sources.length < 2 ? `Map source: ${active.source} (the only one for this map type)` : `Map source: ${active.source}`}
+          aria-label="Map source"
+        >
+          {sources.map((t) => (
+            <option key={t.id} value={t.id}>{t.source}</option>
+          ))}
+        </select>
+        <span className="maptype-notes">
+          {(isChartType || sectional.overlay) && <ChartAdvisory />}
+          {active.commercial && cachedOnly && (
+            <span
+              className="chart-advisory muted"
+              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in CONFIG > System > Google and Bing maps.`}
+            >
+              {active.source}: cached tiles only
+            </span>
+          )}
+        </span>
       </span>
       <label title="Download map tiles and terrain that are not in the cache (saved into it)">
         <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online

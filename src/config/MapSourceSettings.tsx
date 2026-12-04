@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../core/store";
 import { useUiLocked } from "../shell/uiLock";
 import { type CustomServer, customServersStore, newServerId, saveCustomServers } from "../panels/map/customTiles";
+import { MAP_KINDS, type MapKind } from "../panels/map/mapTypes";
 import { applyCommercialTiles, setCommercialTiles, tilePolicyStore } from "../panels/map/tilePolicy";
 
 export function MapSourceSettings() {
@@ -82,7 +83,7 @@ function CommercialTilesSection() {
   );
 }
 
-const EMPTY = { name: "", url: "", maxZoom: "18", attribution: "", overlay: false };
+const EMPTY = { name: "", kind: "satellite" as MapKind, url: "", maxZoom: "18", attribution: "", overlay: false };
 
 function CustomServersSection() {
   const servers = useStore(customServersStore);
@@ -107,6 +108,7 @@ function CustomServersSection() {
     const server: CustomServer = {
       id: newServerId(name, servers.map((s) => s.id)),
       name,
+      kind: draft.kind,
       url: draft.url.trim(),
       maxZoom,
       attribution: draft.attribution.trim(),
@@ -121,7 +123,7 @@ function CustomServersSection() {
       </div>
       <p className="muted small">
         Add map imagery from any tile server you may use: your organisation's, or one on your own network. Each becomes
-        a map type on every map, and its tiles are cached for offline use like the others. The address holds{" "}
+        a source of the kind of map you choose (on every map), and its tiles are cached for offline use like the others. The address holds{" "}
         <code>{"{z}"}</code>, <code>{"{x}"}</code> and <code>{"{y}"}</code> (or <code>{"{quadkey}"}</code>);{" "}
         <code>{"{s}"}</code> becomes a, b or c. Make sure the server's terms allow this use.
       </p>
@@ -132,6 +134,7 @@ function CustomServersSection() {
               <tr key={s.id}>
                 <td>
                   <b>{s.name}</b>
+                  <span className="muted small"> · {MAP_KINDS.find((k) => k.id === s.kind)?.label}</span>
                   {s.overlay && <span className="muted small"> (over satellite)</span>}
                   <div className="muted small system-path-text">{s.url}</div>
                   {s.attribution && <div className="muted small">{s.attribution}</div>}
@@ -149,6 +152,14 @@ function CustomServersSection() {
       )}
       <div className="custom-server-form">
         <input type="text" placeholder="Name" value={draft.name} aria-label="Name" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        <label title="Which map menu it is listed under; its name is the source">
+          Kind{" "}
+          <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as MapKind })}>
+            {MAP_KINDS.map((k) => (
+              <option key={k.id} value={k.id}>{k.label}</option>
+            ))}
+          </select>
+        </label>
         <label title="The highest tile level the server has; maps enlarge it beyond">
           Max level{" "}
           <input type="number" min={1} max={22} value={draft.maxZoom} onChange={(e) => setDraft({ ...draft, maxZoom: e.target.value })} />

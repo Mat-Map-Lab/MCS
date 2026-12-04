@@ -4,11 +4,24 @@ import type { RasterSourceSpecification } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import type { CustomServer } from "./customTiles";
 import { escapeHtml, newServerId } from "./customTiles";
-import { ATTRIBUTION, COMMERCIAL_LAYERS, MAP_TYPES, allLayers, buildStyle, mapTypeOf, mapTypes, visibleLayers } from "./mapTypes";
+import {
+  ATTRIBUTION,
+  COMMERCIAL_LAYERS,
+  MAP_TYPES,
+  allLayers,
+  buildStyle,
+  kindsOf,
+  mapTypeLabel,
+  mapTypeOf,
+  mapTypes,
+  typeForKind,
+  visibleLayers,
+} from "./mapTypes";
 
 const server = (over: Partial<CustomServer> = {}): CustomServer => ({
   id: "org",
   name: "Org imagery",
+  kind: "satellite",
   url: "https://tiles.example.org/{z}/{x}/{y}.png",
   maxZoom: 18,
   attribution: "© Org <b>x</b>",
@@ -44,17 +57,43 @@ describe("map types", () => {
     expect(ids.indexOf("GoogleSatelliteMap")).toBeLessThan(ids.indexOf("FaaVfrSectional"));
   });
 
-  it("a tile server becomes a map type, alone or over the open imagery", () => {
-    const list = [server(), server({ id: "labels", name: "Labels", overlay: true })];
-    expect(mapTypes(list).slice(-2).map((t) => [t.id, t.label])).toEqual([
-      ["custom:org", "Org imagery"],
-      ["custom:labels", "Labels"],
+  it("a tile server becomes a source of its kind, alone or over the open imagery", () => {
+    const list = [server(), server({ id: "labels", name: "Labels", kind: "custom", overlay: true })];
+    expect(mapTypes(list).slice(-2).map(mapTypeLabel)).toEqual(["Satellite · Org imagery", "Other · Labels"]);
+    expect(mapTypes(list).filter((t) => t.kind === "satellite").map((t) => t.source)).toEqual([
+      "Open (Sentinel-2, USGS)",
+      "Google",
+      "Bing",
+      "Org imagery",
     ]);
     expect([...visibleLayers("custom:org", false, list)]).toEqual(["Custom-org"]);
     expect([...visibleLayers("custom:labels", false, list)]).toEqual(["EoxS2Cloudless", "UsgsImagery", "Custom-labels"]);
     const src = buildStyle("custom:org", "", list).sources["Custom-org"] as RasterSourceSpecification;
     expect(src.maxzoom).toBe(18);
     expect(src.attribution).toBe("© Org &lt;b&gt;x&lt;/b&gt;");
+  });
+
+  it("is picked as a kind, then a source; saved ids keep working", () => {
+    const types = mapTypes([]);
+    expect(kindsOf(types).map((k) => k.id)).toEqual(["satellite", "hybrid", "street", "topo", "sectional"]);
+    expect(kindsOf(mapTypes([server({ kind: "custom" })])).map((k) => k.id)).toContain("custom");
+    // Another kind keeps the source when that kind has it, else takes the kind's first (open) one.
+    expect(typeForKind("hybrid", mapTypeOf("google-sat"), types).id).toBe("google-hybrid");
+    expect(typeForKind("street", mapTypeOf("google-hybrid"), types).id).toBe("google-map");
+    expect(typeForKind("street", mapTypeOf("bing-sat"), types).id).toBe("osm");
+    expect(typeForKind("satellite", mapTypeOf("osm"), types).id).toBe("open-sat");
+    // The source last chosen for a kind wins: open satellite → (Google) hybrid → open satellite again.
+    expect(typeForKind("satellite", mapTypeOf("google-hybrid"), types, { satellite: "open-sat" }).id).toBe("open-sat");
+    expect(typeForKind("satellite", mapTypeOf("osm"), types, { satellite: "gone" }).id).toBe("open-sat");
+    // Every kind offers an open source first, except hybrid (no open labels layer).
+    for (const k of kindsOf(types)) {
+      const first = types.find((t) => t.kind === k.id)!;
+      expect(!!first.commercial, k.id).toBe(k.id === "hybrid");
+    }
+    // Ids saved before the two-step menu.
+    for (const id of ["google-hybrid", "google-sat", "google-map", "bing-sat", "bing-hybrid", "faa-sectional"]) {
+      expect(mapTypeOf(id).id).toBe(id);
+    }
   });
 
   it("a deleted server's saved map type falls back to the default", () => {

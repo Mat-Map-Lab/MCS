@@ -242,9 +242,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: color-mix(in srgb, var(--bg-panel) 88%, transparent); padding: 4px 6px; border-radius: 4px; border: 1px solid var(--border);
 }
 /* Map type + the VFR chart advisory hanging just below it (doesn't change the toolbar's height). */
-.maptype-stack { position: relative; display: inline-flex; }
+.maptype-stack { position: relative; display: inline-flex; gap: 4px; }
+/* Fixed width (long tile server names are cut), so switching sources never moves the toolbar. */
+.maptype-stack select.map-source { width: 180px; text-overflow: ellipsis; }
+/* Notes under the map menus: the VFR chart edition, "cached tiles only". */
+.maptype-notes {
+  position: absolute; top: calc(100% + 7px); left: -6px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+}
 .chart-advisory {
-  position: absolute; top: calc(100% + 7px); left: -6px; white-space: nowrap; font-size: 11px; line-height: 1.3;
+  white-space: nowrap; font-size: 11px; line-height: 1.3;
   padding: 2px 7px; border-radius: 3px; background: color-mix(in srgb, var(--bg-panel) 88%, transparent); border: 1px solid var(--border);
   pointer-events: auto;
 }

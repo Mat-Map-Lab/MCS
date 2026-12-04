@@ -1,14 +1,30 @@
-// Map types offered in the map panel. `layers` are tile cache folder names (Mission Planner's
-// for its layers; see crates/mcs-core/src/tiles.rs), drawn bottom to top. The open map types
-// come first (the first is the default); Google / Bing download only when the user allows it
-// (tilePolicy.ts). Every layer carries its attribution, shown on the map while it is visible.
+// Map types offered in the map panel, picked in two steps: the kind of map (satellite, street
+// map, VFR sectional…) and, when there is more than one, its source (open data, Google, Bing,
+// the user's own servers). A map type's id is what the `map.type` setting saves. `layers` are
+// tile cache folder names (Mission Planner's for its layers; see crates/mcs-core/src/tiles.rs),
+// drawn bottom to top. The open sources come first in each kind (the very first map type is the
+// default); Google / Bing download only when the user allows it (tilePolicy.ts). Every layer
+// carries its attribution, shown on the map while it is visible.
 import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { TILE_BASE } from "../../core/api";
 import { type CustomServer, customLayerName, customServersStore, escapeHtml } from "./customTiles";
 
+/** What a map shows, the first menu; in menu order. */
+export const MAP_KINDS = [
+  { id: "satellite", label: "Satellite" },
+  { id: "hybrid", label: "Hybrid (satellite + labels)" },
+  { id: "street", label: "Street map" },
+  { id: "topo", label: "Topographic" },
+  { id: "sectional", label: "FAA VFR Sectional" },
+  { id: "custom", label: "Other" },
+] as const;
+export type MapKind = (typeof MAP_KINDS)[number]["id"];
+
 export interface MapType {
   id: string;
-  label: string;
+  kind: MapKind;
+  /** Who provides it, the second menu (shown when a kind has more than one source). */
+  source: string;
   layers: string[];
   /** Google / Bing: downloaded only when allowed (CONFIG > System); cached tiles always show. */
   commercial?: boolean;
@@ -17,19 +33,45 @@ export interface MapType {
 /** Open imagery: Sentinel-2 everywhere, the sharper USGS imagery on top of it in the US. */
 const OPEN_IMAGERY = ["EoxS2Cloudless", "UsgsImagery"];
 
+// The ids are saved settings (Mission Planner-era ones like "google-hybrid" included): keep them.
 export const MAP_TYPES: MapType[] = [
-  { id: "open-sat", label: "Satellite (open)", layers: OPEN_IMAGERY },
-  { id: "osm", label: "OpenStreetMap", layers: ["OpenStreetMap"] },
+  { id: "open-sat", kind: "satellite", source: "Open (Sentinel-2, USGS)", layers: OPEN_IMAGERY },
+  { id: "google-sat", kind: "satellite", source: "Google", layers: ["GoogleSatelliteMap"], commercial: true },
+  { id: "bing-sat", kind: "satellite", source: "Bing", layers: ["BingSatelliteMap"], commercial: true },
+  { id: "google-hybrid", kind: "hybrid", source: "Google", layers: ["GoogleSatelliteMap", "GoogleHybridMap"], commercial: true },
+  { id: "bing-hybrid", kind: "hybrid", source: "Bing", layers: ["BingHybridMap"], commercial: true },
+  { id: "osm", kind: "street", source: "OpenStreetMap", layers: ["OpenStreetMap"] },
+  { id: "google-map", kind: "street", source: "Google", layers: ["GoogleMap"], commercial: true },
   // USGS topo covers the US only: OpenStreetMap shows elsewhere.
-  { id: "usgs-topo", label: "USGS Topo (US)", layers: ["OpenStreetMap", "UsgsTopo"] },
+  { id: "usgs-topo", kind: "topo", source: "USGS (US)", layers: ["OpenStreetMap", "UsgsTopo"] },
   // FAA VFR sectional chart over the open imagery (which shows outside the US and below level 8).
-  { id: "faa-sectional", label: "FAA VFR Sectional", layers: [...OPEN_IMAGERY, "FaaVfrSectional"] },
-  { id: "google-hybrid", label: "Google Hybrid", layers: ["GoogleSatelliteMap", "GoogleHybridMap"], commercial: true },
-  { id: "google-sat", label: "Google Satellite", layers: ["GoogleSatelliteMap"], commercial: true },
-  { id: "google-map", label: "Google Map", layers: ["GoogleMap"], commercial: true },
-  { id: "bing-sat", label: "Bing Satellite", layers: ["BingSatelliteMap"], commercial: true },
-  { id: "bing-hybrid", label: "Bing Hybrid", layers: ["BingHybridMap"], commercial: true },
+  { id: "faa-sectional", kind: "sectional", source: "FAA", layers: [...OPEN_IMAGERY, "FaaVfrSectional"] },
 ];
+
+/** "Satellite · Google": a map type in one line (window titles, tests, messages). */
+export function mapTypeLabel(t: MapType): string {
+  const kind = MAP_KINDS.find((k) => k.id === t.kind)?.label ?? t.kind;
+  return `${kind} · ${t.source}`;
+}
+
+/** The kinds that have at least one map type, in menu order. */
+export function kindsOf(types: MapType[]): (typeof MAP_KINDS)[number][] {
+  return MAP_KINDS.filter((k) => types.some((t) => t.kind === k.id));
+}
+
+/** The source last chosen for each kind (map type id by kind), so Satellite → Hybrid → Satellite
+ *  comes back to the same satellite source. */
+export const KIND_SOURCE_KEY = "map.kindSource";
+
+/** The map type to show when the user picks another kind: the source last chosen for that kind
+ *  (`remembered`), else the same source if the kind has it (Google satellite → Google hybrid),
+ *  else the kind's first (open) source. */
+export function typeForKind(kind: string, current: MapType, types: MapType[], remembered: Record<string, string> = {}): MapType {
+  const ofKind = types.filter((t) => t.kind === kind);
+  return (
+    ofKind.find((t) => t.id === remembered[kind]) ?? ofKind.find((t) => t.source === current.source) ?? ofKind[0] ?? current
+  );
+}
 
 /** Google / Bing layers (their sources are reloaded when downloads are turned on). */
 export const COMMERCIAL_LAYERS = new Set(MAP_TYPES.filter((t) => t.commercial).flatMap((t) => t.layers));
@@ -76,7 +118,8 @@ export function mapTypes(custom: CustomServer[] = customServersStore.get()): Map
     ...MAP_TYPES,
     ...custom.map((c) => ({
       id: `custom:${c.id}`,
-      label: c.name,
+      kind: c.kind,
+      source: c.name,
       layers: c.overlay ? [...OPEN_IMAGERY, customLayerName(c)] : [customLayerName(c)],
     })),
   ];

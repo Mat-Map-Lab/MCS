@@ -364,7 +364,10 @@ Dev helpers (env vars):
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
   `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
-- **Map sources (release requirement: no terms-of-service violations by default):** the open
+- **Map sources (release requirement: no terms-of-service violations by default):** the map toolbar
+  picks a map kind (satellite, hybrid, street, topo, sectional, other) then, when the kind has more
+  than one, its source (`MapType.kind` / `source` in `panels/map/mapTypes.ts`; the saved `map.type`
+  is still one id, old ids like `google-hybrid` kept). The open
   layers (Sentinel-2 cloudless 2016 by EOX: CC BY 4.0, NOT a later year, those are non-commercial;
   USGS imagery / topo: public domain, US only, level ≤ 16; OpenStreetMap; the FAA chart) are the
   default map types and download freely. Google / Bing (`Layer::commercial`) are not offered for
