@@ -124,7 +124,8 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
   button, map or HUD element. Show the result (before and after when something changed), taken
   from MCS itself, with only open map sources on any map (no Google / Bing imagery). Leave out
   anything you don't want public: real locations, names, vehicle ids.
-- Run `npm run check` before pushing. CI runs it on Windows for every pull request.
+- CI runs `npm run check` on Windows for every pull request, each check as its own step; you
+  don't need to run it before pushing (handy locally when a check fails).
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
 ### Signing off (optional)

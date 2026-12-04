@@ -1,5 +1,8 @@
 # Runs the same checks as `npm run check` (contract, third-party notices, bundle budget, UI and
 # Rust tests) on every pull request and on pushes to main. Windows only: MCS is a Windows app.
+# Contributors and agents don't run them before opening a PR: this is where they run. Each check
+# is its own step and every one runs even after another fails, so the PR shows all failures by
+# name at once. Keep the steps in step with the "check" script in package.json.
 name: check
 
 on:
@@ -28,6 +31,25 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: npm ci
-      - run: npx tsc --noEmit
-      - run: npm run check
+      - id: install
+        run: npm ci
+      - name: Router and skills
+        run: npm run check:agents
+      - name: Type-check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npx tsc --noEmit
+      - name: UI / Rust contract
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:contract
+      - name: Third-party notices
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:notices
+      - name: Startup bundle budget
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:bundle
+      - name: UI tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - name: Rust tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run check:rust
