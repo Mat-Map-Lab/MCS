@@ -7,7 +7,9 @@
 // writing MCS gave it. An older MCS skips parts, settings, panels, HUD elements, tiles and logic
 // inputs / actions it doesn't know and says which; a newer one does the same with what it no longer
 // has. Settings whose key carries a format version (`….v2`) that differs from this version's are
-// not read (the current value stays). Nothing a profile can't express is ever half-applied: a logic
+// not read (the current value stays). Each part lists what its writer knew (`knows`): settings and
+// items newer than the profile keep this computer's values, so an old profile merges into a newer
+// setup instead of resetting it. Nothing a profile can't express is ever half-applied: a logic
 // function that loses a part comes in switched off.
 //
 // Applying writes the settings and reloads the main window (most stores read their settings once
@@ -44,6 +46,13 @@ export interface ProfilePart {
   screen?: ScreenEntry;
   /** The logic functions part. */
   logic?: { rules: unknown[]; controls: unknown[] };
+  /** Every setting key the writing MCS could have put in this part, saved or not. A key it knew
+   *  but didn't carry was at its default there (it goes back to default here); a key it didn't
+   *  know (newer than that MCS, or a profile written before `knows`) keeps this computer's value. */
+  knows?: string[];
+  /** The same for settings made of named items (HUD elements, confirmation buttons, unit
+   *  quantities): the item ids the writer knew. Items it didn't know keep this computer's value. */
+  knowsItems?: Record<string, string[]>;
 }
 
 export interface Profile {
@@ -175,14 +184,40 @@ function panelSettings(layout: unknown, all: string[]): Record<string, unknown> 
   return out;
 }
 
+/** Every setting the panels of a layout can have in this version (saved or not). */
+function panelSettingKeys(layout: unknown): string[] {
+  return panelIds(layout).flatMap((id) => {
+    const mod = moduleOf(id);
+    if (!isCopy(id)) return PANEL_SETTING_KEYS[mod] ?? [];
+    return [...(PANEL_SETTING_KEYS[mod] ?? []), ...(COPY_ONLY_KEYS[mod] ?? [])].map((k) => `${k}@${id}`);
+  });
+}
+
+/** A screen's own keys besides its layout. */
+const screenKeys = (ws: string) => [`layout.${ws}.hudAspect`, `layout.${ws}.introduced`];
+
+/** Settings made of named items, each item on its own (HUD elements, confirmation buttons, unit
+ *  quantities): an import merges them item by item. The ids this version knows: */
+const ITEM_SETTINGS: Record<string, () => string[]> = {
+  "hud.layout.v1": () => [...WIDGET_BY_ID.keys()],
+  "confirm.styles.v1": () => [...CONFIRMABLE_BY_ID.keys()],
+  "units.v2": () => Object.keys(UNIT_CHOICES),
+};
+
+/** A layout key in another format version than this one uses (`layout.plan.v2` left over from
+ *  before PLAN moved to v3): never exported, and ignored in a profile that has the current one. */
+const isOtherLayoutVersion = (k: string, ws: string) => /^layout\.[^.]+\.v\d+$/.test(k) && k.startsWith(`layout.${ws}.`) && k !== layoutKeyOf(ws);
+
 function screenPart(s: ScreenEntry, all: string[]): ProfilePart {
   const ws = workspaceIdOf(s.id);
-  const own = saved(all.filter((k) => k.startsWith(`layout.${ws}.`)));
+  const own = saved(all.filter((k) => k.startsWith(`layout.${ws}.`) && !isOtherLayoutVersion(k, ws)));
+  const layout = own[layoutKeyOf(ws)];
   return {
     id: `screen:${s.id}`,
     label: `${s.label} screen`,
     screen: { ...s },
-    settings: { ...own, ...panelSettings(own[layoutKeyOf(ws)], all) },
+    settings: { ...own, ...panelSettings(layout, all) },
+    knows: [layoutKeyOf(ws), ...screenKeys(ws), ...panelSettingKeys(layout)],
   };
 }
 
@@ -197,7 +232,11 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
     if (!chosen.has(c.id)) continue;
     // The screen list as it is now (also before it was ever changed: then it is the default).
     const settings = c.id === "screenList" ? { "screens.v1": screensStore.get() } : saved(c.keys);
-    parts.push({ id: c.id, label: c.label, settings });
+    const items = c.keys.filter((k) => k in ITEM_SETTINGS);
+    parts.push({
+      id: c.id, label: c.label, settings, knows: [...c.keys],
+      ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
+    });
   }
   if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.label, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
   return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
@@ -248,6 +287,8 @@ export function isKnownPart(p: ProfilePart): boolean {
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const list = (xs: string[]) => xs.map((x) => `"${x}"`).join(", ");
 
 /** `key` = `<base>.v<n>`, and this version uses `<base>.v<m>` (m ≠ n): which one, and older or newer. */
@@ -304,8 +345,10 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       for (const [k, v] of Object.entries(settings)) {
         if (k === layoutKey || k === `layout.${ws}.hudAspect` || k === `layout.${ws}.introduced`) {
           writes[k] = v;
-        } else if (/^layout\.[^.]+\.v\d+$/.test(k) && k.startsWith(`layout.${ws}.`)) {
+        } else if (isOtherLayoutVersion(k, ws)) {
           // The screen's layout in another format version (dockview layouts change with MCS).
+          // A leftover beside the current one (older profiles exported those too): ignored.
+          if (layout !== undefined) continue;
           const older = Number(k.split(".v").pop()) < Number(layoutKey.split(".v").pop());
           plan.warnings.push(`${name}: its layout was saved in ${older ? "an older" : "a newer"} format this version can't read; the screen keeps ${screens.some((s) => s.id === id) ? "its current layout" : "its starting layout"}.`);
           keepLayout = true;
@@ -323,14 +366,24 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       const missing = [...new Set(panelIds(layout).filter((pid) => !knownModule(pid)).map(moduleOf))];
       if (missing.length) plan.warnings.push(`${name}: ${plural(missing.length, "panel")} not in this version (${list(missing)}) ${missing.length === 1 ? "is" : "are"} left out of it.`);
       if (unknownKeys.length) plan.warnings.push(`${name}: ${plural(unknownKeys.length, "setting")} this version doesn't have (${list(unknownKeys)}) left out.`);
-      // What the screen has now and the profile doesn't: back to defaults (its layout, its panel
-      // copies' settings). Plain keys of first copies are shared with other screens: only written.
-      const current = savedValue(layoutKey);
-      const oldCopies = panelIds(current).filter(isCopy);
+      // Which new panels were already added to the layout: belongs to the layout, so it stays
+      // with the current one when that is kept.
+      const introducedKey = `layout.${ws}.introduced`;
+      if (keepLayout) delete writes[introducedKey];
+      // What the screen has now and the profile doesn't carry. Settings its writer knew were at
+      // their default there: back to default. Settings it didn't know (newer than that MCS) stay.
+      // The settings of panel copies the new layout no longer has are forgotten.
+      const knows = new Set(strings(part.knows));
+      const replaced = !keepLayout && (layout !== undefined || knows.has(layoutKey));
+      const stays = new Set(panelIds(layout));
+      const goneCopies = replaced ? panelIds(savedValue(layoutKey)).filter((c) => isCopy(c) && !stays.has(c)) : [];
       for (const k of all) {
-        const ownKey = k.startsWith(`layout.${ws}.`) && !(keepLayout && /\.v\d+$/.test(k));
-        const copyKey = oldCopies.some((c) => k.endsWith(`@${c}`));
-        if ((ownKey || copyKey) && !(k in writes)) plan.writes.push([k, undefined]);
+        if (k in writes) continue;
+        const reset =
+          isOtherLayoutVersion(k, ws) || // unreadable leftovers
+          (knows.has(k) && !(keepLayout && (k === layoutKey || k === introducedKey))) ||
+          goneCopies.some((c) => k.endsWith(`@${c}`));
+        if (reset) plan.writes.push([k, undefined]);
       }
       plan.writes.push(...Object.entries(writes));
       // The screen itself: replaced if it is here, else added at the end of the menu.
@@ -357,11 +410,12 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
           if (Array.isArray(v)) screenOrder = v as ScreenEntry[];
           continue;
         }
-        plan.writes.push([k, v]);
+        plan.writes.push([k, mergeItems(k, v, part)]);
         checkContent(cat.label, k, v, plan.warnings);
         continue;
       }
       const other = otherVersion(k, cat.keys);
+      if (other && other.current in settings) continue; // an old copy beside the current one
       if (other) {
         plan.warnings.push(formatNote(cat.label, k, other.older));
         kept.add(other.current);
@@ -369,8 +423,10 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
         plan.warnings.push(`${cat.label}: setting "${k}" isn't in this version; left out.`);
       }
     }
-    // Keys of the category the profile doesn't have were never changed there: defaults.
-    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && !kept.has(k) && all.includes(k)) plan.writes.push([k, undefined]);
+    // Keys the profile doesn't carry: the ones its writer knew were at their default there, so
+    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value.
+    const knows = new Set(strings(part.knows));
+    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && all.includes(k)) plan.writes.push([k, undefined]);
     plan.applied.push(cat.label);
   }
 
@@ -399,6 +455,23 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
   return plan;
 }
 
+const knownUnit = (q: string, id: unknown) => !!(UNIT_CHOICES as Record<string, { id: string }[]>)[q]?.some((u) => u.id === id);
+
+/** A setting made of named items (ITEM_SETTINGS), merged item by item over this computer's: the
+ *  items the profile's writer knew are the profile's (one it doesn't carry was at its default
+ *  there); items it didn't know, newer than that MCS, keep their value here. A unit this version
+ *  doesn't have keeps yours. Other settings: the profile's value as it is. */
+function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
+  if (!(key in ITEM_SETTINGS) || !isObj(v)) return v;
+  const current = savedValue(key);
+  const out: Record<string, unknown> = isObj(current) ? { ...current } : {};
+  const usable = (id: string) => key !== "units.v2" || knownUnit(id, v[id]);
+  const knew = isObj(part.knowsItems) ? strings(part.knowsItems[key]) : [];
+  for (const id of knew) if (!(id in v) || usable(id)) delete out[id];
+  for (const [id, x] of Object.entries(v)) if (usable(id)) out[id] = x;
+  return out;
+}
+
 /** Things inside a setting that this version may not have (HUD elements, Actions tiles…). */
 function checkContent(label: string, key: string, v: unknown, warnings: string[]) {
   const unknown = (ids: string[], what: string) => {
@@ -413,8 +486,8 @@ function checkContent(label: string, key: string, v: unknown, warnings: string[]
   if (key === "confirm.styles.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !CONFIRMABLE_BY_ID.has(id)), "button");
   if (key === "units.v2" && v && typeof v === "object") {
     // Each quantity falls back to metric on its own (units.ts) when its unit isn't known.
-    const bad = Object.entries(v as Record<string, unknown>).filter(([q, id]) => !(UNIT_CHOICES as Record<string, { id: string }[]>)[q]?.some((u) => u.id === id));
-    if (bad.length) warnings.push(`${label}: ${bad.map(([q, id]) => `${q} in "${id}"`).join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} in this version; metric is used there instead.`);
+    const bad = Object.entries(v as Record<string, unknown>).filter(([q, id]) => !knownUnit(q, id));
+    if (bad.length) warnings.push(`${label}: ${bad.map(([q, id]) => `${q} in "${id}"`).join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} in this version; yours ${bad.length === 1 ? "is" : "are"} kept.`);
   }
 }
 

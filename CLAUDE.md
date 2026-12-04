@@ -362,8 +362,12 @@ Dev helpers (env vars):
   export / save / load. **Compatibility both ways (user requirement):** `planImport` names, before
   anything changes, every part / setting / panel / HUD element / Actions tile / confirmation / unit /
   logic input-operator-action this version doesn't have, and leaves it out; a key in another format
-  version (`x.v1` vs `x.v2`, layouts too) isn't read and the current value stays; a logic function
-  that loses anything comes in switched OFF. Applying: pop-outs close, logic goes to Rust, settings
+  version (`x.v1` vs `x.v2`, layouts too) isn't read and the current value stays (leftover old-format
+  layouts are never exported); a logic function that loses anything comes in switched OFF.
+  **Merging (user requirement):** each part lists what its writer knew (`knows`: setting keys;
+  `knowsItems`: HUD element / confirmation / unit-quantity ids, `ITEM_SETTINGS`, merged item by item).
+  Known but absent = at its default there → default here; not known (newer than that MCS, or a
+  profile without `knows`) → this computer's value stays. Applying: pop-outs close, logic goes to Rust, settings
   are written (`writeSettings`), `freezeSettings()` stops later writes, the main window reloads and
   LAYOUT > Profiles shows what came in (`profiles/appliedNote.ts`). Import never deletes a screen.
   **A new setting must be placed:** in a category, `PANEL_SETTING_KEYS` or `NOT_IN_PROFILES`

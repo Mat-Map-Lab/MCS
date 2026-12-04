@@ -111,7 +111,7 @@ describe("export and import", () => {
     put("theme.current.v1", { name: "Mine" });
     await boot();
     const profile = { format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": {} } },
+      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": {} }, knows: ["hud.layout.v1", "hud.aoaZones.v1"] },
       { id: "theme", label: "Theme", settings: { "theme.current.v1": { name: "Theirs" } } },
     ] };
     await importAll(profile, ["hud"]);
@@ -151,7 +151,7 @@ describe("profiles from another version", () => {
       `HUD layout: setting "hud.sparkles" isn't in this version; left out.`,
       `Actions tab: 1 Actions tile not in this version ("teleport") left out.`,
       `Confirmations: 1 button not in this version ("launchMissiles") left out.`,
-      `Units: speed in "machs" isn't in this version; metric is used there instead.`,
+      `Units: speed in "machs" isn't in this version; yours is kept.`,
       `DATA screen: 1 panel not in this version ("radarPanel") is left out of it.`,
       `"COCKPIT screen" isn't in this version of MCS (it was made by MCS 9.0.0), so it was left out.`,
     ]);
@@ -177,6 +177,75 @@ describe("profiles from another version", () => {
     expect(get("actions.grid.v2").cols).toBe(3);
     expect(get("layout.plan.v3")).toEqual(layout("planMap"));
     expect(get("layout.plan.v2")).toBeUndefined();
+  });
+
+  it("a profile lists what its MCS knew, so absent = at its default there", async () => {
+    put("layout.flightData.v2", layout("hud", "quick", "quick~a1"));
+    await boot();
+    const profile = P.buildProfile("Mine", new Set(["screen:data", "hud", "units"]));
+    const part = (id: string) => profile.parts.find((p) => p.id === id)!;
+    expect(part("screen:data").knows).toEqual([
+      "layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced",
+      "quick.fields", "quick.columns", "quick.rows", "quick.colors",
+      "quick.fields@quick~a1", "quick.columns@quick~a1", "quick.rows@quick~a1", "quick.colors@quick~a1",
+    ]);
+    expect(part("hud").knows).toContain("hud.aoaZones.v1");
+    expect(part("hud").knowsItems?.["hud.layout.v1"]).toContain("roll");
+    expect(part("units").knowsItems?.["units.v2"]).toEqual(["speed", "alt", "dist", "short", "vspeed"]);
+  });
+
+  it("an older MCS's profile merges: settings and items newer than it keep their values here", async () => {
+    // This computer: a customised DATA screen, HUD, units and confirmations.
+    put("layout.flightData.v2", layout("hud", "quick"));
+    put("quick.fields", ["alt"]);
+    put("quick.colors", { alt: "red" }); // pretend Quick colours are newer than the profile
+    put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 1 }, battery: { x: 0.9, y: 0.9, scale: 2 }, aoa: { x: 0.2, y: 0.2, scale: 1 } });
+    put("hud.aoaZones.v1", { green: 0, yellow: 9, red: 13 }); // pretend newer than the profile
+    put("units.v2", { speed: "kts", alt: "ft", vspeed: "ft/min" });
+    put("confirm.styles.v1", { arm: { mode: "hold", holdMs: 2000 }, safety: { mode: "none", holdMs: 0 } });
+    await boot();
+    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", app: { version: "0.0.1" }, parts: [
+      { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
+        settings: { "layout.flightData.v2": layout("hud", "quick", "messages"), "quick.fields": ["speed"] },
+        knows: ["layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced", "quick.fields", "quick.columns", "quick.rows"] },
+      // That MCS knew the roll and aoa elements, not battery; it had aoa at its default place.
+      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 3 } } },
+        knows: ["hud.layout.v1"], knowsItems: { "hud.layout.v1": ["roll", "aoa"] } },
+      // It knew speed and alt (alt in a unit this version doesn't have), not vspeed.
+      { id: "units", label: "Units", settings: { "units.v2": { speed: "mph", alt: "furlongs" } },
+        knows: ["units.v2"], knowsItems: { "units.v2": ["speed", "alt"] } },
+      // Written before profiles listed what they knew: merged item by item.
+      { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "dialog", holdMs: 0 } } } },
+    ] });
+    expect(plan.warnings).toEqual([`Units: alt in "furlongs" isn't in this version; yours is kept.`]);
+    // DATA: the profile's layout and Quick fields; the Quick colours it didn't know stay.
+    expect(get("layout.flightData.v2")).toEqual(layout("hud", "quick", "messages"));
+    expect(get("quick.fields")).toEqual(["speed"]);
+    expect(get("quick.colors")).toEqual({ alt: "red" });
+    // HUD: roll from the profile, aoa back to default (it knew it, didn't carry it), battery kept.
+    expect(get("hud.layout.v1")).toEqual({ roll: { x: 0.5, y: 0.5, scale: 3 }, battery: { x: 0.9, y: 0.9, scale: 2 } });
+    expect(get("hud.aoaZones.v1")).toEqual({ green: 0, yellow: 9, red: 13 });
+    // Units: speed from the profile, alt kept (unknown unit there), vspeed kept (newer).
+    expect(get("units.v2")).toEqual({ speed: "mph", alt: "ft", vspeed: "ft/min" });
+    expect(get("confirm.styles.v1")).toEqual({ arm: { mode: "dialog", holdMs: 0 }, safety: { mode: "none", holdMs: 0 } });
+  });
+
+  it("a leftover old-format layout on this computer is not exported, and is ignored beside the current one", async () => {
+    // PLAN moved from v2 to v3; computers that used the old one still have layout.plan.v2 saved.
+    put("layout.plan.v2", layout("waypoints"));
+    put("layout.plan.v3", layout("planMap", "waypoints"));
+    await boot();
+    const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["screen:plan"]))));
+    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v3"]);
+
+    // A profile written before this fix carries both: no warning, the current layout comes in.
+    put("layout.plan.v3", layout("planMap"));
+    await boot();
+    profile.parts[0].settings["layout.plan.v2"] = layout("waypoints");
+    const plan = await importAll(profile);
+    expect(plan.warnings).toEqual([]);
+    expect(get("layout.plan.v3")).toEqual(layout("planMap", "waypoints"));
+    expect(get("layout.plan.v2")).toBeUndefined(); // the leftover is cleaned up
   });
 
   it("a logic function using an action this version lacks comes in switched off, and is named", async () => {

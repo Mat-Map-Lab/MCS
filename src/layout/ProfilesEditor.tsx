@@ -337,7 +337,7 @@ function PartsDialog(props: { dialog: Dialog; onClose: () => void; onDone: (text
           {isImport && (
             <div className="muted small">
               MCS reloads its window to apply the profile; a connected vehicle stays connected. Parts you don't tick are left as they are; screens
-              that aren't in the profile are kept.
+              that aren't in the profile are kept. Settings newer than the profile (made by an older MCS) keep their values here.
             </div>
           )}
         </div>
