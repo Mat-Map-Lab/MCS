@@ -2,8 +2,11 @@
 // a leftover one. The Tauri CLI only stops the npm -> cmd -> vite tree when it exits normally;
 // when `tauri dev` is killed instead (a stopped background task, a killed terminal, Task
 // Manager) Windows leaves that tree running and holding :1420, and with strictPort the next
-// `tauri dev` can't start. A Vite of this repo on :1420 when a new one starts is always such a
-// leftover, so it is killed; anything else on the port is reported and left alone.
+// `tauri dev` can't start. A Vite of this repo on :1420 when a new one starts is such a leftover,
+// and is killed, unless an MCS dev build of this repo is still running: its window loads every
+// screen from that server, so killing it (and later the new one) would leave that MCS blank
+// ("Failed to fetch dynamically imported module", then "can't connect to localhost"). Then this
+// stops instead. Anything else on the port is reported and left alone.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -60,9 +63,35 @@ function isOurVite(pid) {
   return cmd.includes(`${norm(root)}/node_modules/`) && cmd.includes("/vite/bin/vite.js");
 }
 
+/** PIDs of this repo's MCS dev builds (src-tauri/target/…/mcs.exe) that are running. */
+function runningDevMcs() {
+  let out = "";
+  try {
+    out = execFileSync(
+      "powershell",
+      ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='mcs.exe'\" | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }"],
+      { encoding: "utf8" },
+    );
+  } catch {
+    return [];
+  }
+  const target = `${norm(root)}/src-tauri/target/`;
+  return out
+    .split(/\r?\n/)
+    .map((l) => l.trim().split("|"))
+    .filter(([pid, exe]) => pid && exe && norm(exe).startsWith(target))
+    .map(([pid]) => Number(pid));
+}
+
 function clearLeftover() {
   const pids = listeners();
   if (pids.length === 0) return;
+  const inUse = runningDevMcs();
+  if (inUse.length && pids.every(isOurVite)) {
+    console.error(`[dev] MCS is already running from this repository (mcs.exe PID ${inUse.join(", ")}) and loads its screens from the`);
+    console.error(`[dev] Vite server on port ${PORT}: replacing that server would leave it blank. Close that MCS first.`);
+    process.exit(1);
+  }
   for (const pid of pids) {
     if (!isOurVite(pid)) {
       const cmd = commandLine(pid) || "unknown";

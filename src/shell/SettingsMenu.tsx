@@ -7,6 +7,7 @@ import { unit, useUnits } from "../core/units";
 import { openConfigPage } from "./navigation";
 import { AboutDialog } from "./AboutDialog";
 import { ConfirmButton } from "./ConfirmButton";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { resetAllUi } from "./ScreenMenu";
 import { useUiLocked } from "./uiLock";
 import { resetLayout, workspaces } from "./Workspace";
@@ -74,8 +75,33 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           </button>
         </div>
       )}
-      {report && createPortal(<Suspense fallback={null}><ReportIssueDialog onClose={() => setReport(false)} /></Suspense>, document.body)}
+      {report &&
+        createPortal(
+          <PanelErrorBoundary name="Report an issue" renderError={(e) => <DialogError title="Report an issue couldn't open" error={e} onClose={() => setReport(false)} />}>
+            <Suspense fallback={null}>
+              <ReportIssueDialog onClose={() => setReport(false)} />
+            </Suspense>
+          </PanelErrorBoundary>,
+          document.body,
+        )}
       {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
+    </div>
+  );
+}
+
+/** In place of a dialog that failed (e.g. its code couldn't be loaded): what went wrong, and Close. */
+function DialogError(props: { title: string; error: Error; onClose: () => void }) {
+  return (
+    <div className="modal-backdrop" onMouseDown={props.onClose}>
+      <div className="modal confirm-dialog" role="alertdialog" aria-label={props.title} onMouseDown={(e) => e.stopPropagation()}>
+        <h3>{props.title}</h3>
+        <pre className="dialog-error-text">{props.error.message}</pre>
+        <div className="confirm-dialog-buttons">
+          <button className="primary" onClick={props.onClose} autoFocus>
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
