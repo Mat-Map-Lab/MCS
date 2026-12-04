@@ -282,6 +282,16 @@ Dev helpers (env vars):
   Params, Write Params, the post-`*_ENABLE` re-read), and the read on connect waits until the
   vehicle disarms (`paramStore.waitingForDisarm`; reading all params over a weak link in flight
   takes minutes).
+- **License: GPL-3.0-or-later** (LICENSE; `license` in package.json and every Cargo.toml).
+  License texts are never written from memory: LICENSE and `licenses/` are the official files
+  (gnu.org; GCC's COPYING.RUNTIME and libquadmath COPYING.LIB), CONTRIBUTING.md quotes the DCO
+  from developercertificate.org. `THIRD-PARTY-NOTICES.txt` is generated from the dependencies'
+  own license files (`scripts/third-party-notices.mjs`; `npm run check:notices` fails when a
+  dependency changed). A package published without a license file gets one from
+  `licenses/third-party/` (text from its exact source commit, recorded in `sources.json` with the
+  versions it covers; a new version is reported missing until rechecked). `fetch-sitl.mjs` writes `sitl\NOTICE.txt` (ArduPilot commit and Cygwin
+  version read from the binaries, source links) and copies `licenses/` into the bundle; the
+  installer ships LICENSE and the notices beside mcs.exe. Contributions are signed off (DCO).
 - **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
   cached a week, else read from Mission Planner's install (`param_meta::load`).
 - **SITL** must die with MCS: it is placed in a kill-on-close Windows job object (`sitl.rs`).

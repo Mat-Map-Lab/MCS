@@ -51,7 +51,9 @@
       }
     },
     "resources": {
-      "sitl-bundle/": "sitl/"
+      "sitl-bundle/": "sitl/",
+      "../LICENSE": "LICENSE.txt",
+      "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
     }
   }
 }

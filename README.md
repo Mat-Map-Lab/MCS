@@ -153,3 +153,12 @@ stable release.
 `mcs.exe` (`src-tauri/target/release/`) also runs on its own without installing, as long as the
 PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
 then has no bundled simulators and uses the default data folder.
+
+## License
+
+MCS is free software, licensed under the GNU General Public License v3.0 or later
+(`GPL-3.0-or-later`); see [LICENSE](LICENSE). The third-party packages it is built with keep their
+own licenses: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The ArduPilot simulators in the
+installer are GPLv3 and come with their own notice and source links (`sitl\NOTICE.txt` in the
+installed program). Map imagery belongs to its providers and is shown under their terms (see the
+attribution on each map). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
