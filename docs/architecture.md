@@ -38,6 +38,8 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
+  src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
+                        is connected and CONFIG > System says so; updated by the telemetry pump
   src/modes.rs          flight-mode tables per firmware
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
                         root switchable at run time (`set_root`, data folder); open layers, Google /

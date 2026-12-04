@@ -11,6 +11,7 @@ import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
+import { applyKeepAwake } from "./core/keepAwake";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
@@ -26,6 +27,7 @@ startSitlEvents().catch((e) => console.error("sitl listener failed", e));
 startParams().catch((e) => console.error("parameter listener failed", e));
 loadCatalogue().catch((e) => console.error("mission catalogue failed", e));
 startLogic();
+applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
 
 // Last-resort logging so an unexpected error is visible instead of silently breaking a panel.
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));

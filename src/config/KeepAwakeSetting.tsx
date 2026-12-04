@@ -1,0 +1,51 @@
+// CONFIG > System: keep Windows from sleeping or locking while a vehicle is connected (core/
+// keepAwake.ts; Rust holds the Windows power request, mcs_core::keep_awake).
+import { useState } from "react";
+import { KEEP_AWAKE_DEFAULT, KEEP_AWAKE_KEY, setKeepAwake } from "../core/keepAwake";
+import { useSetting } from "../core/settings";
+import { useThrottledStore } from "../core/store";
+import { snapshotStore } from "../core/telemetry";
+
+export function KeepAwakeSetting() {
+  const [on] = useSetting(KEEP_AWAKE_KEY, KEEP_AWAKE_DEFAULT);
+  const connected = useThrottledStore(snapshotStore, 1000).vehicles.filter((v) => v.connected).length;
+  const [error, setError] = useState<string | null>(null);
+  const change = (v: boolean) => {
+    setError(null);
+    setKeepAwake(v).catch((e) => setError(String(e)));
+  };
+  return (
+    <section className="system-section">
+      <div className="system-head">
+        <h3>Sleep and screen lock</h3>
+      </div>
+      <div className="system-choices">
+        <label className="system-choice">
+          <input type="checkbox" checked={on} onChange={(e) => change(e.target.checked)} />
+          <span className="system-choice-text">
+            <b>Prevent Windows from sleeping/locking while a vehicle is connected</b>
+            <span className="muted small">
+              Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a
+              simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last
+              vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by
+              your organisation's policy still applies.
+            </span>
+          </span>
+        </label>
+      </div>
+      {error ? (
+        <div className="system-status bad">Could not change it: {error}</div>
+      ) : (
+        on && (
+          <div className="system-status">
+            {connected ? (
+              <div className="good">✓ On now: {connected === 1 ? "a vehicle is" : `${connected} vehicles are`} connected</div>
+            ) : (
+              <div className="muted">Takes effect when a vehicle connects.</div>
+            )}
+          </div>
+        )
+      )}
+    </section>
+  );
+}

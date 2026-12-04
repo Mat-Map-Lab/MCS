@@ -40,6 +40,8 @@ export const api = {
   textFileRead: (path: string) => call("text_file_read", { path }),
   textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
+  /** Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System). */
+  setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),

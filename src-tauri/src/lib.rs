@@ -22,6 +22,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use mcs_core::hub::{Hub, HubEvent, LinkStatus};
+use mcs_core::keep_awake::KeepAwake;
 use mcs_core::link::{self, LinkConfig, PortInfo};
 use mcs_core::modes::{self, ModeInfo};
 use mcs_core::sitl::Sitl;
@@ -45,6 +46,8 @@ pub(crate) struct AppState {
     pub mission_busy: Arc<AtomicBool>,
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
+    /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
+    pub keep_awake: Arc<KeepAwake>,
 }
 
 // ------------------------------------------------------------------ commands
@@ -131,6 +134,14 @@ async fn text_file_write(path: String, text: String) -> Result<(), String> {
 #[tauri::command]
 async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, params: [f32; 7]) -> Result<(), String> {
     state.hub.command_by_number(sysid, command, params)
+}
+
+/// Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System setting,
+/// sent by the UI at start and when changed). The telemetry pump holds or releases it.
+#[tauri::command]
+async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    state.keep_awake.set_enabled(enabled);
+    Ok(())
 }
 
 #[tauri::command]
@@ -278,8 +289,9 @@ fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
 }
 
 /// Emits telemetry at a fixed rate. Skips unchanged frames, but still sends at least twice a
-/// second so "time since heartbeat" / link-lost indicators keep moving.
-fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>) {
+/// second so "time since heartbeat" / link-lost indicators keep moving. Also keeps Windows awake
+/// while a vehicle is connected, when the user wants that (`KeepAwake`).
+fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake: Arc<KeepAwake>) {
     std::thread::Builder::new()
         .name("telemetry-pump".into())
         .spawn(move || {
@@ -289,6 +301,7 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>) {
             loop {
                 let started = Instant::now();
                 let snap = hub.snapshot();
+                keep_awake.update(snap.vehicles.iter().any(|v| v.connected));
                 if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
                     last_version = snap.version;
                     last_sent = Instant::now();
@@ -552,7 +565,8 @@ pub fn run() {
             startup::mark("rust:window-created");
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
-            spawn_telemetry_pump(app.handle().clone(), hub.clone());
+            let keep_awake = Arc::new(KeepAwake::new());
+            spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
             // Optional auto-connect, e.g. MCS_AUTOCONNECT=udp:14550 (handy for SITL / dev).
             if let Some(cfg) = std::env::var("MCS_AUTOCONNECT").ok().and_then(|s| LinkConfig::parse(&s)) {
                 let hub = hub.clone();
@@ -583,6 +597,7 @@ pub fn run() {
                 }),
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
+                keep_awake,
             });
             sim::autostart_from_env(app.handle());
             startup::mark("rust:setup-done");
@@ -606,6 +621,7 @@ pub fn run() {
             text_file_read,
             text_file_write,
             set_map_online,
+            set_keep_awake,
             map_cache_dir,
             chart_status,
             tile_policy,
