@@ -229,6 +229,24 @@ function WpStepTile({ v, step }: TileProps & { step: -1 | 1 }) {
   );
 }
 
+/** Restart the mission: make its first item the current one (ArduPilot 1, as home is 0; PX4 0).
+ *  The flight mode doesn't change: in AUTO the vehicle heads there at once, otherwise when it is
+ *  next switched to AUTO. */
+function RestartMissionTile({ v }: TileProps) {
+  const nav = useMissionNav(v);
+  const ok = nav.items.length > 0;
+  return (
+    <ConfirmButton
+      label="Restart Mission"
+      confirmLabel="Restart from 1?"
+      confirmId="restartMission"
+      disabled={!ok}
+      title={ok ? `Make ${nav.label(0)} the current item (the vehicle goes there in AUTO)` : "No mission read from the vehicle"}
+      onConfirm={() => nav.go(0)}
+    />
+  );
+}
+
 // ------------------------------------------------------------------ speed / altitude / loiter
 
 const ALT_FRAMES = [
@@ -354,7 +372,7 @@ export type TileType =
   | "heading"
   | "arm" | "force" | "armedState" | "safety"
   | "mode" | "modeSelect" | "currentMode"
-  | "wpPick" | "wpPrev" | "wpNext"
+  | "wpPick" | "wpPrev" | "wpNext" | "restartMission"
   | "speed" | "altitude" | "loiter";
 
 export interface TileDef {
@@ -382,6 +400,7 @@ export const TILE_DEFS: TileDef[] = [
   { type: "wpPick", label: "Mission item + Execute", hint: "Pick a mission item and make it the current one", group: "Mission", w: 4, h: 1, render: (p) => <WpPickTile {...p} /> },
   { type: "wpPrev", label: "Execute Previous WP", hint: "Back to the previous mission item", group: "Mission", w: 2, h: 1, render: (p) => <WpStepTile {...p} step={-1} /> },
   { type: "wpNext", label: "Execute Next WP", hint: "Skip ahead to the next mission item", group: "Mission", w: 2, h: 1, render: (p) => <WpStepTile {...p} step={1} /> },
+  { type: "restartMission", label: "Restart Mission", hint: "Back to mission item 1 (asks first)", group: "Mission", w: 1, h: 1, render: (p) => <RestartMissionTile {...p} /> },
   { type: "speed", label: "Change Speed", hint: "Target airspeed / ground speed", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <SpeedTile {...p} /> },
   { type: "altitude", label: "Change Altitude", hint: "Target altitude, with its frame", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <AltitudeTile {...p} /> },
   { type: "loiter", label: "Loiter Radius", hint: "WP_LOITER_RAD / LOIT_RADIUS", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <LoiterTile {...p} /> },

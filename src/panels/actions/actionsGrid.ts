@@ -48,7 +48,7 @@ export const DEFAULT_GRID: ActionsGrid = {
     heading(0, "Arming"),
     t("arm", 0, 1), t("force", 1, 1), t("armedState", 2, 1), t("safety", 3, 1),
     heading(2, "Mission", "mission"),
-    t("wpPick", 0, 3, 4),
+    t("wpPick", 0, 3, 3), t("restartMission", 3, 3),
     t("wpPrev", 0, 4, 2), t("wpNext", 2, 4, 2),
     heading(5, "Flight mode", "mode"),
     t("modeSelect", 0, 6, 4),

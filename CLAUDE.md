@@ -265,7 +265,8 @@ Dev helpers (env vars):
   `locked`, tiles with x / y / w / h; `fits` = inside and on free cells only), tiles in
   `actionTiles.tsx` (`TILE_DEFS`: arm, force, armed indicator, safety, mode button (quick slot of
   the firmware's `QUICK_MODES` or a fixed mode), mode list, current mode, WP pick / prev / next,
-  speed / altitude / loiter, heading). `ActionsGridView`: rows are a normal button (30 px, 13 px
+  restart mission (MISSION_SET_CURRENT to the first item: 1 on ArduPilot, 0 on PX4; mode unchanged; Mission
+  Planner's sends 0), speed / altitude / loiter, heading). `ActionsGridView`: rows are a normal button (30 px, 13 px
   text) and never grow (user: big stretched buttons were rejected); only a too-short panel shrinks
   rows + text to fit, so no scroll bar. Default = the original tab with section headings. Editor `layout/ActionsLayoutEditor.tsx`: real tiles as a preview, drag to
   move, corner to resize, add / remove, "Lock grid" freezes it. A new action: add a tile type.
