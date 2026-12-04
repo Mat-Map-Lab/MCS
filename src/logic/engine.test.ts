@@ -163,7 +163,7 @@ describe("what Rust says", () => {
 });
 
 describe("files", () => {
-  it("import leaves out actions and operators this version doesn't know", () => {
+  it("import leaves out actions and operators this version doesn't know, and switches the function off", () => {
     const text = JSON.stringify({
       format: "mcs-logic-functions",
       rules: [{
@@ -172,11 +172,24 @@ describe("files", () => {
         actions: [act("rtl", {}), { id: "a", kind: "teleport", when: "start", params: {} }],
       }],
     });
-    expect(app.engine.importText(text)).toEqual({ rules: 1, controls: 0 });
+    expect(app.engine.importText(text)).toEqual({
+      rules: 1, controls: 0, disabled: [{ name: "From the future", unknown: ['operator "isMaybe"', 'action "teleport"'] }],
+    });
     const r = app.engine.rulesStore.get()[0];
+    expect(r.enabled).toBe(false); // never runs with half its conditions or actions
     expect(r.conditions.map((c) => c.op)).toEqual(["is"]);
     expect(r.actions.map((a) => a.kind)).toEqual(["rtl"]);
     expect([r.vehicle, r.vehicleKind]).toEqual([{ kind: "selected" }, "any"]);
+  });
+
+  it("import switches off a function whose input this version doesn't know", () => {
+    const text = JSON.stringify({
+      format: "mcs-logic-functions",
+      rules: [{ id: "x", name: "Warp", conditions: [cond("warpFactor", "is", [9])], actions: [act("rtl", {})] }],
+    });
+    expect(app.engine.importText(text).disabled).toEqual([{ name: "Warp", unknown: ['input "warpFactor"'] }]);
+    const r = app.engine.rulesStore.get()[0];
+    expect([r.enabled, r.conditions.length, r.actions.length]).toEqual([false, 0, 1]);
   });
 
   it("import keeps a function's vehicle and kind, and drops ones it doesn't know", () => {

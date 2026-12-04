@@ -1,0 +1,534 @@
+// UI profiles (LAYOUT > Profiles): the user's whole MCS setup, or chosen parts of it, as one
+// JSON document: screens and their layouts (with the panels' own settings), the HUD, the Actions
+// tab, confirmations, theme, units, logic functions, parameter groups… Saved as a preset on this
+// computer or as a `.mcsprofile` file for another one.
+//
+// Compatibility, both ways: a profile is a list of parts, each with a stable id and the label the
+// writing MCS gave it. An older MCS skips parts, settings, panels, HUD elements, tiles and logic
+// inputs / actions it doesn't know and says which; a newer one does the same with what it no longer
+// has. Settings whose key carries a format version (`….v2`) that differs from this version's are
+// not read (the current value stays). Each part lists what its writer knew (`knows`): settings and
+// items newer than the profile keep this computer's values, so an old profile merges into a newer
+// setup instead of resetting it. Nothing a profile can't express is ever half-applied: a logic
+// function that loses a part comes in switched off.
+//
+// Applying writes the settings and reloads the main window (most stores read their settings once
+// at start); logic functions go to Rust first. The vehicle link lives in Rust, so a reload doesn't
+// drop it.
+import { CONFIRMABLE_BY_ID } from "../shell/confirmStyles";
+import { freezeSettings, savedKeys, savedValue, writeSettings } from "../core/settings";
+import { UNIT_CHOICES } from "../core/units";
+import { type CleanLogic, cleanLogic, controlsStore, rulesStore, saveControls, saveRules } from "../logic/engine";
+import { TILE_BY_TYPE } from "../panels/actions/actionTiles";
+import { WIDGET_BY_ID } from "../panels/hud/hudWidgets";
+import { isCopy, moduleOf } from "../panels/instances";
+import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
+import { type ScreenEntry, screensStore, workspaceIdOf } from "../shell/screens";
+import { PLAN_WORKSPACE } from "../shell/PlanView";
+import { DATA_WORKSPACE } from "../shell/FlightDataView";
+import { SIM_WORKSPACE } from "../shell/SimView";
+import { workspaces } from "../shell/Workspace";
+import { locationOf } from "../shell/windowing";
+import { APPLIED_NOTE_KEY, type AppliedNote } from "./appliedNote";
+
+export const PROFILE_FORMAT = "mcs-ui-profile";
+/** The document's own layout. Readers accept any version: parts are what carry compatibility. */
+export const PROFILE_VERSION = 1;
+export const PROFILE_EXT = "mcsprofile";
+
+export interface ProfilePart {
+  /** Stable forever: "hud", "screen:data", "screen:s1abc"… */
+  id: string;
+  /** What the MCS that wrote it called it (shown when this version doesn't have the part). */
+  label: string;
+  settings?: Record<string, unknown>;
+  /** Screen parts: the screen's entry in the top menu. */
+  screen?: ScreenEntry;
+  /** The logic functions part. */
+  logic?: { rules: unknown[]; controls: unknown[] };
+  /** Every setting key the writing MCS could have put in this part, saved or not. A key it knew
+   *  but didn't carry was at its default there (it goes back to default here); a key it didn't
+   *  know (newer than that MCS, or a profile written before `knows`) keeps this computer's value. */
+  knows?: string[];
+  /** The same for settings made of named items (HUD elements, confirmation buttons, unit
+   *  quantities): the item ids the writer knew. Items it didn't know keep this computer's value. */
+  knowsItems?: Record<string, string[]>;
+}
+
+export interface Profile {
+  format: typeof PROFILE_FORMAT;
+  version: number;
+  name: string;
+  createdAt: string;
+  /** The MCS that wrote it. */
+  app?: { version?: string; commit?: string };
+  parts: ProfilePart[];
+}
+
+// ------------------------------------------------------------------ what a profile can hold
+
+export type PartGroup = "Screens" | "Layout and look" | "Settings" | "This computer";
+
+/** A part made of plain settings. `defaultOn: false` = machine-specific, unticked unless chosen. */
+interface SettingsCategory {
+  id: string;
+  label: string;
+  hint: string;
+  group: PartGroup;
+  keys: string[];
+  defaultOn: boolean;
+}
+
+export const CATEGORIES: SettingsCategory[] = [
+  { id: "screenList", label: "Screen list", hint: "Order, names and icons of the screens; hidden built-in screens", group: "Layout and look", keys: ["screens.v1"], defaultOn: true },
+  {
+    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
+    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
+  },
+  { id: "actions", label: "Actions tab", hint: "The button grid: its size, tiles and lock; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.altFrame"], defaultOn: true },
+  { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
+  { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
+  { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
+  {
+    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, VFR sectional overlay, KML overlays, your tile servers", group: "Settings", defaultOn: true,
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlays", "map.customServers.v1"],
+  },
+  { id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width", group: "Settings", keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth"], defaultOn: true },
+  { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
+  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock", group: "Settings", keys: ["conn.pullParams", "ui.locked"], defaultOn: true },
+  { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
+  { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
+];
+
+const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
+
+export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every logic function and its buttons / switches (replaces the ones here)", group: "Settings" as PartGroup };
+
+/** Settings of one panel. The first copy of a module uses the plain key (shared by every screen
+ *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
+ *  is also every map's default (Map settings); copies keep their own. */
+export const PANEL_SETTING_KEYS: Record<string, string[]> = {
+  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
+  map: ["map.view", "map.follow"],
+  waypoints: ["plan.columns", "plan.columns.fence", "plan.columns.rally", "plan.columns.overlay", "plan.colWidths", "plan.hiddenCols", "plan.rawParams"],
+  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
+  simMap: ["sim.view"],
+};
+const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
+
+/** The presets saved on this computer (presets.ts). */
+export const PRESETS_KEY = "profiles.presets.v1";
+
+/** UI state that is never part of a profile: where you were, old keys already migrated, the
+ *  presets themselves, the planning defaults (altitude, frame, radii, vehicle type: chosen per
+ *  flight, user decision), and the Google / Bing download opt-in (the user accepts its notice on
+ *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
+ *  in the code is placed somewhere.) */
+export const NOT_IN_PROFILES = [
+  "layout.item", "config.page", "logic.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
+  "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
+  "map.commercialTiles",
+];
+
+const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
+
+/** The key a workspace's layout is saved under (as Workspace does; user screens are v2). */
+export function layoutKeyOf(workspaceId: string): string {
+  const def = BUILT_IN_WORKSPACES.find((d) => d.id === workspaceId);
+  return `layout.${workspaceId}.v${def?.layoutVersion ?? 2}`;
+}
+
+type Layout = { panels?: Record<string, unknown> } | null | undefined;
+const panelIds = (layout: unknown) => Object.keys((layout as Layout)?.panels ?? {});
+
+const knownModule = (panelId: string) => !!moduleDef(panelId) || moduleOf(panelId) in MODULE_ID_ALIASES;
+
+// ------------------------------------------------------------------ parts on offer
+
+export interface PartChoice {
+  id: string;
+  label: string;
+  hint: string;
+  group: PartGroup;
+  defaultOn: boolean;
+}
+
+/** Every part this MCS can put in a profile now: its workspace screens, then the categories. */
+export function partChoices(): PartChoice[] {
+  const screens = screensStore.get().filter((s) => s.kind === "workspace");
+  return [
+    ...screens.map((s) => ({
+      id: `screen:${s.id}`,
+      label: `${s.label} screen`,
+      hint: `${s.builtIn ? "" : "Your own screen: "}panels, layout, Quick fields, table columns…`,
+      group: "Screens" as PartGroup,
+      defaultOn: true,
+    })),
+    ...CATEGORIES.map(({ id, label, hint, group, defaultOn }) => ({ id, label, hint, group, defaultOn })),
+    { ...LOGIC_PART, defaultOn: true },
+  ];
+}
+
+// ------------------------------------------------------------------ export
+
+function saved(keys: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of keys) {
+    const v = savedValue(k);
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+/** The settings of the panels in a layout (first copies: plain keys; copies: `…@<id>`). */
+function panelSettings(layout: unknown, all: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const id of panelIds(layout)) {
+    if (isCopy(id)) Object.assign(out, saved(all.filter((k) => k.endsWith(`@${id}`))));
+    else Object.assign(out, saved(PANEL_SETTING_KEYS[moduleOf(id)] ?? []));
+  }
+  return out;
+}
+
+/** Every setting the panels of a layout can have in this version (saved or not). */
+function panelSettingKeys(layout: unknown): string[] {
+  return panelIds(layout).flatMap((id) => {
+    const mod = moduleOf(id);
+    if (!isCopy(id)) return PANEL_SETTING_KEYS[mod] ?? [];
+    return [...(PANEL_SETTING_KEYS[mod] ?? []), ...(COPY_ONLY_KEYS[mod] ?? [])].map((k) => `${k}@${id}`);
+  });
+}
+
+/** A screen's own keys besides its layout. */
+const screenKeys = (ws: string) => [`layout.${ws}.hudAspect`, `layout.${ws}.introduced`];
+
+/** Settings made of named items, each item on its own (HUD elements, confirmation buttons, unit
+ *  quantities): an import merges them item by item. The ids this version knows: */
+const ITEM_SETTINGS: Record<string, () => string[]> = {
+  "hud.layout.v1": () => [...WIDGET_BY_ID.keys()],
+  "confirm.styles.v1": () => [...CONFIRMABLE_BY_ID.keys()],
+  "units.v2": () => Object.keys(UNIT_CHOICES),
+};
+
+/** A layout key in another format version than this one uses (`layout.plan.v2` left over from
+ *  before PLAN moved to v3): never exported, and ignored in a profile that has the current one. */
+const isOtherLayoutVersion = (k: string, ws: string) => /^layout\.[^.]+\.v\d+$/.test(k) && k.startsWith(`layout.${ws}.`) && k !== layoutKeyOf(ws);
+
+function screenPart(s: ScreenEntry, all: string[]): ProfilePart {
+  const ws = workspaceIdOf(s.id);
+  const own = saved(all.filter((k) => k.startsWith(`layout.${ws}.`) && !isOtherLayoutVersion(k, ws)));
+  const layout = own[layoutKeyOf(ws)];
+  return {
+    id: `screen:${s.id}`,
+    label: `${s.label} screen`,
+    screen: { ...s },
+    settings: { ...own, ...panelSettings(layout, all) },
+    knows: [layoutKeyOf(ws), ...screenKeys(ws), ...panelSettingKeys(layout)],
+  };
+}
+
+/** A profile of the chosen parts, as they are now. */
+export function buildProfile(name: string, chosen: Set<string>, app?: Profile["app"]): Profile {
+  const all = savedKeys();
+  const parts: ProfilePart[] = [];
+  for (const s of screensStore.get()) {
+    if (s.kind === "workspace" && chosen.has(`screen:${s.id}`)) parts.push(screenPart(s, all));
+  }
+  for (const c of CATEGORIES) {
+    if (!chosen.has(c.id)) continue;
+    // The screen list as it is now (also before it was ever changed: then it is the default).
+    const settings = c.id === "screenList" ? { "screens.v1": screensStore.get() } : saved(c.keys);
+    const items = c.keys.filter((k) => k in ITEM_SETTINGS);
+    parts.push({
+      id: c.id, label: c.label, settings, knows: [...c.keys],
+      ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
+    });
+  }
+  if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.label, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
+  return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
+}
+
+export const profileToText = (p: Profile) => JSON.stringify(p, null, 2);
+
+/** A profile from a file's text (or a stored preset); throws a readable error if it isn't one. */
+export function parseProfile(text: string | unknown): Profile {
+  let d: Partial<Profile>;
+  try {
+    d = (typeof text === "string" ? JSON.parse(text) : text) as Partial<Profile>;
+  } catch {
+    throw new Error("this isn't an MCS UI profile (not JSON)");
+  }
+  if (!d || d.format !== PROFILE_FORMAT || !Array.isArray(d.parts)) throw new Error("this isn't an MCS UI profile");
+  const parts = d.parts.filter((p): p is ProfilePart => !!p && typeof p.id === "string").map((p) => ({ ...p, label: typeof p.label === "string" ? p.label : p.id }));
+  return {
+    format: PROFILE_FORMAT,
+    version: Number(d.version) || 1,
+    name: typeof d.name === "string" ? d.name : "Profile",
+    createdAt: typeof d.createdAt === "string" ? d.createdAt : "",
+    app: d.app && typeof d.app === "object" ? d.app : undefined,
+    parts,
+  };
+}
+
+// ------------------------------------------------------------------ import
+
+export interface ImportPlan {
+  /** Settings to write; undefined = remove (back to the default). */
+  writes: [string, unknown][];
+  /** The new screen list, when screens change. */
+  screens: ScreenEntry[] | null;
+  logic: CleanLogic | null;
+  /** Labels of the parts that will be applied. */
+  applied: string[];
+  /** What can't be imported, one line each. Empty = everything chosen comes in. */
+  warnings: string[];
+}
+
+/** Is this part something this version can import? */
+export function isKnownPart(p: ProfilePart): boolean {
+  if (p.id === LOGIC_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
+  if (!p.id.startsWith("screen:") || p.screen?.kind !== "workspace") return false;
+  // A built-in screen this version doesn't have can't be made: built-ins come from the code.
+  return !p.screen.builtIn || ["data", "plan", "sim"].includes(p.id.slice(7));
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s): s is string => typeof s === "string") : []);
+const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const list = (xs: string[]) => xs.map((x) => `"${x}"`).join(", ");
+
+/** `key` = `<base>.v<n>`, and this version uses `<base>.v<m>` (m ≠ n): which one, and older or newer. */
+function otherVersion(key: string, known: string[]): { current: string; older: boolean } | null {
+  const m = /^(.*)\.v(\d+)$/.exec(key);
+  if (!m) return null;
+  for (const k of known) {
+    const c = /^(.*)\.v(\d+)$/.exec(k);
+    if (c && c[1] === m[1] && c[2] !== m[2]) return { current: k, older: Number(m[2]) < Number(c[2]) };
+  }
+  return null;
+}
+
+const formatNote = (label: string, key: string, older: boolean) =>
+  `${label}: "${key}" was saved in ${older ? "an older" : "a newer"} format this version can't read; yours is kept.`;
+
+/** What importing the chosen parts of a profile would change, and what can't come in. Changes
+ *  nothing (apply with `applyImport`). */
+export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
+  const plan: ImportPlan = { writes: [], screens: null, logic: null, applied: [], warnings: [] };
+  const all = savedKeys();
+  const by = p.app?.version ? ` (it was made by MCS ${p.app.version})` : "";
+  let screens = screensStore.get().map((s) => ({ ...s }));
+  let screensChanged = false;
+  let screenOrder: ScreenEntry[] | null = null;
+
+  for (const part of p.parts) {
+    if (!chosen.has(part.id)) continue;
+    if (!isKnownPart(part)) {
+      plan.warnings.push(`"${part.label}" isn't in this version of MCS${by}, so it was left out.`);
+      continue;
+    }
+    const settings = part.settings && typeof part.settings === "object" ? part.settings : {};
+
+    if (part.id === LOGIC_PART.id) {
+      plan.logic = cleanLogic(part.logic ?? {}, false);
+      for (const d of plan.logic.disabled) {
+        plan.warnings.push(`Logic function "${d.name}" uses ${d.unknown.join(", ")}, not in this version: it comes in switched off, without ${d.unknown.length === 1 ? "it" : "them"}.`);
+      }
+      plan.applied.push(part.label);
+      continue;
+    }
+
+    if (part.id.startsWith("screen:")) {
+      const entry = part.screen!;
+      const id = part.id.slice(7);
+      const ws = workspaceIdOf(id);
+      const name = `${entry.label || id} screen`;
+      const layoutKey = layoutKeyOf(ws);
+      const writes: Record<string, unknown> = {};
+      const unknownKeys: string[] = [];
+      let keepLayout = false;
+      const layout = settings[layoutKey];
+      for (const [k, v] of Object.entries(settings)) {
+        if (k === layoutKey || k === `layout.${ws}.hudAspect` || k === `layout.${ws}.introduced`) {
+          writes[k] = v;
+        } else if (isOtherLayoutVersion(k, ws)) {
+          // The screen's layout in another format version (dockview layouts change with MCS).
+          // A leftover beside the current one (older profiles exported those too): ignored.
+          if (layout !== undefined) continue;
+          const older = Number(k.split(".v").pop()) < Number(layoutKey.split(".v").pop());
+          plan.warnings.push(`${name}: its layout was saved in ${older ? "an older" : "a newer"} format this version can't read; the screen keeps ${screens.some((s) => s.id === id) ? "its current layout" : "its starting layout"}.`);
+          keepLayout = true;
+        } else if (k.includes("@")) {
+          const [base, copy] = [k.slice(0, k.lastIndexOf("@")), k.slice(k.lastIndexOf("@") + 1)];
+          const mod = moduleOf(copy);
+          if ([...(PANEL_SETTING_KEYS[mod] ?? []), ...(COPY_ONLY_KEYS[mod] ?? [])].includes(base)) writes[k] = v;
+          else if (knownModule(copy)) unknownKeys.push(k); // (unknown modules are reported below)
+        } else if (Object.values(PANEL_SETTING_KEYS).some((keys) => keys.includes(k))) {
+          writes[k] = v;
+        } else {
+          unknownKeys.push(k);
+        }
+      }
+      const missing = [...new Set(panelIds(layout).filter((pid) => !knownModule(pid)).map(moduleOf))];
+      if (missing.length) plan.warnings.push(`${name}: ${plural(missing.length, "panel")} not in this version (${list(missing)}) ${missing.length === 1 ? "is" : "are"} left out of it.`);
+      if (unknownKeys.length) plan.warnings.push(`${name}: ${plural(unknownKeys.length, "setting")} this version doesn't have (${list(unknownKeys)}) left out.`);
+      // Which new panels were already added to the layout: belongs to the layout, so it stays
+      // with the current one when that is kept.
+      const introducedKey = `layout.${ws}.introduced`;
+      if (keepLayout) delete writes[introducedKey];
+      // What the screen has now and the profile doesn't carry. Settings its writer knew were at
+      // their default there: back to default. Settings it didn't know (newer than that MCS) stay.
+      // The settings of panel copies the new layout no longer has are forgotten.
+      const knows = new Set(strings(part.knows));
+      const replaced = !keepLayout && (layout !== undefined || knows.has(layoutKey));
+      const stays = new Set(panelIds(layout));
+      const goneCopies = replaced ? panelIds(savedValue(layoutKey)).filter((c) => isCopy(c) && !stays.has(c)) : [];
+      for (const k of all) {
+        if (k in writes) continue;
+        const reset =
+          isOtherLayoutVersion(k, ws) || // unreadable leftovers
+          (knows.has(k) && !(keepLayout && (k === layoutKey || k === introducedKey))) ||
+          goneCopies.some((c) => k.endsWith(`@${c}`));
+        if (reset) plan.writes.push([k, undefined]);
+      }
+      plan.writes.push(...Object.entries(writes));
+      // The screen itself: replaced if it is here, else added at the end of the menu.
+      const i = screens.findIndex((s) => s.id === id);
+      if (i >= 0) {
+        const s = screens[i];
+        screens[i] = s.builtIn
+          ? { ...s, label: entry.label || s.label, icon: entry.icon || s.icon, hidden: !!entry.hidden }
+          : { ...s, label: entry.label || s.label, icon: entry.icon || s.icon, template: entry.template ?? s.template };
+      } else {
+        screens.push({ id, label: entry.label || "SCREEN", icon: entry.icon || "◫", kind: "workspace", template: entry.template ?? "empty" });
+      }
+      screensChanged = true;
+      plan.applied.push(name);
+      continue;
+    }
+
+    // A category of plain settings.
+    const cat = CATEGORY_BY_ID.get(part.id)!;
+    const kept = new Set<string>(); // current keys whose value stays (the profile's was unreadable)
+    for (const [k, v] of Object.entries(settings)) {
+      if (cat.keys.includes(k)) {
+        if (k === "screens.v1") {
+          if (Array.isArray(v)) screenOrder = v as ScreenEntry[];
+          continue;
+        }
+        plan.writes.push([k, mergeItems(k, v, part)]);
+        checkContent(cat.label, k, v, plan.warnings);
+        continue;
+      }
+      const other = otherVersion(k, cat.keys);
+      if (other && other.current in settings) continue; // an old copy beside the current one
+      if (other) {
+        plan.warnings.push(formatNote(cat.label, k, other.older));
+        kept.add(other.current);
+      } else {
+        plan.warnings.push(`${cat.label}: setting "${k}" isn't in this version; left out.`);
+      }
+    }
+    // Keys the profile doesn't carry: the ones its writer knew were at their default there, so
+    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value.
+    const knows = new Set(strings(part.knows));
+    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && all.includes(k)) plan.writes.push([k, undefined]);
+    plan.applied.push(cat.label);
+  }
+
+  // The screen list: names, icons, hidden built-ins and order as in the profile, for the screens
+  // there are (it never adds or deletes a screen); screens it doesn't list keep their place after.
+  if (screenOrder) {
+    const order = new Map(screenOrder.filter((s) => s && typeof s.id === "string").map((s, i) => [s.id, { s, i }]));
+    const missing = [...order.keys()].filter((id) => !screens.some((s) => s.id === id));
+    screens = screens.map((s) => {
+      const f = order.get(s.id)?.s;
+      if (!f) return s;
+      return s.builtIn
+        ? { ...s, label: f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
+        : { ...s, label: f.label || s.label, icon: f.icon || s.icon };
+    });
+    const rank = (s: ScreenEntry, i: number) => order.get(s.id)?.i ?? order.size + i;
+    screens = screens.map((s, i) => ({ s, r: rank(s, i) })).sort((a, b) => a.r - b.r).map((x) => x.s);
+    screensChanged = true;
+    const notHere = missing.filter((id) => !p.parts.some((x) => x.id === `screen:${id}` && chosen.has(x.id)));
+    if (notHere.length) {
+      const names = notHere.map((id) => order.get(id)!.s.label || id);
+      plan.warnings.push(`Screen list: ${list(names)} ${notHere.length === 1 ? "isn't" : "aren't"} here (not chosen, or not in this version), so ${notHere.length === 1 ? "it was" : "they were"} skipped.`);
+    }
+  }
+  if (screensChanged) plan.screens = screens;
+  return plan;
+}
+
+const knownUnit = (q: string, id: unknown) => !!(UNIT_CHOICES as Record<string, { id: string }[]>)[q]?.some((u) => u.id === id);
+
+/** A setting made of named items (ITEM_SETTINGS), merged item by item over this computer's: the
+ *  items the profile's writer knew are the profile's (one it doesn't carry was at its default
+ *  there); items it didn't know, newer than that MCS, keep their value here. A unit this version
+ *  doesn't have keeps yours. Other settings: the profile's value as it is. */
+function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
+  if (!(key in ITEM_SETTINGS) || !isObj(v)) return v;
+  const current = savedValue(key);
+  const out: Record<string, unknown> = isObj(current) ? { ...current } : {};
+  const usable = (id: string) => key !== "units.v2" || knownUnit(id, v[id]);
+  const knew = isObj(part.knowsItems) ? strings(part.knowsItems[key]) : [];
+  for (const id of knew) if (!(id in v) || usable(id)) delete out[id];
+  for (const [id, x] of Object.entries(v)) if (usable(id)) out[id] = x;
+  return out;
+}
+
+/** Things inside a setting that this version may not have (HUD elements, Actions tiles…). */
+function checkContent(label: string, key: string, v: unknown, warnings: string[]) {
+  const unknown = (ids: string[], what: string) => {
+    const u = [...new Set(ids)];
+    if (u.length) warnings.push(`${label}: ${plural(u.length, what)} not in this version (${list(u)}) left out.`);
+  };
+  if (key === "hud.layout.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !WIDGET_BY_ID.has(id)), "HUD element");
+  if (key === "actions.grid.v2" && v && typeof v === "object") {
+    const tiles = (v as { tiles?: { type?: string }[] }).tiles;
+    if (Array.isArray(tiles)) unknown(tiles.map((t) => String(t?.type)).filter((t) => !TILE_BY_TYPE.has(t as never)), "Actions tile");
+  }
+  if (key === "confirm.styles.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !CONFIRMABLE_BY_ID.has(id)), "button");
+  if (key === "units.v2" && v && typeof v === "object") {
+    // Each quantity falls back to metric on its own (units.ts) when its unit isn't known.
+    const bad = Object.entries(v as Record<string, unknown>).filter(([q, id]) => !knownUnit(q, id));
+    if (bad.length) warnings.push(`${label}: ${bad.map(([q, id]) => `${q} in "${id}"`).join(", ")} ${bad.length === 1 ? "isn't" : "aren't"} in this version; yours ${bad.length === 1 ? "is" : "are"} kept.`);
+  }
+}
+
+// ------------------------------------------------------------------ apply
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Apply an import plan and reload the main window. Throws (changing nothing) if storage is full. */
+export async function applyImport(plan: ImportPlan, name: string, reload = () => location.reload()) {
+  // Pop-out windows go back into their screens first: their panels run in this window's JS and
+  // the reload would leave them empty. Their screens save their layout as they return, so the
+  // profile is written after that.
+  let closed = false;
+  for (const ws of Object.values(workspaces.get())) {
+    for (const g of ws.api.groups) {
+      if (locationOf(g) !== "popout") continue;
+      const win = g.element.ownerDocument.defaultView;
+      if (win && win !== window) {
+        win.close();
+        closed = true;
+      }
+    }
+  }
+  if (closed) await pause(400);
+  if (plan.logic) {
+    saveControls(plan.logic.controls);
+    await saveRules(plan.logic.rules);
+  }
+  writeSettings([...plan.writes, ...(plan.screens ? [["screens.v1", plan.screens] as [string, unknown]] : [])]);
+  // From here nothing may save over the profile before the reload (a layout saving on resize…).
+  freezeSettings();
+  try {
+    sessionStorage.setItem(APPLIED_NOTE_KEY, JSON.stringify({ name, applied: plan.applied, warnings: plan.warnings } satisfies AppliedNote));
+  } catch {
+    /* only the note is lost */
+  }
+  reload();
+}

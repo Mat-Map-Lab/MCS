@@ -82,6 +82,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
+  profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
+                        presets (up to 10 on this PC), appliedNote (shown after the applying reload)
   logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
                         (editor side of the generated catalogue, examples), engine (client of the Rust
                         engine: state stores, questions, speech / sounds / screens, plan requests)

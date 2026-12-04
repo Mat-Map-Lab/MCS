@@ -39,7 +39,7 @@ description: "Use when changing logic functions (CONFIG > Logic Functions, crate
   (switch positions not saved, all start off) are inputs `ctrl:<id>`, pressed in the "Logic
   Controls" module (`panels/logic`, home: config, opened on DATA). Export / import: JSON
   `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references remapped; unknown
-  actions / operators left out). Keep it easy to read: the editor shows a one-sentence summary and
+  parts left out; function off). Keep it easy to read: the editor shows a one-sentence summary and
   each condition's live value (from Rust).
 - **Adding a readout:** readouts are computed in Rust (`mcs-core/src/readouts.rs`: `READOUTS` + a case in
   `value`, sent as `VehicleState.readouts`); `npm run check:contract -- --write` regenerates the UI list

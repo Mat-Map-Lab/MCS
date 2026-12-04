@@ -36,3 +36,6 @@ User requirements that apply to every panel.
   and both built-ins (saved themes missing it take it from their built-in / scheme: `cleanTheme`).
 - `getSetting(key, fallback)` caches the first fallback it is given as the value; to know whether
   the user really saved a setting use `isSettingSaved(key)`.
+- **A new setting must be placed in UI profiles:** in a `CATEGORIES` entry, `PANEL_SETTING_KEYS`
+  or `NOT_IN_PROFILES` (`profiles/profile.ts`; `profile.test.ts` scans the code and fails
+  otherwise). See "UI profiles" in `.agents/skills/mcs-hud-layout/SKILL.md`.

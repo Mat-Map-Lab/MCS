@@ -1,10 +1,17 @@
 // LAYOUT screen: customise how things look. A list of customisable items on the left (the HUD
 // today; other panels and screens can be added here as entries) and its editor on the right.
-import { useSetting } from "../core/settings";
+import { Suspense, lazy, useEffect } from "react";
+import { setSetting, useSetting } from "../core/settings";
+import { logMessage } from "../core/telemetry";
 import { HudLayoutEditor } from "../layout/HudLayoutEditor";
 import { ActionsLayoutEditor } from "../layout/ActionsLayoutEditor";
 import { ConfirmationsEditor } from "../layout/ConfirmationsEditor";
+import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
+import { screenStore } from "./navigation";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
+
+// Not needed at startup: loaded when the page is first opened.
+const ProfilesEditor = lazy(() => import("../layout/ProfilesEditor").then((m) => ({ default: m.ProfilesEditor })));
 
 interface LayoutItem {
   id: string;
@@ -17,10 +24,20 @@ const ITEMS: LayoutItem[] = [
   { id: "hud", label: "AHRS / HUD", description: "Move, resize, show or hide the HUD's elements", editor: HudLayoutEditor },
   { id: "actions", label: "Actions tab", description: "The tab's button grid (lockable); how its buttons confirm", editor: ActionsLayoutEditor },
   { id: "confirm", label: "Confirmations", description: "How every risky button asks: click twice, hold, window…", editor: ConfirmationsEditor },
+  { id: "profiles", label: "Profiles", description: "Save, load, import and export your whole setup (or parts of it)", editor: () => <ProfilesEditor /> },
 ];
 
 export function LayoutView() {
   const [current, setCurrent] = useSetting<string>("layout.item", "hud");
+  // Back on Profiles after the reload that applied one, with what came in and what didn't.
+  useEffect(() => {
+    const note = takeAppliedNote();
+    if (!note) return;
+    appliedNoteStore.set(note);
+    setSetting("layout.item", "profiles");
+    screenStore.set("layout");
+    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
+  }, []);
   const item = ITEMS.find((i) => i.id === current) ?? ITEMS[0];
   const Editor = item.editor;
   return (
@@ -38,7 +55,9 @@ export function LayoutView() {
       <section className="layout-body">
         {Editor ? (
           <PanelErrorBoundary name={item.label} key={item.id}>
-            <Editor />
+            <Suspense fallback={<div className="panel-empty">Loading…</div>}>
+              <Editor />
+            </Suspense>
           </PanelErrorBoundary>
         ) : null}
       </section>
