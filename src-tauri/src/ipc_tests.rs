@@ -27,9 +27,12 @@ use super::AppState;
 
 /// The app with a real Hub listening on a free loopback port, plus a webview to invoke from.
 fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
-    let port = UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let hub = Arc::new(Hub::new(|_| {}));
-    hub.connect(LinkConfig::UdpIn { port, local_only: true }).expect("listen");
+    // A free port; another one if a test running in parallel took it meanwhile.
+    let port = (0..20)
+        .map(|_| UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port())
+        .find(|&port| hub.connect(LinkConfig::UdpIn { port, local_only: true }).is_ok())
+        .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
     let app = mock_builder()
         .manage(AppState {

@@ -8,13 +8,29 @@
 use std::net::UdpSocket;
 use std::time::{Duration, Instant};
 
+use mcs_core::hub::Hub;
 use mcs_core::link::LinkConfig;
 use mcs_core::mavlink::dialects::ardupilotmega::MavMessage;
 use mcs_core::mavlink::{Connectable, Connection, UdpConfig, UdpMode};
 
-/// A free local UDP port (bind to :0, read it back, release it).
+/// A free local UDP port (bind to :0, read it back, release it). Another test running in
+/// parallel can take it before it is used: to listen on it, use `listen`.
 pub fn free_port() -> u16 {
     UdpSocket::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+/// Connect the hub to a free loopback port and return the port. Tries another port when the one
+/// picked was taken meanwhile (tests run in parallel, and each binds sockets of its own).
+pub fn listen(hub: &Hub) -> u16 {
+    let mut last = String::new();
+    for _ in 0..20 {
+        let port = free_port();
+        match hub.connect(gcs_config(port)) {
+            Ok(()) => return port,
+            Err(e) => last = e,
+        }
+    }
+    panic!("listen on loopback: {last}");
 }
 
 /// The hub's side: listen on 127.0.0.1 only.
