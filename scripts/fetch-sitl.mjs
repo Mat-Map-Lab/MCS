@@ -66,6 +66,7 @@ fs.writeFileSync(path.join(OUT, "VERSION.txt"), versions.join("\r\n") + "\r\n");
 const latin = (f) => fs.readFileSync(path.join(OUT, f)).toString("latin1");
 const commits = [...new Set(BINARIES.map(([, exe]) => latin(exe).match(/Ardu[A-Za-z]+ V[\d.]+[\w-]* \(([0-9a-f]{7,40})\)/)?.[1] ?? "unknown"))];
 const cygwin = latin("cygwin1.dll").match(/cygwin-(\d+\.\d+\.\d+-\d+)\//)?.[1] ?? "unknown";
+const gettext = latin("cygintl-8.dll").match(/gettext-\d+\.\d+(\.\d+)?/)?.[0] ?? "gettext";
 const notice = `ArduPilot SITL simulators shipped with MCS
 ==========================================
 
@@ -98,8 +99,8 @@ cygquadmath-0.dll
   Source code (GCC): https://gcc.gnu.org/git.html and the Cygwin gcc source
   package on any Cygwin mirror.
 
-cygiconv-2.dll (GNU libiconv), cygintl-8.dll (GNU gettext's libintl)
-  GNU Lesser General Public License; the version is in each source package.
+cygiconv-2.dll (GNU libiconv), cygintl-8.dll (libintl, GNU ${gettext})
+  GNU Lesser General Public License version 2.1 or later (licenses/LGPL-2.1.txt).
   Source code: the Cygwin libiconv and gettext source packages on any Cygwin
   mirror; https://www.gnu.org/software/libiconv/, https://www.gnu.org/software/gettext/
 
@@ -110,7 +111,8 @@ The full license texts are in the licenses folder next to this file.
 `;
 fs.writeFileSync(path.join(OUT, "NOTICE.txt"), notice.replace(/\r?\n/g, "\r\n"));
 fs.mkdirSync(path.join(OUT, "licenses"), { recursive: true });
-for (const f of fs.readdirSync(path.join(OUT, "..", "..", "licenses"))) {
+// The top-level texts only (licenses/third-party/ is for MCS's own dependencies).
+for (const f of fs.readdirSync(path.join(OUT, "..", "..", "licenses"), { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)) {
   fs.copyFileSync(path.join(OUT, "..", "..", "licenses", f), path.join(OUT, "licenses", f));
 }
 console.log(`SITL bundle: ${fetched ? `fetched ${fetched} file(s)` : "up to date"} (${versions.join(", ")})`);
