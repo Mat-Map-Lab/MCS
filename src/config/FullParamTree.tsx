@@ -12,7 +12,9 @@ import {
   type CompareRow,
   commitToFlash,
   compareWithFile,
+  describeMeta,
   discardPending,
+  docsName,
   isIntegerParam,
   loadFile,
   loadMeta,
@@ -102,6 +104,8 @@ export function FullParamTree() {
 
   const tree = useMemo(() => buildTree(s.params.map((p) => p.name)), [s.params]);
   const m = meta?.params;
+  const docs = describeMeta(meta);
+  const docName = docsName(meta);
 
   const groups = useParamGroups();
   /** The tree's pick: a prefix ("" = All), favourites, or a user group. */
@@ -250,11 +254,11 @@ export function FullParamTree() {
         )}
         {s.error && <span className="bad-text"> · {s.error}</span>}
         <span className="grow" />
-        <span className="muted">
-          Descriptions: {meta ? meta.source : s.firmware === "Px4" ? "not available for PX4" : "loading / not available"}
+        <span className={docs.warn ? "warn-text" : "muted"} title={docs.title}>
+          Parameter dictionary: {meta ? docs.text : s.firmware === "Px4" ? "not available for PX4" : docs.text}
         </span>
         {s.sysid === null && s.params.length > 0 && (
-          <select value={meta?.firmware ?? ""} onChange={(e) => loadMeta(e.target.value as Firmware)} title="Vehicle type for the descriptions of this file">
+          <select value={meta?.firmware ?? ""} onChange={(e) => loadMeta(e.target.value as Firmware)} title="Vehicle type for the parameter dictionary of this file">
             <option value="" disabled>Vehicle type…</option>
             {FIRMWARES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
@@ -289,6 +293,7 @@ export function FullParamTree() {
           <ParamGrid
             rows={rows}
             meta={m}
+            docs={docName}
             pending={s.pending}
             hasDefaults={s.hasDefaults}
             favs={favSet}
@@ -296,7 +301,7 @@ export function FullParamTree() {
             onSelect={setSelected}
             onToggleFav={toggleFav}
           />
-          <ParamDetail param={selParam} meta={selParam ? m?.[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} />
+          <ParamDetail param={selParam} meta={selParam ? m?.[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} docs={docName} />
         </div>
       </div>
 
@@ -404,6 +409,8 @@ function TreeView(props: { node: TreeNode; group: string; onPick: (p: string) =>
 export function ParamGrid(props: {
   rows: Param[];
   meta: Record<string, ParamMeta> | undefined;
+  /** Name of the parameter dictionary shown ("ArduPilot 4.5.7"): parameters it lacks say so. */
+  docs?: string;
   pending: Map<string, number>;
   hasDefaults: boolean;
   favs: Set<string>;
@@ -453,6 +460,7 @@ export function ParamGrid(props: {
               top={(first + i) * ROW_H}
               p={p}
               meta={meta?.[p.name]}
+              undocumented={meta && !meta[p.name] ? props.docs : undefined}
               pending={pending.get(p.name)}
               fav={props.favs.has(p.name)}
               selected={props.selected === p.name}
@@ -512,6 +520,8 @@ function ParamRow(props: {
   top: number;
   p: Param;
   meta: ParamMeta | undefined;
+  /** Set when the parameter dictionary shown (this name) has no entry for the parameter. */
+  undocumented?: string;
   pending: number | undefined;
   fav: boolean;
   selected: boolean;
@@ -534,7 +544,11 @@ function ParamRow(props: {
       <span className={`col-default ${nonDefault ? "non-default" : ""}`}>{fmt(p.default, integer)}</span>
       <span className="col-units" title={meta?.units}>{meta?.units}</span>
       <span className="col-options"><OptionsCell p={p} meta={meta} value={value} /></span>
-      <span className="col-desc" title={meta?.description}>{meta?.displayName ? `${meta.displayName}: ` : ""}{meta?.description}</span>
+      {props.undocumented ? (
+        <span className="col-desc undocumented" title={undocumentedText(props.undocumented)}>Not in the {props.undocumented} dictionary</span>
+      ) : (
+        <span className="col-desc" title={meta?.description}>{meta?.displayName ? `${meta.displayName}: ` : ""}{meta?.description}</span>
+      )}
       <span>
         <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? "Remove from favourites" : "Add to favourites"}>{props.fav ? "★" : "☆"}</button>
       </span>
@@ -662,7 +676,12 @@ function OptionsCell({ p, meta, value }: { p: Param; meta: ParamMeta | undefined
   return null;
 }
 
-export function ParamDetail({ param, meta, pending }: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined }) {
+/** Why a parameter has no description: the parameter dictionary shown (`docs`) doesn't have it. */
+export const undocumentedText = (docs: string) =>
+  `Not in the ${docs} parameter dictionary: the parameter may come from a newer or older firmware, a board-specific driver, or a Lua script.`;
+
+export function ParamDetail(props: { param: Param | undefined; meta: ParamMeta | undefined; pending: number | undefined; docs?: string }) {
+  const { param, meta, pending } = props;
   if (!param) return <div className="param-detail muted">Select a parameter to see its description and options.</div>;
   const value = pending ?? param.value;
   const integer = isIntegerParam(param) || !!meta?.values.length || !!meta?.bitmask.length;
@@ -686,7 +705,7 @@ export function ParamDetail({ param, meta, pending }: { param: Param | undefined
           <button onClick={() => discardPending(param.name)} title={`Back to the vehicle's value (${fmt(param.value, integer)})`}>Undo</button>
         )}
       </div>
-      {meta?.description ? <p className="detail-desc">{meta.description}</p> : <p className="muted">No description available.</p>}
+      {meta?.description ? <p className="detail-desc">{meta.description}</p> : <p className="muted">{props.docs ? undocumentedText(props.docs) : "No description available."}</p>}
       {facts.length > 0 && <div className="detail-facts">{facts.join(" · ")}</div>}
       {meta?.bitmask.length ? (
         <div className="bitmask-grid">

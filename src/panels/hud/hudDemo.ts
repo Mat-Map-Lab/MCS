@@ -8,6 +8,7 @@ export const DEMO_VEHICLE: VehicleState = {
   firmware: "ArduPlane",
   mavType: 1,
   vehicleClass: "plane",
+  firmwareVersion: null,
   armed: false,
   modeNum: 10,
   modeName: "AUTO",

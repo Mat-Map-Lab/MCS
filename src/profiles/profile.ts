@@ -12,9 +12,16 @@
 // setup instead of resetting it. Nothing a profile can't express is ever half-applied: a logic
 // function that loses a part comes in switched off.
 //
+// The parameter dictionary (ArduPilot's parameter documentation files on this PC, for a PC used offline) are a
+// part of their own, for files only and unticked unless chosen: they are megabytes, and adding
+// them never replaces anything newer here (mcs_core::param_meta::import).
+//
 // Applying writes the settings and reloads the main window (most stores read their settings once
 // at start); logic functions go to Rust first. The vehicle link lives in Rust, so a reload doesn't
 // drop it.
+import { api } from "../core/api";
+import type { DocsFile } from "../core/types";
+import { docsFilesOf } from "../config/paramDictFile";
 import { CONFIRMABLE_BY_ID } from "../shell/confirmStyles";
 import { freezeSettings, savedKeys, savedValue, writeSettings } from "../core/settings";
 import { UNIT_CHOICES } from "../core/units";
@@ -46,6 +53,8 @@ export interface ProfilePart {
   screen?: ScreenEntry;
   /** The logic functions part. */
   logic?: { rules: unknown[]; controls: unknown[] };
+  /** The parameter dictionary part: ArduPilot's documentation files, gzip + base64. */
+  paramDocs?: DocsFile[];
   /** Every setting key the writing MCS could have put in this part, saved or not. A key it knew
    *  but didn't carry was at its default there (it goes back to default here); a key it didn't
    *  know (newer than that MCS, or a profile written before `knows`) keeps this computer's value. */
@@ -107,6 +116,15 @@ const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));
 
 export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every logic function and its buttons / switches (replaces the ones here)", group: "Settings" as PartGroup };
 
+/** The parameter dictionaries on this PC (ArduPilot's documentation), so another PC shows descriptions without
+ *  internet. Files only (a preset stays on this PC, which has them). */
+export const PARAM_DOCS_PART = {
+  id: "paramDocs",
+  label: "Parameter dictionary (for offline use)",
+  hint: "The parameter dictionaries on this PC (CONFIG > System), for each release; about 300 KB each",
+  group: "This computer" as PartGroup,
+};
+
 /** Settings of one panel. The first copy of a module uses the plain key (shared by every screen
  *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
  *  is also every map's default (Map settings); copies keep their own. */
@@ -157,8 +175,9 @@ export interface PartChoice {
   defaultOn: boolean;
 }
 
-/** Every part this MCS can put in a profile now: its workspace screens, then the categories. */
-export function partChoices(): PartChoice[] {
+/** Every part this MCS can put in a profile now: its workspace screens, then the categories.
+ *  `file`: for a file (not a preset), which can also carry the parameter dictionary. */
+export function partChoices(file = false): PartChoice[] {
   const screens = screensStore.get().filter((s) => s.kind === "workspace");
   return [
     ...screens.map((s) => ({
@@ -170,6 +189,7 @@ export function partChoices(): PartChoice[] {
     })),
     ...CATEGORIES.map(({ id, label, hint, group, defaultOn }) => ({ id, label, hint, group, defaultOn })),
     { ...LOGIC_PART, defaultOn: true },
+    ...(file ? [{ ...PARAM_DOCS_PART, defaultOn: false }] : []),
   ];
 }
 
@@ -252,6 +272,18 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
   return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
 }
 
+/** `profile` with the parameter dictionary part added, when chosen (read from the Rust side). */
+export async function withParamDocs(profile: Profile, chosen: Set<string>): Promise<Profile> {
+  if (!chosen.has(PARAM_DOCS_PART.id)) return profile;
+  const files = await api.paramDocsExport();
+  return { ...profile, parts: [...profile.parts, { id: PARAM_DOCS_PART.id, label: PARAM_DOCS_PART.label, paramDocs: files }] };
+}
+
+/** The documentation files in a parameter dictionary part (malformed entries left out). */
+export function paramDocsOf(part: ProfilePart): DocsFile[] {
+  return docsFilesOf(part.paramDocs);
+}
+
 export const profileToText = (p: Profile) => JSON.stringify(p, null, 2);
 
 /** A profile from a file's text (or a stored preset); throws a readable error if it isn't one. */
@@ -282,6 +314,8 @@ export interface ImportPlan {
   /** The new screen list, when screens change. */
   screens: ScreenEntry[] | null;
   logic: CleanLogic | null;
+  /** Parameter documentation files to add to this PC's. */
+  paramDocs: DocsFile[] | null;
   /** Labels of the parts that will be applied. */
   applied: string[];
   /** What can't be imported, one line each. Empty = everything chosen comes in. */
@@ -290,7 +324,7 @@ export interface ImportPlan {
 
 /** Is this part something this version can import? */
 export function isKnownPart(p: ProfilePart): boolean {
-  if (p.id === LOGIC_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
+  if (p.id === LOGIC_PART.id || p.id === PARAM_DOCS_PART.id || CATEGORY_BY_ID.has(p.id)) return true;
   if (!p.id.startsWith("screen:") || p.screen?.kind !== "workspace") return false;
   // A built-in screen this version doesn't have can't be made: built-ins come from the code.
   return !p.screen.builtIn || ["data", "plan", "sim"].includes(p.id.slice(7));
@@ -318,7 +352,7 @@ const formatNote = (label: string, key: string, older: boolean) =>
 /** What importing the chosen parts of a profile would change, and what can't come in. Changes
  *  nothing (apply with `applyImport`). */
 export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
-  const plan: ImportPlan = { writes: [], screens: null, logic: null, applied: [], warnings: [] };
+  const plan: ImportPlan = { writes: [], screens: null, logic: null, paramDocs: null, applied: [], warnings: [] };
   const all = savedKeys();
   const by = p.app?.version ? ` (it was made by MCS ${p.app.version})` : "";
   let screens = screensStore.get().map((s) => ({ ...s }));
@@ -339,6 +373,12 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
         plan.warnings.push(`Logic function "${d.name}" uses ${d.unknown.join(", ")}, not in this version: it comes in switched off, without ${d.unknown.length === 1 ? "it" : "them"}.`);
       }
       plan.applied.push(part.label);
+      continue;
+    }
+
+    if (part.id === PARAM_DOCS_PART.id) {
+      plan.paramDocs = paramDocsOf(part);
+      plan.applied.push(PARAM_DOCS_PART.label); // this version's name (applyImport adds the count)
       continue;
     }
 
@@ -522,6 +562,15 @@ export async function applyImport(plan: ImportPlan, name: string, reload = () =>
     }
   }
   if (closed) await pause(400);
+  if (plan.paramDocs?.length) {
+    // Files only add to this PC's: a failure here leaves the rest of the profile to apply.
+    try {
+      const added = await api.paramDocsImport(plan.paramDocs);
+      plan = { ...plan, applied: plan.applied.map((a) => (a === PARAM_DOCS_PART.label ? `${a}: ${added} new or newer ${added === 1 ? "dictionary" : "dictionaries"}` : a)) };
+    } catch (e) {
+      plan = { ...plan, warnings: [...plan.warnings, `Parameter dictionary: ${e instanceof Error ? e.message : e}`] };
+    }
+  }
   if (plan.logic) {
     saveControls(plan.logic.controls);
     await saveRules(plan.logic.rules);

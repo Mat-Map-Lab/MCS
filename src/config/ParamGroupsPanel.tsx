@@ -10,7 +10,7 @@ import { vehicleStore } from "../core/telemetry";
 import { ParamDetail, ParamGrid, RenameInput, writeParamsInteractive } from "./FullParamTree";
 import { MAX_GROUPS, type ParamGroup, deleteGroup, newGroup, renameGroup, useParamGroups } from "./paramGroups";
 import { ConfirmButton } from "../shell/ConfirmButton";
-import { discardPending, metaStore, paramStore } from "./paramStore";
+import { discardPending, docsName, metaStore, paramStore } from "./paramStore";
 
 export function ParamGroupsPanel() {
   const s = useThrottledStore(paramStore, 100);
@@ -122,6 +122,7 @@ export function ParamGroupsPanel() {
         <ParamGrid
           rows={rows}
           meta={meta?.params}
+          docs={docsName(meta)}
           pending={s.pending}
           hasDefaults={s.hasDefaults}
           favs={favSet}
@@ -143,7 +144,7 @@ export function ParamGroupsPanel() {
             Not on this vehicle: {missing.join(", ")}
           </div>
         )}
-        <ParamDetail param={selParam} meta={selParam ? meta?.params[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} />
+        <ParamDetail param={selParam} meta={selParam ? meta?.params[selParam.name] : undefined} pending={selParam ? s.pending.get(selParam.name) : undefined} docs={docsName(meta)} />
       </div>
     </div>
   );

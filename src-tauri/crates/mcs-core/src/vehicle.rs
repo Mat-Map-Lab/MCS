@@ -12,6 +12,7 @@ use mavlink::dialects::ardupilotmega::{
 };
 use serde::Serialize;
 
+use crate::firmware_version::FirmwareVersion;
 use crate::modes::{self, Firmware};
 use crate::readouts::{self, ReadoutValue};
 use std::collections::BTreeMap;
@@ -132,6 +133,9 @@ pub struct VehicleState {
     pub mav_type: u8,
     /// Short class for icons and logic functions.
     pub vehicle_class: VehicleClass,
+    /// Firmware version (AUTOPILOT_VERSION, else ArduPilot's "ArduPlane V4.5.7 (…)" banner);
+    /// None until the autopilot reports it.
+    pub firmware_version: Option<FirmwareVersion>,
 
     // --- status ---
     pub armed: bool,
@@ -243,6 +247,7 @@ impl VehicleState {
             firmware: Firmware::Unknown,
             mav_type: 0,
             vehicle_class: VehicleClass::Other,
+            firmware_version: None,
             armed: false,
             mode_num: 0,
             mode_name: String::new(),
@@ -368,6 +373,18 @@ impl VehicleState {
                 self.mode_num = hb.custom_mode;
                 self.mode_name = modes::mode_name(self.firmware, hb.custom_mode);
                 self.system_status = hb.system_status as u8;
+            }
+            MavMessage::AUTOPILOT_VERSION(av) => {
+                // The authoritative answer: replaces a version read from the banner text.
+                if let Some(v) = FirmwareVersion::from_autopilot_version(av.flight_sw_version, &av.flight_custom_version) {
+                    self.firmware_version = Some(v);
+                }
+            }
+            MavMessage::STATUSTEXT(st) if self.firmware_version.is_none() => {
+                let text = String::from_utf8_lossy(&st.text[..]);
+                if let Some(v) = FirmwareVersion::from_banner(text.trim_end_matches(' ')) {
+                    self.firmware_version = Some(v);
+                }
             }
             MavMessage::ATTITUDE(a) => {
                 self.last_attitude = Some(Instant::now());

@@ -131,6 +131,38 @@ describe("export and import", () => {
   });
 });
 
+describe("parameter dictionary", () => {
+  const file = { firmware: "ArduPlane", version: "4.5.7", date: "2026-11-30", data: "H4sI" };
+
+  it("are offered for files only, unticked, and carried when chosen", async () => {
+    app = await startApp({ reply: (cmd) => (cmd === "param_docs_export" ? [file] : undefined) });
+    P = await import("./profile");
+    expect(P.partChoices().some((c) => c.id === "paramDocs")).toBe(false); // presets
+    expect(P.partChoices(true).find((c) => c.id === "paramDocs")).toMatchObject({ defaultOn: false, group: "This computer" });
+    const plain = P.buildProfile("x", new Set(["units"]));
+    expect(await P.withParamDocs(plain, new Set(["units"]))).toBe(plain); // not chosen: not asked for
+    expect(app.commands().some((c) => c.cmd === "param_docs_export")).toBe(false);
+    const full = await P.withParamDocs(P.buildProfile("x", new Set(["units", "paramDocs"])), new Set(["units", "paramDocs"]));
+    expect(full.parts.map((p) => p.id)).toEqual(["units", "paramDocs"]);
+    expect(full.parts[1].paramDocs).toEqual([file]);
+  });
+
+  it("an import adds the files (malformed entries left out) and says how many were new", async () => {
+    app = await startApp({ reply: (cmd) => (cmd === "param_docs_import" ? 1 : undefined) });
+    P = await import("./profile");
+    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      // (the label an earlier build gave the part: the applied list uses this version's)
+      { id: "paramDocs", label: "Parameter descriptions (for offline use)", paramDocs: [file, { firmware: 3 }, null] },
+    ] });
+    expect(plan.warnings).toEqual([]);
+    const sent = app.commands().filter((c) => c.cmd === "param_docs_import");
+    expect(sent.map((c) => c.args.files)).toEqual([[file]]);
+    expect(JSON.parse(sessionStorage.getItem("mcs.profile.applied") ?? "{}").applied).toEqual([
+      "Parameter dictionary (for offline use): 1 new or newer dictionary",
+    ]);
+  });
+});
+
 describe("profiles from another version", () => {
   it("a newer MCS's parts, settings, panels, HUD elements, tiles and buttons: the rest comes in, each is named", async () => {
     const plan = await importAll({
