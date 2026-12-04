@@ -12,7 +12,22 @@ import { type IControl, Map as MlMap, NavigationControl, RasterTileSource, Scale
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
-import { ALL_LAYERS, MAP_TYPES, SECTIONAL_LAYER, SECTIONAL_TYPE, buildStyle, tileUrl, visibleLayers } from "./mapTypes";
+import {
+  COMMERCIAL_LAYERS,
+  CUSTOM_LAYER_BEFORE,
+  MAP_TYPES,
+  SECTIONAL_LAYER,
+  SECTIONAL_TYPE,
+  allLayers,
+  buildStyle,
+  layerSource,
+  mapTypeOf,
+  mapTypes,
+  tileUrl,
+  visibleLayers,
+} from "./mapTypes";
+import { CUSTOM_PREFIX, customServersStore } from "./customTiles";
+import { applyCommercialTiles, commercialReloadStore, tilePolicyStore } from "./tilePolicy";
 
 interface View {
   center: [number, number];
@@ -88,7 +103,10 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     center: view.center,
     zoom: view.zoom,
     maxZoom: 21,
-    attributionControl: false,
+    // Each provider's attribution while its layer is visible (OpenStreetMap, EOX and the others
+    // require it). Compact: an ⓘ button that opens it (shown open until the map is first moved),
+    // so a long credit never covers the scale and cursor readout.
+    attributionControl: { compact: true },
     fadeDuration: 0,
   });
   trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
@@ -111,11 +129,20 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     const key = dataDirStore.get().tileKey;
     if (key === tileKey) return;
     tileKey = key;
-    for (const name of ALL_LAYERS) {
+    for (const name of allLayers()) {
       const src = map.getSource(name);
-      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, key, chartReloadStore.get())]);
+      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, key, reloadOf(name))]);
     }
   });
+  // Google / Bing downloads turned on: ask again for the tiles that were missing.
+  const unsubCommercial = commercialReloadStore.subscribe(() => {
+    for (const name of COMMERCIAL_LAYERS) {
+      const src = map.getSource(name);
+      if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, tileKey, reloadOf(name))]);
+    }
+  });
+  // Tile servers added / removed on CONFIG > System.
+  const unsubCustom = customServersStore.subscribe(() => onStyleReady(map, () => syncCustomLayers(map, tileKey)));
   // Back online: load the chart again (new URL, so neither MapLibre nor the WebView reuses the
   // out-of-date tiles it has; the Rust side fetches stale ones again).
   const unsubChart = chartReloadStore.subscribe(() => {
@@ -127,19 +154,45 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     stopDragWrap();
     unsubDataDir();
     unsubChart();
+    unsubCommercial();
+    unsubCustom();
   });
   return map;
+}
+
+/** The `r=` a layer's tile URL carries now (see tileUrl). */
+function reloadOf(name: string): number {
+  if (name === SECTIONAL_LAYER) return chartReloadStore.get();
+  return COMMERCIAL_LAYERS.has(name) ? commercialReloadStore.get() : 0;
+}
+
+/** Add the sources / layers of newly added tile servers (hidden until chosen) and remove those
+ *  of deleted ones. */
+function syncCustomLayers(map: MlMap, tileKey: string) {
+  const wanted = new Set(allLayers());
+  for (const l of map.getStyle().layers) {
+    if (l.id.startsWith(CUSTOM_PREFIX) && !wanted.has(l.id)) {
+      map.removeLayer(l.id);
+      if (map.getSource(l.id)) map.removeSource(l.id);
+    }
+  }
+  for (const name of wanted) {
+    if (map.getSource(name)) continue;
+    map.addSource(name, layerSource(name, tileKey));
+    map.addLayer({ id: name, type: "raster", source: name, layout: { visibility: "none" } }, CUSTOM_LAYER_BEFORE);
+  }
 }
 
 /** Keep a map's tile layers in sync with the chosen map type (`typeKey`: its own type setting). */
 export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [sectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
+  const custom = useStore(customServersStore);
   useEffect(() => {
     if (!map) return;
     const apply = () => {
-      const vis = visibleLayers(mapType, sectional.overlay);
-      for (const name of ALL_LAYERS) {
+      const vis = visibleLayers(mapType, sectional.overlay, custom);
+      for (const name of allLayers(custom)) {
         if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", vis.has(name) ? "visible" : "none");
       }
       // As its own map type the chart is solid; laid over another map it is see-through.
@@ -149,7 +202,7 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
     };
     // Not map.isStyleLoaded(): it is false while tiles download (see styleReady.ts).
     return onStyleReady(map, apply);
-  }, [map, mapType, sectional.overlay, sectional.opacity]);
+  }, [map, mapType, sectional.overlay, sectional.opacity, custom]);
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
@@ -172,9 +225,15 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   const [mapType, setMapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
   const [sectional, setSectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
+  const custom = useStore(customServersStore);
+  const policy = useStore(tilePolicyStore);
   useEffect(() => {
     api.setMapOnline(online).catch(() => {});
   }, [online]);
+  useEffect(() => {
+    if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
+  }, []);
+  const cachedOnly = !(policy?.commercialDownloads ?? false);
   const changeOnline = (on: boolean) => {
     setOnline(on);
     // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap).
@@ -184,14 +243,24 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   return (
     <>
       <span className="maptype-stack">
-        <select value={mapType} onChange={(e) => setMapType(e.target.value)} title="Map type">
-          {MAP_TYPES.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
+        <select
+          value={mapTypeOf(mapType, custom).id}
+          onChange={(e) => setMapType(e.target.value)}
+          title={
+            cachedOnly
+              ? "Map type. Google and Bing show only tiles already in the cache: downloading them is off (CONFIG > System)."
+              : "Map type"
+          }
+        >
+          {mapTypes(custom).map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.commercial && cachedOnly ? `${t.label} (cached only)` : t.label}
+            </option>
           ))}
         </select>
         {(isChartType || sectional.overlay) && <ChartAdvisory />}
       </span>
-      <label title="Download tiles that are not in the Mission Planner cache (saved into it)">
+      <label title="Download map tiles and terrain that are not in the cache (saved into it)">
         <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
       </label>
       {!isChartType && (

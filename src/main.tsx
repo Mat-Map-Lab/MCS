@@ -8,6 +8,8 @@ import { startVehicleMission } from "./mission/vehicleMission";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./config/paramStore";
 import { applyDataDir } from "./core/dataDir";
+import { applyCustomServers } from "./panels/map/customTiles";
+import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import "./styles.css";
 import { startTheme } from "./core/theme";
@@ -29,10 +31,16 @@ startLogic();
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
 
-// The data folder (map tiles + terrain, CONFIG > System) is set before any map asks for a tile.
-// It is a quick call; the timeout only guards against a folder on a drive that doesn't answer.
-const dataDirReady = applyDataDir().catch((e) => console.error("data folder setting failed", e));
-Promise.race([dataDirReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
+// The data folder (map tiles + terrain, CONFIG > System), the user's tile servers and whether
+// Google / Bing tiles download are set before any map asks for a tile (a tile refused because
+// Rust didn't know yet would not be asked for again). Quick calls; the timeout only guards
+// against a folder on a drive that doesn't answer.
+const mapsReady = Promise.all([
+  applyDataDir().catch((e) => console.error("data folder setting failed", e)),
+  applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
+  applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
+]);
+Promise.race([mapsReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>

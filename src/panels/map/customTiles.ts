@@ -1,0 +1,90 @@
+// Tile servers the user adds (CONFIG > System; setting `map.customServers.v1`): their
+// organisation's imagery, a server on an air-gapped network, any XYZ / quadkey service they may
+// use. Each becomes a map type on every map. Rust fetches and caches the tiles (layer
+// `Custom-<id>`, its own cache folder) and is the one that checks a server
+// (mcs_core::tiles::CustomTileServer::check); name, attribution and overlay are the UI's.
+// Servers are added and removed, never edited: a new address is a new id, so tiles cached from
+// the old one are never shown as the new one's.
+import { api } from "../../core/api";
+import { getSetting, setSetting } from "../../core/settings";
+import { createStore } from "../../core/store";
+
+export interface CustomServer {
+  /** Letters, digits and '-': the layer is `Custom-<id>`. */
+  id: string;
+  name: string;
+  /** `https://…/{z}/{x}/{y}.png` (or `{quadkey}`); `{s}` = a, b or c. */
+  url: string;
+  /** The highest tile level the server has (maps enlarge beyond it). */
+  maxZoom: number;
+  /** Shown on the map while it is visible (plain text). */
+  attribution: string;
+  /** Drawn over the open satellite imagery (a see-through layer: labels, charts) instead of alone. */
+  overlay: boolean;
+}
+
+export const CUSTOM_SERVERS_KEY = "map.customServers.v1";
+export const CUSTOM_PREFIX = "Custom-";
+
+export const customLayerName = (s: CustomServer) => `${CUSTOM_PREFIX}${s.id}`;
+
+function clean(list: unknown): CustomServer[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((s): s is CustomServer => !!s && typeof s.id === "string" && typeof s.url === "string")
+    .map((s) => ({
+      id: s.id,
+      name: typeof s.name === "string" && s.name.trim() ? s.name : s.id,
+      url: s.url,
+      maxZoom: Number.isFinite(s.maxZoom) ? s.maxZoom : 18,
+      attribution: typeof s.attribution === "string" ? s.attribution : "",
+      overlay: s.overlay === true,
+    }));
+}
+
+/** The servers Rust has accepted (maps show these). */
+export const customServersStore = createStore<CustomServer[]>(clean(getSetting(CUSTOM_SERVERS_KEY, [])));
+
+const toRust = (list: CustomServer[]) => list.map((s) => ({ id: s.id, url: s.url.trim(), maxZoom: s.maxZoom }));
+
+/** Tell Rust the saved servers (before the maps start). A saved server Rust refuses (a rule that
+ *  got stricter) is left out rather than losing them all. */
+export async function applyCustomServers(): Promise<void> {
+  const saved = customServersStore.get();
+  try {
+    await api.setCustomTileServers(toRust(saved));
+  } catch {
+    const usable: CustomServer[] = [];
+    for (const s of saved) {
+      try {
+        await api.setCustomTileServers(toRust([...usable, s]));
+        usable.push(s);
+      } catch (e) {
+        console.error(`tile server "${s.name}" left out`, e);
+      }
+    }
+    await api.setCustomTileServers(toRust(usable));
+    customServersStore.set(usable);
+  }
+}
+
+/** Save a new list (CONFIG > System). Rejects, with Rust's reason, if a server can't be used;
+ *  nothing changes then. */
+export async function saveCustomServers(list: CustomServer[]): Promise<void> {
+  await api.setCustomTileServers(toRust(list));
+  setSetting(CUSTOM_SERVERS_KEY, list);
+  customServersStore.set(list);
+}
+
+/** A new id from a name: "Org Imagery" → "org-imagery", made unique ("-2", "-3", …). */
+export function newServerId(name: string, taken: string[]): string {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "server";
+  let id = base;
+  for (let n = 2; taken.includes(id); n++) id = `${base}-${n}`;
+  return id;
+}
+
+/** Plain text for MapLibre's attribution (which is HTML): what the user typed is never markup. */
+export function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
+}

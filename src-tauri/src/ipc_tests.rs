@@ -49,6 +49,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::logic::logic_set_controls,
             super::logic::logic_press,
             super::logic::logic_answer,
+            super::tile_policy,
+            super::set_commercial_tiles,
+            super::set_custom_tile_servers,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");
@@ -293,4 +296,31 @@ fn logic_functions_from_the_ui_to_the_vehicle_and_back() {
     let bad = json!({ "rules": [{ "id": "x", "name": "x", "conditions": [{ "id": "c", "input": "armed", "op": "maybe", "values": [] }] }] });
     assert!(invoke(&webview, "logic_set_rules", bad).is_err());
     assert_eq!(invoke(&webview, "logic_state", json!({})).unwrap()["rules"][0]["id"], json!("r1"));
+}
+
+#[test]
+fn google_bing_downloads_follow_the_user_and_the_pc_policy() {
+    let (app, webview, _hub, _port) = app();
+    let off = json!({ "commercialDownloads": false, "lockedOff": false });
+    assert_eq!(invoke(&webview, "tile_policy", json!({})), Ok(off.clone()));
+    assert_eq!(
+        invoke(&webview, "set_commercial_tiles", json!({ "enabled": true })),
+        Ok(json!({ "commercialDownloads": true, "lockedOff": false }))
+    );
+    assert_eq!(invoke(&webview, "set_commercial_tiles", json!({ "enabled": false })), Ok(off));
+    // Locked off for the PC (registry policy): asking to turn them on changes nothing.
+    app.state::<AppState>().tiles.lock_commercial_downloads();
+    let locked = json!({ "commercialDownloads": false, "lockedOff": true });
+    assert_eq!(invoke(&webview, "set_commercial_tiles", json!({ "enabled": true })), Ok(locked.clone()));
+    assert_eq!(invoke(&webview, "tile_policy", json!({})), Ok(locked));
+}
+
+#[test]
+fn custom_tile_servers_are_checked_by_rust() {
+    let (_app, webview, _hub, _port) = app();
+    let ok = json!({ "servers": [{ "id": "org-1", "url": "https://tiles.example.org/{z}/{x}/{y}.png", "maxZoom": 18 }] });
+    assert_eq!(invoke(&webview, "set_custom_tile_servers", ok), Ok(Value::Null));
+    let bad = json!({ "servers": [{ "id": "x", "url": "ftp://tiles.example.org/{z}/{x}/{y}", "maxZoom": 18 }] });
+    let err = invoke(&webview, "set_custom_tile_servers", bad).unwrap_err();
+    assert!(err.as_str().unwrap().contains("https://"), "{err}");
 }

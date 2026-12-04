@@ -42,7 +42,8 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/modes.rs          flight-mode tables per firmware
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
-                        root switchable at run time (`set_root`, data folder)
+                        root switchable at run time (`set_root`, data folder); open layers, Google /
+                        Bing download policy (`TilePolicy`), user tile servers (`CustomTileServer`)
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via zip.rs)
@@ -363,6 +364,21 @@ Dev helpers (env vars):
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
   `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
+- **Map sources (release requirement: no terms-of-service violations by default):** the open
+  layers (Sentinel-2 cloudless 2016 by EOX: CC BY 4.0, NOT a later year, those are non-commercial;
+  USGS imagery / topo: public domain, US only, level ≤ 16; OpenStreetMap; the FAA chart) are the
+  default map types and download freely. Google / Bing (`Layer::commercial`) are not offered for
+  other programs: their cached tiles always show, but missing ones download only after the user
+  accepts the notice on CONFIG > System (`config/MapSourceSettings.tsx`, setting
+  `map.commercialTiles`, default off) and never when `HKLM\Software\MCS` DWORD
+  `CommercialTileDownloads` = 0 (`commercial_locked_by_policy`, for organisations). Every layer
+  shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the
+  map's attribution control stays on). Requests send the honest `tiles::USER_AGENT` (never a
+  browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
+  each is a map type; Rust checks them (`CustomTileServer::check`) and caches them in
+  `Custom-<id>`; added / removed, never edited; their attribution is escaped (plain text). The
+  data folder, custom servers and the Google / Bing choice reach Rust before the first map renders
+  (main.tsx).
 - Maps start at their saved view (`map.view` / `plan.view` / `sim.view`), else `defaultView()` in
   `panels/map/baseMap.tsx`: the last SITL start location (`sim.options`), else Meigs Field. Views at
   0,0 are never used or saved; `VehicleState.has_position` is false within 0.001° of 0,0 (what an
