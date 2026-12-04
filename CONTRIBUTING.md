@@ -1,15 +1,129 @@
 # Contributing to MCS
 
-Thanks for helping. Issues and pull requests are welcome. Everyone taking part follows the
-[Code of Conduct](CODE_OF_CONDUCT.md); security problems are reported privately ([SECURITY.md](SECURITY.md)).
+Agents: start from the router in [AGENTS.md](AGENTS.md), which points to a short skill in
+[`.agents/skills/`](.agents/skills/README.md) for each kind of work. This page is the full human
+guide.
 
-## License of contributions
+MCS (Mission Control System) is a ground control station for ArduPilot (Plane, QuadPlane / VTOL,
+Copter, Rover / Boat, Sub) and PX4 vehicles over MAVLink. It aims to replace Mission Planner for
+its users: faster, harder to crash, easier to customise, with a layout they already know. It is
+a Windows desktop app: a Rust core, a Tauri 2 shell and a React / TypeScript UI.
 
-MCS is licensed under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`, see
-[LICENSE](LICENSE)). By contributing you agree that your contribution is licensed under the same
-terms.
+Help is welcome, whether that's a one-line fix or owning a whole area. This page covers how to
+build it, how the code is laid out, the rules that aren't negotiable, and how to send a change.
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md); security problems are
+reported privately ([SECURITY.md](SECURITY.md)).
 
-## Sign your commits (DCO)
+## Get it running
+
+Needs Rust (rustup, with the Visual Studio C++ build tools) and Node.js LTS. npm commands run
+from the repository root, cargo commands from `src-tauri/` (the Cargo workspace).
+
+```sh
+npm install                            # first time
+npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust on change)
+npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
+npm run check                          # everything CI runs: contract, notices, bundle, tests
+npx tsc --noEmit                       # type-check the UI
+npm test                               # UI tests (Vitest)
+# from src-tauri/
+cargo test -p mcs-core                 # core unit + loopback tests
+cargo test -p mcs-logic                # logic functions
+cargo test -p mcs --lib                # Tauri commands / events on the mock runtime
+cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
+cargo run -p mcs-core --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
+```
+
+In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if they aren't found.
+
+Environment variables for development:
+- `MCS_AUTOCONNECT=udp:14550` (also `udpout:host:port`, `tcp:host:port`, `serial:COM3:57600`):
+  connect on startup.
+- `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1`: the fake vehicle's destination; start it
+  flying.
+- `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat`: start real SITL on launch.
+- `MCS_START_SCREEN=data|plan|sim`: the screen MCS opens on.
+- `MCS_LOGIC_FILE=<path>`: a logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json`
+  (use it with a throwaway WebView2 profile when driving MCS from a script, so your own functions
+  are never touched).
+
+Mission Planner often holds UDP 14550: use another port (e.g. 14560) when it is open. Windows
+Firewall asks once for every new program that listens on a non-loopback port, so tests and the
+fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks once per binary
+(Cancel is fine; MCS connects locally).
+
+## How the code is laid out
+
+[docs/architecture.md](docs/architecture.md) has the full map. The short version:
+
+- `src-tauri/crates/mcs-core`: everything about vehicles, with no UI: the link (serial / UDP /
+  TCP), the `Hub` (vehicle state and commands), missions, parameters, map tiles, terrain, SITL.
+- `src-tauri/crates/mcs-logic`: logic functions, running beside the link.
+- `src-tauri/src`: the Tauri app: commands the UI calls, the 30 Hz telemetry pump, the tile
+  protocol.
+- `src/`: the React UI: `core/` (stores, settings, units, the generated Rust types), `panels/`
+  (one folder per dockable panel), `shell/` (screens, windows, menus), `mission/`, `config/`,
+  `logic/`.
+
+Data flows one way: link → `Hub` → a snapshot 30 times a second → UI. The UI never waits on
+the link; commands go UI → Tauri command → `Hub` → link.
+
+## Rules that aren't negotiable
+
+1. **Independent of Mission Planner.** Mission Planner is a reference for file formats and
+   vehicle behaviour only. Re-implement from the MAVLink specification and the behaviour you
+   observe; never copy or port its code, and never copy code under a license that isn't
+   compatible with `GPL-3.0-or-later`. Compatibility with its files and folders (`.waypoints`,
+   the map cache, SRTM) is welcome.
+2. **Licenses are exact.** Every dependency's license must be compatible with
+   `GPL-3.0-or-later`. License texts are downloaded from their official source, never typed from
+   memory. After adding or updating a dependency run `node scripts/third-party-notices.mjs`
+   (`npm run check` fails until the notices are up to date).
+3. **Map providers' terms are kept.** The open map sources are the default. Google and Bing
+   tiles download only after the user turns that on, and never when a PC's policy locks it off.
+   Every map shows its attribution. Map tiles and terrain are never bundled, and screenshots in
+   issues, pull requests and docs show only open map sources.
+4. **Never crash, never block.** Link callbacks run inside `catch_unwind` and release builds
+   keep `panic = "unwind"`; every panel is wrapped in an error boundary; blocking work never runs
+   on the UI thread. People fly with this.
+5. **Rust is the source of truth for what crosses to the UI.** The UI's types, commands and
+   events are generated from Rust into `src/core/generated/` and never edited by hand
+   (`npm run check:contract`).
+6. **The UI keeps its promises to operators.**
+   - Everything internal is SI; values are converted only where they are shown or typed in.
+     Parameters are never converted.
+   - Waypoint table columns always mean the same thing; they are never relabelled per command.
+   - Panels are tiled or popped out into real windows; there are no floating windows.
+   - Buttons never change size when clicked; every risky button asks for confirmation the way
+     the user chose (LAYOUT > Confirmations).
+   - The Actions tab is arranged only on LAYOUT, never on the tab itself.
+   - Anything that changes the layout respects the layout lock; colours come from the theme.
+7. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
+   on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads
+   or writes ask first while the vehicle is armed. Logic functions ask before sending a command
+   unless the user turned that off, and always ask for arm / disarm.
+8. **Startup stays fast:** the window in about 0.5 s and the first frame in about 0.75 s
+   (`npm run check:bundle`, `npm run check:startup`).
+
+[AGENTS.md](AGENTS.md) and its skills have the long form of these rules. They are written for AI
+agents, but they are the most complete description of how MCS is built.
+
+## Tests
+
+Tests sit next to the code: `*.test.ts(x)` for the UI (Vitest, jsdom and React Testing Library,
+with the Rust side replaced by a mock in `src/test/harness.ts`), Rust unit tests in their
+modules, and loopback integration tests in each crate's `tests/` folder with fake vehicles. Tests
+bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot SITL are marked
+`#[ignore]`. The details: [`.agents/skills/mcs-tests/SKILL.md`](.agents/skills/mcs-tests/SKILL.md).
+
+## Sending a change
+
+- One topic per pull request, with a title a newcomer understands. Fill in the pull request
+  template; add screenshots for visible changes (open map sources only).
+- Run `npm run check` before pushing. CI runs it on Windows for every pull request.
+- New dependencies: say which and why in the pull request, and regenerate the notices.
+
+### Sign your commits (DCO)
 
 Every commit must certify the Developer Certificate of Origin below, by ending its message with a
 `Signed-off-by` line in your real name:
@@ -59,21 +173,14 @@ By making a contribution to this project, I certify that:
 
 (Text from https://developercertificate.org/.)
 
-## Mission Planner and other code
-
-Mission Planner is a reference for file formats and vehicle behaviour only: re-implement from the
-specification or the behaviour you observe, and never copy or port its code. The same goes for
-any code whose license is not compatible with `GPL-3.0-or-later`. New dependencies must have a
-compatible license; run `node scripts/third-party-notices.mjs` after adding or updating one
-(`npm run check` fails until the notices are up to date).
-
 ## Export control
 
 MCS is published, publicly available open source. Do not contribute anything that is not already
 public and that is subject to export control (for example ITAR technical data or EAR-controlled
 technology that is not publicly available), or that you are not free to publish.
 
-## Before opening a pull request
+## License
 
-Read [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md) for the project's rules, and run
-`npm run check`.
+MCS is licensed under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`, see
+[LICENSE](LICENSE)). By contributing you agree that your contribution is licensed under the same
+terms.

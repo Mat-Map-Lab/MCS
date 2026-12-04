@@ -1,0 +1,32 @@
+---
+name: mcs-mission
+description: "Use when changing PLAN, the waypoint table, mission commands and their columns, fence or rally points, KML import or map overlays, .waypoints files, or the MAVLink mission protocol."
+---
+
+# Missions, fences, rally points
+
+Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoints tab.
+
+- **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
+  command like Mission Planner does. Every column↔P1-P4 mapping lives in
+  `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
+  the UI reads/writes params only via `mission/catalogue.ts` (`getField`/`setField`), which
+  touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
+  the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+- **Fence and rally points** are separate vehicle lists moved by the same protocol
+  (`MissionKind`; no home item; fence points always uploaded with frame GLOBAL). Fence
+  commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of
+  vertices whose P1 = corner count: the UI keeps a `poly` id per vertex and `normaliseFence`
+  rewrites P1 and keeps each polygon contiguous on every edit. The Mission / Fence / Rally mode
+  (`planModeStore`, setting `plan.mode`) is shared by PLAN and the DATA Waypoints tab. Files:
+  Mission Planner writes all three in `.waypoints` format (with a home line); loading sorts the
+  items into their lists by command. Verified against real ArduPlane (`sitl_live` fence test).
+- **Map overlays** (`mission/overlays.ts`, setting `map.overlays`): KML shapes drawn by
+  `panels/map/overlayLayer.ts` as plain GeoJSON lines under everything else on both maps. No
+  markers or handlers, so they never take clicks; never sent to the vehicle. "Overlay" is a
+  fourth plan mode (`PlanMode`) that is not a vehicle list: in it `editingKind()` is null and
+  list actions/shortcuts are off. "Load KML" (`mission/kmlImport.ts`) asks inclusion /
+  exclusion / overlay in a plain-DOM dialog (works in pop-out windows).
+- **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
+  float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (stored separately in
+  `Mission.home`); PX4 has no home item. Uploading right after boot returns NO_SPACE.

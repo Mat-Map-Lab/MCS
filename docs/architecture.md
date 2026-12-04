@@ -1,0 +1,136 @@
+# MCS architecture
+
+How MCS is put together: what runs where, and which file holds what. The rules for each area
+are in the skills that `AGENTS.md` routes to; this page is the map.
+
+## What MCS is
+
+**MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
+Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
+for its users: faster, less crash-prone, easier to customise, with a familiar layout
+(DATA / PLAN / SETUP / CONFIG / SIMULATION top menu, HUD + tabs + map on the DATA screen).
+
+Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
+the UI is drawn by the system WebView2, not a browser.
+
+Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
+**LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
+"scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
+link, authors; `shell/AboutDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
+through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
+WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
+
+## Code layout
+
+Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
+Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
+target/ all live there; the `mcs-core` and `mcs-logic` library crates are members under `src-tauri/crates/`).
+npm commands run from the repo root; cargo commands run from `src-tauri/`.
+
+```
+package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
+.vscode/                VS Code recommendations (keep .vscode at the repo root only)
+src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core, crates/mcs-logic) + release profile
+  src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  src/plan.rs, sim.rs   PLAN and SIMULATION commands
+src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + integration tested)
+  src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
+  src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events
+  src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
+  src/modes.rs          flight-mode tables per firmware
+  src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
+                        root switchable at run time (`set_root`, data folder); open layers, Google /
+                        Bing download policy (`TilePolicy`), user tile servers (`CustomTileServer`)
+  src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
+                        three lists (MissionKind: mission / fence / rally, by mission_type)
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via zip.rs)
+  src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
+  src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
+  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
+                        `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
+                        SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
+                        ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+                        answers `Downloading`, ask again
+  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
+  src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
+                        stable binaries copied from the installer's bundle (`with_bundled`) first;
+                        `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
+                        and `extra_args` (appended, `split_args`) from the SIMULATION page
+  src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
+                        + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
+  src/ftp.rs            minimal MAVLink FTP client (read one file)
+  src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml (downloaded + cached in
+                        %LOCALAPPDATA%\MCS\params) or Mission Planner's installed XML offline
+  examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
+  tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
+                        sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
+                        #[ignore], internet first time)
+src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-core's public API only (mcs-core never depends
+                        on it): model (rules as stored / exported), catalogue (inputs + actions: editor
+                        labels and values), engine (pure: activation, hold, chains, repeat guards; tested
+                        with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
+                        sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
+                        tests/logic_loopback (fake ArduPlane on loopback)
+src/                    web UI (TypeScript/React)
+  core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
+                        store (tiny observable + hooks), telemetry (event → stores),
+                        settings (localStorage), units, fields (registry of readouts),
+                        dataDir (map + terrain data folder, applied before the UI renders)
+  mission/              catalogue (column↔slot access), planStore (3 documents: mission / fence /
+                        rally, each with undo; "plan mode" picks the edited one), fence (shapes),
+                        kmlImport, radii, jumps, geo,
+                        vehicleMission (mission on the vehicle, auto-read on connect)
+  sim/                  SITL status store (+ log)
+  logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
+                        (editor side of the generated catalogue, examples), engine (client of the Rust
+                        engine: state stores, questions, speech / sounds / screens, plan requests)
+  panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
+                        + instances.ts (panel copies: instance ids, per-copy settings)
+    map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
+                        (fence polygons/circles + rally points), track, WindIndicator (DATA map
+                        wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV),
+                        CursorReadout (both maps, bottom left: ground elevation AMSL from SRTM
+                        above the coordinates under the mouse; one terrain lookup at a time; downloads
+                        a missing square only at zoom level ≥ 9 (user choice; MP uses 7), re-asks every 1 s meanwhile). Zoom
+                        levels shown to the user are tile levels (`tileZoom` in baseMap = MapLibre
+                        zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons
+    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
+                        ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
+    hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
+                        (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
+                        HudPopups (pre-arm / EKF / VIBE details)
+  layout/               editors for the LAYOUT screen (HudLayoutEditor)
+  config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
+                        auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
+                        exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
+                        add / delete; setting `params.groups`; right-click a parameter → Add to …),
+                        SystemSettings (CONFIG > System: MCS's own settings, display units,
+                        map and terrain data folder)
+  shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
+                        ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
+                        dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
+                        PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
+                        planShortcuts, ConfigView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
+                        ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
+public/popout.html      empty page dockview moves popped-out panels into
+reference-code/         NOT part of MCS (git-ignored): a local copy of Mission Planner source + local tools
+```
+
+## How data and commands flow
+
+- **Data flows one way:** link thread → `Hub` (vehicle state) → snapshot at fixed 30 Hz → UI.
+  The UI never waits on the link. Commands go UI → Tauri command → `Hub` method → link.
+- **Nothing blocks the UI thread.** Tauri commands are `async`; blocking work uses
+  `spawn_blocking`. Tile I/O runs off-thread.
+- **Fault isolation:** link callbacks run inside `catch_unwind`; release builds use
+  `panic = "unwind"` (src-tauri/Cargo.toml) — don't switch to abort. Every UI panel is wrapped in
+  `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
+- **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
+  directly and redraw on `requestAnimationFrame` only when dirty. Text panels use
+  `useThrottledStore` (4–10 Hz).
+- **Settings:** persistent UI settings go through `src/core/settings.ts` (`mcs.` localStorage
+  keys). Rust keeps its own files in `%LOCALAPPDATA%\MCS` (logic functions, parameter docs,
+  crash log).
