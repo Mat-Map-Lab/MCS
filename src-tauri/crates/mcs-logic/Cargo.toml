@@ -2,6 +2,8 @@
 name = "mcs-logic"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/f16v1per/MCS"
 description = "MCS logic functions: model, catalogue, engine and the runner beside the link"
 
 [dependencies]

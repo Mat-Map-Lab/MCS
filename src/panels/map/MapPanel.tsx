@@ -278,7 +278,7 @@ export function MapPanel() {
       </div>
       <CursorReadout pos={cursor} decimals={6} />
       <WindIndicator />
-      {/* On the page body: the map lives in a transformed dockview layer (see CLAUDE.md). */}
+      {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }} onMouseLeave={() => setMenu(null)}>
           <div className="menu-coords">{menu.lat.toFixed(7)}, {menu.lon.toFixed(7)}</div>

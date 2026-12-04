@@ -2,6 +2,8 @@
 name = "mcs-core"
 version = "0.1.0"
 edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/f16v1per/MCS"
 
 [dependencies]
 flate2 = "1"

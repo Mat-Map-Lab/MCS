@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { Firmware, LinkConfig, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, Firmware, LinkConfig, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -43,6 +43,12 @@ export const api = {
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
+  /** Whether missing Google / Bing tiles are downloaded, and whether the PC's policy forbids it. */
+  tilePolicy: () => call("tile_policy"),
+  /** Turn Google / Bing tile downloads on / off; returns the policy now in force (stays off when locked). */
+  setCommercialTiles: (enabled: boolean) => call("set_commercial_tiles", { enabled }),
+  /** The tile servers the user added (all of them); rejects with the reason if one can't be used. */
+  setCustomTileServers: (servers: CustomTileServer[]) => call("set_custom_tile_servers", { servers }),
   /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
 

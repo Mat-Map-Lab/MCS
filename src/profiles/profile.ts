@@ -89,7 +89,10 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
   { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
-  { id: "maps", label: "Map settings", hint: "Map type, Online, VFR sectional overlay, KML overlays", group: "Settings", keys: ["map.type", "map.online", "map.sectional", "map.overlays"], defaultOn: true },
+  {
+    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, VFR sectional overlay, KML overlays, your tile servers", group: "Settings", defaultOn: true,
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlays", "map.customServers.v1"],
+  },
   { id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width", group: "Settings", keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock", group: "Settings", keys: ["conn.pullParams", "ui.locked"], defaultOn: true },
@@ -117,11 +120,14 @@ const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 export const PRESETS_KEY = "profiles.presets.v1";
 
 /** UI state that is never part of a profile: where you were, old keys already migrated, the
- *  presets themselves, and the planning defaults (altitude, frame, radii, vehicle type: chosen per
- *  flight, user decision). (profile.test.ts checks every setting key in the code is placed somewhere.) */
+ *  presets themselves, the planning defaults (altitude, frame, radii, vehicle type: chosen per
+ *  flight, user decision), and the Google / Bing download opt-in (the user accepts its notice on
+ *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
+ *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
   "layout.item", "config.page", "logic.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
+  "map.commercialTiles",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

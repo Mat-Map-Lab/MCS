@@ -47,8 +47,8 @@ files in the same commit as the Rust change.
 After `--write`, tsc lists every UI use of what changed: fix them in the same change. The
 contract has no versions (UI and Rust ship as one exe), but saved data does: settings in
 localStorage, `.waypoints` / `.param` / `.mcstheme` files keep their own compatibility rules
-(CLAUDE.md).
+(`.agents/skills/mcs-mission/SKILL.md`, `.agents/skills/mcs-params/SKILL.md`, `.agents/skills/mcs-ui-controls/SKILL.md`).
 
 ## What the check cannot see
-Values and behaviour: ranges, SI units across the boundary (CLAUDE.md "Units"), timing. Those are
+Values and behaviour: ranges, SI units across the boundary (`.agents/skills/mcs-ui-controls/SKILL.md`), timing. Those are
 tests: `.agents/skills/mcs-tests/SKILL.md`.

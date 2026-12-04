@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{fake_vehicle, free_port, gcs_config, wait_for};
+use common::{fake_vehicle, listen, wait_for};
 use mcs_core::hub::Hub;
 use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionResult, MavMissionType};
 use mcs_core::mavlink::{MavConnection, MavHeader};
@@ -127,9 +127,8 @@ fn wp(lat: f64, lon: f64, alt: f64) -> MissionItem {
 }
 
 fn setup() -> (Hub, Lists) {
-    let port = free_port();
     let hub = Hub::new(|_| {});
-    hub.connect(gcs_config(port)).unwrap();
+    let port = listen(&hub);
     let lists: Lists = Arc::new(Mutex::new(HashMap::new()));
     run_fake_vehicle(port, lists.clone());
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
@@ -200,9 +199,8 @@ fn fence_and_rally_are_separate_lists_without_home() {
 
 #[test]
 fn download_from_silent_vehicle_times_out_cleanly() {
-    let port = free_port();
     let hub = Hub::new(|_| {});
-    hub.connect(gcs_config(port)).unwrap();
+    let port = listen(&hub);
     // A vehicle that only sends heartbeats and never answers mission requests.
     let conn = fake_vehicle(port);
     let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
