@@ -123,10 +123,11 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
 - Run `npm run check` before pushing. CI runs it on Windows for every pull request.
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
-### Sign your commits (DCO)
+### Signing off (optional)
 
-Every commit must certify the Developer Certificate of Origin below, by ending its message with a
-`Signed-off-by` line in your real name:
+Nothing extra is needed to contribute: no sign-off, no agreement to sign (see "License" below).
+If you like, you can sign off your commits (`Signed-off-by` at the end of the message), which
+certifies the Developer Certificate of Origin below:
 
 ```
 Signed-off-by: Your Name <you@example.org>
@@ -183,4 +184,7 @@ technology that is not publicly available), or that you are not free to publish.
 
 MCS is licensed under the GNU General Public License v3.0 or later (`GPL-3.0-or-later`, see
 [LICENSE](LICENSE)). By contributing you agree that your contribution is licensed under the same
-terms.
+terms, and that you have the right to license it under them; on GitHub that is also part of its
+[Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#6-contributions-under-repository-license)
+(section D.6). Only contribute code you wrote or may share under this license: if your employer
+may own what you write, check with them first.

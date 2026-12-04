@@ -9,7 +9,7 @@ description: "Use when changing the installer, the bundled ArduPilot SITL simula
 - MCS is **GPL-3.0-or-later** (`LICENSE`; `license` in `package.json` and every `Cargo.toml`).
 - **License texts are never written from memory.** `LICENSE` and `licenses/` are the official
   files (gnu.org; GCC's COPYING.RUNTIME and libquadmath COPYING.LIB); `CONTRIBUTING.md` quotes the
-  DCO from developercertificate.org. Fetch a new text from its official source.
+  (optional) DCO from developercertificate.org. Fetch a new text from its official source.
 - `THIRD-PARTY-NOTICES.txt` is generated from the dependencies' own license files by
   `scripts/third-party-notices.mjs`; `npm run check:notices` fails when a dependency changed:
   run the script. A package published without a license file gets one from

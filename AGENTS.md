@@ -35,8 +35,8 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   holds: `.agents/skills/mcs-tests/SKILL.md`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
-- Before committing: `npm run check` (CI runs it on every PR); sign off commits (`git commit -s`,
-  DCO). `npm run check:agents` checks this router and the skills.
+- Before committing: `npm run check` (CI runs it on every PR). `npm run check:agents` checks
+  this router and the skills.
 
 ## Skills: read the one for your task
 Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
