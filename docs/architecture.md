@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parame
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). SETUP is a placeholder. Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **SETUP** has one page so far, Servo Output (ArduPilot). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -104,6 +104,8 @@ src/                    web UI (TypeScript/React)
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor)
+  setup/                SETUP pages: ServoOutput (SERVOn_ function / reverse / min / trim / max, written
+                        straight away; live SERVO_OUTPUT_RAW position), servoParams (rows, writes)
   config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
@@ -114,7 +116,7 @@ src/                    web UI (TypeScript/React)
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
                         PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
-                        planShortcuts, ConfigView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        planShortcuts, ConfigView, SetupView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into

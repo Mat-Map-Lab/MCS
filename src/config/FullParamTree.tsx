@@ -542,28 +542,102 @@ function ParamRow(props: {
   );
 }
 
-/** Number input: commits on Enter / blur, Esc reverts. */
-function ValueInput(props: { value: number; integer: boolean; readOnly: boolean; onCommit: (v: number) => void; title?: string }) {
-  const [text, setText] = useState<string | null>(null);
+/** `v` moved one `step` up (dir 1) or down (-1), kept inside `range` (not snapped to a grid:
+ *  1505 + 100 is 1605). */
+export function stepValue(v: number, dir: 1 | -1, step: number, range?: [number, number] | null): number {
+  const next = Math.round((v + dir * step) * 1e6) / 1e6; // no float dust (0.1 + 0.2)
+  return range ? Math.min(range[1], Math.max(range[0], next)) : next;
+}
+
+/** Number input: commits on Enter / blur, Esc reverts. With `step`, the Up / Down arrow keys and
+ *  the mouse wheel (only while the box has focus, so scrolling the page never changes a value)
+ *  change the value by it, kept inside `range`. With `autoCommitMs`, a stepped value is also
+ *  committed by itself that long after the last step (as when stepping with the ▲ ▼ arrows). */
+export function ValueInput(props: {
+  value: number;
+  integer: boolean;
+  readOnly: boolean;
+  onCommit: (v: number) => void;
+  title?: string;
+  className?: string;
+  step?: number;
+  range?: [number, number] | null;
+  ariaLabel?: string;
+  autoCommitMs?: number;
+}) {
+  const [text, setTextState] = useState<string | null>(null);
+  /** Stepped (keys / wheel) and waiting for its auto-commit: shown like a pending edit. */
+  const [stepped, setStepped] = useState(false);
+  // Read by the wheel listener and the auto-commit timer, which outlive a render.
+  const textRef = useRef<string | null>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const setText = (t: string | null) => {
+    textRef.current = t;
+    setTextState(t);
+  };
   const shown = text ?? fmt(props.value, props.integer);
   const commit = () => {
-    if (text === null) return;
-    const n = Number(text.trim().replace(",", "."));
-    if (text.trim() !== "" && Number.isFinite(n)) props.onCommit(props.integer ? Math.round(n) : n);
+    window.clearTimeout(timer.current);
+    const t = textRef.current;
+    if (t === null) return;
+    const n = Number(t.trim().replace(",", "."));
+    const p = propsRef.current;
+    if (t.trim() !== "" && Number.isFinite(n)) p.onCommit(p.integer ? Math.round(n) : n);
     setText(null);
+    setStepped(false);
   };
+  const step = (dir: 1 | -1) => {
+    const p = propsRef.current;
+    if (!p.step || p.readOnly) return;
+    const t = textRef.current;
+    const typed = Number((t ?? "").trim().replace(",", "."));
+    const from = t !== null && t.trim() !== "" && Number.isFinite(typed) ? typed : p.value;
+    setText(fmt(stepValue(from, dir, p.step, p.range), p.integer));
+    if (p.autoCommitMs !== undefined) {
+      window.clearTimeout(timer.current);
+      setStepped(true);
+      timer.current = window.setTimeout(commit, p.autoCommitMs);
+    }
+  };
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  // React's onWheel is passive (can't stop the page scrolling): listen directly.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (document.activeElement !== el || !propsRef.current.step || propsRef.current.readOnly || e.deltaY === 0) return;
+      e.preventDefault();
+      stepRef.current(e.deltaY < 0 ? 1 : -1);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  // Leaving mid-wait still commits what was stepped to.
+  useEffect(() => () => {
+    if (timer.current !== undefined) commit();
+  }, []);
   return (
     <input
-      className="param-value"
+      ref={inputRef}
+      className={`${props.className ?? "param-value"}${stepped ? " pending" : ""}`}
       value={shown}
       readOnly={props.readOnly}
       title={props.readOnly ? "Read-only" : props.title}
+      aria-label={props.ariaLabel}
       onFocus={(e) => { setText(fmt(props.value, props.integer)); e.target.select(); }}
       onChange={(e) => setText(e.target.value)}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") { setText(null); (e.target as HTMLInputElement).blur(); }
+        if (e.key === "Escape") { window.clearTimeout(timer.current); setStepped(false); setText(null); (e.target as HTMLInputElement).blur(); }
+        if (props.step && !props.readOnly && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+          e.preventDefault();
+          step(e.key === "ArrowUp" ? 1 : -1);
+        }
       }}
     />
   );

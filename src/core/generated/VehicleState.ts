@@ -64,7 +64,8 @@ aoa: number | null, ssa: number | null,
  */
 rcChannels: Array<number>, 
 /**
- * Servo outputs in µs (SERVO_OUTPUT_RAW port 0), index 0 = output 1; empty until reported.
+ * Servo outputs in µs (SERVO_OUTPUT_RAW: port 0 = outputs 1-16, port 1 = 17-32), index 0 =
+ * output 1; empty until reported, 0 = not sent.
  */
 servoOutputs: Array<number>, 
 /**

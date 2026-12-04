@@ -1,6 +1,6 @@
 ---
 name: mcs-params
-description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, CONFIG > Full Parameter Tree or parameter groups."
+description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, CONFIG > Full Parameter Tree, parameter groups or SETUP > Servo Output."
 ---
 
 # Parameters
@@ -21,3 +21,9 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   takes minutes).
 - **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
   cached a week, else read from Mission Planner's install (`param_meta::load`).
+- **SETUP > Servo Output** (`src/setup/`, ArduPilot only): one row per `SERVO<n>_FUNCTION` the
+  vehicle has (1-32). Unlike the parameter tree, each change is written straight away
+  (`writeServoParam`, queued per parameter), asking first while armed or outside the documented
+  range; an unwritten tree edit of that parameter is dropped. ▲▼, wheel (focused box) and Up /
+  Down steps × the user-editable multipliers (`setup.servoSteps.v1`) are written once, 0.5 s
+  after the last. Live position: `servoOutputs` (SERVO_OUTPUT_RAW ports 0-1).

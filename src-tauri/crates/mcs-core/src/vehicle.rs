@@ -210,7 +210,8 @@ pub struct VehicleState {
     // --- for logic functions (CONFIG > Logic Functions) ---
     /// RC inputs in µs (RC_CHANNELS), index 0 = channel 1; empty until reported, 0 = no channel.
     pub rc_channels: Vec<u16>,
-    /// Servo outputs in µs (SERVO_OUTPUT_RAW port 0), index 0 = output 1; empty until reported.
+    /// Servo outputs in µs (SERVO_OUTPUT_RAW: port 0 = outputs 1-16, port 1 = 17-32), index 0 =
+    /// output 1; empty until reported, 0 = not sent.
     pub servo_outputs: Vec<u16>,
     /// FENCE_STATUS: outside the fence now; None while the vehicle doesn't report a fence.
     pub fence_breached: Option<bool>,
@@ -487,12 +488,18 @@ impl VehicleState {
                 // UINT16_MAX = unused channel.
                 self.rc_channels = all.iter().enumerate().map(|(i, &c)| if i < n && c != u16::MAX { c } else { 0 }).collect();
             }
-            MavMessage::SERVO_OUTPUT_RAW(s) if s.port == 0 => {
-                self.servo_outputs = vec![
+            MavMessage::SERVO_OUTPUT_RAW(s) if s.port <= 1 => {
+                let raw = [
                     s.servo1_raw, s.servo2_raw, s.servo3_raw, s.servo4_raw, s.servo5_raw, s.servo6_raw, s.servo7_raw,
                     s.servo8_raw, s.servo9_raw, s.servo10_raw, s.servo11_raw, s.servo12_raw, s.servo13_raw,
                     s.servo14_raw, s.servo15_raw, s.servo16_raw,
                 ];
+                // ArduPilot sends port 1 (outputs 17-32) only on boards with more than 16.
+                let start = s.port as usize * 16;
+                if self.servo_outputs.len() < start + 16 {
+                    self.servo_outputs.resize(start + 16, 0);
+                }
+                self.servo_outputs[start..start + 16].copy_from_slice(&raw);
             }
             MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
             MavMessage::EXTENDED_SYS_STATE(e) => {
@@ -764,10 +771,15 @@ mod tests {
         assert_eq!(v.rc_channels.len(), 18);
         assert_eq!((v.rc_channels[0], v.rc_channels[6], v.rc_channels[7], v.rc_channels[8]), (1500, 1900, 0, 0));
 
-        // Only port 0 (outputs 1-16); other ports are ignored.
+        // Port 0 = outputs 1-16, port 1 = 17-32 (only then the list grows to 32); other ports ignored.
         v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { servo3_raw: 1100, servo12_raw: 1700, ..Default::default() }));
+        assert_eq!(v.servo_outputs.len(), 16);
         v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port: 1, servo3_raw: 999, ..Default::default() }));
-        assert_eq!((v.servo_outputs[2], v.servo_outputs[11]), (1100, 1700));
+        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port: 2, servo3_raw: 5, ..Default::default() }));
+        assert_eq!(v.servo_outputs.len(), 32);
+        assert_eq!((v.servo_outputs[2], v.servo_outputs[11], v.servo_outputs[18]), (1100, 1700, 999));
+        v.update(&h, &MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { servo3_raw: 1200, ..Default::default() }));
+        assert_eq!((v.servo_outputs.len(), v.servo_outputs[2], v.servo_outputs[18]), (32, 1200, 999));
 
         v.update(&h, &MavMessage::FENCE_STATUS(apm::FENCE_STATUS_DATA { breach_status: 1, ..Default::default() }));
         assert_eq!(v.fence_breached, Some(true));
