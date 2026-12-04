@@ -83,6 +83,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
+  profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
+                        presets (up to 10 on this PC), appliedNote (shown after the applying reload)
   logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
                         (editor side of the generated catalogue, examples), engine (client of the Rust
                         engine: state stores, questions, speech / sounds / screens, plan requests)
@@ -347,7 +349,26 @@ Dev helpers (env vars):
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
   LAYOUT has: AHRS / HUD, Actions tab (the tile grid editor, see "Actions tab = a grid of tiles"),
-  Confirmations.
+  Confirmations, Profiles (loaded with `lazy()`: not needed at startup).
+- **UI profiles (LAYOUT > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
+  the user's setup as one JSON document (`{ format: "mcs-ui-profile" }`, file `.mcsprofile`), made of
+  *parts* with stable ids and the label the writer gave them: one per workspace screen
+  (`screen:<id>`: its `layout.<ws>.*` keys + the settings of the panels in its layout:
+  `PANEL_SETTING_KEYS` for first copies, `…@<copy id>` for copies), the setting `CATEGORIES` (screen
+  list, HUD, Actions tab, confirmations, theme, units, maps, param groups, simulator,
+  other; planning defaults (altitude, frame, radii, vehicle type) are left out by user choice; "This computer" ones (connection fields, data folder) unticked by default) and logic
+  functions (from / to Rust, replacing; `cleanLogic` in logic/engine.ts). Up to 10 presets in setting
+  `profiles.presets.v1` (a save that doesn't fit fails with a message). A dialog picks the parts for
+  export / save / load. **Compatibility both ways (user requirement):** `planImport` names, before
+  anything changes, every part / setting / panel / HUD element / Actions tile / confirmation / unit /
+  logic input-operator-action this version doesn't have, and leaves it out; a key in another format
+  version (`x.v1` vs `x.v2`, layouts too) isn't read and the current value stays; a logic function
+  that loses anything comes in switched OFF. Applying: pop-outs close, logic goes to Rust, settings
+  are written (`writeSettings`), `freezeSettings()` stops later writes, the main window reloads and
+  LAYOUT > Profiles shows what came in (`profiles/appliedNote.ts`). Import never deletes a screen.
+  **A new setting must be placed:** in a category, `PANEL_SETTING_KEYS` or `NOT_IN_PROFILES`
+  (`profile.test.ts` scans the code and fails otherwise). A new HUD widget / tile / confirmation is
+  picked up automatically.
 - **Confirmations (user choice per button):** every risky button is a `ConfirmButton` with a
   `confirmId` registered in `CONFIRMABLE` (`shell/confirmStyles.ts`, setting `confirm.styles.v1`):
   styles "Click twice" (default), "Click, then hold" (hold time; a double click or a bouncing mouse

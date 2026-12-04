@@ -1,0 +1,228 @@
+// UI profiles: what goes into one, and what an import does, including with profiles made by a
+// newer or older MCS (parts, settings, panels, HUD elements, tiles, logic actions it doesn't know).
+// Two "computers" are two fresh module sets over a cleared storage.
+import { beforeEach, describe, expect, it } from "vitest";
+import { act, cond, rule, startApp, type App } from "../test/harness";
+
+type ProfileModule = typeof import("./profile");
+let app: App;
+let P: ProfileModule;
+
+const put = (key: string, v: unknown) => localStorage.setItem(`mcs.${key}`, JSON.stringify(v));
+const get = (key: string) => {
+  const raw = localStorage.getItem(`mcs.${key}`);
+  return raw === null ? undefined : JSON.parse(raw);
+};
+
+/** A fresh MCS on this storage (modules read their settings on load). */
+async function boot(logic?: NonNullable<Parameters<typeof startApp>[0]>["logic"]) {
+  app = await startApp({ logic });
+  P = await import("./profile");
+}
+
+/** Apply every part of `profile` (or the chosen ones); returns the plan. */
+async function importAll(profile: unknown, only?: string[]) {
+  const p = P.parseProfile(JSON.stringify(profile));
+  const plan = P.planImport(p, new Set(only ?? p.parts.map((x) => x.id)));
+  let reloaded = false;
+  await P.applyImport(plan, p.name, () => (reloaded = true));
+  expect(reloaded).toBe(true);
+  return plan;
+}
+
+const layout = (...ids: string[]) => ({ grid: {}, panels: Object.fromEntries(ids.map((id) => [id, { id, contentComponent: id.split("~")[0] }])) });
+
+beforeEach(async () => {
+  await boot();
+});
+
+describe("every setting has a place", () => {
+  it("each setting key in the code is in a profile part, a panel's settings, or listed as never in profiles", () => {
+    const sources = import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/test/**"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const keys = new Set<string>();
+    for (const text of Object.values(sources)) {
+      for (const m of text.matchAll(/\b(?:getSetting|useSetting|setSetting|usePanelSetting|usePanelKey|isSettingSaved|subscribeSetting)(?:<[^>()]*>)?\(\s*"([^"]+)"/g)) keys.add(m[1]);
+      for (const m of text.matchAll(/\bconst [A-Z_]*KEY\s*=\s*"([^"]+)"/g)) if (m[1].includes(".") && !m[1].startsWith("mcs.")) keys.add(m[1]);
+    }
+    expect(keys.size).toBeGreaterThan(30); // the scan works
+    const placed = new Set([
+      ...P.CATEGORIES.flatMap((c) => c.keys),
+      ...Object.values(P.PANEL_SETTING_KEYS).flat(),
+      ...P.NOT_IN_PROFILES,
+    ]);
+    // A new setting: add it to a category in profile.ts (or PANEL_SETTING_KEYS / NOT_IN_PROFILES).
+    expect([...keys].filter((k) => !placed.has(k)).sort()).toEqual([]);
+  });
+});
+
+describe("export and import", () => {
+  it("carries screens, panel settings, categories and logic functions to another computer", async () => {
+    put("hud.layout.v1", { roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
+    put("units.v2", { speed: "kts", alt: "ft" });
+    put("layout.flightData.v2", layout("hud", "quick", "quick~a1"));
+    put("layout.flightData.hudAspect", 0.4);
+    put("quick.fields", ["alt", "speed"]);
+    put("quick.fields@quick~a1", ["batt"]);
+    put("screens.v1", [
+      { id: "data", label: "FLY", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
+      { id: "s1", label: "MINE", icon: "★", kind: "workspace", template: "empty" },
+    ]);
+    put("layout.s1.v2", layout("messages"));
+    put("conn.port", "COM7");
+    const r = rule({ name: "Low battery", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] });
+    await boot({ rules: [r] });
+
+    const choices = P.partChoices();
+    expect(choices.filter((c) => c.group === "Screens").map((c) => c.label)).toEqual(["FLY screen", "PLAN screen", "SIMULATION screen", "MINE screen"]);
+    expect(choices.find((c) => c.id === "connection")?.defaultOn).toBe(false); // machine-specific
+
+    const chosen = choices.filter((c) => c.defaultOn).map((c) => c.id);
+    const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(chosen), { version: "1.2.3" })));
+    expect(profile.format).toBe("mcs-ui-profile");
+    const data = profile.parts.find((p: { id: string }) => p.id === "screen:data");
+    expect(data.settings).toEqual({
+      "layout.flightData.v2": layout("hud", "quick", "quick~a1"),
+      "layout.flightData.hudAspect": 0.4,
+      "quick.fields": ["alt", "speed"],
+      "quick.fields@quick~a1": ["batt"],
+    });
+    expect(profile.parts.some((p: { id: string }) => p.id === "connection")).toBe(false);
+
+    // The other computer: nothing saved, no logic functions.
+    localStorage.clear();
+    await boot();
+    const plan = await importAll(profile);
+    expect(plan.warnings).toEqual([]);
+    expect(get("hud.layout.v1")).toEqual({ roll: { x: 0.5, y: 0.1, scale: 2, hidden: false } });
+    expect(get("units.v2")).toEqual({ speed: "kts", alt: "ft" });
+    expect(get("quick.fields@quick~a1")).toEqual(["batt"]);
+    expect(get("layout.s1.v2")).toEqual(layout("messages"));
+    // The screen list as the first computer showed it (built-ins it hadn't saved slot in after
+    // the built-in before them, so MINE ends up last there too).
+    expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
+      "data:FLY", "plan:PLAN", "setup:SETUP", "config:CONFIG", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
+    ]);
+    const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
+    expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);
+  });
+
+  it("only touches the chosen parts; a chosen part's settings the profile lacks go back to defaults", async () => {
+    put("hud.aoaZones.v1", { green: 0, yellow: 9, red: 13 });
+    put("theme.current.v1", { name: "Mine" });
+    await boot();
+    const profile = { format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": {} } },
+      { id: "theme", label: "Theme", settings: { "theme.current.v1": { name: "Theirs" } } },
+    ] };
+    await importAll(profile, ["hud"]);
+    expect(get("hud.aoaZones.v1")).toBeUndefined(); // the profile's HUD had default zones
+    expect(get("theme.current.v1")).toEqual({ name: "Mine" }); // not chosen
+  });
+
+  it("replaces a screen's layout and forgets the copies it had", async () => {
+    put("layout.flightData.v2", layout("hud", "quick~old"));
+    put("quick.fields@quick~old", ["x"]);
+    await boot();
+    await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true }, settings: { "layout.flightData.v2": layout("map") } },
+    ] });
+    expect(get("layout.flightData.v2")).toEqual(layout("map"));
+    expect(get("quick.fields@quick~old")).toBeUndefined();
+  });
+});
+
+describe("profiles from another version", () => {
+  it("a newer MCS's parts, settings, panels, HUD elements, tiles and buttons: the rest comes in, each is named", async () => {
+    const plan = await importAll({
+      format: "mcs-ui-profile", version: 3, name: "future", app: { version: "9.0.0" },
+      parts: [
+        { id: "radar", label: "Weather radar", settings: { "radar.colors": [1] } },
+        { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 1, hidden: true }, warpGauge: {} }, "hud.sparkles": true } },
+        { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": { cols: 2, rows: 1, locked: false, tiles: [{ key: "a", type: "arm", x: 0, y: 0, w: 1, h: 1 }, { key: "b", type: "teleport", x: 1, y: 0, w: 1, h: 1 }] } } },
+        { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "hold", holdMs: 2000 }, launchMissiles: { mode: "dialog", holdMs: 0 } } } },
+        { id: "units", label: "Units", settings: { "units.v2": { speed: "machs", alt: "ft" } } },
+        { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true }, settings: { "layout.flightData.v2": layout("hud", "radarPanel"), "radar.zoom@radarPanel~1": 3 } },
+        { id: "screen:cockpit", label: "COCKPIT screen", screen: { id: "cockpit", label: "COCKPIT", icon: "◆", kind: "workspace", builtIn: true }, settings: {} },
+      ],
+    });
+    expect(plan.warnings).toEqual([
+      `"Weather radar" isn't in this version of MCS (it was made by MCS 9.0.0), so it was left out.`,
+      `HUD layout: 1 HUD element not in this version ("warpGauge") left out.`,
+      `HUD layout: setting "hud.sparkles" isn't in this version; left out.`,
+      `Actions tab: 1 Actions tile not in this version ("teleport") left out.`,
+      `Confirmations: 1 button not in this version ("launchMissiles") left out.`,
+      `Units: speed in "machs" isn't in this version; metric is used there instead.`,
+      `DATA screen: 1 panel not in this version ("radarPanel") is left out of it.`,
+      `"COCKPIT screen" isn't in this version of MCS (it was made by MCS 9.0.0), so it was left out.`,
+    ]);
+    // What this version knows still came in.
+    expect(get("hud.layout.v1").roll.hidden).toBe(true);
+    expect(get("confirm.styles.v1").arm.mode).toBe("hold");
+    expect(get("radar.colors")).toBeUndefined();
+    expect(get("screens.v1").some((s: { id: string }) => s.id === "cockpit")).toBe(false);
+  });
+
+  it("a setting in another format version is not read and the current one is kept", async () => {
+    put("actions.grid.v2", { cols: 3, rows: 3, locked: true, tiles: [] });
+    put("layout.plan.v3", layout("planMap"));
+    await boot();
+    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", parts: [
+      { id: "actions", label: "Actions tab", settings: { "actions.grid.v1": { cols: 4, rows: 4, tiles: [] } } },
+      { id: "screen:plan", label: "PLAN screen", screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true }, settings: { "layout.plan.v2": layout("waypoints") } },
+    ] });
+    expect(plan.warnings).toEqual([
+      `Actions tab: "actions.grid.v1" was saved in an older format this version can't read; yours is kept.`,
+      `PLAN screen: its layout was saved in an older format this version can't read; the screen keeps its current layout.`,
+    ]);
+    expect(get("actions.grid.v2").cols).toBe(3);
+    expect(get("layout.plan.v3")).toEqual(layout("planMap"));
+    expect(get("layout.plan.v2")).toBeUndefined();
+  });
+
+  it("a logic function using an action this version lacks comes in switched off, and is named", async () => {
+    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      { id: "logic", label: "Logic functions", logic: { controls: [], rules: [
+        rule({ name: "Ok", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] }),
+        rule({ name: "Future", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {}), { id: "z", kind: "deployChute" as never, when: "start", params: {} }] }),
+      ] } },
+    ] });
+    expect(plan.warnings).toEqual([`Logic function "Future" uses action "deployChute", not in this version: it comes in switched off, without it.`]);
+    const rules = app.engine.rulesStore.get();
+    expect(rules.map((r) => [r.name, r.enabled, r.actions.length])).toEqual([["Ok", true, 1], ["Future", false, 1]]);
+  });
+
+  it("refuses what isn't a profile", () => {
+    expect(() => P.parseProfile("{}")).toThrow("isn't an MCS UI profile");
+    expect(() => P.parseProfile("nope")).toThrow("not JSON");
+    expect(() => P.parseProfile(JSON.stringify({ format: "mcs-logic-functions", rules: [] }))).toThrow("isn't an MCS UI profile");
+  });
+});
+
+describe("presets", () => {
+  it("keeps up to 10 and refuses an 11th", async () => {
+    const presets = await import("./presets");
+    const profile = P.buildProfile("p", new Set(["units"]));
+    for (let i = 0; i < presets.MAX_PRESETS; i++) presets.savePreset(`P${i}`, profile);
+    expect(() => presets.savePreset("one more", profile)).toThrow("already 10 presets");
+    const first = presets.presetsStore.get()[0];
+    presets.savePreset("Renamed by saving over", profile, first.id); // saving over one still works
+    expect(presets.presetsStore.get()).toHaveLength(10);
+    expect(get("profiles.presets.v1")[0].name).toBe("Renamed by saving over");
+  });
+
+  it("says so when storage is full, and keeps the presets it had", async () => {
+    const presets = await import("./presets");
+    presets.savePreset("small", P.buildProfile("p", new Set(["units"])));
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+    try {
+      expect(() => presets.savePreset("big", P.buildProfile("p", new Set(["units"])))).toThrow("isn't enough room");
+    } finally {
+      Storage.prototype.setItem = setItem;
+    }
+    expect(presets.presetsStore.get().map((p) => p.name)).toEqual(["small"]);
+    expect(get("profiles.presets.v1")).toHaveLength(1);
+  });
+});

@@ -17,7 +17,7 @@ import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStor
 import { vehicleListStore } from "../mission/vehicleMission";
 import { screenStore } from "../shell/navigation";
 import { screenById } from "../shell/screens";
-import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, newId } from "./model";
+import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
 
 /** Where the functions lived before they moved to Rust (migrated once, then left as a backup). */
 const OLD_RULES_KEY = "logic.rules.v1";
@@ -211,8 +211,98 @@ function importTarget(v: unknown): VehicleTarget {
   return t?.kind === "sysid" && Number.isInteger(sysid) && sysid >= 1 && sysid <= 255 ? { kind: "sysid", sysid } : { kind: "selected" };
 }
 
-/** Add the functions and buttons / switches from a file (as new copies: nothing is replaced). */
-export function importText(text: string): { rules: number; controls: number } {
+/** Functions and buttons / switches read from a file (a logic functions file or a UI profile),
+ *  checked against this version. A function that uses something this version doesn't know (an
+ *  input, an operator or an action from a newer MCS) loses that part and is imported switched
+ *  OFF, so it can never run with half its conditions or actions: `disabled` names them. */
+export interface CleanLogic {
+  rules: LogicRule[];
+  controls: LogicControl[];
+  /** Functions switched off because parts of them were left out, with what was left out. */
+  disabled: { name: string; unknown: string[] }[];
+}
+
+/** `newIds`: give everything new ids (an import adds copies) or keep them (a profile replaces). */
+export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: boolean): CleanLogic {
+  const ctrlIds = new Map<string, string>();
+  const ruleIds = new Map<string, string>();
+  const idFor = (old: unknown) => (newIds || typeof old !== "string" || !old ? newId() : old);
+  const controls: LogicControl[] = (Array.isArray(d.controls) ? d.controls : []).map((c: Partial<LogicControl>) => {
+    const id = idFor(c.id);
+    ctrlIds.set(String(c.id), id);
+    return { id, name: String(c.name ?? ""), type: c.type === "button" ? "button" : "switch" };
+  });
+  const raw = (Array.isArray(d.rules) ? d.rules : []) as Partial<LogicRule>[];
+  for (const r of raw) ruleIds.set(String(r.id), idFor(r.id));
+  const remap = (input: string) =>
+    input.startsWith("rule:") ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
+    : input.startsWith("ctrl:") ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
+    : input;
+  const disabled: CleanLogic["disabled"] = [];
+  const rules: LogicRule[] = raw.map((r) => {
+    const unknown: string[] = [];
+    const rule: LogicRule = {
+      id: ruleIds.get(String(r.id))!,
+      name: String(r.name ?? "Imported"),
+      enabled: r.enabled !== false,
+      confirm: r.confirm !== false,
+      match: r.match === "any" ? "any" : "all",
+      holdSec: Number(r.holdSec) > 0 ? Number(r.holdSec) : 0,
+      vehicle: importTarget(r.vehicle),
+      vehicleKind: r.vehicleKind === "fixedWing" || r.vehicleKind === "multirotor" ? r.vehicleKind : "any",
+      conditions: [],
+      actions: [],
+    };
+    for (const c of Array.isArray(r.conditions) ? r.conditions : []) {
+      if (!(String(c.op) in OP_LABEL)) {
+        unknown.push(`operator "${c.op}"`);
+        continue;
+      }
+      rule.conditions.push({
+        id: newIds ? newId() : String(c.id ?? newId()),
+        input: remap(String(c.input)),
+        op: c.op as Op,
+        values: Array.isArray(c.values) ? c.values : [],
+        ...(c.arg !== undefined ? { arg: String(c.arg) } : {}),
+      });
+    }
+    for (const a of Array.isArray(r.actions) ? r.actions : []) {
+      if (!ACTION_BY_KIND.has(a.kind)) {
+        unknown.push(`action "${a.kind}"`);
+        continue;
+      }
+      rule.actions.push({
+        id: newIds ? newId() : String(a.id ?? newId()),
+        kind: a.kind,
+        when: a.when === "end" ? "end" : "start",
+        params: {
+          ...(a.params ?? {}),
+          ...(a.kind === "setSwitch" ? { control: ctrlIds.get(String(a.params?.control)) ?? String(a.params?.control ?? "") } : {}),
+        },
+      });
+    }
+    if (unknown.length) {
+      rule.enabled = false;
+      disabled.push({ name: rule.name, unknown });
+    }
+    return rule;
+  });
+  // Inputs are checked once every function and button is known (a condition may name another
+  // imported function or button).
+  for (const rule of rules) {
+    const bad = rule.conditions.filter((c) => !inputFor(c.input, rules, controls));
+    if (!bad.length) continue;
+    rule.conditions = rule.conditions.filter((c) => !bad.includes(c));
+    rule.enabled = false;
+    const entry = disabled.find((x) => x.name === rule.name) ?? disabled[disabled.push({ name: rule.name, unknown: [] }) - 1];
+    entry.unknown.push(...bad.map((c) => `input "${c.input}"`));
+  }
+  return { rules, controls, disabled };
+}
+
+/** Add the functions and buttons / switches from a file (as new copies: nothing is replaced).
+ *  Functions that used something this version doesn't know come in switched off (`disabled`). */
+export function importText(text: string): { rules: number; controls: number; disabled: CleanLogic["disabled"] } {
   let d: { format?: string; rules?: unknown; controls?: unknown };
   try {
     d = JSON.parse(text);
@@ -220,49 +310,10 @@ export function importText(text: string): { rules: number; controls: number } {
     throw new Error("this isn't an MCS logic functions file");
   }
   if (d.format !== FILE_FORMAT || !Array.isArray(d.rules)) throw new Error("this isn't an MCS logic functions file");
-  const ctrlIds = new Map<string, string>();
-  const ruleIds = new Map<string, string>();
-  const controls: LogicControl[] = (Array.isArray(d.controls) ? d.controls : []).map((c: Partial<LogicControl>) => {
-    const id = newId();
-    ctrlIds.set(String(c.id), id);
-    return { id, name: String(c.name ?? ""), type: c.type === "button" ? "button" : "switch" };
-  });
-  const raw = d.rules as Partial<LogicRule>[];
-  for (const r of raw) ruleIds.set(String(r.id), newId());
-  const remap = (input: string) =>
-    input.startsWith("rule:") ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input.startsWith("ctrl:") ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input;
-  const rules: LogicRule[] = raw.map((r) => ({
-    id: ruleIds.get(String(r.id))!,
-    name: String(r.name ?? "Imported"),
-    enabled: r.enabled !== false,
-    confirm: r.confirm !== false,
-    match: r.match === "any" ? "any" : "all",
-    holdSec: Number(r.holdSec) > 0 ? Number(r.holdSec) : 0,
-    vehicle: importTarget(r.vehicle),
-    vehicleKind: r.vehicleKind === "fixedWing" || r.vehicleKind === "multirotor" ? r.vehicleKind : "any",
-    // (operators and actions this version doesn't know are left out)
-    conditions: (Array.isArray(r.conditions) ? r.conditions : []).filter((c) => String(c.op) in OP_LABEL).map((c) => ({
-      id: newId(),
-      input: remap(String(c.input)),
-      op: c.op as Op,
-      values: Array.isArray(c.values) ? c.values : [],
-      ...(c.arg !== undefined ? { arg: String(c.arg) } : {}),
-    })),
-    actions: (Array.isArray(r.actions) ? r.actions : []).filter((a) => ACTION_BY_KIND.has(a.kind)).map((a) => ({
-      id: newId(),
-      kind: a.kind,
-      when: a.when === "end" ? "end" : "start",
-      params: {
-        ...(a.params ?? {}),
-        ...(a.kind === "setSwitch" ? { control: ctrlIds.get(String(a.params?.control)) ?? String(a.params?.control ?? "") } : {}),
-      },
-    })),
-  }));
+  const { rules, controls, disabled } = cleanLogic(d, true);
   saveControls([...controlsStore.get(), ...controls]);
   saveRules([...rulesStore.get(), ...rules]);
-  return { rules: rules.length, controls: controls.length };
+  return { rules: rules.length, controls: controls.length, disabled };
 }
 
 

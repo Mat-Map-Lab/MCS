@@ -164,7 +164,9 @@ function FileButtons({ rule }: { rule: LogicRule | null }) {
               const path = await open({ filters: FILE_FILTERS, multiple: false, directory: false });
               if (typeof path !== "string") return null;
               const n = importText(await api.textFileRead(path));
-              return `Added ${n.rules} function${n.rules === 1 ? "" : "s"}${n.controls ? ` and ${n.controls} button${n.controls === 1 ? "" : "s"} / switch${n.controls === 1 ? "" : "es"}` : ""}`;
+              const added = `Added ${n.rules} function${n.rules === 1 ? "" : "s"}${n.controls ? ` and ${n.controls} button${n.controls === 1 ? "" : "s"} / switch${n.controls === 1 ? "" : "es"}` : ""}`;
+              // Functions from a newer MCS that use things this version lacks come in switched off.
+              return n.disabled.length ? `${added}. Switched off (made by a newer MCS): ${n.disabled.map((d) => `"${d.name}" (${d.unknown.join(", ")})`).join("; ")}` : added;
             })
           }
         >
