@@ -49,7 +49,7 @@ Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
 | `.agents/skills/mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate |
 | `.agents/skills/mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `.agents/skills/mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch |
-| `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages |
+| `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP > Servo Output |
 | `.agents/skills/mcs-logic/SKILL.md` | logic functions, a new readout |
 | `.agents/skills/mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `.agents/skills/mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, SRTM terrain |

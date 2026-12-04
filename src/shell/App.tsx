@@ -17,6 +17,7 @@ import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
+import { SetupView } from "./SetupView";
 import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
@@ -112,11 +113,8 @@ export function App() {
           <LayoutView />
         </div>
         {screen === "setup" && (
-          <div className="screen placeholder">
-            <div>
-              <div className="placeholder-title">{current?.label}</div>
-              <div>This screen is planned for a later milestone.</div>
-            </div>
+          <div className="screen">
+            <SetupView />
           </div>
         )}
       </main>
