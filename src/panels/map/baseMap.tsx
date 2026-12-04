@@ -8,7 +8,7 @@ import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
 import { enableDragWrap } from "./dragWrap";
-import { type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
+import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -40,6 +40,23 @@ interface View {
 /** A map's zoom as a tile level: the number Mission Planner shows and MPDataFetcher packages
  *  ("level 18"). MapLibre counts 512 px tiles and our tiles are 256 px, so it is MapLibre's + 1. */
 export const tileZoom = (mapZoom: number) => mapZoom + 1;
+
+/** An empty box in the bottom-left stack (scale above it, attribution below) that CursorReadout
+ *  fills with the ground and coordinates boxes, so the stack never overlaps however tall the
+ *  attribution wraps. */
+class CursorSlotControl implements IControl {
+  readonly el = document.createElement("div");
+  onAdd(): HTMLElement {
+    this.el.className = "maplibregl-ctrl map-cursor-slot";
+    return this.el;
+  }
+  onRemove(): void {
+    this.el.remove();
+  }
+}
+const cursorSlots = new WeakMap<MlMap, HTMLElement>();
+/** Where a map's CursorReadout goes (see CursorSlotControl). */
+export const cursorSlotOf = (map: MlMap | null) => (map ? (cursorSlots.get(map) ?? null) : null);
 
 /** The zoom level under the +/- buttons; updated straight in the DOM (no React) while zooming. */
 class ZoomLevelControl implements IControl {
@@ -106,15 +123,19 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     center: view.center,
     zoom: view.zoom,
     maxZoom: 21,
-    // Each provider's attribution while its layer is visible (OpenStreetMap, EOX and the others
-    // require it). Compact: an ⓘ button that opens it (shown open until the map is first moved),
-    // so a long credit never covers the scale and cursor readout.
-    attributionControl: { compact: true },
+    attributionControl: false, // added below, bottom-left
     fadeDuration: 0,
   });
   trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
   map.addControl(new ZoomLevelControl(), "top-right");
+  // Bottom-left, bottom up (MapLibre stacks each later bottom control above the earlier ones):
+  // each provider's attribution while its layer is visible (OpenStreetMap, EOX and the others
+  // require it; always open), the cursor readout, the scale.
+  map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+  const slot = new CursorSlotControl();
+  map.addControl(slot, "bottom-left");
+  cursorSlots.set(map, slot.el);
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
