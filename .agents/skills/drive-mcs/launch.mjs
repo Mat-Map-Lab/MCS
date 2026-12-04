@@ -155,16 +155,25 @@ const FATAL = [
 ];
 const ANSI = /\x1b\[[0-9;]*m/g;
 
-/** Is an mcs.exe of this repo's target folder running? (The log line can be missed.) */
+/** Has this launch's mcs.exe started? (The log line can be missed.) Only the dev build `tauri dev`
+ *  runs (target\debug\mcs.exe), and only one started after this launch began: a release build
+ *  (target\release) or an MCS that was already open is someone else's, often the user's. */
 function exeRunning() {
   try {
     const out = execFileSync(
       "powershell",
-      ["-NoProfile", "-Command", "(Get-Process mcs -ErrorAction SilentlyContinue).Path"],
+      [
+        "-NoProfile",
+        "-Command",
+        "Get-Process mcs -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Path)|$($_.StartTime.ToUniversalTime().ToString('o'))\" }",
+      ],
       { encoding: "utf8" },
     );
-    const want = path.join(root, "src-tauri", "target").toLowerCase();
-    return out.split(/\r?\n/).some((p) => p.toLowerCase().startsWith(want));
+    const want = path.join(root, "src-tauri", "target", "debug", "mcs.exe").toLowerCase();
+    return out.split(/\r?\n/).some((line) => {
+      const [exe, started] = line.trim().split("|");
+      return exe?.toLowerCase() === want && Date.parse(started) >= t0 - 1000;
+    });
   } catch {
     return false;
   }
