@@ -3,6 +3,7 @@
 //    fences, rally points and everything else sent to the vehicle stay in its units (metres,
 //    m/s), and parameters are never converted.
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
+//  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
@@ -10,6 +11,8 @@ import { useStore } from "../core/store";
 import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
 import { ThemeSection } from "./ThemeSettings";
+import { MapSourceSettings } from "./MapSourceSettings";
+import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 
 const ROWS: { q: Quantity; label: string; hint: string; example: number; base: number }[] = [
   { q: "speed", label: "Speed", hint: "Air and ground speed, wind, mission speed changes", example: 25, base: 1 },
@@ -52,12 +55,17 @@ export function SystemSettings() {
         </div>
       </section>
       <DataFolderSection />
+      <MapSourceSettings />
       <ThemeSection />
     </div>
   );
 }
 
 const LAYER_LABELS: Record<string, string> = {
+  EoxS2Cloudless: "Sentinel-2 satellite",
+  UsgsImagery: "USGS imagery",
+  UsgsTopo: "USGS Topo",
+  OpenStreetMap: "OpenStreetMap",
   GoogleSatelliteMap: "Google Satellite",
   GoogleHybridMap: "Google Hybrid labels",
   GoogleMap: "Google Map",
@@ -65,6 +73,13 @@ const LAYER_LABELS: Record<string, string> = {
   BingHybridMap: "Bing Hybrid",
   FaaVfrSectional: "FAA VFR Sectional",
 };
+
+/** A cache folder's name for the user: a built-in layer's label or a tile server's name. */
+function layerLabel(folder: string): string {
+  if (LAYER_LABELS[folder]) return LAYER_LABELS[folder];
+  const server = folder.startsWith(CUSTOM_PREFIX) ? customServersStore.get().find((s) => `${CUSTOM_PREFIX}${s.id}` === folder) : undefined;
+  return server?.name ?? folder;
+}
 
 /** Where map tiles and terrain are read from: the default data folder (the installer's choice,
  *  else Mission Planner's, else %ProgramData%\MCS; setting value "missionPlanner" kept for
@@ -165,7 +180,7 @@ function DataFolderStatus(props: { info: DataDirInfo | null; setting: DataDirSet
         ? { ok: false, text: "No map tiles here (no gmapcache\\TileDBv3\\en folder)." }
         : layers.length === 0
           ? { ok: false, text: "The map cache is empty." }
-          : { ok: true, text: `Map tiles: ${layers.map((l) => LAYER_LABELS[l] ?? l).join(", ")}` },
+          : { ok: true, text: `Map tiles: ${layers.map(layerLabel).join(", ")}` },
     );
     const t = info.terrainTiles;
     lines.push(

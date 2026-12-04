@@ -59,4 +59,60 @@ const versions = BINARIES.map(([, exe]) => {
   return text.match(/Ardu[A-Za-z]+ V\d+\.\d+\.\d+[\w-]*/)?.[0] ?? `${exe}: version unknown`;
 });
 fs.writeFileSync(path.join(OUT, "VERSION.txt"), versions.join("\r\n") + "\r\n");
+
+// License notice (installed as sitl\NOTICE.txt, licenses in sitl\licenses\): the simulators are
+// ArduPilot (GPLv3) built against Cygwin; the source is named by the exact commit and version
+// found inside the binaries, so the notice always matches what ships.
+const latin = (f) => fs.readFileSync(path.join(OUT, f)).toString("latin1");
+const commits = [...new Set(BINARIES.map(([, exe]) => latin(exe).match(/Ardu[A-Za-z]+ V[\d.]+[\w-]* \(([0-9a-f]{7,40})\)/)?.[1] ?? "unknown"))];
+const cygwin = latin("cygwin1.dll").match(/cygwin-(\d+\.\d+\.\d+-\d+)\//)?.[1] ?? "unknown";
+const gettext = latin("cygintl-8.dll").match(/gettext-\d+\.\d+(\.\d+)?/)?.[0] ?? "gettext";
+const notice = `ArduPilot SITL simulators shipped with MCS
+==========================================
+
+The files in this folder are not part of MCS's own code. They are unmodified
+programs and libraries downloaded from ${SITL}
+(the Windows SITL builds ArduPilot publishes) by scripts/fetch-sitl.mjs.
+
+ArduPlane.exe, ArduCopter.exe, ArduRover.exe
+  ${versions.join(", ")}
+  ArduPilot, licensed under the GNU General Public License version 3
+  (licenses/GPL-3.0.txt).
+  Source code: https://github.com/ArduPilot/ardupilot
+  Exact source of these builds: commit ${commits.join(", ")}
+    https://github.com/ArduPilot/ardupilot/tree/${commits[0]}
+
+cygwin1.dll (Cygwin ${cygwin})
+  The Cygwin API library, licensed under the GNU Lesser General Public License
+  version 3 or later (licenses/LGPL-3.0.txt, together with licenses/GPL-3.0.txt),
+  with the Cygwin linking exception (https://cygwin.com/licensing.html).
+  Source code: https://cygwin.com/git/?p=newlib-cygwin.git (tag cygwin-${cygwin.replace(/-\d+$/, "")})
+  and the Cygwin source packages on any Cygwin mirror (https://cygwin.com/mirrors.html).
+
+cyggcc_s-1.dll, cyggcc_s-seh-1.dll, cygstdc++-6.dll, cygatomic-1.dll, cyggomp-1.dll, cygssp-0.dll
+  GCC runtime libraries, licensed under the GNU General Public License version 3
+  with the GCC Runtime Library Exception version 3.1 (licenses/GPL-3.0.txt,
+  licenses/GCC-exception-3.1.txt).
+cygquadmath-0.dll
+  GCC's libquadmath, licensed under the GNU Lesser General Public License
+  version 2.1 or later (licenses/LGPL-2.1.txt).
+  Source code (GCC): https://gcc.gnu.org/git.html and the Cygwin gcc source
+  package on any Cygwin mirror.
+
+cygiconv-2.dll (GNU libiconv), cygintl-8.dll (libintl, GNU ${gettext})
+  GNU Lesser General Public License version 2.1 or later (licenses/LGPL-2.1.txt).
+  Source code: the Cygwin libiconv and gettext source packages on any Cygwin
+  mirror; https://www.gnu.org/software/libiconv/, https://www.gnu.org/software/gettext/
+
+params/
+  Default parameter files from ArduPilot's Tools/autotest (GPLv3, as above).
+
+The full license texts are in the licenses folder next to this file.
+`;
+fs.writeFileSync(path.join(OUT, "NOTICE.txt"), notice.replace(/\r?\n/g, "\r\n"));
+fs.mkdirSync(path.join(OUT, "licenses"), { recursive: true });
+// The top-level texts only (licenses/third-party/ is for MCS's own dependencies).
+for (const f of fs.readdirSync(path.join(OUT, "..", "..", "licenses"), { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name)) {
+  fs.copyFileSync(path.join(OUT, "..", "..", "licenses", f), path.join(OUT, "licenses", f));
+}
 console.log(`SITL bundle: ${fetched ? `fetched ${fetched} file(s)` : "up to date"} (${versions.join(", ")})`);

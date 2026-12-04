@@ -138,6 +138,26 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
     Ok(())
 }
 
+/// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
+#[tauri::command]
+async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_core::tiles::TilePolicy, String> {
+    Ok(state.tiles.tile_policy())
+}
+
+/// Turn Google / Bing tile downloads on or off (CONFIG > System). Refused (stays off) when the
+/// PC's policy locks them off; returns the policy now in force.
+#[tauri::command]
+async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_core::tiles::TilePolicy, String> {
+    Ok(state.tiles.set_commercial_downloads(enabled))
+}
+
+/// The tile servers the user added (CONFIG > System), all of them. Refused as a whole, with the
+/// reason, if any can't be used (bad id or address).
+#[tauri::command]
+async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_core::tiles::CustomTileServer>) -> Result<(), String> {
+    state.tiles.set_custom_servers(servers)
+}
+
 /// Move the mouse cursor by (dx, dy) physical pixels: a map being dragged wraps the cursor to its
 /// opposite edge (panels/map/dragWrap.ts). Desktop coordinates, so it works over pop-outs too.
 #[tauri::command]
@@ -173,7 +193,7 @@ struct DataDirInfo {
     default_dir: String,
     exists: bool,
     /// Map layers with tiles in the folder; `null` = no map cache there.
-    map_layers: Option<Vec<&'static str>>,
+    map_layers: Option<Vec<String>>,
     /// Terrain `.hgt` tiles; `null` = no `srtm` folder there.
     terrain_tiles: Option<usize>,
 }
@@ -571,6 +591,9 @@ pub fn run() {
             set_map_online,
             map_cache_dir,
             chart_status,
+            tile_policy,
+            set_commercial_tiles,
+            set_custom_tile_servers,
             move_cursor_by,
             config::params_download,
             config::param_set,

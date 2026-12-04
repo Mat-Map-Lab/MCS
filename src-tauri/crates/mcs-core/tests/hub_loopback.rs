@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 mod common;
 
-use common::{fake_vehicle, free_port, gcs_config, wait_for};
+use common::{fake_vehicle, gcs_config, listen, wait_for};
 use mcs_core::hub::{Hub, HubEvent};
 use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_core::mavlink::{MavConnection, MavHeader};
@@ -16,11 +16,10 @@ use mcs_core::modes::Firmware;
 
 #[test]
 fn hub_discovers_vehicle_and_sends_commands() {
-    let port = free_port();
     let events: Arc<Mutex<Vec<HubEvent>>> = Arc::default();
     let ev = events.clone();
     let hub = Hub::new(move |e| ev.lock().unwrap().push(e));
-    hub.connect(gcs_config(port)).expect("listen");
+    let port = listen(&hub);
 
     let vehicle = Arc::new(fake_vehicle(port));
     let h = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
