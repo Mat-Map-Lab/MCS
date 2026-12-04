@@ -388,7 +388,7 @@ export function PlanMapPanel() {
         )}
         <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
       </div>
-      <CursorReadout pos={cursor} decimals={7} />
+      <CursorReadout map={map} pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
           position: fixed menu (and a popped-out map has its own document). */}
       {menu && createPortal(
