@@ -309,7 +309,7 @@ interface Menu {
 }
 
 // Wide enough for the Data / Plan / Config module columns side by side.
-const MENU_W = 660;
+const MENU_W = 820;
 
 export function Workspace({ def }: { def: WorkspaceDef }) {
   const saveTimer = useRef<number>(undefined);

@@ -7,6 +7,7 @@
 pub mod hub;
 pub mod kml;
 pub mod link;
+pub mod log_throttle;
 pub mod mission;
 pub mod mission_commands;
 pub mod ftp;

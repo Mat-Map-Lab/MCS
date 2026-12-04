@@ -43,6 +43,8 @@ Environment variables for development:
   flying.
 - `MCS_AUTOSITL=plane|quadplane|copter|heli|rover|boat`: start real SITL on launch.
 - `MCS_START_SCREEN=data|plan|sim`: the screen MCS opens on.
+- `MCS_LOG=error|warn|info|debug|trace`: how much goes to the system log (System Log panel,
+  `%LOCALAPPDATA%\MCS\mcs.log`; default info).
 - `MCS_LOGIC_FILE=<path>`: a logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json`
   (use it with a throwaway WebView2 profile when driving MCS from a script, so your own functions
   are never touched).

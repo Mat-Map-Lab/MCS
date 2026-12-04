@@ -786,6 +786,31 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .layout-nav-desc { font-size: 11px; color: var(--text-muted); }
 .layout-nav-note { margin-top: auto; font-size: 11px; color: var(--text-muted); padding: 6px; }
 .layout-body { flex: 1; min-width: 0; }
+
+/* System Log panel (src/panels/debug) */
+.system-log { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.system-log-filter { width: 160px; }
+.system-log-count { margin-left: auto; }
+.system-log-lines { flex: 1; min-height: 0; overflow: auto; padding: 2px 0; font-family: monospace; font-size: 12px; user-select: text; }
+.system-log-line { display: flex; gap: 8px; padding: 1px 8px; white-space: pre-wrap; word-break: break-word; }
+.system-log-line:hover { background: var(--hover); }
+.system-log-time, .system-log-target { color: var(--text-muted); flex: none; }
+.system-log-level { flex: none; width: 44px; font-weight: 700; color: var(--text-muted); }
+.system-log-text { flex: 1; min-width: 0; }
+.system-log-line.level-error .system-log-level, .system-log-line.level-error .system-log-text { color: var(--danger); }
+.system-log-line.level-warn .system-log-level, .system-log-line.level-warn .system-log-text { color: var(--warn); }
+
+/* Report an issue dialog (src/debug) */
+.modal.report-dialog { width: 1000px; max-width: 94vw; height: 80vh; }
+.report-body { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px 14px; }
+.report-form { flex: 0 1 400px; min-width: 260px; display: flex; flex-direction: column; gap: 10px; overflow: auto; }
+.report-form > label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.report-form textarea { resize: vertical; font: inherit; background: var(--bg-input); color: var(--text); border: 1px solid var(--border); border-radius: 3px; padding: 4px 6px; }
+.report-options { display: flex; flex-direction: column; gap: 4px; }
+.report-options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.report-preview { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+.report-preview pre { flex: 1; margin: 0; overflow: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; padding: 8px; font-size: 12px; white-space: pre-wrap; word-break: break-word; user-select: text; }
+.report-note { flex: 1; align-self: center; }
 /* LAYOUT pages other than the HUD (Actions tab, Confirmations) */
 .layout-page { padding: 14px 20px 40px; overflow: auto; height: 100%; box-sizing: border-box; max-width: 980px; }
 .layout-page-head { display: flex; align-items: center; gap: 14px; }
@@ -1114,7 +1139,7 @@ button.fav.on { color: #ffd040; }
 .overlay-table tr.hidden-overlay td { opacity: 0.55; }
 
 /* Tab-bar right-click menu: modules in one column per home screen (Data / Plan / Config). */
-.module-columns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
+.module-columns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px 10px; }
 .module-column { min-width: 0; }
 .module-column label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .module-column .settings-title { border-bottom: 1px solid var(--border); padding-bottom: 2px; margin-bottom: 2px; }
@@ -1122,6 +1147,7 @@ button.fav.on { color: #ffd040; }
 .module-column.home-plan .settings-title { color: #ffe14d; }
 .module-column.home-config .settings-title { color: #7fd0ff; }
 .module-column.home-sim .settings-title { color: var(--warn); }
+.module-column.home-debug .settings-title { color: var(--text-muted); }
 
 /* Measure distance (map right-click menu). */
 .measure-label {

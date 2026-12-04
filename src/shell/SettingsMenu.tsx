@@ -1,6 +1,6 @@
 // Small settings popover in the top bar: units, the current screen's layout, the full UI reset and
-// About MCS (the About dialog stays open after the menu closes).
-import { useEffect, useRef, useState } from "react";
+// Report an issue and About MCS (their dialogs stay open after the menu closes).
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
@@ -11,9 +11,13 @@ import { resetAllUi } from "./ScreenMenu";
 import { useUiLocked } from "./uiLock";
 import { resetLayout, workspaces } from "./Workspace";
 
+// Loaded the first time it is opened.
+const ReportIssueDialog = lazy(() => import("../debug/ReportIssueDialog").then((m) => ({ default: m.ReportIssueDialog })));
+
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
+  const [report, setReport] = useState(false);
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
@@ -62,11 +66,15 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           />
           </>)}
           <hr />
+          <button className="settings-item" onClick={() => { setReport(true); setOpen(false); }} title="A bug report with MCS's version and recent log, for GitHub">
+            Report an issue…
+          </button>
           <button className="settings-item" onClick={() => { setAbout(true); setOpen(false); }}>
             About MCS…
           </button>
         </div>
       )}
+      {report && createPortal(<Suspense fallback={null}><ReportIssueDialog onClose={() => setReport(false)} /></Suspense>, document.body)}
       {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
     </div>
   );
