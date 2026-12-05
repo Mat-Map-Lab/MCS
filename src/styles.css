@@ -334,6 +334,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .system-notice { margin-left: 24px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--hover); max-width: 600px; }
 .system-notice p { margin: 0 0 8px; }
 .system-notice-buttons { display: flex; gap: 8px; }
+.param-docs-table { display: grid; grid-template-columns: auto auto 1fr auto; max-width: 760px; border-top: 1px solid var(--border); }
+.param-docs-row { display: contents; }
+.param-docs-table > span, .param-docs-row > span { padding: 6px 8px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+.param-docs-headcell { font-weight: 600; font-size: 12px; color: var(--text-muted); }
+.param-docs-latest > button { min-width: 72px; }
+.param-docs-have { flex-wrap: wrap; }
+.param-docs-chip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 6px; border: 1px solid var(--border); border-radius: 3px; }
+.param-docs-remove { padding: 0 4px; min-height: 0; line-height: 16px; border: none; background: none; color: var(--text-muted); }
+.param-docs-remove:hover:not(:disabled) { color: var(--text); }
+.param-docs-add select { min-width: 90px; }
+.param-docs-busy { width: 84px; }
+.param-docs-files { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .custom-servers { border-collapse: collapse; max-width: 640px; width: 100%; margin-bottom: 8px; }
 .custom-servers td { padding: 6px; border-top: 1px solid var(--border); vertical-align: top; }
 .custom-servers td:last-child { text-align: right; }
@@ -986,6 +998,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .col-default.non-default { color: #8fc7ff; }
 .col-options select { width: 100%; height: 20px; }
 .col-desc { color: var(--text-muted); }
+.col-desc.undocumented { font-style: italic; }
 .bitmask-summary { font-size: 11px; }
 button.fav { border: none; background: transparent; padding: 0 4px; color: var(--text-muted); font-size: 14px; }
 button.fav.on { color: #ffd040; }
@@ -1222,3 +1235,6 @@ button.fav.on { color: #ffd040; }
   gap: 10px; color: var(--text-muted);
 }
 .dialog-error-text { margin: 0; max-width: 520px; white-space: pre-wrap; word-break: break-word; font-size: 12px; color: var(--text-muted); }
+.param-dict-type { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.param-dict-choice { grid-template-columns: 18px 150px 1fr; margin-left: 18px; }
+.param-dict-count { align-self: center; }

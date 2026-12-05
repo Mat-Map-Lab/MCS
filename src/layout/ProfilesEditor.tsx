@@ -11,8 +11,8 @@ import { useStore } from "../core/store";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { type AppliedNote, appliedNoteStore } from "../profiles/appliedNote";
 import {
-  CATEGORIES, LOGIC_PART, type PartChoice, type PartGroup, PROFILE_EXT, type Profile, applyImport, buildProfile,
-  isKnownPart, parseProfile, partChoices, planImport, profileToText,
+  CATEGORIES, LOGIC_PART, PARAM_DOCS_PART, type PartChoice, type PartGroup, PROFILE_EXT, type Profile, applyImport, buildProfile,
+  isKnownPart, paramDocsOf, parseProfile, partChoices, planImport, profileToText, withParamDocs,
 } from "../profiles/profile";
 import { MAX_NAME, MAX_PRESETS, type Preset, deletePreset, presetsStore, renamePreset, savePreset } from "../profiles/presets";
 import { screensStore } from "../shell/screens";
@@ -213,6 +213,10 @@ function importRows(profile: Profile): { rows: Row[]; unknown: string[] } {
         hint: "The screen's panels and layout, and the panels' own settings",
         note: here ? `replaces your ${here.label} screen` : "added as a new screen",
       });
+    } else if (part.id === PARAM_DOCS_PART.id) {
+      // Ticked: whoever exported it chose to carry them, and they only add to the files here.
+      const n = paramDocsOf(part).length;
+      rows.push({ ...PARAM_DOCS_PART, defaultOn: true, note: `${n} ${n === 1 ? "dictionary" : "dictionaries"}; adds the ones this PC lacks` });
     } else if (part.id === LOGIC_PART.id) {
       const n = Array.isArray(part.logic?.rules) ? part.logic.rules.length : 0;
       rows.push({ ...LOGIC_PART, defaultOn: true, note: `${n} function${n === 1 ? "" : "s"}; replaces yours` });
@@ -228,7 +232,7 @@ function PartsDialog(props: { dialog: Dialog; onClose: () => void; onDone: (text
   const { dialog } = props;
   const isImport = dialog.kind === "import";
   const { rows, unknown } = useMemo(
-    () => (dialog.kind === "import" ? importRows(dialog.profile) : { rows: partChoices() as Row[], unknown: [] as string[] }),
+    () => (dialog.kind === "import" ? importRows(dialog.profile) : { rows: partChoices(dialog.kind === "export") as Row[], unknown: [] as string[] }),
     [dialog],
   );
   const [chosen, setChosen] = useState<Set<string>>(() => {
@@ -266,10 +270,11 @@ function PartsDialog(props: { dialog: Dialog; onClose: () => void; onDone: (text
       }
       const profile = buildProfile(name.trim() || "My MCS setup", chosen, await appInfo());
       if (dialog.kind === "export") {
+        const full = await withParamDocs(profile, chosen);
         const path = await save({ filters: FILTERS, defaultPath: `${safeName(name)}.${PROFILE_EXT}` });
         if (!path) return setBusy(false);
-        await api.textFileWrite(path, profileToText(profile));
-        props.onDone(`Exported ${profile.parts.length} part${profile.parts.length === 1 ? "" : "s"} to ${path}`);
+        await api.textFileWrite(path, profileToText(full));
+        props.onDone(`Exported ${full.parts.length} part${full.parts.length === 1 ? "" : "s"} to ${path}`);
       } else {
         savePreset(name, profile, dialog.over?.id);
         props.onDone(`Preset "${name.trim() || "Preset"}" saved`);

@@ -1,11 +1,19 @@
 //! Parameter documentation (display name, description, units, range, options, bitmask…) for
-//! ArduPilot vehicles. MCS does not ship this data; it reads it from:
-//!   1. ArduPilot's own file (autotest.ardupilot.org/Parameters/<Vehicle>/apm.pdef.xml), downloaded
-//!      when online and cached in `%LOCALAPPDATA%\MCS\params\` (refreshed after a week);
-//!   2. an older cached copy, if the download fails;
+//! ArduPilot vehicles. MCS does not ship this data (it is ArduPilot's, GPL); it reads it from:
+//!   1. ArduPilot's documentation for the vehicle's own release
+//!      (autotest.ardupilot.org/Parameters/versioned/<Plane>/stable-x.y.z/apm.pdef.xml), chosen
+//!      from the version the vehicle reports (`firmware_version`): the same release, else the
+//!      nearest published one of its series. Cached in `%LOCALAPPDATA%\MCS\params\<Plane>\` for
+//!      good (a release's documentation never changes), with the server's release list
+//!      (`releases.txt`, read again after a week);
+//!   2. ArduPilot's latest documentation (autotest.ardupilot.org/Parameters/<Vehicle>/
+//!      apm.pdef.xml), for development builds, unknown versions or when no release is available;
+//!      cached in `%LOCALAPPDATA%\MCS\params\` and downloaded again after a week;
 //!   3. Mission Planner's installed copy (ParameterMetaData.xml / ParameterMetaDataBackup.xml), so
 //!      air-gapped PCs with Mission Planner still get descriptions.
-//! Both XML formats are parsed here.
+//! Offline, the best copy this PC has is used. CONFIG > System downloads releases ahead of time,
+//! and UI profiles can carry the files to another PC (`export` / `import`). [`MetaSet`] says which
+//! documentation was used, so the UI can tell the user. Both XML formats are parsed here.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,6 +21,7 @@ use std::time::Duration;
 
 use serde::Serialize;
 
+use crate::firmware_version::{FirmwareVersion, ReleaseType};
 use crate::modes::Firmware;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -35,16 +44,78 @@ pub struct ParamMeta {
     pub user: String,
 }
 
+/// How well a documentation set matches the vehicle's firmware.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum DocsMatch {
+    /// ArduPilot's documentation for exactly the vehicle's release.
+    Exact,
+    /// For the nearest published release of the same series: the vehicle's release isn't
+    /// published (yet), or it runs a beta / release candidate of it.
+    Closest,
+    /// ArduPilot's latest (development) documentation: the vehicle's version is unknown, it runs
+    /// a development build, or no release of its series is available.
+    Latest,
+    /// Mission Planner's installed copy (offline, nothing downloaded).
+    MissionPlanner,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MetaSet {
-    /// Where the descriptions came from, for the UI ("ArduPilot (downloaded 2026-11-30)").
+    /// Where the descriptions came from, for the UI ("ArduPilot 4.5.7", "Mission Planner").
     pub source: String,
+    pub docs_match: DocsMatch,
+    /// The release the documentation is for ("4.5.7"); None for the latest / Mission Planner's.
+    pub docs_version: Option<String>,
+    /// The vehicle's version as it reported it ("4.5.7", "4.6.0-beta"); None when unknown.
+    pub vehicle_version: Option<String>,
+    /// When the file was downloaded (YYYY-MM-DD).
+    pub file_date: String,
     pub params: HashMap<String, ParamMeta>,
 }
 
+/// One vehicle type's documentation available for offline use (CONFIG > System).
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct DocsCatalog {
+    pub firmware: Firmware,
+    /// Date of this PC's copy of the latest documentation; None if it has none.
+    pub latest_date: Option<String>,
+    /// Published releases (from the server's list, plus any this PC has), newest first.
+    pub releases: Vec<DocsRelease>,
+    /// False when the server's list couldn't be read (offline): only this PC's copies are shown.
+    pub listed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct DocsRelease {
+    pub version: String,
+    /// This PC has it.
+    pub cached: bool,
+}
+
+/// A documentation file carried in a UI profile: gzip-compressed apm.pdef.xml, base64.
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct DocsFile {
+    pub firmware: Firmware,
+    /// The release ("4.5.7"); None for the latest documentation.
+    pub version: Option<String>,
+    /// When it was downloaded (YYYY-MM-DD).
+    pub date: String,
+    pub data: String,
+}
+
+/// The latest documentation is downloaded again after this long; a release's never changes.
 const MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
+const SERVER: &str = "https://autotest.ardupilot.org/Parameters";
 
 /// ArduPilot's name for the vehicle in apm.pdef.xml / autotest URLs.
 fn pdef_vehicle(fw: Firmware) -> Option<&'static str> {
@@ -56,6 +127,21 @@ fn pdef_vehicle(fw: Firmware) -> Option<&'static str> {
         _ => None,
     }
 }
+
+/// The folder name of the vehicle's per-release documentation on the server
+/// (`versioned/<family>/stable-x.y.z/`). Helicopters use Copter's (it has the H_ parameters).
+fn release_family(fw: Firmware) -> Option<&'static str> {
+    match fw {
+        Firmware::ArduPlane => Some("Plane"),
+        Firmware::ArduCopter => Some("Copter"),
+        Firmware::ArduRover => Some("Rover"),
+        Firmware::ArduSub => Some("Sub"),
+        _ => None,
+    }
+}
+
+/// Vehicle types with ArduPilot documentation.
+pub const DOCUMENTED: [Firmware; 4] = [Firmware::ArduPlane, Firmware::ArduCopter, Firmware::ArduRover, Firmware::ArduSub];
 
 /// Mission Planner's section names for the vehicle.
 fn mp_sections(fw: Firmware) -> &'static [&'static str] {
@@ -107,27 +193,154 @@ fn modified_date(path: &Path) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// Load documentation for a vehicle (blocking: may download ~3 MB). `online` = try the internet.
-pub fn load(fw: Firmware, cache_dir: &Path, online: bool) -> Result<MetaSet, String> {
+type Release = (u8, u8, u8);
+
+fn parse_release(s: &str) -> Option<Release> {
+    let mut it = s.trim().split('.').map(|n| n.parse::<u8>().ok());
+    let r = (it.next()??, it.next()??, it.next()??);
+    it.next().is_none().then_some(r)
+}
+
+fn release_text(r: Release) -> String {
+    format!("{}.{}.{}", r.0, r.1, r.2)
+}
+
+/// `<cache>\<ArduPlane>.apm.pdef.xml`: the latest documentation (as before releases were kept).
+fn latest_path(cache_dir: &Path, vehicle: &str) -> PathBuf {
+    cache_dir.join(format!("{vehicle}.apm.pdef.xml"))
+}
+
+/// `<cache>\<Plane>\4.5.7.apm.pdef.xml`: one release's documentation, kept for good.
+fn release_path(cache_dir: &Path, family: &str, r: Release) -> PathBuf {
+    cache_dir.join(family).join(format!("{}.apm.pdef.xml", release_text(r)))
+}
+
+/// Releases this PC has documentation for.
+fn cached_releases(cache_dir: &Path, family: &str) -> Vec<Release> {
+    let Ok(entries) = std::fs::read_dir(cache_dir.join(family)) else { return Vec::new() };
+    let mut v: Vec<Release> = entries
+        .filter_map(|e| e.ok())
+        .filter_map(|e| parse_release(e.file_name().to_str()?.strip_suffix(".apm.pdef.xml")?))
+        .collect();
+    v.sort();
+    v
+}
+
+/// Releases with documentation on the server, from its `versioned/<family>/` page: saved in
+/// `<cache>\<family>\releases.txt` and read again after a week. Offline, the saved list (however
+/// old); `None` if there is none.
+fn server_releases(cache_dir: &Path, family: &str, online: bool) -> Option<Vec<Release>> {
+    let path = cache_dir.join(family).join("releases.txt");
+    let fresh = std::fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .map(|t| t.elapsed().map(|e| e < MAX_AGE).unwrap_or(true))
+        .unwrap_or(false);
+    if online && !fresh {
+        match get_text(&format!("{SERVER}/versioned/{family}/"), 8 << 20) {
+            Ok(html) => {
+                let list = parse_release_links(&html);
+                if !list.is_empty() {
+                    let text: String = list.iter().map(|r| release_text(*r) + "\n").collect();
+                    let _ = write_atomic(&path, text.as_bytes());
+                }
+            }
+            Err(e) => log::info!("parameter documentation release list for {family}: {e}"),
+        }
+    }
+    let text = std::fs::read_to_string(&path).ok()?;
+    let mut list: Vec<Release> = text.lines().filter_map(parse_release).collect();
+    list.sort();
+    (!list.is_empty()).then_some(list)
+}
+
+/// `href="stable-4.5.7/"` links in a server folder page.
+fn parse_release_links(html: &str) -> Vec<Release> {
+    let mut out: Vec<Release> = html
+        .split("href=\"")
+        .skip(1)
+        .filter_map(|rest| parse_release(rest.split('"').next()?.strip_prefix("stable-")?.strip_suffix('/')?))
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// The documented release to use for a vehicle version among `available` (sorted), and how well
+/// it matches: the same release (official builds only), else the nearest of the same series
+/// (major.minor), preferring the newest one not after it. Development builds: none.
+fn pick_release(available: &[Release], v: &FirmwareVersion) -> Option<(Release, DocsMatch)> {
+    if matches!(v.release, ReleaseType::Dev | ReleaseType::Alpha) {
+        return None;
+    }
+    let want = v.triple();
+    if v.release == ReleaseType::Official && available.contains(&want) {
+        return Some((want, DocsMatch::Exact));
+    }
+    let series: Vec<Release> = available.iter().copied().filter(|r| (r.0, r.1) == (want.0, want.1)).collect();
+    let not_after = series.iter().copied().filter(|r| *r <= want).max();
+    not_after.or_else(|| series.iter().copied().min()).map(|r| (r, DocsMatch::Closest))
+}
+
+/// Load documentation for a vehicle (blocking: may download ~3 MB). `version`: the vehicle's
+/// firmware version, if known. `online` = try the internet.
+pub fn load(fw: Firmware, version: Option<&FirmwareVersion>, cache_dir: &Path, online: bool) -> Result<MetaSet, String> {
     let Some(vehicle) = pdef_vehicle(fw) else {
         return Err("parameter descriptions are only available for ArduPilot vehicles".into());
     };
-    let cached = cache_dir.join(format!("{vehicle}.apm.pdef.xml"));
+    let vehicle_version = version.map(|v| v.label());
+    if let (Some(v), Some(family)) = (version, release_family(fw)) {
+        let cached = cached_releases(cache_dir, family);
+        let mut available = server_releases(cache_dir, family, online).unwrap_or_default();
+        available.extend(&cached);
+        available.sort();
+        available.dedup();
+        // The best release overall (downloaded if needed), else the best this PC has.
+        let candidates = [pick_release(&available, v), pick_release(&cached, v)];
+        for (r, how) in candidates.into_iter().flatten() {
+            let path = release_path(cache_dir, family, r);
+            if !path.is_file() && online {
+                if let Err(e) = download_release_file(family, r, vehicle, &path) {
+                    log::info!("parameter documentation {family} {}: {e}", release_text(r));
+                }
+            }
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                if let Ok(params) = parse_pdef(&text, vehicle) {
+                    if !params.is_empty() {
+                        return Ok(MetaSet {
+                            source: format!("ArduPilot {}", release_text(r)),
+                            docs_match: how,
+                            docs_version: Some(release_text(r)),
+                            vehicle_version,
+                            file_date: modified_date(&path),
+                            params,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    let cached = latest_path(cache_dir, vehicle);
     let fresh = std::fs::metadata(&cached)
         .and_then(|m| m.modified())
         .map(|t| t.elapsed().map(|e| e < MAX_AGE).unwrap_or(true))
         .unwrap_or(false);
-
     if online && !fresh {
-        match download(vehicle, &cached) {
-            Ok(()) => {}
-            Err(e) => log::info!("parameter descriptions download failed: {e}"),
+        if let Err(e) = download_latest_file(vehicle, &cached) {
+            log::info!("parameter descriptions download failed: {e}");
         }
     }
     if let Ok(text) = std::fs::read_to_string(&cached) {
         if let Ok(params) = parse_pdef(&text, vehicle) {
             if !params.is_empty() {
-                return Ok(MetaSet { source: format!("ArduPilot ({})", modified_date(&cached)), params });
+                return Ok(MetaSet {
+                    source: "ArduPilot (latest)".into(),
+                    docs_match: DocsMatch::Latest,
+                    docs_version: None,
+                    vehicle_version,
+                    file_date: modified_date(&cached),
+                    params,
+                });
             }
         }
     }
@@ -135,37 +348,210 @@ pub fn load(fw: Firmware, cache_dir: &Path, online: bool) -> Result<MetaSet, Str
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         if let Ok(params) = parse_mission_planner(&text, mp_sections(fw)) {
             if !params.is_empty() {
-                return Ok(MetaSet { source: format!("Mission Planner ({})", modified_date(&path)), params });
+                return Ok(MetaSet {
+                    source: "Mission Planner".into(),
+                    docs_match: DocsMatch::MissionPlanner,
+                    docs_version: None,
+                    vehicle_version,
+                    file_date: modified_date(&path),
+                    params,
+                });
             }
         }
     }
     Err("no parameter descriptions available (offline, and no Mission Planner installed)".into())
 }
 
-fn download(vehicle: &str, to: &Path) -> Result<(), String> {
-    let url = format!("https://autotest.ardupilot.org/Parameters/{vehicle}/apm.pdef.xml");
+/// What is available for offline use, per vehicle type (CONFIG > System). Reads the server's
+/// release lists when `online` (at most weekly, see `server_releases`).
+pub fn catalog(cache_dir: &Path, online: bool) -> Vec<DocsCatalog> {
+    DOCUMENTED
+        .iter()
+        .map(|&fw| {
+            let (vehicle, family) = (pdef_vehicle(fw).unwrap(), release_family(fw).unwrap());
+            let cached = cached_releases(cache_dir, family);
+            let server = server_releases(cache_dir, family, online);
+            let listed = server.is_some();
+            let mut all = server.unwrap_or_default();
+            all.extend(&cached);
+            all.sort();
+            all.dedup();
+            all.reverse();
+            let latest = latest_path(cache_dir, vehicle);
+            DocsCatalog {
+                firmware: fw,
+                latest_date: latest.is_file().then(|| modified_date(&latest)),
+                releases: all.into_iter().map(|r| DocsRelease { version: release_text(r), cached: cached.contains(&r) }).collect(),
+                listed,
+            }
+        })
+        .collect()
+}
+
+/// Download one release's documentation (`version` "4.5.7"), or the latest (`None`), for use
+/// offline. Blocking.
+pub fn download(fw: Firmware, version: Option<&str>, cache_dir: &Path) -> Result<(), String> {
+    let (Some(vehicle), Some(family)) = (pdef_vehicle(fw), release_family(fw)) else {
+        return Err("parameter documentation is only published for ArduPilot vehicles".into());
+    };
+    match version {
+        None => download_latest_file(vehicle, &latest_path(cache_dir, vehicle)),
+        Some(v) => {
+            let r = parse_release(v).ok_or_else(|| format!("{v} isn't a release number"))?;
+            download_release_file(family, r, vehicle, &release_path(cache_dir, family, r))
+        }
+    }
+}
+
+/// Delete one release's dictionary ("4.5.7"), or the latest copy (None), from this PC. Nothing to
+/// delete is not an error. (A vehicle running that release downloads it again when online.)
+pub fn remove(fw: Firmware, version: Option<&str>, cache_dir: &Path) -> Result<(), String> {
+    let (Some(vehicle), Some(family)) = (pdef_vehicle(fw), release_family(fw)) else {
+        return Err("parameter documentation is only published for ArduPilot vehicles".into());
+    };
+    let path = match version {
+        None => latest_path(cache_dir, vehicle),
+        Some(v) => release_path(cache_dir, family, parse_release(v).ok_or_else(|| format!("{v} isn't a release number"))?),
+    };
+    match std::fs::remove_file(&path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(format!("{}: {e}", path.display())),
+        _ => Ok(()),
+    }
+}
+
+/// Every documentation file this PC has, compressed, for a UI profile.
+pub fn export(cache_dir: &Path) -> Vec<DocsFile> {
+    let mut out = Vec::new();
+    for fw in DOCUMENTED {
+        let (vehicle, family) = (pdef_vehicle(fw).unwrap(), release_family(fw).unwrap());
+        let mut files: Vec<(Option<String>, PathBuf)> = vec![(None, latest_path(cache_dir, vehicle))];
+        files.extend(cached_releases(cache_dir, family).into_iter().map(|r| (Some(release_text(r)), release_path(cache_dir, family, r))));
+        for (version, path) in files {
+            let Ok(bytes) = std::fs::read(&path) else { continue };
+            out.push(DocsFile { firmware: fw, version, date: modified_date(&path), data: base64_encode(&gzip(&bytes)) });
+        }
+    }
+    out
+}
+
+/// Store documentation files from a UI profile. Releases this PC lacks are added; the latest
+/// replaces this PC's only when it is newer. Returns how many were stored.
+pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
+    let mut stored = 0;
+    for f in files {
+        let (Some(vehicle), Some(family)) = (pdef_vehicle(f.firmware), release_family(f.firmware)) else { continue };
+        let path = match &f.version {
+            None => latest_path(cache_dir, vehicle),
+            Some(v) => match parse_release(v) {
+                Some(r) => release_path(cache_dir, family, r),
+                None => continue,
+            },
+        };
+        let have = path.is_file();
+        if have && (f.version.is_some() || modified_date(&path) >= f.date) {
+            continue;
+        }
+        let xml = base64_decode(&f.data).and_then(|z| gunzip(&z)).ok_or_else(|| format!("a {vehicle} documentation file in the profile is damaged"))?;
+        let text = String::from_utf8_lossy(&xml);
+        if parse_pdef(&text, vehicle).map(|p| p.is_empty()).unwrap_or(true) {
+            return Err(format!("a {vehicle} documentation file in the profile has no parameters"));
+        }
+        write_atomic(&path, &xml)?;
+        stored += 1;
+    }
+    Ok(stored)
+}
+
+fn get_text(url: &str, limit: u64) -> Result<String, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(60)))
         .build()
         .into();
-    let text = agent
-        .get(&url)
+    agent
+        .get(url)
         .call()
         .map_err(|e| e.to_string())?
         .body_mut()
         .with_config()
-        .limit(64 * 1024 * 1024)
+        .limit(limit)
         .read_to_string()
-        .map_err(|e| e.to_string())?;
-    // Only keep a file that parses (a captive portal page must not replace a good cache).
-    if parse_pdef(&text, vehicle).map(|p| p.is_empty()).unwrap_or(true) {
+        .map_err(|e| e.to_string())
+}
+
+/// Keep a downloaded file only if it parses (a captive portal page must not replace a good copy).
+fn save_pdef(text: &str, vehicle: &str, to: &Path) -> Result<(), String> {
+    if parse_pdef(text, vehicle).map(|p| p.is_empty()).unwrap_or(true) {
         return Err("downloaded file has no parameters".into());
     }
+    write_atomic(to, text.as_bytes())
+}
+
+fn download_latest_file(vehicle: &str, to: &Path) -> Result<(), String> {
+    let text = get_text(&format!("{SERVER}/{vehicle}/apm.pdef.xml"), 64 << 20)?;
+    save_pdef(&text, vehicle, to)
+}
+
+fn download_release_file(family: &str, r: Release, vehicle: &str, to: &Path) -> Result<(), String> {
+    let text = get_text(&format!("{SERVER}/versioned/{family}/stable-{}/apm.pdef.xml", release_text(r)), 64 << 20)?;
+    save_pdef(&text, vehicle, to)
+}
+
+fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| e.to_string())?;
     let tmp = to.with_extension("tmp");
-    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, to).map_err(|e| e.to_string())
+}
+
+fn gzip(bytes: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut enc = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    let _ = enc.write_all(bytes);
+    enc.finish().unwrap_or_default()
+}
+
+fn gunzip(bytes: &[u8]) -> Option<Vec<u8>> {
+    use std::io::Read;
+    let mut out = Vec::new();
+    flate2::read::GzDecoder::new(bytes).read_to_end(&mut out).ok()?;
+    Some(out)
+}
+
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn base64_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= c.len() {
+                out.push(B64[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+fn base64_decode(s: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(s.len() / 4 * 3);
+    let (mut acc, mut bits) = (0u32, 0);
+    for ch in s.bytes().filter(|b| !b.is_ascii_whitespace()) {
+        if ch == b'=' {
+            break;
+        }
+        let v = B64.iter().position(|&b| b == ch)? as u32;
+        acc = acc << 6 | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+            acc &= (1 << bits) - 1;
+        }
+    }
+    Some(out)
 }
 
 /// "0:Disabled,1:Enabled" (Mission Planner's Values / both formats' Bitmask field).
@@ -331,6 +717,107 @@ mod tests {
         assert_eq!(r.values, vec![(0.0, "Keep".into()), (1.0, "Climb".into())]);
     }
 
+    fn ver(s: &str) -> FirmwareVersion {
+        FirmwareVersion::from_banner(&format!("ArduPlane V{s}")).unwrap()
+    }
+
+    /// A one-parameter plane documentation file whose description names its release.
+    fn pdef_for(tag: &str) -> String {
+        PDEF.replace("What to log", &format!("docs {tag}"))
+    }
+
+    #[test]
+    fn picks_the_release_that_matches_the_vehicle() {
+        let avail = [(4, 5, 5), (4, 5, 6), (4, 5, 7), (4, 7, 0), (4, 7, 1)];
+        assert_eq!(pick_release(&avail, &ver("4.5.7")), Some(((4, 5, 7), DocsMatch::Exact)));
+        // Not published yet: the newest of its series before it.
+        assert_eq!(pick_release(&avail, &ver("4.7.3")), Some(((4, 7, 1), DocsMatch::Closest)));
+        // A missing patch in the middle of a series.
+        assert_eq!(pick_release(&[(4, 3, 5), (4, 3, 7)], &ver("4.3.6")), Some(((4, 3, 5), DocsMatch::Closest)));
+        // Older than every published release of its series: the oldest of them.
+        assert_eq!(pick_release(&avail, &ver("4.5.2")), Some(((4, 5, 5), DocsMatch::Closest)));
+        // A beta of a published release: that release, but not "exact".
+        assert_eq!(pick_release(&avail, &ver("4.7.0-beta3")), Some(((4, 7, 0), DocsMatch::Closest)));
+        // No release of the series, or a development build: none (the latest documentation).
+        assert_eq!(pick_release(&avail, &ver("4.6.2")), None);
+        assert_eq!(pick_release(&avail, &ver("4.7.1-dev")), None);
+    }
+
+    #[test]
+    fn reads_the_server_release_list() {
+        let html = r#"<a href="?C=N;O=D">Name</a><a href="/Parameters/versioned/">Parent</a>
+            <a href="stable-4.5.7/">stable-4.5.7/</a><a href="stable-4.10.0/">x</a><a href="stable-4.5.6/">y</a><a href="beta-4.6.0/">z</a>"#;
+        assert_eq!(parse_release_links(html), vec![(4, 5, 6), (4, 5, 7), (4, 10, 0)]);
+    }
+
+    #[test]
+    fn offline_uses_the_best_copy_on_this_pc() {
+        let dir = std::env::temp_dir().join(format!("mcs-param-docs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let plane = |tag: &str, rel: Option<Release>| {
+            let path = match rel {
+                Some(r) => release_path(&dir, "Plane", r),
+                None => latest_path(&dir, "ArduPlane"),
+            };
+            write_atomic(&path, pdef_for(tag).as_bytes()).unwrap();
+        };
+        plane("4.5.7", Some((4, 5, 7)));
+        plane("4.7.1", Some((4, 7, 1)));
+        plane("latest", None);
+        let load_for = |v: Option<&str>| load(Firmware::ArduPlane, v.map(ver).as_ref(), &dir, false).unwrap();
+        let desc = |m: &MetaSet| m.params["LOG_BITMASK"].description.clone();
+
+        let m = load_for(Some("4.5.7"));
+        assert_eq!((m.docs_match, m.docs_version.as_deref(), desc(&m)), (DocsMatch::Exact, Some("4.5.7"), "docs 4.5.7".into()));
+        let m = load_for(Some("4.7.3"));
+        assert_eq!((m.docs_match, m.docs_version.as_deref(), m.vehicle_version.as_deref()), (DocsMatch::Closest, Some("4.7.1"), Some("4.7.3")));
+        for v in [Some("4.6.1"), Some("4.8.0-dev"), None] {
+            let m = load_for(v);
+            assert_eq!((m.docs_match, desc(&m)), (DocsMatch::Latest, "docs latest".into()), "{v:?}");
+        }
+        // Another vehicle type never gets the plane's files.
+        assert!(load(Firmware::ArduCopter, Some(&ver("4.5.7")), &dir, false).map_or(true, |m| m.docs_match == DocsMatch::MissionPlanner));
+
+        // The offline catalogue lists what is here.
+        let cat = catalog(&dir, false);
+        let p = cat.iter().find(|c| c.firmware == Firmware::ArduPlane).unwrap();
+        assert!(!p.listed && p.latest_date.is_some());
+        assert_eq!(p.releases.iter().map(|r| (r.version.as_str(), r.cached)).collect::<Vec<_>>(), [("4.7.1", true), ("4.5.7", true)]);
+
+        // A profile carries every file to another PC, byte for byte.
+        let files = export(&dir);
+        assert_eq!(files.len(), 3);
+        let other = dir.join("other");
+        assert_eq!(import(&other, &files).unwrap(), 3);
+        assert_eq!(std::fs::read(release_path(&other, "Plane", (4, 5, 7))).unwrap(), pdef_for("4.5.7").into_bytes());
+        assert_eq!(import(&other, &files).unwrap(), 0, "already there");
+        let mut bad = files[0].clone();
+        bad.data = "not base64 gzip".into();
+        bad.version = Some("4.1.0".into());
+        assert!(import(&other, &[bad]).is_err());
+
+        // Removing one release leaves the others; the vehicle on it then gets the closest.
+        remove(Firmware::ArduPlane, Some("4.5.7"), &dir).unwrap();
+        remove(Firmware::ArduPlane, Some("4.5.7"), &dir).unwrap(); // already gone: fine
+        assert_eq!(cached_releases(&dir, "Plane"), [(4, 7, 1)]);
+        assert_eq!(load_for(Some("4.5.7")).docs_match, DocsMatch::Latest);
+        remove(Firmware::ArduPlane, None, &dir).unwrap();
+        assert!(!latest_path(&dir, "ArduPlane").exists());
+        assert!(remove(Firmware::ArduPlane, Some("x"), &dir).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn base64_round_trip() {
+        for n in 0..10 {
+            let data: Vec<u8> = (0..n * 7).map(|i| (i * 37 % 256) as u8).collect();
+            assert_eq!(base64_decode(&base64_encode(&data)).unwrap(), data);
+        }
+        assert_eq!(base64_encode(b"Man"), "TWFu");
+        assert_eq!(base64_encode(b"Ma"), "TWE=");
+        assert!(base64_decode("@@@").is_none());
+    }
+
     #[test]
     fn civil_dates() {
         let dir = std::env::temp_dir().join("mcs-param-meta-test");
@@ -346,6 +833,22 @@ mod tests {
 #[cfg(test)]
 mod real_files {
     use super::*;
+
+    /// The real server: `cargo test -p mcs-core --lib param_meta -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn downloads_release_documentation() {
+        let dir = std::env::temp_dir().join(format!("mcs-param-docs-live-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let v = FirmwareVersion::from_banner("ArduPlane V4.5.7 (8d4c3e5e)").unwrap();
+        let m = load(Firmware::ArduPlane, Some(&v), &dir, true).unwrap();
+        println!("4.5.7: {:?} {:?}, {} params", m.docs_match, m.docs_version, m.params.len());
+        assert_eq!((m.docs_match, m.docs_version.as_deref()), (DocsMatch::Exact, Some("4.5.7")));
+        assert!(m.params.contains_key("ARMING_CHECK"));
+        let cat = catalog(&dir, true);
+        assert!(cat.iter().all(|c| c.listed && !c.releases.is_empty()), "{cat:?}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 
     /// Parses real metadata files: MCS_PDEF=<apm.pdef.xml path>, plus Mission Planner's if installed.
     #[test]

@@ -19,8 +19,23 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   Params, Write Params, the post-`*_ENABLE` re-read), and the read on connect waits until the
   vehicle disarms (`paramStore.waitingForDisarm`; reading all params over a weak link in flight
   takes minutes).
-- **Parameter docs aren't bundled** (ArduPilot's, GPL): downloaded from autotest.ardupilot.org and
-  cached a week, else read from Mission Planner's install (`param_meta::load`).
+- **Parameter dictionary** (the UI's name for ArduPilot's parameter docs; not bundled, GPL): downloaded from autotest.ardupilot.org
+  (`param_meta::load`), **matched to the vehicle's firmware version** (`firmware_version.rs`:
+  AUTOPILOT_VERSION, which the hub requests on connect, else the "ArduPlane V4.5.7" banner). Order:
+  that release's `Parameters/versioned/<Plane|Copter|Rover|Sub>/stable-x.y.z/apm.pdef.xml`
+  (`DocsMatch::Exact`); else the nearest published release of the same series (`Closest`: not
+  every point release is published); else the latest (`Latest`, refreshed weekly; dev and alpha
+  builds go straight here); else Mission Planner's install. Each release is its own file
+  (`<cache>\Plane\4.5.7.apm.pdef.xml`) and is never overwritten by another version's, unlike
+  Mission Planner. Helicopters use the Copter docs (they hold `H_`). The UI keys the set by
+  firmware + version (`paramStore.loadMeta(firmware, sysid)`), reloads when the version arrives,
+  says which docs are shown and how well they fit (`describeMeta`), and marks parameters the
+  shown docs lack ("Not in the ArduPilot 4.5.7 dictionary"). **Offline:** CONFIG > System >
+  Parameter dictionary downloads releases ahead of time, removes them (✕, `param_docs_remove`) and
+  exports / imports them as one `.mcsdict` file, chosen per vehicle type and version in
+  `ParamDictDialog` (`src/config/paramDictFile.ts`; Import… also takes a UI profile); a UI profile *file* can carry every docs file (part `paramDocs`, "This computer", unticked by default; gzip + base64,
+  `param_docs_export` / `param_docs_import`: adds releases the PC lacks, replaces the latest
+  only with a newer one).
 - **SETUP > Servo Output** (`src/setup/`, ArduPilot only): one row per `SERVO<n>_FUNCTION` the
   vehicle has (1-32). Unlike the parameter tree, each change is written straight away
   (`writeServoParam`, queued per parameter), asking first while armed or outside the documented
