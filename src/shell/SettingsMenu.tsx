@@ -7,17 +7,25 @@ import { unit, useUnits } from "../core/units";
 import { openConfigPage } from "./navigation";
 import { AboutDialog } from "./AboutDialog";
 import { ConfirmButton } from "./ConfirmButton";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { resetAllUi } from "./ScreenMenu";
 import { useUiLocked } from "./uiLock";
 import { resetLayout, workspaces } from "./Workspace";
 
-// Loaded the first time it is opened.
-const ReportIssueDialog = lazy(() => import("../debug/ReportIssueDialog").then((m) => ({ default: m.ReportIssueDialog })));
+// Loaded the first time it is opened. React.lazy keeps a failed load for good, so after one it is
+// made again (Try again, or Close and reopen) instead of showing the same error until a reload.
+const loadReportIssueDialog = () => lazy(() => import("../debug/ReportIssueDialog").then((m) => ({ default: m.ReportIssueDialog })));
+let ReportIssueDialog = loadReportIssueDialog();
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
   const [report, setReport] = useState(false);
+  const [, setReportLoads] = useState(0);
+  const reloadReport = () => {
+    ReportIssueDialog = loadReportIssueDialog();
+    setReportLoads((n) => n + 1);
+  };
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
@@ -74,8 +82,60 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           </button>
         </div>
       )}
-      {report && createPortal(<Suspense fallback={null}><ReportIssueDialog onClose={() => setReport(false)} /></Suspense>, document.body)}
+      {report &&
+        createPortal(
+          <PanelErrorBoundary
+            name="Report an issue"
+            kind="dialog"
+            renderError={(e, retry) => (
+              <DialogError
+                title="Report an issue couldn't open"
+                error={e}
+                onRetry={() => {
+                  reloadReport();
+                  retry();
+                }}
+                onClose={() => {
+                  reloadReport();
+                  setReport(false);
+                }}
+              />
+            )}
+          >
+            <Suspense fallback={null}>
+              <ReportIssueDialog onClose={() => setReport(false)} />
+            </Suspense>
+          </PanelErrorBoundary>,
+          document.body,
+        )}
       {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
+    </div>
+  );
+}
+
+/** In place of a dialog that failed (e.g. its code couldn't be loaded): what went wrong, Try again
+ *  and Close. Closes on the backdrop, Close or Escape, like the dialogs it stands in for. */
+function DialogError(props: { title: string; error: Error; onRetry: () => void; onClose: () => void }) {
+  const { onClose } = props;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop" onMouseDown={props.onClose}>
+      <div className="modal confirm-dialog" role="alertdialog" aria-label={props.title} onMouseDown={(e) => e.stopPropagation()}>
+        <h3>{props.title}</h3>
+        <pre className="dialog-error-text">{props.error.message}</pre>
+        <div className="confirm-dialog-buttons">
+          <button onClick={props.onRetry}>Try again</button>
+          <button className="primary" onClick={props.onClose} autoFocus>
+            Close
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

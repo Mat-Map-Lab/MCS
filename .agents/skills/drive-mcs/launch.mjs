@@ -131,6 +131,7 @@ const HINTS = [
   [/panicked at crates.tauri-cli/, "the Tauri CLI panics when another cargo build runs at the same time (e.g. sim_vehicle): let that finish, then launch again"],
   [/LNK1104|failed to remove file/, "mcs.exe is locked: an MCS is still running (close it, or --stop its scratch dir)"],
   [/\[dev\] port \d+ is in use/, "another program holds the Vite port 1420: see the line above"],
+  [/\[dev\] MCS is already running from this repository/, "the user's own MCS dev build is running: launching would take its dev server away and blank its window. Ask the user to close it (or close it if they allow that), then launch again"],
 ];
 
 function fail(why) {
@@ -151,6 +152,7 @@ const FATAL = [
   /^\s*Error /m,
   /LNK1104/,
   /\[dev\] port \d+ is in use/,
+  /\[dev\] MCS is already running from this repository/,
   /Port \d+ is already in use/,
 ];
 const ANSI = /\x1b\[[0-9;]*m/g;
