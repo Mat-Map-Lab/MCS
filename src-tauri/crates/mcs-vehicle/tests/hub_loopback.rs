@@ -104,11 +104,30 @@ fn hub_discovers_vehicle_and_sends_commands() {
         )
     }));
 
+    // ADS-B traffic the vehicle forwards (from another component, its receiver) is kept per
+    // aircraft, in SI.
+    let adsb = MavHeader { system_id: 7, component_id: 156, sequence: 0 };
+    vehicle
+        .send(&adsb, &MavMessage::ADSB_VEHICLE(apm::ADSB_VEHICLE_DATA {
+            ICAO_address: 0xA46D4E,
+            lat: 398_000_000,
+            lon: -760_500_000,
+            altitude: 3_048_000,
+            flags: apm::AdsbFlags::ADSB_FLAGS_VALID_COORDS | apm::AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE,
+            ..Default::default()
+        }))
+        .unwrap();
+    assert!(
+        wait_for(Duration::from_secs(2), || hub.traffic().iter().any(|a| a.icao == 0xA46D4E && a.altitude == Some(3048.0))),
+        "ADS-B aircraft not in the hub's traffic"
+    );
+
     // Disconnect stops promptly (reader thread must notice the stop flag).
     let t = Instant::now();
     hub.disconnect();
     assert!(t.elapsed() < Duration::from_secs(2), "disconnect took {:?}", t.elapsed());
     assert!(hub.snapshot().vehicles.is_empty());
+    assert!(hub.traffic().is_empty(), "traffic is forgotten with the link");
 }
 
 #[test]

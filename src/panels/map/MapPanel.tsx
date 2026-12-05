@@ -24,6 +24,7 @@ import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
 import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
 import { GuidedTargetOverlay } from "./guidedOverlay";
+import { AdsbOverlay } from "./adsbOverlay";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -83,6 +84,8 @@ export function MapPanel() {
     const rallyOverlay = new RallyOverlay(map, { editable: false });
     // Where "Fly To Here" sent each vehicle: green pin + dashed loiter circle, while in Guided.
     const guidedOverlay = new GuidedTargetOverlay(map);
+    // ADS-B traffic from the vehicles' receivers (LAYOUT > ADS-B traffic).
+    const adsbOverlay = new AdsbOverlay(map);
     const drawLists = () => {
       const sel = selectedSysidStore.get();
       const f = vehicleListStore("fence").get();
@@ -261,6 +264,7 @@ export function MapPanel() {
       measureRef.current = null;
       rallyOverlay.remove();
       guidedOverlay.remove();
+      adsbOverlay.remove();
       map.remove();
       mapRef.current = null;
     };

@@ -69,6 +69,9 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            minimal MAVLink FTP client (read one file)
+  src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
+                        SI, forgotten after 60 s (at most 500); the telemetry pump sends it as the
+                        "adsb" event every 0.5 s while there is any
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
@@ -136,14 +139,16 @@ src/                    web UI (TypeScript/React)
                         NOAA radar, Terrain or a user's overlay server, its opacity; a loop overlay's frames,
                         play / pause, "latest frame is N minutes old" note); terrainOverlay (the
                         Terrain overlay: GPU color-relief + hillshade of Rust's elevation tiles, the
-                        view's range asked after each move, legend bottom right)
+                        view's range asked after each move, legend bottom right); adsb (ADS-B choices:
+                        setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
+                        Flight Map's aircraft markers, labels and hover box)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
-  layout/               editors for the LAYOUT screen (HudLayoutEditor)
+  layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
   setup/                SETUP pages: ServoOutput (SERVOn_ function / reverse / min / trim / max, written
                         straight away; live SERVO_OUTPUT_RAW position), servoParams (rows, writes)
   config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
