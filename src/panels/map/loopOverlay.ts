@@ -1,0 +1,272 @@
+// Loop overlays (IEM / NOAA radar, a user's "Overlay (loop)" server): every frame is its own tile
+// layer named by the time it shows, `<base>@<unix seconds>` (Rust: crates/mcs-core/src/
+// frame_loop.rs). All the loop's frames are on the map at once, the one shown at the overlay's
+// opacity and the others at 0, loaded while the map is idle so the loop runs smoothly without
+// holding up the map's own tiles while it is panned (Preload below). The frames
+// come from Rust (`loop_status`), asked every 30 s while a map shows the overlay. The loop (play /
+// pause, the frame shown) is shared by every map, like the overlay itself.
+import { useEffect } from "react";
+import type { Map as MlMap, RasterSourceSpecification } from "maplibre-gl";
+import { api } from "../../core/api";
+import { createStore } from "../../core/store";
+import { tileUrl } from "./mapTypes";
+import type { OverlayDef } from "./overlaySetting";
+
+/** The newest radar frame is this old or older: the age note turns into a caution. */
+export const RADAR_CAUTION_MIN = 15;
+/** Loop speed: one frame every so often, and a pause on the newest before starting over. */
+export const LOOP_STEP_MS = 500;
+const LOOP_HOLD_STEPS = 4;
+const POLL_MS = 30_000;
+/** A loop frame's layer (and only those): `<base>@<unix seconds>`. */
+const FRAME_LAYER = /^[A-Za-z0-9-]+@\d+$/;
+
+/** A frame's layer name: `IemRadar@1796442000` for 03:40 UTC on 5 Dec 2026. */
+export const frameLayerName = (base: string, ms: number) => `${base}@${Math.round(ms / 1000)}`;
+
+/** "03:40Z". */
+export const fmtZulu = (ms: number) => new Date(ms).toISOString().slice(11, 16) + "Z";
+
+/** The frames of the loop overlay shown (`key`: its overlay id), oldest first, the newest last;
+ *  `refusedUntilMs`: its service refused requests and is left alone until then. */
+export const loopStore = createStore<{ key: string | null; frames: number[]; latestMs: number | null; refusedUntilMs: number | null }>({
+  key: null,
+  frames: [],
+  latestMs: null,
+  refusedUntilMs: null,
+});
+
+/** The loop: playing or not, and the frame shown (counted from the oldest; null = the newest, so
+ *  it stays the newest as new frames come in). */
+export const loopPlayStore = createStore<{ playing: boolean; index: number | null }>({ playing: false, index: null });
+
+/** The frame index shown (0 = oldest) for `count` frames. */
+export function shownFrame(index: number | null, count: number): number {
+  return index === null || index >= count ? count - 1 : Math.max(0, index);
+}
+
+/** Next loop step: through the frames, back to the oldest after the newest. */
+export function nextLoopIndex(index: number | null, count: number): number {
+  const i = shownFrame(index, count);
+  return i >= count - 1 ? 0 : i + 1;
+}
+
+let fed: OverlayDef | null = null;
+let users = 0;
+let pollTimer: ReturnType<typeof setInterval> | undefined;
+let loopTimer: ReturnType<typeof setInterval> | undefined;
+let hold = 0;
+
+/** Ask Rust for the loop overlay's frames now. */
+export function refreshLoop(): Promise<void> {
+  const def = fed;
+  if (!def || def.kind !== "loop") return Promise.resolve();
+  return api
+    .loopStatus(def.source)
+    .then((s) => {
+      if (fed !== def) return; // another overlay since
+      const cur = loopStore.get();
+      const refusedUntilMs = s.refusedUntilMs ?? null;
+      const same =
+        cur.key === def.id &&
+        cur.latestMs === s.latestMs &&
+        cur.refusedUntilMs === refusedUntilMs &&
+        cur.frames.length === s.framesMs.length &&
+        cur.frames.every((f, i) => f === s.framesMs[i]);
+      if (!same) loopStore.set({ key: def.id, frames: s.framesMs, latestMs: s.latestMs, refusedUntilMs });
+    })
+    .catch(() => {});
+}
+
+/** Follow `def`'s frames while at least one map shows it (all maps show the same overlay). */
+export function useLoopFeed(def: OverlayDef | null) {
+  const loopDef = def?.kind === "loop" ? def : null;
+  const key = loopDef?.id ?? null;
+  useEffect(() => {
+    if (!loopDef) return;
+    if (fed?.id !== loopDef.id) {
+      // Another overlay: its own frames, from the newest, stopped.
+      fed = loopDef;
+      setLoopPlaying(false);
+      loopPlayStore.set({ playing: false, index: null });
+      loopStore.set({ key: loopDef.id, frames: [], latestMs: null, refusedUntilMs: null });
+      void refreshLoop();
+    }
+    if (users++ === 0) {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => void refreshLoop(), POLL_MS);
+      void refreshLoop();
+    }
+    return () => {
+      if (--users === 0) {
+        clearInterval(pollTimer);
+        pollTimer = undefined;
+        fed = null;
+        setLoopPlaying(false); // no map shows a loop: stop it
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the overlay's id
+  }, [key]);
+}
+
+export function setLoopPlaying(playing: boolean) {
+  const cur = loopPlayStore.get();
+  if (cur.playing === playing) return;
+  clearInterval(loopTimer);
+  loopTimer = undefined;
+  if (!playing) {
+    loopPlayStore.set({ ...cur, playing: false });
+    return;
+  }
+  hold = 0;
+  const count = loopStore.get().frames.length;
+  // Start from the oldest frame unless the user picked one.
+  const start = cur.index === null || cur.index >= count - 1 ? 0 : cur.index;
+  loopPlayStore.set({ playing: true, index: start });
+  loopTimer = setInterval(() => {
+    const n = loopStore.get().frames.length;
+    if (n < 2) return;
+    const { index } = loopPlayStore.get();
+    if (shownFrame(index, n) === n - 1 && hold++ < LOOP_HOLD_STEPS) return;
+    hold = 0;
+    loopPlayStore.set({ playing: true, index: nextLoopIndex(index, n) });
+  }, LOOP_STEP_MS);
+}
+
+/** Show one frame (stops the loop). The newest is stored as null, so it stays the newest. */
+export function setLoopFrame(index: number) {
+  setLoopPlaying(false);
+  const count = loopStore.get().frames.length;
+  loopPlayStore.set({ playing: false, index: index >= count - 1 ? null : index });
+}
+
+/** Which of a map's frame layers load tiles. MapLibre sends every tile of a map through one
+ *  first-come queue (16 at a time, 8 while the map moves), so a dozen hidden frames asking for
+ *  their tiles at once would keep the map's own imagery waiting while it is panned. Only the
+ *  frame shown loads with the map; the hidden ones are switched on one at a time while the map is
+ *  idle (all it shows loaded) and off again when it starts moving, which also drops their queued
+ *  requests. Tiles they loaded stay in MapLibre's cache, so switching back on is quick. An
+ *  overlay with `preload: "playing"` (the radars) loads hidden frames only while its loop plays;
+ *  until then it costs one frame, the newest (it follows new frames: refreshLoop). */
+interface Preload {
+  /** The loop's frame layers, oldest first (the loop starts at the oldest). */
+  layers: string[];
+  shown: string | null;
+  /** Hidden frames switched on to load since the map last moved. */
+  warm: Set<string>;
+  /** Hidden frames may be loaded now. */
+  ahead: boolean;
+}
+const preloads = new WeakMap<MlMap, Preload>();
+
+function preloadOf(map: MlMap): Preload {
+  let p = preloads.get(map);
+  if (!p) {
+    const state: Preload = { layers: [], shown: null, warm: new Set(), ahead: true };
+    preloads.set(map, state);
+    map.on("movestart", () => {
+      state.warm.clear();
+      applyFrameVisibility(map, state);
+    });
+    map.on("idle", () => {
+      if (!state.ahead) return;
+      const next = state.layers.find((id) => id !== state.shown && !state.warm.has(id));
+      if (!next || !map.getLayer(next)) return;
+      state.warm.add(next);
+      map.setLayoutProperty(next, "visibility", "visible"); // loads it; "idle" again once it has
+    });
+    p = state;
+  }
+  return p;
+}
+
+function applyFrameVisibility(map: MlMap, p: Preload) {
+  for (const id of p.layers) {
+    const want = id === p.shown || p.warm.has(id) ? "visible" : "none";
+    if (map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== want) map.setLayoutProperty(id, "visibility", want);
+  }
+}
+
+/** Put a loop overlay's frames on a map (adding / removing frame layers; none = no loop overlay),
+ *  under `before`. New layers start switched off: `showLoopFrame` picks the one shown, the others
+ *  load while the map is idle (see Preload). */
+export function syncLoopLayers(map: MlMap, def: OverlayDef | null, frames: number[], before: string | undefined) {
+  const wantedList = def?.kind === "loop" ? frames.map((ms) => frameLayerName(def.base, ms)) : [];
+  const wanted = new Set(wantedList);
+  for (const l of map.getStyle().layers) {
+    if (FRAME_LAYER.test(l.id) && !wanted.has(l.id)) {
+      map.removeLayer(l.id);
+      if (map.getSource(l.id)) map.removeSource(l.id);
+    }
+  }
+  const p = preloadOf(map);
+  p.layers = wantedList;
+  for (const id of [...p.warm]) if (!wanted.has(id)) p.warm.delete(id);
+  if (p.shown && !wanted.has(p.shown)) p.shown = null;
+  if (def?.kind !== "loop") return;
+  for (const name of wantedList) {
+    if (map.getSource(name)) continue;
+    const source: RasterSourceSpecification = {
+      type: "raster",
+      tiles: [tileUrl(name, "")], // memory only in Rust: not tied to the data folder
+      tileSize: def.tileSize,
+      maxzoom: def.maxZoom,
+      ...(def.attribution ? { attribution: def.attribution } : {}),
+    };
+    map.addSource(name, source);
+    const at = before && map.getLayer(before) ? before : undefined;
+    map.addLayer(
+      { id: name, type: "raster", source: name, layout: { visibility: "none" }, paint: { "raster-opacity": 0, "raster-fade-duration": 0 } },
+      at,
+    );
+  }
+}
+
+/** Show frame `index` of `frames` at `opacity`; the others are at 0, loaded while the map is idle
+ *  if `ahead` (for the loop). */
+export function showLoopFrame(map: MlMap, base: string, frames: number[], index: number, opacity: number, ahead = true) {
+  const p = preloadOf(map);
+  p.shown = index >= 0 && index < frames.length ? frameLayerName(base, frames[index]) : null;
+  if (ahead && !p.ahead) map.triggerRepaint(); // an "idle" to start from, if the map is idle now
+  p.ahead = ahead;
+  frames.forEach((ms, i) => {
+    const id = frameLayerName(base, ms);
+    if (map.getLayer(id)) map.setPaintProperty(id, "raster-opacity", i === index ? opacity : 0);
+  });
+  applyFrameVisibility(map, p);
+}
+
+const ageText = (min: number) => (min < 120 ? `${min} minute${min === 1 ? "" : "s"}` : `${Math.floor(min / 60)} hours`);
+
+/** The note under the map menus: how old the newest frame is (the time it shows). Radar: a
+ *  caution from RADAR_CAUTION_MIN minutes on, or with no frame offline. A service refusing
+ *  requests (`refusedUntilMs`, Rust's back-off) says so first. */
+export function loopAdvice(
+  def: OverlayDef & { kind: "loop" },
+  latestMs: number | null,
+  now: number,
+  online: boolean,
+  refusedUntilMs: number | null = null,
+): { text: string; detail: string; caution: boolean } {
+  if (online && refusedUntilMs !== null && refusedUntilMs > now) {
+    const min = Math.max(1, Math.ceil((refusedUntilMs - now) / 60_000));
+    const who = def.radar ? "the service" : "the server";
+    return {
+      caution: def.radar,
+      text: `${def.radar ? "⚠ " : ""}${def.label}: ${who} is refusing requests, trying again in ${min} min`,
+      detail: `It answered "too many requests": MCS leaves it alone for a few minutes. Frames already loaded still show. ${def.title}`,
+    };
+  }
+  const what = def.radar ? "radar" : def.label;
+  if (latestMs === null) {
+    return online
+      ? { caution: false, text: `${def.radar ? "Radar" : def.label}: looking for the latest frame…`, detail: def.title }
+      : { caution: def.radar, text: `${def.radar ? "⚠ Radar" : def.label}: offline, no frames loaded`, detail: `Go online to load it. ${def.title}` };
+  }
+  const min = Math.max(0, Math.floor((now - latestMs) / 60_000));
+  const local = new Date(latestMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const detail = `Latest frame: ${what} as of ${fmtZulu(latestMs)} (${local} local). ${online ? "" : "Offline: go online for newer frames. "}${def.title}`;
+  if (!def.radar) return { caution: false, text: `${def.label}: latest frame is ${ageText(min)} old`, detail };
+  if (min >= RADAR_CAUTION_MIN) return { caution: true, text: `⚠ Caution: latest radar frame is ${ageText(min)} old`, detail };
+  return { caution: false, text: `Latest radar frame is ${ageText(min)} old`, detail };
+}

@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -45,6 +45,7 @@ export const api = {
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
+  loopStatus: (source: LoopSource) => call("loop_status", { source }),
   /** Whether missing Google / Bing tiles are downloaded, and whether the PC's policy forbids it. */
   tilePolicy: () => call("tile_policy"),
   /** Turn Google / Bing tile downloads on / off; returns the policy now in force (stays off when locked). */

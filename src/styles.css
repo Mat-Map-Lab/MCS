@@ -256,8 +256,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 }
 .chart-advisory.muted { color: var(--text-muted); }
 .chart-advisory.caution { color: #ffb020; border-color: #ffb020; font-weight: 600; background: rgba(60,44,8,0.92); }
-.sectional-overlay { display: inline-flex; align-items: center; gap: 4px; }
-.sectional-overlay input[type="range"] { width: 64px; }
+/* Overlay menu (sectional, radar, the user's overlays), its opacity slider and a loop's controls. */
+.map-overlay { display: inline-flex; align-items: center; gap: 4px; }
+.map-overlay select { max-width: 150px; } /* a long server name never stretches the toolbar */
+.map-overlay input[type="range"] { width: 64px; }
+.map-overlay input.loop-frames { width: 96px; }
+/* Fixed sizes: play / pause and the frame time never move the controls after them. */
+.map-overlay .loop-play { width: 28px; padding-left: 0; padding-right: 0; text-align: center; }
+.loop-time { display: inline-block; width: 46px; font-variant-numeric: tabular-nums; font-size: 12px; }
 /* Mission legend, bottom right. */
 .map-legend {
   position: absolute; bottom: 8px; right: 8px; display: flex; gap: 10px; font-size: 11px; font-weight: 600;
@@ -353,6 +359,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .custom-server-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; max-width: 640px; align-items: center; }
 .custom-server-form > input[aria-label="Address"], .custom-server-form > input[aria-label="Attribution"] { grid-column: 1 / -1; }
 .custom-server-form input[type="number"] { width: 52px; }
+/* "Overlay (loop)": the frames' time format, step, number and delay, on their own row. */
+.custom-server-loop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .settings-units { padding: 2px 4px 4px; }
 /* CONFIG > Logic Functions */
 .logic-page { display: grid; grid-template-columns: 250px 1fr; height: 100%; min-height: 0; }

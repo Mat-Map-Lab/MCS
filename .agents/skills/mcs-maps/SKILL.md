@@ -12,7 +12,8 @@ Every map is MapLibre over tiles served by Rust (`mcstile://`). Tile cache, data
   than one, its source (`MapType.kind` / `source` in `panels/map/mapTypes.ts`; the saved `map.type`
   is still one id, old ids like `google-hybrid` kept). The open
   layers (Sentinel-2 cloudless 2016 by EOX: CC BY 4.0, NOT a later year, those are non-commercial;
-  USGS imagery / topo: public domain, US only, level ≤ 16; OpenStreetMap; the FAA chart) are the
+  USGS imagery / topo: public domain, US only, level ≤ 16; OpenStreetMap; the FAA chart; the
+  IEM and NOAA radar overlays, `mcs-map-data`) are the
   default map types and download freely. Google / Bing (`Layer::commercial`) are not offered for
   other programs: their cached tiles always show, and a Google / Bing source is in the menus only
   when the cache has its tiles (`shownMapTypes`; Rust `layers_present` counts non-empty folders)
@@ -24,8 +25,11 @@ Every map is MapLibre over tiles served by Rust (`mcstile://`). Tile cache, data
   shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the
   map's attribution control stays on). Requests send the honest `tiles::USER_AGENT` (never a
   browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
-  each is a map type; Rust checks them (`CustomTileServer::check`) and caches them in
-  `Custom-<id>`; added / removed, never edited; their attribution is escaped (plain text). The
+  each is a map type, or an entry of the overlay menu (kind "Overlay (static)", or "Overlay
+  (loop)": `{time}` frames looped like the radar, `mcs-map-data`); Rust checks them
+  (`CustomTileServer::check`; `{z}/{x}/{y}`, `{quadkey}` or `{bbox}`) and caches them in
+  `Custom-<id>` (a loop's frames in memory only); added / removed, never edited; their
+  attribution is escaped (plain text). The
   data folder, custom servers and the Google / Bing choice reach Rust before the first map renders
   (main.tsx).
 - Maps start at their saved view (`map.view` / `plan.view` / `sim.view`), else `defaultView()` in

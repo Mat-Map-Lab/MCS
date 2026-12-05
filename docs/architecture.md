@@ -44,6 +44,10 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
                         root switchable at run time (`set_root`, data folder); open layers, Google /
                         Bing download policy (`TilePolicy`), user tile servers (`CustomTileServer`)
+  src/frame_loop.rs     loop overlays: frame layer names (`<base>@<unix seconds>`), the memory-only
+                        frame cache, a user loop server's frames (`LoopSpec`, `{time}` formats)
+  src/radar.rs          IEM and NOAA radar for the maps' overlay menu: tile URLs, newest frame /
+                        raster catalogue, each frame's rasters
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via zip.rs)
@@ -107,6 +111,9 @@ src/                    web UI (TypeScript/React)
                         zoom + 1, Mission Planner's / MPDataFetcher's numbers), under the +/- buttons;
                         FlyTo (DATA map right-click "Fly To Here" / "Fly To Here Alt…" and its
                         altitude window; Rust `mission::fly_to`)
+                        overlaySetting + loopOverlay (the toolbar's overlay menu: VFR sectional, IEM /
+                        NOAA radar or a user's overlay server, its opacity; a loop overlay's frames,
+                        play / pause, "latest frame is N minutes old" note)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)

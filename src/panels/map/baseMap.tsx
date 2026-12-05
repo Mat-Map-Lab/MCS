@@ -1,9 +1,10 @@
 // Shared map setup for every map in MCS (DATA, PLAN, SIMULATION): same tile layers, controls,
-// map-type switching (incl. the FAA VFR sectional and its out-of-date advisory) and per-map
-// saved view.
+// map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
+// (the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts, loops in
+// loopOverlay.ts) and per-map saved view.
 import "./maplibreSetup";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
 import { onStyleReady, trackStyleReady } from "./styleReady";
@@ -16,6 +17,7 @@ import {
   COMMERCIAL_LAYERS,
   CUSTOM_LAYER_BEFORE,
   MAP_TYPES,
+  RADAR_BEFORE,
   SECTIONAL_LAYER,
   SECTIONAL_TYPE,
   allLayers,
@@ -31,6 +33,20 @@ import {
 } from "./mapTypes";
 import { CUSTOM_PREFIX, customServersStore } from "./customTiles";
 import { applyCommercialTiles, commercialReloadStore, tilePolicyStore } from "./tilePolicy";
+import { type OverlayDef, OVERLAY_KEY, type OverlaySetting, defaultOverlay, normOverlay, opacityOf, overlayDefs, overlayOf } from "./overlaySetting";
+import {
+  fmtZulu,
+  loopAdvice,
+  loopPlayStore,
+  loopStore,
+  refreshLoop,
+  setLoopFrame,
+  setLoopPlaying,
+  showLoopFrame,
+  shownFrame,
+  syncLoopLayers,
+  useLoopFeed,
+} from "./loopOverlay";
 
 interface View {
   center: [number, number];
@@ -207,51 +223,80 @@ function syncCustomLayers(map: MlMap, tileKey: string) {
   }
 }
 
-/** Keep a map's tile layers in sync with the chosen map type (`typeKey`: its own type setting). */
+/** Keep a map's tile layers in sync with the chosen map type and overlay (`typeKey`: its own type
+ *  setting). */
 export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
   const [mapType] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
-  const [sectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   const custom = useStore(customServersStore);
   const downloads = useStore(tilePolicyStore)?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
+  const isChartType = mapTypeOf(mapType, shownMapTypes(custom, downloads, cached ?? [])).id === SECTIONAL_TYPE;
+  const { setting, def } = useActiveOverlay(isChartType);
+  const staticLayer = def?.kind === "static" ? def.layer : null;
+  const opacity = def ? opacityOf(setting, def) : 1;
   useEffect(() => {
     if (!map) return;
     const apply = () => {
-      const vis = visibleLayers(mapType, sectional.overlay, shownMapTypes(custom, downloads, cached ?? []));
+      const vis = visibleLayers(mapType, staticLayer, shownMapTypes(custom, downloads, cached ?? []));
       for (const name of allLayers(custom)) {
         if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", vis.has(name) ? "visible" : "none");
       }
-      // As its own map type the chart is solid; laid over another map it is see-through.
-      if (map.getLayer(SECTIONAL_LAYER)) {
-        map.setPaintProperty(SECTIONAL_LAYER, "raster-opacity", mapType === SECTIONAL_TYPE ? 1 : clampOpacity(sectional.opacity));
-      }
+      // Laid over a map, an overlay is see-through; the chart as its own map type is solid.
+      if (staticLayer && map.getLayer(staticLayer)) map.setPaintProperty(staticLayer, "raster-opacity", opacity);
+      if (isChartType && map.getLayer(SECTIONAL_LAYER)) map.setPaintProperty(SECTIONAL_LAYER, "raster-opacity", 1);
     };
     // Not map.isStyleLoaded(): it is false while tiles download (see styleReady.ts).
     return onStyleReady(map, apply);
-  }, [map, mapType, sectional.overlay, sectional.opacity, custom, downloads, cached]);
+  }, [map, mapType, staticLayer, opacity, isChartType, custom, downloads, cached]);
+
+  // A loop overlay: its frames on the map, the one shown at the overlay's opacity.
+  const loopDef = def?.kind === "loop" ? def : null;
+  useLoopFeed(loopDef);
+  const frames = useLoopFrames(loopDef);
+  const play = useStore(loopPlayStore);
+  useEffect(() => {
+    if (!map) return;
+    return onStyleReady(map, () => syncLoopLayers(map, loopDef, frames, RADAR_BEFORE));
+  }, [map, loopDef, frames]);
+  useEffect(() => {
+    if (!map || !loopDef) return;
+    // The radars' hidden frames load only while the loop plays.
+    const ahead = loopDef.preload === "always" || play.playing;
+    return onStyleReady(map, () => showLoopFrame(map, loopDef.base, frames, shownFrame(play.index, frames.length), opacity, ahead));
+  }, [map, loopDef, frames, play.index, play.playing, opacity]);
+}
+
+const NO_FRAMES: number[] = [];
+
+/** A loop overlay's frames (none while they are another overlay's or not known yet). */
+function useLoopFrames(def: OverlayDef | null): number[] {
+  const loop = useStore(loopStore);
+  return def && loop.key === def.id ? loop.frames : NO_FRAMES;
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
  *  source at a new URL and the advisory asks again. */
 export const chartReloadStore = createStore(0);
 
-/** The FAA VFR sectional laid over any map type (shared by all maps, like Online). */
-export interface SectionalSetting {
-  overlay: boolean;
-  /** 0.1 … 1 */
-  opacity: number;
+/** The overlay laid over the maps now (null: none, or one no longer offered), with the setting
+ *  and every entry of the menu. On the sectional map type the chart is already there (solid): no
+ *  sectional overlay on it. */
+function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs: OverlayDef[]; def: OverlayDef | null } {
+  const [raw] = useSetting<OverlaySetting>(OVERLAY_KEY, defaultOverlay());
+  const setting = useMemo(() => normOverlay(raw), [raw]);
+  const custom = useStore(customServersStore);
+  const defs = useMemo(() => overlayDefs(custom), [custom]);
+  const def = overlayOf(setting.id, defs);
+  return { setting, defs, def: def && !(isChartType && def.id === "sectional") ? def : null };
 }
-export const SECTIONAL_KEY = "map.sectional";
-const DEFAULT_SECTIONAL: SectionalSetting = { overlay: false, opacity: 0.6 };
-const clampOpacity = (o: number) => (Number.isFinite(o) ? Math.max(0.1, Math.min(1, o)) : 0.6);
 
-/** Map kind + source dropdowns and the "Online" toggle. The type is shared by all maps unless
- *  `typeKey` gives a map its own (copies of the Flight Map); Online is always shared. */
+/** Map kind + source dropdowns, the "Online" toggle and the overlay menu. The type is shared by
+ *  all maps unless `typeKey` gives a map its own (copies of the Flight Map); Online and the
+ *  overlay are always shared. */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
   const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
-  const [sectional, setSectional] = useSetting<SectionalSetting>(SECTIONAL_KEY, DEFAULT_SECTIONAL);
   const custom = useStore(customServersStore);
   const policy = useStore(tilePolicyStore);
   useEffect(() => {
@@ -261,11 +306,6 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
   const cachedOnly = !(policy?.commercialDownloads ?? false);
-  const changeOnline = (on: boolean) => {
-    setOnline(on);
-    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap).
-    if (on) api.setMapOnline(true).then(() => chartReloadStore.update((n) => n + 1)).catch(() => {});
-  };
   const cached = useStore(dataDirStore).info?.mapLayers;
   // Google / Bing sources appear only with tiles in the cache or downloads on (shownMapTypes).
   const types = shownMapTypes(custom, !cachedOnly, cached ?? []);
@@ -277,6 +317,24 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   };
   const sources = types.filter((t) => t.kind === active.kind);
   const isChartType = active.id === SECTIONAL_TYPE;
+  const { setting, defs, def } = useActiveOverlay(isChartType);
+  const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
+  const changeOnline = (on: boolean) => {
+    setOnline(on);
+    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap)
+    // and ask for a loop overlay's newest frames.
+    if (on) {
+      api
+        .setMapOnline(true)
+        .then(() => {
+          chartReloadStore.update((n) => n + 1);
+          void refreshLoop();
+        })
+        .catch(() => {});
+    }
+  };
+  const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
+  const mine = defs.filter((d) => d.id.startsWith("custom:"));
   return (
     <>
       <span className="maptype-stack">
@@ -299,7 +357,8 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           ))}
         </select>
         <span className="maptype-notes">
-          {(isChartType || sectional.overlay) && <ChartAdvisory />}
+          {(isChartType || def?.id === "sectional") && <ChartAdvisory />}
+          {def?.kind === "loop" && <LoopAdvisory def={def} online={online} />}
           {active.commercial && cachedOnly && (
             <span
               className="chart-advisory muted"
@@ -313,25 +372,100 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
       <label title="Download map tiles and terrain that are not in the cache (saved into it)">
         <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
       </label>
-      {!isChartType && (
-        <span className="sectional-overlay" title="Lay the FAA VFR sectional chart over this map (US only; zoom level 8 and closer). The slider sets how see-through it is.">
-          <label>
-            <input type="checkbox" checked={sectional.overlay} onChange={(e) => setSectional({ ...sectional, overlay: e.target.checked })} /> Sectional
-          </label>
-          {sectional.overlay && (
-            <input
-              type="range"
-              min={0.1}
-              max={1}
-              step={0.05}
-              value={clampOpacity(sectional.opacity)}
-              onChange={(e) => setSectional({ ...sectional, opacity: Number(e.target.value) })}
-              aria-label="Sectional opacity"
-            />
+      <span className="map-overlay">
+        <select
+          value={def?.id ?? "none"}
+          onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
+          aria-label="Map overlay"
+          title={def ? `Overlay: ${def.title}` : "Lay a chart, weather radar or one of your overlay servers over this map"}
+        >
+          <option value="none">No overlay</option>
+          {builtIn.map((d) => (
+            <option key={d.id} value={d.id} disabled={isChartType && d.id === "sectional"}>
+              {d.label}
+            </option>
+          ))}
+          {mine.length > 0 && (
+            <optgroup label="Your tile servers">
+              {mine.map((d) => (
+                <option key={d.id} value={d.id}>{d.label}</option>
+              ))}
+            </optgroup>
           )}
-        </span>
-      )}
+        </select>
+        {def && (
+          <input
+            type="range"
+            min={0.1}
+            max={1}
+            step={0.05}
+            value={opacityOf(setting, def)}
+            onChange={(e) => setOverlay({ ...setting, opacity: { ...setting.opacity, [def.id]: Number(e.target.value) } })}
+            aria-label={`${def.label} opacity`}
+            title={`How see-through ${def.label} is`}
+          />
+        )}
+        {def?.kind === "loop" && <LoopControls def={def} />}
+      </span>
     </>
+  );
+}
+
+/** Play / pause and the frame slider of a loop overlay, with the time of the frame shown. */
+function LoopControls({ def }: { def: OverlayDef }) {
+  const frames = useLoopFrames(def);
+  const play = useStore(loopPlayStore);
+  const none = frames.length === 0;
+  const i = none ? 0 : shownFrame(play.index, frames.length);
+  const minsAgo = none ? 0 : Math.round((frames[frames.length - 1] - frames[i]) / 60_000);
+  const frameTitle = none
+    ? "No frames yet"
+    : `${def.label} as of ${fmtZulu(frames[i])}${minsAgo ? `, ${minsAgo} minutes before the latest frame` : " (the latest frame)"}`;
+  return (
+    <>
+      <button
+        className="loop-play"
+        disabled={frames.length < 2}
+        onClick={() => setLoopPlaying(!play.playing)}
+        aria-label={play.playing ? "Pause the loop" : "Play the loop"}
+        title={play.playing ? "Pause the loop" : `Play the last ${frames.length} frames of ${def.label}`}
+      >
+        {play.playing ? "❚❚" : "▶"}
+      </button>
+      <input
+        type="range"
+        className="loop-frames"
+        min={0}
+        max={Math.max(0, frames.length - 1)}
+        step={1}
+        value={i}
+        disabled={none}
+        onChange={(e) => setLoopFrame(Number(e.target.value))}
+        aria-label="Loop frame"
+        title={frameTitle}
+      />
+      <span className="loop-time" title={frameTitle}>
+        {none ? "--:--Z" : fmtZulu(frames[i])}
+      </span>
+    </>
+  );
+}
+
+/** How old a loop overlay's newest frame is (the time it shows, not when it was downloaded);
+ *  radar: a caution when it is old. Updated every 15 s. */
+function LoopAdvisory({ def, online }: { def: OverlayDef & { kind: "loop" }; online: boolean }) {
+  const loop = useStore(loopStore);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick((n) => n + 1), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  const mine = loop.key === def.id;
+  const a = loopAdvice(def, mine ? loop.latestMs : null, Date.now(), online, mine ? loop.refusedUntilMs : null);
+  return (
+    <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
+      {a.text}
+    </span>
   );
 }
 

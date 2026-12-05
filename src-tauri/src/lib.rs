@@ -190,6 +190,14 @@ async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::Cha
     tauri::async_runtime::spawn_blocking(move || tiles.chart_status()).await.map_err(|e| e.to_string())
 }
 
+/// For the maps' looping overlays (IEM / NOAA radar, a user's loop server): the frames now (the
+/// radar services are asked at most once a minute).
+#[tauri::command]
+async fn loop_status(state: State<'_, AppState>, source: mcs_core::frame_loop::LoopSource) -> Result<mcs_core::frame_loop::LoopStatus, String> {
+    let tiles = state.tiles.clone();
+    tauri::async_runtime::spawn_blocking(move || tiles.loop_status(&source)).await.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 async fn map_cache_dir(state: State<'_, AppState>) -> Result<String, String> {
     Ok(state.tiles.root().display().to_string())
@@ -624,6 +632,7 @@ pub fn run() {
             set_keep_awake,
             map_cache_dir,
             chart_status,
+            loop_status,
             tile_policy,
             set_commercial_tiles,
             set_custom_tile_servers,
