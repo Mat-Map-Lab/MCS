@@ -11,7 +11,7 @@ import { referenceReadouts } from "./readoutReference";
  *  computed from the result, as Rust does (unless the override gives them). */
 export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
   const v = {
-    sysid: 1, compid: 1, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
+    sysid: 1, compid: 1, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane", firmwareVersion: null,
     armed: false, modeNum: 10, modeName: "Auto", systemStatus: 4, connected: true, msSinceHeartbeat: 100,
     roll: 0, pitch: 0, yaw: 0,
     lat: 41.87, lon: -87.61, hasPosition: true, altMsl: 200, altRel: 100, heading: 90,

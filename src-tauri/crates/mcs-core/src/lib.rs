@@ -11,6 +11,7 @@ pub mod link;
 pub mod log_throttle;
 pub mod mission;
 pub mod mission_commands;
+pub mod firmware_version;
 pub mod ftp;
 pub mod modes;
 pub mod param_meta;

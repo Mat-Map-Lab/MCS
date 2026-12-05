@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -81,7 +81,19 @@ export const api = {
   paramsDownload: (sysid: number) => call("params_download", { sysid }),
   paramSet: (sysid: number, name: string, value: number, ptype: number) => call("param_set", { sysid, name, value, ptype }),
   paramsCommit: (sysid: number) => call("params_commit", { sysid }),
-  paramMeta: (firmware: Firmware) => call("param_meta", { firmware }),
+  /** Parameter descriptions for this firmware, matched to vehicle `sysid`'s version when given
+   *  (the release it runs, else the closest, else the latest; see mcs_core::param_meta). */
+  paramMeta: (firmware: Firmware, sysid?: number) => call("param_meta", { firmware, sysid: sysid ?? null }),
+  /** Descriptions on this PC and on the server, per firmware (CONFIG > System, offline use). */
+  paramDocsCatalog: () => call("param_docs_catalog"),
+  /** Download one release's descriptions (`version` "4.5.7"), or the latest (null). */
+  paramDocsDownload: (firmware: Firmware, version: string | null) => call("param_docs_download", { firmware, version }),
+  /** Delete one release's parameter dictionary (`version` "4.5.7"), or the latest (null), from this PC. */
+  paramDocsRemove: (firmware: Firmware, version: string | null) => call("param_docs_remove", { firmware, version }),
+  /** Every description file on this PC (for a UI profile). */
+  paramDocsExport: () => call("param_docs_export"),
+  /** Adds description files from a UI profile; returns how many were new or newer. */
+  paramDocsImport: (files: DocsFile[]) => call("param_docs_import", { files }),
   paramsLoadFile: (path: string) => call("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */

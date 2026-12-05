@@ -62,8 +62,12 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            minimal MAVLink FTP client (read one file)
-  src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml (downloaded + cached in
-                        %LOCALAPPDATA%\MCS\params) or Mission Planner's installed XML offline
+  src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
+                        (else the closest, else the latest; cached per release in
+                        %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
+                        downloads and the UI profile part (export / import)
+  src/firmware_version.rs  the vehicle's firmware version (AUTOPILOT_VERSION, asked for by the hub
+                        on connect; else the "ArduPlane V4.5.7" banner)
   examples/sim_vehicle.rs  fake vehicle for development (no SITL needed)
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;

@@ -86,6 +86,10 @@ yet (workspaces lay out only when visible) or the map had no time to load tiles.
 
 ## Pitfalls (each cost time once)
 
+- **The user's own MCS dev build:** every dev mcs.exe loads its screens from the one Vite server
+  on :1420. A launch beside a running one used to replace that server, and `--stop` then left
+  the user's window blank (lazy screens fail to load). `scripts/dev.mjs` now refuses ("MCS is
+  already running from this repository"): close that MCS first, with the user's leave.
 - **Same module instance:** after a hot reload Vite imports a module as `…/Workspace.tsx?t=…`;
   a plain `import("/src/shell/Workspace.tsx")` then loads a *second, empty* copy (stores look
   empty). `T.load` imports the exact URL the app loaded. Reload the page after editing code.

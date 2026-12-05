@@ -131,6 +131,7 @@ const HINTS = [
   [/panicked at crates.tauri-cli/, "the Tauri CLI panics when another cargo build runs at the same time (e.g. sim_vehicle): let that finish, then launch again"],
   [/LNK1104|failed to remove file/, "mcs.exe is locked: an MCS is still running (close it, or --stop its scratch dir)"],
   [/\[dev\] port \d+ is in use/, "another program holds the Vite port 1420: see the line above"],
+  [/\[dev\] MCS is already running from this repository/, "the user's own MCS dev build is running: launching would take its dev server away and blank its window. Ask the user to close it (or close it if they allow that), then launch again"],
 ];
 
 function fail(why) {
@@ -151,20 +152,30 @@ const FATAL = [
   /^\s*Error /m,
   /LNK1104/,
   /\[dev\] port \d+ is in use/,
+  /\[dev\] MCS is already running from this repository/,
   /Port \d+ is already in use/,
 ];
 const ANSI = /\x1b\[[0-9;]*m/g;
 
-/** Is an mcs.exe of this repo's target folder running? (The log line can be missed.) */
+/** Has this launch's mcs.exe started? (The log line can be missed.) Only an mcs.exe descended from
+ *  the `tauri dev` this launch spawned (node → cargo → mcs.exe) counts: a release build or any
+ *  other MCS (the user's own `tauri dev`, an elevated one) is someone else's. Matching on the
+ *  process tree, not the exe path, also holds for CARGO_TARGET_DIR, `--target <triple>` and a
+ *  checkout reached through a short (8.3) or junction path. CIM, not Get-Process: it needs no
+ *  rights on the process, so an elevated MCS prints no error. */
 function exeRunning() {
+  const script = `$p = @{}
+Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name | ForEach-Object { $p[[int]$_.ProcessId] = $_ }
+foreach ($m in @($p.Values | Where-Object Name -eq 'mcs.exe')) {
+  $id = $m.ParentProcessId
+  for ($i = 0; $i -lt 10 -and $id; $i++) { if ($id -eq ${child.pid}) { 'yes'; exit }; $id = $p[[int]$id].ParentProcessId }
+}`;
   try {
-    const out = execFileSync(
-      "powershell",
-      ["-NoProfile", "-Command", "(Get-Process mcs -ErrorAction SilentlyContinue).Path"],
-      { encoding: "utf8" },
-    );
-    const want = path.join(root, "src-tauri", "target").toLowerCase();
-    return out.split(/\r?\n/).some((p) => p.toLowerCase().startsWith(want));
+    const out = execFileSync("powershell", ["-NoProfile", "-Command", script], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+    return out.includes("yes");
   } catch {
     return false;
   }
