@@ -2,15 +2,15 @@
 //! raw MAVLink values in the vehicle's units (metres, m/s), no MCS UI involved. Useful to check
 //! what MCS uploaded from a second connection while MCS stays connected.
 //!
-//!   cargo run -p mcs-core --example vehicle_lists [host:port]
+//!   cargo run -p mcs-vehicle --example vehicle_lists [host:port]
 //!
 //! Default 127.0.0.1:5762 (ArduPilot SITL's second MAVLink port; MCS uses 5760).
 
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::Hub;
-use mcs_core::link::LinkConfig;
-use mcs_core::mission::{self, MissionItem, MissionKind};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::mission::{self, MissionItem, MissionKind};
 
 fn main() {
     let target = std::env::args().nth(1).unwrap_or_else(|| "127.0.0.1:5762".into());

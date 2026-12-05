@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use mcs_core::vehicle::VehicleState;
+use mcs_vehicle::vehicle::VehicleState;
 use mcs_logic::catalogue::Context;
 use mcs_logic::engine::Engine;
 use mcs_logic::model::*;

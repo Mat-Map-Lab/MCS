@@ -5,7 +5,7 @@
 // time-stamped frames looped like the radar, overlaySetting.ts / loopOverlay.ts). Rust fetches and
 // caches the tiles (layer `Custom-<id>`, its own cache folder; a loop's frames in memory only)
 // and is the one that checks a server
-// (mcs_core::tiles::CustomTileServer::check); name, attribution and overlay are the UI's.
+// (mcs_map::tiles::CustomTileServer::check); name, attribution and overlay are the UI's.
 // Servers are added and removed, never edited: a new address is a new id, so tiles cached from
 // the old one are never shown as the new one's.
 import { api } from "../../core/api";

@@ -8,10 +8,10 @@
 use std::net::UdpSocket;
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::Hub;
-use mcs_core::link::LinkConfig;
-use mcs_core::mavlink::dialects::ardupilotmega::MavMessage;
-use mcs_core::mavlink::{Connectable, Connection, UdpConfig, UdpMode};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::MavMessage;
+use mcs_vehicle::mavlink::{Connectable, Connection, UdpConfig, UdpMode};
 
 /// A free local UDP port (bind to :0, read it back, release it). Another test running in
 /// parallel can take it before it is used: to listen on it, use `listen`.

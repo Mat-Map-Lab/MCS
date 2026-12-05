@@ -29,7 +29,7 @@ problem. Report an issue tells the user to read the report, but don't rely on th
 - Nothing per MAVLink message, telemetry frame, tile, render or timer tick.
 - Log state changes, not states: "link lost" once, not every second while it is lost.
 - A failure that repeats per item (a tile server that's down, a handler that panics on each
-  message): `mcs_core::log_throttle::LogThrottle` (first now, then one per period with
+  message): `mcs_util::log_throttle::LogThrottle` (first now, then one per period with
   `skipped_note`). Panics are throttled per place in the panic hook.
 - Retries: log the first failure and the outcome, not each attempt.
 

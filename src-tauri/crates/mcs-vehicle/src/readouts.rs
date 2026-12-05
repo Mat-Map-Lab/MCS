@@ -263,7 +263,7 @@ mod tests {
         let dir = std::env::var("TS_RS_EXPORT_DIR").unwrap_or_else(|_| "./bindings".into());
         let json = serde_json::to_string_pretty(READOUTS).unwrap();
         let text = format!(
-            "// Generated from src-tauri/crates/mcs-core/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.\n\
+            "// Generated from src-tauri/crates/mcs-vehicle/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.\n\
              import type {{ ReadoutDef }} from \"./ReadoutDef\";\n\n\
              /** Every readout, in the order the UI lists them. Values arrive in VehicleState.readouts. */\n\
              export const READOUTS: ReadoutDef[] = {json};\n"

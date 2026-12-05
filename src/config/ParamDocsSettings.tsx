@@ -1,6 +1,6 @@
 // CONFIG > System: the parameter dictionary (ArduPilot's parameter documentation, one per
 // firmware release) for offline use. MCS downloads the dictionary for the release a vehicle runs
-// when it connects (mcs_core::param_meta); here the user fetches the releases their vehicles run
+// when it connects (mcs_vehicle::param_meta); here the user fetches the releases their vehicles run
 // ahead of time, for a PC used without internet, or removes ones they no longer want. Export… /
 // Import… carry them to another PC in one file (paramDictFile.ts), as a UI profile can
 // (profiles/profile.ts, "Parameter dictionary").

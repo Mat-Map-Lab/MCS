@@ -1,5 +1,5 @@
 // CONFIG > System: keep Windows from sleeping or locking while a vehicle is connected (core/
-// keepAwake.ts; Rust holds the Windows power request, mcs_core::keep_awake).
+// keepAwake.ts; Rust holds the Windows power request, mcs_vehicle::keep_awake).
 import { useState } from "react";
 import { KEEP_AWAKE_DEFAULT, KEEP_AWAKE_KEY, setKeepAwake } from "../core/keepAwake";
 import { useSetting } from "../core/settings";

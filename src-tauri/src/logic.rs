@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use mcs_core::hub::Hub;
-use mcs_core::mission::Mission;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::mission::Mission;
 use mcs_logic::model::{LogicControl, LogicRule};
 use mcs_logic::runner::{Logic, LogicOptions, LogicSnapshot, SwitchState};
 use tauri::{AppHandle, Runtime, State};

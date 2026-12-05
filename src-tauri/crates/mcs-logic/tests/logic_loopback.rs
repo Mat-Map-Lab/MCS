@@ -9,12 +9,12 @@ use std::time::Duration;
 mod common;
 
 use common::{fake_vehicle, listen, wait_for};
-use mcs_core::hub::Hub;
+use mcs_vehicle::hub::Hub;
 use mcs_logic::model::*;
 use mcs_logic::runner::{Logic, LogicEvent, LogicOptions, SwitchState};
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavMissionResult, MavModeFlag};
-use mcs_core::mavlink::{MavConnection, MavHeader};
-use mcs_core::mission::{Mission, MissionItem};
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavMissionResult, MavModeFlag};
+use mcs_vehicle::mavlink::{MavConnection, MavHeader};
+use mcs_vehicle::mission::{Mission, MissionItem};
 
 const SYSID: u8 = 1;
 

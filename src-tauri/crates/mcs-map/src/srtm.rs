@@ -351,7 +351,7 @@ impl Fetcher {
 
     fn download(&self, url: &str, dir: &Path, name: &str) -> Result<(), String> {
         let zip = self.get(url, 200 << 20)?;
-        let (_, hgt) = crate::zip::read_entry(&zip, |n| n.to_ascii_lowercase().ends_with(".hgt"))
+        let (_, hgt) = mcs_util::zip::read_entry(&zip, |n| n.to_ascii_lowercase().ends_with(".hgt"))
             .map_err(|e| format!("{url}: {e}"))?
             .ok_or_else(|| format!("{url}: no .hgt file inside"))?;
         if parse_hgt(&hgt).is_none() {
@@ -531,11 +531,11 @@ mod tests {
         };
         let mut files = HashMap::new();
         files.insert("/SRTM1/".to_string(), page(&["N41W088.hgt.zip"]));
-        files.insert("/SRTM1/N41W088.hgt.zip".to_string(), crate::zip::build("N41W088.hgt", &flat_tile(3601, 180)));
+        files.insert("/SRTM1/N41W088.hgt.zip".to_string(), mcs_util::zip::build("N41W088.hgt", &flat_tile(3601, 180)));
         files.insert("/SRTM3/".to_string(), page(&["Africa/", "North_America/", "filelist_python"]));
         files.insert("/SRTM3/Africa/".to_string(), page(&["N10E010.hgt.zip"]));
         files.insert("/SRTM3/North_America/".to_string(), page(&["N40W088.hgt.zip"]));
-        files.insert("/SRTM3/North_America/N40W088.hgt.zip".to_string(), crate::zip::build("N40W088.hgt", &flat_tile(1201, 200)));
+        files.insert("/SRTM3/North_America/N40W088.hgt.zip".to_string(), mcs_util::zip::build("N40W088.hgt", &flat_tile(1201, 200)));
         let (base, log) = serve(files);
 
         let dir = std::env::temp_dir().join(format!("mcs-srtm-dl-{}", std::process::id()));
@@ -599,7 +599,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// The real server: `cargo test -p mcs-core --lib srtm -- --ignored` (internet).
+    /// The real server: `cargo test -p mcs-map --lib srtm -- --ignored` (internet).
     #[test]
     #[ignore]
     fn downloads_from_terrain_ardupilot_org() {

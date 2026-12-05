@@ -14,18 +14,18 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use mcs_core::mavlink::dialects::ardupilotmega::MavCmd;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::MavCmd;
 use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{self, Context, MESSAGE_WINDOW_MS};
 use crate::engine::{ConditionLive, Engine, HudText, Run, Vehicles};
 use crate::model::{Action, ActionKind, LogicControl, LogicRule};
 use crate::store;
-use mcs_core::hub::Hub;
-use mcs_core::mission::{self, Mission, MissionKind};
-use mcs_core::modes;
-use mcs_core::params;
-use mcs_core::vehicle::VehicleState;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::mission::{self, Mission, MissionKind};
+use mcs_vehicle::modes;
+use mcs_vehicle::params;
+use mcs_vehicle::vehicle::VehicleState;
 
 /// Evaluations per second (the UI engine managed ~4-10).
 pub const RATE: u32 = 20;

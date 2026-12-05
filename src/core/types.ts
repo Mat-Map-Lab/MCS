@@ -9,5 +9,5 @@ import type { Shape } from "./generated/Shape";
 
 /** [latitude, longitude] in degrees. */
 export type LatLon = [number, number];
-/** A shape from a Google Earth .kml / .kmz file (crates/mcs-core/src/kml.rs). */
+/** A shape from a Google Earth .kml / .kmz file (crates/mcs-vehicle/src/kml.rs). */
 export type KmlShape = Shape;

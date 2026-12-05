@@ -61,6 +61,7 @@ impl KeepAwake {
     }
 
     /// Whether Windows is being kept awake now.
+    #[cfg(test)]
     pub fn held(&self) -> bool {
         self.held.load(Ordering::Relaxed)
     }

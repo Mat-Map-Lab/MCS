@@ -3,9 +3,9 @@
 
 use std::sync::atomic::Ordering;
 
-use mcs_core::modes::Firmware;
-use mcs_core::param_meta::{self, DocsCatalog, DocsFile, MetaSet};
-use mcs_core::params::{self, ParamSet};
+use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::param_meta::{self, DocsCatalog, DocsFile, MetaSet};
+use mcs_vehicle::params::{self, ParamSet};
 use serde::Serialize;
 use tauri::{AppHandle, State};
 

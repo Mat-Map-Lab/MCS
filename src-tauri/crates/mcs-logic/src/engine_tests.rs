@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use super::*;
 use crate::catalogue::{Context, asks_first};
 use crate::model::*;
-use mcs_core::vehicle::VehicleState;
+use mcs_vehicle::vehicle::VehicleState;
 
 fn s(x: &str) -> Scalar {
     Scalar::Text(x.into())
@@ -334,7 +334,7 @@ fn live_values_for_the_editor() {
 
 // --- Which vehicle a function watches (VehicleTarget, VehicleKind) ---
 
-fn veh(sysid: u8, class: mcs_core::vehicle::VehicleClass, battery: i8) -> Context {
+fn veh(sysid: u8, class: mcs_vehicle::vehicle::VehicleClass, battery: i8) -> Context {
     let mut v = VehicleState::new(sysid, 1);
     v.vehicle_class = class;
     v.battery_remaining = battery;
@@ -349,7 +349,7 @@ fn start_end() -> Vec<Action> {
 
 #[test]
 fn a_function_for_a_kind_of_vehicle_applies_only_to_that_kind() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], vec![servo(1900.0)]) };
     let mut e = engine(vec![r.clone()]);
     let t = Instant::now();
@@ -368,7 +368,7 @@ fn a_function_for_a_kind_of_vehicle_applies_only_to_that_kind() {
 
 #[test]
 fn a_function_whose_kind_of_vehicle_goes_away_stops_without_end_actions() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], start_end()) };
     let mut e = engine(vec![r.clone()]);
     let t = Instant::now();
@@ -380,7 +380,7 @@ fn a_function_whose_kind_of_vehicle_goes_away_stops_without_end_actions() {
 
 #[test]
 fn a_function_for_the_selected_vehicle_takes_the_first_of_its_kind_when_the_selected_one_is_not() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let r = LogicRule { vehicle_kind: VehicleKind::FixedWing, ..rule(vec![low()], vec![servo(1900.0)]) };
     let mut e = engine(vec![r.clone()]);
     let runs = e.step_vehicles(&fleet(1, vec![veh(1, Copter, 15), veh(3, Plane, 15)]), Instant::now());
@@ -391,7 +391,7 @@ fn a_function_for_the_selected_vehicle_takes_the_first_of_its_kind_when_the_sele
 
 #[test]
 fn a_function_naming_a_vehicle_watches_and_commands_it_whatever_is_selected() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let fixed = LogicRule { vehicle: VehicleTarget::Sysid { sysid: 2 }, ..rule(vec![low()], vec![servo(1900.0)]) };
     let selected = rule(vec![low()], vec![servo(1500.0)]);
     let mut e = engine(vec![fixed.clone(), selected.clone()]);
@@ -406,7 +406,7 @@ fn a_function_naming_a_vehicle_watches_and_commands_it_whatever_is_selected() {
 
 #[test]
 fn selecting_another_vehicle_runs_no_actions() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let r = rule(vec![low()], start_end());
     let mut e = engine(vec![r.clone()]);
     let t = Instant::now();
@@ -422,7 +422,7 @@ fn selecting_another_vehicle_runs_no_actions() {
 
 #[test]
 fn functions_that_follow_a_switched_function_stay_quiet_too() {
-    use mcs_core::vehicle::VehicleClass::*;
+    use mcs_vehicle::vehicle::VehicleClass::*;
     let a = rule(vec![low()], vec![]);
     // Listed first, so it changes in a later pass than A.
     let b = LogicRule {

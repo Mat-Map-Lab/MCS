@@ -10,10 +10,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use common::{fake_vehicle, listen, wait_for};
-use mcs_core::hub::Hub;
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionResult, MavMissionType};
-use mcs_core::mavlink::{MavConnection, MavHeader};
-use mcs_core::mission::{self, Mission, MissionItem, MissionKind};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionResult, MavMissionType};
+use mcs_vehicle::mavlink::{MavConnection, MavHeader};
+use mcs_vehicle::mission::{self, Mission, MissionItem, MissionKind};
 
 const SYSID: u8 = 3;
 

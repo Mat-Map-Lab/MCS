@@ -41,7 +41,7 @@ description: "Use when changing logic functions (CONFIG > Logic Functions, crate
   `{ format: "mcs-logic-functions" }`, imported as copies with new ids (references remapped; unknown
   parts left out; function off). Keep it easy to read: the editor shows a one-sentence summary and
   each condition's live value (from Rust).
-- **Adding a readout:** readouts are computed in Rust (`mcs-core/src/readouts.rs`: `READOUTS` + a case in
+- **Adding a readout:** readouts are computed in Rust (`mcs-vehicle/src/readouts.rs`: `READOUTS` + a case in
   `value`, sent as `VehicleState.readouts`); `npm run check:contract -- --write` regenerates the UI list
   (`core/generated/readouts.ts`) and the samples; add its old-style formula to `src/test/readoutReference.ts`
   (`core/fields.test.ts` checks both agree). Quick, Status and logic conditions pick it up.

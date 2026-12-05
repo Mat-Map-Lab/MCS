@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use mcs_core::vehicle::VehicleClass;
+use mcs_vehicle::vehicle::VehicleClass;
 use serde::{Deserialize, Serialize};
 
 /// A value in a condition or an action parameter.

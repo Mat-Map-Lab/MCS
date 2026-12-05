@@ -1,7 +1,7 @@
 // Map types offered in the map panel, picked in two steps: the kind of map (satellite, street
 // map, VFR sectional…) and, when there is more than one, its source (open data, Google, Bing,
 // the user's own servers). A map type's id is what the `map.type` setting saves. `layers` are
-// tile cache folder names (Mission Planner's for its layers; see crates/mcs-core/src/tiles.rs),
+// tile cache folder names (Mission Planner's for its layers; see crates/mcs-map/src/tiles.rs),
 // drawn bottom to top. The open sources come first in each kind (the very first map type is the
 // default); Google / Bing download only when the user allows it (tilePolicy.ts). Every layer
 // carries its attribution, shown on the map while it is visible.

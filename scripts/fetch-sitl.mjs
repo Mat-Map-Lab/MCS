@@ -5,7 +5,7 @@
 //
 // Same Windows (cygwin) builds Mission Planner and MCS download: the current *stable* release
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
-// parameter files MCS starts them with (crates/mcs-core/src/sitl.rs, `preset`). ArduPilot
+// parameter files MCS starts them with (crates/mcs-vehicle/src/sitl.rs, `preset`). ArduPilot
 // only publishes Windows SITL builds for the current stable / beta / master, not older versions.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -20,7 +20,7 @@ const BINARIES = [
   ["CopterStable/ArduCopter.elf", "ArduCopter.exe"],
   ["RoverStable/ArduRover.elf", "ArduRover.exe"],
 ];
-// Only the DLLs the 64-bit simulators load (as `DLLS` in crates/mcs-core/src/sitl.rs); the
+// Only the DLLs the 64-bit simulators load (as `DLLS` in crates/mcs-vehicle/src/sitl.rs); the
 // server's folders also hold 32-bit ones they never use.
 const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
 // The source of the Cygwin DLLs is attached to this version's GitHub Release

@@ -3,7 +3,7 @@
 // map's slot between the scale and the attribution (baseMap cursorSlotOf).
 // Elevation lookups go to the Rust side; while one is running, only the newest position waits
 // for the next, so moving the mouse quickly never queues up requests. A missing 1° terrain
-// square is downloaded only when zoomed in (as Mission Planner: see mcs_core::srtm); while it
+// square is downloaded only when zoomed in (as Mission Planner: see mcs_map::srtm); while it
 // downloads the readout asks again every second.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

@@ -27,11 +27,13 @@ npm run check                          # everything CI runs: contract, notices, 
 npx tsc --noEmit                       # type-check the UI
 npm test                               # UI tests (Vitest)
 # from src-tauri/
-cargo test -p mcs-core                 # core unit + loopback tests
+cargo test --workspace                 # every crate (what CI runs)
+cargo test -p mcs-vehicle              # vehicle unit + loopback tests
+cargo test -p mcs-map                  # map tiles, overlays, terrain
 cargo test -p mcs-logic                # logic functions
 cargo test -p mcs --lib                # Tauri commands / events on the mock runtime
-cargo test -p mcs-core --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
-cargo run -p mcs-core --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
+cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture   # against real ArduPlane SITL
+cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to UDP 127.0.0.1:14550
 ```
 
 In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if they aren't found.
@@ -58,9 +60,13 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 
 [docs/architecture.md](docs/architecture.md) has the full map. The short version:
 
-- `src-tauri/crates/mcs-core`: everything about vehicles, with no UI: the link (serial / UDP /
-  TCP), the `Hub` (vehicle state and commands), missions, parameters, map tiles, terrain, SITL.
+- `src-tauri/crates/mcs-vehicle`: everything about vehicles, with no UI: the link (serial / UDP /
+  TCP), the `Hub` (vehicle state and commands), missions, parameters, SITL.
+- `src-tauri/crates/mcs-map`: map tiles and tile servers, overlays (weather radar loops), SRTM
+  terrain. Nothing vehicle-side.
 - `src-tauri/crates/mcs-logic`: logic functions, running beside the link.
+- `src-tauri/crates/mcs-util`: small helpers that know nothing about vehicles, maps or the UI.
+- Which crate a new module goes in: `docs/architecture.md` ("Which crate a module goes in").
 - `src-tauri/src`: the Tauri app: commands the UI calls, the 30 Hz telemetry pump, the tile
   protocol.
 - `src/`: the React UI: `core/` (stores, settings, units, the generated Rust types), `panels/`
