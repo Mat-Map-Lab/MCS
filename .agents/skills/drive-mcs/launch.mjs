@@ -155,25 +155,25 @@ const FATAL = [
 ];
 const ANSI = /\x1b\[[0-9;]*m/g;
 
-/** Has this launch's mcs.exe started? (The log line can be missed.) Only the dev build `tauri dev`
- *  runs (target\debug\mcs.exe), and only one started after this launch began: a release build
- *  (target\release) or an MCS that was already open is someone else's, often the user's. */
+/** Has this launch's mcs.exe started? (The log line can be missed.) Only an mcs.exe descended from
+ *  the `tauri dev` this launch spawned (node → cargo → mcs.exe) counts: a release build or any
+ *  other MCS (the user's own `tauri dev`, an elevated one) is someone else's. Matching on the
+ *  process tree, not the exe path, also holds for CARGO_TARGET_DIR, `--target <triple>` and a
+ *  checkout reached through a short (8.3) or junction path. CIM, not Get-Process: it needs no
+ *  rights on the process, so an elevated MCS prints no error. */
 function exeRunning() {
+  const script = `$p = @{}
+Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,Name | ForEach-Object { $p[[int]$_.ProcessId] = $_ }
+foreach ($m in @($p.Values | Where-Object Name -eq 'mcs.exe')) {
+  $id = $m.ParentProcessId
+  for ($i = 0; $i -lt 10 -and $id; $i++) { if ($id -eq ${child.pid}) { 'yes'; exit }; $id = $p[[int]$id].ParentProcessId }
+}`;
   try {
-    const out = execFileSync(
-      "powershell",
-      [
-        "-NoProfile",
-        "-Command",
-        "Get-Process mcs -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Path)|$($_.StartTime.ToUniversalTime().ToString('o'))\" }",
-      ],
-      { encoding: "utf8" },
-    );
-    const want = path.join(root, "src-tauri", "target", "debug", "mcs.exe").toLowerCase();
-    return out.split(/\r?\n/).some((line) => {
-      const [exe, started] = line.trim().split("|");
-      return exe?.toLowerCase() === want && Date.parse(started) >= t0 - 1000;
+    const out = execFileSync("powershell", ["-NoProfile", "-Command", script], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
     });
+    return out.includes("yes");
   } catch {
     return false;
   }
