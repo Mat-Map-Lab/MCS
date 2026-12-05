@@ -3,7 +3,7 @@
 // the Rust pump does and see every command the UI invokes.
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { vi } from "vitest";
-import type { LogicEvent, LogicSnapshot, LogicState, Snapshot, VehicleState } from "../core/types";
+import type { LinkComponent, LogicEvent, LogicSnapshot, LogicState, Snapshot, VehicleState } from "../core/types";
 import type { Action, ActionKind, Condition, LogicRule, Op } from "../logic/model";
 import { referenceReadouts } from "./readoutReference";
 
@@ -79,9 +79,13 @@ export async function startApp(
   const engine = await import("../logic/engine");
   await engine.startLogic();
   let version = 1;
-  /** What the Rust telemetry pump sends (one vehicle). */
-  const sendTelemetry = async (v: VehicleState | VehicleState[]) => {
-    const snap: Snapshot = { version: version++, vehicles: Array.isArray(v) ? v : [v] };
+  /** What the Rust telemetry pump sends (one vehicle): each vehicle's autopilot in the component
+   *  list, plus `others` (an ADS-B receiver, a radio…). */
+  const sendTelemetry = async (v: VehicleState | VehicleState[], others: LinkComponent[] = []) => {
+    const vehicles = Array.isArray(v) ? v : [v];
+    const autopilots = vehicles.map((x) => ({ sysid: x.sysid, compid: x.compid, name: "AUTOPILOT", autopilot: true }));
+    const components = [...autopilots, ...others].sort((a, b) => a.sysid - b.sysid || a.compid - b.compid);
+    const snap: Snapshot = { version: version++, vehicles, components };
     await emit("telemetry", snap);
   };
   /** What the Rust logic engine sends (the "logic" event). */

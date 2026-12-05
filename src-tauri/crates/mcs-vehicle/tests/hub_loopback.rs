@@ -130,6 +130,87 @@ fn hub_discovers_vehicle_and_sends_commands() {
     assert!(hub.traffic().is_empty(), "traffic is forgotten with the link");
 }
 
+/// The connection bar's vehicle list: every component on the link but ground stations, named by
+/// its heartbeat type (else its component id), and parameters written to the one picked.
+#[test]
+fn hub_lists_components_and_targets_their_parameters() {
+    let hub = Arc::new(Hub::new(|_| {}));
+    let port = listen(&hub);
+    let vehicle = Arc::new(fake_vehicle(port));
+    let autopilot = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    let adsb = MavHeader { system_id: 1, component_id: 0, sequence: 0 };
+    let radio = MavHeader { system_id: 51, component_id: 68, sequence: 0 };
+    let other_gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+    let heartbeat = |mavtype, autopilot| {
+        MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype,
+            autopilot,
+            base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            system_status: apm::MavState::MAV_STATE_STANDBY,
+            mavlink_version: 3,
+            ..Default::default()
+        })
+    };
+    let send_all = || {
+        let ap = apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA;
+        let none = apm::MavAutopilot::MAV_AUTOPILOT_INVALID;
+        vehicle.send(&autopilot, &heartbeat(apm::MavType::MAV_TYPE_QUADROTOR, ap)).unwrap();
+        vehicle.send(&adsb, &heartbeat(apm::MavType::MAV_TYPE_ADSB, none)).unwrap();
+        vehicle.send(&other_gcs, &heartbeat(apm::MavType::MAV_TYPE_GCS, none)).unwrap();
+        // A radio that never sends a heartbeat: named by its component id.
+        vehicle.send(&radio, &MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA::default())).unwrap();
+    };
+    let names = || -> Vec<(u8, u8, String, bool)> {
+        hub.snapshot().components.into_iter().map(|c| (c.sysid, c.compid, c.name, c.autopilot)).collect()
+    };
+    let want = vec![
+        (1, 0, "ADSB".to_string(), false),
+        (1, 1, "QUADROTOR".to_string(), true),
+        (51, 68, "TELEMETRY_RADIO".to_string(), false),
+    ];
+    assert!(
+        wait_for(Duration::from_secs(3), || {
+            send_all();
+            names() == want
+        }),
+        "components: {:?}",
+        names()
+    );
+    assert_eq!(hub.component_target(1, None).unwrap().0, 1);
+    assert_eq!(hub.component_target(1, Some(0)).unwrap(), (0, Firmware::Unknown));
+    assert!(hub.component_target(1, Some(42)).is_err(), "a component never heard");
+
+    // A write to the ADS-B receiver goes to component 0 and only its echo completes it: the
+    // autopilot answering with a parameter of the same name doesn't count.
+    let setter = {
+        let hub = hub.clone();
+        std::thread::spawn(move || mcs_vehicle::params::set(&hub, 1, Some(0), "ADSB_SQUAWK", 1200.0, 6))
+    };
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let mut target = None;
+    while Instant::now() < deadline && target.is_none() {
+        if let Ok((_, MavMessage::PARAM_SET(p))) = vehicle.recv() {
+            target = Some((p.target_system, p.target_component));
+        }
+    }
+    assert_eq!(target, Some((1, 0)), "PARAM_SET not sent to the ADS-B component");
+    let echo = |value| {
+        MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+            param_value: value,
+            param_count: 1,
+            param_index: 0,
+            param_id: "ADSB_SQUAWK".into(),
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT32,
+        })
+    };
+    vehicle.send(&autopilot, &echo(7000.0)).unwrap();
+    vehicle.send(&adsb, &echo(1200.0)).unwrap();
+    assert_eq!(setter.join().unwrap(), Ok(1200.0));
+
+    hub.disconnect();
+    assert!(hub.snapshot().components.is_empty(), "the list is forgotten with the link");
+}
+
 #[test]
 fn port_in_use_gives_a_clear_error() {
     // Another program (e.g. Mission Planner) already listening on the port.

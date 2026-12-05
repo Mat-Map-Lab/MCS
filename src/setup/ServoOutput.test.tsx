@@ -60,7 +60,7 @@ async function start(v: VehicleState) {
   });
   await app.sendTelemetry(v);
   const ps = await import("../config/paramStore");
-  await ps.refreshParams(v.sysid);
+  await ps.refreshParams({ sysid: v.sysid, compid: v.compid });
   await ps.loadMeta(v.firmware);
   const { ServoOutput } = await import("./ServoOutput");
   render(<ServoOutput />);

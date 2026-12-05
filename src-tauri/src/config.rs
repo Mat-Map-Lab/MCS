@@ -19,9 +19,10 @@ pub(crate) struct ParamProgress {
     total: usize,
 }
 
-/// Read every parameter from the vehicle (one download at a time), reporting `param-progress`.
+/// Read every parameter from a component of system `sysid` (one download at a time), reporting
+/// `param-progress`. `compid`: the component picked in the connection bar; None is the autopilot.
 #[tauri::command]
-pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: u8) -> Result<ParamSet, String> {
+pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: u8, compid: Option<u8>) -> Result<ParamSet, String> {
     if state.param_busy.swap(true, Ordering::SeqCst) {
         return Err("parameters are already being read".into());
     }
@@ -31,7 +32,7 @@ pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: 
         let progress = |done, total| {
             crate::emit_ui(&app, ParamProgress { done, total });
         };
-        params::download(&hub, sysid, &progress)
+        params::download(&hub, sysid, compid, &progress)
     })
     .await
     .map_err(|e| e.to_string());
@@ -39,18 +40,18 @@ pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: 
     result?
 }
 
-/// Set one parameter; returns the value the autopilot reports back.
+/// Set one parameter of a component (None: the autopilot); returns the value it reports back.
 #[tauri::command]
-pub async fn param_set(state: State<'_, AppState>, sysid: u8, name: String, value: f64, ptype: u8) -> Result<f64, String> {
+pub async fn param_set(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, name: String, value: f64, ptype: u8) -> Result<f64, String> {
     let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || params::set(&hub, sysid, &name, value, ptype))
+    tauri::async_runtime::spawn_blocking(move || params::set(&hub, sysid, compid, &name, value, ptype))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-pub async fn params_commit(state: State<'_, AppState>, sysid: u8) -> Result<(), String> {
-    params::commit(&state.hub, sysid)
+pub async fn params_commit(state: State<'_, AppState>, sysid: u8, compid: Option<u8>) -> Result<(), String> {
+    params::commit(&state.hub, sysid, compid)
 }
 
 /// Parameter documentation for a vehicle type (may download ArduPilot's file; see param_meta).

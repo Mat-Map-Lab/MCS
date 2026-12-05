@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { componentLabel, selectedComponentStore, snapshotStore, vehicleStore } from "../core/telemetry";
 import type { Firmware, Param, ParamMeta } from "../core/types";
 import {
   type CompareRow,
@@ -15,8 +15,10 @@ import {
   describeMeta,
   discardPending,
   docsName,
+  fromLink,
   isIntegerParam,
   loadFile,
+  listMeta,
   loadMeta,
   metaStore,
   paramStore,
@@ -61,7 +63,8 @@ export async function writeParamsInteractive(): Promise<void> {
         kind: "warning",
       }))
     ) {
-      await refreshParams();
+      const s = paramStore.get();
+      await refreshParams(s.sysid !== null && s.compid !== null ? { sysid: s.sysid, compid: s.compid } : undefined);
     }
   }
 }
@@ -86,8 +89,14 @@ const bitsOf = (v: number) => Math.round(v) >>> 0;
 
 export function FullParamTree() {
   const s = useThrottledStore(paramStore, 100);
-  const meta = useStore(metaStore);
+  // A component other than an autopilot has no parameter dictionary (listMeta).
+  const meta = listMeta(useStore(metaStore), s);
   const vehicle = useThrottledStore(vehicleStore, 500);
+  const snap = useThrottledStore(snapshotStore, 500);
+  const picked = useStore(selectedComponentStore);
+  const pickedOnLink = picked ? snap.components.find((c) => c.sysid === picked.sysid && c.compid === picked.compid) : undefined;
+  /** Refresh reads this component: "1-ADSB", or null for the vehicle's autopilot. */
+  const pickedName = pickedOnLink && !pickedOnLink.autopilot ? componentLabel(pickedOnLink) : null;
   const [favs, setFavs] = useSetting<string[]>("params.favourites", []);
   /** Tree column width the user dragged to (px); null = as wide as its widest visible row. */
   const [treeWidth, setTreeWidth] = useSetting<number | null>("params.treeWidth", null);
@@ -143,8 +152,8 @@ export function FullParamTree() {
     return [...list.filter((p) => favSet.has(p.name)), ...list.filter((p) => !favSet.has(p.name))];
   }, [s.params, s.pending, group, groupList, onlyModified, onlyFavs, onlyNonDefault, search, favSet, m]);
 
-  const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
-  const canRead = !!vehicle?.connected;
+  const connected = fromLink(s, snap);
+  const canRead = !!pickedOnLink && (pickedOnLink.autopilot ? !!vehicle?.connected : true);
   const selParam = selected ? s.byName.get(selected) : undefined;
 
   const toggleFav = (name: string) => setFavs(favSet.has(name) ? favs.filter((f) => f !== name) : [...favs, name]);
@@ -201,7 +210,7 @@ export function FullParamTree() {
   return (
     <div className="param-page">
       <div className="param-toolbar">
-        <button className="danger" onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title="Read all parameters from the vehicle">
+        <button className="danger" onClick={onRefresh} disabled={!canRead || busy || !!s.loading} title={pickedName ? `Read all parameters from ${pickedName} (picked in the vehicle list, top right)` : "Read all parameters from the vehicle"}>
           ⟳ Refresh Params
         </button>
         <button className="primary" onClick={onWrite} disabled={!connected || !s.pending.size || busy} title="Write the highlighted changes to the vehicle">
@@ -241,7 +250,7 @@ export function FullParamTree() {
           </span>
         ) : s.params.length ? (
           <span>
-            {s.params.length} parameters · {s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
+            {s.params.length} parameters · {s.component ? `${s.component} via ${s.source}` : s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
             {s.sysid !== null && !connected && <span className="bad-text"> · not connected (values may be stale)</span>}
           </span>
         ) : s.waitingForDisarm !== null ? null : (
@@ -253,9 +262,12 @@ export function FullParamTree() {
           </span>
         )}
         {s.error && <span className="bad-text"> · {s.error}</span>}
+        {!s.loading && picked && s.params.length > 0 && !(s.sysid === picked.sysid && s.compid === picked.compid) && (
+          <span className="warn-text"> · {pickedName ?? `Vehicle ${picked.sysid}`} is picked: Refresh Params reads its parameters</span>
+        )}
         <span className="grow" />
         <span className={docs.warn ? "warn-text" : "muted"} title={docs.title}>
-          Parameter dictionary: {meta ? docs.text : s.firmware === "Px4" ? "not available for PX4" : docs.text}
+          Parameter dictionary: {s.component ? "none for this component" : meta ? docs.text : s.firmware === "Px4" ? "not available for PX4" : docs.text}
         </span>
         {s.sysid === null && s.params.length > 0 && (
           <select value={meta?.firmware ?? ""} onChange={(e) => loadMeta(e.target.value as Firmware)} title="Vehicle type for the parameter dictionary of this file">

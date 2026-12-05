@@ -555,7 +555,7 @@ impl Inner {
                 let name = a.text("name").trim().to_uppercase();
                 let value = a.number("value");
                 let (_, ptype) = params::read_one(hub, sysid, &name)?;
-                let got = params::set(hub, sysid, &name, value, ptype)?;
+                let got = params::set(hub, sysid, None, &name, value, ptype)?;
                 (self.ui)(LogicEvent::ParamWritten { sysid, name: name.clone(), value: got });
                 if (got - value).abs() > 1e-4 * value.abs().max(1.0) {
                     return Err(format!("the vehicle kept {name} = {}", catalogue::number_text(got)));

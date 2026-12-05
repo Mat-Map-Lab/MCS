@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { autopilotOf, vehicleStore } from "../core/telemetry";
 import type { Param, ParamMeta } from "../core/types";
 import { ValueInput, fmt, stepValue } from "../config/FullParamTree";
-import { loadMeta, metaStore, paramStore, refreshParams } from "../config/paramStore";
+import { fromAutopilot, listMeta, loadMeta, metaStore, paramStore, refreshParams } from "../config/paramStore";
 import { DEFAULT_STEPS, MAX_STEP, STEP_INDEX_KEY, STEPS_KEY, type ServoRow, barFraction, parseStep, servoRows, validSteps, writeServoParam } from "./servoParams";
 
 
@@ -19,7 +19,7 @@ const confirmWrite = (text: string) => ask(text, { title: "Servo Output", kind: 
 
 export function ServoOutput() {
   const s = useThrottledStore(paramStore, PARAMS_REDRAW_MS);
-  const meta = useStore(metaStore);
+  const meta = listMeta(useStore(metaStore), s);
   const vehicle = useThrottledStore(vehicleStore, 100);
   /** Writes in progress: parameter name → the value being written (shown meanwhile). */
   const [writing, setWriting] = useState<Map<string, number>>(new Map());
@@ -33,7 +33,7 @@ export function ServoOutput() {
 
   const rows = useMemo(() => servoRows(s.byName), [s.byName]);
   const firmware = (vehicle?.connected ? vehicle.firmware : null) ?? s.firmware;
-  const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
+  const connected = fromAutopilot(s, vehicle);
   const vehicleId = vehicle?.connected ? vehicle.sysid : undefined; // parameter dictionary for its version
 
   useEffect(() => {
@@ -84,7 +84,7 @@ export function ServoOutput() {
     setReading(true);
     setError(null);
     try {
-      await refreshParams();
+      await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
     } catch (e) {
       setError(String(e));
     } finally {

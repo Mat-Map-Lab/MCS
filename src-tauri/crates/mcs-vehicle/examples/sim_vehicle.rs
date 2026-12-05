@@ -1,6 +1,7 @@
 //! A tiny fake vehicle for developing MCS without hardware or SITL.
 //!
-//! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic.
+//! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic
+//! (from an ADS-B receiver component, 156, that has two parameters of its own).
 //!
 //!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
 //!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
@@ -47,6 +48,8 @@ fn main() {
         if copter { "ArduCopter" } else { "ArduPlane" }
     );
 
+    let adsb_params = Mutex::new(vec![("ADSB_SQUAWK", 1200.0), ("ADSB_EMIT_TYPE", 14.0)]);
+
     // Command handler thread.
     {
         let conn = conn.clone();
@@ -58,6 +61,7 @@ fn main() {
                     std::thread::sleep(Duration::from_millis(20));
                     continue;
                 };
+                answer_adsb_params(&*conn, sysid, &adsb_params, &msg);
                 if let MavMessage::COMMAND_LONG(c) = msg {
                     if c.target_system as u32 != sysid {
                         continue;
@@ -197,9 +201,16 @@ fn main() {
                 altitude: (home_alt * 1000.0) as i32,
                 ..Default::default()
             }));
-            // ADS-B traffic around home, as a vehicle with an ADS-B receiver forwards it.
+            // ADS-B traffic around home, from the vehicle's receiver (its own component).
+            let _ = conn.send(&adsb_header(sysid), &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_ADSB,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID,
+                system_status: apm::MavState::MAV_STATE_ACTIVE,
+                mavlink_version: 3,
+                ..Default::default()
+            }));
             for a in traffic(t, home_lat, home_lon, home_alt) {
-                send(MavMessage::ADSB_VEHICLE(a));
+                let _ = conn.send(&adsb_header(sysid), &MavMessage::ADSB_VEHICLE(a));
             }
             for (severity, text) in texts {
                 send(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
@@ -275,4 +286,52 @@ fn traffic(t: f32, home_lat: f64, home_lon: f64, home_alt: f32) -> Vec<apm::ADSB
 
 fn header(sysid: u32) -> MavHeader {
     MavHeader { system_id: sysid, component_id: 1, sequence: 0 }
+}
+
+/// The fake ADS-B receiver: a component of its own (MAV_COMP_ID_ADSB) on the vehicle's system,
+/// with a heartbeat and a few parameters (the connection bar's vehicle list, CONFIG).
+const ADSB_COMPID: u8 = 156;
+
+fn adsb_header(sysid: u32) -> MavHeader {
+    MavHeader { system_id: sysid, component_id: ADSB_COMPID, sequence: 0 }
+}
+
+/// The receiver's answer to a parameter request: PARAM_VALUE for `index`.
+fn adsb_param(params: &[(&str, f32)], index: usize) -> MavMessage {
+    let (name, value) = params[index];
+    MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+        param_value: value,
+        param_count: params.len() as u16,
+        param_index: index as u16,
+        param_id: name.into(),
+        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT32,
+    })
+}
+
+/// Parameter requests to the receiver (PARAM_REQUEST_LIST / _READ, PARAM_SET).
+fn answer_adsb_params(conn: &impl MavConnection<MavMessage>, sysid: u32, params: &Mutex<Vec<(&'static str, f32)>>, msg: &MavMessage) {
+    let h = adsb_header(sysid);
+    let mut params = params.lock().unwrap();
+    match msg {
+        MavMessage::PARAM_REQUEST_LIST(r) if r.target_system as u32 == sysid && r.target_component == ADSB_COMPID => {
+            for i in 0..params.len() {
+                let _ = conn.send(&h, &adsb_param(&params, i));
+            }
+        }
+        MavMessage::PARAM_REQUEST_READ(r) if r.target_system as u32 == sysid && r.target_component == ADSB_COMPID => {
+            let name = r.param_id.to_str().unwrap_or("").trim_end_matches('\0').to_string();
+            let i = if r.param_index >= 0 { Some(r.param_index as usize) } else { params.iter().position(|(n, _)| *n == name) };
+            if let Some(i) = i.filter(|&i| i < params.len()) {
+                let _ = conn.send(&h, &adsb_param(&params, i));
+            }
+        }
+        MavMessage::PARAM_SET(p) if p.target_system as u32 == sysid && p.target_component == ADSB_COMPID => {
+            let name = p.param_id.to_str().unwrap_or("").trim_end_matches('\0').to_string();
+            if let Some(i) = params.iter().position(|(n, _)| *n == name) {
+                params[i].1 = p.param_value;
+                let _ = conn.send(&h, &adsb_param(&params, i));
+            }
+        }
+        _ => {}
+    }
 }
