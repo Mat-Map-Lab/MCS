@@ -4,6 +4,7 @@ import type { CommandAck } from "./CommandAck";
 import type { LinkStatus } from "./LinkStatus";
 import type { LogicEvent } from "./LogicEvent";
 import type { ParamProgress } from "./ParamProgress";
+import type { PluginProgress } from "./PluginProgress";
 import type { SitlEvent } from "./SitlEvent";
 import type { Snapshot } from "./Snapshot";
 import type { StatusText } from "./StatusText";
@@ -22,4 +23,5 @@ export interface Events {
   "sitl-event": SitlEvent;
   "logic": LogicEvent;
   "adsb": Array<AdsbAircraft>;
+  "plugin-progress": PluginProgress;
 }

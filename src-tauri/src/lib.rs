@@ -5,6 +5,7 @@
 //!   (or slowly) messages arrive, so the UI frame rate never depends on the link.
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
 //! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_map::tiles`).
+//! * `mcsplugin://` serves the pages plugin runs wrote (see `plugins`).
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
@@ -13,6 +14,7 @@ mod ipc_tests;
 mod keep_awake;
 mod logic;
 mod plan;
+mod plugins;
 mod sim;
 mod startup;
 mod syslog;
@@ -291,6 +293,7 @@ ui_events! {
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
     "adsb" => Vec<mcs_vehicle::adsb::AdsbAircraft>,
+    "plugin-progress" => plugins::PluginProgress,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -620,6 +623,11 @@ pub fn run() {
                 responder.respond(tile_response(&tiles, &heatmap, &path));
             });
         })
+        .register_asynchronous_uri_scheme_protocol("mcsplugin", move |_ctx, request, responder| {
+            let path = request.uri().path().to_string();
+            tauri::async_runtime::spawn_blocking(move || responder.respond(plugins::plugin_response(&path)));
+        })
+        .manage(plugins::PluginHost::new())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -731,6 +739,8 @@ pub fn run() {
             logic::logic_select_vehicle,
             logic::logic_answer,
             logic::logic_plan_reply,
+            plugins::plugin_antenna_los_run,
+            plugins::plugin_cancel,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

@@ -24,6 +24,7 @@ import type { Mission } from "./Mission";
 import type { MissionKind } from "./MissionKind";
 import type { ModeInfo } from "./ModeInfo";
 import type { ParamSet } from "./ParamSet";
+import type { PluginRunResult } from "./PluginRunResult";
 import type { PortInfo } from "./PortInfo";
 import type { Shape } from "./Shape";
 import type { SitlOptions } from "./SitlOptions";
@@ -76,6 +77,8 @@ export interface Commands {
   params_download: { args: { sysid: number; compid?: number | null }; result: ParamSet };
   params_load_file: { args: { path: string }; result: Array<[string, number]> };
   params_save_file: { args: { path: string; params: Array<[string, number]> }; result: void };
+  plugin_antenna_los_run: { args: { mission: Mission }; result: PluginRunResult };
+  plugin_cancel: { args: { }; result: void };
   rtl: { args: { sysid: number }; result: void };
   run_prearm_checks: { args: { sysid: number }; result: void };
   send_command: { args: { sysid: number; command: number; params: [number, number, number, number, number, number, number] }; result: void };

@@ -125,7 +125,18 @@ export const api = {
   debugInfo: () => call("debug_info"),
   /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
+
+  // Plugins (src-tauri/src/plugins.rs; phase 0: AntennaLOS only)
+  /** Run AntennaLOS on a mission; progress as `plugin-progress` events. */
+  pluginAntennaLosRun: (mission: Mission) => call("plugin_antenna_los_run", { mission }),
+  /** Stop the running plugin. */
+  pluginCancel: () => call("plugin_cancel"),
 };
+
+/** Base URL of plugin pages (`PluginRunResult.page` goes after it). */
+export const PLUGIN_BASE = navigator.userAgent.includes("Windows")
+  ? "http://mcsplugin.localhost"
+  : "mcsplugin://localhost";
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
 export const TILE_BASE = navigator.userAgent.includes("Windows")
