@@ -61,7 +61,8 @@ describe("MAVLink Inspector panel", () => {
     expect(screen.queryByText("pitch")).toBeNull();
     fireEvent.click(screen.getByText("ATTITUDE"));
     await settle(300);
-    const asked = app.calls.filter((c) => c.cmd === "mavlink_inspector").at(-1)!;
+    const asks = app.calls.filter((c) => c.cmd === "mavlink_inspector");
+    const asked = asks[asks.length - 1];
     expect(asked.args.open).toEqual([{ sysid: 1, compid: 1, id: 30 }]);
     expect(screen.getByText("pitch").closest(".inspector-field")).toHaveTextContent("0.04436675");
     fireEvent.click(screen.getByText("ATTITUDE"));

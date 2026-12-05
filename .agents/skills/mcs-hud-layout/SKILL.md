@@ -15,7 +15,9 @@ The HUD is a canvas of movable widgets; LAYOUT edits it and other arrangements.
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
   LAYOUT has: AHRS / HUD, Actions tab (the tile grid editor, see "Actions tab = a grid of tiles"),
-  Confirmations, Profiles (loaded with `lazy()`: not needed at startup).
+  Confirmations, ADS-B traffic (`layout/AdsbEditor.tsx`: the Flight Map's aircraft on / off, icons,
+  alerts, range, altitude, types; `panels/map/adsb.ts`), Profiles (these two loaded with `lazy()`:
+  not needed at startup).
 - **UI profiles (LAYOUT > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
   the user's setup as one JSON document (`{ format: "mcs-ui-profile" }`, file `.mcsprofile`), made of
   *parts* with stable ids and the label the writer gave them: one per workspace screen

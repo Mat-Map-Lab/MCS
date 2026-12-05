@@ -543,7 +543,24 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wind-speed { font-weight: 700; font-size: 13px; color: #fff; font-variant-numeric: tabular-nums; }
 .wind-speed small { font-size: 10px; font-weight: 600; color: var(--text-muted); }
 .wind-from { font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.map-vehicle { cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); }
+.map-vehicle { cursor: pointer; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); z-index: 2; }
+/* ADS-B traffic (adsbOverlay.ts): under the vehicles; the label hangs under the icon. Markers set
+   their own colours (the user's), the hover box uses the theme. */
+.map-adsb { z-index: 1; display: flex; flex-direction: column; align-items: center; cursor: default; }
+.map-adsb.hovered { z-index: 3; }
+.map-adsb.stale { opacity: 0.45; }
+.map-adsb-icon { filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); line-height: 0; }
+.map-adsb-label {
+  margin-top: 1px; padding: 0 3px; border-radius: 3px; white-space: pre; text-align: center;
+  font-size: 11px; font-weight: 600; line-height: 1.2; color: #fff; background: rgba(0,0,0,0.55);
+  pointer-events: none; font-variant-numeric: tabular-nums;
+}
+.adsb-tip {
+  position: absolute; z-index: 4; pointer-events: none; white-space: nowrap; text-align: center;
+  padding: 4px 10px; border-radius: 8px; font-weight: 600; font-variant-numeric: tabular-nums;
+  background: var(--bg-panel); color: var(--text); border: 2px solid var(--accent-dim);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
 /* "Fly To Here" target (guided waypoint); its tooltip tells where and how high. */
 .map-guided-pin { width: 26px; height: 36px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
 .map-guided-pin svg { display: block; }
@@ -873,6 +890,26 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .layout-page-head h2 { margin: 0; font-size: 18px; }
 .layout-page-sub { margin: 26px 0 4px; font-size: 14px; }
 .layout-page-intro { max-width: 760px; margin: 6px 0 12px; }
+/* LAYOUT > ADS-B traffic (layout/AdsbEditor.tsx). */
+.adsb-sections { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.adsb-section { border: 1px solid var(--border); border-radius: 4px; padding: 6px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.adsb-section legend { font-weight: 700; padding: 0 4px; }
+.adsb-section:disabled { opacity: 0.55; }
+.adsb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adsb-key { min-width: 92px; }
+.adsb-row input.num { width: 80px; }
+.adsb-row input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; }
+.adsb-size { min-width: 34px; }
+.adsb-unit { margin-left: -4px; min-width: 22px; }
+.adsb-sub { padding-left: 100px; }
+.adsb-alt label { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.adsb-note { margin: 0; }
+.adsb-warn { margin: 0; color: var(--warn); }
+.adsb-types { display: flex; gap: 8px; align-items: flex-start; }
+.adsb-type-list { display: grid; grid-template-columns: repeat(2, minmax(220px, max-content)); gap: 4px 18px; }
+.adsb-preview { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 8px 10px; margin-top: 2px; border-radius: 4px; background: var(--bg-input); }
+.adsb-preview-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; }
+.adsb-preview-icon { line-height: 0; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); }
 .actions-sections { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
 .actions-section-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
 .actions-section-row.hidden-section { opacity: 0.55; }

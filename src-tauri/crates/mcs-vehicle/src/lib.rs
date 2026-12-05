@@ -5,6 +5,7 @@
 //! other way through [`hub::Hub`] methods. Keeping this crate free of Tauri means it can be unit
 //! tested, reused by other tools, and a UI crash can never corrupt link state.
 
+pub mod adsb;
 pub mod hub;
 pub mod kml;
 pub mod link;

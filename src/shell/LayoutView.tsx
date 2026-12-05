@@ -12,6 +12,7 @@ import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 // Not needed at startup: loaded when the page is first opened.
 const ProfilesEditor = lazy(() => import("../layout/ProfilesEditor").then((m) => ({ default: m.ProfilesEditor })));
+const AdsbEditor = lazy(() => import("../layout/AdsbEditor").then((m) => ({ default: m.AdsbEditor })));
 
 interface LayoutItem {
   id: string;
@@ -24,6 +25,7 @@ const ITEMS: LayoutItem[] = [
   { id: "hud", label: "AHRS / HUD", description: "Move, resize, show or hide the HUD's elements", editor: HudLayoutEditor },
   { id: "actions", label: "Actions tab", description: "The tab's button grid (lockable); how its buttons confirm", editor: ActionsLayoutEditor },
   { id: "confirm", label: "Confirmations", description: "How every risky button asks: click twice, hold, window…", editor: ConfirmationsEditor },
+  { id: "adsb", label: "ADS-B traffic", description: "Aircraft on the Flight Map: on / off, icons, range, altitude, types", editor: () => <AdsbEditor /> },
   { id: "profiles", label: "Profiles", description: "Save, load, import and export your whole setup (or parts of it)", editor: () => <ProfilesEditor /> },
 ];
 

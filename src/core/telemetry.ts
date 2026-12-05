@@ -2,9 +2,11 @@
 import { onEvent } from "./events";
 import { api } from "./api";
 import { createStore } from "./store";
-import type { LinkStatus, Snapshot, VehicleState } from "./types";
+import type { AdsbAircraft, LinkStatus, Snapshot, VehicleState } from "./types";
 
 export const snapshotStore = createStore<Snapshot>({ version: 0, vehicles: [] });
+/** ADS-B traffic the vehicles' receivers heard in the last minute (twice a second from Rust). */
+export const trafficStore = createStore<AdsbAircraft[]>([]);
 /** System id of the vehicle the UI is showing (auto-selects the first one found). */
 export const selectedSysidStore = createStore<number | null>(null);
 /** The selected vehicle's latest state, or null. */
@@ -62,6 +64,7 @@ export async function startTelemetry() {
     else logMessage(l.connected ? `Connected: ${l.description}` : `Disconnected: ${l.description}`);
   });
   await onEvent("vehicle-found", (sysid) => logMessage(`Vehicle found: system id ${sysid}`));
+  await onEvent("adsb", (list) => trafficStore.set(list));
   // The core may already be connected (UI reload, auto-connect before listeners existed).
   try {
     linkStore.set(await api.linkStatus());

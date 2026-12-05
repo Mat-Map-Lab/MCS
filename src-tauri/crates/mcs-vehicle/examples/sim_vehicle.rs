@@ -1,6 +1,6 @@
 //! A tiny fake vehicle for developing MCS without hardware or SITL.
 //!
-//! It flies a circle, answers arm/disarm and mode changes, and sends status text.
+//! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic.
 //!
 //!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
 //!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
@@ -197,6 +197,10 @@ fn main() {
                 altitude: (home_alt * 1000.0) as i32,
                 ..Default::default()
             }));
+            // ADS-B traffic around home, as a vehicle with an ADS-B receiver forwards it.
+            for a in traffic(t, home_lat, home_lon, home_alt) {
+                send(MavMessage::ADSB_VEHICLE(a));
+            }
             for (severity, text) in texts {
                 send(MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
                     severity,
@@ -209,6 +213,64 @@ fn main() {
         tick += 1;
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// A few made-up aircraft near home (ADSB_VEHICLE, flagged simulated): an airliner crossing high,
+/// a light aircraft and a helicopter circling, a glider, a drone and one squawking 7700.
+fn traffic(t: f32, home_lat: f64, home_lon: f64, home_alt: f32) -> Vec<apm::ADSB_VEHICLE_DATA> {
+    use apm::{AdsbAltitudeType, AdsbEmitterType as E, AdsbFlags};
+    // (ICAO, callsign, type, start north / east m, heading °, speed m/s, circle radius m (0 = straight), alt AMSL m, climb m/s, squawk)
+    let fleet: [(u32, &str, E, f32, f32, f32, f32, f32, f32, f32, u16); 6] = [
+        (0xA46D4E, "UAL1523", E::ADSB_EMITTER_TYPE_LARGE, -9000.0, -6000.0, 40.0, 210.0, 0.0, 3200.0, 0.0, 4521),
+        (0xA1B2C3, "N172SP", E::ADSB_EMITTER_TYPE_LIGHT, 1500.0, 800.0, 0.0, 50.0, 1200.0, 600.0, 0.0, 1200),
+        (0xACDC01, "CHI3", E::ADSB_EMITTER_TYPE_ROTOCRAFT, -1200.0, -900.0, 0.0, 35.0, 500.0, 350.0, 0.0, 1200),
+        (0xA0F1E2, "N88GL", E::ADSB_EMITTER_TYPE_GLIDER, 3000.0, -2500.0, 0.0, 25.0, 300.0, 1400.0, 1.2, 1200),
+        (0xADF00D, "", E::ADSB_EMITTER_TYPE_UAV, 600.0, -400.0, 0.0, 15.0, 150.0, 250.0, 0.0, 0),
+        (0xA77000, "N700EM", E::ADSB_EMITTER_TYPE_SMALL, -4000.0, 5000.0, 315.0, 70.0, 0.0, 1800.0, -4.0, 7700),
+    ];
+    let m_per_deg_lon = 111_320.0 * home_lat.to_radians().cos();
+    fleet
+        .iter()
+        .map(|&(icao, callsign, kind, n0, e0, hdg0, speed, radius, alt, climb, squawk)| {
+            let (north, east, heading) = if radius > 0.0 {
+                // Clockwise circle around the start point.
+                let ang = t * speed / radius;
+                (n0 + radius * ang.cos(), e0 + radius * ang.sin(), (ang.to_degrees() + 90.0).rem_euclid(360.0))
+            } else {
+                // Straight line, starting over after 10 minutes.
+                let d = speed * (t % 600.0);
+                (n0 + d * hdg0.to_radians().cos(), e0 + d * hdg0.to_radians().sin(), hdg0)
+            };
+            let alt = alt + home_alt + climb * (t % 120.0);
+            let mut flags = AdsbFlags::ADSB_FLAGS_VALID_COORDS
+                | AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE
+                | AdsbFlags::ADSB_FLAGS_VALID_HEADING
+                | AdsbFlags::ADSB_FLAGS_VALID_VELOCITY
+                | AdsbFlags::ADSB_FLAGS_VERTICAL_VELOCITY_VALID
+                | AdsbFlags::ADSB_FLAGS_SIMULATED;
+            if !callsign.is_empty() {
+                flags |= AdsbFlags::ADSB_FLAGS_VALID_CALLSIGN;
+            }
+            if squawk != 0 {
+                flags |= AdsbFlags::ADSB_FLAGS_VALID_SQUAWK;
+            }
+            apm::ADSB_VEHICLE_DATA {
+                ICAO_address: icao,
+                lat: ((home_lat + north as f64 / 111_320.0) * 1e7) as i32,
+                lon: ((home_lon + east as f64 / m_per_deg_lon) * 1e7) as i32,
+                altitude: (alt * 1000.0) as i32,
+                heading: (heading * 100.0) as u16,
+                hor_velocity: (speed * 100.0) as u16,
+                ver_velocity: (climb * 100.0) as i16,
+                flags,
+                squawk,
+                altitude_type: AdsbAltitudeType::ADSB_ALTITUDE_TYPE_GEOMETRIC,
+                callsign: callsign.into(),
+                emitter_type: kind,
+                tslc: 0,
+            }
+        })
+        .collect()
 }
 
 fn header(sysid: u32) -> MavHeader {

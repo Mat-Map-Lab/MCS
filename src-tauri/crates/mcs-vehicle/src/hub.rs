@@ -16,6 +16,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavDataStream, MavMessage};
 use serde::Serialize;
 
+use crate::adsb::{AdsbAircraft, Traffic};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
@@ -100,6 +101,8 @@ struct Shared {
     recent_texts: Mutex<VecDeque<(u8, Instant, String)>>,
     /// The mission commands (MAV_CMD) on each vehicle, as last read from / written to it.
     missions: Mutex<BTreeMap<u8, Vec<u16>>>,
+    /// ADS-B traffic reported by any system on the link (ADSB_VEHICLE).
+    traffic: Mutex<Traffic>,
 }
 
 /// How long [`Hub::recent_texts`] remembers a message.
@@ -172,6 +175,7 @@ impl Hub {
                 next_sub_id: AtomicU64::new(1),
                 recent_texts: Mutex::new(VecDeque::new()),
                 missions: Mutex::new(BTreeMap::new()),
+                traffic: Mutex::new(Traffic::new()),
             }),
             link: Arc::new(Mutex::new(None)),
             inspector: Arc::new(Inspector::new()),
@@ -245,6 +249,7 @@ impl Hub {
         self.shared.version_requested.lock().unwrap().clear();
         self.shared.missions.lock().unwrap().clear();
         self.shared.recent_texts.lock().unwrap().clear();
+        self.shared.traffic.lock().unwrap().clear();
         self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -258,6 +263,11 @@ impl Hub {
             version: self.shared.version.load(Ordering::Relaxed),
             vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
         }
+    }
+
+    /// ADS-B traffic heard in the last minute (aircraft not heard since are forgotten here).
+    pub fn traffic(&self) -> Vec<AdsbAircraft> {
+        self.shared.traffic.lock().unwrap().current(Instant::now())
     }
 
     /// System ids of the vehicles on the link, in order.
@@ -467,6 +477,8 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
                 time: now_ms(),
             }));
         }
+        // Traffic from the vehicle's ADS-B receiver, whichever component forwards it.
+        MavMessage::ADSB_VEHICLE(a) => shared.traffic.lock().unwrap().update(a, sysid, Instant::now()),
         MavMessage::COMMAND_ACK(ack) => {
             (shared.sink)(HubEvent::CommandAck(CommandAck {
                 sysid,

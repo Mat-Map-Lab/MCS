@@ -96,6 +96,7 @@ export const CATEGORIES: SettingsCategory[] = [
   },
   { id: "actions", label: "Actions tab", hint: "The button grid: its size, tiles and lock; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.altFrame"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
+  { id: "adsb", label: "ADS-B traffic", hint: "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types", group: "Layout and look", keys: ["adsb.display.v1"], defaultOn: true },
   { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
   {

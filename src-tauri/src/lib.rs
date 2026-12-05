@@ -38,6 +38,8 @@ use tauri::{
 
 /// UI update rate. 30 Hz is smooth for the HUD and costs very little.
 const TELEMETRY_HZ: u64 = 30;
+/// How often ADS-B traffic goes to the UI: receivers report each aircraft about once a second.
+const TRAFFIC_PERIOD: Duration = Duration::from_millis(500);
 
 pub(crate) struct AppState {
     pub hub: Arc<Hub>,
@@ -288,6 +290,7 @@ ui_events! {
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
+    "adsb" => Vec<mcs_vehicle::adsb::AdsbAircraft>,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -312,7 +315,8 @@ fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
 
 /// Emits telemetry at a fixed rate. Skips unchanged frames, but still sends at least twice a
 /// second so "time since heartbeat" / link-lost indicators keep moving. Also keeps Windows awake
-/// while a vehicle is connected, when the user wants that (`KeepAwake`).
+/// while a vehicle is connected, when the user wants that (`KeepAwake`), and sends ADS-B traffic
+/// every [`TRAFFIC_PERIOD`] while there is any (and once more when the last aircraft goes).
 fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake: Arc<KeepAwake>) {
     std::thread::Builder::new()
         .name("telemetry-pump".into())
@@ -320,6 +324,8 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
             let period = Duration::from_millis(1000 / TELEMETRY_HZ);
             let mut last_version = u64::MAX;
             let mut last_sent = Instant::now();
+            let mut traffic_sent = Instant::now();
+            let mut had_traffic = false;
             loop {
                 let started = Instant::now();
                 let snap = hub.snapshot();
@@ -328,6 +334,14 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
                     last_version = snap.version;
                     last_sent = Instant::now();
                     emit_ui(&app, snap);
+                }
+                if traffic_sent.elapsed() >= TRAFFIC_PERIOD {
+                    traffic_sent = Instant::now();
+                    let traffic = hub.traffic();
+                    if !traffic.is_empty() || had_traffic {
+                        had_traffic = !traffic.is_empty();
+                        emit_ui(&app, traffic);
+                    }
                 }
                 std::thread::sleep(period.saturating_sub(started.elapsed()));
             }
