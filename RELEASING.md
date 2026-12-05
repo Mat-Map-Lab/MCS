@@ -36,7 +36,7 @@ meet the obligations of the GPL for the programs it ships, which these steps cov
    ```
 
    The tag must be `v<version>` (the version in step 1): `NOTICE.txt` and the About dialog link
-   to `https://github.com/f16v1per/MCS/releases/tag/v<version>`. In the release notes, say
+   to `https://github.com/Mat-Map-Lab/MCS/releases/tag/v<version>`. In the release notes, say
    where the source of the bundled simulators is: the ArduPilot commit URL from `NOTICE.txt`
    (ArduPilot's own repository; we don't archive it) and the attached Cygwin source packages.
    **Never delete a release or its source assets** while its installer may still be passed on:

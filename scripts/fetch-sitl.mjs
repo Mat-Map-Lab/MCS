@@ -25,7 +25,7 @@ const BINARIES = [
 const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
 // The source of the Cygwin DLLs is attached to this version's GitHub Release
 // (scripts/fetch-cygwin-sources.mjs, RELEASING.md); the notice links to it.
-const REPO_URL = "https://github.com/f16v1per/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
+const REPO_URL = "https://github.com/Mat-Map-Lab/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
 const VERSION = JSON.parse(fs.readFileSync(path.join(OUT, "..", "..", "package.json"), "utf8")).version;
 const RELEASE_URL = `${REPO_URL}/releases/tag/v${VERSION}`;
 // The stable builds share one set of DLLs: take them from the Plane folder.

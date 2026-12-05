@@ -32,7 +32,7 @@ use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_tim
 use crate::radar::{self, NoaaRaster};
 
 /// Sent with every download (tiles, the FAA catalogue, terrain): names MCS honestly, never a browser.
-pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/f16v1per/MCS)");
+pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/Mat-Map-Lab/MCS)");
 const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
 
 /// A cached map layer. `name` is its folder in the cache: the GMap.NET name Mission Planner uses

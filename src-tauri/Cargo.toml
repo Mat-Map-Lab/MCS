@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "MCS - Mission Control System ground station"
 edition = "2024"
 license = "GPL-3.0-or-later"
-repository = "https://github.com/f16v1per/MCS"
+repository = "https://github.com/Mat-Map-Lab/MCS"
 
 [lib]
 # The `_lib` suffix avoids a Windows name clash between the lib and the bin
