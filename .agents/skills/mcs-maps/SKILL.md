@@ -6,6 +6,7 @@ description: "Use when changing the maps: map types and sources, Google / Bing d
 # Maps: sources, terms, MapLibre
 
 Every map is MapLibre over tiles served by Rust (`mcstile://`). Tile cache, data folder, terrain and the FAA chart: `mcs-map-data`.
+A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/README.md`.
 
 - **Map sources (release requirement: no terms-of-service violations by default):** the map toolbar
   picks a map kind (satellite, hybrid, street, topo, sectional, other) then, when the kind has more

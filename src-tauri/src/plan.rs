@@ -1,5 +1,5 @@
 //! PLAN screen commands: mission catalogue, vehicle transfer (mission / fence / rally), files,
-//! KML import, terrain.
+//! KML import, terrain (lookups, the maps' terrain overlay range).
 
 use std::sync::atomic::Ordering;
 
@@ -7,6 +7,7 @@ use mcs_vehicle::kml;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalogue};
 use mcs_map::srtm::Terrain;
+use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -176,6 +177,22 @@ enum TerrainStatus {
     /// Not in the folder and not fetched.
     Missing,
     Offline,
+}
+
+/// The lowest and highest ground in a map view, for the "Terrain" overlay's colour scale
+/// (degrees; `level`: the tile level the map shows). Missing squares in view start downloading
+/// (from level 9, while the maps are Online), and it says whether the overlay waits for any.
+#[tauri::command]
+pub async fn terrain_range(
+    state: State<'_, AppState>,
+    west: f64,
+    south: f64,
+    east: f64,
+    north: f64,
+    level: u32,
+) -> Result<TerrainRange, String> {
+    let heatmap = state.heatmap.clone();
+    tauri::async_runtime::spawn_blocking(move || heatmap.range(west, south, east, north, level)).await.map_err(|e| e.to_string())
 }
 
 /// Ground elevation at one point (the map's cursor readout). `fetch`: download the tile if it is

@@ -77,6 +77,7 @@ export type { StartupMark } from "./StartupMark";
 export type { StatusText } from "./StatusText";
 export type { SwitchState } from "./SwitchState";
 export type { TerrainAt } from "./TerrainAt";
+export type { TerrainRange } from "./TerrainRange";
 export type { TerrainStatus } from "./TerrainStatus";
 export type { TilePolicy } from "./TilePolicy";
 export type { TimeFormat } from "./TimeFormat";

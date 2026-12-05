@@ -45,6 +45,7 @@ export async function waitFor(filter = page.main, ms = 120000) {
  *    logs and returns the exception text on error
  *  - shot(file, { clip }): PNG screenshot; clip = { x, y, width, height } in CSS px
  *  - hover(selector): force :hover on an element (CSS.forcePseudoState), for hover-only UI
+ *  - onEvent(f) / offEvents(): CDP events ({ method, params }) after e.g. cmd("Network.enable")
  *  - close()
  */
 export async function connect(filter = page.main) {
@@ -56,11 +57,14 @@ export async function connect(filter = page.main) {
   });
   let n = 0;
   const pending = new Map();
+  const listeners = new Set();
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data);
     if (d.id && pending.has(d.id)) {
       pending.get(d.id)(d);
       pending.delete(d.id);
+    } else if (d.method) {
+      for (const f of listeners) f(d);
     }
   };
   const cmd = (method, params = {}) =>
@@ -94,7 +98,9 @@ export async function connect(filter = page.main) {
     await cmd("CSS.forcePseudoState", { nodeId: result.nodeId, forcedPseudoClasses: ["hover"] });
     return true;
   };
-  return { cmd, ev, shot, hover, close: () => ws.close(), target: t };
+  const onEvent = (f) => listeners.add(f);
+  const offEvents = () => listeners.clear();
+  return { cmd, ev, shot, hover, onEvent, offEvents, close: () => ws.close(), target: t };
 }
 
 /**

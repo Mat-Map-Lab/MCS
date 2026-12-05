@@ -28,6 +28,7 @@ import type { SitlStatus } from "./SitlStatus";
 import type { StartupMark } from "./StartupMark";
 import type { SwitchState } from "./SwitchState";
 import type { TerrainAt } from "./TerrainAt";
+import type { TerrainRange } from "./TerrainRange";
 import type { TilePolicy } from "./TilePolicy";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
@@ -90,6 +91,7 @@ export interface Commands {
   system_log_write: { args: { level: LogLevel; text: string }; result: void };
   terrain_at: { args: { lat: number; lon: number; fetch: boolean }; result: TerrainAt };
   terrain_elevations: { args: { points: Array<[number, number]> }; result: Array<number | null> };
+  terrain_range: { args: { west: number; south: number; east: number; north: number; level: number }; result: TerrainRange };
   text_file_read: { args: { path: string }; result: string };
   text_file_write: { args: { path: string; text: string }; result: void };
   tile_policy: { args: { }; result: TilePolicy };

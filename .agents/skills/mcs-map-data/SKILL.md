@@ -1,6 +1,6 @@
 ---
 name: mcs-map-data
-description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads in tiles.rs, the FAA VFR sectional chart and its editions, the overlay menu, the IEM / NOAA weather radar and loop overlays (memory-only frames), a user's overlay server, or SRTM terrain (the Ground readout, SITL home altitude)."
+description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads in tiles.rs, the FAA VFR sectional chart and its editions, the overlay menu, the IEM / NOAA weather radar and loop overlays (memory-only frames), a user's overlay server, or SRTM terrain (Ground readout, SITL home altitude, Terrain overlay)."
 ---
 
 # Map and terrain data
@@ -53,8 +53,10 @@ back-off (`REFUSED_BACKOFF`).
 `src-tauri/crates/mcs-map/src/srtm.rs`: elevation from the `.hgt` cache (folder switchable:
 `set_dir`). `lookup(lat, lon, fetch)` downloads missing 1° squares as Mission Planner does
 (terrain.ardupilot.org SRTM1 then SRTM3, one at a time ≥ 1 s apart, listings cached a week in
-Mission Planner's format, ocean = on no list; off with the maps' Online box: `set_online`). It
-never blocks: it answers `Downloading`, ask again. The cursor readout (`CursorReadout`, both
+MP's format, ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+answers `Downloading`, ask again. The cursor readout (`CursorReadout`, both
 maps) does one lookup at a time and downloads a missing square only at tile level ≥ 9 (user
-choice; Mission Planner uses 7), re-asking every 1 s meanwhile. Zoom levels shown to the user
+choice; MP uses 7), re-asking every 1 s meanwhile. Zoom levels shown to the user
 are tile levels (`tileZoom` in baseMap = MapLibre zoom + 1).
+
+Terrain overlay: `terrain_heatmap.rs`.

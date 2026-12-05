@@ -8,4 +8,5 @@
 pub mod frame_loop;
 pub mod radar;
 pub mod srtm;
+pub mod terrain_heatmap;
 pub mod tiles;

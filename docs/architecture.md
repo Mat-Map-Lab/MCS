@@ -93,6 +93,10 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
                         ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
                         answers `Downloading`, ask again
+  src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) read
+                        from the SRTM folder through its own memory-capped cache of thinned grids
+                        (not Srtm's), missing squares via `Srtm::lookup`; `range` = lowest / highest
+                        ground in a view for the colour scale, `generation` when terrain arrived
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalogue (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
@@ -129,8 +133,10 @@ src/                    web UI (TypeScript/React)
                         FlyTo (DATA map right-click "Fly To Here" / "Fly To Here Alt…" and its
                         altitude window; Rust `mission::fly_to`)
                         overlaySetting + loopOverlay (the toolbar's overlay menu: VFR sectional, IEM /
-                        NOAA radar or a user's overlay server, its opacity; a loop overlay's frames,
-                        play / pause, "latest frame is N minutes old" note)
+                        NOAA radar, Terrain or a user's overlay server, its opacity; a loop overlay's frames,
+                        play / pause, "latest frame is N minutes old" note); terrainOverlay (the
+                        Terrain overlay: GPU color-relief + hillshade of Rust's elevation tiles, the
+                        view's range asked after each move, legend bottom right)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)

@@ -34,11 +34,13 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .find(|&port| hub.connect(LinkConfig::UdpIn { port, local_only: true }).is_ok())
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
+    let srtm = Arc::new(Srtm::new(scratch.join("srtm")));
     let app = mock_builder()
         .manage(AppState {
             hub: hub.clone(),
             tiles: Arc::new(TileStore::new(scratch.join("tiles"), "en")),
-            srtm: Arc::new(Srtm::new(scratch.join("srtm"))),
+            srtm: srtm.clone(),
+            heatmap: Arc::new(mcs_map::terrain_heatmap::TerrainHeatmap::new(srtm)),
             sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
@@ -56,6 +58,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::tile_policy,
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
+            super::plan::terrain_range,
         ])
         .build(mock_context(noop_assets()))
         .expect("mock app");
@@ -317,6 +320,25 @@ fn google_bing_downloads_follow_the_user_and_the_pc_policy() {
     let locked = json!({ "commercialDownloads": false, "lockedOff": true });
     assert_eq!(invoke(&webview, "set_commercial_tiles", json!({ "enabled": true })), Ok(locked.clone()));
     assert_eq!(invoke(&webview, "tile_policy", json!({})), Ok(locked));
+}
+
+#[test]
+fn terrain_overlay_range_comes_from_the_terrain_folder() {
+    let (app, webview, _hub, _port) = app();
+    app.state::<AppState>().srtm.set_online(false); // never download in a test
+    let dir = app.state::<AppState>().srtm.dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    let flat: Vec<u8> = (0..1201 * 1201).flat_map(|_| 250i16.to_be_bytes()).collect();
+    std::fs::write(dir.join("S36E149.hgt"), flat).unwrap();
+    let view = |west: f64, level: u32| json!({ "west": west, "south": -35.6, "east": west + 0.2, "north": -35.5, "level": level });
+    let r = invoke(&webview, "terrain_range", view(149.1, 12)).unwrap();
+    for end in ["min", "max"] {
+        assert!((r[end].as_f64().unwrap() - 250.0).abs() < 1e-6, "{r}");
+    }
+    assert_eq!((&r["downloading"], &r["generation"]), (&json!(false), &json!(0)));
+    // Nothing known there, or zoomed out further than the overlay draws: no range.
+    assert_eq!(invoke(&webview, "terrain_range", view(-20.1, 12)).unwrap()["min"], Value::Null);
+    assert_eq!(invoke(&webview, "terrain_range", view(149.1, 8)).unwrap()["min"], Value::Null);
 }
 
 #[test]

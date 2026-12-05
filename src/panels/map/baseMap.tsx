@@ -1,7 +1,7 @@
 // Shared map setup for every map in MCS (DATA, PLAN, SIMULATION): same tile layers, controls,
 // map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
-// (the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts, loops in
-// loopOverlay.ts) and per-map saved view.
+// (terrain, the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts,
+// terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
 import "./maplibreSetup";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useState } from "react";
@@ -47,6 +47,7 @@ import {
   syncLoopLayers,
   useLoopFeed,
 } from "./loopOverlay";
+import { reloadTerrainOverlay, syncTerrainOverlay } from "./terrainOverlay";
 
 interface View {
   center: [number, number];
@@ -188,6 +189,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   const unsubChart = chartReloadStore.subscribe(() => {
     const src = map.getSource(SECTIONAL_LAYER);
     if (src instanceof RasterTileSource) src.setTiles([tileUrl(SECTIONAL_LAYER, tileKey, chartReloadStore.get())]);
+    reloadTerrainOverlay(map); // missing terrain can download now
   });
   map.on("remove", () => {
     ro.disconnect();
@@ -248,6 +250,13 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY) {
     // Not map.isStyleLoaded(): it is false while tiles download (see styleReady.ts).
     return onStyleReady(map, apply);
   }, [map, mapType, staticLayer, opacity, isChartType, custom, downloads, cached]);
+
+  // The Terrain overlay (added to the map the first time it is shown).
+  const terrainOpacity = def?.kind === "terrain" ? opacity : null;
+  useEffect(() => {
+    if (!map) return;
+    return onStyleReady(map, () => syncTerrainOverlay(map, terrainOpacity));
+  }, [map, terrainOpacity]);
 
   // A loop overlay: its frames on the map, the one shown at the overlay's opacity.
   const loopDef = def?.kind === "loop" ? def : null;
@@ -377,7 +386,7 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           value={def?.id ?? "none"}
           onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
           aria-label="Map overlay"
-          title={def ? `Overlay: ${def.title}` : "Lay a chart, weather radar or one of your overlay servers over this map"}
+          title={def ? `Overlay: ${def.title}` : "Lay terrain colours, a chart, weather radar or one of your overlay servers over this map"}
         >
           <option value="none">No overlay</option>
           {builtIn.map((d) => (
