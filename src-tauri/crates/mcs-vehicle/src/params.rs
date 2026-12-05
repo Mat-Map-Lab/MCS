@@ -202,10 +202,13 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
 // Download
 // ---------------------------------------------------------------------------------------------
 
-/// Read every parameter from the vehicle. `progress(done, total)`.
-pub fn download(hub: &Hub, sysid: u8, progress: Progress) -> Result<ParamSet, String> {
-    let (compid, fw) = hub.vehicle_target(sysid)?;
-    if fw != Firmware::Px4 {
+/// Read every parameter from a component of system `sysid` (None: its autopilot; another
+/// component, e.g. an ADS-B receiver or an mLRS radio, gets the list protocol only).
+/// `progress(done, total)`.
+pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
+    let autopilot = hub.is_autopilot(sysid, compid);
+    let (compid, fw) = hub.component_target(sysid, compid)?;
+    if autopilot && fw != Firmware::Px4 {
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
             if total > 0 {
@@ -222,8 +225,8 @@ pub fn download(hub: &Hub, sysid: u8, progress: Progress) -> Result<ParamSet, St
 }
 
 /// Download with the classic parameter protocol only (no FTP, so no defaults).
-pub fn download_without_ftp(hub: &Hub, sysid: u8, progress: Progress) -> Result<ParamSet, String> {
-    let (compid, fw) = hub.vehicle_target(sysid)?;
+pub fn download_without_ftp(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
+    let (compid, fw) = hub.component_target(sysid, compid)?;
     download_list(hub, sysid, compid, fw, progress)
 }
 
@@ -314,7 +317,7 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     }
     let wanted = name.to_string();
     let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
-        h.system_id == sysid as u32 && matches!(m, MavMessage::PARAM_VALUE(p) if id_str(&p.param_id) == wanted)
+        h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::PARAM_VALUE(p) if id_str(&p.param_id) == wanted)
     });
     let msg = MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
         param_index: -1,
@@ -331,16 +334,17 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     Err(format!("the vehicle has no parameter {name} (no answer when asked for it)"))
 }
 
-/// Set one parameter; returns the value the autopilot now reports (it may refuse or clamp).
-pub fn set(hub: &Hub, sysid: u8, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
-    let (compid, fw) = hub.vehicle_target(sysid)?;
+/// Set one parameter of a component of system `sysid` (None: its autopilot); returns the value
+/// it now reports (it may refuse or clamp).
+pub fn set(hub: &Hub, sysid: u8, compid: Option<u8>, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
+    let (compid, fw) = hub.component_target(sysid, compid)?;
     if name.is_empty() || name.len() > 16 {
         return Err(format!("invalid parameter name {name:?}"));
     }
     let t = param_type(ptype);
     let wanted = name.to_string();
     let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
-        h.system_id == sysid as u32 && matches!(m, MavMessage::PARAM_VALUE(p) if id_str(&p.param_id) == wanted)
+        h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::PARAM_VALUE(p) if id_str(&p.param_id) == wanted)
     });
     let msg = MavMessage::PARAM_SET(apm::PARAM_SET_DATA {
         param_value: encode_value(fw, value, t),
@@ -358,10 +362,10 @@ pub fn set(hub: &Hub, sysid: u8, name: &str, value: f64, ptype: u8) -> Result<f6
     Err(format!("no reply from vehicle setting {name}"))
 }
 
-/// Save parameters to the autopilot's permanent storage (MAV_CMD_PREFLIGHT_STORAGE). ArduPilot
-/// already stores every set immediately; this is for autopilots that don't.
-pub fn commit(hub: &Hub, sysid: u8) -> Result<(), String> {
-    hub.command_long(sysid, MavCmd::MAV_CMD_PREFLIGHT_STORAGE, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+/// Save parameters to a component's permanent storage (MAV_CMD_PREFLIGHT_STORAGE; None: the
+/// autopilot). ArduPilot already stores every set immediately; this is for those that don't.
+pub fn commit(hub: &Hub, sysid: u8, compid: Option<u8>) -> Result<(), String> {
+    hub.command_long_to(sysid, compid, MavCmd::MAV_CMD_PREFLIGHT_STORAGE, [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 }
 
 // ---------------------------------------------------------------------------------------------

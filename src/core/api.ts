@@ -79,9 +79,11 @@ export const api = {
   flyTo: (sysid: number, lat: number, lon: number, alt: number, frame: number) => call("fly_to", { sysid, lat, lon, alt, frame }),
 
   // CONFIG: parameters
-  paramsDownload: (sysid: number) => call("params_download", { sysid }),
-  paramSet: (sysid: number, name: string, value: number, ptype: number) => call("param_set", { sysid, name, value, ptype }),
-  paramsCommit: (sysid: number) => call("params_commit", { sysid }),
+  // `compid`: the component of `sysid` (connection bar); null means its autopilot.
+  paramsDownload: (sysid: number, compid: number | null) => call("params_download", { sysid, compid }),
+  paramSet: (sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
+    call("param_set", { sysid, compid, name, value, ptype }),
+  paramsCommit: (sysid: number, compid: number | null) => call("params_commit", { sysid, compid }),
   /** Parameter descriptions for this firmware, matched to vehicle `sysid`'s version when given
    *  (the release it runs, else the closest, else the latest; see mcs_vehicle::param_meta). */
   paramMeta: (firmware: Firmware, sysid?: number) => call("param_meta", { firmware, sysid: sysid ?? null }),

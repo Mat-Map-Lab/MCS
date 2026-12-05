@@ -6,12 +6,17 @@ import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
-import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
-import type { Firmware, FirmwareVersion, MetaSet, Param, ParamMeta } from "../core/types";
+import { type ComponentId, autopilotOf, componentLabel, linkStore, logMessage, selectedComponentStore, snapshotStore, vehicleStore } from "../core/telemetry";
+import type { Firmware, FirmwareVersion, MetaSet, Param, ParamMeta, Snapshot, VehicleState } from "../core/types";
 
 export interface ParamState {
   /** Vehicle the list came from; null when showing a file opened without a vehicle. */
   sysid: number | null;
+  /** Component of `sysid` the list came from (picked in the connection bar). */
+  compid: number | null;
+  /** "1-ADSB" when the list is from a component other than the vehicle's autopilot (an ADS-B
+   *  receiver, an mLRS radio): no parameter dictionary, and the vehicle's pages don't use it. */
+  component: string | null;
   firmware: Firmware | null;
   params: Param[];
   byName: Map<string, Param>;
@@ -30,6 +35,8 @@ export interface ParamState {
 
 const empty: ParamState = {
   sysid: null,
+  compid: null,
+  component: null,
   firmware: null,
   params: [],
   byName: new Map(),
@@ -65,7 +72,24 @@ function setParams(params: Param[], patch: Partial<ParamState>) {
   update({ ...patch, params: sorted, byName: new Map(sorted.map((p) => [p.name, p])) });
 }
 
-export const metaFor = (name: string): ParamMeta | undefined => metaStore.get()?.params[name];
+/** The documentation for the list shown: none for a component other than an autopilot (the
+ *  vehicle's dictionary would describe parameters it doesn't have). */
+export const listMeta = (meta: MetaState | null, s: ParamState = paramStore.get()): MetaState | null => (s.component ? null : meta);
+
+export const metaFor = (name: string): ParamMeta | undefined => listMeta(metaStore.get())?.params[name];
+
+/** The list came from the autopilot of `v`, which is connected: the vehicle's own pages
+ *  (SETUP, Actions, the map) may use and write it. */
+export function fromAutopilot(s: ParamState, v: VehicleState | null | undefined): boolean {
+  return s.sysid !== null && s.component === null && !!v?.connected && v.sysid === s.sysid;
+}
+
+/** The component the list came from is still on the link: it can be written / committed. */
+export function fromLink(s: ParamState, snap: Snapshot = snapshotStore.get()): boolean {
+  if (s.sysid === null || s.compid === null) return false;
+  if (s.component === null) return snap.vehicles.some((v) => v.sysid === s.sysid && v.connected);
+  return snap.components.some((c) => c.sysid === s.sysid && c.compid === s.compid);
+}
 
 /** Value shown for a parameter: the pending edit if any, else the vehicle's. */
 export function shownValue(p: Param, pending = paramStore.get().pending): number {
@@ -77,10 +101,10 @@ export function isIntegerParam(p: Param): boolean {
   return p.ptype !== 9 && p.ptype !== 10;
 }
 
-/** The first of `names` this vehicle has (its parameters must have been read). */
+/** The first of `names` this vehicle's autopilot has (its parameters must have been read). */
 export function findParam(sysid: number, names: string[]): Param | undefined {
   const s = paramStore.get();
-  if (s.sysid !== sysid) return undefined;
+  if (s.sysid !== sysid || s.component !== null) return undefined;
   for (const n of names) {
     const p = s.byName.get(n);
     if (p) return p;
@@ -94,7 +118,7 @@ export function findParam(sysid: number, names: string[]): Param | undefined {
 export async function writeParamNow(sysid: number, name: string, value: number): Promise<number> {
   const p = findParam(sysid, [name]);
   if (!p) throw new Error(`${name || "(no name)"} isn't in this vehicle's parameter list (read the parameters first)`);
-  const got = await api.paramSet(sysid, name, value, p.ptype);
+  const got = await api.paramSet(sysid, null, name, value, p.ptype);
   const cur = paramStore.get();
   setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
   if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
@@ -104,7 +128,7 @@ export async function writeParamNow(sysid: number, name: string, value: number):
 /** Something else (a logic function, in Rust) set a parameter: show the vehicle's new value. */
 export function noteParamWritten(sysid: number, name: string, value: number) {
   const cur = paramStore.get();
-  if (cur.sysid !== sysid || !cur.params.some((x) => x.name === name)) return;
+  if (cur.sysid !== sysid || cur.component !== null || !cur.params.some((x) => x.name === name)) return;
   setParams(cur.params.map((x) => (x.name === name ? { ...x, value } : x)), {});
 }
 
@@ -115,16 +139,28 @@ export function noteParamWritten(sysid: number, name: string, value: number) {
 /** Vehicles whose parameters were read (or are being read) since connecting: no automatic read. */
 const fetched = new Set<number>();
 
-export async function refreshParams(sysid = vehicleStore.get()?.sysid): Promise<void> {
-  if (sysid === undefined || sysid === null) throw new Error("No vehicle connected");
-  const firmware = snapshotStore.get().vehicles.find((v) => v.sysid === sysid)?.firmware ?? null;
-  fetched.add(sysid);
-  update({ loading: { done: 0, total: 0 }, error: null, waitingForDisarm: paramStore.get().waitingForDisarm === sysid ? null : paramStore.get().waitingForDisarm });
+/** Read every parameter of `target`: by default the component picked in the connection bar
+ *  (normally the shown vehicle's autopilot). */
+export async function refreshParams(target: ComponentId | null = selectedComponentStore.get() ?? autopilotOf(vehicleStore.get()?.sysid)): Promise<void> {
+  if (!target) throw new Error("No vehicle connected");
+  const { sysid, compid } = target;
+  const snap = snapshotStore.get();
+  const vehicle = snap.vehicles.find((v) => v.sysid === sysid);
+  const isAutopilot = vehicle?.compid === compid;
+  const onLink = snap.components.find((c) => c.sysid === sysid && c.compid === compid);
+  const component = isAutopilot ? null : onLink ? componentLabel(onLink) : `${sysid}-COMPONENT ${compid}`;
+  const firmware = isAutopilot ? vehicle.firmware : null;
+  if (isAutopilot) fetched.add(sysid);
+  const waiting = paramStore.get().waitingForDisarm;
+  update({ loading: { done: 0, total: 0 }, error: null, waitingForDisarm: isAutopilot && waiting === sysid ? null : waiting });
   try {
-    const set = await api.paramsDownload(sysid);
-    const keepPending = paramStore.get().sysid === sysid ? paramStore.get().pending : new Map<string, number>();
+    const set = await api.paramsDownload(sysid, compid);
+    const prev = paramStore.get();
+    const keepPending = prev.sysid === sysid && prev.compid === compid ? prev.pending : new Map<string, number>();
     setParams(set.params, {
       sysid,
+      compid,
+      component,
       firmware,
       hasDefaults: set.hasDefaults,
       source: set.via === "ftp" ? "MAVFTP" : "parameter list",
@@ -257,7 +293,7 @@ export interface WriteResult {
 export async function writePending(): Promise<WriteResult> {
   const s = paramStore.get();
   if (s.sysid === null) throw new Error("These parameters aren't from a connected vehicle");
-  if (!vehicleStore.get()?.connected || vehicleStore.get()?.sysid !== s.sysid) throw new Error("Vehicle not connected");
+  if (!fromLink(s)) throw new Error(s.component ? `${s.component} is no longer on the link` : "Vehicle not connected");
   const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));
   const result: WriteResult = { written: [], failed: [], rebootNeeded: [], enabledFeature: false };
   update({ writing: { done: 0, total: names.length } });
@@ -266,7 +302,7 @@ export async function writePending(): Promise<WriteResult> {
     const value = paramStore.get().pending.get(name);
     if (!p || value === undefined) continue;
     try {
-      const got = await api.paramSet(s.sysid, name, value, p.ptype);
+      const got = await api.paramSet(s.sysid, s.compid, name, value, p.ptype);
       const cur = paramStore.get();
       const params = cur.params.map((x) => (x.name === name ? { ...x, value: got } : x));
       const pending = new Map(cur.pending);
@@ -291,7 +327,7 @@ export async function writePending(): Promise<WriteResult> {
 export async function commitToFlash() {
   const s = paramStore.get();
   if (s.sysid === null) throw new Error("No vehicle");
-  await api.paramsCommit(s.sysid);
+  await api.paramsCommit(s.sysid, s.compid);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -313,7 +349,7 @@ export async function loadFile(path: string): Promise<FileLoadResult> {
     const file = path.split(/[\\/]/).pop() ?? path;
     setParams(
       entries.map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 6 : 9, default: null })),
-      { sysid: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
+      { sysid: null, compid: null, component: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
     );
     return { changed: 0, unchanged: entries.length, unknown: [] };
   }
@@ -412,7 +448,7 @@ export async function startParams() {
           fetched.delete(v.sysid); // armed meanwhile: wait for it to disarm (above)
           return;
         }
-        refreshParams(v.sysid).catch((err) => {
+        refreshParams({ sysid: v.sysid, compid: v.compid }).catch((err) => {
           fetched.delete(v.sysid);
           logMessage(`Could not read parameters from vehicle ${v.sysid}: ${err}`, 4);
         });

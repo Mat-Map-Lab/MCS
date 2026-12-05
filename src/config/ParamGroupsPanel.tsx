@@ -6,16 +6,16 @@ import { useMemo, useState } from "react";
 import { message } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { snapshotStore } from "../core/telemetry";
 import { ParamDetail, ParamGrid, RenameInput, writeParamsInteractive } from "./FullParamTree";
 import { MAX_GROUPS, type ParamGroup, deleteGroup, newGroup, renameGroup, useParamGroups } from "./paramGroups";
 import { ConfirmButton } from "../shell/ConfirmButton";
-import { discardPending, docsName, metaStore, paramStore } from "./paramStore";
+import { discardPending, docsName, fromLink, listMeta, metaStore, paramStore } from "./paramStore";
 
 export function ParamGroupsPanel() {
   const s = useThrottledStore(paramStore, 100);
-  const meta = useStore(metaStore);
-  const vehicle = useThrottledStore(vehicleStore, 500);
+  const meta = listMeta(useStore(metaStore), s);
+  const snap = useThrottledStore(snapshotStore, 500);
   const groups = useParamGroups();
   const [tab, setTab] = useSetting<number>("params.groupTab", 0);
   const [renaming, setRenaming] = useState<number | null>(null);
@@ -46,7 +46,7 @@ export function ParamGroupsPanel() {
     setRenaming(null);
     setTab(Math.max(0, current - 1));
   };
-  const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
+  const connected = fromLink(s, snap);
   const selParam = selected ? s.byName.get(selected) : undefined;
 
   const onWrite = async () => {

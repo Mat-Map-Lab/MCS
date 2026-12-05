@@ -19,6 +19,14 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   Params, Write Params, the post-`*_ENABLE` re-read), and the read on connect waits until the
   vehicle disarms (`paramStore.waitingForDisarm`; reading all params over a weak link in flight
   takes minutes).
+- **Which component:** CONFIG reads and writes the component picked in the connection bar's
+  vehicle list (`selectedComponentStore`, Mission Planner's sysid list; defaults to the shown
+  vehicle's autopilot), e.g. an ADS-B receiver or an mLRS radio: the param commands take a
+  `compid` (null = the autopilot); another component gets the list protocol only (no MAVFTP),
+  plain float values, and no parameter dictionary (`listMeta`). Picking one never starts a read
+  (Refresh Params does). The vehicle's own pages (SETUP, Actions, the map, logic functions) use
+  only its autopilot's list (`findParam`, `fromAutopilot`); flight commands always go to the
+  autopilot.
 - **Parameter dictionary** (the UI's name for ArduPilot's parameter docs; not bundled, GPL): downloaded from autotest.ardupilot.org
   (`param_meta::load`), **matched to the vehicle's firmware version** (`firmware_version.rs`:
   AUTOPILOT_VERSION, which the hub requests on connect, else the "ArduPlane V4.5.7" banner). Order:

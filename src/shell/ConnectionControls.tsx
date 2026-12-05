@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
-import { linkStore, logMessage, selectedSysidStore, snapshotStore } from "../core/telemetry";
+import { componentLabel, linkStore, logMessage, selectComponent, selectedComponentStore, snapshotStore } from "../core/telemetry";
 import { PULL_ON_CONNECT_KEY } from "../config/paramStore";
 import type { LinkConfig, PortInfo } from "../core/types";
 
@@ -13,7 +13,7 @@ const NET = ["UDP", "UDPCl", "TCP"];
 export function ConnectionControls() {
   const link = useStore(linkStore);
   const snap = useThrottledStore(snapshotStore, 500);
-  const selected = useStore(selectedSysidStore);
+  const picked = useStore(selectedComponentStore);
   const [ports, setPorts] = useState<PortInfo[]>([]);
   const [port, setPort] = useSetting("conn.port", "UDP");
   const [baud, setBaud] = useSetting("conn.baud", 57600);
@@ -54,18 +54,28 @@ export function ConnectionControls() {
 
   return (
     <div className="conn">
-      {snap.vehicles.length > 1 && (
-        <select
-          className="conn-vehicle"
-          value={selected ?? ""}
-          onChange={(e) => selectedSysidStore.set(Number(e.target.value))}
-          title="Vehicle shown on the HUD and panels"
-        >
-          {snap.vehicles.map((v) => (
-            <option key={v.sysid} value={v.sysid}>SYS {v.sysid} · {v.firmware}</option>
-          ))}
-        </select>
-      )}
+      {/* Always there (fixed width), so the bar doesn't shift when a link opens. */}
+      <select
+        className="conn-vehicle"
+        value={picked ? `${picked.sysid}:${picked.compid}` : ""}
+        onChange={(e) => {
+          const [sysid, compid] = e.target.value.split(":").map(Number);
+          selectComponent({ sysid, compid });
+        }}
+        disabled={!snap.components.length}
+        title={
+          "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, " +
+          "and CONFIG reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). " +
+          "Flight commands always go to the vehicle's autopilot."
+        }
+      >
+        {!picked && <option value="">{snap.components.length ? "Pick a vehicle" : "No vehicle"}</option>}
+        {snap.components.map((c) => (
+          <option key={`${c.sysid}:${c.compid}`} value={`${c.sysid}:${c.compid}`} title={`System ${c.sysid}, component ${c.compid}`}>
+            {componentLabel(c)}
+          </option>
+        ))}
+      </select>
       <div className="conn-stack">
         <div className="conn-fields">
           <select

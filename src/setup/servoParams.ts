@@ -4,7 +4,7 @@
 // Each change is written straight away (as Mission Planner does), not held for "Write Params".
 import type { Param } from "../core/types";
 import { vehicleStore } from "../core/telemetry";
-import { discardPending, metaFor, paramStore, writeParamNow } from "../config/paramStore";
+import { discardPending, fromAutopilot, metaFor, paramStore, writeParamNow } from "../config/paramStore";
 
 /** ArduPilot numbers outputs 1…32 (SERVO_OUTPUT_RAW port 0 = 1-16, port 1 = 17-32). */
 export const MAX_OUTPUTS = 32;
@@ -43,11 +43,9 @@ export const BAR_MAX = 2200;
 /** Where `pwm` sits on the bar, 0…1. */
 export const barFraction = (pwm: number) => Math.min(1, Math.max(0, (pwm - BAR_MIN) / (BAR_MAX - BAR_MIN)));
 
-/** The parameters can be written: they came from the vehicle that is connected now. */
+/** The parameters can be written: they came from the autopilot of the vehicle connected now. */
 export function canWrite(): boolean {
-  const s = paramStore.get();
-  const v = vehicleStore.get();
-  return s.sysid !== null && !!v?.connected && v.sysid === s.sysid;
+  return fromAutopilot(paramStore.get(), vehicleStore.get());
 }
 
 /**

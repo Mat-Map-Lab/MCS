@@ -54,7 +54,9 @@ src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
 src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested)
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
-  src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events
+  src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
+                        every component heard but ground stations (`Snapshot.components`: the
+                        connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/modes.rs          flight-mode tables per firmware
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the

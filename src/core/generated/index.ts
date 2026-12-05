@@ -39,6 +39,7 @@ export type { InspectorField } from "./InspectorField";
 export type { InspectorKey } from "./InspectorKey";
 export type { InspectorMessage } from "./InspectorMessage";
 export type { InspectorSnapshot } from "./InspectorSnapshot";
+export type { LinkComponent } from "./LinkComponent";
 export type { LinkConfig } from "./LinkConfig";
 export type { LinkStatus } from "./LinkStatus";
 export type { LogLevel } from "./LogLevel";

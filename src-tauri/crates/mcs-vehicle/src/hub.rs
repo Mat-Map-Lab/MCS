@@ -74,6 +74,42 @@ pub struct Snapshot {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
     pub vehicles: Vec<VehicleState>,
+    /// Every system / component heard on the link except ground stations, by system id then
+    /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
+    /// MAVLink radio such as mLRS…), whose parameters CONFIG can read.
+    pub components: Vec<LinkComponent>,
+}
+
+/// A system / component heard on the link (Mission Planner's sysid list).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct LinkComponent {
+    pub sysid: u8,
+    pub compid: u8,
+    /// What it is, for display only: its heartbeat's MAV_TYPE without `MAV_TYPE_` (`QUADROTOR`,
+    /// `ADSB`), else its MAV_COMPONENT name without `MAV_COMP_ID_` (`TELEMETRY_RADIO`, `ALL`),
+    /// else `COMPONENT 42`.
+    pub name: String,
+    /// The autopilot of a vehicle on the link (the one whose telemetry the HUD shows).
+    pub autopilot: bool,
+}
+
+/// What the hub remembers of a component: its heartbeat's MAV_TYPE, once one arrived.
+type ComponentTypes = BTreeMap<(u8, u8), Option<apm::MavType>>;
+
+/// MAV_COMP_ID_MISSIONPLANNER: what ground stations (MCS included) send as.
+const GCS_COMPID: u8 = 190;
+
+fn component_name(compid: u8, mav_type: Option<apm::MavType>) -> String {
+    use num_traits::FromPrimitive;
+    match mav_type {
+        Some(t) if t != apm::MavType::MAV_TYPE_GENERIC => format!("{t:?}").trim_start_matches("MAV_TYPE_").to_string(),
+        _ => match apm::MavComponent::from_u8(compid) {
+            Some(c) => format!("{c:?}").trim_start_matches("MAV_COMP_ID_").to_string(),
+            None => format!("COMPONENT {compid}"),
+        },
+    }
 }
 
 type LinkSlot = Arc<Mutex<Option<Link>>>;
@@ -103,6 +139,8 @@ struct Shared {
     missions: Mutex<BTreeMap<u8, Vec<u16>>>,
     /// ADS-B traffic reported by any system on the link (ADSB_VEHICLE).
     traffic: Mutex<Traffic>,
+    /// Every component heard (ground stations included, marked by their MAV_TYPE).
+    components: Mutex<ComponentTypes>,
 }
 
 /// How long [`Hub::recent_texts`] remembers a message.
@@ -176,6 +214,7 @@ impl Hub {
                 recent_texts: Mutex::new(VecDeque::new()),
                 missions: Mutex::new(BTreeMap::new()),
                 traffic: Mutex::new(Traffic::new()),
+                components: Mutex::new(BTreeMap::new()),
             }),
             link: Arc::new(Mutex::new(None)),
             inspector: Arc::new(Inspector::new()),
@@ -250,6 +289,7 @@ impl Hub {
         self.shared.missions.lock().unwrap().clear();
         self.shared.recent_texts.lock().unwrap().clear();
         self.shared.traffic.lock().unwrap().clear();
+        self.shared.components.lock().unwrap().clear();
         self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -259,9 +299,24 @@ impl Hub {
 
     pub fn snapshot(&self) -> Snapshot {
         let vehicles = self.shared.vehicles.read().unwrap();
+        let components = self
+            .shared
+            .components
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|&(&(_, compid), &t)| compid != GCS_COMPID && t != Some(apm::MavType::MAV_TYPE_GCS))
+            .map(|(&(sysid, compid), &t)| LinkComponent {
+                sysid,
+                compid,
+                name: component_name(compid, t),
+                autopilot: vehicles.get(&sysid).is_some_and(|v| v.compid == compid),
+            })
+            .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
             vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
+            components,
         }
     }
 
@@ -326,6 +381,27 @@ impl Hub {
             .get(&sysid)
             .map(|v| (v.compid, v.firmware))
             .ok_or_else(|| format!("no vehicle with system id {sysid}"))
+    }
+
+    /// Component id and firmware to talk to on system `sysid`: its autopilot when `compid` is
+    /// None or the autopilot's, else that component (heard on the link; firmware `Unknown`, so
+    /// parameter values are plain floats as the MAVLink default and ArduPilot use).
+    pub fn component_target(&self, sysid: u8, compid: Option<u8>) -> Result<(u8, Firmware), String> {
+        let autopilot = self.vehicle_target(sysid);
+        match compid {
+            None => autopilot,
+            Some(c) if autopilot.as_ref().is_ok_and(|(ap, _)| *ap == c) => autopilot,
+            Some(c) if self.shared.components.lock().unwrap().contains_key(&(sysid, c)) => Ok((c, Firmware::Unknown)),
+            Some(c) => Err(format!("no component {c} on system {sysid}")),
+        }
+    }
+
+    /// Whether `compid` on `sysid` is that vehicle's autopilot (None means the autopilot).
+    pub fn is_autopilot(&self, sysid: u8, compid: Option<u8>) -> bool {
+        match compid {
+            None => true,
+            Some(c) => self.vehicle_target(sysid).is_ok_and(|(ap, _)| ap == c),
+        }
     }
 
     /// The vehicle's home position, if it has reported one.
@@ -393,14 +469,13 @@ impl Hub {
     }
 
     pub fn command_long(&self, sysid: u8, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
-        let compid = self
-            .shared
-            .vehicles
-            .read()
-            .unwrap()
-            .get(&sysid)
-            .map(|v| v.compid)
-            .ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
+        self.command_long_to(sysid, None, cmd, p)
+    }
+
+    /// COMMAND_LONG to a component of system `sysid` (None: its autopilot; see
+    /// [`Hub::component_target`]).
+    pub fn command_long_to(&self, sysid: u8, compid: Option<u8>, cmd: MavCmd, p: [f32; 7]) -> Result<(), String> {
+        let (compid, _) = self.component_target(sysid, compid)?;
         self.send(&command_long_msg(sysid, compid, cmd, p))
     }
 
@@ -449,6 +524,20 @@ fn now_ms() -> u64 {
 fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
+
+    // Every sender, for the vehicle list (0 is the broadcast id, never a sender's).
+    if sysid != 0 {
+        let mav_type = match m {
+            MavMessage::HEARTBEAT(hb) => Some(hb.mavtype),
+            _ => None,
+        };
+        let mut components = shared.components.lock().unwrap();
+        let known = components.get(&(sysid, h.component_id)).copied();
+        if known.is_none() || (mav_type.is_some() && known != Some(mav_type)) {
+            components.insert((sysid, h.component_id), mav_type.or(known.flatten()));
+            shared.version.fetch_add(1, Ordering::Relaxed);
+        }
+    }
 
     {
         let subs = shared.subscribers.lock().unwrap();
