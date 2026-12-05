@@ -401,8 +401,15 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .expect("tauri.conf.json defines the main window");
     let handle = app.handle().clone();
     let count = AtomicUsize::new(0);
-    let maximized = config.maximized;
-    let main = WebviewWindowBuilder::from_config(app.handle(), &config)?
+    let background = background_window();
+    let maximized = config.maximized && !background;
+    let mut builder = WebviewWindowBuilder::from_config(app.handle(), &config)?;
+    if background {
+        // Shown as it is created: only then does Windows show it without activating it (a
+        // later show() takes the focus).
+        builder = builder.visible(true).focused(false).maximized(false).inner_size(1600.0, 900.0).always_on_bottom(true);
+    }
+    let main = builder
         .on_new_window(move |url, features| {
             if !is_app_url(&url) {
                 return NewWindowResponse::Deny;
@@ -424,17 +431,21 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
             }
             if payload.event() == PageLoadEvent::Finished {
                 startup::mark("rust:page-loaded");
-                reveal_main_window(&window, maximized);
+                if !background {
+                    reveal_main_window(&window, maximized);
+                }
             }
         })
         .build()?;
 
     // Fallback: never leave the window hidden if the page fails to load.
-    let late = main.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_secs(5));
-        reveal_main_window(&late, maximized);
-    });
+    if !background {
+        let late = main.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            reveal_main_window(&late, maximized);
+        });
+    }
 
     // Pop-outs are driven by the main window: they can't outlive it.
     let handle = app.handle().clone();
@@ -448,6 +459,13 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         }
     });
     Ok(())
+}
+
+/// A test instance that must not disturb the person at the PC (`MCS_BACKGROUND=1`, set by
+/// `.agents/skills/drive-mcs/launch.mjs --background`): the main window opens 1600 × 900, behind
+/// every other window, without taking the focus, and never reveals or focuses itself.
+fn background_window() -> bool {
+    std::env::var_os("MCS_BACKGROUND").is_some_and(|v| v == "1")
 }
 
 /// Show the main window the first time only (a dev reload must not re-maximise it).

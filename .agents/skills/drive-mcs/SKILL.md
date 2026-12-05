@@ -38,6 +38,14 @@ up-to-date build is ready in ~7 s; only a cold build takes minutes, with compile
 Stop it with `node .agents/skills/drive-mcs/launch.mjs --stop "$S"` (launching again with the
 same `$S` restarts it).
 
+**Background launch (opt-in, for now):** `launch.mjs --background "$S"` opens the window
+1600 × 900 behind every other window; it never takes the focus (no console window either) and
+keeps its full frame rate while covered, so the user keeps working undisturbed. Use it only when
+the user asks: "test in the background", "background testing", "don't steal my mouse / focus",
+or a standing instruction (CLAUDE.md, memory). Otherwise launch as above. It may become the
+default once it has proven itself. Scripts never move the real cursor (CDP input goes to the
+page), but the map's edge wrap does (`move_cursor_by`): keep synthetic drags > 2 px inside the map.
+
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).
 

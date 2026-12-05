@@ -4,6 +4,8 @@
 //
 //   node .agents/skills/drive-mcs/launch.mjs <scratch dir>          start; exit 0 when ready
 //   node .agents/skills/drive-mcs/launch.mjs --stop <scratch dir>   stop what it started
+//   … --background <scratch dir>: the window opens 1600 × 900 behind every other window and never
+//   takes the focus (MCS_BACKGROUND=1), so the person at the PC keeps working undisturbed
 //
 // Other env vars (MCS_AUTOCONNECT, MCS_START_SCREEN…) pass through to the app.
 //
@@ -19,11 +21,12 @@ const STALL_S = Number(process.env.MCS_LAUNCH_STALL_S ?? 180);
 const PORT = Number(process.env.MCS_CDP_PORT ?? 9334);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
-const args = process.argv.slice(2);
+const background = process.argv.includes("--background");
+const args = process.argv.slice(2).filter((a) => a !== "--background");
 const stopOnly = args[0] === "--stop";
 const dir = path.resolve(stopOnly ? args[1] ?? "" : args[0] ?? "");
 if (!(stopOnly ? args[1] : args[0])) {
-  console.error("usage: node launch.mjs [--stop] <scratch dir>");
+  console.error("usage: node launch.mjs [--stop] [--background] <scratch dir>");
   process.exit(2);
 }
 fs.mkdirSync(dir, { recursive: true });
@@ -105,21 +108,55 @@ const env = {
   ...process.env,
   WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? path.join(dir, "wv2"),
   MCS_LOGIC_FILE: process.env.MCS_LOGIC_FILE ?? path.join(dir, "logic.json"),
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
+    `--remote-debugging-port=${PORT}`,
+    // Behind other windows, Chromium would slow the page down (timers, frames) as if hidden.
+    ...(background
+      ? ["--disable-features=CalculateNativeWinOcclusion", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows"]
+      : []),
+  ].join(" "),
+  ...(background ? { MCS_BACKGROUND: "1" } : {}),
 };
-const log = fs.openSync(logFile, "w");
 // The Tauri CLI directly: through npm (detached, output to a file) Windows loses the output.
 const tauriCli = path.join(root, "node_modules", "@tauri-apps", "cli", "tauri.js");
-const child = spawn(process.execPath, [tauriCli, "dev"], {
-  cwd: root,
-  env,
-  detached: true,
-  windowsHide: true,
-  stdio: ["ignore", log, log],
-});
-fs.writeFileSync(pidFile, String(child.pid));
 let exited = null;
-child.on("exit", (code) => (exited = code ?? "signal"));
+let child;
+if (background) {
+  // A detached process has no console, so cargo and mcs.exe (console programs it starts) would
+  // each open a new, visible console window that takes the focus. Start-Process -WindowStyle
+  // Hidden gives cmd a console whose window stays hidden; everything under it shares that console.
+  fs.writeFileSync(logFile, "");
+  const sq = (s) => `'${String(s).replace(/'/g, "''")}'`;
+  const command = `/d /s /c ""${process.execPath}" "${tauriCli}" dev > "${logFile}" 2>&1"`;
+  const ps = `$ProgressPreference = 'SilentlyContinue'; (Start-Process -FilePath $env:ComSpec -ArgumentList ${sq(command)} -WorkingDirectory ${sq(root)} -WindowStyle Hidden -PassThru).Id`;
+  const out = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], {
+    env,
+    windowsHide: true,
+    stdio: ["ignore", "pipe", "ignore"],
+  });
+  const pid = Number(String(out).trim());
+  child = { pid, unref() {} };
+  const watch = setInterval(() => {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      exited = "gone";
+      clearInterval(watch);
+    }
+  }, 500);
+  watch.unref();
+} else {
+  const log = fs.openSync(logFile, "w");
+  child = spawn(process.execPath, [tauriCli, "dev"], {
+    cwd: root,
+    env,
+    detached: true,
+    windowsHide: true,
+    stdio: ["ignore", log, log],
+  });
+  child.on("exit", (code) => (exited = code ?? "signal"));
+}
+fs.writeFileSync(pidFile, String(child.pid));
 
 function tail(n = 40) {
   const lines = fs.readFileSync(logFile, "utf8").replace(ANSI, "").split(/\r?\n/).filter(Boolean);
