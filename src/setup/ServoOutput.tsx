@@ -34,10 +34,11 @@ export function ServoOutput() {
   const rows = useMemo(() => servoRows(s.byName), [s.byName]);
   const firmware = (vehicle?.connected ? vehicle.firmware : null) ?? s.firmware;
   const connected = !!vehicle?.connected && s.sysid !== null && vehicle.sysid === s.sysid;
+  const vehicleId = vehicle?.connected ? vehicle.sysid : undefined; // parameter dictionary for its version
 
   useEffect(() => {
-    if (firmware) loadMeta(firmware);
-  }, [firmware]);
+    if (firmware) loadMeta(firmware, vehicleId);
+  }, [firmware, vehicleId]);
 
   /** Parameters being written → the value to write next (null = none waiting). One write per
    *  parameter at a time: two at once could each see the other's echo. */

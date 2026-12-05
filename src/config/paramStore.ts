@@ -7,7 +7,7 @@ import { api } from "../core/api";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
-import type { Firmware, MetaSet, Param, ParamMeta } from "../core/types";
+import type { Firmware, FirmwareVersion, MetaSet, Param, ParamMeta } from "../core/types";
 
 export interface ParamState {
   /** Vehicle the list came from; null when showing a file opened without a vehicle. */
@@ -44,8 +44,14 @@ const empty: ParamState = {
 
 export const paramStore = createStore<ParamState>(empty);
 
-/** Documentation for the current vehicle type (null while loading / unavailable). */
-export const metaStore = createStore<{ firmware: Firmware; source: string; params: Record<string, ParamMeta> } | null>(null);
+/** Documentation for the vehicle shown (null while loading / unavailable): for its firmware and,
+ *  when the vehicle reported it, the release it runs (mcs_core::param_meta picks the file). */
+export interface MetaState extends MetaSet {
+  firmware: Firmware;
+  /** What was asked for: firmware + vehicle version (see metaKey). */
+  key: string;
+}
+export const metaStore = createStore<MetaState | null>(null);
 
 const update = (patch: Partial<ParamState>) => paramStore.set({ ...paramStore.get(), ...patch });
 
@@ -125,26 +131,82 @@ export async function refreshParams(sysid = vehicleStore.get()?.sysid): Promise<
       pending: keepPending,
       loading: null,
     });
-    if (firmware) loadMeta(firmware);
+    if (firmware) loadMeta(firmware, sysid);
   } catch (e) {
     update({ loading: null, error: String(e) });
     throw e;
   }
 }
 
-let metaLoading: Firmware | null = null;
-export async function loadMeta(firmware: Firmware) {
-  const cur = metaStore.get();
-  if ((cur && cur.firmware === firmware) || metaLoading === firmware) return;
+/** "4.5.7", "4.6.0-beta" (as Rust's FirmwareVersion::label). */
+export function versionLabel(v: FirmwareVersion | null | undefined): string | null {
+  if (!v) return null;
+  const n = `${v.major}.${v.minor}.${v.patch}`;
+  return v.release === "official" ? n : `${n}-${v.release}`;
+}
+
+const metaKey = (firmware: Firmware, version: FirmwareVersion | null | undefined) => `${firmware}|${versionLabel(version) ?? ""}`;
+
+/** The newest documentation request; an older one finishing later is dropped. */
+let metaWanted: string | null = null;
+
+/** Load the descriptions for `firmware`, matched to vehicle `sysid`'s version when it has
+ *  reported one (no vehicle: a file opened offline, the latest documentation). Does nothing
+ *  when that set is already shown or loading. */
+export async function loadMeta(firmware: Firmware, sysid?: number | null) {
   if (firmware === "Px4" || firmware === "Unknown") return;
-  metaLoading = firmware;
+  const vehicle = sysid == null ? undefined : snapshotStore.get().vehicles.find((v) => v.sysid === sysid);
+  const key = metaKey(firmware, vehicle?.firmware === firmware ? vehicle.firmwareVersion : null);
+  if (metaStore.get()?.key === key || metaWanted === key) return;
+  metaWanted = key;
   try {
-    const m: MetaSet = await api.paramMeta(firmware);
-    metaStore.set({ firmware, source: m.source, params: m.params });
+    const m = await api.paramMeta(firmware, vehicle ? vehicle.sysid : undefined);
+    if (metaWanted === key) metaStore.set({ ...m, firmware, key });
   } catch (e) {
-    logMessage(`Parameter descriptions: ${e}`, 4);
+    if (metaWanted === key) logMessage(`Parameter dictionary: ${e}`, 4);
   } finally {
-    metaLoading = null;
+    if (metaWanted === key) metaWanted = null;
+  }
+}
+
+/** The parameter dictionary shown, for "Not in the … dictionary": "ArduPilot 4.5.7". */
+export function docsName(m: MetaSet | null): string | undefined {
+  if (!m || Object.keys(m.params).length === 0) return undefined;
+  if (m.docsVersion) return `ArduPilot ${m.docsVersion}`;
+  return m.docsMatch === "missionPlanner" ? "Mission Planner" : "latest ArduPilot";
+}
+
+/** One line on which parameter dictionary is shown and how well it fits the vehicle, plus a longer
+ *  explanation (tooltip) and whether it deserves attention. */
+export function describeMeta(m: MetaSet | null): { text: string; title: string; warn: boolean } {
+  if (!m) return { text: "loading / not available", title: "", warn: false };
+  const vehicle = m.vehicleVersion ? `the vehicle's ${m.vehicleVersion}` : "";
+  const date = m.fileDate ? ` Downloaded ${m.fileDate}.` : "";
+  switch (m.docsMatch) {
+    case "exact":
+      return { text: `${m.source} (matches the vehicle)`, title: `ArduPilot's parameter dictionary for release ${m.docsVersion}, the firmware the vehicle runs.${date}`, warn: false };
+    case "closest":
+      return {
+        text: `${m.source} (closest to ${vehicle})`,
+        title: `ArduPilot has published no parameter dictionary for ${m.vehicleVersion}; this is the nearest published release of the same series. A parameter added in between has no description.${date}`,
+        warn: false,
+      };
+    case "latest":
+      return {
+        text: vehicle ? `${m.source}, not ${vehicle}` : `${m.source} (vehicle version unknown)`,
+        title:
+          (vehicle
+            ? `No parameter dictionary for ${m.vehicleVersion} on this PC or the server (development builds have none), so the latest is shown.`
+            : "The vehicle hasn't reported its firmware version, so the latest dictionary is shown.") +
+          ` Options and ranges may differ from the vehicle's.${date}`,
+        warn: !!vehicle,
+      };
+    case "missionPlanner":
+      return {
+        text: `${m.source}'s copy${vehicle ? `, not ${vehicle}` : ""}`,
+        title: `ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). CONFIG > System > Parameter dictionary downloads them for offline use.${date}`,
+        warn: true,
+      };
   }
 }
 
@@ -312,6 +374,15 @@ export async function startParams() {
   });
 
   snapshotStore.subscribe(() => {
+    // The vehicle's version arrives a moment after it connects (AUTOPILOT_VERSION): switch the
+    // descriptions shown for it to the matching release.
+    const meta = metaStore.get();
+    const ps = paramStore.get();
+    const shownId = ps.sysid ?? (ps.params.length ? null : vehicleStore.get()?.sysid); // not over a file being viewed
+    const shown = snapshotStore.get().vehicles.find((v) => v.sysid === shownId);
+    if (meta && shown?.connected && shown.firmware === meta.firmware && meta.key !== metaKey(shown.firmware, shown.firmwareVersion)) {
+      loadMeta(shown.firmware, shown.sysid);
+    }
     for (const v of snapshotStore.get().vehicles) {
       if (fetched.has(v.sysid) || !v.connected) continue;
       // Not wanted: treat this connection as handled (ticking the box later doesn't start a read;
@@ -319,21 +390,21 @@ export async function startParams() {
       if (!getSetting(PULL_ON_CONNECT_KEY, true)) {
         fetched.add(v.sysid);
         if (paramStore.get().waitingForDisarm === v.sysid) update({ waitingForDisarm: null });
-        loadMeta(v.firmware);
+        loadMeta(v.firmware, v.sysid);
         continue;
       }
       // Armed (likely flying): don't pull every parameter now; read once it disarms.
       if (v.armed) {
         if (paramStore.get().waitingForDisarm !== v.sysid && vehicleStore.get()?.sysid === v.sysid) {
           update({ waitingForDisarm: v.sysid });
-          loadMeta(v.firmware);
+          loadMeta(v.firmware, v.sysid);
           logMessage(`Vehicle ${v.sysid} is armed: parameters will be read when it disarms (or press Refresh Params on CONFIG).`, 5);
         }
         continue;
       }
       if (paramStore.get().waitingForDisarm === v.sysid) update({ waitingForDisarm: null });
       fetched.add(v.sysid);
-      loadMeta(v.firmware);
+      loadMeta(v.firmware, v.sysid);
       // After the mission read (1.5 s) so the two transfers don't share a slow radio link.
       setTimeout(() => {
         if (vehicleStore.get()?.sysid !== v.sysid) return; // only the vehicle being shown

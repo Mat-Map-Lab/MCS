@@ -1,0 +1,81 @@
+// The parameter dictionary follows the vehicle's firmware version: asked for again (with the vehicle)
+// when its version arrives after it connected, never twice for the same version, and an older
+// request answering late doesn't replace a newer one.
+import { describe, expect, it } from "vitest";
+import type { MetaSet } from "../core/types";
+import { startApp, vehicle } from "../test/harness";
+
+const v457 = { major: 4, minor: 5, patch: 7, release: "official", git: null } as const;
+
+function docs(version: string | null, over: Partial<MetaSet> = {}): MetaSet {
+  return {
+    source: version ? `ArduPilot ${version}` : "ArduPilot (latest)",
+    docsMatch: version ? "exact" : "latest",
+    docsVersion: version,
+    vehicleVersion: version,
+    fileDate: "2026-11-30",
+    params: { ARSPD_USE: { displayName: "Airspeed use", description: "", units: "", range: null, increment: null, values: [], bitmask: [], readOnly: false, rebootRequired: false, user: "Standard" } },
+    ...over,
+  };
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 20));
+
+describe("parameter dictionary", () => {
+  it("switch to the vehicle's release when it reports its version", async () => {
+    const app = await startApp({
+      reply: (cmd) => {
+        if (cmd === "param_meta") {
+          const v = app.telemetry.snapshotStore.get().vehicles[0]?.firmwareVersion;
+          return docs(v ? "4.5.7" : null);
+        }
+        if (cmd === "params_download") return { params: [], hasDefaults: false, via: "ftp" };
+        return undefined;
+      },
+    });
+    const ps = await import("./paramStore");
+    await ps.startParams();
+    await app.sendTelemetry(vehicle());
+    await settle();
+    expect(ps.metaStore.get()).toMatchObject({ docsMatch: "latest", key: "ArduPlane|" });
+    await app.sendTelemetry(vehicle()); // same version: not asked again
+    await app.sendTelemetry(vehicle({ firmwareVersion: v457 }));
+    await settle();
+    await app.sendTelemetry(vehicle({ firmwareVersion: v457 }));
+    await settle();
+    const asked = app.commands().filter((c) => c.cmd === "param_meta").map((c) => c.args);
+    expect(asked).toEqual([{ firmware: "ArduPlane", sysid: 1 }, { firmware: "ArduPlane", sysid: 1 }]);
+    expect(ps.metaStore.get()).toMatchObject({ docsMatch: "exact", docsVersion: "4.5.7", key: "ArduPlane|4.5.7" });
+    expect(ps.describeMeta(ps.metaStore.get()).text).toBe("ArduPilot 4.5.7 (matches the vehicle)");
+    expect(ps.docsName(ps.metaStore.get())).toBe("ArduPilot 4.5.7");
+  });
+
+  it("an older request answering late doesn't replace the newer one", async () => {
+    let n = 0;
+    const app = await startApp({
+      reply: (cmd) => {
+        if (cmd !== "param_meta") return undefined;
+        const first = n++ === 0;
+        return new Promise((r) => setTimeout(() => r(docs(first ? null : "4.5.7")), first ? 60 : 0));
+      },
+    });
+    const ps = await import("./paramStore");
+    await app.sendTelemetry(vehicle());
+    const slow = ps.loadMeta("ArduPlane", 1);
+    await app.sendTelemetry(vehicle({ firmwareVersion: v457 }));
+    await ps.loadMeta("ArduPlane", 1);
+    await slow;
+    expect(ps.metaStore.get()).toMatchObject({ docsVersion: "4.5.7" });
+  });
+
+  it("say how well they fit the vehicle", async () => {
+    await startApp();
+    const ps = await import("./paramStore");
+    expect(ps.describeMeta(docs("4.7.1", { docsMatch: "closest", vehicleVersion: "4.7.3" }))).toMatchObject({ text: "ArduPilot 4.7.1 (closest to the vehicle's 4.7.3)", warn: false });
+    expect(ps.describeMeta(docs(null, { vehicleVersion: "4.8.0-dev" }))).toMatchObject({ text: "ArduPilot (latest), not the vehicle's 4.8.0-dev", warn: true });
+    expect(ps.describeMeta(docs(null))).toMatchObject({ text: "ArduPilot (latest) (vehicle version unknown)", warn: false });
+    const mp = docs(null, { source: "Mission Planner", docsMatch: "missionPlanner" });
+    expect([ps.describeMeta(mp).warn, ps.docsName(mp)]).toEqual([true, "Mission Planner"]);
+    expect(ps.docsName(docs(null))).toBe("latest ArduPilot");
+  });
+});
