@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
-export const REPO_URL = "https://github.com/f16v1per/MCS";
+export const REPO_URL = "https://github.com/Mat-Map-Lab/MCS";
 const AUTHORS = ["f16v1per", "Mike111177"];
 
 function Link({ href, children }: { href: string; children: React.ReactNode }) {
