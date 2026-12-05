@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "npm run build && node scripts/fetch-sitl.mjs",
+    "beforeBuildCommand": "node scripts/fetch-sitl.mjs && npm run build",
     "frontendDist": "../dist"
   },
   "app": {

@@ -7,3 +7,5 @@ declare const __MCS_COMMIT__: string;
 declare const __MCS_COMMIT_DATE__: string;
 /** The build had uncommitted changes to tracked files. */
 declare const __MCS_DIRTY__: boolean;
+/** ArduPilot commits of the SITL simulators bundled with this build; [] if none are bundled. */
+declare const __MCS_SITL_COMMITS__: string[];
