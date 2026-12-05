@@ -4,7 +4,7 @@
 import { mockIPC } from "@tauri-apps/api/mocks";
 import { vi } from "vitest";
 import type { LinkComponent, LogicEvent, LogicSnapshot, LogicState, Snapshot, VehicleState } from "../core/types";
-import type { Action, ActionKind, Condition, LogicRule, Op } from "../logic/model";
+import type { Action, ActionKind, Condition, LogicControl, LogicRule, Op } from "../logic/model";
 import { referenceReadouts } from "./readoutReference";
 
 /** A connected ArduPlane in Auto, battery 80 %; override what the test needs. `readouts` are
@@ -34,6 +34,11 @@ const id = () => `t${++nextId}`;
 export const cond = (input: string, op: Op, values: Condition["values"]): Condition => ({ id: id(), input, op, values });
 
 export const act = (kind: ActionKind, params: Action["params"], when: Action["when"] = "start"): Action => ({ id: id(), kind, when, params });
+
+/** A button / switch (no actions of its own unless given). */
+export const control = (id: string, name: string, type: LogicControl["type"], over: Partial<LogicControl> = {}): LogicControl => ({
+  id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false, ...over,
+});
 
 export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {
   return { id: id(), name: "test rule", enabled: true, confirm: false, match: "all", holdSec: 0, vehicle: { kind: "selected" }, vehicleKind: "any", ...over };

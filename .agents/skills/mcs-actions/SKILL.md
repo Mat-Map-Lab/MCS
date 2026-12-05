@@ -16,7 +16,13 @@ Commands the operator sends in flight, laid out as a grid of tiles.
   Planner's sends 0), speed / altitude / loiter, heading). `ActionsGridView`: rows are a normal button (30 px, 13 px
   text) and never grow (user: big stretched buttons were rejected); only a too-short panel shrinks
   rows + text to fit, so no scroll bar. Default = the original tab with section headings. Editor `layout/ActionsLayoutEditor.tsx`: real tiles as a preview, drag to
-  move, corner to resize, add / remove, "Lock grid" freezes it. A new action: add a tile type.
+  move, corner to resize, "Lock grid" freezes it; tiles come from the **button bank**
+  (`layout/actionsBank.ts`, "Hide used"; dragged back = removed; pointer events, not HTML5 DnD).
+  **Presets (user requirement: picked by vehicle type):** Main (`actions.grid.v2`) + more
+  (`actions.presets.v1`), each ticked for `VehicleClass`es (one preset per type, Main the rest);
+  the tab shows `presetFor(v.vehicleClass)`. The user's own buttons / switches (mcs-logic skill) are
+  `control` tiles, one bank entry each; deleting one removes its tiles (`removeControlTiles`). A
+  new action: add a tile type (the bank picks it up).
 - **Actions tab "Change Altitude"** = MISSION_ITEM_INT with `current = 3` (ArduPilot's "altitude
   change only", as Mission Planner), answered by MISSION_ACK, so it shares the mission-transfer lock
   (`plan::change_altitude`). **DATA map right-click "Fly To Here" / "Fly To Here Alt…"**

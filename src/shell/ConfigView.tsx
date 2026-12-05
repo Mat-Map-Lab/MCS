@@ -1,5 +1,6 @@
 // CONFIG screen: a list of configuration pages on the left (like Mission Planner's Config tab)
 // and the chosen page on the right. Pages are added as entries in PAGES (and imported above).
+import { ButtonsSwitches } from "../config/ButtonsSwitches";
 import { FullParamTree } from "../config/FullParamTree";
 import { LogicFunctions } from "../config/LogicFunctions";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
@@ -17,6 +18,7 @@ interface ConfigPage {
 const PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
+  { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions },
   { id: "system", label: "System", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];

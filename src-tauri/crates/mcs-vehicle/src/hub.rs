@@ -421,14 +421,21 @@ impl Hub {
 
     // ---------------------------------------------------------------- commands
 
-    pub fn arm(&self, sysid: u8, arm: bool, force: bool) -> Result<(), String> {
+    /// The COMMAND_LONG that arms / disarms (`force`: bypass the checks).
+    pub fn arm_command(arm: bool, force: bool) -> (MavCmd, [f32; 7]) {
         // 21196 is the "force" value ArduPilot and PX4 accept to bypass arming checks.
         let p2 = if force { 21196.0 } else { 0.0 };
         let p1 = if arm { 1.0 } else { 0.0 };
-        self.command_long(sysid, MavCmd::MAV_CMD_COMPONENT_ARM_DISARM, [p1, p2, 0., 0., 0., 0., 0.])
+        (MavCmd::MAV_CMD_COMPONENT_ARM_DISARM, [p1, p2, 0., 0., 0., 0., 0.])
     }
 
-    pub fn set_mode(&self, sysid: u8, mode: u32) -> Result<(), String> {
+    pub fn arm(&self, sysid: u8, arm: bool, force: bool) -> Result<(), String> {
+        let (cmd, p) = Self::arm_command(arm, force);
+        self.command_long(sysid, cmd, p)
+    }
+
+    /// The COMMAND_LONG that puts this vehicle in mode number `mode`.
+    pub fn mode_command(&self, sysid: u8, mode: u32) -> (MavCmd, [f32; 7]) {
         let fw = self.firmware_of(sysid);
         let custom = apm::MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED.bits() as f32;
         let params = if fw == Firmware::Px4 {
@@ -438,14 +445,25 @@ impl Hub {
         } else {
             [custom, mode as f32, 0., 0., 0., 0., 0.]
         };
-        self.command_long(sysid, MavCmd::MAV_CMD_DO_SET_MODE, params)
+        (MavCmd::MAV_CMD_DO_SET_MODE, params)
+    }
+
+    pub fn set_mode(&self, sysid: u8, mode: u32) -> Result<(), String> {
+        let (cmd, p) = self.mode_command(sysid, mode);
+        self.command_long(sysid, cmd, p)
+    }
+
+    /// The COMMAND_LONG for RTL: the firmware's RTL mode, else NAV_RETURN_TO_LAUNCH.
+    pub fn rtl_command(&self, sysid: u8) -> (MavCmd, [f32; 7]) {
+        match modes::rtl_mode(self.firmware_of(sysid)) {
+            Some(m) => self.mode_command(sysid, m),
+            None => (MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH, [0.0; 7]),
+        }
     }
 
     pub fn rtl(&self, sysid: u8) -> Result<(), String> {
-        match modes::rtl_mode(self.firmware_of(sysid)) {
-            Some(m) => self.set_mode(sysid, m),
-            None => self.command_long(sysid, MavCmd::MAV_CMD_NAV_RETURN_TO_LAUNCH, [0.0; 7]),
-        }
+        let (cmd, p) = self.rtl_command(sysid);
+        self.command_long(sysid, cmd, p)
     }
 
     /// Ask the autopilot to run its pre-arm checks now; failures come back as "PreArm: …"
@@ -481,9 +499,50 @@ impl Hub {
 
     /// COMMAND_LONG by command number (MAV_CMD_*), for user-defined commands.
     pub fn command_by_number(&self, sysid: u8, command: u16, p: [f32; 7]) -> Result<(), String> {
+        self.command_long(sysid, Self::command_of(command)?, p)
+    }
+
+    /// The MAV_CMD with this number.
+    pub fn command_of(command: u16) -> Result<MavCmd, String> {
         use num_traits::FromPrimitive;
-        let cmd = MavCmd::from_u16(command).ok_or_else(|| format!("{command} is not a MAVLink command MCS knows"))?;
-        self.command_long(sysid, cmd, p)
+        MavCmd::from_u16(command).ok_or_else(|| format!("{command} is not a MAVLink command MCS knows"))
+    }
+
+    /// COMMAND_LONG to the vehicle's autopilot, then wait for its COMMAND_ACK (sent once more,
+    /// with `confirmation` 1, if nothing came back in half of `timeout`). Blocks: call it off the
+    /// UI thread. Ok = accepted ("accepted", or "in progress" when that was the last answer);
+    /// Err = the vehicle's refusal ("denied", "failed", "not supported", "temporarily
+    /// rejected"…), "no answer", or a send error.
+    pub fn command_long_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<String, String> {
+        let (compid, _) = self.component_target(sysid, None)?;
+        let sub = self.subscribe(move |h, m| u32::from(h.system_id) == u32::from(sysid) && matches!(m, MavMessage::COMMAND_ACK(a) if a.command == cmd));
+        let start = Instant::now();
+        let mut msg = command_long_msg(sysid, compid, cmd, p);
+        self.send(&msg)?;
+        let mut resent = false;
+        let mut in_progress = false;
+        loop {
+            let left = timeout.saturating_sub(start.elapsed());
+            if left.is_zero() {
+                return if in_progress { Ok("in progress".into()) } else { Err("no answer".into()) };
+            }
+            let wait = if resent || in_progress { left } else { left.min(timeout / 2) };
+            match sub.recv_timeout(wait) {
+                Some((_, MavMessage::COMMAND_ACK(a))) => match ack_result(a.result) {
+                    AckResult::Done(r) => return r,
+                    AckResult::InProgress => in_progress = true,
+                },
+                Some(_) => {}
+                None if !resent && !in_progress => {
+                    resent = true;
+                    if let MavMessage::COMMAND_LONG(c) = &mut msg {
+                        c.confirmation = 1;
+                    }
+                    self.send(&msg)?;
+                }
+                None => {}
+            }
+        }
     }
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
@@ -498,6 +557,26 @@ impl Drop for Hub {
     fn drop(&mut self) {
         self.disconnect();
     }
+}
+
+enum AckResult {
+    Done(Result<String, String>),
+    InProgress,
+}
+
+/// What a COMMAND_ACK result means, in words.
+fn ack_result(r: apm::MavResult) -> AckResult {
+    use apm::MavResult as R;
+    AckResult::Done(match r {
+        R::MAV_RESULT_ACCEPTED => Ok("accepted".into()),
+        R::MAV_RESULT_IN_PROGRESS => return AckResult::InProgress,
+        R::MAV_RESULT_TEMPORARILY_REJECTED => Err("temporarily rejected".into()),
+        R::MAV_RESULT_DENIED => Err("denied".into()),
+        R::MAV_RESULT_UNSUPPORTED => Err("not supported by the vehicle".into()),
+        R::MAV_RESULT_FAILED => Err("failed".into()),
+        R::MAV_RESULT_CANCELLED => Err("cancelled".into()),
+        other => Err(format!("{other:?}").trim_start_matches("MAV_RESULT_").to_lowercase().replace('_', " ")),
+    })
 }
 
 fn command_long_msg(sysid: u8, compid: u8, cmd: MavCmd, p: [f32; 7]) -> MavMessage {

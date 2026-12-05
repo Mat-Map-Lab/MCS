@@ -1,10 +1,11 @@
-// "Logic Controls" tab: the user's buttons and switches (made on CONFIG > Logic Functions) to press
+// "Logic Controls" tab: the user's buttons and switches (made on CONFIG > Buttons & Switches) to press
 // during a flight, plus a light for every logic function so it's visible which ones are active.
 // Tiles have a fixed width (they move to the next row rather than stretch, so names don't re-wrap
 // while the panel is resized); each name gets the largest font that fits its tile.
 import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../../core/store";
-import { activeStore, controlsStore, pressButton, pressedStore, rulesStore, setSwitch, switchStore } from "../../logic/engine";
+import { ControlButton } from "../../logic/ControlButton";
+import { activeStore, controlsStore, pressedStore, rulesStore, switchStore } from "../../logic/engine";
 import { openConfigPage } from "../../shell/navigation";
 
 const MAX_FONT = 16;
@@ -59,22 +60,17 @@ export function LogicControlsPanel() {
         <div className="logic-panel-controls">
           {controls.map((c) =>
             c.type === "button" ? (
-              <button key={c.id} className={`logic-panel-button ${pressed[c.id] ? "pressed" : ""}`} onClick={() => pressButton(c.id)} title="Button">
+              <ControlButton key={c.id} control={c} className={`logic-panel-button ${pressed[c.id] ? "pressed" : ""}`}>
                 <FitName text={c.name || "(unnamed)"} />
-              </button>
+              </ControlButton>
             ) : (
-              <button
-                key={c.id}
-                className={`logic-panel-switch ${switches[c.id] ? "on" : ""}`}
-                onClick={() => setSwitch(c.id, "toggle")}
-                title={switches[c.id] ? "Switch is ON: click to turn off" : "Switch is OFF: click to turn on"}
-              >
+              <ControlButton key={c.id} control={c} className={`logic-panel-switch ${switches[c.id] ? "on" : ""}`}>
                 <FitName text={c.name || "(unnamed)"} />
                 <span className="logic-panel-state">
                   <span className="logic-panel-led" />
                   {switches[c.id] ? "ON" : "OFF"}
                 </span>
-              </button>
+              </ControlButton>
             ),
           )}
         </div>
@@ -90,9 +86,14 @@ export function LogicControlsPanel() {
           ))}
         </div>
       )}
-      <button className="logic-panel-edit" onClick={() => openConfigPage("logic")}>
-        Edit logic functions, buttons and switches…
-      </button>
+      <div className="logic-panel-edits">
+        <button className="logic-panel-edit" onClick={() => openConfigPage("controls")}>
+          Edit buttons and switches…
+        </button>
+        <button className="logic-panel-edit" onClick={() => openConfigPage("logic")}>
+          Edit logic functions…
+        </button>
+      </div>
     </div>
   );
 }

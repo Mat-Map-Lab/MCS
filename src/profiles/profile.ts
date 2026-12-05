@@ -94,7 +94,7 @@ export const CATEGORIES: SettingsCategory[] = [
     id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
     keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
   },
-  { id: "actions", label: "Actions tab", hint: "The button grid: its size, tiles and lock; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.altFrame"], defaultOn: true },
+  { id: "actions", label: "Actions tab", hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
   { id: "adsb", label: "ADS-B traffic", hint: "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types", group: "Layout and look", keys: ["adsb.display.v1"], defaultOn: true },
   { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
@@ -149,7 +149,7 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item", "config.page", "setup.page", "logic.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
+  "layout.item", "config.page", "setup.page", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
 ];
@@ -374,6 +374,9 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       for (const d of plan.logic.disabled) {
         plan.warnings.push(`Logic function "${d.name}" uses ${d.unknown.join(", ")}, not in this version: it comes in switched off, without ${d.unknown.length === 1 ? "it" : "them"}.`);
       }
+      for (const d of plan.logic.leftOut) {
+        plan.warnings.push(`${d.name} has ${d.unknown.join(", ")}, not in this version: it comes in without ${d.unknown.length === 1 ? "it" : "them"}.`);
+      }
       plan.applied.push(part.label);
       continue;
     }
@@ -504,7 +507,34 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     }
   }
   if (screensChanged) plan.screens = screens;
+  missingControls(p, chosen, plan);
   return plan;
+}
+
+/** The user's own buttons / switches travel with the Logic functions part, not the Actions tab:
+ *  warn when the Actions tab coming in has tiles for ones that won't be here ("Deleted button"). */
+function missingControls(p: Profile, chosen: Set<string>, plan: ImportPlan) {
+  const actions = p.parts.find((x) => x.id === "actions" && chosen.has(x.id));
+  if (!actions?.settings) return;
+  const ids = (grid: unknown): string[] => {
+    const tiles = (grid as { tiles?: { type?: string; control?: unknown }[] } | null)?.tiles;
+    return Array.isArray(tiles) ? tiles.filter((t) => t?.type === "control" && typeof t.control === "string").map((t) => t.control as string) : [];
+  };
+  const presets = (actions.settings["actions.presets.v1"] as { presets?: { grid?: unknown }[] } | undefined)?.presets;
+  const used = new Set([...ids(actions.settings["actions.grid.v2"]), ...(Array.isArray(presets) ? presets.flatMap((x) => ids(x?.grid)) : [])]);
+  const here = new Set((plan.logic ? plan.logic.controls : controlsStore.get()).map((c) => c.id));
+  const missing = [...used].filter((id) => !here.has(id));
+  if (!missing.length) return;
+  const logicPart = p.parts.find((x) => x.id === LOGIC_PART.id);
+  const inProfile = new Map(((logicPart?.logic?.controls ?? []) as { id?: unknown; name?: unknown }[]).map((c) => [String(c?.id), String(c?.name ?? "") || "(unnamed)"]));
+  const named = missing.filter((id) => inProfile.has(id));
+  const what = `${actions.label}: ${plural(missing.length, "button / switch", "buttons / switches")}`;
+  if (named.length && !chosen.has(LOGIC_PART.id)) {
+    plan.warnings.push(`${what} (${list(named.map((id) => inProfile.get(id)!))}) ${missing.length === 1 ? "comes" : "come"} with "${LOGIC_PART.label}": tick it too, or ${missing.length === 1 ? "it shows" : "they show"} as "Deleted button".`);
+  } else {
+    const why = logicPart ? "" : ` (made without "${LOGIC_PART.label}")`;
+    plan.warnings.push(`${what} on it ${missing.length === 1 ? "isn't" : "aren't"} in this profile${why}: ${missing.length === 1 ? "it shows" : "they show"} as "Deleted button".`);
+  }
 }
 
 const knownUnit = (q: string, id: unknown) => !!(UNIT_CHOICES as Record<string, { id: string }[]>)[q]?.some((u) => u.id === id);
@@ -531,9 +561,14 @@ function checkContent(label: string, key: string, v: unknown, warnings: string[]
     if (u.length) warnings.push(`${label}: ${plural(u.length, what)} not in this version (${list(u)}) left out.`);
   };
   if (key === "hud.layout.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !WIDGET_BY_ID.has(id)), "HUD element");
-  if (key === "actions.grid.v2" && v && typeof v === "object") {
-    const tiles = (v as { tiles?: { type?: string }[] }).tiles;
-    if (Array.isArray(tiles)) unknown(tiles.map((t) => String(t?.type)).filter((t) => !TILE_BY_TYPE.has(t as never)), "Actions tile");
+  const tileTypes = (grid: unknown): string[] => {
+    const tiles = (grid as { tiles?: { type?: string }[] } | null)?.tiles;
+    return Array.isArray(tiles) ? tiles.map((t) => String(t?.type)) : [];
+  };
+  if (key === "actions.grid.v2" && v && typeof v === "object") unknown(tileTypes(v).filter((t) => !TILE_BY_TYPE.has(t as never)), "Actions tile");
+  if (key === "actions.presets.v1" && v && typeof v === "object") {
+    const presets = (v as { presets?: { grid?: unknown }[] }).presets;
+    if (Array.isArray(presets)) unknown(presets.flatMap((p) => tileTypes(p?.grid)).filter((t) => !TILE_BY_TYPE.has(t as never)), "Actions tile");
   }
   if (key === "confirm.styles.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !CONFIRMABLE_BY_ID.has(id)), "button");
   if (key === "units.v2" && v && typeof v === "object") {

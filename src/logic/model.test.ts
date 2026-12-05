@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import samples from "../core/generated/logic-describe-samples.json";
 import type { Action, LogicControl } from "../core/types";
-import { act } from "../test/harness";
+import { act, control } from "../test/harness";
 import { ACTIONS, ACTION_BY_KIND, EXAMPLES, INPUTS, asksFirst, defaultCondition, inputFor, metByLive, newRule, opsFor, parsePoint, vehicleWords } from "./model";
 
 const env = { modes: [{ value: "Auto", label: "Auto" }], commands: [{ value: 22, label: "TAKEOFF" }] };
@@ -24,7 +24,7 @@ describe("inputs from the Rust catalogue", () => {
   });
 
   it("functions and buttons as inputs", () => {
-    const controls: LogicControl[] = [{ id: "b", name: "Drop", type: "button" }];
+    const controls: LogicControl[] = [control("b", "Drop", "button")];
     expect(inputFor("ctrl:b", [], controls)).toMatchObject({ type: "bool", boolLabels: ["pressed", "not pressed"] });
     expect(inputFor("ctrl:gone", [], controls)).toBeUndefined();
     expect(inputFor("rule:gone", [])).toBeUndefined();

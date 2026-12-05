@@ -208,7 +208,7 @@ fn repeat_guards() {
 #[test]
 fn a_button_press_skips_the_repeat_guard_and_is_true_for_a_moment() {
     let mut e = engine(vec![rule(vec![cond("ctrl:b1", Op::Is, vec![b(true)])], vec![servo(1900.0)])]);
-    e.set_controls(vec![LogicControl { id: "b1".into(), name: "Drop".into(), kind: ControlType::Button }]);
+    e.set_controls(vec![LogicControl::new("b1", "Drop", ControlType::Button)]);
     let t = Instant::now();
     let at = |ms: u64| t + Duration::from_millis(ms);
     assert!(e.press("b1", at(0)));
@@ -281,7 +281,7 @@ fn a_loop_of_functions_cannot_spin() {
 
 #[test]
 fn set_switch_actions_take_effect_in_the_same_step() {
-    let sw = LogicControl { id: "s1".into(), name: "Hold".into(), kind: ControlType::Switch };
+    let sw = LogicControl::new("s1", "Hold", ControlType::Switch);
     let setter = rule(vec![low()], vec![act(ActionKind::SetSwitch, &[("control", s("s1")), ("state", s("on"))], When::Start)]);
     let follower = rule(vec![cond("ctrl:s1", Op::Is, vec![b(true)])], vec![servo(1900.0)]);
     let mut e = engine(vec![follower.clone(), setter]);
@@ -439,7 +439,7 @@ fn functions_that_follow_a_switched_function_stay_quiet_too() {
 
 #[test]
 fn with_no_vehicle_a_function_for_any_vehicle_still_runs_on_its_button() {
-    let ctrl = LogicControl { id: "go".into(), name: "Go".into(), kind: ControlType::Button };
+    let ctrl = LogicControl::new("go", "Go", ControlType::Button);
     let any = rule(vec![cond("ctrl:go", Op::Is, vec![b(true)])], vec![act(ActionKind::Say, &[("text", s("hi"))], When::Start)]);
     let plane = LogicRule { id: id(), vehicle_kind: VehicleKind::FixedWing, ..any.clone() };
     let mut e = engine(vec![any.clone(), plane]);

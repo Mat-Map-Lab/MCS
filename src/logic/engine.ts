@@ -11,10 +11,11 @@ import { onEvent } from "../core/events";
 import { getSetting, isSettingSaved } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
-import type { Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
+import type { ActionOutcome, Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
 import { noteParamWritten } from "../config/paramStore";
 import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStore";
 import { vehicleListStore } from "../mission/vehicleMission";
+import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
 import { screenById } from "../shell/screens";
 import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
@@ -62,15 +63,49 @@ export function saveControls(controls: LogicControl[]) {
   return send("save the buttons / switches", () => api.logicSetControls(controls));
 }
 
+/** What became of a button's / switch's own actions the last time it was used (shown on it for
+ *  RESULT_MS). `busy`: waiting for the vehicle's answers. */
+export interface ControlResult {
+  busy: boolean;
+  outcomes: ActionOutcome[];
+  at: number;
+}
+export const controlResultStore = createStore<Record<string, ControlResult>>({});
+const RESULT_MS = 4000;
+
+/** Press / turn a control: Rust runs its actions and answers what became of each. Waits for the
+ *  edits sent before (so a changed action is the one that runs) but doesn't hold up later ones. */
+async function runControl(id: string, f: () => Promise<ActionOutcome[]>): Promise<ActionOutcome[]> {
+  const set = (r: ControlResult | null) => {
+    const { [id]: _, ...rest } = controlResultStore.get();
+    controlResultStore.set(r ? { ...rest, [id]: r } : rest);
+  };
+  const c = controlsStore.get().find((x) => x.id === id);
+  const own = !!c && c.actions.length + c.offActions.length > 0;
+  if (own) set({ busy: true, outcomes: [], at: Date.now() });
+  let outcomes: ActionOutcome[];
+  try {
+    outcomes = (await queue.then(f)) ?? [];
+  } catch (e) {
+    outcomes = [{ what: c?.name ?? "the button", ok: false, detail: String(e) }];
+  }
+  if (own || outcomes.length) {
+    const at = Date.now();
+    set({ busy: false, outcomes, at });
+    setTimeout(() => controlResultStore.get()[id]?.at === at && set(null), RESULT_MS);
+  }
+  return outcomes;
+}
+
 export function setSwitch(id: string, state: SwitchState) {
   const cur = switchStore.get();
   switchStore.set({ ...cur, [id]: state === "toggle" ? !cur[id] : state === "on" });
-  return send("set the switch", () => api.logicSetSwitch(id, state));
+  return runControl(id, () => api.logicSetSwitch(id, state));
 }
 
 export function pressButton(id: string) {
   pressedStore.set({ ...pressedStore.get(), [id]: true });
-  return send("press the button", () => api.logicPress(id));
+  return runControl(id, () => api.logicPress(id));
 }
 
 // ------------------------------------------------------------------ state from Rust
@@ -220,17 +255,52 @@ export interface CleanLogic {
   controls: LogicControl[];
   /** Functions switched off because parts of them were left out, with what was left out. */
   disabled: { name: string; unknown: string[] }[];
+  /** Buttons / switches that lost actions this version doesn't have ("Button "Drop""). */
+  leftOut: { name: string; unknown: string[] }[];
 }
+
+const CONFIRMS = new Set<string>(["double", "hold", "dialog", "none"]);
 
 /** `newIds`: give everything new ids (an import adds copies) or keep them (a profile replaces). */
 export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: boolean): CleanLogic {
   const ctrlIds = new Map<string, string>();
   const ruleIds = new Map<string, string>();
   const idFor = (old: unknown) => (newIds || typeof old !== "string" || !old ? newId() : old);
-  const controls: LogicControl[] = (Array.isArray(d.controls) ? d.controls : []).map((c: Partial<LogicControl>) => {
-    const id = idFor(c.id);
-    ctrlIds.set(String(c.id), id);
-    return { id, name: String(c.name ?? ""), type: c.type === "button" ? "button" : "switch" };
+  /** An action as this version has it, or null (named in `unknown`). */
+  const cleanAction = (a: Partial<Action>, unknown: string[]): Action | null => {
+    if (!a || !ACTION_BY_KIND.has(a.kind as Action["kind"])) {
+      unknown.push(`action "${a?.kind}"`);
+      return null;
+    }
+    return {
+      id: newIds ? newId() : String(a.id ?? newId()),
+      kind: a.kind as Action["kind"],
+      when: a.when === "end" ? "end" : "start",
+      params: {
+        ...(a.params ?? {}),
+        ...(a.kind === "setSwitch" ? { control: ctrlIds.get(String(a.params?.control)) ?? String(a.params?.control ?? "") } : {}),
+      },
+    };
+  };
+  const rawControls = (Array.isArray(d.controls) ? d.controls : []) as Partial<LogicControl>[];
+  for (const c of rawControls) ctrlIds.set(String(c.id), idFor(c.id));
+  const leftOut: CleanLogic["leftOut"] = [];
+  const controls: LogicControl[] = rawControls.map((c) => {
+    const type = c.type === "button" ? "button" : "switch";
+    const unknown: string[] = [];
+    const list = (x: unknown) => (Array.isArray(x) ? x : []).map((a) => cleanAction(a, unknown)).filter((a): a is Action => !!a);
+    const control: LogicControl = {
+      id: ctrlIds.get(String(c.id))!,
+      name: String(c.name ?? ""),
+      type,
+      actions: list(c.actions),
+      offActions: type === "switch" ? list(c.offActions) : [],
+      confirm: CONFIRMS.has(String(c.confirm)) ? (c.confirm as LogicControl["confirm"]) : "double",
+      holdMs: Number.isFinite(Number(c.holdMs)) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, Number(c.holdMs))) : 3000,
+      revertOnRefusal: type === "switch" && c.revertOnRefusal === true,
+    };
+    if (unknown.length) leftOut.push({ name: `${type === "button" ? "Button" : "Switch"} "${control.name}"`, unknown });
+    return control;
   });
   const raw = (Array.isArray(d.rules) ? d.rules : []) as Partial<LogicRule>[];
   for (const r of raw) ruleIds.set(String(r.id), idFor(r.id));
@@ -267,19 +337,8 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
       });
     }
     for (const a of Array.isArray(r.actions) ? r.actions : []) {
-      if (!ACTION_BY_KIND.has(a.kind)) {
-        unknown.push(`action "${a.kind}"`);
-        continue;
-      }
-      rule.actions.push({
-        id: newIds ? newId() : String(a.id ?? newId()),
-        kind: a.kind,
-        when: a.when === "end" ? "end" : "start",
-        params: {
-          ...(a.params ?? {}),
-          ...(a.kind === "setSwitch" ? { control: ctrlIds.get(String(a.params?.control)) ?? String(a.params?.control ?? "") } : {}),
-        },
-      });
+      const clean = cleanAction(a, unknown);
+      if (clean) rule.actions.push(clean);
     }
     if (unknown.length) {
       rule.enabled = false;
@@ -297,12 +356,12 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
     const entry = disabled.find((x) => x.name === rule.name) ?? disabled[disabled.push({ name: rule.name, unknown: [] }) - 1];
     entry.unknown.push(...bad.map((c) => `input "${c.input}"`));
   }
-  return { rules, controls, disabled };
+  return { rules, controls, disabled, leftOut };
 }
 
 /** Add the functions and buttons / switches from a file (as new copies: nothing is replaced).
  *  Functions that used something this version doesn't know come in switched off (`disabled`). */
-export function importText(text: string): { rules: number; controls: number; disabled: CleanLogic["disabled"] } {
+export function importText(text: string): { rules: number; controls: number; disabled: CleanLogic["disabled"]; leftOut: CleanLogic["leftOut"] } {
   let d: { format?: string; rules?: unknown; controls?: unknown };
   try {
     d = JSON.parse(text);
@@ -310,10 +369,10 @@ export function importText(text: string): { rules: number; controls: number; dis
     throw new Error("this isn't an MCS logic functions file");
   }
   if (d.format !== FILE_FORMAT || !Array.isArray(d.rules)) throw new Error("this isn't an MCS logic functions file");
-  const { rules, controls, disabled } = cleanLogic(d, true);
+  const { rules, controls, disabled, leftOut } = cleanLogic(d, true);
   saveControls([...controlsStore.get(), ...controls]);
   saveRules([...rulesStore.get(), ...rules]);
-  return { rules: rules.length, controls: controls.length, disabled };
+  return { rules: rules.length, controls: controls.length, disabled, leftOut };
 }
 
 

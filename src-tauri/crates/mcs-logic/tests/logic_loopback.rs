@@ -22,6 +22,7 @@ const SYSID: u8 = 1;
 #[derive(Default)]
 struct Knobs {
     battery: AtomicI8,
+    armed: AtomicBool,
     current_wp: AtomicU16,
     stop: AtomicBool,
 }
@@ -57,11 +58,12 @@ fn rig() -> Rig {
         let (v, knobs, say) = (v.clone(), knobs.clone(), say.clone());
         std::thread::spawn(move || {
             while !knobs.stop.load(Ordering::Relaxed) {
+                let armed = if knobs.armed.load(Ordering::Relaxed) { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() };
                 let _ = v.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
                     custom_mode: 10, // Auto
                     mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
                     autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | armed,
                     system_status: apm::MavState::MAV_STATE_STANDBY,
                     mavlink_version: 3,
                 }));
@@ -82,7 +84,8 @@ fn rig() -> Rig {
             }
         });
     }
-    // Replies: parameters (ARSPD_AUTOCAL) and mission upload.
+    // Replies: parameters (ARSPD_AUTOCAL), mission upload, and COMMAND_ACK (as ArduPilot: reboot
+    // fails while armed unless P6 is the magic number; MAV_CMD_USER_1 isn't supported).
     {
         let (v, knobs, got) = (v.clone(), knobs.clone(), got.clone());
         std::thread::spawn(move || {
@@ -106,6 +109,15 @@ fn rig() -> Rig {
                     MavMessage::PARAM_SET(s) if s.param_id.to_str().unwrap_or("") == "ARSPD_AUTOCAL" => {
                         param = s.param_value;
                         Some(pv(param))
+                    }
+                    MavMessage::COMMAND_LONG(c) => {
+                        use apm::MavResult::*;
+                        let result = match c.command {
+                            MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN if knobs.armed.load(Ordering::Relaxed) && c.param6 != 20190226.0 => MAV_RESULT_FAILED,
+                            MavCmd::MAV_CMD_USER_1 => MAV_RESULT_UNSUPPORTED,
+                            _ => MAV_RESULT_ACCEPTED,
+                        };
+                        Some(MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result, ..Default::default() }))
                     }
                     MavMessage::MISSION_COUNT(c) => {
                         expecting = Some((0, c.count));
@@ -238,8 +250,8 @@ fn buttons_switches_and_ui_actions() {
     let r = rig();
     let (l, ev) = logic(&r, None);
     l.set_controls(vec![
-        LogicControl { id: "b".into(), name: "Drop".into(), kind: ControlType::Button },
-        LogicControl { id: "s".into(), name: "Hold".into(), kind: ControlType::Switch },
+        LogicControl::new("b", "Drop", ControlType::Button),
+        LogicControl::new("s", "Hold", ControlType::Switch),
     ])
     .unwrap();
     let pressed = cond("ctrl:b", Op::Is, vec![Scalar::Bool(true)]);
@@ -259,6 +271,75 @@ fn buttons_switches_and_ui_actions() {
     assert!(wait_for(Duration::from_secs(1), || has(&ev, |e| matches!(e, LogicEvent::Say { text } if text == "holding"))));
     assert!(has(&ev, |e| matches!(e, LogicEvent::Screen { screen } if screen == "plan")));
     assert_eq!(l.snapshot().state.switches.get("s"), Some(&true));
+}
+
+fn commands(r: &Rig, cmd: MavCmd) -> Vec<[f32; 2]> {
+    r.got
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|m| match m {
+            MavMessage::COMMAND_LONG(c) if c.command == cmd => Some([c.param1, c.param2]),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_buttons_own_actions_report_the_vehicles_answer() {
+    let r = rig();
+    let (l, ev) = logic(&r, None);
+    let cmd = |n: f64, p1: f64| act(ActionKind::Command, &[("command", Scalar::Number(n)), ("p1", Scalar::Number(p1))]);
+    let relay = |state: &str| act(ActionKind::SetRelay, &[("relay", Scalar::Number(0.0)), ("state", Scalar::Text(state.into()))]);
+    let mut reboot = LogicControl::new("rb", "Reboot", ControlType::Button);
+    reboot.actions = vec![cmd(246.0, 1.0)];
+    let mut odd = LogicControl::new("odd", "Odd", ControlType::Button);
+    odd.actions = vec![cmd(31010.0, 0.0), cmd(1.0, 0.0)];
+    let mut lights = LogicControl::new("l", "Lights", ControlType::Switch);
+    lights.actions = vec![relay("on")];
+    lights.off_actions = vec![relay("off")];
+    // Two switches the vehicle refuses (MAV_CMD_USER_1): one goes back off, one stays on.
+    let mut back = LogicControl::new("back", "Goes back", ControlType::Switch);
+    back.actions = vec![cmd(31010.0, 0.0)];
+    back.revert_on_refusal = true;
+    let mut stays = LogicControl::new("stays", "Stays", ControlType::Switch);
+    stays.actions = vec![cmd(31010.0, 0.0)];
+    l.set_controls(vec![reboot, odd, lights, back, stays]).unwrap();
+
+    // Disarmed: the vehicle accepts the reboot.
+    let out = l.press("rb");
+    assert_eq!(out.len(), 1);
+    assert!(out[0].ok && out[0].detail == "accepted", "{out:?}");
+    assert_eq!(commands(&r, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN), [[1.0, 0.0]]);
+    assert!(texts(&ev).iter().any(|t| t.starts_with("Button \"Reboot\": ") && t.ends_with(": accepted")), "{:?}", texts(&ev));
+
+    // Armed: MCS sends it (as Mission Planner does) and ArduPilot refuses; the answer says why.
+    r.knobs.armed.store(true, Ordering::Relaxed);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.snapshot().vehicles.iter().any(|v| v.sysid == SYSID && v.armed)));
+    let out = l.press("rb");
+    assert!(!out[0].ok && out[0].detail == "failed (the autopilot refuses to reboot while armed)", "{out:?}");
+    assert_eq!(commands(&r, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN).len(), 2);
+
+    // An unsupported command, then a number that isn't a MAVLink command: each gets its answer.
+    let out = l.press("odd");
+    assert_eq!(out.iter().map(|o| (o.ok, o.detail.as_str())).collect::<Vec<_>>(), [(false, "not supported by the vehicle"), (false, "1 is not a MAVLink command MCS knows")]);
+
+    // A switch: its "on" actions, then its "off" ones; turning it on again while on does nothing.
+    let out = l.set_switch("l", SwitchState::On);
+    assert!(out.len() == 1 && out[0].ok, "{out:?}");
+    assert!(l.set_switch("l", SwitchState::On).is_empty());
+    let out = l.set_switch("l", SwitchState::Toggle);
+    assert!(out.len() == 1 && out[0].ok, "{out:?}");
+    assert_eq!(commands(&r, MavCmd::MAV_CMD_DO_SET_RELAY), [[0.0, 1.0], [0.0, 0.0]]);
+    assert_eq!(l.snapshot().state.switches.get("l"), Some(&false));
+
+    let out = l.set_switch("back", SwitchState::On);
+    assert!(out.len() == 1 && !out[0].ok, "{out:?}");
+    assert_eq!(l.snapshot().state.switches.get("back"), Some(&false), "refused: back off");
+    assert!(texts(&ev).iter().any(|t| t == "Switch \"Goes back\": back off (the vehicle refused)"));
+    let out = l.set_switch("stays", SwitchState::On);
+    assert!(out.len() == 1 && !out[0].ok, "{out:?}");
+    assert_eq!(l.snapshot().state.switches.get("stays"), Some(&true), "not asked to go back: stays on");
 }
 
 #[test]

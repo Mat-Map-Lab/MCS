@@ -2,7 +2,7 @@
 // newer or older MCS (parts, settings, panels, HUD elements, tiles, logic actions it doesn't know).
 // Two "computers" are two fresh module sets over a cleared storage.
 import { beforeEach, describe, expect, it } from "vitest";
-import { act, cond, rule, startApp, type App } from "../test/harness";
+import { act, cond, control, rule, startApp, type App } from "../test/harness";
 
 type ProfileModule = typeof import("./profile");
 let app: App;
@@ -160,6 +160,102 @@ describe("parameter dictionary", () => {
     expect(JSON.parse(sessionStorage.getItem("mcs.profile.applied") ?? "{}").applied).toEqual([
       "Parameter dictionary (for offline use): 1 new or newer dictionary",
     ]);
+  });
+});
+
+describe("Actions tab presets", () => {
+  const grid = (text: string) => ({ cols: 2, rows: 1, locked: false, tiles: [{ key: "h", type: "heading", x: 0, y: 0, w: 2, h: 1, text }] });
+  const presets = { mainName: "Plane & copter", presets: [{ id: "pRover", name: "Rover", vehicles: ["rover", "boat"], grid: grid("Rover grid") }] };
+
+  it("go to another computer with Main, and the tab uses them there", async () => {
+    put("actions.grid.v2", { ...grid("Main grid"), locked: true });
+    put("actions.presets.v1", presets);
+    await boot();
+    const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["actions"]))));
+    const part = profile.parts.find((p: { id: string }) => p.id === "actions");
+    expect(part.settings["actions.presets.v1"]).toEqual(presets);
+    expect(part.knows).toContain("actions.presets.v1");
+
+    // The other computer: a preset of its own, replaced by the profile's.
+    localStorage.clear();
+    put("actions.presets.v1", { mainName: "Main", presets: [{ id: "pSub", name: "Sub", vehicles: ["sub"], grid: grid("Sub grid") }] });
+    await boot();
+    expect((await importAll(profile)).warnings).toEqual([]);
+    expect(get("actions.presets.v1")).toEqual(presets);
+    await boot(); // the reload after applying
+    const g = await import("../panels/actions/actionsGrid");
+    expect(g.presetFor("rover")).toBe("pRover");
+    expect(g.presetFor("sub")).toBe(g.MAIN);
+    expect(g.getPresetGrid("pRover").tiles[0].text).toBe("Rover grid");
+    expect(g.getPresetGrid("pRover").locked).toBe(true); // the one lock, Main's
+    expect(g.presetName(g.MAIN)).toBe("Plane & copter");
+  });
+
+  it("a newer MCS's tiles in a preset are named; an older profile keeps the presets here; one without any clears them", async () => {
+    put("actions.presets.v1", presets);
+    await boot();
+    // Newer: a tile type this version doesn't have, inside a preset.
+    const newer = { ...presets, presets: [{ ...presets.presets[0], grid: { cols: 2, rows: 1, locked: false, tiles: [{ key: "t", type: "teleport", x: 0, y: 0, w: 1, h: 1 }] } }] };
+    let plan = await importAll({ format: "mcs-ui-profile", version: 3, name: "future", parts: [{ id: "actions", label: "Actions tab", settings: { "actions.presets.v1": newer } }] });
+    expect(plan.warnings).toEqual([`Actions tab: 1 Actions tile not in this version ("teleport") left out.`]);
+
+    // Older (before presets): its Main comes in, the presets here stay.
+    put("actions.presets.v1", presets);
+    await boot();
+    plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", parts: [
+      { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": grid("Old main") }, knows: ["actions.grid.v2", "actions.altFrame"] },
+    ] });
+    expect(plan.warnings).toEqual([]);
+    expect(get("actions.grid.v2").tiles[0].text).toBe("Old main");
+    expect(get("actions.presets.v1")).toEqual(presets);
+
+    // Made where there were no presets (it knew the setting): none here either.
+    await boot();
+    await importAll({ format: "mcs-ui-profile", version: 1, name: "none", parts: [
+      { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": grid("Only main") }, knows: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame"] },
+    ] });
+    expect(get("actions.presets.v1")).toBeUndefined();
+  });
+});
+
+describe("your buttons / switches on the Actions tab", () => {
+  const withTile = { cols: 1, rows: 1, locked: false, tiles: [{ key: "c", type: "control", control: "cam", x: 0, y: 0, w: 1, h: 1 }] };
+  const cam = control("cam", "Camera", "button", { confirm: "none", actions: [{ id: "a", kind: "command", when: "start", params: { command: 203, p5: 1 } }] });
+
+  it("travel with the Logic functions part, not the Actions tab part: Actions tab alone brings the tile without its button", async () => {
+    put("actions.grid.v2", withTile);
+    await boot({ controls: [cam] });
+    const actionsOnly = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["actions"]))));
+    expect(actionsOnly.parts.map((p: { id: string }) => p.id)).toEqual(["actions"]);
+    const both = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["actions", "logic"]))));
+
+    // Where the button is already here (the same computer): nothing to warn about.
+    expect(P.planImport(P.parseProfile(JSON.stringify(actionsOnly)), new Set(["actions"])).warnings).toEqual([]);
+
+    // Another computer, Actions tab only: the tile comes, the button doesn't ("Deleted button"), and
+    // the import says so first.
+    localStorage.clear();
+    await boot();
+    expect((await importAll(actionsOnly)).warnings).toEqual([
+      `Actions tab: 1 button / switch on it isn't in this profile (made without "Logic functions"): it shows as "Deleted button".`,
+    ]);
+    await boot();
+    const { controlsStore } = await import("../logic/engine");
+    const { tileName } = await import("../panels/actions/actionTiles");
+    const g = await import("../panels/actions/actionsGrid");
+    expect(controlsStore.get()).toEqual([]);
+    expect(tileName(g.getGrid().tiles[0])).toBe("Deleted button");
+
+    // A profile that has it, with only the Actions tab ticked: it names the button and says what to tick.
+    localStorage.clear();
+    await boot();
+    expect(P.planImport(P.parseProfile(JSON.stringify(both)), new Set(["actions"])).warnings).toEqual([
+      `Actions tab: 1 button / switch ("Camera") comes with "Logic functions": tick it too, or it shows as "Deleted button".`,
+    ]);
+
+    // With Logic functions too: the same button (same id), so the tile is it.
+    expect((await importAll(both)).warnings).toEqual([]);
+    expect(app.commands().filter((c) => c.cmd === "logic_set_controls").slice(-1)[0].args.controls).toEqual([cam]);
   });
 });
 

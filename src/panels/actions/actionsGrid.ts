@@ -1,7 +1,13 @@
-// The Actions tab's button grid (setting `actions.grid.v1`): columns × rows and the tiles placed
-// in it (actionTiles.tsx). It is arranged only on LAYOUT > Actions tab; "Lock grid" freezes that
-// editor. On the tab the grid always fills the panel (no scroll bar): tiles and text scale.
+// The Actions tab's button grids: columns × rows and the tiles placed in them (actionTiles.tsx).
+// Arranged only on LAYOUT > Actions tab; "Lock grid" freezes that editor. On the tab the grid
+// always fills the panel (no scroll bar): tiles and text scale.
+//
+// Presets: "Main" (setting `actions.grid.v2`, as before presets existed) and up to MAX_PRESETS
+// more (`actions.presets.v1`), each used automatically for the vehicle types ticked on it. A type
+// is ticked on one preset at most; Main is used for every type no other preset has. The lock is
+// one for all (Main's `locked`).
 import { getSetting, setSetting, useSetting } from "../../core/settings";
+import type { VehicleClass } from "../../core/types";
 import type { TileType } from "./actionTiles";
 
 export interface GridTile {
@@ -18,6 +24,8 @@ export interface GridTile {
   /** Heading: its text, and what it shows after it ("— current: …"). */
   text?: string;
   info?: "mission" | "mode";
+  /** A user's button / switch (CONFIG > Buttons & Switches): its id. */
+  control?: string;
 }
 
 export interface ActionsGrid {
@@ -79,6 +87,19 @@ export function freeSpot(g: ActionsGrid, w: number, h: number): { x: number; y: 
   return null;
 }
 
+/** Where a new tile of usual size w × h dropped on cell (x, y) goes: that size with its top-left
+ *  on the cell (moved left / up to stay inside the grid), else 1 × 1 on the cell. `ok` false =
+ *  neither fits (the usual size is returned, to show where it would have gone). */
+export function dropSpot(g: ActionsGrid, w: number, h: number, x: number, y: number): { x: number; y: number; w: number; h: number; ok: boolean } {
+  const cw = Math.min(w, g.cols);
+  const ch = Math.min(h, g.rows);
+  const full = { x: Math.max(0, Math.min(g.cols - cw, x)), y: Math.max(0, Math.min(g.rows - ch, y)), w: cw, h: ch };
+  if (fits(g, { key: "", type: "arm", ...full }, "")) return { ...full, ok: true };
+  const one = { x, y, w: 1, h: 1 };
+  if (fits(g, { key: "", type: "arm", ...one }, "")) return { ...one, ok: true };
+  return { ...full, ok: false };
+}
+
 /** A valid grid from anything saved: sizes clamped, tiles outside or on top of others dropped. */
 function clean(s: Partial<ActionsGrid> | null | undefined): ActionsGrid {
   if (!s || !Array.isArray(s.tiles)) return structuredClone(DEFAULT_GRID);
@@ -96,6 +117,7 @@ function clean(s: Partial<ActionsGrid> | null | undefined): ActionsGrid {
       ...(typeof raw.mode === "string" ? { mode: raw.mode } : {}),
       ...(typeof raw.text === "string" ? { text: raw.text.slice(0, 60) } : {}),
       ...(raw.info === "mission" || raw.info === "mode" ? { info: raw.info } : {}),
+      ...(typeof raw.control === "string" ? { control: raw.control } : {}),
     };
     if (g.tiles.some((o) => o.key === tile.key)) tile.key = newTileKey();
     if (fits(g, tile)) g.tiles.push(tile);
@@ -116,6 +138,156 @@ export function setGrid(g: ActionsGrid) {
   setSetting<ActionsGrid>(KEY, g);
 }
 
-export function resetGrid() {
-  setSetting<ActionsGrid | null>(KEY, { ...structuredClone(DEFAULT_GRID), locked: getGrid().locked });
+// ------------------------------------------------------------------ presets
+
+export const MAIN = "main";
+const PRESETS_KEY = "actions.presets.v1";
+/** Presets besides Main. */
+export const MAX_PRESETS = 8;
+
+/** The vehicle types a preset can be ticked for, in the order shown ("other" always uses Main). */
+export const PRESET_VEHICLES: { id: VehicleClass; label: string }[] = [
+  { id: "plane", label: "Fixed wing" },
+  { id: "vtol", label: "VTOL / QuadPlane" },
+  { id: "copter", label: "Multicopter" },
+  { id: "heli", label: "Helicopter" },
+  { id: "rover", label: "Rover" },
+  { id: "boat", label: "Boat" },
+  { id: "sub", label: "Sub" },
+];
+const VEHICLE_IDS = new Set<string>(PRESET_VEHICLES.map((p) => p.id));
+
+export interface ActionsPreset {
+  id: string;
+  name: string;
+  /** Used automatically for these vehicle types. */
+  vehicles: VehicleClass[];
+  /** Its `locked` is not used: the lock is Main's. */
+  grid: ActionsGrid;
+}
+
+export interface ActionsPresets {
+  /** Main's name (its grid is `actions.grid.v2`). */
+  mainName: string;
+  presets: ActionsPreset[];
+}
+
+/** Valid presets from anything saved: unique ids, known vehicle types each on one preset only. */
+function cleanPresets(s: Partial<ActionsPresets> | null | undefined): ActionsPresets {
+  const out: ActionsPresets = { mainName: typeof s?.mainName === "string" && s.mainName.trim() ? s.mainName.slice(0, 40) : "Main", presets: [] };
+  const taken = new Set<string>();
+  for (const raw of Array.isArray(s?.presets) ? s.presets : []) {
+    if (!raw || typeof raw !== "object" || out.presets.length >= MAX_PRESETS) continue;
+    const id = String(raw.id ?? "");
+    if (!id || id === MAIN || out.presets.some((p) => p.id === id)) continue;
+    const vehicles = (Array.isArray(raw.vehicles) ? raw.vehicles : []).filter((c): c is VehicleClass => VEHICLE_IDS.has(c) && !taken.has(c));
+    vehicles.forEach((c) => taken.add(c));
+    out.presets.push({ id, name: typeof raw.name === "string" && raw.name.trim() ? raw.name.slice(0, 40) : "Preset", vehicles, grid: { ...clean(raw.grid), locked: false } });
+  }
+  return out;
+}
+
+export function getPresets(): ActionsPresets {
+  return cleanPresets(getSetting<Partial<ActionsPresets> | null>(PRESETS_KEY, null));
+}
+
+/** The presets, re-rendering when they or Main's grid change. */
+export function usePresets(): ActionsPresets {
+  useSetting<Partial<ActionsPresets> | null>(PRESETS_KEY, null);
+  useSetting<Partial<ActionsGrid> | null>(KEY, null);
+  return getPresets();
+}
+
+function savePresets(p: ActionsPresets) {
+  setSetting<ActionsPresets>(PRESETS_KEY, p);
+}
+
+export function presetName(id: string, p = getPresets()): string {
+  return id === MAIN ? p.mainName : (p.presets.find((x) => x.id === id)?.name ?? p.mainName);
+}
+
+/** The preset the Actions tab uses for a vehicle type. */
+export function presetFor(cls: VehicleClass | null | undefined, p = getPresets()): string {
+  return (cls && p.presets.find((x) => x.vehicles.includes(cls))?.id) || MAIN;
+}
+
+/** The vehicle types a preset is used for (Main: every type no other preset has). */
+export function vehiclesOf(id: string, p = getPresets()): VehicleClass[] {
+  return PRESET_VEHICLES.map((v) => v.id).filter((c) => presetFor(c, p) === id);
+}
+
+/** A preset's grid, with the one lock (an unknown id = Main's). */
+export function getPresetGrid(id: string, p = getPresets()): ActionsGrid {
+  const main = getGrid();
+  const preset = id === MAIN ? null : p.presets.find((x) => x.id === id);
+  return preset ? { ...preset.grid, locked: main.locked } : main;
+}
+
+/** Change a preset's grid; a change of `locked` locks / unlocks them all. */
+export function setPresetGrid(id: string, g: ActionsGrid) {
+  const p = getPresets();
+  if (id === MAIN || !p.presets.some((x) => x.id === id)) return setGrid(g);
+  if (g.locked !== getGrid().locked) setGrid({ ...getGrid(), locked: g.locked });
+  savePresets({ ...p, presets: p.presets.map((x) => (x.id === id ? { ...x, grid: { ...g, locked: false } } : x)) });
+}
+
+/** The grid the Actions tab shows for this vehicle (its type's preset). */
+export function useTabGrid(cls: VehicleClass | null | undefined): ActionsGrid {
+  const p = usePresets();
+  return getPresetGrid(presetFor(cls, p), p);
+}
+
+/** A new preset holding a copy of `grid`, ticked for no vehicle; its id, or null when there are
+ *  MAX_PRESETS already. */
+export function addPreset(grid: ActionsGrid): string | null {
+  const p = getPresets();
+  if (p.presets.length >= MAX_PRESETS) return null;
+  const names = new Set([p.mainName, ...p.presets.map((x) => x.name)]);
+  let n = p.presets.length + 2;
+  while (names.has(`Preset ${n}`)) n++;
+  const id = `p${newTileKey()}`;
+  savePresets({ ...p, presets: [...p.presets, { id, name: `Preset ${n}`, vehicles: [], grid: { ...structuredClone(grid), locked: false } }] });
+  return id;
+}
+
+export function renamePreset(id: string, name: string) {
+  const p = getPresets();
+  const n = name.slice(0, 40);
+  if (id === MAIN) savePresets({ ...p, mainName: n });
+  else savePresets({ ...p, presets: p.presets.map((x) => (x.id === id ? { ...x, name: n } : x)) });
+}
+
+export function deletePreset(id: string) {
+  const p = getPresets();
+  savePresets({ ...p, presets: p.presets.filter((x) => x.id !== id) });
+}
+
+/** The presets whose grid has this button / switch (their names). */
+export function presetsWithControl(control: string): string[] {
+  const p = getPresets();
+  return [MAIN, ...p.presets.map((x) => x.id)].filter((id) => getPresetGrid(id, p).tiles.some((t) => t.control === control)).map((id) => presetName(id, p));
+}
+
+/** A button / switch was deleted: take its tiles off every preset. */
+export function removeControlTiles(control: string) {
+  const main = getGrid();
+  if (main.tiles.some((t) => t.control === control)) setGrid({ ...main, tiles: main.tiles.filter((t) => t.control !== control) });
+  const p = getPresets();
+  if (p.presets.some((x) => x.grid.tiles.some((t) => t.control === control))) {
+    savePresets({ ...p, presets: p.presets.map((x) => ({ ...x, grid: { ...x.grid, tiles: x.grid.tiles.filter((t) => t.control !== control) } })) });
+  }
+}
+
+/** Tick / untick a vehicle type on a preset. Ticking takes it off any other preset; Main is
+ *  never ticked (it has what no other preset has). */
+export function setPresetVehicle(id: string, cls: VehicleClass, on: boolean) {
+  if (id === MAIN) return;
+  const p = getPresets();
+  savePresets({
+    ...p,
+    presets: p.presets.map((x) => {
+      const rest = x.vehicles.filter((c) => c !== cls);
+      return { ...x, vehicles: x.id === id && on ? [...rest, cls] : rest };
+    }),
+  });
 }
