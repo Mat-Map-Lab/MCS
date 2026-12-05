@@ -7,6 +7,7 @@
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
 // parameter files MCS starts them with (crates/mcs-core/src/sitl.rs, `preset`). ArduPilot
 // only publishes Windows SITL builds for the current stable / beta / master, not older versions.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,10 +20,14 @@ const BINARIES = [
   ["CopterStable/ArduCopter.elf", "ArduCopter.exe"],
   ["RoverStable/ArduRover.elf", "ArduRover.exe"],
 ];
-const DLLS = [
-  "cygatomic-1.dll", "cyggcc_s-1.dll", "cyggcc_s-seh-1.dll", "cyggomp-1.dll", "cygiconv-2.dll",
-  "cygintl-8.dll", "cygquadmath-0.dll", "cygssp-0.dll", "cygstdc++-6.dll", "cygwin1.dll",
-];
+// Only the DLLs the 64-bit simulators load (as `DLLS` in crates/mcs-core/src/sitl.rs); the
+// server's folders also hold 32-bit ones they never use.
+const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
+// The source of the Cygwin DLLs is attached to this version's GitHub Release
+// (scripts/fetch-cygwin-sources.mjs, RELEASING.md); the notice links to it.
+const REPO_URL = "https://github.com/f16v1per/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
+const VERSION = JSON.parse(fs.readFileSync(path.join(OUT, "..", "..", "package.json"), "utf8")).version;
+const RELEASE_URL = `${REPO_URL}/releases/tag/v${VERSION}`;
 // The stable builds share one set of DLLs: take them from the Plane folder.
 const FILES = [
   ...BINARIES.map(([from, to]) => [SITL + from, to]),
@@ -52,21 +57,46 @@ for (const [url, rel] of FILES) {
   console.log(`${(bytes.length / 1048576).toFixed(1)} MB`);
   fetched++;
 }
-
-// Record which versions are in the bundle (from the version string inside each binary).
-const versions = BINARIES.map(([, exe]) => {
-  const text = fs.readFileSync(path.join(OUT, exe)).toString("latin1");
-  return text.match(/Ardu[A-Za-z]+ V\d+\.\d+\.\d+[\w-]*/)?.[0] ?? `${exe}: version unknown`;
-});
-fs.writeFileSync(path.join(OUT, "VERSION.txt"), versions.join("\r\n") + "\r\n");
+// DLLs an older version of this script fetched would otherwise still go into the installer.
+for (const f of fs.readdirSync(OUT).filter((f) => f.toLowerCase().endsWith(".dll") && !DLLS.includes(f))) {
+  fs.rmSync(path.join(OUT, f));
+  console.log(`SITL bundle: removed ${f} (not used)`);
+}
 
 // License notice (installed as sitl\NOTICE.txt, licenses in sitl\licenses\): the simulators are
-// ArduPilot (GPLv3) built against Cygwin; the source is named by the exact commit and version
-// found inside the binaries, so the notice always matches what ships.
+// ArduPilot (GPLv3) built against Cygwin. The installer holds no source code: the notice links
+// to the exact ArduPilot commit (read from the binaries) and to this version's GitHub Release,
+// where the Cygwin source packages are attached; it names them from cygwin-sources.json
+// (scripts/fetch-cygwin-sources.mjs) when that file describes these exact DLLs.
 const latin = (f) => fs.readFileSync(path.join(OUT, f)).toString("latin1");
-const commits = [...new Set(BINARIES.map(([, exe]) => latin(exe).match(/Ardu[A-Za-z]+ V[\d.]+[\w-]* \(([0-9a-f]{7,40})\)/)?.[1] ?? "unknown"))];
+const builds = BINARIES.map(([, exe]) => {
+  const m = latin(exe).match(/(Ardu[A-Za-z]+ V\d+\.\d+\.\d+[\w-]*)(?: \(([0-9a-f]{7,40})\))?/);
+  return { version: m?.[1] ?? `${exe}: version unknown`, commit: m?.[2] };
+});
+const versions = builds.map((b) => b.version);
+const commits = [...new Set(builds.map((b) => b.commit).filter(Boolean))];
+// One line per program, "ArduPlane V4.7.3 (7881f752)"; vite.config.ts reads the commits from it
+// for the About dialog.
+fs.writeFileSync(path.join(OUT, "VERSION.txt"), builds.map((b) => b.version + (b.commit ? ` (${b.commit})` : "")).join("\r\n") + "\r\n");
+const commitUrl = (c) => `https://github.com/ArduPilot/ardupilot/tree/${c}`;
 const cygwin = latin("cygwin1.dll").match(/cygwin-(\d+\.\d+\.\d+-\d+)\//)?.[1] ?? "unknown";
 const gettext = latin("cygintl-8.dll").match(/gettext-\d+\.\d+(\.\d+)?/)?.[0] ?? "gettext";
+
+const sha256 = (f) => crypto.createHash("sha256").update(fs.readFileSync(path.join(OUT, f))).digest("hex");
+let cygwinSources = [];
+try {
+  const list = JSON.parse(fs.readFileSync(path.join(OUT, "cygwin-sources.json"), "utf8"));
+  const recorded = new Map(list.flatMap((s) => s.dlls.map((d) => [d.name, d.sha256])));
+  if (DLLS.every((d) => recorded.get(d) === sha256(d))) cygwinSources = list;
+} catch {
+  // not there: named generically below
+}
+if (!cygwinSources.length) {
+  console.warn("SITL bundle: the Cygwin source packages of these DLLs are not recorded; for a release run node scripts/fetch-cygwin-sources.mjs (RELEASING.md)");
+}
+/** The source package file attached to the release for a DLL, or a description of it. */
+const sourceOf = (dll, pkg) => cygwinSources.find((s) => s.dlls.some((d) => d.name === dll))?.file ?? `the Cygwin ${pkg} source package`;
+
 const notice = `ArduPilot SITL simulators shipped with MCS
 ==========================================
 
@@ -74,35 +104,44 @@ The files in this folder are not part of MCS's own code. They are unmodified
 programs and libraries downloaded from ${SITL}
 (the Windows SITL builds ArduPilot publishes) by scripts/fetch-sitl.mjs.
 
+Where to get their source code
+------------------------------
+The installer does not contain it; it is available here:
+
+  ArduPlane.exe, ArduCopter.exe, ArduRover.exe: ArduPilot's repository at the
+  exact commit these programs were built from:
+    ${commits.length ? commits.map(commitUrl).join("\n    ") : "https://github.com/ArduPilot/ardupilot (commit unknown)"}
+  (git clone https://github.com/ArduPilot/ardupilot, git checkout <commit>,
+  then git submodule update --init --recursive for the libraries it includes.)
+
+  The Cygwin DLLs: the exact Cygwin source packages are attached to the
+  MCS ${VERSION} release, as separate downloads beside the installer:
+    ${RELEASE_URL}
+${cygwinSources.length ? cygwinSources.map((s) => `    ${s.file}  (${s.packages.join(", ")})`).join("\n") : "    (one Cygwin source package for each library below)"}
+
 ArduPlane.exe, ArduCopter.exe, ArduRover.exe
   ${versions.join(", ")}
   ArduPilot, licensed under the GNU General Public License version 3
   (licenses/GPL-3.0.txt).
-  Source code: https://github.com/ArduPilot/ardupilot
-  Exact source of these builds: commit ${commits.join(", ")}
-    https://github.com/ArduPilot/ardupilot/tree/${commits[0]}
+  Source code: commit ${commits.join(", ") || "unknown"} of https://github.com/ArduPilot/ardupilot
 
 cygwin1.dll (Cygwin ${cygwin})
   The Cygwin API library, licensed under the GNU Lesser General Public License
   version 3 or later (licenses/LGPL-3.0.txt, together with licenses/GPL-3.0.txt),
   with the Cygwin linking exception (https://cygwin.com/licensing.html).
-  Source code: https://cygwin.com/git/?p=newlib-cygwin.git (tag cygwin-${cygwin.replace(/-\d+$/, "")})
-  and the Cygwin source packages on any Cygwin mirror (https://cygwin.com/mirrors.html).
+  Source code: ${sourceOf("cygwin1.dll", "cygwin")} on the release page above;
+  also https://cygwin.com/git/?p=newlib-cygwin.git (tag cygwin-${cygwin.replace(/-\d+$/, "")}).
 
-cyggcc_s-1.dll, cyggcc_s-seh-1.dll, cygstdc++-6.dll, cygatomic-1.dll, cyggomp-1.dll, cygssp-0.dll
-  GCC runtime libraries, licensed under the GNU General Public License version 3
-  with the GCC Runtime Library Exception version 3.1 (licenses/GPL-3.0.txt,
-  licenses/GCC-exception-3.1.txt).
-cygquadmath-0.dll
-  GCC's libquadmath, licensed under the GNU Lesser General Public License
-  version 2.1 or later (licenses/LGPL-2.1.txt).
-  Source code (GCC): https://gcc.gnu.org/git.html and the Cygwin gcc source
-  package on any Cygwin mirror.
+cyggcc_s-seh-1.dll, cygstdc++-6.dll
+  GCC runtime libraries (libgcc, libstdc++), licensed under the GNU General
+  Public License version 3 with the GCC Runtime Library Exception version 3.1
+  (licenses/GPL-3.0.txt, licenses/GCC-exception-3.1.txt).
+  Source code: ${sourceOf("cyggcc_s-seh-1.dll", "gcc")} on the release page above.
 
 cygiconv-2.dll (GNU libiconv), cygintl-8.dll (libintl, GNU ${gettext})
   GNU Lesser General Public License version 2.1 or later (licenses/LGPL-2.1.txt).
-  Source code: the Cygwin libiconv and gettext source packages on any Cygwin
-  mirror; https://www.gnu.org/software/libiconv/, https://www.gnu.org/software/gettext/
+  Source code: ${sourceOf("cygiconv-2.dll", "libiconv")} and ${sourceOf("cygintl-8.dll", "gettext")}
+  on the release page above.
 
 params/
   Default parameter files from ArduPilot's Tools/autotest (GPLv3, as above).
