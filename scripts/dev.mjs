@@ -63,41 +63,63 @@ function isOurVite(pid) {
   return cmd.includes(`${norm(root)}/node_modules/`) && cmd.includes("/vite/bin/vite.js");
 }
 
-/** PIDs of this repo's MCS dev builds (src-tauri/target/…/mcs.exe) that are running. */
+/** Where cargo puts this repo's builds: CARGO_TARGET_DIR if set, else src-tauri/target. Real path
+ *  (long names, junctions resolved), as Windows reports a process's ExecutablePath. */
+function targetDir() {
+  const dir = process.env.CARGO_TARGET_DIR
+    ? path.resolve(root, "src-tauri", process.env.CARGO_TARGET_DIR)
+    : path.join(root, "src-tauri", "target");
+  try {
+    return norm(fs.realpathSync.native(dir));
+  } catch {
+    return norm(dir);
+  }
+}
+
+/** PIDs of this repo's running MCS dev builds: a debug mcs.exe under the target folder
+ *  (target/debug, or target/<triple>/debug). Only those load their screens from Vite; a release
+ *  build (check:startup, a packaging check) has them built in and doesn't need the server. */
 function runningDevMcs() {
   let out = "";
   try {
     out = execFileSync(
       "powershell",
       ["-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='mcs.exe'\" | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }"],
-      { encoding: "utf8" },
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
     );
   } catch {
     return [];
   }
-  const target = `${norm(root)}/src-tauri/target/`;
+  const target = `${targetDir()}/`;
   return out
     .split(/\r?\n/)
     .map((l) => l.trim().split("|"))
-    .filter(([pid, exe]) => pid && exe && norm(exe).startsWith(target))
+    .filter(([pid, exe]) => pid && exe && norm(exe).startsWith(target) && norm(exe).endsWith("/debug/mcs.exe"))
     .map(([pid]) => Number(pid));
 }
 
 function clearLeftover() {
   const pids = listeners();
   if (pids.length === 0) return;
+  // Sort every listener before stopping any: with another program also on the port, nothing is
+  // killed (killing our Vite first would blank a running MCS, and the port stays taken anyway).
+  const ours = [];
+  for (const pid of pids) {
+    if (isOurVite(pid)) {
+      ours.push(pid);
+      continue;
+    }
+    const cmd = commandLine(pid) || "unknown";
+    console.error(`[dev] port ${PORT} is in use by another program (PID ${pid}): ${cmd}`);
+    process.exit(1);
+  }
   const inUse = runningDevMcs();
-  if (inUse.length && pids.every(isOurVite)) {
+  if (inUse.length) {
     console.error(`[dev] MCS is already running from this repository (mcs.exe PID ${inUse.join(", ")}) and loads its screens from the`);
     console.error(`[dev] Vite server on port ${PORT}: replacing that server would leave it blank. Close that MCS first.`);
     process.exit(1);
   }
-  for (const pid of pids) {
-    if (!isOurVite(pid)) {
-      const cmd = commandLine(pid) || "unknown";
-      console.error(`[dev] port ${PORT} is in use by another program (PID ${pid}): ${cmd}`);
-      process.exit(1);
-    }
+  for (const pid of ours) {
     console.log(`[dev] stopping a leftover Vite dev server on port ${PORT} (PID ${pid})`);
     try {
       execFileSync("taskkill", ["/T", "/F", "/PID", String(pid)], { stdio: "ignore" });

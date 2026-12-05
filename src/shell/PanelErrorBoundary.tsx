@@ -9,6 +9,8 @@ interface Props {
   children: ReactNode;
   /** Draws the error instead of the panel's box (e.g. a dialog's own window). */
   renderError?: (error: Error, retry: () => void) => ReactNode;
+  /** What it wraps, for the log line ("Panel … crashed" / "Dialog … failed"). Default panel. */
+  kind?: "panel" | "dialog";
 }
 interface State {
   error: Error | null;
@@ -22,10 +24,11 @@ export class PanelErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(`Panel "${this.props.name}" crashed`, error, info.componentStack);
+    const what = this.props.kind === "dialog" ? `Dialog "${this.props.name}" failed` : `Panel "${this.props.name}" crashed`;
+    console.error(what, error, info.componentStack);
     // Into the system log too (System Log panel), for issue reports.
     const where = info.componentStack?.trim().split("\n")[0]?.trim();
-    api.systemLogWrite("error", `Panel "${this.props.name}" crashed: ${error.message}${where ? ` (${where})` : ""}`).catch(() => {});
+    api.systemLogWrite("error", `${what}: ${error.message}${where ? ` (${where})` : ""}`).catch(() => {});
   }
 
   render() {
