@@ -36,7 +36,8 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
 - A pull request with a visible UI change has screenshots of it (before / after), open map
-  sources only: `.agents/skills/drive-mcs/SKILL.md`.
+  sources only, attached to the PR with `gh … --attach`; media never goes in the repo or on a
+  media branch: `.agents/skills/drive-mcs/SKILL.md`.
 - CI runs `npm run check` on every PR: don't run it before committing or opening a PR, and
   don't wait for CI unless asked; fix failures when the user reports them. Generated files are
   still yours to update: `.agents/skills/mcs-tests/SKILL.md`.

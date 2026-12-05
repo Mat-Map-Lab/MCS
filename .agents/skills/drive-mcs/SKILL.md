@@ -1,6 +1,6 @@
 ---
 name: drive-mcs
-description: Launch MCS (the Tauri desktop app) and drive it from a script - click through the UI, read state, take screenshots of the main window and pop-out windows. Use to check a UI change in the real app or to make screenshots (e.g. for a PR). No Playwright needed.
+description: Launch MCS (the Tauri desktop app) and drive it from a script - click through the UI, read state, take screenshots of the main window and pop-out windows. Use to check a UI change in the real app or to make screenshots (e.g. for a PR) and attach them to the PR. No Playwright needed.
 ---
 
 # Driving MCS
@@ -84,6 +84,27 @@ viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI (a single-pan
 Read every screenshot before using it. A blank or grey frame means the screen wasn't laid out
 yet (workspaces lay out only when visible) or the map had no time to load tiles.
 
+## 4. Put them on the pull request
+
+Screenshots and other media never go in the repo, and never on an orphan or media branch (the
+old `pr-assets/*` branches are not used any more). Upload them to the PR itself with the GitHub
+CLI (gh 2.103 or newer):
+
+```sh
+gh pr create --body-file body.md --attach './before.png#<alt>' --attach './after.png#<alt>'
+gh pr edit <N> --attach './after.png#<alt>'      # add to an existing PR
+```
+
+Write the body with the images where you want them (`![alt](./after.png)`), then attach the
+files: gh replaces each such reference with the uploaded asset link. Logs and other text go in
+a gist that the PR links.
+
+Capture your own evidence and attach it yourself. Look at each image before uploading: the
+uploaded links can be opened by anyone who has them, so nothing private (real locations, names,
+vehicle ids) and no Google / Bing imagery. If the upload is refused (attaching needs push
+access, so this can happen on a fork PR), say in the PR body which files are waiting and leave
+them for a maintainer. Never commit images as a workaround.
+
 ## Pitfalls (each cost time once)
 
 - **The user's own MCS dev build:** every dev mcs.exe loads its screens from the one Vite server
@@ -106,7 +127,7 @@ yet (workspaces lay out only when visible) or the map had no time to load tiles.
   `DragEvent`s sharing one `new DataTransfer()`.
 - Only works with `npm run tauri dev` (the Vite dev server serves the modules `T` imports).
 
-## 4. Stop
+## 5. Stop
 
 `node .agents/skills/drive-mcs/launch.mjs --stop "$S"`, and stop the `sim_vehicle` background
 task. Closing the MCS window also ends `tauri dev`. The scratchpad `wv2` profile can be deleted
