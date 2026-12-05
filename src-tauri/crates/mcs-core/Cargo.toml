@@ -24,4 +24,4 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 ts = ["dep:ts-rs"]
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Power", "Win32_System_Registry", "Win32_System_SystemServices", "Win32_System_Threading"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading"] }

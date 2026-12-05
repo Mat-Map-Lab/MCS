@@ -6,7 +6,7 @@ use std::sync::atomic::Ordering;
 use mcs_core::kml;
 use mcs_core::mission::{self, Mission, MissionKind};
 use mcs_core::mission_commands::{self, Catalogue};
-use mcs_core::srtm::Terrain;
+use mcs_map::srtm::Terrain;
 use mcs_core::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};

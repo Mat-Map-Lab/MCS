@@ -4,7 +4,7 @@
 //! * A pump thread sends a `telemetry` snapshot to the UI at a fixed rate, independent of how fast
 //!   (or slowly) messages arrive, so the UI frame rate never depends on the link.
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
-//! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
+//! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_map::tiles`).
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
@@ -26,8 +26,8 @@ use mcs_core::keep_awake::KeepAwake;
 use mcs_core::link::{self, LinkConfig, PortInfo};
 use mcs_core::modes::{self, ModeInfo};
 use mcs_core::sitl::Sitl;
-use mcs_core::srtm::Srtm;
-use mcs_core::tiles::TileStore;
+use mcs_map::srtm::Srtm;
+use mcs_map::tiles::TileStore;
 use tauri::http::Response;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
 use tauri::{
@@ -153,21 +153,21 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
 
 /// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
 #[tauri::command]
-async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_core::tiles::TilePolicy, String> {
+async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.tile_policy())
 }
 
 /// Turn Google / Bing tile downloads on or off (CONFIG > System). Refused (stays off) when the
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
-async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_core::tiles::TilePolicy, String> {
+async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.set_commercial_downloads(enabled))
 }
 
 /// The tile servers the user added (CONFIG > System), all of them. Refused as a whole, with the
 /// reason, if any can't be used (bad id or address).
 #[tauri::command]
-async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_core::tiles::CustomTileServer>) -> Result<(), String> {
+async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_map::tiles::CustomTileServer>) -> Result<(), String> {
     state.tiles.set_custom_servers(servers)
 }
 
@@ -185,7 +185,7 @@ async fn move_cursor_by(app: AppHandle, dx: f64, dy: f64) -> Result<(), String> 
 
 /// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
 #[tauri::command]
-async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::ChartStatus, String> {
+async fn chart_status(state: State<'_, AppState>) -> Result<mcs_map::tiles::ChartStatus, String> {
     let tiles = state.tiles.clone();
     tauri::async_runtime::spawn_blocking(move || tiles.chart_status()).await.map_err(|e| e.to_string())
 }
@@ -193,7 +193,7 @@ async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::Cha
 /// For the maps' looping overlays (IEM / NOAA radar, a user's loop server): the frames now (the
 /// radar services are asked at most once a minute).
 #[tauri::command]
-async fn loop_status(state: State<'_, AppState>, source: mcs_core::frame_loop::LoopSource) -> Result<mcs_core::frame_loop::LoopStatus, String> {
+async fn loop_status(state: State<'_, AppState>, source: mcs_map::frame_loop::LoopSource) -> Result<mcs_map::frame_loop::LoopStatus, String> {
     let tiles = state.tiles.clone();
     tauri::async_runtime::spawn_blocking(move || tiles.loop_status(&source)).await.map_err(|e| e.to_string())
 }
@@ -226,18 +226,18 @@ struct DataDirInfo {
 async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result<DataDirInfo, String> {
     let (tiles, srtm) = (state.tiles.clone(), state.srtm.clone());
     tauri::async_runtime::spawn_blocking(move || {
-        let default_dir = mcs_core::tiles::default_data_dir();
+        let default_dir = mcs_map::tiles::default_data_dir();
         let dir = match dir.as_deref().map(str::trim) {
             Some(d) if !d.is_empty() => std::path::PathBuf::from(d),
             _ => default_dir.clone(),
         };
-        tiles.set_root(mcs_core::tiles::cache_dir_in(&dir));
-        let srtm_dir = mcs_core::srtm::dir_in(&dir);
+        tiles.set_root(mcs_map::tiles::cache_dir_in(&dir));
+        let srtm_dir = mcs_map::srtm::dir_in(&dir);
         srtm.set_dir(srtm_dir.clone());
         DataDirInfo {
             exists: dir.is_dir(),
             map_layers: tiles.layers_present(),
-            terrain_tiles: mcs_core::srtm::count_tiles(&srtm_dir),
+            terrain_tiles: mcs_map::srtm::count_tiles(&srtm_dir),
             dir: dir.display().to_string(),
             default_dir: default_dir.display().to_string(),
         }

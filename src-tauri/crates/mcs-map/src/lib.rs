@@ -1,0 +1,11 @@
+//! MCS maps: tile cache and tile servers, weather radar loops and other overlays, SRTM terrain.
+//!
+//! Nothing here talks to a vehicle: this crate holds what the map draws and what the data folder
+//! keeps, so it builds and tests without the vehicle side. It uses `mcs-core` only for its
+//! small helpers (`zip`, `log_throttle`); `mcs-core` never depends on it (SITL gets terrain
+//! elevation through a function, see `mcs_core::sitl::Sitl::start`).
+
+pub mod frame_loop;
+pub mod radar;
+pub mod srtm;
+pub mod tiles;

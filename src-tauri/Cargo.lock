@@ -2104,6 +2104,7 @@ dependencies = [
  "log",
  "mcs-core",
  "mcs-logic",
+ "mcs-map",
  "serde",
  "serde_json",
  "tauri",
@@ -2139,6 +2140,19 @@ dependencies = [
  "serde",
  "serde_json",
  "ts-rs",
+]
+
+[[package]]
+name = "mcs-map"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mcs-core",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "ureq",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

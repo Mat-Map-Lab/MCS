@@ -43,8 +43,8 @@ pub fn read_entry(zip: &[u8], want: impl Fn(&str) -> bool) -> Result<Option<(Str
     Ok(None)
 }
 
-/// A zip with one deflated entry, built by hand (for tests).
-#[cfg(test)]
+/// A zip with one deflated entry, built by hand (for tests here and in mcs-map).
+#[doc(hidden)]
 pub fn build(name: &str, contents: &[u8]) -> Vec<u8> {
     use std::io::Write;
     let mut deflated = Vec::new();

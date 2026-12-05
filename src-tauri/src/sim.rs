@@ -24,7 +24,7 @@ fn emit(app: &AppHandle, ev: SitlEvent) {
 pub fn start_and_connect(app: &AppHandle, options: &SitlOptions) -> Result<(), String> {
     let state = app.state::<AppState>();
     let (sitl, srtm, hub) = (state.sitl.clone(), state.srtm.clone(), state.hub.clone());
-    sitl.start(options, &srtm, &|ev| emit(app, ev))?;
+    sitl.start(options, &|lat, lon| srtm.elevation(lat, lon), &|ev| emit(app, ev))?;
 
     // SITL waits for a GCS on serial0 before it starts simulating. Keep trying to connect
     // until it's listening (first start can take a while while it creates its EEPROM).

@@ -8,13 +8,11 @@ use mcs_core::link::LinkConfig;
 use mcs_core::modes::Firmware;
 use mcs_core::params;
 use mcs_core::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
-use mcs_core::srtm::Srtm;
 
 #[test]
 #[ignore]
 fn real_arduplane_parameters() {
     let sitl = Sitl::new(Sitl::default_root());
-    let srtm = Srtm::new(std::env::temp_dir().join("mcs-no-srtm"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
         channel: SitlChannel::Stable,
@@ -28,7 +26,7 @@ fn real_arduplane_parameters() {
         custom_binary: None,
         extra_args: String::new(),
     };
-    sitl.start(&opts, &srtm, &|_| {}).expect("start sitl");
+    sitl.start(&opts, &|_, _| None, &|_| {}).expect("start sitl");
     let hub = Hub::new(|_| {});
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     let deadline = Instant::now() + Duration::from_secs(60);

@@ -71,7 +71,7 @@ pub struct LogLine {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub time_ms: u64,
     pub level: LogLevel,
-    /// Where it came from: the Rust module (`mcs_core::tiles`), or `mcs::ui` for the UI.
+    /// Where it came from: the Rust module (`mcs_map::tiles`), or `mcs::ui` for the UI.
     pub target: String,
     pub text: String,
 }
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn other_crates_only_at_warn_unless_trace() {
-        assert!(wanted("mcs_core::tiles", LogLevel::Info, LogLevel::Info));
+        assert!(wanted("mcs_map::tiles", LogLevel::Info, LogLevel::Info));
         assert!(wanted("mcs_lib", LogLevel::Debug, LogLevel::Debug));
         assert!(wanted("mcs::ui", LogLevel::Error, LogLevel::Info));
         assert!(!wanted("mcs_core", LogLevel::Debug, LogLevel::Info));

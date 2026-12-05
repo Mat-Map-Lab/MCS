@@ -24,14 +24,14 @@ WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 Follows Tauri's standard layout (v2.tauri.app/start/project-structure): web frontend at the root,
 Rust side in `src-tauri/`, which is the top of the Cargo workspace (Cargo.toml, Cargo.lock,
-target/ all live there; the `mcs-core` and `mcs-logic` library crates are members under `src-tauri/crates/`).
+target/ all live there; the `mcs-core`, `mcs-map` and `mcs-logic` library crates are members under `src-tauri/crates/`).
 npm commands run from the repo root; cargo commands run from `src-tauri/`.
 
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core, crates/mcs-logic) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-core, crates/mcs-map, crates/mcs-logic) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
 src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + integration tested)
@@ -41,24 +41,12 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
   src/modes.rs          flight-mode tables per firmware
-  src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
-                        root switchable at run time (`set_root`, data folder); open layers, Google /
-                        Bing download policy (`TilePolicy`), user tile servers (`CustomTileServer`)
-  src/frame_loop.rs     loop overlays: frame layer names (`<base>@<unix seconds>`), the memory-only
-                        frame cache, a user loop server's frames (`LoopSpec`, `{time}` formats)
-  src/radar.rs          IEM and NOAA radar for the maps' overlay menu: tile URLs, newest frame /
-                        raster catalogue, each frame's rasters
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via zip.rs)
   src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
-  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
-                        `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
-                        SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
-                        ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
-                        answers `Downloading`, ask again
-  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
+  src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip (mcs-map)
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
                         `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
@@ -76,6 +64,20 @@ src-tauri/crates/mcs-core/   all vehicle/link logic, no UI dependency (unit + in
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
                         #[ignore], internet first time)
+src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-core only for zip.rs and
+                        log_throttle.rs; mcs-core never depends on it: SITL gets terrain as a function)
+  src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
+                        root switchable at run time (`set_root`, data folder); open layers, Google /
+                        Bing download policy (`TilePolicy`), user tile servers (`CustomTileServer`)
+  src/frame_loop.rs     loop overlays: frame layer names (`<base>@<unix seconds>`), the memory-only
+                        frame cache, a user loop server's frames (`LoopSpec`, `{time}` formats)
+  src/radar.rs          IEM and NOAA radar for the maps' overlay menu: tile URLs, newest frame /
+                        raster catalogue, each frame's rasters
+  src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
+                        `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
+                        SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
+                        ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+                        answers `Downloading`, ask again
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-core's public API only (mcs-core never depends
                         on it): model (rules as stored / exported), catalogue (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested

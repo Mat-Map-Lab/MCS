@@ -25,7 +25,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 - **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
   mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
   them, events as it receives them.
-- **Core** (`cargo test -p mcs-core`, `cargo test -p mcs-logic`): unit tests next to the code, loopback
+- **Core** (`cargo test -p mcs-core`, `cargo test -p mcs-map`, `cargo test -p mcs-logic`): unit tests next to the code, loopback
   tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-core's helpers); real SITL tests are `#[ignore]`.
 - **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
 - **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).

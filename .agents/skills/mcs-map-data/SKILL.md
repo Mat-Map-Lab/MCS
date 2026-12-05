@@ -42,7 +42,7 @@ download: the service forbids tile export, so only viewed tiles are cached.
 
 The toolbar's overlay menu (`panels/map/overlaySetting.ts`, setting `map.overlay`, shared by all
 maps): one overlay, an opacity each. Loop overlays (IEM / NOAA radar, a user's "Overlay (loop)"
-server; `crates/mcs-core/src/frame_loop.rs`, `radar.rs`, `panels/map/loopOverlay.ts`): each
+server; `crates/mcs-map/src/frame_loop.rs`, `radar.rs`, `panels/map/loopOverlay.ts`): each
 frame is a layer `<base>@<unix seconds>`, tiles **in memory only** (never the data folder),
 dropped once older than the loop. NOAA frames are pinned by raster id, never `time=` (it can't
 reach the newest raster); 512 px. Radar loops preload only while playing. Refused (429, radar 403): 5 min
@@ -50,7 +50,7 @@ back-off (`REFUSED_BACKOFF`).
 
 ## Terrain (SRTM)
 
-`src-tauri/crates/mcs-core/src/srtm.rs`: elevation from the `.hgt` cache (folder switchable:
+`src-tauri/crates/mcs-map/src/srtm.rs`: elevation from the `.hgt` cache (folder switchable:
 `set_dir`). `lookup(lat, lon, fetch)` downloads missing 1° squares as Mission Planner does
 (terrain.ardupilot.org SRTM1 then SRTM3, one at a time ≥ 1 s apart, listings cached a week in
 Mission Planner's format, ocean = on no list; off with the maps' Online box: `set_online`). It

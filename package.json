@@ -16,7 +16,7 @@
     "check:startup": "node scripts/startup-bench/run.mjs 11 --check",
     "check:agents": "node scripts/check-agents.mjs",
     "check:contract": "node scripts/contract.mjs",
-    "check:rust": "cd src-tauri && cargo test -p mcs-core -p mcs-logic -p mcs",
+    "check:rust": "cd src-tauri && cargo test -p mcs-core -p mcs-logic -p mcs-map -p mcs",
     "test:watch": "vitest",
     "test:dev": "node scripts/dev-stress/run.mjs"
   },
