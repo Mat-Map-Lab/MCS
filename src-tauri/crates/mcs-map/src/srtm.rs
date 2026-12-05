@@ -80,6 +80,9 @@ struct FetchState {
     enabled: bool,
     failed_at: Option<Instant>,
     worker: bool,
+    /// Squares finished since the queue was last empty: (downloaded, ocean), for one summary
+    /// line per batch instead of one per square.
+    batch: (u32, u32),
 }
 
 pub fn tile_name(lat_floor: i32, lon_floor: i32) -> String {
@@ -114,6 +117,7 @@ impl Srtm {
                     enabled: true,
                     failed_at: None,
                     worker: false,
+                    batch: (0, 0),
                 }),
                 wake: Condvar::new(),
                 agent,
@@ -260,6 +264,16 @@ fn interpolate(tile: &Tile, lat: f64, lon: f64) -> Option<f64> {
     Some(top * (1.0 - fr) + bottom * fr)
 }
 
+/// The info line once the download queue runs dry, e.g. "terrain: 23 squares downloaded, 9 ocean".
+fn batch_summary(downloaded: u32, ocean: u32) -> String {
+    let squares = |n: u32| if n == 1 { "1 square".to_string() } else { format!("{n} squares") };
+    match (downloaded, ocean) {
+        (d, 0) => format!("terrain: {} downloaded", squares(d)),
+        (0, o) => format!("terrain: {} ocean (no tile on the server)", squares(o)),
+        (d, o) => format!("terrain: {} downloaded, {o} ocean (no tile on the server)", squares(d)),
+    }
+}
+
 impl Fetcher {
     /// The download thread: one square at a time, oldest request first.
     fn run(&self) {
@@ -278,10 +292,14 @@ impl Fetcher {
                 let mut f = self.state.lock().unwrap();
                 f.queue.retain(|q| *q != sq);
                 match result {
-                    Ok(true) => log::info!("terrain {name} downloaded"),
+                    Ok(true) => {
+                        log::debug!("terrain {name} downloaded");
+                        f.batch.0 += 1;
+                    }
                     Ok(false) => {
-                        log::info!("terrain {name}: no tile on the server (ocean)");
+                        log::debug!("terrain {name}: no tile on the server (ocean)");
                         f.ocean.insert(sq);
+                        f.batch.1 += 1;
                     }
                     Err(e) => {
                         // Everything else waiting would fail the same way: drop it; the maps
@@ -290,6 +308,10 @@ impl Fetcher {
                         f.failed_at = Some(Instant::now());
                         f.queue.clear();
                     }
+                }
+                if f.queue.is_empty() && f.batch != (0, 0) {
+                    log::info!("{}", batch_summary(f.batch.0, f.batch.1));
+                    f.batch = (0, 0);
                 }
             }
             std::thread::sleep(self.gap);
@@ -579,6 +601,13 @@ mod tests {
         s.set_online(false);
         assert_eq!(s.lookup(5.5, 5.5, true), Terrain::Offline);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn one_summary_line_per_batch() {
+        assert_eq!(batch_summary(1, 0), "terrain: 1 square downloaded");
+        assert_eq!(batch_summary(23, 9), "terrain: 23 squares downloaded, 9 ocean (no tile on the server)");
+        assert_eq!(batch_summary(0, 3), "terrain: 3 squares ocean (no tile on the server)");
     }
 
     #[test]

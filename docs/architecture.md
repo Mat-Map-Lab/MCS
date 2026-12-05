@@ -72,6 +72,9 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
                         SI, forgotten after 60 s (at most 500); the telemetry pump sends it as the
                         "adsb" event every 0.5 s while there is any
+  src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
+                        component, in (reader) and out (Link's sent hook, as 255/190); field text
+                        from the messages' serde form, only for the ones the panel has open
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
@@ -179,7 +182,7 @@ reference-code/         NOT part of MCS (git-ignored): a local copy of Mission P
   `PanelErrorBoundary`. Panics are appended to `%LOCALAPPDATA%\MCS\crash.log`.
 - **System log** (`src-tauri/src/syslog.rs`): `log::…!` from every crate, panics, and UI errors
   (`PanelErrorBoundary`, uncaught errors: `system_log_write`) go to memory (last 2000 lines: the System Log
-  panel, `panels/debug/`, polls it while open) and `%LOCALAPPDATA%\MCS\mcs.log` (writer thread; `mcs.previous.log` past 4 MB).
+  panel, `panels/debug/` beside the MAVLink Inspector, polls it while open) and `%LOCALAPPDATA%\MCS\mcs.log` (writer thread; `mcs.previous.log` past 4 MB).
   `MCS_LOG=debug` for more; other crates only at warn and up.
 - **High-rate drawing stays outside React.** HUD (canvas) and map (MapLibre) subscribe to stores
   directly and redraw on `requestAnimationFrame` only when dirty. Text panels use

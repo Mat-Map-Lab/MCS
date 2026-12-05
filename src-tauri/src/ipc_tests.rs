@@ -48,6 +48,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         })
         .invoke_handler(tauri::generate_handler![
             super::send_command,
+            super::mavlink_inspector,
             super::link_status,
             super::arm,
             super::logic::logic_state,
@@ -184,6 +185,37 @@ fn send_command_errors_reach_the_ui_as_text() {
     // Wrong argument shape (a UI bug): rejected, not sent.
     let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900] }));
     assert!(r.is_err());
+}
+
+/// The MAVLink Inspector lists what the vehicle sent and what MCS sent (its GCS identity), with
+/// field values only for the messages the UI has open.
+#[test]
+fn mavlink_inspector_lists_messages_in_and_out() {
+    let (_app, webview, hub, port) = app();
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let _ = v.send(&H, &battery(77));
+    let open = json!([{ "sysid": 1, "compid": 1, "id": 1 }]);
+    let mut snap = Value::Null;
+    let found = wait_until(Duration::from_secs(3), || {
+        snap = invoke(&webview, "mavlink_inspector", json!({ "open": open })).unwrap();
+        let names = |sysid: u64| -> Vec<String> {
+            snap["messages"].as_array().unwrap().iter().filter(|m| m["key"]["sysid"] == sysid).map(|m| m["name"].as_str().unwrap().to_string()).collect()
+        };
+        names(1).contains(&"SYS_STATUS".to_string()) && names(255).contains(&"HEARTBEAT".to_string())
+    });
+    assert!(found, "inspector never showed both directions: {snap}");
+    let msgs = snap["messages"].as_array().unwrap();
+    let sys_status = msgs.iter().find(|m| m["name"] == "SYS_STATUS").unwrap();
+    let remaining = sys_status["fields"].as_array().unwrap().iter().find(|f| f["name"] == "battery_remaining").unwrap();
+    assert_eq!(remaining["value"], "77");
+    let hb = msgs.iter().find(|m| m["name"] == "HEARTBEAT" && m["key"]["sysid"] == 1).unwrap();
+    assert!(hb["fields"].is_null(), "not open, so no fields");
+    assert!(hb["count"].as_u64().unwrap() >= 1);
+    let ours = snap["components"].as_array().unwrap().iter().find(|c| c["sysid"] == 255).unwrap();
+    assert_eq!((&ours["ours"], &ours["gcs"]), (&json!(true), &json!(true)));
+    let autopilot = snap["components"].as_array().unwrap().iter().find(|c| c["sysid"] == 1).unwrap();
+    assert_eq!((&autopilot["component"], &autopilot["mavType"]), (&json!("AUTOPILOT1"), &json!("FIXED_WING")));
 }
 
 #[test]

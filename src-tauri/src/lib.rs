@@ -142,6 +142,16 @@ async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, param
     state.hub.command_by_number(sysid, command, params)
 }
 
+/// The MAVLink Inspector: every message type on the link per component, with rates; field values
+/// for the `open` ones. Polled while the panel is open.
+#[tauri::command]
+async fn mavlink_inspector(
+    state: State<'_, AppState>,
+    open: Vec<mcs_vehicle::inspector::InspectorKey>,
+) -> Result<mcs_vehicle::inspector::InspectorSnapshot, String> {
+    Ok(state.hub.inspector().snapshot(&open))
+}
+
 /// Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System setting,
 /// sent by the UI at start and when changed). The telemetry pump holds or releases it.
 #[tauri::command]
@@ -670,6 +680,7 @@ pub fn run() {
             get_modes,
             modes_for,
             send_command,
+            mavlink_inspector,
             text_file_read,
             text_file_write,
             set_map_online,
