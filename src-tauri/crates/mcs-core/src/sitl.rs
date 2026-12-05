@@ -28,15 +28,14 @@ use crate::srtm::Srtm;
 
 const BASE_URL: &str = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
 const PARAMS_URL: &str = "https://raw.githubusercontent.com/ArduPilot/ardupilot/master/Tools/autotest/";
+/// The Cygwin DLLs the 64-bit SITL builds load (stable, beta and latest import cygwin1,
+/// cyggcc_s-seh-1 and cygstdc++-6; cygstdc++-6 needs cygiconv-2 and cygintl-8). The server's
+/// folders also hold 32-bit DLLs (cygatomic-1, cyggcc_s-1, cyggomp-1, cygquadmath-0, cygssp-0)
+/// that these programs never load: not fetched.
 const DLLS: &[&str] = &[
-    "cygatomic-1.dll",
-    "cyggcc_s-1.dll",
     "cyggcc_s-seh-1.dll",
-    "cyggomp-1.dll",
     "cygiconv-2.dll",
     "cygintl-8.dll",
-    "cygquadmath-0.dll",
-    "cygssp-0.dll",
     "cygstdc++-6.dll",
     "cygwin1.dll",
 ];

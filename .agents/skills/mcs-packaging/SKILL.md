@@ -32,13 +32,21 @@ air-gapped PCs; the user decided against it for now.
 ## Bundled SITL
 The stable ArduPlane / ArduCopter / ArduRover SITL ship as resources (`src-tauri/sitl-bundle/`
 → `$INSTDIR\sitl`), fetched by `scripts/fetch-sitl.mjs` in `beforeBuildCommand` (git-ignored;
-ArduPilot publishes Windows SITL only for current stable / beta / master). The script also
-writes `sitl\NOTICE.txt` (ArduPilot commit, Cygwin and gettext versions read from the binaries;
-each DLL's license and source) and copies the texts in `licenses/` beside it.
+ArduPilot publishes Windows SITL only for current stable / beta / master). Only the five 64-bit
+Cygwin DLLs the simulators load are taken (`DLLS` in the script and in `sitl.rs`; the server's
+32-bit ones are never used). The script also writes `VERSION.txt` (version and ArduPilot commit
+per program; `vite.config.ts` reads the commit for the About dialog) and `sitl\NOTICE.txt`
+(each file's license, and where its source is: the ArduPilot commit URL, and this version's
+GitHub Release for the Cygwin source packages, named from `cygwin-sources.json`), and copies the
+texts in `licenses/` beside it. **No source code goes in the installer.**
+`scripts/fetch-cygwin-sources.mjs` (release step) finds the Cygwin packages whose DLLs match the
+bundled ones and downloads their source to attach to the release.
 `src-tauri/crates/mcs-core/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
 a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_args`).
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases
 `RELEASING.md`: versions, checks, build, and keeping the source of the shipped GPL / LGPL
-binaries available (the distributor stays responsible for it).
+binaries available (the distributor stays responsible for it): the Cygwin source packages are
+separate assets on the GitHub Release (tag `v<version>`, which the notice links to); the
+ArduPilot source is linked at its exact commit, not archived (user decision, 2026-12-04).

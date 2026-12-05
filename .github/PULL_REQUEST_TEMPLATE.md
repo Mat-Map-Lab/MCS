@@ -1,6 +1,7 @@
 ## What and why
 
-<!-- What this changes, and why. Screenshots for UI changes. -->
+<!-- What this changes, and why. Screenshots for UI changes, attached to this PR (never
+committed). Logs in a linked gist. -->
 
 ## Checklist
 

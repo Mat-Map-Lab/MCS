@@ -193,5 +193,6 @@ MCS is free software, licensed under the GNU General Public License v3.0 or late
 (`GPL-3.0-or-later`); see [LICENSE](LICENSE). The third-party packages it is built with keep their
 own licenses: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The ArduPilot simulators in the
 installer are GPLv3 and come with their own notice and source links (`sitl\NOTICE.txt` in the
-installed program). Map imagery belongs to its providers and is shown under their terms (see the
+installed program, also in About MCS): ArduPilot's repository at the exact commit, and the Cygwin
+runtime's source packages attached to each [GitHub Release](https://github.com/f16v1per/MCS/releases). Map imagery belongs to its providers and is shown under their terms (see the
 attribution on each map). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
