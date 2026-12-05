@@ -131,6 +131,38 @@ describe("export and import", () => {
   });
 });
 
+describe("parameter dictionary", () => {
+  const file = { firmware: "ArduPlane", version: "4.5.7", date: "2026-11-30", data: "H4sI" };
+
+  it("are offered for files only, unticked, and carried when chosen", async () => {
+    app = await startApp({ reply: (cmd) => (cmd === "param_docs_export" ? [file] : undefined) });
+    P = await import("./profile");
+    expect(P.partChoices().some((c) => c.id === "paramDocs")).toBe(false); // presets
+    expect(P.partChoices(true).find((c) => c.id === "paramDocs")).toMatchObject({ defaultOn: false, group: "This computer" });
+    const plain = P.buildProfile("x", new Set(["units"]));
+    expect(await P.withParamDocs(plain, new Set(["units"]))).toBe(plain); // not chosen: not asked for
+    expect(app.commands().some((c) => c.cmd === "param_docs_export")).toBe(false);
+    const full = await P.withParamDocs(P.buildProfile("x", new Set(["units", "paramDocs"])), new Set(["units", "paramDocs"]));
+    expect(full.parts.map((p) => p.id)).toEqual(["units", "paramDocs"]);
+    expect(full.parts[1].paramDocs).toEqual([file]);
+  });
+
+  it("an import adds the files (malformed entries left out) and says how many were new", async () => {
+    app = await startApp({ reply: (cmd) => (cmd === "param_docs_import" ? 1 : undefined) });
+    P = await import("./profile");
+    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      // (the label an earlier build gave the part: the applied list uses this version's)
+      { id: "paramDocs", label: "Parameter descriptions (for offline use)", paramDocs: [file, { firmware: 3 }, null] },
+    ] });
+    expect(plan.warnings).toEqual([]);
+    const sent = app.commands().filter((c) => c.cmd === "param_docs_import");
+    expect(sent.map((c) => c.args.files)).toEqual([[file]]);
+    expect(JSON.parse(sessionStorage.getItem("mcs.profile.applied") ?? "{}").applied).toEqual([
+      "Parameter dictionary (for offline use): 1 new or newer dictionary",
+    ]);
+  });
+});
+
 describe("profiles from another version", () => {
   it("a newer MCS's parts, settings, panels, HUD elements, tiles and buttons: the rest comes in, each is named", async () => {
     const plan = await importAll({
@@ -164,19 +196,19 @@ describe("profiles from another version", () => {
 
   it("a setting in another format version is not read and the current one is kept", async () => {
     put("actions.grid.v2", { cols: 3, rows: 3, locked: true, tiles: [] });
-    put("layout.plan.v3", layout("planMap"));
+    put("layout.plan.v4", layout("planMap"));
     await boot();
     const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", parts: [
       { id: "actions", label: "Actions tab", settings: { "actions.grid.v1": { cols: 4, rows: 4, tiles: [] } } },
-      { id: "screen:plan", label: "PLAN screen", screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true }, settings: { "layout.plan.v2": layout("waypoints") } },
+      { id: "screen:plan", label: "PLAN screen", screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true }, settings: { "layout.plan.v3": layout("waypoints") } },
     ] });
     expect(plan.warnings).toEqual([
       `Actions tab: "actions.grid.v1" was saved in an older format this version can't read; yours is kept.`,
       `PLAN screen: its layout was saved in an older format this version can't read; the screen keeps its current layout.`,
     ]);
     expect(get("actions.grid.v2").cols).toBe(3);
-    expect(get("layout.plan.v3")).toEqual(layout("planMap"));
-    expect(get("layout.plan.v2")).toBeUndefined();
+    expect(get("layout.plan.v4")).toEqual(layout("planMap"));
+    expect(get("layout.plan.v3")).toBeUndefined();
   });
 
   it("a profile lists what its MCS knew, so absent = at its default there", async () => {
@@ -231,21 +263,21 @@ describe("profiles from another version", () => {
   });
 
   it("a leftover old-format layout on this computer is not exported, and is ignored beside the current one", async () => {
-    // PLAN moved from v2 to v3; computers that used the old one still have layout.plan.v2 saved.
-    put("layout.plan.v2", layout("waypoints"));
-    put("layout.plan.v3", layout("planMap", "waypoints"));
+    // PLAN moved from v3 to v4; computers that used the old one still have layout.plan.v3 saved.
+    put("layout.plan.v3", layout("waypoints"));
+    put("layout.plan.v4", layout("planMap", "waypoints"));
     await boot();
     const profile = JSON.parse(P.profileToText(P.buildProfile("Mine", new Set(["screen:plan"]))));
-    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v3"]);
+    expect(Object.keys(profile.parts[0].settings)).toEqual(["layout.plan.v4"]);
 
     // A profile written before this fix carries both: no warning, the current layout comes in.
-    put("layout.plan.v3", layout("planMap"));
+    put("layout.plan.v4", layout("planMap"));
     await boot();
-    profile.parts[0].settings["layout.plan.v2"] = layout("waypoints");
+    profile.parts[0].settings["layout.plan.v3"] = layout("waypoints");
     const plan = await importAll(profile);
     expect(plan.warnings).toEqual([]);
-    expect(get("layout.plan.v3")).toEqual(layout("planMap", "waypoints"));
-    expect(get("layout.plan.v2")).toBeUndefined(); // the leftover is cleaned up
+    expect(get("layout.plan.v4")).toEqual(layout("planMap", "waypoints"));
+    expect(get("layout.plan.v3")).toBeUndefined(); // the leftover is cleaned up
   });
 
   it("a logic function using an action this version lacks comes in switched off, and is named", async () => {

@@ -4,7 +4,7 @@
 use std::sync::atomic::Ordering;
 
 use mcs_core::modes::Firmware;
-use mcs_core::param_meta::{self, MetaSet};
+use mcs_core::param_meta::{self, DocsCatalog, DocsFile, MetaSet};
 use mcs_core::params::{self, ParamSet};
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -54,9 +54,52 @@ pub async fn params_commit(state: State<'_, AppState>, sysid: u8) -> Result<(), 
 }
 
 /// Parameter documentation for a vehicle type (may download ArduPilot's file; see param_meta).
+/// `sysid`: the vehicle the parameters are from, so the documentation can match its firmware
+/// version; None (parameters from a file) gives the latest.
 #[tauri::command]
-pub async fn param_meta(firmware: Firmware) -> Result<MetaSet, String> {
-    tauri::async_runtime::spawn_blocking(move || param_meta::load(firmware, &param_meta::default_cache_dir(), true))
+pub async fn param_meta(state: State<'_, AppState>, firmware: Firmware, sysid: Option<u8>) -> Result<MetaSet, String> {
+    let version = sysid.and_then(|id| state.hub.snapshot().vehicles.into_iter().find(|v| v.sysid == id)?.firmware_version);
+    tauri::async_runtime::spawn_blocking(move || param_meta::load(firmware, version.as_ref(), &param_meta::default_cache_dir(), true))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Parameter documentation available for offline use, per vehicle type (CONFIG > System).
+#[tauri::command]
+pub async fn param_docs_catalog() -> Result<Vec<DocsCatalog>, String> {
+    tauri::async_runtime::spawn_blocking(|| param_meta::catalog(&param_meta::default_cache_dir(), true))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Download one release's documentation ("4.5.7"), or the latest (None), for use offline.
+#[tauri::command]
+pub async fn param_docs_download(firmware: Firmware, version: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || param_meta::download(firmware, version.as_deref(), &param_meta::default_cache_dir()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Delete one release's parameter dictionary ("4.5.7"), or the latest copy (None), from this PC.
+#[tauri::command]
+pub async fn param_docs_remove(firmware: Firmware, version: Option<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || param_meta::remove(firmware, version.as_deref(), &param_meta::default_cache_dir()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Every documentation file on this PC, compressed, for a UI profile.
+#[tauri::command]
+pub async fn param_docs_export() -> Result<Vec<DocsFile>, String> {
+    tauri::async_runtime::spawn_blocking(|| param_meta::export(&param_meta::default_cache_dir()))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Store documentation files from a UI profile; returns how many were new to this PC.
+#[tauri::command]
+pub async fn param_docs_import(files: Vec<DocsFile>) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || param_meta::import(&param_meta::default_cache_dir(), &files))
         .await
         .map_err(|e| e.to_string())?
 }

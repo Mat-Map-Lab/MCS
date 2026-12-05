@@ -31,7 +31,7 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
 
 - dockview workspaces must not lay out while hidden (zero size squashes panels): `Workspace`
   waits until visible and never saves a zero-size layout. Saved layouts are `layout.<id>.v<n>` (`WorkspaceDef.layoutVersion`,
-  default 2; PLAN is 3) — bump a workspace's version when its default layout changes.
+  default 2; PLAN is 4) — bump a workspace's version when its default layout changes.
 - Tauri's file-drop handler blocks HTML drag and drop on Windows (no-entry cursor on panel tabs): keep
   `dragDropEnabled: false` (main window) and `disable_drag_drop_handler()` (pop-outs).
 - Window resizes: workspaces use `proportionalLayout={false}` and `applyResizePriorities` (windowing.ts)
