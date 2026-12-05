@@ -22,6 +22,7 @@ import { SimLogPanel } from "./sim/SimLogPanel";
 import { SimMapPanel } from "./sim/SimMapPanel";
 import { SimSetupPanel } from "./sim/SimSetupPanel";
 import { SystemLogPanel } from "./debug/SystemLogPanel";
+import { MavlinkInspectorPanel } from "./debug/MavlinkInspectorPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
 export type ModuleHome = "data" | "plan" | "config" | "sim" | "debug";
@@ -84,6 +85,8 @@ export const MODULES: PanelDef[] = [
   // ---- for finding problems (no screen of their own)
   // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.
   { id: "systemLog", title: "System Log", component: SystemLogPanel, home: "debug" },
+  // Every MAVLink message type on the link with its rate and latest values (mcs-vehicle inspector.rs).
+  { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug" },
 ];
 
 /** A module by its id, or by the id of one of its panel instances ("quick~…"). */

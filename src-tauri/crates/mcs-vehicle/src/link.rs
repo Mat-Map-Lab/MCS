@@ -117,9 +117,14 @@ pub enum LinkEvent {
     Failed(String),
 }
 
+/// Told about every message MCS sends (header, message); runs on the sending thread, so it must
+/// be quick.
+pub type SentHook = Arc<dyn Fn(&MavHeader, &MavMessage) + Send + Sync>;
+
 /// An open connection. Dropping it (or calling [`Link::close`]) stops its threads.
 pub struct Link {
     conn: Arc<Connection<MavMessage>>,
+    on_sent: SentHook,
     stop: Arc<AtomicBool>,
     threads: Vec<JoinHandle<()>>,
     pub config: LinkConfig,
@@ -127,8 +132,9 @@ pub struct Link {
 
 impl Link {
     /// Open the transport and start the reader + heartbeat threads. `on_event` runs on the
-    /// reader thread, so it must be quick (update state, don't do I/O).
-    pub fn open<F>(config: LinkConfig, on_event: F) -> io::Result<Link>
+    /// reader thread, so it must be quick (update state, don't do I/O). `on_sent` sees every
+    /// message sent (the MAVLink Inspector's GCS traffic).
+    pub fn open<F>(config: LinkConfig, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
@@ -149,18 +155,21 @@ impl Link {
         let heartbeat = {
             let conn = conn.clone();
             let stop = stop.clone();
+            let on_sent = on_sent.clone();
             std::thread::Builder::new()
                 .name("mav-heartbeat".into())
-                .spawn(move || heartbeat_loop(conn, stop))?
+                .spawn(move || heartbeat_loop(conn, stop, on_sent))?
         };
 
-        Ok(Link { conn, stop, threads: vec![reader, heartbeat], config })
+        Ok(Link { conn, on_sent, stop, threads: vec![reader, heartbeat], config })
     }
 
     /// Send one message from the GCS identity.
     pub fn send(&self, msg: &MavMessage) -> io::Result<()> {
-        let header = MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 };
-        self.conn.send(&header, msg).map(|_| ()).map_err(|e| io::Error::other(e.to_string()))
+        let header = gcs_header();
+        self.conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))?;
+        notify_sent(&self.on_sent, &header, msg);
+        Ok(())
     }
 
     pub fn close(mut self) {
@@ -229,7 +238,21 @@ fn is_timeout(e: &io::Error) -> bool {
     matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock)
 }
 
-fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>) {
+fn gcs_header() -> MavHeader {
+    MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 }
+}
+
+/// Tell the hook about a sent message; a panic in it never fails the send.
+fn notify_sent(on_sent: &SentHook, header: &MavHeader, msg: &MavMessage) {
+    if catch_unwind(AssertUnwindSafe(|| on_sent(header, msg))).is_err() {
+        static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(10));
+        if let Some(skipped) = THROTTLE.allow() {
+            log::error!("panic while noting a sent MAVLink message; continuing{}", skipped_note(skipped));
+        }
+    }
+}
+
+fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, on_sent: SentHook) {
     let msg = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
         custom_mode: 0,
         mavtype: apm::MavType::MAV_TYPE_GCS,
@@ -238,11 +261,13 @@ fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>) {
         system_status: apm::MavState::MAV_STATE_ACTIVE,
         mavlink_version: 3,
     });
-    let header = MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 };
+    let header = gcs_header();
     let mut next = Instant::now();
     while !stop.load(Ordering::Relaxed) {
         if Instant::now() >= next {
-            let _ = conn.send(&header, &msg);
+            if conn.send(&header, &msg).is_ok() {
+                notify_sent(&on_sent, &header, &msg);
+            }
             next += Duration::from_secs(1);
         }
         std::thread::sleep(Duration::from_millis(100));

@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -121,6 +121,8 @@ export const api = {
   /** Add a line from the UI to the system log (panel crashes, uncaught errors). */
   systemLogWrite: (level: LogLevel, text: string) => call("system_log_write", { level, text }),
   debugInfo: () => call("debug_info"),
+  /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
+  mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 };
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
