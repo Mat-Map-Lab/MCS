@@ -1,14 +1,15 @@
 // What is laid over every map (setting `map.overlay`, shared by all maps like Online), picked in
 // the overlay menu of the map toolbar (baseMap.tsx): nothing, the FAA VFR sectional, IEM or NOAA
-// weather radar, or one of the user's overlay servers (CONFIG > System, customTiles.ts). One at
-// a time, each see-through by its own amount. Static overlays are a tile layer of the map style;
-// loop overlays are frames looped by loopOverlay.ts.
+// weather radar, the terrain heatmap, or one of the user's overlay servers (CONFIG > System,
+// customTiles.ts). One at a time, each see-through by its own amount. Static overlays are a tile
+// layer of the map style; loop overlays are frames looped by loopOverlay.ts; the terrain is
+// terrainOverlay.ts.
 import { getSetting, isSettingSaved } from "../../core/settings";
 import type { LoopSource } from "../../core/types";
 import { type CustomServer, customLayerName, escapeHtml } from "./customTiles";
 import { SECTIONAL_LAYER } from "./mapTypes";
 
-/** "none", "sectional", "iem", "noaa" or `custom:<server id>`. */
+/** "none", "sectional", "iem", "noaa", "terrain" or `custom:<server id>`. */
 export type OverlayId = string;
 export interface OverlaySetting {
   id: OverlayId;
@@ -43,7 +44,9 @@ export type OverlayDef =
       /** Weather radar: its age note turns into a caution when the newest frame is old. */
       radar: boolean;
       defaultOpacity: number;
-    };
+    }
+  /** The ground coloured by elevation from the SRTM terrain folder (terrainOverlay.ts). */
+  | { id: OverlayId; label: string; title: string; kind: "terrain"; defaultOpacity: number };
 
 const RADAR_NOTE = "For situational awareness only, not a weather briefing.";
 export const IEM_ATTRIBUTION =
@@ -89,6 +92,14 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
     preload: "playing",
     radar: true,
     defaultOpacity: 0.7,
+  },
+  {
+    id: "terrain",
+    label: "Terrain",
+    title:
+      "The ground coloured from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
+    kind: "terrain",
+    defaultOpacity: 0.6,
   },
 ];
 
@@ -137,7 +148,7 @@ export function defaultOverlay(): OverlaySetting {
   return { id: old?.overlay === true ? "sectional" : "none", opacity: sectional === null ? {} : { sectional } };
 }
 
-const ID = /^(none|sectional|iem|noaa|custom:[A-Za-z0-9-]{1,40})$/;
+const ID = /^(none|sectional|iem|noaa|terrain|custom:[A-Za-z0-9-]{1,40})$/;
 
 /** A saved overlay setting made safe to use (hand-edited, from an imported profile…). */
 export function normOverlay(s: unknown): OverlaySetting {

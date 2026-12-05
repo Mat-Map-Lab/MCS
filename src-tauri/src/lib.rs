@@ -27,6 +27,7 @@ use mcs_core::link::{self, LinkConfig, PortInfo};
 use mcs_core::modes::{self, ModeInfo};
 use mcs_core::sitl::Sitl;
 use mcs_core::srtm::Srtm;
+use mcs_core::terrain_heatmap::{self, TerrainHeatmap};
 use mcs_core::tiles::TileStore;
 use tauri::http::Response;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
@@ -41,6 +42,8 @@ pub(crate) struct AppState {
     pub hub: Arc<Hub>,
     pub tiles: Arc<TileStore>,
     pub srtm: Arc<Srtm>,
+    /// The maps' "Terrain" overlay (tiles from `srtm`'s folder).
+    pub heatmap: Arc<TerrainHeatmap>,
     pub sitl: Arc<Sitl>,
     /// Only one mission transfer at a time.
     pub mission_busy: Arc<AtomicBool>,
@@ -321,8 +324,9 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
         .expect("spawn telemetry pump");
 }
 
-/// `mcstile://localhost/<Layer>/<z>/<x>/<y>` (on Windows: `http://mcstile.localhost/...`).
-fn tile_response(tiles: &TileStore, path: &str) -> Response<Vec<u8>> {
+/// `mcstile://localhost/<Layer>/<z>/<x>/<y>` (on Windows: `http://mcstile.localhost/...`): map
+/// tiles, and the terrain heatmap's (layer [`terrain_heatmap::LAYER`]).
+fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Response<Vec<u8>> {
     let parts: Vec<&str> = path.trim_matches('/').split('/').collect();
     let parsed = match parts.as_slice() {
         [layer, z, x, y] => match (z.parse(), x.parse(), y.parse()) {
@@ -331,14 +335,18 @@ fn tile_response(tiles: &TileStore, path: &str) -> Response<Vec<u8>> {
         },
         _ => None,
     };
-    let tile = parsed.and_then(|(layer, z, x, y)| tiles.get(layer, z, x, y));
+    // Heatmap tiles change as terrain downloads and are quick to draw again: never cached by
+    // the WebView (a tile drawn while a square downloaded would come back after a restart).
+    let (tile, cache) = match parsed {
+        Some((terrain_heatmap::LAYER, z, x, y)) => {
+            (heatmap.tile(z, x, y).map(|bytes| mcs_core::tiles::Tile { content_type: "image/png", bytes }), "no-store")
+        }
+        Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
+        None => (None, ""),
+    };
     let builder = Response::builder().header("Access-Control-Allow-Origin", "*");
     match tile {
-        Some(t) => builder
-            .status(200)
-            .header("Content-Type", t.content_type)
-            .header("Cache-Control", "max-age=86400")
-            .body(t.bytes),
+        Some(t) => builder.status(200).header("Content-Type", t.content_type).header("Cache-Control", cache).body(t.bytes),
         None => builder.status(404).body(Vec::new()),
     }
     .unwrap_or_else(|_| Response::new(Vec::new()))
@@ -574,15 +582,17 @@ pub fn run() {
     install_panic_log();
 
     let tiles = Arc::new(TileStore::at_default_dir());
-    let tiles_for_protocol = tiles.clone();
+    let srtm = Arc::new(Srtm::at_default_dir());
+    let heatmap = Arc::new(TerrainHeatmap::new(srtm.clone()));
+    let (tiles_for_protocol, heatmap_for_protocol) = (tiles.clone(), heatmap.clone());
 
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("mcstile", move |_ctx, request, responder| {
-            let tiles = tiles_for_protocol.clone();
+            let (tiles, heatmap) = (tiles_for_protocol.clone(), heatmap_for_protocol.clone());
             let path = request.uri().path().to_string();
             // Disk/network I/O off the UI thread; many tiles load in parallel.
             tauri::async_runtime::spawn_blocking(move || {
-                responder.respond(tile_response(&tiles, &path));
+                responder.respond(tile_response(&tiles, &heatmap, &path));
             });
         })
         .setup(move |app| {
@@ -615,7 +625,8 @@ pub fn run() {
             app.manage(AppState {
                 hub,
                 tiles,
-                srtm: Arc::new(Srtm::at_default_dir()),
+                srtm,
+                heatmap,
                 // Simulators shipped with the installer ($INSTDIR\sitl; tauri.conf.json resources).
                 sitl: Arc::new(match app.path().resource_dir() {
                     Ok(res) => Sitl::new(Sitl::default_root()).with_bundled(res.join("sitl")),
@@ -674,6 +685,7 @@ pub fn run() {
             plan::mission_save_file,
             plan::terrain_elevations,
             plan::terrain_at,
+            plan::terrain_range,
             plan::change_altitude,
             plan::fly_to,
             set_data_dir,

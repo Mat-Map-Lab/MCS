@@ -17,12 +17,15 @@ const server = (over: Partial<CustomServer> = {}): CustomServer => ({
 });
 
 describe("overlay menu", () => {
-  it("offers the sectional and both radars, each with its own default opacity", () => {
+  it("offers the sectional, both radars and the terrain, each with its own default opacity", () => {
     expect(BUILT_IN_OVERLAYS.map((d) => [d.id, d.label])).toEqual([
       ["sectional", "Sectional"],
       ["iem", "IEM Radar"],
       ["noaa", "NOAA Radar"],
+      ["terrain", "Terrain"],
     ]);
+    expect(overlayOf("terrain", overlayDefs([]))).toMatchObject({ kind: "terrain", defaultOpacity: 0.6 });
+    expect(normOverlay({ id: "terrain", opacity: { terrain: 0.8 } })).toEqual({ id: "terrain", opacity: { terrain: 0.8 } });
     const sectional = overlayOf("sectional", overlayDefs([]));
     expect(sectional).toMatchObject({ kind: "static", layer: SECTIONAL_LAYER, defaultOpacity: 0.6 });
     for (const id of ["iem", "noaa"]) {
@@ -42,7 +45,7 @@ describe("overlay menu", () => {
       server({ id: "charts", name: "Charts", kind: "overlay" }),
       server({ id: "wx", name: "Wx", kind: "overlayLoop", loop: { timeFormat: "iso", stepMinutes: 10, frames: 6, delayMinutes: 5 } }),
     ]);
-    expect(defs.map((d) => d.id)).toEqual(["sectional", "iem", "noaa", "custom:charts", "custom:wx"]);
+    expect(defs.map((d) => d.id)).toEqual(["sectional", "iem", "noaa", "terrain", "custom:charts", "custom:wx"]);
     expect(overlayOf("custom:charts", defs)).toMatchObject({ kind: "static", layer: "Custom-charts", label: "Charts" });
     expect(overlayOf("custom:wx", defs)).toMatchObject({
       kind: "loop",

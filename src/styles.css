@@ -279,6 +279,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
   font: 11px monospace; color: #fff; background: rgba(20,22,24,0.7); padding: 1px 6px; border-radius: 3px;
 }
+/* The Terrain overlay's colour scale (terrainOverlay.ts): fixed width, so it never jumps; above
+   the Flight Map's mission legend (same place on every map). */
+.maplibregl-ctrl-bottom-right .map-terrain-legend {
+  width: 150px; box-sizing: border-box; margin: 0 8px 36px 0; padding: 3px 6px; border-radius: 3px;
+  font: 11px monospace; color: #fff; background: rgba(20,22,24,0.7); user-select: none;
+}
+.map-terrain-legend-bar { height: 8px; border-radius: 2px; }
+.map-terrain-legend-labels { display: flex; justify-content: space-between; margin-top: 1px; }
+.map-terrain-legend-note { text-align: center; }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { display: none; }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib a { color: inherit; }
 /* The scale as a ruler: its box is the scale length (MapLibre sets the width), with a bar and

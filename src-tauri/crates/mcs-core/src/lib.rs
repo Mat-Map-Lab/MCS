@@ -21,6 +21,7 @@ pub mod radar;
 pub mod readouts;
 pub mod sitl;
 pub mod srtm;
+pub mod terrain_heatmap;
 pub mod tiles;
 pub mod vehicle;
 pub mod wpfile;

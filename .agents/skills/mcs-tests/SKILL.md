@@ -28,6 +28,8 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 - **Core** (`cargo test -p mcs-core`, `cargo test -p mcs-logic`): unit tests next to the code, loopback
   tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-core's helpers); real SITL tests are `#[ignore]`.
 - **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
+- **Map panning** (tile loading, frame rate) with and without an overlay: `scripts/map-bench/README.md`;
+  run it for any change to map layers or overlays.
 - **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
 - A regression test goes into its area's existing test file, not a new file named after the bug.
 

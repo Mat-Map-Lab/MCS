@@ -101,6 +101,10 @@ export const api = {
   terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
   terrainAt: (lat: number, lon: number, fetch: boolean) => call("terrain_at", { lat, lon, fetch }),
+  /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
+   *  Terrain overlay's colour scale; never downloads. */
+  terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
+    call("terrain_range", { west, south, east, north, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
 
