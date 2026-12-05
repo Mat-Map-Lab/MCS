@@ -14,6 +14,10 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 - **Stress**: print their numbers and assert limits loose enough for any PC (debug builds
   included): UI `*.stress.test.ts` (`npx vitest run <file> --silent=false`), logic engine
   `cargo test -p mcs-logic --test engine_stress -- --nocapture` (simulated time).
+- **Dev environment** (`npm run test:dev`, not in CI): starts and kills `npm run dev` in the
+  combinations that broke it (leftover Vite, a running dev / release MCS, another program on the
+  port, a stale PID file, two starts at once) on port 1520 with a fake mcs.exe; no Rust build.
+  A change to `scripts/dev.mjs` gets a case there: `scripts/dev-stress/run.mjs`.
 - **Logic functions**: behaviour in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
   with a fake vehicle, the `logic` commands in `ipc_tests.rs`); the UI's tests cover only its side
   (`src/logic/*.test.ts`: `startApp({ logic })` sets what `logic_state` answers, `sendLogic` emits

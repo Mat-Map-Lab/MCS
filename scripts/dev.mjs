@@ -12,12 +12,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const PORT = 1420;
+// MCS_DEV_PORT: another port, for scripts/dev-stress (never the user's :1420 session).
+const PORT = Number(process.env.MCS_DEV_PORT ?? 1420);
+if (PORT !== 1420) process.argv.push("--port", String(PORT));
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const viteBin = path.join(root, "node_modules", "vite", "bin", "vite.js");
 // The PID of the server this script started; its command line alone (`node scripts/dev.mjs`,
 // relative) doesn't say which repository it belongs to.
-const pidFile = path.join(root, "node_modules", ".cache", "mcs-dev-server.pid");
+const pidFile = path.join(root, "node_modules", ".cache", PORT === 1420 ? "mcs-dev-server.pid" : `mcs-dev-server-${PORT}.pid`);
 
 /** PIDs listening on PORT (netstat: fast, unlike starting PowerShell). */
 function listeners() {
@@ -52,15 +54,28 @@ function commandLine(pid) {
 
 const norm = (s) => s.replaceAll("\\", "/").replace(/\/+/g, "/").toLowerCase();
 
-/** Started by this script, or by a plain `vite` of this repo (before this script existed). */
+/** Started by this script, or by a plain `vite` of this repo (before this script existed). The PID
+ *  file alone isn't proof: after that server ended, Windows may have given its PID to another
+ *  program (on the port too), which must not be killed. So the process must also be this script. */
 function isOurVite(pid) {
+  const cmd = norm(commandLine(pid));
+  let filePid = 0;
   try {
-    if (Number(fs.readFileSync(pidFile, "utf8")) === pid) return true;
+    filePid = Number(fs.readFileSync(pidFile, "utf8"));
   } catch {
     // No PID file.
   }
-  const cmd = norm(commandLine(pid));
+  if (filePid === pid && cmd.includes("scripts/dev.mjs")) return true;
   return cmd.includes(`${norm(root)}/node_modules/`) && cmd.includes("/vite/bin/vite.js");
+}
+
+/** A path as it really is (long names, junctions resolved): a process may report a short (8.3) one. */
+function real(p) {
+  try {
+    return norm(fs.realpathSync.native(p));
+  } catch {
+    return norm(p);
+  }
 }
 
 /** Where cargo puts this repo's builds: CARGO_TARGET_DIR if set, else src-tauri/target. Real path
@@ -69,11 +84,7 @@ function targetDir() {
   const dir = process.env.CARGO_TARGET_DIR
     ? path.resolve(root, "src-tauri", process.env.CARGO_TARGET_DIR)
     : path.join(root, "src-tauri", "target");
-  try {
-    return norm(fs.realpathSync.native(dir));
-  } catch {
-    return norm(dir);
-  }
+  return real(dir);
 }
 
 /** PIDs of this repo's running MCS dev builds: a debug mcs.exe under the target folder
@@ -94,7 +105,7 @@ function runningDevMcs() {
   return out
     .split(/\r?\n/)
     .map((l) => l.trim().split("|"))
-    .filter(([pid, exe]) => pid && exe && norm(exe).startsWith(target) && norm(exe).endsWith("/debug/mcs.exe"))
+    .filter(([pid, exe]) => pid && exe && real(exe).startsWith(target) && real(exe).endsWith("/debug/mcs.exe"))
     .map(([pid]) => Number(pid));
 }
 
@@ -134,11 +145,24 @@ function clearLeftover() {
   }
 }
 
-if (process.platform === "win32") {
-  clearLeftover();
-  fs.mkdirSync(path.dirname(pidFile), { recursive: true });
-  fs.writeFileSync(pidFile, String(process.pid));
-}
+if (process.platform === "win32") clearLeftover();
 
 // Run Vite in this process (arguments after `npm run dev --` reach it through process.argv).
 await import(pathToFileURL(viteBin).href);
+
+// The PID file is written once this process holds the port, not before: of two `npm run dev`
+// started at once, the one that loses the port (and exits) would otherwise overwrite the
+// winner's PID, and the winner, once left over, would look like another program.
+if (process.platform === "win32") {
+  const until = Date.now() + 60000;
+  const timer = setInterval(() => {
+    if (listeners().includes(process.pid)) {
+      fs.mkdirSync(path.dirname(pidFile), { recursive: true });
+      fs.writeFileSync(pidFile, String(process.pid));
+      clearInterval(timer);
+    } else if (Date.now() > until) {
+      clearInterval(timer);
+    }
+  }, 200);
+  timer.unref();
+}
