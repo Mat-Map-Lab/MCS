@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 mod common;
 
 use common::{fake_vehicle, gcs_config, listen, wait_for};
-use mcs_core::hub::{Hub, HubEvent};
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
-use mcs_core::mavlink::{MavConnection, MavHeader};
-use mcs_core::modes::Firmware;
+use mcs_vehicle::hub::{Hub, HubEvent};
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
+use mcs_vehicle::mavlink::{MavConnection, MavHeader};
+use mcs_vehicle::modes::Firmware;
 
 #[test]
 fn hub_discovers_vehicle_and_sends_commands() {

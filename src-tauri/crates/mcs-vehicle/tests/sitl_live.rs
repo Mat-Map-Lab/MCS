@@ -1,14 +1,13 @@
 //! Live test against real ArduPilot SITL (downloads it on first run, needs internet).
-//! Ignored by default:  cargo test -p mcs-core --test sitl_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_live -- --ignored --nocapture
 
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::Hub;
-use mcs_core::link::LinkConfig;
-use mcs_core::mission::{self, Mission, MissionItem};
-use mcs_core::modes::Firmware;
-use mcs_core::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
-use mcs_core::srtm::Srtm;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::mission::{self, Mission, MissionItem};
+use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 fn item(command: u16, frame: u8, p: [f64; 4], x: f64, y: f64, z: f64) -> MissionItem {
     MissionItem { command, frame, param1: p[0], param2: p[1], param3: p[2], param4: p[3], x, y, z, autocontinue: true }
@@ -18,7 +17,6 @@ fn item(command: u16, frame: u8, p: [f64; 4], x: f64, y: f64, z: f64) -> Mission
 #[ignore]
 fn real_arduplane_mission_round_trip() {
     let sitl = Sitl::new(Sitl::default_root());
-    let srtm = Srtm::new(std::env::temp_dir().join("mcs-no-srtm"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
         channel: SitlChannel::Stable,
@@ -32,10 +30,10 @@ fn real_arduplane_mission_round_trip() {
         custom_binary: None,
         extra_args: String::new(),
     };
-    sitl.start(&opts, &srtm, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
 
     let hub = Hub::new(|e| {
-        if let mcs_core::hub::HubEvent::StatusText(s) = e {
+        if let mcs_vehicle::hub::HubEvent::StatusText(s) = e {
             println!("vehicle: {}", s.text);
         }
     });
@@ -97,7 +95,6 @@ fn real_arduplane_mission_round_trip() {
 /// Starts ArduPlane SITL at a position and waits until it has booted (GPS fix).
 fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
     let sitl = Sitl::new(Sitl::default_root());
-    let srtm = Srtm::new(std::env::temp_dir().join("mcs-no-srtm"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
         channel: SitlChannel::Stable,
@@ -111,9 +108,9 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
         custom_binary: None,
         extra_args: String::new(),
     };
-    sitl.start(&opts, &srtm, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
     let hub = Hub::new(|e| {
-        if let mcs_core::hub::HubEvent::StatusText(s) = e {
+        if let mcs_vehicle::hub::HubEvent::StatusText(s) = e {
             println!("vehicle: {}", s.text);
         }
     });
@@ -140,11 +137,11 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
 #[ignore]
 fn real_arduplane_fence_and_rally_round_trip() {
     let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../samples/Meigs Field Geofence Polygon.kmz");
-    let corners: Vec<[f64; 2]> = match mcs_core::kml::read_file(kmz) {
+    let corners: Vec<[f64; 2]> = match mcs_vehicle::kml::read_file(kmz) {
         Ok(shapes) => {
             println!("using {kmz}: {shapes:?}");
             match shapes.into_iter().find_map(|s| match s {
-                mcs_core::kml::Shape::Polygon { outer, .. } => Some(outer),
+                mcs_vehicle::kml::Shape::Polygon { outer, .. } => Some(outer),
                 _ => None,
             }) {
                 Some(outer) => outer,

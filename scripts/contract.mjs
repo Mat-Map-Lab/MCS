@@ -29,7 +29,7 @@ const read = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcs-contract-"));
 console.log("contract: generating TypeScript types from the Rust types (cargo, feature ts)…");
 try {
-  execFileSync("cargo", ["test", "-q", "-p", "mcs-core", "-p", "mcs-logic", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
+  execFileSync("cargo", ["test", "-q", "-p", "mcs-vehicle", "-p", "mcs-logic", "-p", "mcs-map", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
     cwd: RUST,
     env: { ...process.env, TS_RS_EXPORT_DIR: tmp },
     stdio: ["ignore", "ignore", "inherit"],

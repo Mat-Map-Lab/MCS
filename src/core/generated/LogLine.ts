@@ -14,6 +14,6 @@ seq: number,
  */
 timeMs: number, level: LogLevel, 
 /**
- * Where it came from: the Rust module (`mcs_core::tiles`), or `mcs::ui` for the UI.
+ * Where it came from: the Rust module (`mcs_map::tiles`), or `mcs::ui` for the UI.
  */
 target: string, text: string, };

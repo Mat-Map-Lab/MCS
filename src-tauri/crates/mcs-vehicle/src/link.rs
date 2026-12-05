@@ -22,7 +22,7 @@ use mavlink::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::log_throttle::{LogThrottle, skipped_note};
+use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
 /// Our identity on the MAVLink network. 255/190 is what Mission Planner uses, so vehicle
 /// parameters such as SYSID_MYGCS work unchanged.

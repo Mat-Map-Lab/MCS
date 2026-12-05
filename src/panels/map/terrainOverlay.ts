@@ -1,6 +1,6 @@
 // The "Terrain" overlay (overlay menu, overlaySetting.ts): the ground coloured from the lowest to
 // the highest point in view, with hill shading, over any map type (as Mission Planner's terrain
-// heatmap). Rust draws elevation tiles from the SRTM terrain folder (mcs_core::terrain_heatmap,
+// heatmap). Rust draws elevation tiles from the SRTM terrain folder (mcs_map::terrain_heatmap,
 // Terrarium PNG); MapLibre colours (`color-relief`) and shades (`hillshade`) them on the GPU.
 //
 // The colour scale is the color-relief layer's ramp. Once the map stops moving, the view's

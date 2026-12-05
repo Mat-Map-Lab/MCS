@@ -8,8 +8,8 @@ use std::sync::OnceLock;
 use serde::Serialize;
 
 use crate::model::{Action, ActionKind, LogicControl, Scalar, js_number_text};
-use mcs_core::readouts::{self, Quantity, ReadoutValue};
-use mcs_core::vehicle::{VehicleClass, VehicleState};
+use mcs_vehicle::readouts::{self, Quantity, ReadoutValue};
+use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
 
 /// A vehicle message counts for this long after it arrives ("message contains …" is a pulse).
 pub const MESSAGE_WINDOW_MS: u64 = 2000;

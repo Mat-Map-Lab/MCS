@@ -1,20 +1,18 @@
 //! Live parameter test against real ArduPlane SITL (downloads SITL on first run).
-//! Ignored by default:  cargo test -p mcs-core --test sitl_params_live -- --ignored --nocapture
+//! Ignored by default:  cargo test -p mcs-vehicle --test sitl_params_live -- --ignored --nocapture
 
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::Hub;
-use mcs_core::link::LinkConfig;
-use mcs_core::modes::Firmware;
-use mcs_core::params;
-use mcs_core::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
-use mcs_core::srtm::Srtm;
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::params;
+use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehicle};
 
 #[test]
 #[ignore]
 fn real_arduplane_parameters() {
     let sitl = Sitl::new(Sitl::default_root());
-    let srtm = Srtm::new(std::env::temp_dir().join("mcs-no-srtm"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
         channel: SitlChannel::Stable,
@@ -28,7 +26,7 @@ fn real_arduplane_parameters() {
         custom_binary: None,
         extra_args: String::new(),
     };
-    sitl.start(&opts, &srtm, &|_| {}).expect("start sitl");
+    sitl.start(&opts, &|_, _| None, &|_| {}).expect("start sitl");
     let hub = Hub::new(|_| {});
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     let deadline = Instant::now() + Duration::from_secs(60);
@@ -46,7 +44,7 @@ fn real_arduplane_parameters() {
     let t = Instant::now();
     let ftp = params::download(&hub, 1, &|_, _| {}).expect("download");
     println!("{} parameters via {:?} in {:.1} s, defaults: {}", ftp.params.len(), ftp.via, t.elapsed().as_secs_f32(), ftp.has_defaults);
-    assert_eq!(ftp.via, mcs_core::params::ParamSource::Ftp);
+    assert_eq!(ftp.via, mcs_vehicle::params::ParamSource::Ftp);
     assert!(ftp.has_defaults);
     assert!(ftp.params.len() > 500);
     let non_default = ftp.params.iter().filter(|p| p.default.is_some_and(|d| d != p.value)).count();

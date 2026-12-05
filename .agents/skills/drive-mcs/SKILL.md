@@ -22,8 +22,8 @@ S="<scratchpad, Windows path>\\mcs"                # e.g. C:\Users\…\scratchpa
 # optional: a fake ArduPlane flying circles (Mission Planner often holds 14550). From src-tauri/:
 # build it first (foreground): a cargo build running while the app launches makes the Tauri CLI
 # panic. Then run it as a background task. LNK1104 here = one is already running: use that one.
-cargo build -q -p mcs-core --example sim_vehicle
-MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-core --example sim_vehicle
+cargo build -q -p mcs-vehicle --example sim_vehicle
+MCS_SIM_TARGET=127.0.0.1:14560 MCS_SIM_ARMED=1 cargo run -q -p mcs-vehicle --example sim_vehicle
 # the app (foreground, from the repo root): returns once the window has rendered, leaves it running
 MCS_AUTOCONNECT=udp:14560 node .agents/skills/drive-mcs/launch.mjs "$S"
 ```

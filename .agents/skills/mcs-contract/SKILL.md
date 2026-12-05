@@ -1,6 +1,6 @@
 ---
 name: mcs-contract
-description: "Use when changing anything that crosses between Rust and the UI: adding, renaming or changing a Tauri command (its arguments or result), an event, or a Rust type the UI sends or receives (a serde struct or enum in mcs-core, mcs-logic or src-tauri)."
+description: "Use when changing anything that crosses between Rust and the UI: adding, renaming or changing a Tauri command (its arguments or result), an event, or a Rust type the UI sends or receives (a serde struct or enum in mcs-vehicle, mcs-logic or src-tauri)."
 ---
 
 # The UI ↔ Rust contract

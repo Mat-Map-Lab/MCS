@@ -41,7 +41,7 @@ GitHub Release for the Cygwin source packages, named from `cygwin-sources.json`)
 texts in `licenses/` beside it. **No source code goes in the installer.**
 `scripts/fetch-cygwin-sources.mjs` (release step) finds the Cygwin packages whose DLLs match the
 bundled ones and downloads their source to attach to the release.
-`src-tauri/crates/mcs-core/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
+`src-tauri/crates/mcs-vehicle/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
 a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_args`).
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 

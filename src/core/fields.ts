@@ -1,6 +1,6 @@
 // Registry of displayable telemetry values. The Quick and Status panels (and anything else that
 // shows numbers) pick from this list. The list and the values come from Rust
-// (src-tauri/crates/mcs-core/src/readouts.rs: one implementation, also used by logic functions):
+// (src-tauri/crates/mcs-vehicle/src/readouts.rs: one implementation, also used by logic functions):
 // a new readout is added there, and appears here after `npm run check:contract -- --write`.
 import { READOUTS } from "./generated/readouts";
 import type { VehicleState } from "./types";

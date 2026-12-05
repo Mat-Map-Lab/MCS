@@ -14,7 +14,7 @@
 //
 // The parameter dictionary (ArduPilot's parameter documentation files on this PC, for a PC used offline) are a
 // part of their own, for files only and unticked unless chosen: they are megabytes, and adding
-// them never replaces anything newer here (mcs_core::param_meta::import).
+// them never replaces anything newer here (mcs_vehicle::param_meta::import).
 //
 // Applying writes the settings and reloads the main window (most stores read their settings once
 // at start); logic functions go to Rust first. The vehicle link lives in Rust, so a reload doesn't

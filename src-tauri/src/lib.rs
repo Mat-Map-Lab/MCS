@@ -1,15 +1,16 @@
-//! Tauri shell: wires `mcs-core` to the web UI.
+//! Tauri shell: wires `mcs-vehicle` to the web UI.
 //!
 //! * Commands (`invoke` from TypeScript) → [`Hub`] methods.
 //! * A pump thread sends a `telemetry` snapshot to the UI at a fixed rate, independent of how fast
 //!   (or slowly) messages arrive, so the UI frame rate never depends on the link.
 //! * Hub events become `status-text`, `command-ack`, `link-status` and `vehicle-found` events.
-//! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_core::tiles`).
+//! * `mcstile://` serves map tiles from Mission Planner's cache (see `mcs_map::tiles`).
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
 #[cfg(test)]
 mod ipc_tests;
+mod keep_awake;
 mod logic;
 mod plan;
 mod sim;
@@ -21,14 +22,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::{Hub, HubEvent, LinkStatus};
-use mcs_core::keep_awake::KeepAwake;
-use mcs_core::link::{self, LinkConfig, PortInfo};
-use mcs_core::modes::{self, ModeInfo};
-use mcs_core::sitl::Sitl;
-use mcs_core::srtm::Srtm;
-use mcs_core::terrain_heatmap::{self, TerrainHeatmap};
-use mcs_core::tiles::TileStore;
+use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
+use crate::keep_awake::KeepAwake;
+use mcs_vehicle::link::{self, LinkConfig, PortInfo};
+use mcs_vehicle::modes::{self, ModeInfo};
+use mcs_vehicle::sitl::Sitl;
+use mcs_map::srtm::Srtm;
+use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
+use mcs_map::tiles::TileStore;
 use tauri::http::Response;
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
 use tauri::{
@@ -156,21 +157,21 @@ async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), 
 
 /// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
 #[tauri::command]
-async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_core::tiles::TilePolicy, String> {
+async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.tile_policy())
 }
 
 /// Turn Google / Bing tile downloads on or off (CONFIG > System). Refused (stays off) when the
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
-async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_core::tiles::TilePolicy, String> {
+async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.set_commercial_downloads(enabled))
 }
 
 /// The tile servers the user added (CONFIG > System), all of them. Refused as a whole, with the
 /// reason, if any can't be used (bad id or address).
 #[tauri::command]
-async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_core::tiles::CustomTileServer>) -> Result<(), String> {
+async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_map::tiles::CustomTileServer>) -> Result<(), String> {
     state.tiles.set_custom_servers(servers)
 }
 
@@ -188,7 +189,7 @@ async fn move_cursor_by(app: AppHandle, dx: f64, dy: f64) -> Result<(), String> 
 
 /// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
 #[tauri::command]
-async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::ChartStatus, String> {
+async fn chart_status(state: State<'_, AppState>) -> Result<mcs_map::tiles::ChartStatus, String> {
     let tiles = state.tiles.clone();
     tauri::async_runtime::spawn_blocking(move || tiles.chart_status()).await.map_err(|e| e.to_string())
 }
@@ -196,7 +197,7 @@ async fn chart_status(state: State<'_, AppState>) -> Result<mcs_core::tiles::Cha
 /// For the maps' looping overlays (IEM / NOAA radar, a user's loop server): the frames now (the
 /// radar services are asked at most once a minute).
 #[tauri::command]
-async fn loop_status(state: State<'_, AppState>, source: mcs_core::frame_loop::LoopSource) -> Result<mcs_core::frame_loop::LoopStatus, String> {
+async fn loop_status(state: State<'_, AppState>, source: mcs_map::frame_loop::LoopSource) -> Result<mcs_map::frame_loop::LoopStatus, String> {
     let tiles = state.tiles.clone();
     tauri::async_runtime::spawn_blocking(move || tiles.loop_status(&source)).await.map_err(|e| e.to_string())
 }
@@ -229,18 +230,18 @@ struct DataDirInfo {
 async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result<DataDirInfo, String> {
     let (tiles, srtm) = (state.tiles.clone(), state.srtm.clone());
     tauri::async_runtime::spawn_blocking(move || {
-        let default_dir = mcs_core::tiles::default_data_dir();
+        let default_dir = mcs_map::tiles::default_data_dir();
         let dir = match dir.as_deref().map(str::trim) {
             Some(d) if !d.is_empty() => std::path::PathBuf::from(d),
             _ => default_dir.clone(),
         };
-        tiles.set_root(mcs_core::tiles::cache_dir_in(&dir));
-        let srtm_dir = mcs_core::srtm::dir_in(&dir);
+        tiles.set_root(mcs_map::tiles::cache_dir_in(&dir));
+        let srtm_dir = mcs_map::srtm::dir_in(&dir);
         srtm.set_dir(srtm_dir.clone());
         DataDirInfo {
             exists: dir.is_dir(),
             map_layers: tiles.layers_present(),
-            terrain_tiles: mcs_core::srtm::count_tiles(&srtm_dir),
+            terrain_tiles: mcs_map::srtm::count_tiles(&srtm_dir),
             dir: dir.display().to_string(),
             default_dir: default_dir.display().to_string(),
         }
@@ -268,14 +269,14 @@ macro_rules! ui_events {
 }
 
 ui_events! {
-    "telemetry" => mcs_core::hub::Snapshot,
-    "status-text" => mcs_core::hub::StatusText,
-    "command-ack" => mcs_core::hub::CommandAck,
+    "telemetry" => mcs_vehicle::hub::Snapshot,
+    "status-text" => mcs_vehicle::hub::StatusText,
+    "command-ack" => mcs_vehicle::hub::CommandAck,
     "link-status" => LinkStatus,
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
     "mission-progress" => plan::TransferProgress,
-    "sitl-event" => mcs_core::sitl::SitlEvent,
+    "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
 }
 
@@ -339,7 +340,7 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
     // the WebView (a tile drawn while a square downloaded would come back after a restart).
     let (tile, cache) = match parsed {
         Some((terrain_heatmap::LAYER, z, x, y)) => {
-            (heatmap.tile(z, x, y).map(|bytes| mcs_core::tiles::Tile { content_type: "image/png", bytes }), "no-store")
+            (heatmap.tile(z, x, y).map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
         }
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
         None => (None, ""),
@@ -359,7 +360,7 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
 fn install_panic_log() {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
-    static SEEN: OnceLock<Mutex<HashMap<String, mcs_core::log_throttle::LogThrottle>>> = OnceLock::new();
+    static SEEN: OnceLock<Mutex<HashMap<String, mcs_util::log_throttle::LogThrottle>>> = OnceLock::new();
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let place = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
@@ -369,11 +370,11 @@ fn install_panic_log() {
                 seen.clear();
             }
             seen.entry(place)
-                .or_insert_with(|| mcs_core::log_throttle::LogThrottle::new(Duration::from_secs(10)))
+                .or_insert_with(|| mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(10)))
                 .allow()
         };
         let Some(skipped) = allowed else { return };
-        let note = mcs_core::log_throttle::skipped_note(skipped);
+        let note = mcs_util::log_throttle::skipped_note(skipped);
         let thread = std::thread::current();
         let thread = thread.name().unwrap_or("?");
         if let Some(dir) = std::env::var_os("LOCALAPPDATA") {

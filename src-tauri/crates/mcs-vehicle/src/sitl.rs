@@ -24,7 +24,6 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::srtm::Srtm;
 
 const BASE_URL: &str = "https://firmware.ardupilot.org/Tools/MissionPlanner/sitl/";
 const PARAMS_URL: &str = "https://raw.githubusercontent.com/ArduPilot/ardupilot/master/Tools/autotest/";
@@ -254,7 +253,9 @@ impl Sitl {
     }
 
     /// Download what's needed and launch the simulator (replacing any running one).
-    pub fn start(&self, opts: &SitlOptions, srtm: &Srtm, on: &dyn Fn(SitlEvent)) -> Result<(), String> {
+    /// `elevation(lat, lon)` gives the terrain height in metres when `home_alt` is not set
+    /// (the app passes SRTM, `mcs_map::srtm::Srtm::elevation`).
+    pub fn start(&self, opts: &SitlOptions, elevation: &dyn Fn(f64, f64) -> Option<f64>, on: &dyn Fn(SitlEvent)) -> Result<(), String> {
         self.stop();
         let p = preset(opts.vehicle);
         let status = |m: String, progress: Option<f32>| on(SitlEvent::Status { message: m, progress });
@@ -340,7 +341,7 @@ impl Sitl {
         fs::create_dir_all(&run_dir).map_err(|e| e.to_string())?;
         let alt = opts
             .home_alt
-            .or_else(|| srtm.elevation(opts.home_lat, opts.home_lon))
+            .or_else(|| elevation(opts.home_lat, opts.home_lon))
             .unwrap_or(0.0);
         let mut args: Vec<String> = vec![
             format!("-M{}", p.model),
@@ -563,7 +564,7 @@ mod tests {
             extra_args: String::new(),
         };
         let messages = Mutex::new(Vec::new());
-        let result = sitl.start(&opts, &Srtm::new(base.join("srtm")), &|e| {
+        let result = sitl.start(&opts, &|_, _| None, &|e| {
             if let SitlEvent::Status { message, .. } = e {
                 messages.lock().unwrap().push(message);
             }
@@ -622,7 +623,7 @@ mod tests {
             extra_args: "--serial1 udpclient:127.0.0.1:14560".into(),
         };
         let messages = Mutex::new(Vec::new());
-        let result = sitl.start(&opts, &Srtm::new(base.join("srtm")), &|e| {
+        let result = sitl.start(&opts, &|_, _| None, &|e| {
             if let SitlEvent::Status { message, .. } = e {
                 messages.lock().unwrap().push(message);
             }
@@ -639,7 +640,7 @@ mod tests {
 
         // A missing custom program is a clear error, not a download.
         let missing = SitlOptions { custom_binary: Some(base.join("nope.exe").display().to_string()), ..opts };
-        let err = sitl.start(&missing, &Srtm::new(base.join("srtm")), &|_| {}).unwrap_err();
+        let err = sitl.start(&missing, &|_, _| None, &|_| {}).unwrap_err();
         assert!(err.contains("not found"), "{err}");
         let _ = fs::remove_dir_all(&base);
     }

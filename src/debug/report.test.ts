@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { LogLine } from "../core/types";
 import { MAX_URL, type ReportInput, newIssueUrl, reportText } from "./report";
 
-const line = (seq: number, text: string): LogLine => ({ seq, timeMs: 0, level: "warn", target: "mcs_core::tiles", text });
+const line = (seq: number, text: string): LogLine => ({ seq, timeMs: 0, level: "warn", target: "mcs_map::tiles", text });
 
 const base: ReportInput = {
   summary: "Map goes blank",
@@ -24,7 +24,7 @@ describe("reportText", () => {
     expect(t).toContain("Zoomed in and the map went grey.");
     expect(t).toContain("MCS 0.1.0 (commit abcdef1)");
     expect(t).toContain("Platform: windows x86_64");
-    expect(t).toContain("WARN  mcs_core::tiles: tile 12/1/2 failed");
+    expect(t).toContain("WARN  mcs_map::tiles: tile 12/1/2 failed");
     expect(t).toContain("thread 'x' panicked at y");
     expect(t).not.toContain("Steps to reproduce"); // left empty
   });

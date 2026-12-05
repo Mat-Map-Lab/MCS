@@ -7,9 +7,9 @@ that they ran in the UI (`src/logic/engine.ts`), and a Rust prototype (`logic_be
 measured against that UI engine to decide the move. Results of both are below.
 
 Parts:
-- `src-tauri/crates/mcs-core/examples/logic_bench_vehicle.rs`: the fake vehicle and the clock.
+- `src-tauri/crates/mcs-vehicle/examples/logic_bench_vehicle.rs`: the fake vehicle and the clock.
   Battery idles at 99 %; trial k drops it to b = k % 60 + 1 and waits for DO_SET_SERVO b.
-- `src-tauri/crates/mcs-core/examples/logic_bench_rust.rs`: Rust prototype engine (event-driven or
+- `src-tauri/crates/mcs-vehicle/examples/logic_bench_rust.rs`: Rust prototype engine (event-driven or
   100 ms polling) with the same 60 functions and repeat guard. A prototype, not the real engine.
 - `ui.mjs`: installs the same 60 functions in a running MCS over the WebView2 debug port, adds
   probes (real period of a 250 ms timer, telemetry gaps), loads the JS thread, minimizes / restores.
@@ -19,7 +19,7 @@ Parts:
 From Git Bash, repo root (PATH with cargo + node). Build once:
 
 ```sh
-(cd src-tauri && cargo build --release -p mcs-core --example logic_bench_vehicle --example logic_bench_rust)
+(cd src-tauri && cargo build --release -p mcs-vehicle --example logic_bench_vehicle --example logic_bench_rust)
 V=src-tauri/target/release/examples
 ```
 
