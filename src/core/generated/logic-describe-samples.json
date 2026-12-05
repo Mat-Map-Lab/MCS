@@ -1,8 +1,13 @@
 {
   "controls": [
     {
+      "actions": [],
+      "confirm": "double",
+      "holdMs": 3000,
       "id": "s1",
       "name": "Hold",
+      "offActions": [],
+      "revertOnRefusal": false,
       "type": "switch"
     }
   ],

@@ -221,3 +221,69 @@ fn port_in_use_gives_a_clear_error() {
     assert!(err.contains("already in use"), "unexpected error: {err}");
     assert!(!hub.link_status().connected);
 }
+
+/// A command that waits for the vehicle's answer: accepted, refused, "in progress" then accepted,
+/// and no answer (sent once more, with `confirmation` 1, before giving up).
+#[test]
+fn command_long_ack_reports_the_vehicles_answer() {
+    let hub = Hub::new(|_| {});
+    let port = listen(&hub);
+    let vehicle = Arc::new(fake_vehicle(port));
+    let h = MavHeader { system_id: 9, component_id: 1, sequence: 0 };
+    let seen: Arc<Mutex<Vec<(MavCmd, u8)>>> = Arc::default();
+    {
+        let vehicle = vehicle.clone();
+        let seen = seen.clone();
+        std::thread::spawn(move || {
+            loop {
+                let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
+                seen.lock().unwrap().push((c.command, c.confirmation));
+                let ack = |result| {
+                    let _ = vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result, ..Default::default() }));
+                };
+                match c.command {
+                    MavCmd::MAV_CMD_DO_SET_MODE => ack(apm::MavResult::MAV_RESULT_ACCEPTED),
+                    MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN => ack(apm::MavResult::MAV_RESULT_FAILED),
+                    MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION => {
+                        ack(apm::MavResult::MAV_RESULT_IN_PROGRESS);
+                        std::thread::sleep(Duration::from_millis(100));
+                        ack(apm::MavResult::MAV_RESULT_ACCEPTED);
+                    }
+                    _ => {} // silent
+                }
+            }
+        });
+    }
+    assert!(
+        wait_for(Duration::from_secs(3), || {
+            let _ = vehicle.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                mavlink_version: 3,
+                ..Default::default()
+            }));
+            hub.snapshot().vehicles.iter().any(|v| v.sysid == 9)
+        }),
+        "hub never saw the vehicle"
+    );
+
+    let t = Duration::from_millis(800);
+    let (cmd, p) = hub.mode_command(9, 5);
+    assert_eq!(hub.command_long_ack(9, cmd, p, t), Ok("accepted".into()));
+    let reboot = [1., 0., 0., 0., 0., 0., 0.];
+    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, reboot, t), Err("failed".into()));
+    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION, [0.; 7], t), Ok("accepted".into()));
+
+    let start = Instant::now();
+    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_DO_SET_SERVO, [9., 1900., 0., 0., 0., 0., 0.], t), Err("no answer".into()));
+    assert!(start.elapsed() >= t, "gave up early");
+    assert!(
+        wait_for(Duration::from_secs(1), || {
+            let s = seen.lock().unwrap();
+            s.contains(&(MavCmd::MAV_CMD_DO_SET_SERVO, 0)) && s.contains(&(MavCmd::MAV_CMD_DO_SET_SERVO, 1))
+        }),
+        "the silent command was not sent a second time with confirmation 1"
+    );
+    // A vehicle that isn't on the link.
+    assert!(hub.command_long_ack(42, cmd, p, t).is_err());
+}

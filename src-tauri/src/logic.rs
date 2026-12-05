@@ -10,7 +10,7 @@ use std::sync::atomic::AtomicBool;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mission::Mission;
 use mcs_logic::model::{LogicControl, LogicRule};
-use mcs_logic::runner::{Logic, LogicOptions, LogicSnapshot, SwitchState};
+use mcs_logic::runner::{ActionOutcome, Logic, LogicOptions, LogicSnapshot, SwitchState};
 use tauri::{AppHandle, Runtime, State};
 
 /// The running logic functions (managed state).
@@ -49,16 +49,19 @@ pub async fn logic_set_controls(logic: State<'_, LogicApp>, controls: Vec<LogicC
     logic.0.set_controls(controls)
 }
 
+/// A button pressed: logic functions see it, and its own actions run; returns what became of
+/// each (waits for the vehicle's answers, off the async workers).
 #[tauri::command]
-pub async fn logic_press(logic: State<'_, LogicApp>, id: String) -> Result<(), String> {
-    logic.0.press(&id);
-    Ok(())
+pub async fn logic_press(logic: State<'_, LogicApp>, id: String) -> Result<Vec<ActionOutcome>, String> {
+    let l = logic.0.clone();
+    tauri::async_runtime::spawn_blocking(move || l.press(&id)).await.map_err(|e| e.to_string())
 }
 
+/// A switch turned: logic functions see it, and its "on" / "off" actions run when it changed.
 #[tauri::command]
-pub async fn logic_set_switch(logic: State<'_, LogicApp>, id: String, state: SwitchState) -> Result<(), String> {
-    logic.0.set_switch(&id, state);
-    Ok(())
+pub async fn logic_set_switch(logic: State<'_, LogicApp>, id: String, state: SwitchState) -> Result<Vec<ActionOutcome>, String> {
+    let l = logic.0.clone();
+    tauri::async_runtime::spawn_blocking(move || l.set_switch(&id, state)).await.map_err(|e| e.to_string())
 }
 
 /// The vehicle selected in the UI, which the functions watch (null: the first one).

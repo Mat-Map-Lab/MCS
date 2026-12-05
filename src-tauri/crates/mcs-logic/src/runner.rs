@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::catalogue::{self, Context, MESSAGE_WINDOW_MS};
 use crate::engine::{ConditionLive, Engine, HudText, Run, Vehicles};
-use crate::model::{Action, ActionKind, LogicControl, LogicRule};
+use crate::model::{Action, ActionKind, ControlType, LogicControl, LogicRule};
 use crate::store;
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
@@ -35,6 +35,24 @@ pub const ASK_TIMEOUT: Duration = Duration::from_secs(20);
 pub const PLAN_TIMEOUT: Duration = Duration::from_secs(5);
 /// Live condition values alone are sent to the UI at most this often.
 const LIVE_EVERY: Duration = Duration::from_millis(200);
+
+/// How long a button's command waits for the vehicle's answer (COMMAND_ACK).
+pub const ACK_TIMEOUT: Duration = Duration::from_millis(1500);
+/// MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN.
+const REBOOT: f64 = 246.0;
+
+/// What became of one of a button's / switch's own actions.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct ActionOutcome {
+    /// The action in words ("change mode to Loiter").
+    pub what: String,
+    pub ok: bool,
+    /// "accepted", "sent", "done", or why not: "denied", "failed", "no answer", "no vehicle
+    /// connected"…
+    pub detail: String,
+}
 
 /// A question waiting for the user: Send / Don't send.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -235,23 +253,48 @@ impl Logic {
         saved
     }
 
-    pub fn press(&self, id: &str) {
-        let mut st = self.inner.lock();
-        if st.engine.press(id, Instant::now()) {
-            self.inner.wake(&mut st);
-        }
+    /// The user pressed a button: logic functions see it, and its own actions run (blocks until
+    /// the vehicle answered each one: call it off the UI thread).
+    pub fn press(&self, id: &str) -> Vec<ActionOutcome> {
+        let control = {
+            let mut st = self.inner.lock();
+            if st.engine.press(id, Instant::now()) {
+                self.inner.wake(&mut st);
+            }
+            st.engine.controls().iter().find(|c| c.id == id && c.kind == ControlType::Button).cloned()
+        };
+        control.map(|c| self.inner.run_control(&c, &c.actions)).unwrap_or_default()
     }
 
-    pub fn set_switch(&self, id: &str, state: SwitchState) {
+    /// The user turned a switch: logic functions see it, and its "on" / "off" actions run when it
+    /// changed (blocks like [`Logic::press`]). With `revert_on_refusal`, a failed action puts it
+    /// back where it was (the other list doesn't run).
+    pub fn set_switch(&self, id: &str, state: SwitchState) -> Vec<ActionOutcome> {
         let s = match state {
             SwitchState::On => "on",
             SwitchState::Off => "off",
             SwitchState::Toggle => "toggle",
         };
-        let mut st = self.inner.lock();
-        if st.engine.set_switch(id, s) {
-            self.inner.wake(&mut st);
+        let (now_on, control) = {
+            let mut st = self.inner.lock();
+            let changed = st.engine.set_switch(id, s);
+            if changed {
+                self.inner.wake(&mut st);
+            }
+            let on = st.engine.switches().get(id).copied().unwrap_or(false);
+            (changed.then_some(on), st.engine.controls().iter().find(|c| c.id == id).cloned())
+        };
+        let (Some(on), Some(c)) = (now_on, control) else { return Vec::new() };
+        let outcomes = self.inner.run_control(&c, if on { &c.actions } else { &c.off_actions });
+        if c.revert_on_refusal && outcomes.iter().any(|o| !o.ok) {
+            let mut st = self.inner.lock();
+            if st.engine.set_switch(id, if on { "off" } else { "on" }) {
+                self.inner.wake(&mut st);
+            }
+            drop(st);
+            (self.inner.ui)(message(format!("Switch \"{}\": back {} (the vehicle refused)", c.name, if on { "off" } else { "on" }), 4));
         }
+        outcomes
     }
 
     /// The vehicle the functions watch (the one selected in the UI); None = the first one.
@@ -446,9 +489,16 @@ impl Inner {
     }
 
     fn carry_out(self: &Arc<Self>, run: Run, controls: &[LogicControl], v: Option<&VehicleState>) {
-        let a = &run.action;
-        match a.kind {
+        match run.action.kind {
             ActionKind::HudText | ActionKind::SetSwitch => {} // while active / done by the engine
+            _ if self.ui_action(&run.action) => {}
+            _ => self.vehicle_action(run.clone(), controls, v),
+        }
+    }
+
+    /// Messages, speech, sounds and screens: done by the UI. False for any other action.
+    fn ui_action(&self, a: &Action) -> bool {
+        match a.kind {
             ActionKind::Message => {
                 let severity = match a.text("level").as_str() {
                     "alert" => 2,
@@ -460,7 +510,64 @@ impl Inner {
             ActionKind::Say => (self.ui)(LogicEvent::Say { text: a.text("text") }),
             ActionKind::Sound => (self.ui)(LogicEvent::Sound { sound: a.text("sound") }),
             ActionKind::Screen => (self.ui)(LogicEvent::Screen { screen: a.text("screen") }),
-            _ => self.vehicle_action(run.clone(), controls, v),
+            _ => return false,
+        }
+        true
+    }
+
+    /// The vehicle a button commands: the one selected in the UI, else the first one.
+    fn control_vehicle(&self) -> Option<VehicleState> {
+        let selected = self.lock().selected;
+        let ids = self.hub.vehicle_ids();
+        let sysid = selected.filter(|s| ids.contains(s)).or_else(|| ids.first().copied())?;
+        self.hub.vehicle_snapshot(sysid)
+    }
+
+    /// A button's / switch's own actions, in order, each waiting for the vehicle's answer; every
+    /// outcome also goes to the Messages tab.
+    fn run_control(&self, c: &LogicControl, actions: &[Action]) -> Vec<ActionOutcome> {
+        let controls = self.lock().engine.controls().to_vec();
+        let v = actions.iter().any(|a| catalogue::action(a.kind).vehicle).then(|| self.control_vehicle()).flatten();
+        let kind = if c.kind == ControlType::Button { "Button" } else { "Switch" };
+        actions
+            .iter()
+            .map(|a| {
+                let what = catalogue::describe(a, &controls);
+                let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.run_control_action(a, v.as_ref())))
+                    .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
+                let (ok, detail) = match r {
+                    Ok(d) => (true, d),
+                    Err(e) => (false, e),
+                };
+                (self.ui)(message(format!("{kind} \"{}\": {what}: {detail}", c.name), if ok { 6 } else { 4 }));
+                ActionOutcome { what, ok, detail }
+            })
+            .collect()
+    }
+
+    fn run_control_action(&self, a: &Action, v: Option<&VehicleState>) -> Result<String, String> {
+        match a.kind {
+            ActionKind::HudText => Err("HUD texts are for logic functions".into()),
+            ActionKind::SetSwitch => {
+                let mut st = self.lock();
+                if st.engine.set_switch(&a.text("control"), &a.text("state")) {
+                    self.wake(&mut st);
+                }
+                Ok("done".into())
+            }
+            _ if self.ui_action(a) => Ok("done".into()),
+            _ => {
+                let v = v.filter(|v| v.connected).ok_or("no vehicle connected")?;
+                let r = self.execute(a, v.sysid, true);
+                // ArduPilot refuses to reboot while armed (as Mission Planner, MCS doesn't stop it
+                // from asking): say why.
+                match r {
+                    Err(e) if v.armed && a.kind == ActionKind::Command && a.number("command") == REBOOT && e != "no answer" => {
+                        Err(format!("{e} (the autopilot refuses to reboot while armed)"))
+                    }
+                    r => r,
+                }
+            }
         }
     }
 
@@ -516,18 +623,23 @@ impl Inner {
     fn send(self: &Arc<Self>, rule_name: String, action: Action, sysid: u8, what: String) {
         let me = self.clone();
         std::thread::spawn(move || {
-            let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute(&action, sysid)))
+            let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute(&action, sysid, false)))
                 .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
             match r {
-                Ok(()) => (me.ui)(message(format!("Logic \"{rule_name}\": sent: {what}"), 6)),
+                Ok(_) => (me.ui)(message(format!("Logic \"{rule_name}\": sent: {what}"), 6)),
                 Err(e) => (me.ui)(message(format!("Logic \"{rule_name}\": {what} failed: {e}"), 3)),
             }
         });
     }
 
-    fn execute(&self, a: &Action, sysid: u8) -> Result<(), String> {
+    /// Do a vehicle action. `ack`: wait for the vehicle's COMMAND_ACK (a button press) rather
+    /// than only send (a logic function). Ok = what happened ("accepted", "sent", "done").
+    fn execute(&self, a: &Action, sysid: u8, ack: bool) -> Result<String, String> {
         let hub = &self.hub;
         let int = |k: &str| a.number(k).round();
+        let command = |(cmd, p): (MavCmd, [f32; 7])| {
+            if ack { hub.command_long_ack(sysid, cmd, p, ACK_TIMEOUT) } else { hub.command_long(sysid, cmd, p).map(|()| "sent".into()) }
+        };
         match a.kind {
             ActionKind::SetMode => {
                 let name = a.text("mode");
@@ -536,20 +648,19 @@ impl Inner {
                     .iter()
                     .find(|m| m.name.eq_ignore_ascii_case(&name))
                     .ok_or_else(|| format!("this vehicle has no mode \"{name}\""))?;
-                hub.set_mode(sysid, mode.number)
+                command(hub.mode_command(sysid, mode.number))
             }
-            ActionKind::Rtl => hub.rtl(sysid),
-            ActionKind::GotoWp => hub.set_mission_current(sysid, int("seq").clamp(0.0, 65535.0) as u16),
+            ActionKind::Rtl => command(hub.rtl_command(sysid)),
+            // Answered by MISSION_CURRENT (no COMMAND_ACK).
+            ActionKind::GotoWp => hub.set_mission_current(sysid, int("seq").clamp(0.0, 65535.0) as u16).map(|()| "sent".into()),
             ActionKind::Command => {
                 let p = ["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map(|k| a.number(k) as f32);
-                hub.command_by_number(sysid, int("command").clamp(0.0, 65535.0) as u16, p)
+                command((Hub::command_of(int("command").clamp(0.0, 65535.0) as u16)?, p))
             }
-            ActionKind::SetServo => {
-                hub.command_long(sysid, MavCmd::MAV_CMD_DO_SET_SERVO, [int("servo") as f32, int("pwm") as f32, 0., 0., 0., 0., 0.])
-            }
+            ActionKind::SetServo => command((MavCmd::MAV_CMD_DO_SET_SERVO, [int("servo") as f32, int("pwm") as f32, 0., 0., 0., 0., 0.])),
             ActionKind::SetRelay => {
                 let on = if a.text("state") == "on" { 1.0 } else { 0.0 };
-                hub.command_long(sysid, MavCmd::MAV_CMD_DO_SET_RELAY, [int("relay") as f32, on, 0., 0., 0., 0., 0.])
+                command((MavCmd::MAV_CMD_DO_SET_RELAY, [int("relay") as f32, on, 0., 0., 0., 0., 0.]))
             }
             ActionKind::SetParam => {
                 let name = a.text("name").trim().to_uppercase();
@@ -560,14 +671,14 @@ impl Inner {
                 if (got - value).abs() > 1e-4 * value.abs().max(1.0) {
                     return Err(format!("the vehicle kept {name} = {}", catalogue::number_text(got)));
                 }
-                Ok(())
+                Ok("set".into())
             }
-            ActionKind::Arm => hub.arm(sysid, true, false),
-            ActionKind::Disarm => hub.arm(sysid, false, false),
+            ActionKind::Arm => command(Hub::arm_command(true, false)),
+            ActionKind::Disarm => command(Hub::arm_command(false, false)),
             ActionKind::ReadMission => {
                 let m = self.transfer(|| mission::download(hub, sysid, MissionKind::Mission, &|_, _| {}))?;
                 (self.ui)(LogicEvent::MissionRead { sysid, mission: m });
-                Ok(())
+                Ok("read".into())
             }
             ActionKind::WriteMission => {
                 let m = self.planned_mission()?;
@@ -577,10 +688,10 @@ impl Inner {
                 }
                 self.transfer(|| mission::upload(hub, sysid, MissionKind::Mission, &m, &|_, _| {}))?;
                 (self.ui)(LogicEvent::MissionWritten { sysid, mission: m });
-                Ok(())
+                Ok("written".into())
             }
             ActionKind::HudText | ActionKind::Message | ActionKind::Say | ActionKind::Sound | ActionKind::SetSwitch | ActionKind::Screen => {
-                Ok(())
+                Ok("done".into())
             }
         }
     }

@@ -462,10 +462,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .act-heading .muted { text-transform: uppercase; font-weight: 400; margin-left: 0.3em; }
 /* LAYOUT > Actions tab: the grid editor */
 .act-editor-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; max-width: 900px; margin: 6px 0; }
+/* Presets: which grid is shown, and the vehicle types it is used for. */
+.act-presets { display: flex; flex-direction: column; gap: 6px; max-width: 1100px; margin: 8px 0; padding: 8px 10px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
+.act-presets-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.act-preset-name { width: 160px; }
+.act-preset-live { color: var(--accent); font-size: 12px; white-space: nowrap; }
+.act-preset-type { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
 .act-lock { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 .act-lock.on { color: var(--warn); font-weight: 700; }
 .act-note { color: var(--warn); margin: 2px 0 6px; }
 .act-editor { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.act-editor-main { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; flex: 1 1 620px; min-width: 620px; }
 .act-stage { position: relative; flex: none; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
 .act-stage-preview, .act-stage-layer { position: absolute; inset: 0; }
 .act-cell { position: absolute; border: 1px dashed color-mix(in srgb, var(--text-muted) 35%, transparent); border-radius: 3px; pointer-events: none; }
@@ -482,6 +489,25 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .act-ghost.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 18%, transparent); }
 .act-detail { width: 250px; display: flex; flex-direction: column; gap: 8px; }
 .act-detail-row { display: flex; align-items: center; gap: 6px; }
+/* The button bank beside the grid: every button it can hold, dragged onto it. */
+.act-bank { position: relative; width: 210px; flex: none; display: flex; flex-direction: column; gap: 6px; }
+.act-bank-head { display: flex; align-items: center; gap: 6px; }
+.act-bank-hide { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.act-bank-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; padding: 6px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; }
+.act-bank-group { display: flex; flex-direction: column; gap: 3px; }
+.act-bank-group-name { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); }
+.act-bank-item { display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px; font-size: 12px; border: 1px solid var(--border); border-radius: 3px; cursor: grab; user-select: none; touch-action: none; white-space: nowrap; }
+.act-bank-item:hover { border-color: var(--text-muted); background: var(--hover); }
+.act-bank-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.act-bank-item.used { color: var(--text-muted); }
+.act-bank.locked .act-bank-item { cursor: default; }
+.act-bank-label { overflow: hidden; text-overflow: ellipsis; }
+.act-bank-sub { overflow: hidden; text-overflow: ellipsis; }
+.act-bank-used { margin-left: auto; width: 1em; flex: none; text-align: center; color: var(--accent); }
+.act-bank.drop .act-bank-list { border: 1px solid var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--bg-panel)); }
+.act-bank-drop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--danger); background: var(--bg-panel); border: 1px solid var(--danger); border-radius: 4px; white-space: nowrap; pointer-events: none; }
+.act-bank-ghost { position: fixed; z-index: 1000; padding: 2px 8px; font-size: 12px; background: var(--accent); color: #000; border-radius: 3px; white-space: nowrap; pointer-events: none; }
+.act-bank-ghost.bad { background: var(--danger); color: #fff; }
 .logic-point.bad { border-color: var(--danger); }
 /* DATA > Logic Controls tab */
 .logic-panel { padding: 8px; overflow: auto; height: 100%; display: flex; flex-direction: column; gap: 8px; }
@@ -1316,3 +1342,32 @@ button.fav.on { color: #ffd040; }
 .param-dict-type { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .param-dict-choice { grid-template-columns: 18px 150px 1fr; margin-left: 18px; }
 .param-dict-count { align-self: center; }
+/* A user's button / switch (ControlButton): the label fills the button, and the vehicle's answer
+   shows over it for a few seconds, so the button never changes size. */
+.ctl-button { position: relative; }
+.ctl-button .confirm-stack { display: grid; width: 100%; min-width: 0; position: static; }
+.ctl-button .confirm-stack > span { justify-self: stretch; min-width: 0; white-space: normal; }
+.ctl-face { display: flex; flex-direction: column; gap: 3px; align-items: center; min-width: 0; }
+.logic-panel-switch .ctl-face { align-items: flex-start; }
+.ctl-result {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 4px;
+  background: var(--bg-raised); font-size: 11px; font-weight: 700;
+}
+.ctl-result > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl-result.ok { color: var(--accent); }
+.ctl-result.bad { color: var(--danger); }
+.act-ctl .ctl-face { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.act-ctl.switch.on { background: var(--accent-dim); border-color: var(--accent); }
+.logic-panel-edits { display: flex; flex-wrap: wrap; gap: 6px; }
+.logic-control-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logic-common-cmd { max-width: 260px; }
+/* CONFIG > Buttons & Switches */
+.ctl-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.ctl-sub { margin: 18px 0 6px; font-size: 14px; }
+.ctl-try { display: flex; align-items: center; gap: 10px; }
+.ctl-try-button { min-width: 140px; min-height: 36px; font-weight: 600; }
+.ctl-where { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.ctl-where-link { padding: 0 6px; font-size: 11px; }
+.ctl-revert { align-items: flex-start; }
+.ctl-revert input { margin-top: 2px; }
+.ctl-revert-hint { display: block; max-width: 640px; margin-top: 2px; }

@@ -1,0 +1,55 @@
+// Component test: LAYOUT > Confirmations lists the user's own buttons / switches after MCS's, and
+// changing one there (style, hold time, Default) changes the button itself, saved to Rust. The
+// Actions tab page lists only the ones on the Actions tab.
+import { act as reactAct, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { control, startApp } from "../test/harness";
+
+const settle = () => reactAct(() => new Promise((r) => setTimeout(r, 0)));
+/** The row names in a group (the "Try it" sample shows the name too). */
+const names = (group: HTMLElement) => [...group.querySelectorAll(".confirm-row-label")].map((l) => l.firstChild?.textContent);
+const relay = { id: "a", kind: "setRelay" as const, when: "start" as const, params: { relay: 0, state: "on" } };
+
+describe("LAYOUT > Confirmations: your buttons and switches", () => {
+  it("are listed at the end; style and hold time go to the button", async () => {
+    localStorage.clear();
+    const app = await startApp({ logic: { controls: [control("rb", "Reboot", "button", { actions: [relay] }), control("note", "Note", "switch")] } });
+    const { ConfirmationsEditor } = await import("./ConfirmationsEditor");
+    const { controlsStore } = await import("../logic/engine");
+    render(<ConfirmationsEditor />);
+
+    const group = screen.getByText("Your buttons & switches").closest(".confirm-group") as HTMLElement;
+    expect(names(group)).toEqual(["Reboot", "Note (switch)"]);
+    const row = group.querySelectorAll(".confirm-row")[0] as HTMLElement;
+    expect(within(group).getByText("Sends nothing to the vehicle yet, so it doesn't ask")).toBeInTheDocument();
+
+    fireEvent.change(within(row).getByLabelText("Confirmation"), { target: { value: "hold" } });
+    fireEvent.change(within(row).getByLabelText("Hold time"), { target: { value: "5" } });
+    await settle();
+    expect(controlsStore.get()[0]).toMatchObject({ confirm: "hold", holdMs: 5000 });
+    const saved = app.commands().filter((c) => c.cmd === "logic_set_controls").slice(-1)[0].args.controls as { confirm: string; holdMs: number }[];
+    expect([saved[0].confirm, saved[0].holdMs]).toEqual(["hold", 5000]);
+
+    fireEvent.click(within(row).getByRole("button", { name: "Default" }));
+    await settle();
+    expect(controlsStore.get()[0]).toMatchObject({ confirm: "double", holdMs: 3000 });
+
+    // "All to defaults" is for MCS's own buttons: yours keep their style.
+    fireEvent.change(within(row).getByLabelText("Confirmation"), { target: { value: "none" } });
+    fireEvent.click(screen.getByRole("button", { name: "All to defaults" }));
+    await settle();
+    expect(controlsStore.get()[0].confirm).toBe("none");
+  });
+
+  it("the Actions tab page lists only the ones on the Actions tab", async () => {
+    localStorage.clear();
+    await startApp({ logic: { controls: [control("on", "On the tab", "button"), control("off", "Elsewhere", "button")] } });
+    const g = await import("../panels/actions/actionsGrid");
+    const { ConfirmTable } = await import("./ConfirmationsEditor");
+    render(<ConfirmTable where="Actions tab" />);
+    expect(screen.queryByText("Your buttons & switches")).toBeNull();
+    reactAct(() => g.setGrid({ cols: 1, rows: 1, locked: false, tiles: [{ key: "c", type: "control", control: "on", x: 0, y: 0, w: 1, h: 1 }] }));
+    const group = screen.getByText("Your buttons & switches").closest(".confirm-group") as HTMLElement;
+    expect(names(group)).toEqual(["On the tab"]);
+  });
+});

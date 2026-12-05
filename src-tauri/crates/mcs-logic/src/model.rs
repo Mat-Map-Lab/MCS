@@ -102,7 +102,26 @@ pub enum ControlType {
     Switch,
 }
 
-/// A button or switch the user adds and presses in the Logic Controls panel.
+/// How the UI asks before a button / switch runs its own actions (the styles of LAYOUT >
+/// Confirmations). Only asked when it has an action for the vehicle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum PressConfirm {
+    /// Click, then click again within 3 s.
+    #[default]
+    Double,
+    /// Click, then press and hold for 3 s.
+    Hold,
+    /// A Confirm / Cancel window.
+    Dialog,
+    /// Runs on the first click.
+    None,
+}
+
+/// A button or switch the user makes (CONFIG > Buttons & Switches) and presses in the Logic
+/// Controls panel or on the Actions tab. Pressing it runs its own actions (and logic functions
+/// can watch it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -111,6 +130,34 @@ pub struct LogicControl {
     pub name: String,
     #[serde(rename = "type")]
     pub kind: ControlType,
+    /// A button: what pressing it does. A switch: what turning it on does. Run in order, at
+    /// once (the UI confirmed first, in `confirm`'s style), only when the user operates it (not
+    /// when a logic function sets a switch). `when` is not used.
+    #[serde(default)]
+    pub actions: Vec<Action>,
+    /// A switch: what turning it off does.
+    #[serde(default)]
+    pub off_actions: Vec<Action>,
+    #[serde(default)]
+    pub confirm: PressConfirm,
+    /// Hold time for `PressConfirm::Hold`, in ms (the UI keeps it within 0.5-10 s).
+    #[serde(default = "default_hold_ms")]
+    pub hold_ms: u32,
+    /// A switch: when one of the actions for turning it on (off) fails (the vehicle refused, or
+    /// didn't answer), it goes back off (on), without running the other list. The user's choice.
+    #[serde(default)]
+    pub revert_on_refusal: bool,
+}
+
+fn default_hold_ms() -> u32 {
+    3000
+}
+
+impl LogicControl {
+    /// A control with no actions of its own.
+    pub fn new(id: impl Into<String>, name: impl Into<String>, kind: ControlType) -> Self {
+        Self { id: id.into(), name: name.into(), kind, actions: Vec::new(), off_actions: Vec::new(), confirm: PressConfirm::default(), hold_ms: default_hold_ms(), revert_on_refusal: false }
+    }
 }
 
 /// When a one-off action happens: as the function becomes active, or as it stops.

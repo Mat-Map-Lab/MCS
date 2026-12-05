@@ -21,6 +21,11 @@ export type Choice = InputChoice;
 
 export const newId = () => Math.random().toString(36).slice(2, 10);
 
+/** A new button / switch with no actions of its own (it asks first once it has vehicle ones). */
+export function newControl(type: LogicControl["type"], name: string, id = newId()): LogicControl {
+  return { id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false };
+}
+
 // ------------------------------------------------------------------ inputs
 
 /** What the editor knows to offer choices (modes of the vehicle's firmware, mission commands). */
@@ -345,7 +350,7 @@ export const EXAMPLES: Example[] = [
     title: "Payload release button",
     description: "Adds a \"Release\" button (Logic Controls tab on DATA): pressing it sets servo 9 to 1900 µs, after asking",
     make: () => {
-      const button: LogicControl = { id: newId(), name: "Release", type: "button" };
+      const button = newControl("button", "Release");
       return {
         controls: [button],
         rule: {
@@ -360,7 +365,7 @@ export const EXAMPLES: Example[] = [
     title: "Loiter hold switch",
     description: "Adds a \"Hold\" switch: turning it on changes to Loiter, turning it off goes back to Auto (each asks first)",
     make: () => {
-      const sw: LogicControl = { id: newId(), name: "Hold", type: "switch" };
+      const sw = newControl("switch", "Hold");
       return {
         controls: [sw],
         rule: {

@@ -2,12 +2,12 @@
 // altitude / loiter radius…), arranged on LAYOUT > Actions tab only (actionsGrid.ts,
 // actionTiles.tsx). Nothing on the tab can be moved. The grid always fills the panel: tiles and
 // their text scale with it instead of scrolling. Risky buttons confirm in the style chosen on
-// LAYOUT > Confirmations.
+// LAYOUT > Confirmations. The grid is the preset for the vehicle's type (LAYOUT > Actions tab).
 import { useLayoutEffect, useRef, useState } from "react";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { ModeInfo, VehicleState } from "../../core/types";
-import { type ActionsGrid, useGrid } from "./actionsGrid";
+import { type ActionsGrid, useTabGrid } from "./actionsGrid";
 import { TILE_BY_TYPE, useModes } from "./actionTiles";
 
 const GAP = 4;
@@ -20,7 +20,7 @@ const FONT = 13;
 export function ActionsPanel() {
   const v = useThrottledStore(vehicleStore, 200);
   const modes = useModes(v);
-  const grid = useGrid();
+  const grid = useTabGrid(v?.vehicleClass);
   if (!v) return <div className="panel-empty">No vehicle connected.</div>;
   return <ActionsGridView grid={grid} v={v} modes={modes} />;
 }

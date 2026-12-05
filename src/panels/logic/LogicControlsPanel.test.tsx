@@ -2,7 +2,7 @@
 // the Rust engine (mocked Tauri backend) and shows what it reports back.
 import { act as reactAct, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cond, logicState, rule, startApp, type App } from "../../test/harness";
+import { cond, control, logicState, rule, startApp, type App } from "../../test/harness";
 
 let app: App;
 let Panel: typeof import("./LogicControlsPanel").LogicControlsPanel;
@@ -25,7 +25,7 @@ describe("Logic Controls panel", () => {
 
   it("a button press goes to Rust; the light follows what Rust reports", async () => {
     const r = rule({ name: "Release", conditions: [cond("ctrl:drop", "is", [true])], actions: [] });
-    app = await startApp({ logic: { controls: [{ id: "drop", name: "Drop payload", type: "button" }], rules: [r] } });
+    app = await startApp({ logic: { controls: [control("drop", "Drop payload", "button")], rules: [r] } });
     Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
     render(<Panel />);
     fireEvent.click(screen.getByRole("button", { name: /Drop payload/ }));
@@ -39,7 +39,7 @@ describe("Logic Controls panel", () => {
   });
 
   it("a switch shows ON at once and goes to Rust", async () => {
-    app = await startApp({ logic: { controls: [{ id: "lights", name: "Lights", type: "switch" }] } });
+    app = await startApp({ logic: { controls: [control("lights", "Lights", "switch")] } });
     Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
     render(<Panel />);
     const sw = screen.getByRole("button", { name: /Lights/ });
@@ -50,6 +50,39 @@ describe("Logic Controls panel", () => {
     expect(app.commands()).toEqual([{ cmd: "logic_set_switch", args: { id: "lights", state: "toggle" } }]);
     await tell({ switches: { lights: false } }); // e.g. a function turned it off
     expect(sw).toHaveTextContent("OFF");
+  });
+
+  it("a button that sends to the vehicle asks first, then shows the vehicle's answer for a few seconds", async () => {
+    const reboot = control("rb", "Reboot", "button", { actions: [{ id: "a", kind: "command", params: { command: 246, p1: 1 }, when: "start" }] });
+    app = await startApp({
+      logic: { controls: [reboot] },
+      reply: (cmd) => (cmd === "logic_press" ? [{ what: "MAV_CMD 246", ok: false, detail: "failed (the autopilot refuses to reboot while armed)" }] : undefined),
+    });
+    Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
+    render(<Panel />);
+    const b = screen.getByRole("button", { name: /Reboot/ });
+    fireEvent.click(b);
+    await settle();
+    expect(app.commands()).toEqual([]); // asked first ("Reboot?")
+    expect(b).toHaveTextContent("Reboot?");
+    fireEvent.click(b);
+    await settle();
+    expect(app.commands()).toEqual([{ cmd: "logic_press", args: { id: "rb" } }]);
+    expect(b).toHaveTextContent("✗ failed (the autopilot refuses to reboot while armed)");
+    await settle(4000);
+    expect(b).not.toHaveTextContent("✗");
+  });
+
+  it("a button that asks \"never\" sends at once and shows ✓", async () => {
+    const cam = control("cam", "Camera", "button", { confirm: "none", actions: [{ id: "a", kind: "command", params: { command: 203, p5: 1 }, when: "start" }] });
+    app = await startApp({ logic: { controls: [cam] }, reply: (cmd) => (cmd === "logic_press" ? [{ what: "MAV_CMD 203", ok: true, detail: "accepted" }] : undefined) });
+    Panel = (await import("./LogicControlsPanel")).LogicControlsPanel;
+    render(<Panel />);
+    const b = screen.getByRole("button", { name: /Camera/ });
+    fireEvent.click(b);
+    await settle();
+    expect(app.commands()).toEqual([{ cmd: "logic_press", args: { id: "cam" } }]);
+    expect(b).toHaveTextContent("✓ accepted");
   });
 
   it("disabled functions get no light", async () => {

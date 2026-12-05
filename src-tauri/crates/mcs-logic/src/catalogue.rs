@@ -718,7 +718,7 @@ mod export {
     #[test]
     fn export_bindings_logic_describe_samples() {
         use Scalar::{Number, Text};
-        let controls = vec![LogicControl { id: "s1".into(), name: "Hold".into(), kind: ControlType::Switch }];
+        let controls = vec![LogicControl::new("s1", "Hold", ControlType::Switch)];
         let mut samples = Vec::new();
         let mut n = 0;
         let mut add = |kind: ActionKind, params: Vec<(&str, Scalar)>| {

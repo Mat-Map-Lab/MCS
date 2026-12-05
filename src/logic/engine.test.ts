@@ -2,7 +2,7 @@
 // there). The Rust side is Tauri's mockIPC: what the UI sends is what it invokes, what Rust says
 // is the "logic" event emitted here.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cond, logicState, rule, startApp, vehicle, type App } from "../test/harness";
+import { act, cond, control, logicState, rule, startApp, vehicle, type App } from "../test/harness";
 import type { Mission } from "../core/types";
 
 let app: App;
@@ -20,7 +20,7 @@ describe("start", () => {
     app = await startApp({
       logic: {
         rules: [r],
-        controls: [{ id: "s", name: "Hold", type: "switch" }],
+        controls: [control("s", "Hold", "switch")],
         state: logicState({ active: { [r.id]: true }, switches: { s: true } }),
       },
     });
@@ -59,7 +59,7 @@ describe("edits and controls go to Rust, in order", () => {
     const r = rule({ conditions: [], actions: [] });
     app.engine.saveRules([r]);
     app.engine.saveRules([{ ...r, name: "renamed" }]);
-    app.engine.saveControls([{ id: "b", name: "Drop", type: "button" }]);
+    app.engine.saveControls([control("b", "Drop", "button")]);
     app.engine.pressButton("b");
     app.engine.setSwitch("s", "toggle");
     await vi.advanceTimersByTimeAsync(0);
@@ -163,6 +163,25 @@ describe("what Rust says", () => {
 });
 
 describe("files", () => {
+  it("a control keeps its actions and ask-first style; unknown actions are left out and named", () => {
+    const text = JSON.stringify({
+      format: "mcs-logic-functions",
+      rules: [],
+      controls: [
+        { id: "rb", name: "Reboot", type: "button", confirm: "hold", holdMs: 60000, revertOnRefusal: true, actions: [act("command", { command: 246, p1: 1 }), { id: "a", kind: "teleport", when: "start", params: {} }], offActions: [act("rtl", {})] },
+        { id: "l", name: "Lights", type: "switch", confirm: "maybe", revertOnRefusal: true, actions: [act("setRelay", { relay: 0, state: "on" })], offActions: [act("setRelay", { relay: 0, state: "off" })] },
+        { id: "old", name: "Old", type: "button" },
+      ],
+    });
+    expect(app.engine.importText(text)).toEqual({ rules: 0, controls: 3, disabled: [], leftOut: [{ name: 'Button "Reboot"', unknown: ['action "teleport"'] }] });
+    const [rb, l, old] = app.engine.controlsStore.get();
+    expect([rb.confirm, rb.actions.map((a) => a.kind), rb.offActions]).toEqual(["hold", ["command"], []]); // a button has no "off"
+    expect([l.confirm, l.offActions.map((a) => a.params.state)]).toEqual(["double", ["off"]]); // unknown style: the default
+    expect([l.revertOnRefusal, rb.revertOnRefusal, old.revertOnRefusal]).toEqual([true, false, false]); // switches only
+    expect([rb.holdMs, old.holdMs]).toEqual([10000, 3000]); // within 0.5-10 s; the default when missing
+    expect([old.actions, old.offActions, old.confirm]).toEqual([[], [], "double"]); // from an older version
+  });
+
   it("import leaves out actions and operators this version doesn't know, and switches the function off", () => {
     const text = JSON.stringify({
       format: "mcs-logic-functions",
@@ -173,7 +192,7 @@ describe("files", () => {
       }],
     });
     expect(app.engine.importText(text)).toEqual({
-      rules: 1, controls: 0, disabled: [{ name: "From the future", unknown: ['operator "isMaybe"', 'action "teleport"'] }],
+      rules: 1, controls: 0, disabled: [{ name: "From the future", unknown: ['operator "isMaybe"', 'action "teleport"'] }], leftOut: [],
     });
     const r = app.engine.rulesStore.get()[0];
     expect(r.enabled).toBe(false); // never runs with half its conditions or actions
