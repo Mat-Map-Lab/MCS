@@ -99,8 +99,8 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
   {
-    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, VFR sectional overlay, KML overlays, your tile servers", group: "Settings", defaultOn: true,
-    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlays", "map.customServers.v1"],
+    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers", group: "Settings", defaultOn: true,
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
   },
   {
     id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width; SETUP > Servo Output arrow steps", group: "Settings", defaultOn: true,

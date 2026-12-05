@@ -141,6 +141,19 @@ tile servers aren't offered to other programs; an administrator can lock it off 
 the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). **CONFIG > System** also adds your
 own tile servers (your organisation's imagery, a server on a closed network).
 
+The overlay menu next to **Online** lays the FAA VFR sectional, a weather radar or one of your own
+overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD
+base reflectivity mosaic of the continental US from the Iowa Environmental Mesonet (Iowa State
+University, from National Weather Service radars), a frame every 5 minutes; **NOAA Radar** is the
+National Weather Service's own quality-controlled radar (MRMS) of the continental US, Alaska,
+Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. Play / pause and a slider loop the last
+hour, and the note under the map menus says how old the latest frame is (a caution from 15
+minutes on). Radar is kept in memory only, never saved in the data folder. It is for situational
+awareness, not a weather briefing. If a radar service refuses requests (too many), MCS leaves
+it alone for a few minutes and the note says so. A tile server added in **CONFIG > System** as "Overlay
+(static)" or "Overlay (loop)" (time-stamped frames, `{time}` in its address) appears in the same
+menu.
+
 Terrain (the "Ground" readout above the coordinates on both maps, SITL home altitude) works like
 Mission Planner: when a lookup lands in a 1° square that isn't in the `srtm` folder, MCS downloads
 it from terrain.ardupilot.org (SRTM1, about 30 m, first; else SRTM3, about 90 m; 4-25 MB a

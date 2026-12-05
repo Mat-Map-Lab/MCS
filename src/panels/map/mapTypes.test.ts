@@ -67,8 +67,8 @@ describe("map types", () => {
       "Bing",
       "Org imagery",
     ]);
-    expect([...visibleLayers("custom:org", false, mapTypes(list))]).toEqual(["Custom-org"]);
-    expect([...visibleLayers("custom:labels", false, mapTypes(list))]).toEqual(["EoxS2Cloudless", "UsgsImagery", "Custom-labels"]);
+    expect([...visibleLayers("custom:org", null, mapTypes(list))]).toEqual(["Custom-org"]);
+    expect([...visibleLayers("custom:labels", null, mapTypes(list))]).toEqual(["EoxS2Cloudless", "UsgsImagery", "Custom-labels"]);
     const src = buildStyle("custom:org", "", list, mapTypes(list)).sources["Custom-org"] as RasterSourceSpecification;
     expect(src.maxzoom).toBe(18);
     expect(src.attribution).toBe("© Org &lt;b&gt;x&lt;/b&gt;");
@@ -108,7 +108,7 @@ describe("map types", () => {
     expect(ids(false, ["GoogleSatelliteMap", "GoogleHybridMap"])).toContain("google-hybrid");
     // A saved Google choice with no cache shows the default map; the choice itself is kept.
     expect(mapTypeOf("google-hybrid", shownMapTypes([], false, [])).id).toBe("open-sat");
-    expect(visibleLayers("google-hybrid", false, shownMapTypes([], false, []))).toEqual(new Set(["EoxS2Cloudless", "UsgsImagery"]));
+    expect(visibleLayers("google-hybrid", null, shownMapTypes([], false, []))).toEqual(new Set(["EoxS2Cloudless", "UsgsImagery"]));
   });
 
   it("a deleted server's saved map type falls back to the default", () => {

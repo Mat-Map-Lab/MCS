@@ -2,12 +2,28 @@
 //  - Google and Bing: downloading missing tiles is off until the user turns it on after a notice
 //    (their tile servers are not offered for other programs), and can be locked off for the PC
 //    by an administrator (registry; see panels/map/tilePolicy.ts). Cached tiles always show.
-//  - The user's own tile servers (panels/map/customTiles.ts): each becomes a map type.
+//  - The user's own tile servers (panels/map/customTiles.ts): each becomes a map type, or an entry
+//    of the maps' overlay menu ("Overlay (static)", "Overlay (loop)": time-stamped frames looped).
 import { useEffect, useState } from "react";
 import { useStore } from "../core/store";
+import type { TimeFormat } from "../core/types";
 import { useUiLocked } from "../shell/uiLock";
-import { type CustomServer, customServersStore, newServerId, saveCustomServers } from "../panels/map/customTiles";
-import { MAP_KINDS, type MapKind } from "../panels/map/mapTypes";
+import { type CustomServer, DEFAULT_LOOP, type ServerKind, customServersStore, isOverlayKind, newServerId, saveCustomServers } from "../panels/map/customTiles";
+import { MAP_KINDS } from "../panels/map/mapTypes";
+
+/** The Kind menu: the map kinds, then the two overlay kinds. */
+const SERVER_KINDS: { id: ServerKind; label: string }[] = [
+  ...MAP_KINDS,
+  { id: "overlay", label: "Overlay (static)" },
+  { id: "overlayLoop", label: "Overlay (loop)" },
+];
+/** How a loop server writes a frame's time in `{time}` (always UTC). */
+const TIME_FORMATS: { id: TimeFormat; label: string }[] = [
+  { id: "iso", label: "ISO 8601 (2026-12-05T03:40:00Z)" },
+  { id: "compact", label: "YYYYMMDDHHmm (202612050340)" },
+  { id: "unixSeconds", label: "Unix seconds (1796442000)" },
+  { id: "unixMs", label: "Unix milliseconds (1796442000000)" },
+];
 import { applyCommercialTiles, setCommercialTiles, tilePolicyStore } from "../panels/map/tilePolicy";
 
 export function MapSourceSettings() {
@@ -84,7 +100,18 @@ function CommercialTilesSection() {
   );
 }
 
-const EMPTY = { name: "", kind: "satellite" as MapKind, url: "", maxZoom: "18", attribution: "", overlay: false };
+const EMPTY = {
+  name: "",
+  kind: "satellite" as ServerKind,
+  url: "",
+  maxZoom: "18",
+  attribution: "",
+  overlay: false,
+  timeFormat: DEFAULT_LOOP.timeFormat,
+  stepMinutes: String(DEFAULT_LOOP.stepMinutes),
+  frames: String(DEFAULT_LOOP.frames),
+  delayMinutes: String(DEFAULT_LOOP.delayMinutes),
+};
 
 function CustomServersSection() {
   const servers = useStore(customServersStore);
@@ -106,6 +133,11 @@ function CustomServersSection() {
     const maxZoom = Number(draft.maxZoom);
     if (!name) return setError("Give the server a name.");
     if (!Number.isInteger(maxZoom) || maxZoom < 1) return setError("The highest level is a whole number (e.g. 18).");
+    const looped = draft.kind === "overlayLoop";
+    const [stepMinutes, frames, delayMinutes] = [draft.stepMinutes, draft.frames, draft.delayMinutes].map(Number);
+    if (looped && ![stepMinutes, frames, delayMinutes].every((n) => Number.isInteger(n) && n >= 0)) {
+      return setError("A loop's minutes and number of frames are whole numbers.");
+    }
     const server: CustomServer = {
       id: newServerId(name, servers.map((s) => s.id)),
       name,
@@ -113,7 +145,8 @@ function CustomServersSection() {
       url: draft.url.trim(),
       maxZoom,
       attribution: draft.attribution.trim(),
-      overlay: draft.overlay,
+      overlay: !isOverlayKind(draft.kind) && draft.overlay,
+      ...(looped ? { loop: { timeFormat: draft.timeFormat, stepMinutes, frames, delayMinutes } } : {}),
     };
     save([...servers, server], () => setDraft(EMPTY));
   };
@@ -125,8 +158,11 @@ function CustomServersSection() {
       <p className="muted small">
         Add map imagery from any tile server you may use: your organisation's, or one on your own network. Each becomes
         a source of the kind of map you choose (on every map), and its tiles are cached for offline use like the others. The address holds{" "}
-        <code>{"{z}"}</code>, <code>{"{x}"}</code> and <code>{"{y}"}</code> (or <code>{"{quadkey}"}</code>);{" "}
-        <code>{"{s}"}</code> becomes a, b or c. Make sure the server's terms allow this use.
+        <code>{"{z}"}</code>, <code>{"{x}"}</code> and <code>{"{y}"}</code> (or <code>{"{quadkey}"}</code>, or{" "}
+        <code>{"{bbox}"}</code>: the tile's box in web mercator, for WMS-style servers); <code>{"{s}"}</code> becomes a, b or c.
+        An <b>overlay</b> is listed in the maps' overlay menu instead, laid see-through over any map. An{" "}
+        <b>Overlay (loop)</b> server has time-stamped frames: its address holds <code>{"{time}"}</code>, and the maps loop
+        its last frames like the radar (kept in memory only, never cached). Make sure the server's terms allow this use.
       </p>
       {servers.length > 0 && (
         <table className="custom-servers">
@@ -135,8 +171,14 @@ function CustomServersSection() {
               <tr key={s.id}>
                 <td>
                   <b>{s.name}</b>
-                  <span className="muted small"> · {MAP_KINDS.find((k) => k.id === s.kind)?.label}</span>
+                  <span className="muted small"> · {SERVER_KINDS.find((k) => k.id === s.kind)?.label}</span>
                   {s.overlay && <span className="muted small"> (over satellite)</span>}
+                  {s.kind === "overlayLoop" && s.loop && (
+                    <span className="muted small">
+                      {" "}
+                      ({s.loop.frames} frames, {s.loop.stepMinutes} min apart, {s.loop.delayMinutes} min delay)
+                    </span>
+                  )}
                   <div className="muted small system-path-text">{s.url}</div>
                   {s.attribution && <div className="muted small">{s.attribution}</div>}
                 </td>
@@ -153,10 +195,10 @@ function CustomServersSection() {
       )}
       <div className="custom-server-form">
         <input type="text" placeholder="Name" value={draft.name} aria-label="Name" onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-        <label title="Which map menu it is listed under; its name is the source">
+        <label title="Which map menu it is listed under (its name is the source), or an overlay: in the maps' overlay menu">
           Kind{" "}
-          <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as MapKind })}>
-            {MAP_KINDS.map((k) => (
+          <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as ServerKind })}>
+            {SERVER_KINDS.map((k) => (
               <option key={k.id} value={k.id}>{k.label}</option>
             ))}
           </select>
@@ -181,9 +223,36 @@ function CustomServersSection() {
           value={draft.attribution}
           onChange={(e) => setDraft({ ...draft, attribution: e.target.value })}
         />
-        <label title="A see-through layer (labels, charts) drawn over the open satellite imagery">
-          <input type="checkbox" checked={draft.overlay} onChange={(e) => setDraft({ ...draft, overlay: e.target.checked })} /> Over satellite
-        </label>
+        {draft.kind === "overlayLoop" && (
+          <div className="custom-server-loop">
+            <label title="How the server writes a frame's time where {time} is in the address (UTC)">
+              Time{" "}
+              <select value={draft.timeFormat} onChange={(e) => setDraft({ ...draft, timeFormat: e.target.value as TimeFormat })}>
+                {TIME_FORMATS.map((f) => (
+                  <option key={f.id} value={f.id}>{f.label}</option>
+                ))}
+              </select>
+            </label>
+            <label title="Minutes between frames (frames fall on this step from midnight UTC)">
+              Every{" "}
+              <input type="number" min={1} max={1440} value={draft.stepMinutes} onChange={(e) => setDraft({ ...draft, stepMinutes: e.target.value })} /> min
+            </label>
+            <label title="How many frames the loop shows (2 to 48)">
+              Frames <input type="number" min={2} max={48} value={draft.frames} onChange={(e) => setDraft({ ...draft, frames: e.target.value })} />
+            </label>
+            <label title="How long after a frame's time the server has it: the newest frame asked for is at least this old">
+              Delay{" "}
+              <input type="number" min={0} max={1440} value={draft.delayMinutes} onChange={(e) => setDraft({ ...draft, delayMinutes: e.target.value })} /> min
+            </label>
+          </div>
+        )}
+        {!isOverlayKind(draft.kind) ? (
+          <label title="A see-through layer (labels, charts) drawn over the open satellite imagery">
+            <input type="checkbox" checked={draft.overlay} onChange={(e) => setDraft({ ...draft, overlay: e.target.checked })} /> Over satellite
+          </label>
+        ) : (
+          <span />
+        )}
         <button disabled={busy || uiLocked} onClick={add}>
           Add server
         </button>

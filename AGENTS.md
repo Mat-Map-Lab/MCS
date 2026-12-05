@@ -54,7 +54,7 @@ Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
 | `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP > Servo Output |
 | `.agents/skills/mcs-logic/SKILL.md` | logic functions, a new readout |
 | `.agents/skills/mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
-| `.agents/skills/mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, SRTM terrain |
+| `.agents/skills/mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, map overlays (sectional, IEM / NOAA radar, loop overlays), SRTM terrain |
 | `.agents/skills/mcs-ui-shell/SKILL.md` | screens, panel modules and copies, tabs, layout lock, resets |
 | `.agents/skills/mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `.agents/skills/mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |

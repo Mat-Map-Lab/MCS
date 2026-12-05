@@ -21,12 +21,15 @@
 //! organisation's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use crate::log_throttle::{LogThrottle, skipped_note};
+use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
+use crate::radar::{self, NoaaRaster};
 
 /// Sent with every download (tiles, the FAA catalogue, terrain): names MCS honestly, never a browser.
 pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/f16v1per/MCS)");
@@ -238,18 +241,24 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
 }
 
-/// A tile server the user added (CONFIG > System). Its name, attribution and whether it is an
-/// overlay are the UI's business; Rust needs only where to fetch and where to cache.
+/// A tile server the user added (CONFIG > System). Its name, attribution and whether it is a
+/// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct CustomTileServer {
     /// Letters, digits and '-' (1-40 of them): its layer is `Custom-<id>`, also its cache folder.
     pub id: String,
-    /// `http(s)://…` with `{z}`, `{x}`, `{y}` (or `{quadkey}`, Bing style); `{s}` = a, b or c.
+    /// `http(s)://…` with `{z}`, `{x}`, `{y}` (or `{quadkey}`, Bing style, or `{bbox}`, the tile's
+    /// web mercator box for WMS-style servers); `{s}` = a, b or c; `{time}` = a loop frame's time.
     pub url: String,
     /// The highest tile level the server has (at most 22); maps enlarge it beyond.
     pub max_zoom: u32,
+    /// An "Overlay (loop)" server: its frames (the address has `{time}`). Its tiles are kept in
+    /// memory only, as frame layers `Custom-<id>@<unix seconds>` (`frame_loop.rs`).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub frame_loop: Option<LoopSpec>,
 }
 
 /// Prefix of a custom server's layer name and cache folder.
@@ -272,17 +281,26 @@ impl CustomTileServer {
             return Err("the tile server address must start with https:// (or http://)".into());
         }
         let xyz = ["{z}", "{x}", "{y}"].iter().all(|p| url.contains(p));
-        if !xyz && !url.contains("{quadkey}") {
-            return Err("the tile server address must contain {z}, {x} and {y} (or {quadkey})".into());
+        if !xyz && !url.contains("{quadkey}") && !url.contains("{bbox}") {
+            return Err("the tile server address must contain {z}, {x} and {y} (or {quadkey}, or {bbox})".into());
         }
         if self.max_zoom > 22 {
             return Err("the highest tile level can be at most 22".into());
         }
-        Ok(())
+        match &self.frame_loop {
+            Some(spec) if !url.contains("{time}") => {
+                spec.check()?;
+                Err("a loop overlay's address must contain {time} (where the frame's time goes)".into())
+            }
+            Some(spec) => spec.check(),
+            None if url.contains("{time}") => Err("{time} is only for a loop overlay".into()),
+            None => Ok(()),
+        }
     }
 }
 
-/// Where a layer's tiles come from and go: a built-in [`Layer`] or a [`CustomTileServer`].
+/// Where a layer's tiles come from and go: a built-in [`Layer`], a [`CustomTileServer`] or a
+/// loop frame.
 struct Source {
     folder: String,
     url: String,
@@ -291,6 +309,15 @@ struct Source {
     commercial: bool,
     chart: bool,
     custom: bool,
+    /// A loop frame (`frame_loop.rs`): kept in memory, never in the data folder.
+    memory: bool,
+}
+
+impl Source {
+    /// A loop frame's layer (`name` = `<base>@<seconds>`) fetched from `url`.
+    fn frame(name: &str, url: String, max_zoom: u32, custom: bool) -> Self {
+        Self { folder: name.to_string(), url, min_zoom: 0, max_zoom, commercial: false, chart: false, custom, memory: true }
+    }
 }
 
 impl From<&Layer> for Source {
@@ -303,6 +330,7 @@ impl From<&Layer> for Source {
             commercial: l.commercial,
             chart: l.chart,
             custom: false,
+            memory: false,
         }
     }
 }
@@ -317,21 +345,36 @@ impl From<&CustomTileServer> for Source {
             commercial: false,
             chart: false,
             custom: true,
+            memory: false,
         }
     }
 }
 
-/// A tile's URL from a template: `{z}` `{x}` `{y}` `{quadkey}` `{lang}`, and `{s}` (built-in
-/// layers: 0-3, as Google / Bing name their servers; custom servers: a-c, as most others do).
+/// A tile's URL from a template: `{z}` `{x}` `{y}` `{quadkey}` `{bbox}` `{lang}`, and `{s}`
+/// (built-in layers: 0-3, as Google / Bing name their servers; custom servers: a-c, as most
+/// others do).
 fn fill_url(template: &str, lang: &str, z: u32, x: u32, y: u32, custom: bool) -> String {
     let s = if custom { ["a", "b", "c"][((x + y) % 3) as usize].to_string() } else { ((x + y) % 4).to_string() };
-    template
+    let mut url = template
         .replace("{s}", &s)
         .replace("{lang}", lang)
         .replace("{x}", &x.to_string())
         .replace("{y}", &y.to_string())
         .replace("{z}", &z.to_string())
-        .replace("{quadkey}", &quadkey(x, y, z))
+        .replace("{quadkey}", &quadkey(x, y, z));
+    if url.contains("{bbox}") {
+        let [w, s, e, n] = mercator_bbox(z, x, y);
+        url = url.replace("{bbox}", &format!("{w:.3}%2C{s:.3}%2C{e:.3}%2C{n:.3}"));
+    }
+    url
+}
+
+/// A tile's box in web mercator metres (EPSG:3857): west, south, east, north.
+pub fn mercator_bbox(z: u32, x: u32, y: u32) -> [f64; 4] {
+    const HALF: f64 = 20_037_508.342_789_244;
+    let size = 2.0 * HALF / f64::from(1u32 << z);
+    let (w, n) = (-HALF + f64::from(x) * size, HALF - f64::from(y) * size);
+    [w, n - size, w + size, n]
 }
 
 pub struct Tile {
@@ -353,6 +396,35 @@ pub struct TileStore {
     commercial: Mutex<TilePolicy>,
     /// Tile servers the user added.
     custom: RwLock<Vec<CustomTileServer>>,
+    /// Loop frames' tiles (memory only: perishable).
+    frames: Mutex<FrameCache>,
+    /// IEM's newest radar frame known (ms since 1970) and when IEM was last asked.
+    iem: Mutex<(Option<i64>, Option<Instant>)>,
+    /// NOAA's recent rasters (newest first) and when NOAA was last asked.
+    noaa: Mutex<(Vec<NoaaRaster>, Option<Instant>)>,
+    /// Loop sources (`IemRadar`, `NoaaRadar`, `Custom-<id>`) that refused requests, and when.
+    refused: Mutex<HashMap<String, Instant>>,
+}
+
+/// How often the radar services are asked for their newest frames (only while a map shows them),
+/// and how soon again after a failure.
+const RADAR_ASK_EVERY: Duration = Duration::from_secs(60);
+const RADAR_RETRY: Duration = Duration::from_secs(20);
+
+/// Is it time to ask a radar service again (`asked`: when it was last asked; `known`: it answered)?
+fn radar_due(asked: Option<Instant>, known: bool) -> bool {
+    asked.is_none_or(|t| t.elapsed() >= if known { RADAR_ASK_EVERY } else { RADAR_RETRY })
+}
+
+/// A loop source that refused requests is not asked again (tiles, newest frame) for this long: a
+/// service that blocks heavy users must not be kept busy (NOAA blocks the whole address).
+pub const REFUSED_BACKOFF: Duration = Duration::from_secs(5 * 60);
+
+/// Does this answer from a loop source mean "stop asking"? 429 (too many requests) from any; 403
+/// only from the built-in radar services (their block): S3-style user servers answer 403 for a
+/// tile that isn't there.
+fn is_refusal(base: &str, status: u16) -> bool {
+    status == 429 || (status == 403 && (base == radar::IEM_BASE || base == radar::NOAA_BASE))
 }
 
 struct OnlineState {
@@ -376,6 +448,10 @@ impl TileStore {
             chart_service: Mutex::new(None),
             commercial: Mutex::new(TilePolicy { commercial_downloads: false, locked_off: false }),
             custom: RwLock::new(Vec::new()),
+            frames: Mutex::new(FrameCache::default()),
+            iem: Mutex::new((None, None)),
+            noaa: Mutex::new((Vec::new(), None)),
+            refused: Mutex::new(HashMap::new()),
         }
     }
 
@@ -419,14 +495,40 @@ impl TileStore {
         Ok(())
     }
 
-    /// A layer by name: built-in, or a custom server's (`Custom-<id>`). Unknown names are None,
-    /// so a request can never build a path outside the cache.
+    /// A layer by name: built-in, a custom server's (`Custom-<id>`) or a loop frame's
+    /// (`<base>@<seconds>`). Unknown names are None, so a request can never build a path outside
+    /// the cache or put other text into a URL.
     fn resolve(&self, name: &str) -> Option<Source> {
         if let Some(l) = layer(name) {
             return Some(l.into());
         }
+        if let Some((base, sec)) = split_frame(name) {
+            return self.resolve_frame(name, base, sec);
+        }
         let id = name.strip_prefix(CUSTOM_PREFIX)?;
-        self.custom.read().unwrap().iter().find(|c| c.id == id).map(Source::from)
+        // A loop server has frame layers only.
+        self.custom.read().unwrap().iter().find(|c| c.id == id && c.frame_loop.is_none()).map(Source::from)
+    }
+
+    fn resolve_frame(&self, name: &str, base: &str, sec: i64) -> Option<Source> {
+        match base {
+            radar::IEM_BASE => Some(Source::frame(name, radar::iem_url(sec)?, radar::RADAR_MAX_ZOOM, false)),
+            radar::NOAA_BASE => {
+                let ids = radar::noaa_frame_ids(&self.noaa.lock().unwrap().0, sec * 1000)?;
+                Some(Source::frame(name, radar::noaa_url(&ids), radar::NOAA_MAX_ZOOM, false))
+            }
+            _ => {
+                let id = base.strip_prefix(CUSTOM_PREFIX)?;
+                let servers = self.custom.read().unwrap();
+                let c = servers.iter().find(|c| c.id == id)?;
+                let spec = c.frame_loop?;
+                if !spec.on_grid(sec) {
+                    return None;
+                }
+                let url = c.url.trim().replace("{time}", &format_time(spec.time_format, sec));
+                Some(Source::frame(name, url, c.max_zoom, true))
+            }
+        }
     }
 
     /// May a missing tile of `layer` be fetched from the network now?
@@ -471,6 +573,9 @@ impl TileStore {
             // what they show afresh, and ask the FAA service for its edition again.
             *self.chart_oldest.lock().unwrap() = None;
             *self.chart_service.lock().unwrap() = None;
+            // Ask the radar services for their newest frames now.
+            self.iem.lock().unwrap().1 = None;
+            self.noaa.lock().unwrap().1 = None;
         }
     }
 
@@ -485,10 +590,21 @@ impl TileStore {
 
     /// Cache first, then (if allowed) the network. `None` = no tile available.
     pub fn get(&self, layer_name: &str, z: u32, x: u32, y: u32) -> Option<Tile> {
+        // A loop frame's tiles never change: memory first (even when its server can't be asked
+        // now, e.g. NOAA's raster list is gone while offline), then its server.
+        let in_memory = split_frame(layer_name).and_then(|_| self.frames.lock().unwrap().get(layer_name, z, x, y));
+        if let Some(bytes) = in_memory {
+            return Some(Tile { content_type: sniff(&bytes), bytes });
+        }
         // Unknown layer names are rejected, so a request can never build a path outside the cache.
         let layer = self.resolve(layer_name)?;
         if z < layer.min_zoom || z > layer.max_zoom || x >= (1 << z) || y >= (1 << z) {
             return None;
+        }
+        if layer.memory {
+            let bytes = self.download(&layer, z, x, y)?;
+            self.frames.lock().unwrap().put(layer_name, z, x, y, bytes.clone());
+            return Some(Tile { content_type: sniff(&bytes), bytes });
         }
         let path = self.tile_path(&layer, z, x, y);
         let today = unix_day(SystemTime::now());
@@ -548,6 +664,107 @@ impl TileStore {
         }
     }
 
+    /// For the maps' looping overlays: a source's frames now. The radar services are asked at
+    /// most once a minute (every 20 s after a failure), only when online; what they last said is
+    /// kept meanwhile and while offline. A user's loop server's frames come from the clock. Frames
+    /// that have left the loop are dropped from memory. Blocking: call off the UI thread.
+    pub fn loop_status(&self, source: &LoopSource) -> LoopStatus {
+        let (base, frames) = match source {
+            LoopSource::Iem => (radar::IEM_BASE.to_string(), radar::iem_frames(self.iem_latest())),
+            LoopSource::Noaa => (radar::NOAA_BASE.to_string(), self.noaa_frames()),
+            LoopSource::Custom { id } => {
+                let spec = self.custom.read().unwrap().iter().find(|c| &c.id == id).and_then(|c| c.frame_loop);
+                let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+                (format!("{CUSTOM_PREFIX}{id}"), spec.map(|s| s.frames_at(now_ms)).unwrap_or_default())
+            }
+        };
+        if let Some(&oldest) = frames.first() {
+            self.frames.lock().unwrap().drop_before(&base, oldest);
+        }
+        let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let refused_until_ms = self.refused_for(&base).map(|left| now_ms + left.as_millis() as i64);
+        LoopStatus { latest_ms: frames.last().copied(), frames_ms: frames, refused_until_ms }
+    }
+
+    /// How much longer loop source `base` is left alone after refusing requests (None: not refused).
+    fn refused_for(&self, base: &str) -> Option<Duration> {
+        let at = *self.refused.lock().unwrap().get(base)?;
+        REFUSED_BACKOFF.checked_sub(at.elapsed()).filter(|left| !left.is_zero())
+    }
+
+    /// Loop source `base` answered HTTP `status`: a refusal starts the back-off.
+    fn note_status(&self, base: &str, status: u16) {
+        if !is_refusal(base, status) {
+            return;
+        }
+        let before = self.refused.lock().unwrap().insert(base.to_string(), Instant::now());
+        // Requests already under way are refused too: log the first.
+        if before.is_none_or(|t| t.elapsed() >= REFUSED_BACKOFF) {
+            log::warn!("{base} refused requests (HTTP {status}): not asking it again for {} minutes", REFUSED_BACKOFF.as_secs() / 60);
+        }
+    }
+
+    /// A radar service's answer (None: offline, refused, or it failed; that doesn't put the maps
+    /// offline). `base`: its frames' layer base, for the back-off after a refusal.
+    fn ask_radar(&self, base: &str, url: &str) -> Option<String> {
+        if !self.online.lock().unwrap().enabled || self.refused_for(base).is_some() {
+            return None;
+        }
+        match self.agent.get(url).header("User-Agent", USER_AGENT).call() {
+            Ok(mut resp) => resp.body_mut().read_to_string().ok(),
+            Err(ureq::Error::StatusCode(status)) => {
+                self.note_status(base, status);
+                None
+            }
+            Err(_) => None,
+        }
+    }
+
+    fn iem_latest(&self) -> Option<i64> {
+        let (known, asked) = *self.iem.lock().unwrap();
+        if !radar_due(asked, known.is_some()) || !self.online.lock().unwrap().enabled {
+            return known;
+        }
+        let fresh = self.ask_radar(radar::IEM_BASE, radar::IEM_LATEST_URL).and_then(|s| radar::parse_iem_latest(&s));
+        self.note_iem_latest(fresh)
+    }
+
+    /// IEM was asked for its newest frame (`fresh`: its answer, None if it failed). Returns the
+    /// newest frame now known: never an older one than before (a lagging server behind a load
+    /// balancer).
+    fn note_iem_latest(&self, fresh: Option<i64>) -> Option<i64> {
+        let mut state = self.iem.lock().unwrap();
+        let latest = match (state.0, fresh) {
+            (Some(k), Some(f)) => Some(k.max(f)),
+            (k, f) => f.or(k),
+        };
+        *state = (latest, Some(Instant::now()));
+        latest
+    }
+
+    fn noaa_frames(&self) -> Vec<i64> {
+        let (known, asked) = {
+            let s = self.noaa.lock().unwrap();
+            (!s.0.is_empty(), s.1)
+        };
+        if radar_due(asked, known) && self.online.lock().unwrap().enabled {
+            let fresh = self.ask_radar(radar::NOAA_BASE, radar::NOAA_CATALOG_URL).and_then(|s| radar::parse_noaa_catalog(&s));
+            self.note_noaa_catalog(fresh);
+        }
+        radar::noaa_frames(&self.noaa.lock().unwrap().0)
+    }
+
+    /// NOAA was asked for its rasters (`fresh`: its answer, None if it failed). Kept unless it is
+    /// older than what is known (a lagging server).
+    fn note_noaa_catalog(&self, fresh: Option<Vec<NoaaRaster>>) {
+        let mut state = self.noaa.lock().unwrap();
+        let newest = |l: &[NoaaRaster]| l.first().map(|r| r.valid_ms);
+        if let Some(f) = fresh.filter(|f| !f.is_empty() && newest(f) >= newest(&state.0)) {
+            state.0 = f;
+        }
+        state.1 = Some(Instant::now());
+    }
+
     fn ask_chart_service(&self) -> Option<i64> {
         {
             let s = self.online.lock().unwrap();
@@ -563,13 +780,24 @@ impl TileStore {
         if !self.may_download(layer) {
             return None;
         }
+        // A loop frame: its source may be in its back-off after refusing requests.
+        let loop_base = if layer.memory { split_frame(&layer.folder).map(|(base, _)| base) } else { None };
+        if loop_base.is_some_and(|base| self.refused_for(base).is_some()) {
+            return None;
+        }
         let url = fill_url(&layer.url, &self.lang, z, x, y, layer.custom);
         match self.agent.get(&url).header("User-Agent", USER_AGENT).call() {
             Ok(mut resp) => resp.body_mut().read_to_vec().ok().filter(|b| !b.is_empty()),
-            // 404 etc. means "no imagery here", not "offline".
-            Err(ureq::Error::StatusCode(_)) => None,
-            // A user's own server being down says nothing about the internet: don't stop the rest.
-            Err(e) if layer.custom => {
+            // 404 etc. means "no imagery here", not "offline"; a loop source may be refusing us.
+            Err(ureq::Error::StatusCode(status)) => {
+                if let Some(base) = loop_base {
+                    self.note_status(base, status);
+                }
+                None
+            }
+            // A user's own server (or a radar service) being down says nothing about the internet:
+            // don't stop the rest.
+            Err(e) if layer.custom || layer.memory => {
                 // Fails for every tile while the server is down: log it now and then.
                 static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(30));
                 if let Some(skipped) = THROTTLE.allow() {
@@ -780,6 +1008,83 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    const AT_0340: i64 = 1_796_442_000; // 5 Dec 2026 03:40:00 UTC
+
+    #[test]
+    fn radar_frames_are_layers_kept_in_memory() {
+        let dir = std::env::temp_dir().join(format!("mcs-radar-{}", std::process::id()));
+        let store = TileStore::new(dir.clone(), "en");
+        let s = store.resolve("IemRadar@1796442000").expect("an IEM frame");
+        assert!(s.memory);
+        assert_eq!(
+            fill_url(&s.url, "en", 8, 54, 92, s.custom),
+            "https://mesonet.agron.iastate.edu/c/tile.py/1.0.0/ridge::USCOMP-N0Q-202612050340/8/54/92.png"
+        );
+        assert!(store.resolve("IemRadar@1796442060").is_none(), "off IEM's 5-minute grid");
+        assert!(store.resolve("NoaaRadar@1796442001").is_none(), "NOAA's rasters not known yet");
+        // Offline: nothing fetched, nothing known, nothing written to the data folder.
+        store.set_online(false);
+        assert!(store.get("IemRadar@1796442000", 8, 54, 92).is_none());
+        assert_eq!(store.loop_status(&LoopSource::Iem), LoopStatus { latest_ms: None, frames_ms: vec![], refused_until_ms: None });
+        assert_eq!(store.loop_status(&LoopSource::Noaa), LoopStatus { latest_ms: None, frames_ms: vec![], refused_until_ms: None });
+        // A tile already in memory is served offline, even a NOAA frame whose rasters aren't
+        // known; beyond level 9 nothing is asked for.
+        store.frames.lock().unwrap().put("IemRadar@1796442000", 8, 54, 92, vec![0x89, b'P', b'N', b'G']);
+        store.frames.lock().unwrap().put("NoaaRadar@1796442001", 8, 54, 92, vec![0x89, b'P', b'N', b'G']);
+        assert_eq!(store.get("IemRadar@1796442000", 8, 54, 92).unwrap().content_type, "image/png");
+        assert!(store.get("NoaaRadar@1796442001", 8, 54, 92).is_some());
+        assert!(store.get("IemRadar@1796442000", 10, 219, 370).is_none());
+        assert!(!dir.exists());
+        // The last frame known stays known offline: the loop is the hour up to it.
+        store.iem.lock().unwrap().0 = Some(AT_0340 * 1000);
+        let st = store.loop_status(&LoopSource::Iem);
+        assert_eq!((st.latest_ms, st.frames_ms.len()), (Some(AT_0340 * 1000), 13));
+    }
+
+    #[test]
+    fn a_newer_radar_frame_drops_the_ones_out_of_the_loop() {
+        let store = TileStore::new(std::env::temp_dir().join("mcs-radar-unused"), "en");
+        store.set_online(false);
+        let layer = |min: i64| crate::frame_loop::frame_layer(radar::IEM_BASE, AT_0340 + min * 60);
+        for min in [-65, -60, 0] {
+            store.frames.lock().unwrap().put(&layer(min), 8, 54, 92, vec![1]);
+        }
+        let cached = |min: i64| store.frames.lock().unwrap().get(&layer(min), 8, 54, 92).is_some();
+        let ms = |min: i64| (AT_0340 + min * 60) * 1000;
+        assert_eq!(store.note_iem_latest(Some(ms(0))), Some(ms(0)));
+        store.loop_status(&LoopSource::Iem);
+        assert!(!cached(-65) && cached(-60) && cached(0));
+        // IEM failing or lagging changes nothing.
+        assert_eq!(store.note_iem_latest(None), Some(ms(0)));
+        assert_eq!(store.note_iem_latest(Some(ms(-10))), Some(ms(0)));
+        store.loop_status(&LoopSource::Iem);
+        assert!(cached(-60));
+        // The next frame: 02:40 has left the hour.
+        assert_eq!(store.note_iem_latest(Some(ms(5))), Some(ms(5)));
+        store.loop_status(&LoopSource::Iem);
+        assert!(!cached(-60) && cached(0));
+    }
+
+    #[test]
+    fn noaa_frames_come_from_its_raster_list() {
+        let store = TileStore::new(std::env::temp_dir().join("mcs-noaa-unused"), "en");
+        store.set_online(false);
+        let r = |id: i64, region: &str, sec: i64| NoaaRaster { id, region: region.into(), valid_ms: sec * 1000 };
+        store.note_noaa_catalog(Some(vec![r(3, "ALASKA", AT_0340 + 56), r(2, "CONUS", AT_0340 + 1), r(1, "CONUS", AT_0340 - 464)]));
+        let st = store.loop_status(&LoopSource::Noaa);
+        assert_eq!(st.frames_ms, vec![(AT_0340 - 464) * 1000, (AT_0340 + 1) * 1000]);
+        assert_eq!(st.latest_ms, Some((AT_0340 + 1) * 1000));
+        let s = store.resolve("NoaaRadar@1796442001").expect("a NOAA frame");
+        let url = fill_url(&s.url, "en", 8, 54, 92, s.custom);
+        assert!(url.contains("lockRasterIds%22%3A%5B2%2C3%5D"), "{url}");
+        assert!(url.contains("bbox=-11584184.511%2C5479006.187%2C-11427641.477%2C5635549.221&"), "{url}");
+        assert!(store.resolve("NoaaRadar@1796442000").is_none(), "not a raster time");
+        // An older answer (a lagging server) or none keeps the list.
+        store.note_noaa_catalog(Some(vec![r(1, "CONUS", AT_0340 - 464)]));
+        store.note_noaa_catalog(None);
+        assert_eq!(store.loop_status(&LoopSource::Noaa).frames_ms.len(), 2);
+    }
+
     #[test]
     fn sectional_layer_is_known() {
         let l = layer("FaaVfrSectional").expect("layer");
@@ -847,7 +1152,103 @@ mod tests {
     }
 
     fn server(id: &str, url: &str) -> CustomTileServer {
-        CustomTileServer { id: id.into(), url: url.into(), max_zoom: 18 }
+        CustomTileServer { id: id.into(), url: url.into(), max_zoom: 18, frame_loop: None }
+    }
+
+    fn loop_server(id: &str, url: &str) -> CustomTileServer {
+        let spec = LoopSpec { time_format: crate::frame_loop::TimeFormat::Iso, step_minutes: 10, frames: 6, delay_minutes: 15 };
+        CustomTileServer { frame_loop: Some(spec), ..server(id, url) }
+    }
+
+    #[test]
+    fn loop_servers_have_frame_layers_only() {
+        assert!(loop_server("wx", "https://wms.example/?TIME={time}&BBOX={bbox}").check().is_ok());
+        assert!(loop_server("wx", "https://t.example/{z}/{x}/{y}.png").check().is_err(), "no {{time}}");
+        assert!(server("wx", "https://t.example/{time}/{z}/{x}/{y}.png").check().is_err(), "{{time}} without a loop");
+        let bad_spec = CustomTileServer { frame_loop: Some(LoopSpec { frames: 1, ..loop_server("a", "").frame_loop.unwrap() }), ..loop_server("wx", "https://t/{time}/{z}/{x}/{y}") };
+        assert!(bad_spec.check().is_err());
+
+        let store = TileStore::new(std::env::temp_dir().join("mcs-loop-unused"), "en");
+        store.set_custom_servers(vec![loop_server("wx", "https://wms.example/?TIME={time}&BBOX={bbox}&L={z}")]).unwrap();
+        assert!(store.resolve("Custom-wx").is_none(), "no layer without a frame");
+        let s = store.resolve("Custom-wx@1796442000").expect("a frame");
+        assert!(s.memory && s.custom && s.max_zoom == 18);
+        assert_eq!(
+            fill_url(&s.url, "en", 0, 0, 0, s.custom),
+            "https://wms.example/?TIME=2026-12-05T03:40:00Z&BBOX=-20037508.343%2C-20037508.343%2C20037508.343%2C20037508.343&L=0"
+        );
+        assert!(store.resolve("Custom-wx@1796442300").is_none(), "off its 10-minute grid");
+        assert!(store.resolve("Custom-other@1796442000").is_none());
+        // Its frames come from the clock: 6 of them, 10 minutes apart, the newest 15 minutes ago or more.
+        let st = store.loop_status(&LoopSource::Custom { id: "wx".into() });
+        assert_eq!(st.frames_ms.len(), 6);
+        assert!(st.frames_ms.windows(2).all(|w| w[1] - w[0] == 600_000));
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64;
+        assert!((15 * 60_000..25 * 60_000).contains(&(now - st.latest_ms.unwrap())));
+        assert!(store.loop_status(&LoopSource::Custom { id: "none".into() }).frames_ms.is_empty());
+    }
+
+    /// An HTTP server on 127.0.0.1 answering `status` to every request; counts the requests.
+    fn answering(status: u16) -> (String, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
+        use std::io::{Read, Write};
+        use std::sync::atomic::Ordering;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let count = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = count.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                counted.fetch_add(1, Ordering::SeqCst);
+                let mut buf = [0u8; 4096];
+                let _ = stream.read(&mut buf);
+                let _ = write!(stream, "HTTP/1.1 {status} No
+Content-Length: 0
+Connection: close
+
+");
+            }
+        });
+        (format!("http://{addr}"), count)
+    }
+
+    #[test]
+    fn a_loop_source_that_refuses_is_left_alone_for_a_while() {
+        use std::sync::atomic::Ordering;
+        let (url, asked) = answering(429);
+        let store = TileStore::new(std::env::temp_dir().join("mcs-refused-unused"), "en");
+        store.set_custom_servers(vec![loop_server("wx", &format!("{url}/{{time}}/{{z}}/{{x}}/{{y}}.png"))]).unwrap();
+        let wx = LoopSource::Custom { id: "wx".into() };
+        let frame = format!("Custom-wx@{}", store.loop_status(&wx).frames_ms[0] / 1000);
+        assert!(store.get(&frame, 3, 1, 2).is_none());
+        assert_eq!(asked.load(Ordering::SeqCst), 1);
+        // Refused: no more requests, for any of its frames, for a while.
+        assert!(store.get(&frame, 3, 2, 2).is_none());
+        let newest = format!("Custom-wx@{}", store.loop_status(&wx).latest_ms.unwrap() / 1000);
+        assert!(store.get(&newest, 3, 1, 2).is_none());
+        assert_eq!(asked.load(Ordering::SeqCst), 1, "not asked while refused");
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64;
+        let left = store.loop_status(&wx).refused_until_ms.expect("refused") - now;
+        assert!((REFUSED_BACKOFF.as_millis() as i64 - 10_000..=REFUSED_BACKOFF.as_millis() as i64).contains(&left), "{left}");
+        // Other sources are still asked.
+        assert_eq!(store.loop_status(&LoopSource::Custom { id: "other".into() }).refused_until_ms, None);
+    }
+
+    #[test]
+    fn only_some_answers_are_refusals() {
+        use std::sync::atomic::Ordering;
+        // 403 from a user's server is a missing tile (S3-style), not a refusal; from a radar it is.
+        let (url, asked) = answering(403);
+        let store = TileStore::new(std::env::temp_dir().join("mcs-refused-unused"), "en");
+        store.set_custom_servers(vec![loop_server("wx", &format!("{url}/{{time}}/{{z}}/{{x}}/{{y}}.png"))]).unwrap();
+        let wx = LoopSource::Custom { id: "wx".into() };
+        let frame = format!("Custom-wx@{}", store.loop_status(&wx).frames_ms[0] / 1000);
+        assert!(store.get(&frame, 3, 1, 2).is_none());
+        assert!(store.get(&frame, 3, 2, 2).is_none());
+        assert_eq!(asked.load(Ordering::SeqCst), 2);
+        assert_eq!(store.loop_status(&wx).refused_until_ms, None);
+        assert!(is_refusal(radar::NOAA_BASE, 403) && is_refusal(radar::IEM_BASE, 403));
+        assert!(is_refusal("Custom-wx", 429) && !is_refusal(radar::NOAA_BASE, 404) && !is_refusal(radar::NOAA_BASE, 500));
     }
 
     #[test]

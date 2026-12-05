@@ -8,7 +8,7 @@
 import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { TILE_BASE } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { type CustomServer, customLayerName, customServersStore, escapeHtml } from "./customTiles";
+import { type CustomServer, customLayerName, customServersStore, escapeHtml, isOverlayKind } from "./customTiles";
 import { tilePolicyStore } from "./tilePolicy";
 
 /** What a map shows, the first menu; in menu order. */
@@ -119,7 +119,8 @@ const TOP_LAYERS = [SECTIONAL_LAYER, "GoogleHybridMap"];
 export function mapTypes(custom: CustomServer[] = customServersStore.get()): MapType[] {
   return [
     ...MAP_TYPES,
-    ...custom.map((c) => ({
+    // Overlay servers are in the maps' overlay menu instead (overlaySetting.ts).
+    ...custom.flatMap((c) => (isOverlayKind(c.kind) ? [] : [{ ...c, kind: c.kind }])).map((c) => ({
       id: `custom:${c.id}`,
       kind: c.kind,
       source: c.name,
@@ -147,11 +148,13 @@ export function mapTypeOf(id: string, shown: MapType[] = shownMapTypes()): MapTy
   return shown.find((t) => t.id === id) ?? shown[0] ?? MAP_TYPES[0];
 }
 
-/** Every tile layer, bottom to top: imagery in map-type order, the user's servers, then
- *  TOP_LAYERS. */
-export function allLayers(custom?: CustomServer[]): string[] {
+/** Every tile layer, bottom to top: imagery in map-type order, the user's servers (their static
+ *  overlays last), then TOP_LAYERS. A loop overlay's frames are added and removed as they come
+ *  and go (loopOverlay.ts). */
+export function allLayers(custom: CustomServer[] = customServersStore.get()): string[] {
   const names = [...new Set(mapTypes(custom).flatMap((t) => t.layers))].filter((n) => !TOP_LAYERS.includes(n));
-  return [...names, ...TOP_LAYERS];
+  const overlays = custom.filter((c) => c.kind === "overlay").map(customLayerName);
+  return [...names, ...overlays, ...TOP_LAYERS];
 }
 
 /** The MapLibre source of a tile layer (built-in or a user's server). */
@@ -199,12 +202,16 @@ export function buildStyle(activeId: string, tileKey = "", custom?: CustomServer
   return style;
 }
 
-/** Layers shown for a map type, plus the sectional when it's laid over the map. */
-export function visibleLayers(activeId: string, sectionalOverlay = false, shown = shownMapTypes()): Set<string> {
+/** Layers shown for a map type, plus a static overlay's layer (the sectional, a user's overlay
+ *  server) when one is laid over the map. */
+export function visibleLayers(activeId: string, overlayLayer: string | null = null, shown = shownMapTypes()): Set<string> {
   const vis = new Set(mapTypeOf(activeId, shown).layers);
-  if (sectionalOverlay) vis.add(SECTIONAL_LAYER);
+  if (overlayLayer) vis.add(overlayLayer);
   return vis;
 }
 
 /** Where a newly added custom layer goes: under TOP_LAYERS (and so under every overlay). */
 export const CUSTOM_LAYER_BEFORE = TOP_LAYERS[0];
+/** Where the radar frames go (radar.ts): over the sectional, under Google's hybrid labels and
+ *  everything MCS draws (mission, vehicles). */
+export const RADAR_BEFORE = TOP_LAYERS[1];

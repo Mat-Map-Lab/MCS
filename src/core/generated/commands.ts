@@ -14,6 +14,8 @@ import type { LogLine } from "./LogLine";
 import type { LogicControl } from "./LogicControl";
 import type { LogicRule } from "./LogicRule";
 import type { LogicSnapshot } from "./LogicSnapshot";
+import type { LoopSource } from "./LoopSource";
+import type { LoopStatus } from "./LoopStatus";
 import type { MetaSet } from "./MetaSet";
 import type { Mission } from "./Mission";
 import type { MissionKind } from "./MissionKind";
@@ -49,6 +51,7 @@ export interface Commands {
   logic_set_rules: { args: { rules: Array<LogicRule> }; result: void };
   logic_set_switch: { args: { id: string; state: SwitchState }; result: void };
   logic_state: { args: { }; result: LogicSnapshot };
+  loop_status: { args: { source: LoopSource }; result: LoopStatus };
   map_cache_dir: { args: { }; result: string };
   mission_catalogue: { args: { }; result: Catalogue };
   mission_download: { args: { sysid: number; kind: MissionKind }; result: Mission };
