@@ -1,4 +1,4 @@
-// Waypoint table with FIXED column meanings (see crates/mcs-core/src/mission_commands.rs).
+// Waypoint table with FIXED column meanings (see crates/mcs-vehicle/src/mission_commands.rs).
 // Unlike Mission Planner, a column never changes its name/meaning with the selected command:
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.

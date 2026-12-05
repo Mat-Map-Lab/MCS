@@ -1,7 +1,7 @@
 //! Prototype of a Rust-side logic engine, for benchmarking against the UI engine (src/logic/engine.ts).
 //! NOT the real engine: just enough to measure what moving evaluation next to the Hub would give.
 //!
-//!   cargo run --release -p mcs-core --example logic_bench_rust -- <port> [poll|event] [rules]
+//!   cargo run --release -p mcs-vehicle --example logic_bench_rust -- <port> [poll|event] [rules]
 //!
 //! Listens on 127.0.0.1:<port> with a real Hub. Holds the same functions the benchmark installs in
 //! the UI (logic_bench_vehicle.rs): rule b = "battery left between b-0.5 and b+0.5 -> DO_SET_SERVO b
@@ -13,9 +13,9 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::Hub;
-use mcs_core::link::LinkConfig;
-use mcs_core::mavlink::dialects::ardupilotmega::{MavCmd, MavMessage};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{MavCmd, MavMessage};
 
 struct Rule {
     lo: f32,

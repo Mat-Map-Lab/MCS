@@ -1,7 +1,7 @@
 // Parameter dictionary files (CONFIG > System > Parameter dictionary, Export… / Import…): every
 // dictionary on a PC in one JSON document, for another PC used offline. The same entries travel in
 // a UI profile's "Parameter dictionary" part (profiles/profile.ts), so Import… takes either file.
-// Each entry is one ArduPilot apm.pdef.xml, gzip + base64 (mcs_core::param_meta::export); Rust
+// Each entry is one ArduPilot apm.pdef.xml, gzip + base64 (mcs_vehicle::param_meta::export); Rust
 // checks every one when it is imported.
 import type { DocsFile } from "../core/types";
 

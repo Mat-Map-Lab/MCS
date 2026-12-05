@@ -7,11 +7,11 @@ repository = "https://github.com/f16v1per/MCS"
 description = "MCS logic functions: model, catalogue, engine and the runner beside the link"
 
 [dependencies]
-mcs-core = { path = "../mcs-core" }
+mcs-vehicle = { path = "../mcs-vehicle" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 # TypeScript types for the UI (src/core/generated, `npm run check:contract`).
 ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [features]
-ts = ["dep:ts-rs", "mcs-core/ts"]
+ts = ["dep:ts-rs", "mcs-vehicle/ts"]

@@ -5,7 +5,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 
 # The vehicle link
 
-`src-tauri/crates/mcs-core/`: `link.rs` (transports, reader + GCS heartbeat threads,
+`src-tauri/crates/mcs-vehicle/`: `link.rs` (transports, reader + GCS heartbeat threads,
 `LinkConfig`), `hub.rs` (owns the link, per-vehicle state, commands, events), `vehicle.rs`
 (`VehicleState`: telemetry decoded into SI), `modes.rs` (flight modes per firmware). The whole
 map: `docs/architecture.md`.
@@ -32,9 +32,9 @@ map: `docs/architecture.md`.
 - Serial `recv()` retries timeouts forever: the reader uses `try_recv()` for serial.
 
 ## Trying it
-- No vehicle: `cargo run -p mcs-core --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
+- No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
   or real SITL from the SIMULATION screen.
-- `cargo run -p mcs-core --example vehicle_lists` dumps mission / fence / rally as stored on the
+- `cargo run -p mcs-vehicle --example vehicle_lists` dumps mission / fence / rally as stored on the
   vehicle (SITL's second port 127.0.0.1:5762, so MCS can stay on 5760).
 - Mission Planner often holds UDP 14550: use another port (e.g. 14560) when testing.
 - Tests and the fake vehicle bind 127.0.0.1 only: `mcs-tests`.

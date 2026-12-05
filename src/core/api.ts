@@ -83,7 +83,7 @@ export const api = {
   paramSet: (sysid: number, name: string, value: number, ptype: number) => call("param_set", { sysid, name, value, ptype }),
   paramsCommit: (sysid: number) => call("params_commit", { sysid }),
   /** Parameter descriptions for this firmware, matched to vehicle `sysid`'s version when given
-   *  (the release it runs, else the closest, else the latest; see mcs_core::param_meta). */
+   *  (the release it runs, else the closest, else the latest; see mcs_vehicle::param_meta). */
   paramMeta: (firmware: Firmware, sysid?: number) => call("param_meta", { firmware, sysid: sysid ?? null }),
   /** Descriptions on this PC and on the server, per firmware (CONFIG > System, offline use). */
   paramDocsCatalog: () => call("param_docs_catalog"),

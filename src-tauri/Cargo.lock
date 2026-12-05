@@ -2102,9 +2102,10 @@ name = "mcs"
 version = "0.1.0"
 dependencies = [
  "log",
- "mcs-core",
  "mcs-logic",
  "mcs-map",
+ "mcs-util",
+ "mcs-vehicle",
  "serde",
  "serde_json",
  "tauri",
@@ -2113,22 +2114,6 @@ dependencies = [
  "tauri-plugin-opener",
  "ts-rs",
  "webview2-com",
-]
-
-[[package]]
-name = "mcs-core"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "log",
- "mavlink",
- "num-traits",
- "roxmltree",
- "serde",
- "serde_json",
- "serialport",
- "ts-rs",
- "ureq",
  "windows-sys 0.101.0",
 ]
 
@@ -2136,7 +2121,7 @@ dependencies = [
 name = "mcs-logic"
 version = "0.1.0"
 dependencies = [
- "mcs-core",
+ "mcs-vehicle",
  "serde",
  "serde_json",
  "ts-rs",
@@ -2147,9 +2132,34 @@ name = "mcs-map"
 version = "0.1.0"
 dependencies = [
  "log",
- "mcs-core",
+ "mcs-util",
  "serde",
  "serde_json",
+ "ts-rs",
+ "ureq",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "mcs-util"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+]
+
+[[package]]
+name = "mcs-vehicle"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "log",
+ "mavlink",
+ "mcs-util",
+ "num-traits",
+ "roxmltree",
+ "serde",
+ "serde_json",
+ "serialport",
  "ts-rs",
  "ureq",
  "windows-sys 0.101.0",

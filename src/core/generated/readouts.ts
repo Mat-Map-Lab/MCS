@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-core/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.
+// Generated from src-tauri/crates/mcs-vehicle/src/readouts.rs (READOUTS) by `npm run check:contract`. Do not edit.
 import type { ReadoutDef } from "./ReadoutDef";
 
 /** Every readout, in the order the UI lists them. Values arrive in VehicleState.readouts. */

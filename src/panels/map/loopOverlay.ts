@@ -1,5 +1,5 @@
 // Loop overlays (IEM / NOAA radar, a user's "Overlay (loop)" server): every frame is its own tile
-// layer named by the time it shows, `<base>@<unix seconds>` (Rust: crates/mcs-core/src/
+// layer named by the time it shows, `<base>@<unix seconds>` (Rust: crates/mcs-vehicle/src/
 // frame_loop.rs). All the loop's frames are on the map at once, the one shown at the overlay's
 // opacity and the others at 0, loaded while the map is idle so the loop runs smoothly without
 // holding up the map's own tiles while it is panned (Preload below). The frames

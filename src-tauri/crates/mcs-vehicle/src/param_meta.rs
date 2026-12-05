@@ -834,7 +834,7 @@ mod tests {
 mod real_files {
     use super::*;
 
-    /// The real server: `cargo test -p mcs-core --lib param_meta -- --ignored --nocapture`.
+    /// The real server: `cargo test -p mcs-vehicle --lib param_meta -- --ignored --nocapture`.
     #[test]
     #[ignore]
     fn downloads_release_documentation() {

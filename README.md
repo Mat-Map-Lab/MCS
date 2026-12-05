@@ -41,7 +41,7 @@ No vehicle handy? Run the built-in simulator in a second terminal:
 
 ```
 cd src-tauri
-cargo run -p mcs-core --example sim_vehicle
+cargo run -p mcs-vehicle --example sim_vehicle
 ```
 
 ## Planning missions (PLAN)

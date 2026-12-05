@@ -332,7 +332,7 @@ mod tests {
         assert!(wanted("mcs_map::tiles", LogLevel::Info, LogLevel::Info));
         assert!(wanted("mcs_lib", LogLevel::Debug, LogLevel::Debug));
         assert!(wanted("mcs::ui", LogLevel::Error, LogLevel::Info));
-        assert!(!wanted("mcs_core", LogLevel::Debug, LogLevel::Info));
+        assert!(!wanted("mcs_vehicle", LogLevel::Debug, LogLevel::Info));
         assert!(!wanted("tao::platform", LogLevel::Info, LogLevel::Debug));
         assert!(wanted("tao::platform", LogLevel::Warn, LogLevel::Debug));
         assert!(wanted("tao::platform", LogLevel::Info, LogLevel::Trace));

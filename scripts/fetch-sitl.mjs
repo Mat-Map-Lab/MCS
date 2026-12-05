@@ -5,7 +5,7 @@
 //
 // Same Windows (cygwin) builds Mission Planner and MCS download: the current *stable* release
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
-// parameter files MCS starts them with (crates/mcs-core/src/sitl.rs, `preset`). ArduPilot
+// parameter files MCS starts them with (crates/mcs-vehicle/src/sitl.rs, `preset`). ArduPilot
 // only publishes Windows SITL builds for the current stable / beta / master, not older versions.
 import fs from "node:fs";
 import path from "node:path";

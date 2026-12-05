@@ -2,8 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use mcs_core::link::LinkConfig;
-use mcs_core::sitl::{SITL_TCP_PORT, SitlChannel, SitlEvent, SitlOptions, SitlVehicle};
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlChannel, SitlEvent, SitlOptions, SitlVehicle};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 

@@ -1,4 +1,4 @@
-// Mission command catalogue (from crates/mcs-core/src/mission_commands.rs) and the ONLY code
+// Mission command catalogue (from crates/mcs-vehicle/src/mission_commands.rs) and the ONLY code
 // that maps the editor's fixed columns onto raw P1-P4 slots.
 //
 // Rules (mirroring the Rust side, which is unit-tested):

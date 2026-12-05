@@ -1,4 +1,4 @@
-// Rust computes the readouts (mcs-core readouts.rs); this checks them against the formulas the UI
+// Rust computes the readouts (mcs-vehicle readouts.rs); this checks them against the formulas the UI
 // used (test/readoutReference.ts), on sample vehicles Rust exported with its own values
 // (generated/readout-samples.json, refreshed by `npm run check:contract -- --write`).
 import { describe, expect, it } from "vitest";

@@ -3,11 +3,11 @@
 
 use std::sync::atomic::Ordering;
 
-use mcs_core::kml;
-use mcs_core::mission::{self, Mission, MissionKind};
-use mcs_core::mission_commands::{self, Catalogue};
+use mcs_vehicle::kml;
+use mcs_vehicle::mission::{self, Mission, MissionKind};
+use mcs_vehicle::mission_commands::{self, Catalogue};
 use mcs_map::srtm::Terrain;
-use mcs_core::wpfile;
+use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
@@ -38,7 +38,7 @@ async fn transfer<T: Send + 'static>(
     state: &AppState,
     op: TransferOp,
     kind: MissionKind,
-    f: impl FnOnce(&mcs_core::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
+    f: impl FnOnce(&mcs_vehicle::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     if state.mission_busy.swap(true, Ordering::SeqCst) {
         return Err("another mission transfer is in progress".into());

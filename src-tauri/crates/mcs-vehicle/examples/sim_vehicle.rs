@@ -2,16 +2,16 @@
 //!
 //! It flies a circle, answers arm/disarm and mode changes, and sends status text.
 //!
-//!   cargo run -p mcs-core --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
-//!   cargo run -p mcs-core --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
+//!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
+//!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
 //!
 //! Set MCS_SIM_ARMED=1 to start armed and flying. In MCS connect with "UDP" port 14550. For real flight-dynamics testing use ArduPilot SITL.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
-use mcs_core::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
+use mcs_vehicle::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
 
 struct Sim {
     armed: bool,

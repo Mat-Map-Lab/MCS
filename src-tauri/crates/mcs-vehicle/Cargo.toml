@@ -1,11 +1,12 @@
 [package]
-name = "mcs-core"
+name = "mcs-vehicle"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/f16v1per/MCS"
 
 [dependencies]
+mcs-util = { path = "../mcs-util" }
 flate2 = "1"
 log = "0.4.35"
 mavlink = { version = "0.21.0", default-features = false, features = ["std", "dialect-ardupilotmega", "transport-tcp", "transport-udp", "transport-direct-serial", "serde", "mav2-message-extensions"] }
@@ -24,4 +25,4 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 ts = ["dep:ts-rs"]
 
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }

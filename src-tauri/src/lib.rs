@@ -1,4 +1,4 @@
-//! Tauri shell: wires `mcs-core` to the web UI.
+//! Tauri shell: wires `mcs-vehicle` to the web UI.
 //!
 //! * Commands (`invoke` from TypeScript) → [`Hub`] methods.
 //! * A pump thread sends a `telemetry` snapshot to the UI at a fixed rate, independent of how fast
@@ -10,6 +10,7 @@
 mod config;
 #[cfg(test)]
 mod ipc_tests;
+mod keep_awake;
 mod logic;
 mod plan;
 mod sim;
@@ -21,11 +22,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use mcs_core::hub::{Hub, HubEvent, LinkStatus};
-use mcs_core::keep_awake::KeepAwake;
-use mcs_core::link::{self, LinkConfig, PortInfo};
-use mcs_core::modes::{self, ModeInfo};
-use mcs_core::sitl::Sitl;
+use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
+use crate::keep_awake::KeepAwake;
+use mcs_vehicle::link::{self, LinkConfig, PortInfo};
+use mcs_vehicle::modes::{self, ModeInfo};
+use mcs_vehicle::sitl::Sitl;
 use mcs_map::srtm::Srtm;
 use mcs_map::tiles::TileStore;
 use tauri::http::Response;
@@ -265,14 +266,14 @@ macro_rules! ui_events {
 }
 
 ui_events! {
-    "telemetry" => mcs_core::hub::Snapshot,
-    "status-text" => mcs_core::hub::StatusText,
-    "command-ack" => mcs_core::hub::CommandAck,
+    "telemetry" => mcs_vehicle::hub::Snapshot,
+    "status-text" => mcs_vehicle::hub::StatusText,
+    "command-ack" => mcs_vehicle::hub::CommandAck,
     "link-status" => LinkStatus,
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
     "mission-progress" => plan::TransferProgress,
-    "sitl-event" => mcs_core::sitl::SitlEvent,
+    "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
 }
 
@@ -351,7 +352,7 @@ fn tile_response(tiles: &TileStore, path: &str) -> Response<Vec<u8>> {
 fn install_panic_log() {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
-    static SEEN: OnceLock<Mutex<HashMap<String, mcs_core::log_throttle::LogThrottle>>> = OnceLock::new();
+    static SEEN: OnceLock<Mutex<HashMap<String, mcs_util::log_throttle::LogThrottle>>> = OnceLock::new();
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let place = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
@@ -361,11 +362,11 @@ fn install_panic_log() {
                 seen.clear();
             }
             seen.entry(place)
-                .or_insert_with(|| mcs_core::log_throttle::LogThrottle::new(Duration::from_secs(10)))
+                .or_insert_with(|| mcs_util::log_throttle::LogThrottle::new(Duration::from_secs(10)))
                 .allow()
         };
         let Some(skipped) = allowed else { return };
-        let note = mcs_core::log_throttle::skipped_note(skipped);
+        let note = mcs_util::log_throttle::skipped_note(skipped);
         let thread = std::thread::current();
         let thread = thread.name().unwrap_or("?");
         if let Some(dir) = std::env::var_os("LOCALAPPDATA") {

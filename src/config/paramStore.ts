@@ -45,7 +45,7 @@ const empty: ParamState = {
 export const paramStore = createStore<ParamState>(empty);
 
 /** Documentation for the vehicle shown (null while loading / unavailable): for its firmware and,
- *  when the vehicle reported it, the release it runs (mcs_core::param_meta picks the file). */
+ *  when the vehicle reported it, the release it runs (mcs_vehicle::param_meta picks the file). */
 export interface MetaState extends MetaSet {
   firmware: Firmware;
   /** What was asked for: firmware + vehicle version (see metaKey). */

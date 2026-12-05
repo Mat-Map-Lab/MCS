@@ -35,7 +35,7 @@ The stable ArduPlane / ArduCopter / ArduRover SITL ship as resources (`src-tauri
 ArduPilot publishes Windows SITL only for current stable / beta / master). The script also
 writes `sitl\NOTICE.txt` (ArduPilot commit, Cygwin and gettext versions read from the binaries;
 each DLL's license and source) and copies the texts in `licenses/` beside it.
-`src-tauri/crates/mcs-core/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
+`src-tauri/crates/mcs-vehicle/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
 a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_args`).
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 

@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use mcs_core::log_throttle::{LogThrottle, skipped_note};
+use mcs_util::log_throttle::{LogThrottle, skipped_note};
 use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
 use crate::radar::{self, NoaaRaster};
 

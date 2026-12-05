@@ -2,7 +2,7 @@
 //! telemetry value crosses a threshold to the moment the command a logic function sends for it
 //! arrives at the vehicle.
 //!
-//!   cargo run --release -p mcs-core --example logic_bench_vehicle -- <gcs port> <trials> [rate Hz] [label]
+//!   cargo run --release -p mcs-vehicle --example logic_bench_vehicle -- <gcs port> <trials> [rate Hz] [label]
 //!
 //! Fake ArduPlane (sysid 1) sending HEARTBEAT 1 Hz and SYS_STATUS at `rate` (default 10 Hz, a
 //! typical ArduPilot stream rate) to 127.0.0.1:<gcs port>. Battery left idles at 99 %. Trial k sets
@@ -16,8 +16,8 @@ use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use mcs_core::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
-use mcs_core::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
+use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
+use mcs_vehicle::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
 
 pub const RULES: u32 = 60;
 const IDLE: i8 = 99;

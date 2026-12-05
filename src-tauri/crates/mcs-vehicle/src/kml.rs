@@ -109,7 +109,7 @@ fn close_ring(mut ring: Vec<LatLon>) -> Vec<LatLon> {
 
 /// The first `.kml` file in a zip (KMZ).
 fn kml_from_zip(zip: &[u8]) -> Result<String, String> {
-    match crate::zip::read_entry(zip, |n| n.to_ascii_lowercase().ends_with(".kml")) {
+    match mcs_util::zip::read_entry(zip, |n| n.to_ascii_lowercase().ends_with(".kml")) {
         Ok(Some((_, data))) => Ok(String::from_utf8_lossy(&data).into_owned()),
         Ok(None) => Err("no .kml file inside the KMZ".into()),
         Err(e) => Err(format!("KMZ: {e}")),
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn reads_kml_inside_kmz() {
-        let zip = crate::zip::build("doc.kml", SAMPLE.as_bytes());
+        let zip = mcs_util::zip::build("doc.kml", SAMPLE.as_bytes());
         assert_eq!(parse(&kml_from_zip(&zip).unwrap()).unwrap(), parse(SAMPLE).unwrap());
     }
 }
