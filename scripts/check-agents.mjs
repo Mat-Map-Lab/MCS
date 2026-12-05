@@ -33,10 +33,11 @@ const scripts = Object.keys(JSON.parse(read("package.json")).scripts ?? {});
 for (const doc of docs) {
   const text = read(doc);
   const base = path.posix.dirname(doc);
-  // Paths: `backticked` text that starts at a top-level entry, and relative Markdown links.
+  // Paths: `backticked` text that starts at a top-level entry, and relative Markdown links
+  // (outside code: `![alt](./after.png)` is an example, not a link).
   const candidates = [
     ...[...text.matchAll(/`([^`\s]+)`/g)].map((m) => ({ p: m[1], rel: false })),
-    ...[...text.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => ({ p: m[1], rel: true })),
+    ...[...text.replace(/`[^`\n]*`/g, "").matchAll(/\]\(([^)\s]+)\)/g)].map((m) => ({ p: m[1], rel: true })),
   ];
   for (const { p: raw, rel } of candidates) {
     const p = raw.replace(/[#?].*$/, "").replace(/[.,:;]+$/, "");
