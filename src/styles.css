@@ -832,6 +832,30 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .system-log-line.level-error .system-log-level, .system-log-line.level-error .system-log-text { color: var(--danger); }
 .system-log-line.level-warn .system-log-level, .system-log-line.level-warn .system-log-text { color: var(--warn); }
 
+/* MAVLink Inspector (panels/debug/MavlinkInspectorPanel.tsx) */
+.inspector { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+.inspector-filter { width: 170px; }
+.inspector-summary { margin-left: auto; white-space: nowrap; }
+.inspector-body { flex: 1; min-height: 0; overflow: auto; padding-bottom: 4px; }
+.inspector-comp-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; background: var(--bg-raised); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+.inspector-comp-title { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-caret { color: var(--text-muted); width: 12px; flex: none; }
+.inspector-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) 52px 72px 80px; gap: 8px; align-items: baseline; padding: 1px 8px; }
+.inspector-colhead { padding-top: 3px; border-bottom: 1px solid var(--row-line); }
+.inspector-colhead span:nth-child(n+3) { text-align: right; }
+.inspector-msg { cursor: pointer; }
+.inspector-msg:hover { background: var(--hover); }
+.inspector-msg.open { background: var(--chip); }
+.inspector-msg.stale { opacity: 0.5; }
+.inspector-name { font-family: monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inspector-num { font-family: monospace; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inspector-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; padding: 3px 8px 6px 28px; border-bottom: 1px solid var(--row-line); font-family: monospace; font-size: 12px; user-select: text; }
+.inspector-field { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; border-bottom: 1px dotted var(--row-line); min-width: 0; }
+.inspector-field.wide { grid-column: 1 / -1; justify-content: flex-start; }
+.inspector-field-name { color: var(--text-muted); flex: none; }
+.inspector-field-value { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.inspector-field.wide .inspector-field-value { text-align: left; }
+
 /* Report an issue dialog (src/debug) */
 .modal.report-dialog { width: 1000px; max-width: 94vw; height: 80vh; }
 .report-body { flex: 1; min-height: 0; display: flex; gap: 14px; padding: 12px 14px; }

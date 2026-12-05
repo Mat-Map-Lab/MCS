@@ -12,6 +12,7 @@ pub mod mission;
 pub mod mission_commands;
 pub mod firmware_version;
 pub mod ftp;
+pub mod inspector;
 pub mod modes;
 pub mod param_meta;
 pub mod params;

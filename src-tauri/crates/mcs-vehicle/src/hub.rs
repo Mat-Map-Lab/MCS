@@ -16,6 +16,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavDataStream, MavMessage};
 use serde::Serialize;
 
+use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
 use crate::vehicle::{self, VehicleState};
@@ -149,6 +150,8 @@ fn emit_link(shared: &Shared, status: LinkStatus) {
 pub struct Hub {
     shared: Arc<Shared>,
     link: LinkSlot,
+    /// Every message type in and out of the link (the MAVLink Inspector).
+    inspector: Arc<Inspector>,
 }
 
 impl Hub {
@@ -171,7 +174,13 @@ impl Hub {
                 missions: Mutex::new(BTreeMap::new()),
             }),
             link: Arc::new(Mutex::new(None)),
+            inspector: Arc::new(Inspector::new()),
         }
+    }
+
+    /// The messages seen on the link (since it opened), for the MAVLink Inspector.
+    pub fn inspector(&self) -> &Inspector {
+        &self.inspector
     }
 
     /// Open a link, replacing any existing one.
@@ -181,15 +190,25 @@ impl Hub {
         let shared = self.shared.clone();
         let slot = self.link.clone();
         let desc_for_cb = description.clone();
+        let (inspector, sent_to) = (self.inspector.clone(), self.inspector.clone());
+        // A new link starts with an empty inspector (the old one's messages stay until then).
+        self.inspector.clear();
 
-        let link = Link::open(config, move |ev| match ev {
-            LinkEvent::Message(h, m) => handle_message(&shared, &slot, &h, &m),
-            LinkEvent::Failed(err) => emit_link(&shared, LinkStatus {
-                connected: false,
-                description: desc_for_cb.clone(),
-                error: Some(err),
-            }),
-        })
+        let link = Link::open(
+            config,
+            move |ev| match ev {
+                LinkEvent::Message(h, m) => {
+                    inspector.record(&h, &m);
+                    handle_message(&shared, &slot, &h, &m)
+                }
+                LinkEvent::Failed(err) => emit_link(&shared, LinkStatus {
+                    connected: false,
+                    description: desc_for_cb.clone(),
+                    error: Some(err),
+                }),
+            },
+            Arc::new(move |h, m| sent_to.record(h, m)),
+        )
         .map_err(|e| {
             log::warn!("could not open {description}: {e}");
             if e.kind() == std::io::ErrorKind::AddrInUse {

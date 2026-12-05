@@ -135,6 +135,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
+  mavlinkInspector: ["debug.inspector.gcs"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 

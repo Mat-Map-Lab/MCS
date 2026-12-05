@@ -7,6 +7,8 @@ import type { DebugInfo } from "./DebugInfo";
 import type { DocsCatalog } from "./DocsCatalog";
 import type { DocsFile } from "./DocsFile";
 import type { Firmware } from "./Firmware";
+import type { InspectorKey } from "./InspectorKey";
+import type { InspectorSnapshot } from "./InspectorSnapshot";
 import type { LinkConfig } from "./LinkConfig";
 import type { LinkStatus } from "./LinkStatus";
 import type { LogLevel } from "./LogLevel";
@@ -54,6 +56,7 @@ export interface Commands {
   logic_state: { args: { }; result: LogicSnapshot };
   loop_status: { args: { source: LoopSource }; result: LoopStatus };
   map_cache_dir: { args: { }; result: string };
+  mavlink_inspector: { args: { open: Array<InspectorKey> }; result: InspectorSnapshot };
   mission_catalogue: { args: { }; result: Catalogue };
   mission_download: { args: { sysid: number; kind: MissionKind }; result: Mission };
   mission_load_file: { args: { path: string }; result: Mission };
