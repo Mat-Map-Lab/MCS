@@ -107,7 +107,7 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx"],
   },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
-  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock", group: "Settings", keys: ["conn.pullParams", "ui.locked"], defaultOn: true },
+  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
   { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
 ];

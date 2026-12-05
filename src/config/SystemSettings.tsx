@@ -4,6 +4,7 @@
 //    m/s), and parameters are never converted.
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
+//  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
 //  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -13,6 +14,7 @@ import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
+import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 
@@ -56,6 +58,7 @@ export function SystemSettings() {
           ))}
         </div>
       </section>
+      <KeepAwakeSetting />
       <DataFolderSection />
       <MapSourceSettings />
       <ParamDocsSettings />

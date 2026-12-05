@@ -42,6 +42,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
+            keep_awake: Arc::new(mcs_core::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
             super::send_command,
@@ -199,7 +200,7 @@ fn telemetry_event_carries_what_logic_functions_read() {
     app.listen("telemetry", move |e| {
         f.lock().unwrap().push((serde_json::from_str(e.payload()).unwrap(), Instant::now()));
     });
-    super::spawn_telemetry_pump(app.handle().clone(), hub.clone());
+    super::spawn_telemetry_pump(app.handle().clone(), hub.clone(), Arc::new(mcs_core::keep_awake::KeepAwake::new()));
     let (v, _rx) = vehicle(port);
     discovered(&hub, &v);
 
