@@ -1,6 +1,7 @@
 // About MCS (⚙ menu > About MCS…): version (app version + the git commit the build was made from,
-// stamped by vite.config.ts), the GitHub repository, and its authors. Links open in the system
-// browser. Closes on the backdrop, Close or Escape.
+// stamped by vite.config.ts), the GitHub repository, the source of the bundled SITL simulators
+// (ArduPilot commit; Cygwin source packages on this version's GitHub Release, RELEASING.md), and
+// its authors. Links open in the system browser. Closes on the backdrop, Close or Escape.
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -67,6 +68,26 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
               <Link href={REPO_URL}>{REPO_URL.replace("https://", "")}</Link>
             </td>
           </tr>
+          {__MCS_SITL_COMMITS__.length > 0 && (
+            <tr>
+              <th>Bundled simulators</th>
+              <td>
+                ArduPilot source:{" "}
+                {__MCS_SITL_COMMITS__.map((c, i) => (
+                  <span key={c}>
+                    {i > 0 && ", "}
+                    <Link href={`https://github.com/ArduPilot/ardupilot/tree/${c}`}>
+                      commit <code>{c.slice(0, 8)}</code>
+                    </Link>
+                  </span>
+                ))}
+                <br />
+                Cygwin runtime source:{" "}
+                {version ? <Link href={`${REPO_URL}/releases/tag/v${version}`}>MCS v{version} release</Link> : "MCS release page"}
+                <div className="muted">Licenses: sitl\NOTICE.txt in the program folder</div>
+              </td>
+            </tr>
+          )}
           <tr>
             <th>Created by</th>
             <td>

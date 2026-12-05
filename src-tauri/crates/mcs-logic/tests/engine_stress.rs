@@ -53,12 +53,18 @@ fn evaluation_cost_grows_linearly_with_the_number_of_functions() {
     for n in [10, 100, 1000, 5000] {
         let mut e = Engine::default();
         e.set_rules((0..n).map(|i| rule(format!("r{i}"), vec![below(&format!("c{i}"), 20.0)], vec![servo(&format!("a{i}"))])).collect());
-        let t = Instant::now();
+        // Best of several rounds: on a shared CI runner one round can be slowed down by other
+        // tests or processes, which says nothing about the engine.
+        let t0 = Instant::now();
         let steps = 20;
-        for k in 0..steps {
-            e.step(&c, t + Duration::from_millis(50 * k));
+        let mut ms = f64::INFINITY;
+        for round in 0..5 {
+            let t = Instant::now();
+            for k in 0..steps {
+                e.step(&c, t0 + Duration::from_millis(50 * (round * steps + k)));
+            }
+            ms = ms.min(t.elapsed().as_secs_f64() * 1000.0 / steps as f64);
         }
-        let ms = t.elapsed().as_secs_f64() * 1000.0 / steps as f64;
         println!("[stress] {n} functions: {ms:.3} ms per evaluation");
         per_rule.push(ms / n as f64);
     }

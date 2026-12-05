@@ -131,7 +131,10 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
 - **Screenshots for every change you can see in the UI:** a new or changed panel, dialog, menu,
   button, map or HUD element. Show the result (before and after when something changed), taken
   from MCS itself, with only open map sources on any map (no Google / Bing imagery). Leave out
-  anything you don't want public: real locations, names, vehicle ids.
+  anything you don't want public: real locations, names, vehicle ids. Put them on the pull
+  request itself (drag them into the description, or `gh pr create` / `gh pr edit --attach`
+  with gh 2.103+), never in the repository or on a separate branch. Logs go in a gist that the
+  pull request links.
 - CI runs `npm run check` on Windows for every pull request, each check as its own step; you
   don't need to run it before pushing (handy locally when a check fails).
 - New dependencies: say which and why in the pull request, and regenerate the notices.

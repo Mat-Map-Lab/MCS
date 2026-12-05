@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import process from "node:process";
 // @ts-expect-error type error without @types/node package
 import { execSync } from "node:child_process";
+// @ts-expect-error type error without @types/node package
+import { readFileSync } from "node:fs";
 const host = process.env.TAURI_DEV_HOST;
 
 /** Output of a git command, or "" when git or the repository isn't there (e.g. a source zip). */
@@ -13,6 +15,20 @@ function git(args: string): string {
     return String(execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] })).trim();
   } catch {
     return "";
+  }
+}
+
+/**
+ * The ArduPilot commits the bundled SITL simulators were built from, from the VERSION.txt that
+ * scripts/fetch-sitl.mjs writes (it runs before the frontend in `tauri build`); [] without a
+ * bundle (e.g. `tauri dev`).
+ */
+function sitlCommits(): string[] {
+  try {
+    const text = String(readFileSync("src-tauri/sitl-bundle/VERSION.txt", "utf8"));
+    return [...new Set([...text.matchAll(/\(([0-9a-f]{7,40})\)/g)].map((m) => m[1]))];
+  } catch {
+    return [];
   }
 }
 
@@ -25,6 +41,7 @@ export default defineConfig(() => ({
     __MCS_COMMIT__: JSON.stringify(git("rev-parse HEAD")),
     __MCS_COMMIT_DATE__: JSON.stringify(git("log -1 --format=%cs")),
     __MCS_DIRTY__: JSON.stringify(git("status --porcelain --untracked-files=no") !== ""),
+    __MCS_SITL_COMMITS__: JSON.stringify(sitlCommits()),
   },
   // Unit / integration tests (Vitest, `npm test`): jsdom stands in for WebView2 and the Rust side
   // is replaced by Tauri's IPC mocks (@tauri-apps/api/mocks), see src/test/setup.ts.

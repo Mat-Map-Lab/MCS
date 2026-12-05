@@ -2,9 +2,12 @@
 //!
 //! - "IEM Radar": the NEXRAD base reflectivity mosaic of the continental US (N0Q) by the Iowa
 //!   Environmental Mesonet (IEM, Iowa State University), built from the National Weather
-//!   Service's radars every 5 minutes; ready-made tiles. IEM: "You are free to use these services
-//!   for any lawful purpose"; the maps credit it anyway. The newest frame comes from IEM's
-//!   tile-service list (`tms.json`).
+//!   Service's radars every 5 minutes; ready-made tiles. IEM's disclaimer
+//!   (<https://mesonet.agron.iastate.edu/disclaimer.php>, "Usage of IEM Products"): "The materials
+//!   found on this website are in the public domain and may be used freely by anyone for any
+//!   lawful purpose. Attributing the Iowa Environmental Mesonet of Iowa State University would be
+//!   appreciated." The maps credit it. The newest frame comes from IEM's tile-service list
+//!   (`tms.json`).
 //! - "NOAA Radar": the NWS's own MRMS base reflectivity (quality controlled), for the continental
 //!   US, Alaska, Hawaii, the Caribbean and Guam, from NOAA's time-enabled image service (US
 //!   government data). Each region has its own rasters, about every 6-8 minutes, each valid until
