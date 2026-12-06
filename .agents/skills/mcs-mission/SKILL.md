@@ -19,6 +19,11 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
   a row's # to move the selection, Reverse / Swap; map: Ctrl+click, Box / Lasso tools or
   Shift+drag (`panels/map/areaSelect.ts`). Every reorder goes through `applyStructural`, so
   DO_JUMP targets follow their item and fence polygons stay whole; each is one undo step.
+- **Constraints (mission, `mission/constraints.ts`):** position (lat + lon together), Alt,
+  Dist, Bearing, AoC lock per row (padlock left of the value). Typed values and map drags are
+  solved with minimal perturbation; drags are a rope and stop where locks can't follow; markers
+  stay draggable when locked (no map pan). Home is never moved by the solver. `locks` on
+  `PlanItem` / `PlanHome` are UI-only: kept by undo / reorder, stripped by `toMission`.
 - **Fence and rally points** are separate vehicle lists moved by the same protocol
   (`MissionKind`; no home item; fence points always uploaded with frame GLOBAL). Fence
   commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of

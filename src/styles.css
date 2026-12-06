@@ -661,6 +661,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
 .wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
 .wp-marker.current { background: #30d158; border-color: #30d158; color: #000; }
+/* Locks (PLAN constraints): a small badge; a locked position stays put when dragged. */
+.wp-marker.locked::after {
+  content: ""; position: absolute; top: -4px; right: -4px; width: 7px; height: 7px;
+  border-radius: 2px; background: #c084fc; border: 1px solid #1d1f22;
+}
+.wp-marker.pinned { border-style: double; border-width: 3px; line-height: 16px; }
 .jump-label { pointer-events: none; padding: 1px 6px; border-radius: 3px; border: 1px solid #ff9f43; background: rgba(20,22,26,0.8); color: #ffb870; font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
 .jump-arrow { pointer-events: none; color: #ff9f43; font-size: 13px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .wp-insert {
@@ -1257,6 +1263,23 @@ button.fav.on { color: #ffd040; }
 .wp-table th .col-resizer:hover, .wp-table th .col-resizer:active { background: var(--accent); opacity: 0.6; }
 .wp-table th[style], .wp-table td[style] { overflow: hidden; text-overflow: ellipsis; }
 .wp-table td.sized input.num, .wp-table td.sized select { width: 100%; min-width: 0; }
+/* Mission constraints: a number with its lock button on its left (numbers stay right-aligned
+   under their header). The button keeps its size locked or not; unlocked it shows only on the
+   row under the mouse. */
+.wp-table .lock-cell { display: flex; align-items: center; gap: 1px; }
+.wp-table .lock-cell input.num { flex: 1 1 auto; min-width: 0; }
+.wp-table .lock-btn {
+  flex: 0 0 15px; width: 15px; height: 18px; padding: 0; margin: 0; border: none; background: transparent;
+  color: var(--text-muted); opacity: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.wp-table tr:hover .lock-btn, .wp-table .lock-btn:focus-visible { opacity: 0.6; }
+.wp-table .lock-btn:hover { opacity: 1; color: var(--text); }
+.wp-table .lock-btn.on { opacity: 1; color: var(--accent); }
+.wp-table .lock-cell.is-locked input.num { color: var(--accent); }
+.constraint-note {
+  padding: 3px 8px; font-size: 12px; color: var(--text);
+  background: color-mix(in srgb, var(--warn) 22%, var(--bg-panel)); border-bottom: 1px solid var(--warn);
+}
 /* Frame header: "Frame [Rel ▾]" sets every item's frame. */
 .wp-table th.frame-head { text-align: left; }
 .wp-table th .frame-all { padding: 0 2px; font-size: 11px; height: 18px; margin-left: 2px; }

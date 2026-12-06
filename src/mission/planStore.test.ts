@@ -141,3 +141,90 @@ describe("editing the selected rows", () => {
     expect(after.map((i) => i.param1)).toEqual([3, 3, 3, 3, 3, 3]);
   });
 });
+
+describe("constraints (locks)", () => {
+  const pos = () => ps.planStore.get().items.map((i) => ({ lat: i.x, lon: i.y, alt: i.z }));
+  const legM = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+    const r = Math.PI / 180;
+    const h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lon - a.lon) * r) / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.sqrt(h));
+  };
+  /** Waypoints east along 40°N, ~850 m apart. */
+  const east = (n: number) => load(Array.from({ length: n }, (_, i) => ({ ...wp(i), x: 40, y: -87 + i * 0.01, z: 100 })));
+
+  it("pressing on a locked waypoint and dragging moves nothing and leaves no undo step", () => {
+    const [, b] = east(3);
+    ps.setLock([b], "pos", true);
+    const before = pos();
+    ps.undo("mission"); // take the lock's own step off, so any new step would show
+    ps.setLock([b], "pos", true);
+    const canUndo = ps.historyStore.get().canUndo;
+    ps.beginPointDrag();
+    ps.dragPoint(b, 40.01, -86.99);
+    ps.endPointDrag();
+    expect(pos()).toEqual(before);
+    ps.undo("mission"); // the lock's step, not a drag's
+    expect(ps.locksOf(ps.planStore.get().items[1])).toEqual([]);
+    expect(canUndo).toBe(true);
+  });
+
+  it("a burst of edits (mouse-wheel ticks) is one undo step", () => {
+    const [a] = east(3);
+    const start = pos();
+    ps.editLeg(a, "bearing", 91);
+    ps.editLeg(a, "bearing", 92, false);
+    ps.editLeg(a, "bearing", 93, false);
+    expect(pos()[1]).not.toEqual(start[1]);
+    ps.undo("mission");
+    expect(pos()).toEqual(start);
+  });
+
+  it("are never sent to the vehicle or written to a file", () => {
+    const [a] = east(2);
+    ps.setHome(39.99, -87);
+    ps.setLock([a, "home"], "bearing", true);
+    const m = ps.toMission("mission");
+    expect(JSON.stringify(m)).not.toContain("locks");
+  });
+
+  it("a drag pulls a waypoint joined by a locked distance, and is one undo step", () => {
+    const [, b, c] = east(4);
+    ps.setLock([c], "dist", true); // leg b → c
+    const d0 = legM(pos()[1], pos()[2]);
+    ps.beginPointDrag();
+    for (let k = 1; k <= 10; k++) ps.dragPoint(c, 40 + k * 0.0004, -86.98 + k * 0.0005);
+    const p = pos();
+    expect(legM(p[1], p[2])).toBeCloseTo(d0, 1);
+    expect(p[1].lat).not.toBe(40); // b was pulled
+    expect(p[0]).toEqual({ lat: 40, lon: -87, alt: 100 }); // a has no locked leg to b
+    expect(p[3]).toEqual({ lat: 40, lon: -86.97, alt: 100 });
+    ps.undo("mission");
+    expect(pos()[1]).toEqual({ lat: 40, lon: -86.99, alt: 100 });
+    expect(ps.locksOf(ps.planStore.get().items.find((i) => i.uid === b))).toEqual([]);
+    expect(ps.locksOf(ps.planStore.get().items.find((i) => i.uid === c))).toEqual(["dist"]);
+  });
+
+  it("a typed distance moves the waypoint; one the locks can't allow is refused with a note", () => {
+    const [a, b, c] = east(3);
+    expect(ps.editLeg(b, "dist", 500)).toBe(true);
+    expect(legM(pos()[0], pos()[1])).toBeCloseTo(500, 1);
+    ps.setLock([a, c], "pos", true);
+    ps.setLock([b], "dist", true); // a → b
+    ps.setLock([c], "dist", true); // b → c: b is now held between two pinned points
+    const before = pos();
+    expect(ps.editLeg(c, "dist", 100)).toBe(false);
+    expect(pos()).toEqual(before);
+    expect(ps.constraintNoteStore.get()).not.toBe("");
+  });
+
+  it("locks stay on their waypoint when rows are reordered, and undo brings them back", () => {
+    const [a, b, c] = east(3);
+    ps.setLock([b], "alt", true);
+    ps.moveItems([b], 3, "mission");
+    expect(ps.planStore.get().items.map((i) => ps.locksOf(i))).toEqual([[], [], ["alt"]]);
+    ps.clearLocks([a, b, c]);
+    expect(ps.locksOf(ps.planStore.get().items[2])).toEqual([]);
+    ps.undo("mission");
+    expect(ps.locksOf(ps.planStore.get().items[2])).toEqual(["alt"]);
+  });
+});

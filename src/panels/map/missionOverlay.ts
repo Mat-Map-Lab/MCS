@@ -10,13 +10,17 @@ import { isPositional } from "../../mission/catalogue";
 import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { missionJumps } from "../../mission/jumps";
-import { currentFamily, firstSeq } from "../../mission/planStore";
+import { currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
 
 /** Acceptance-radius circles; loiter circles use the path colour. */
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
+/** Names of the locks, for a marker's hover text. */
+const LOCK_NAMES: Record<string, string> = { pos: "position", alt: "altitude", dist: "distance from previous", bearing: "bearing to next", aoc: "climb angle to next" };
+/** Legs with a locked distance, bearing or climb angle (PLAN: mission/constraints.ts). */
+const LOCK_COLOR = "#c084fc";
 
 /** A loaded parameter's value (CONFIG), used where an item's radius is 0. */
 const paramValue = (name: string) => paramStore.get().byName.get(name)?.value;
@@ -54,6 +58,7 @@ export class MissionOverlay {
   private pathKey = "";
   private pending: (() => void) | null = null;
   private extrasKey = "";
+  private lockedKey = "";
   private lastHome: MissionItem | null = null;
   private jumpMarkers: Marker[] = [];
   private lastItems: MissionItem[] = [];
@@ -81,6 +86,18 @@ export class MissionOverlay {
             // Fainter when the radius is the autopilot's parameter rather than set on the item.
             "line-opacity": ["case", ["get", "fromParam"], 0.5, 0.9],
           },
+        });
+      }
+      // Locked legs: a wide band under the path line.
+      const locked = `${opts.id}-locked`;
+      if (!map.getSource(locked)) {
+        map.addSource(locked, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        map.addLayer({
+          id: locked,
+          type: "line",
+          source: locked,
+          paint: { "line-color": LOCK_COLOR, "line-width": 8, "line-opacity": 0.55 },
+          layout: { "line-join": "round", "line-cap": "round" },
         });
       }
       const src = `${opts.id}-path`;
@@ -147,6 +164,7 @@ export class MissionOverlay {
       });
     }
     this.updateExtras(home, items);
+    this.updateLockedLegs(path, home, items);
 
     // Item markers (positional items only), reusing marker objects by position in the list.
     const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it));
@@ -162,6 +180,12 @@ export class MissionOverlay {
       slot.el.classList.toggle("selected", selected?.has(index) ?? false);
       // `current` is an item index (callers convert MISSION_CURRENT's seq per autopilot).
       slot.el.classList.toggle("current", current === index);
+      // Locks (PLAN): a badge; a locked position stays put when dragged (see makeMarker).
+      const locks = locksOf(it as { locks?: [] });
+      const pinned = isPinned(it as { locks?: [] });
+      slot.el.classList.toggle("locked", locks.length > 0);
+      slot.el.classList.toggle("pinned", pinned);
+      slot.el.title = locks.length ? `Locked: ${locks.map((l) => LOCK_NAMES[l]).join(", ")}` : "";
       slot.marker.setLngLat([it.y, it.x]);
     });
 
@@ -239,6 +263,30 @@ export class MissionOverlay {
           .addTo(this.map),
       );
     }
+  }
+
+  /** The legs a lock holds: a locked distance on the leg's end, a locked bearing or climb angle
+   *  on its start (the table's column meanings). Only rebuilt when they change. */
+  private updateLockedLegs(path: { index: number; lat: number; lon: number }[], home: MissionItem | null, items: MissionItem[]) {
+    const locksAt = (index: number) => locksOf((index === -1 ? home : items[index]) as { locks?: [] } | null);
+    const legs: LonLat[][] = [];
+    for (let k = 0; k + 1 < path.length; k++) {
+      const a = path[k];
+      const b = path[k + 1];
+      const la = locksAt(a.index);
+      if (locksAt(b.index).includes("dist") || la.includes("bearing") || la.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
+    }
+    const key = JSON.stringify(legs);
+    if (key === this.lockedKey) return;
+    this.lockedKey = key;
+    (this.map.getSource(`${this.opts.id}-locked`) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: legs.map((leg) => ({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
+      })),
+    });
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
@@ -326,6 +374,14 @@ export class MissionOverlay {
       const report = (phase: "start" | "move" | "end") => {
         const p = marker.getLngLat();
         this.opts.onDrag?.(idx(), p.lat, p.lng, phase);
+        // The marker shows where the point is, not the cursor: the PLAN map solves drags, so a
+        // locked waypoint (or one its locks hold in place) stays put, and one that reached the
+        // limit of its locks waits there. Every marker stays draggable, so pressing on a locked
+        // one never pans the map. (The redraw above already ran: stores notify synchronously.)
+        if (phase === "start") return;
+        const i = idx();
+        const it = i === -1 ? this.lastHome : this.lastItems[i];
+        if (it) marker.setLngLat([it.y, it.x]);
       };
       marker.on("dragstart", () => report("start"));
       marker.on("drag", () => report("move"));
@@ -346,7 +402,7 @@ export class MissionOverlay {
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
-    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
+    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);
     }

@@ -140,7 +140,8 @@ src/                    web UI (TypeScript/React)
                         dataDir (map + terrain data folder, applied before the UI renders)
   mission/              catalogue (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
-                        kmlImport, radii, jumps, geo,
+                        kmlImport, radii, jumps, geo, constraints (locked position / alt /
+                        leg dist / bearing / AoC; minimal-perturbation solver for edits and drags),
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's

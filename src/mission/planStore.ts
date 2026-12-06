@@ -7,6 +7,7 @@ import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalogue";
+import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, solve } from "./constraints";
 import { wrapLon } from "./greatCircle";
 
 export interface PlanItem extends MissionItem {
@@ -15,11 +16,17 @@ export interface PlanItem extends MissionItem {
   /** Fence polygons: the polygon this vertex belongs to (UI only; on the vehicle a polygon is
    *  a run of vertices whose P1 is the vertex count, which `normaliseFence` keeps right). */
   poly?: number;
+  /** Mission: what is locked on this row (UI only, like `poly`: not sent or saved). See
+   *  mission/constraints.ts for what each means. */
+  locks?: LockAttr[];
 }
+
+/** Home, with the locks of its row (its bearing and climb angle to the first waypoint). */
+export type PlanHome = MissionItem & { locks?: LockAttr[] };
 
 export interface PlanState {
   /** Home: only the mission document has one. */
-  home: MissionItem | null;
+  home: PlanHome | null;
   items: PlanItem[];
   /** The row last clicked: new items go after it, and Shift+click selects the range from it. */
   selected: number | null;
@@ -58,7 +65,7 @@ function normalise<T extends MissionItem>(it: T): T {
 /** Selection of just `uid` (or nothing). */
 const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => ({ selected: uid, selection: uid === null ? [] : [uid] });
 interface Snapshot {
-  home: MissionItem | null;
+  home: PlanHome | null;
   items: PlanItem[];
 }
 interface Doc {
@@ -236,7 +243,11 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
 export function toMission(kind: MissionKind = active()): Mission {
   const s = docs[kind].store.get();
   const items = kind === "fence" ? normaliseFence(s.items) : s.items;
-  return { home: docs.mission.store.get().home, items: items.map(({ uid: _uid, poly: _poly, ...it }) => it) };
+  const home = docs.mission.store.get().home;
+  return {
+    home: home && (({ locks: _locks, ...h }) => h)(home),
+    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, ...it }) => it),
+  };
 }
 
 export function markSaved(kind: MissionKind = active()) {
@@ -270,7 +281,7 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
     for (let k = oldIdx - 1; k >= 0 && ni === undefined; k--) ni = newIndex.get(before[k].uid);
     if (ni === undefined || ni + off === target) return it;
     changed = true;
-    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly };
+    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly, locks: it.locks };
   });
   return changed ? out : after;
 }
@@ -430,7 +441,7 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid, poly: it.poly } : it)) }), record);
+  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid, poly: it.poly, locks: it.locks } : it)) }), record);
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
@@ -569,4 +580,155 @@ export function selectMany(uids: number[], add = false, kind: MissionKind = acti
 export function appendItems(items: (MissionItem & { poly?: number })[], kind: MissionKind = active()) {
   const added = items.map((it) => ({ ...withUid(it), poly: it.poly }));
   apply(kind, (s) => ({ items: [...s.items, ...added], ...one(null) }));
+}
+
+// ---------------------------------------------------------------- constraints (mission)
+// Lock a waypoint's lat / lon / alt or a leg's distance / bearing / climb angle (the table's
+// lock buttons); typed values and map drags are then solved (mission/constraints.ts) so every
+// lock still holds and the rest moves as little as it can. Home is never moved by the solver,
+// only by the user. Locks are editor state: not uploaded, not in .waypoints files.
+export type { LegAttr, LockAttr } from "./constraints";
+/** A row of the mission table: an item (uid) or home. */
+export type RowKey = number | "home";
+const NO_LOCKS: readonly LockAttr[] = [];
+export const locksOf = (it: { locks?: readonly LockAttr[] } | null | undefined): readonly LockAttr[] => it?.locks ?? NO_LOCKS;
+/** Position locked: the point stays where it is when dragged. */
+export const isPinned = (it: { locks?: readonly LockAttr[] } | null | undefined) => locksOf(it).includes("pos");
+
+/** Why the last typed value was refused ("" = none). Shown in the Waypoints toolbar a while. */
+export const constraintNoteStore = createStore("");
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+function note(text: string) {
+  constraintNoteStore.set(text);
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => constraintNoteStore.set(""), 6000);
+}
+
+const homeOnMap = (h: MissionItem | null): h is PlanHome => !!h && (h.x !== 0 || h.y !== 0);
+
+/** The mission as the solver's points: home (fixed), then every positional item, as geo.ts
+ *  draws the path. `keys[i]` is the row of point i. */
+function solverPoints(s: PlanState) {
+  const points: SolvePoint[] = [];
+  const keys: RowKey[] = [];
+  if (homeOnMap(s.home)) {
+    points.push({ lat: s.home.x, lon: s.home.y, alt: s.home.z, frame: 0, locks: locksOf(s.home), fixed: true });
+    keys.push("home");
+  }
+  for (const it of s.items) {
+    if (!isPositional(it)) continue;
+    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks });
+    keys.push(it.uid);
+  }
+  return { points, keys, homeAlt: homeOnMap(s.home) ? s.home.z : null };
+}
+
+/** Solve one edit on the mission and apply it (one undo step unless `record` is false).
+ *  False when the row isn't on the path or the locks don't allow the edit (nothing changes). */
+function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: boolean): boolean | "off-path" {
+  const { points, keys, homeAlt } = solverPoints(docs.mission.store.get());
+  const point = keys.indexOf(key);
+  if (point < 0) return "off-path";
+  const res = solve(points, homeAlt, edit(point));
+  if (!res.ok) return false;
+  const moved = new Map(res.moved.map((i) => [keys[i], res.points[i]]));
+  if (!moved.size) return true;
+  if (!record) dragUndoStep();
+  apply("mission", (s) => {
+    const h = moved.get("home");
+    return {
+      // Home's altitude is its ground height: never solved.
+      home: h && s.home ? normalise({ ...s.home, x: h.lat, y: h.lon }) : s.home,
+      items: s.items.map((it) => {
+        const p = moved.get(it.uid);
+        return p ? normalise({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
+      }),
+    };
+  }, record);
+  return true;
+}
+
+const REFUSED = "That conflicts with the locked values: unlock one of them first.";
+
+/** (`record` false: part of the same undo step as the edit before, e.g. mouse-wheel ticks.)
+ *  A latitude, longitude or altitude typed into a mission row: set exactly (even over its own
+ *  lock), the other waypoints follow their locks. False, with a note, when the locks don't
+ *  allow it. Home's altitude is not a waypoint's: use setHome. */
+export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt?: number }, record = true): boolean {
+  const r = solveMission(key, (point) => ({ kind: "set", point, ...values }), record);
+  if (r === "off-path") {
+    if (key === "home") setHome(values.lat ?? planStore.get().home?.x ?? 0, values.lon ?? planStore.get().home?.y ?? 0, values.alt);
+    else updateItem(key, (it) => ({ ...it, x: values.lat ?? it.x, y: values.lon ?? it.y, z: values.alt ?? it.z }), record, "mission");
+    return true;
+  }
+  if (!r) note(REFUSED);
+  return r;
+}
+
+/** A leg value typed into a mission row (`dist`: from the previous waypoint to this one;
+ *  `bearing`, `aoc`: from this one to the next). Solved: the waypoint at the leg's far end moves
+ *  (or, if it is locked, whatever the locks leave free). False, with a note, when it can't be. */
+export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true): boolean {
+  if (attr === "dist" && !(value > 0)) return false;
+  if (attr === "aoc" && !(Math.abs(value) < 89)) return false;
+  const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
+  const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
+  if (r === true) return true;
+  note(r === false ? REFUSED : "This row has no leg there.");
+  return false;
+}
+
+/** Map drags of mission markers: one undo step per drag that moved something (call at its
+ *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
+let dragUndoPending = false;
+export function beginPointDrag() {
+  dragUndoPending = true;
+}
+/** The drag ended (an undo step not taken by then is not taken). */
+export function endPointDrag() {
+  dragUndoPending = false;
+}
+function dragUndoStep() {
+  if (!dragUndoPending) return;
+  dragUndoPending = false;
+  checkpoint("mission");
+}
+
+/** A mission marker (or home) dragged to lat/lon. Like a rope: each move is solved from where
+ *  the points are now, so locked legs pull their neighbours along. Where the locks stop it, the
+ *  point stays at the last place it could be. */
+export function dragPoint(key: RowKey, lat: number, lon: number) {
+  const r = solveMission(key, (point) => ({ kind: "drag", point, lat, lon }), false);
+  if (r !== "off-path") return;
+  dragUndoStep();
+  if (key === "home") setHome(lat, lon, undefined, false);
+  else updateItem(key, (it) => ({ ...it, x: lat, y: lon }), false, "mission");
+}
+
+/** Lock or unlock `attr` on these mission rows (one undo step). Locks are not part of what is
+ *  saved, so this doesn't mark the mission changed. */
+export function setLock(keys: RowKey[], attr: LockAttr, on: boolean) {
+  setLocks(keys, (locks) => (on ? (locks.includes(attr) ? locks : [...locks, attr]) : locks.filter((a) => a !== attr)));
+}
+
+/** Unlock everything on these mission rows (one undo step). */
+export function clearLocks(keys: RowKey[]) {
+  setLocks(keys, () => []);
+}
+
+function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly LockAttr[]) {
+  const pick = new Set(keys);
+  const store = docs.mission.store;
+  const s = store.get();
+  const change = <T extends { locks?: LockAttr[] }>(it: T): T => {
+    const before = locksOf(it);
+    const after = fn(before);
+    if (after.length === before.length && after.every((a) => before.includes(a))) return it;
+    return { ...it, locks: after.length ? [...after] : undefined };
+  };
+  const home = pick.has("home") && s.home ? change(s.home) : s.home;
+  const items = s.items.map((it) => (pick.has(it.uid) ? change(it) : it));
+  if (home === s.home && items.every((it, i) => it === s.items[i])) return;
+  checkpoint("mission");
+  store.set({ ...s, home, items });
 }

@@ -4,6 +4,9 @@
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
 // Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
 // number to move it (with every other selected row); Reverse / Swap in the toolbar.
+// Mission constraints: Dist, Bearing and AoC can be typed in (solved: mission/constraints.ts), and
+// every Lat / Lon / Alt / Dist / Bearing / AoC cell has a lock (on a selected row: the whole
+// selection's); locked values hold while anything else is edited or dragged on the map.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { MissionButtons } from "./MissionButtons";
@@ -11,7 +14,7 @@ import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
-import { convert, decimalsFor, unit, useUnits } from "../../core/units";
+import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
 import {
   ALT_FRAMES,
   type Family,
@@ -31,9 +34,17 @@ import {
 } from "../../mission/catalogue";
 import { type NextLeg, legDistances, nextLegs } from "../../mission/geo";
 import {
+  type LegAttr,
+  type LockAttr,
+  type RowKey,
   activePlanStore,
+  clearLocks,
+  constraintNoteStore,
+  editLeg,
+  editPoint,
   hasAltitude,
   isVertex,
+  locksOf,
   moveItem,
   moveItems,
   removeItem,
@@ -42,6 +53,7 @@ import {
   selectRange,
   selectedUids,
   setAllFrames,
+  setLock,
   setFenceType,
   setHome,
   swapItems,
@@ -61,42 +73,91 @@ const SLOTS = [1, 2, 3, 4] as const;
 const AUTO_FIELDS = new Set(["vertices"]);
 const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 
-/** Text input for a number: commits on Enter/blur only if the text was actually changed. */
+/** Mouse-wheel ticks less than this apart are one change (one undo step). */
+const WHEEL_BURST_MS = 1000;
+
+/** Text input for a number: commits on Enter/blur only if the text was actually changed. With
+ *  `wheelStep`, the mouse wheel steps the value while the cell has the focus (Shift ×10,
+ *  Ctrl ×0.1); otherwise the wheel scrolls the table as usual. */
 function NumCell(props: {
   value: number;
   decimals: number;
-  onCommit: (v: number) => void;
+  /** False: the value was refused (shown like a bad number). `continuing`: a mouse-wheel tick
+   *  right after another, to be in the same undo step. */
+  onCommit: (v: number, continuing?: boolean) => boolean | void;
+  /** Mouse-wheel step, in the shown units (with `wheelScaled`: the smallest one). */
+  wheelStep?: number;
+  /** The wheel step grows with the value: about 1 % of it (three significant figures), so a
+   *  10 km leg moves 100 m a tick and a 300 m one 1 m. For lengths, not angles. */
+  wheelScaled?: boolean;
+  /** Values wrap round at this (bearings: 360). */
+  wrap?: number;
   validate?: (v: number) => boolean;
+  /** How the value is shown when not being edited (default: up to `decimals` decimals). */
+  format?: (v: number) => string;
   title?: string;
   className?: string;
 }) {
-  const fmt = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(props.decimals)).toString() : "");
+  const plain = (v: number) => (Number.isFinite(v) ? Number(v.toFixed(props.decimals)).toString() : "");
+  const fmt = props.format ?? plain;
   const [text, setText] = useState<string | null>(null);
   const initial = useRef("");
   const [bad, setBad] = useState(false);
+  const flash = () => {
+    setBad(true);
+    setTimeout(() => setBad(false), 1200);
+  };
+  const inputRef = useRef<HTMLInputElement>(null);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+  /** The last value the wheel set, and when (the shown value may not have re-rendered yet). */
+  const wheeled = useRef<{ value: number; at: number } | null>(null);
+  const hasWheel = props.wheelStep !== undefined;
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el || !hasWheel) return;
+    const onWheel = (e: WheelEvent) => {
+      const p = propsRef.current;
+      if (!p.wheelStep || el.ownerDocument.activeElement !== el || e.deltaY === 0) return;
+      e.preventDefault(); // not the table's scroll (nor, with Ctrl, the page zoom)
+      const now = performance.now();
+      const last = wheeled.current;
+      const continuing = !!last && now - last.at < WHEEL_BURST_MS;
+      const from = continuing ? last.value : p.value;
+      const base = p.wheelScaled && Math.abs(from) > 0 ? Math.max(p.wheelStep, 10 ** (Math.floor(Math.log10(Math.abs(from))) - 2)) : p.wheelStep;
+      const step = base * (e.shiftKey ? 10 : e.ctrlKey ? 0.1 : 1);
+      // To the next whole step up or down (133.4 → 134 → 135).
+      let v = e.deltaY < 0 ? (Math.floor(from / step + 1e-9) + 1) * step : (Math.ceil(from / step - 1e-9) - 1) * step;
+      v = Number(v.toFixed(10));
+      if (p.wrap) v = ((v % p.wrap) + p.wrap) % p.wrap;
+      if ((p.validate && !p.validate(v)) || p.onCommit(v, continuing) === false) return flash();
+      wheeled.current = { value: v, at: now };
+      const shown = Number.isFinite(v) ? Number(v.toFixed(p.decimals)).toString() : "";
+      initial.current = shown; // already committed: leaving the cell doesn't commit it again
+      setText(shown);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [hasWheel]);
 
   const commit = () => {
     if (text === null) return;
     const changed = text.trim() !== initial.current.trim();
     const n = Number(text);
     if (changed) {
-      if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n))) {
-        setBad(true);
-        setTimeout(() => setBad(false), 1200);
-      } else {
-        props.onCommit(n);
-      }
+      if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
     }
     setText(null);
   };
 
   return (
     <input
+      ref={inputRef}
       className={`num ${bad ? "bad" : ""} ${props.className ?? ""}`}
       value={text ?? fmt(props.value)}
-      title={props.title}
+      title={props.title && hasWheel ? `${props.title}\nClick in, then the mouse wheel steps it${props.wheelScaled ? " (about 1 % of the value a tick)" : ""} (Shift: ×10, Ctrl: ×0.1).` : props.title}
       onFocus={(e) => {
-        initial.current = fmt(props.value);
+        initial.current = plain(props.value);
         setText(initial.current);
         e.target.select();
       }}
@@ -121,6 +182,34 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
       {!known && <option value={props.value}>{props.value} (unknown)</option>}
       {props.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
     </select>
+  );
+}
+
+/** Padlock (closed when locked); drawn in the text colour, so themes apply. */
+function LockIcon({ locked }: { locked: boolean }) {
+  return (
+    <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
+      <path d={locked ? "M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5" : "M2.5 5V3.5a2.5 2.5 0 0 1 5 0"} fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <rect x="1" y="5" width="8" height="6.5" rx="1" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** Lock toggle in a cell. Fixed size whatever its state (buttons never change size). */
+function LockBtn(props: { locked: boolean; what: string; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`lock-btn ${props.locked ? "on" : ""}`}
+      title={props.locked
+        ? `${props.what} is locked: it holds while other values are edited or waypoints dragged. Click to unlock.`
+        : `Lock ${props.what}: it then holds while other values are edited or waypoints dragged (on a selected row: every selected row)`}
+      onMouseDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={props.onToggle}
+    >
+      <LockIcon locked={props.locked} />
+    </button>
   );
 }
 
@@ -298,7 +387,12 @@ function ListTable() {
       const input = td.querySelector("input");
       const select = td.querySelector("select");
       let w: number;
-      if (input) w = textWidth(input, input.value) + 8 + 2 + 6; // input padding + border + td padding
+      if (input) {
+        // input padding + border, the cell's own padding, and a lock button beside it
+        const cs = getComputedStyle(td);
+        const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+        w = textWidth(input, input.value) + 8 + 2 + pad + (td.querySelector(".lock-btn") ? 16 : 0);
+      }
       else if (select) w = textWidth(select, select.selectedOptions[0]?.text ?? "") + 30 + 6; // + arrow
       // Plain text, or text plus a chip (the "+n" badge): measure the laid-out content itself
       // (covers the chip's padding; independent of the cell's current width).
@@ -450,17 +544,46 @@ function ListTable() {
     };
   }, [colMenu]);
 
-  /** Bearing and AoC cells for the leg to the next waypoint. */
-  const legCells = (leg: NextLeg | null) => (
+  const constraintNote = useStore(constraintNoteStore);
+  /** Lock toggle for `attr` on row `key`; on a selected row it locks / unlocks every selected row. */
+  const lockFor = (key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => {
+    const on = locks.includes(attr);
+    const rows: RowKey[] = key !== "home" && selection.has(key) ? [...selection] : [key];
+    return <LockBtn locked={on} what={what} onToggle={() => setLock(rows, attr, !on)} />;
+  };
+  /** A number cell with its lock (mission rows). */
+  const locked = (input: React.ReactNode, key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => (
+    <div className={`lock-cell ${locks.includes(attr) ? "is-locked" : ""}`}>
+      {lockFor(key, attr, locks, what)}
+      {input}
+    </div>
+  );
+  /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
+  const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
+  /** Bearing and AoC cells for the leg to the next waypoint: editable, lockable. */
+  const legCells = (leg: NextLeg | null, key: RowKey, locks: readonly LockAttr[]) => (
     <>
       {show("bearing") && (
-        <td {...cell("bearing", "dist")} title="Bearing to the next waypoint">
-          {leg ? String(Math.round(leg.bearing) % 360).padStart(3, "0") : ""}
+        <td {...cell("bearing", "dist")}>
+          {leg && locked(
+            <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
+              wheelStep={1} wrap={360}
+              title="Bearing to the next waypoint (degrees true). Type one to turn the leg: the next waypoint moves round, as far away as before."
+              onCommit={typeLeg(key, "bearing")} />,
+            key, "bearing", locks, "the bearing to the next waypoint",
+          )}
         </td>
       )}
       {show("aoc") && (
-        <td {...cell("aoc", "dist")} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : "Climb angle to the next waypoint (negative = descending)"}>
-          {!leg ? "" : leg.aoc === null ? "–" : (Math.abs(leg.aoc) < 0.05 ? 0 : leg.aoc).toFixed(1)}
+        <td {...cell("aoc", "dist")} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : undefined}>
+          {!leg ? "" : leg.aoc === null ? "–" : locked(
+            <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
+              wheelStep={0.1}
+              validate={(v) => Math.abs(v) < 89}
+              title="Climb angle to the next waypoint (negative = descending). Type one to change the next waypoint's altitude."
+              onCommit={typeLeg(key, "aoc")} />,
+            key, "aoc", locks, "the climb angle to the next waypoint",
+          )}
         </td>
       )}
     </>
@@ -529,6 +652,13 @@ function ListTable() {
         </button>
         <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows (Ctrl+click to select two)">Swap</button>
         <span className="muted sel-count">{selCount > 1 ? `${selCount} selected` : ""}</span>
+        {isMission && (
+          <button disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
+            onClick={() => clearLocks([...selection])}
+            title="Unlock every value on the selected rows (lock values with the padlock in their cells)">
+            Unlock
+          </button>
+        )}
         </div>
         {(isMission || isFence || altCols) && (
         <div className="tb-group">
@@ -568,6 +698,7 @@ function ListTable() {
         <MissionButtons compact show="file" />
         </div>
       </div>
+      {isMission && constraintNote && <div className="constraint-note">{constraintNote}</div>}
       <div className="wp-table-scroll" ref={scrollRef}>
         <table className="wp-table" ref={tableRef}>
           <thead onContextMenu={openColMenu} title="Right-click to choose columns">
@@ -614,13 +745,13 @@ function ListTable() {
               {show("lat") && (
                 <td {...cell("lat")}>
                   <NumCell value={plan.home?.x ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 90}
-                    onCommit={(v) => setHome(v, plan.home?.y ?? 0)} />
+                    onCommit={(v) => editPoint("home", { lat: v })} />
                 </td>
               )}
               {show("lon") && (
                 <td {...cell("lon")}>
                   <NumCell value={plan.home?.y ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 180}
-                    onCommit={(v) => setHome(plan.home?.x ?? 0, v)} />
+                    onCommit={(v) => editPoint("home", { lon: v })} />
                 </td>
               )}
               <td {...cell("alt")}>
@@ -629,7 +760,7 @@ function ListTable() {
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
               {show("dist") && <td {...cell("dist")} />}
-              {legCells(ahead.home)}
+              {legCells(ahead.home, "home", locksOf(plan.home))}
               <td />
             </tr>}
             {plan.items.map((it, i) => {
@@ -638,13 +769,14 @@ function ListTable() {
               const hasAlt = def?.hasAlt ?? true;
               const hidden = raw ? [] : hiddenValues(it, visibleSet, fields, family);
               const forVehicle = !def || (def.vehicles & family) !== 0;
-              const edit = (fn: (x: MissionItem) => MissionItem) => updateItem(it.uid, fn);
+              const edit = (fn: (x: MissionItem) => MissionItem, record = true) => updateItem(it.uid, fn, record);
               // Fence: changing a corner's type changes its whole polygon (see setFenceType).
               const changeType = (command: number) =>
                 isFence
                   ? setFenceType(it.uid, command, changeCommand)
                   : edit((x) => withCreationDefaults(changeCommand(x, command)));
               const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
+              const locks = locksOf(it);
               const tooSmall = poly !== undefined && poly.corners < 3;
               const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
               return (
@@ -708,23 +840,34 @@ function ListTable() {
                       })}
                   {show("lat") && (
                     <td {...cell("lat", hasLoc ? "" : "na")}>
-                      {hasLoc ? (
+                      {!hasLoc ? "–" : isMission ? locked(
+                        <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => editPoint(it.uid, { lat: v })} />,
+                        it.uid, "pos", locks, "the position (latitude and longitude together)",
+                      ) : (
                         <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => edit((x) => ({ ...x, x: v }))} />
-                      ) : "–"}
+                      )}
                     </td>
                   )}
                   {show("lon") && (
                     <td {...cell("lon", hasLoc ? "" : "na")}>
-                      {hasLoc ? (
+                      {!hasLoc ? "–" : isMission ? locked(
+                        <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => editPoint(it.uid, { lon: v })} />,
+                        it.uid, "pos", locks, "the position (latitude and longitude together)",
+                      ) : (
                         <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => edit((x) => ({ ...x, y: v }))} />
-                      ) : "–"}
+                      )}
                     </td>
                   )}
                   {altCols && (
                     <td {...cell("alt", hasAlt ? "" : "na")}>
-                      {hasAlt ? (
-                        <NumCell value={it.z * altFactor} decimals={1} onCommit={(v) => edit((x) => ({ ...x, z: v / altFactor }))} />
-                      ) : "–"}
+                      {!hasAlt ? "–" : isMission && hasLoc ? locked(
+                        <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled
+                          title="Altitude" onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
+                        it.uid, "alt", locks, "the altitude",
+                      ) : (
+                        <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled title="Altitude"
+                          onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)} />
+                      )}
                     </td>
                   )}
                   {altCols && (
@@ -737,8 +880,19 @@ function ListTable() {
                       ) : "–"}
                     </td>
                   )}
-                  {show("dist") && <td {...cell("dist", "dist")}>{legs[i] === null ? "" : convert("dist", legs[i]!, units).toFixed(decimalsFor("dist", 0, units))}</td>}
-                  {legCells(ahead.items[i])}
+                  {show("dist") && (
+                    <td {...cell("dist", "dist")}>
+                      {legs[i] !== null && locked(
+                        <NumCell value={convert("dist", legs[i]!, units)} decimals={decimalsFor("dist", 2, units)}
+                          wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
+                          format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
+                          title="Distance from the previous waypoint. Type one to move this waypoint along the leg."
+                          onCommit={(v, continuing) => editLeg(it.uid, "dist", toSI("dist", v, units), !continuing)} />,
+                        it.uid, "dist", locks, "the distance from the previous waypoint",
+                      )}
+                    </td>
+                  )}
+                  {legCells(ahead.items[i], it.uid, locks)}
                   <td className="row-actions">
                     <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
                     <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>

@@ -22,7 +22,10 @@ import {
   addCircle,
   addItem,
   addVertex,
+  beginPointDrag,
   checkpoint,
+  dragPoint,
+  endPointDrag,
   clearMission,
   currentFamily,
   docStore,
@@ -170,15 +173,11 @@ export function PlanMapPanel() {
       showHome: true,
       onSelect: (index, add) => pick("mission", index, add),
       onDrag: (index, lat, lon, phase) => {
-        if (phase === "start") {
-          checkpoint("mission"); // one undo step per drag
-          return;
-        }
-        if (index === -1) setHome(lat, lon, undefined, false);
-        else {
-          const uid = uidIn("mission", index);
-          if (uid !== undefined) updateItem(uid, (it) => ({ ...it, x: lat, y: lon }), false, "mission");
-        }
+        if (phase === "start") return beginPointDrag(); // one undo step per drag
+        // Solved: waypoints joined to this one by locked legs follow it (mission/constraints.ts).
+        const key = index === -1 ? "home" : uidIn("mission", index);
+        if (key !== undefined) dragPoint(key, lat, lon);
+        if (phase === "end") endPointDrag();
       },
       onContextMenu: (index, x, y) => {
         const s = planStore.get();
