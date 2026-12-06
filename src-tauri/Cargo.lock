@@ -2148,6 +2148,9 @@ version = "0.1.0"
 dependencies = [
  "log",
  "mcs-util",
+ "serde",
+ "serde_json",
+ "ts-rs",
 ]
 
 [[package]]

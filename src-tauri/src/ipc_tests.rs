@@ -34,6 +34,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .find(|&port| hub.connect(LinkConfig::UdpIn { port, local_only: true }).is_ok())
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
+    let _ = std::fs::remove_dir_all(plugin_home(port));
     let srtm = Arc::new(Srtm::new(scratch.join("srtm")));
     let app = mock_builder()
         .manage(AppState {
@@ -60,13 +61,24 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
             super::plan::terrain_range,
+            super::plugins::plugins_list,
+            super::plugins::plugin_add,
+            super::plugins::plugin_set_enabled,
+            super::plugins::plugin_set_values,
+            super::plugins::plugin_run,
         ])
+        .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
     app.manage(super::logic::start(app.handle(), hub.clone(), Arc::new(AtomicBool::new(false)), None));
     let webview = WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
     (app, webview, hub, port)
+}
+
+/// The plugin folder (plugins.json, plugin-runs) of the test app listening on `port`.
+fn plugin_home(port: u16) -> std::path::PathBuf {
+    std::env::temp_dir().join("mcs-ipc-tests").join(format!("plugins-{port}"))
 }
 
 fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
@@ -381,4 +393,54 @@ fn custom_tile_servers_are_checked_by_rust() {
     let bad = json!({ "servers": [{ "id": "x", "url": "ftp://tiles.example.org/{z}/{x}/{y}", "maxZoom": 18 }] });
     let err = invoke(&webview, "set_custom_tile_servers", bad).unwrap_err();
     assert!(err.as_str().unwrap().contains("https://"), "{err}");
+}
+
+/// A plugin as CONFIG > Plugins and the Plugin panel use it: added from its folder, a setting
+/// changed, run on a mission (MCS writes the mission and job.json, fills in the arguments, the
+/// run's page comes back), refused without a mission or when turned off. The "plugin" is
+/// cmd.exe copying job.json to its page.
+#[cfg(windows)]
+#[test]
+fn a_plugin_is_added_configured_and_run() {
+    let (_app, webview, _hub, port) = app();
+    let dir = plugin_home(port).join("dev-tool");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({
+        "protocol": 1, "id": "dev-tool", "name": "Dev tool", "exe": cmd,
+        "args": ["/c", "copy", "/y", "{job}", "{run}\\out.html"],
+        "inputs": ["mission"], "page": "out.html",
+        "params": [{ "id": "height", "label": "Height", "type": "number", "quantity": "alt", "default": 2 }]
+    });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+
+    let added = invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    assert_eq!(added["enabled"], json!(true));
+    assert_eq!(added["error"], Value::Null, "{added}");
+    assert_eq!(added["values"]["height"], json!(2.0));
+    invoke(&webview, "plugin_set_values", json!({ "dir": dir_s, "values": { "height": 7.5 } })).unwrap();
+    let bad = invoke(&webview, "plugin_set_values", json!({ "dir": dir_s, "values": { "height": "tall" } })).unwrap_err();
+    assert!(bad.as_str().unwrap().contains("doesn't take this value for: Height"), "{bad}");
+
+    let no_mission = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": null })).unwrap_err();
+    assert!(no_mission.as_str().unwrap().contains("needs a mission"), "{no_mission}");
+
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
+        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
+    };
+    let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
+    let done = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": mission })).unwrap();
+    assert_eq!(done["page"], json!("dev-tool/out.html"));
+    let run = plugin_home(port).join("plugin-runs").join("dev-tool");
+    let job: Value = serde_json::from_str(&std::fs::read_to_string(run.join("out.html")).unwrap()).unwrap();
+    assert_eq!(job["params"]["height"], json!(7.5));
+    assert_eq!(job["home"]["lat"], json!(41.858));
+    assert!(std::fs::read_to_string(run.join("mission.waypoints")).unwrap().starts_with("QGC WPL 110"));
+
+    invoke(&webview, "plugin_set_enabled", json!({ "dir": dir_s, "enabled": false })).unwrap();
+    let off = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": mission })).unwrap_err();
+    assert!(off.as_str().unwrap().contains("turned off"), "{off}");
+    let listed = invoke(&webview, "plugins_list", json!({})).unwrap();
+    assert_eq!(listed.as_array().unwrap().len(), 1);
 }

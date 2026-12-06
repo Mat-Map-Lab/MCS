@@ -47,7 +47,8 @@ package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + 
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
   Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
-  src/plugins.rs        running plugins (inputs: mission, terrain), mcsplugin:// protocol (their pages)
+  src/plugins.rs        plugin commands (list / add / remove / turn on / settings / run / cancel), a run's
+                        inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
@@ -118,6 +119,10 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
   src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
+  src/manifest.rs       mcs-plugin.json: what a plugin is, its program and args (placeholders), inputs,
+                        page, settings (number / text / choice / flag); checked, args filled in
+  src/registry.rs       plugins.json: the plugins MCS knows (folders the user added + plugins), on / off,
+                        the user's setting values; manifests read fresh on every list
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
@@ -129,7 +134,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
-  plugins/              plugin runs (store, progress events)
+  plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's
+                        postMessage channel: MCS theme, data kept for it in setting plugin.data.<id>)
   debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
                         new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
@@ -157,6 +163,7 @@ src/                    web UI (TypeScript/React)
                         setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
                         Flight Map's aircraft markers, labels and hover box)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
@@ -170,7 +177,8 @@ src/                    web UI (TypeScript/React)
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
                         SystemSettings (CONFIG > System: MCS's own settings, display units,
-                        map and terrain data folder)
+                        map and terrain data folder), PluginsSettings (CONFIG > Plugins: add a
+                        folder, turn on / off, settings in the user's units, run, log)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /

@@ -15,7 +15,7 @@ import {
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
 import { MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, moduleDef } from "../panels/registry";
-import { PanelInstanceContext, isCopy, moduleOf, newCopyId } from "../panels/instances";
+import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -117,24 +117,35 @@ export function addModule(api: DockviewApi, id: string, opts: Partial<Parameters
 /** The open panels of a module (its instances). */
 export const panelsOf = (api: DockviewApi, moduleId: string) => api.panels.filter((p) => moduleOf(p.id) === moduleId);
 
+/** The variant a panel of a variants module shows (PanelDef.variants). */
+const variantOf = (def: PanelDef, panelId: string) => getSetting<string>(instanceKey(def.variants!.key, panelId), "");
+
+/** A panel's title before numbering: its variant's, else the module's. */
+const baseTitle = (def: PanelDef, panelId: string) => (def.variants && def.variants.titleOf(variantOf(def, panelId))) || def.title;
+
 /** Titles from the registry: the first copy plain ("Quick"), extra copies numbered in the order
- *  they were made ("Quick 2", "Quick 3"). */
+ *  they were made ("Quick 2", "Quick 3"). A variants module numbers each variant's panels from
+ *  its first ("Antenna LOS", "Antenna LOS 2"). */
 function renumberTitles(api: DockviewApi) {
   const copies = new Map<string, IDockviewPanel[]>();
   for (const p of api.panels) {
     const def = moduleDef(p.id);
     if (!def) continue;
-    if (!isCopy(p.id)) {
-      if (p.title !== def.title) p.api.setTitle(def.title);
+    const base = baseTitle(def, p.id);
+    if (!isCopy(p.id) && !def.variants) {
+      if (p.title !== base) p.api.setTitle(base);
     } else {
-      copies.set(def.id, [...(copies.get(def.id) ?? []), p]);
+      const key = `${def.id}\n${base}`;
+      copies.set(key, [...(copies.get(key) ?? []), p]);
     }
   }
-  for (const [id, list] of copies) {
-    const def = moduleDef(id)!;
+  for (const [key, list] of copies) {
+    const def = moduleDef(list[0].id)!;
+    const base = key.slice(def.id.length + 1);
     list.sort((a, b) => (a.id < b.id ? -1 : 1));
     list.forEach((p, i) => {
-      const t = `${def.title} ${i + 2}`;
+      const n = i + (def.variants ? 1 : 2);
+      const t = n === 1 ? base : `${base} ${n}`;
       if (p.title !== t) p.api.setTitle(t);
     });
   }
@@ -297,6 +308,18 @@ export function addPanelHere(workspaceId: string, moduleId: string, group?: Dock
   addInstance(api, def, api.getPanel(def.id) ? newCopyId(def.id) : def.id, target);
 }
 
+/** Add a panel of a variants module (PanelDef.variants) showing `value`, as a tab in `group`
+ *  (default: the active group). Always a copy, so its variant is its own setting. */
+export function addVariantHere(workspaceId: string, moduleId: string, value: string, group?: DockviewGroupPanel) {
+  const ws = workspaces.get()[workspaceId];
+  const def = moduleDef(moduleId);
+  if (!ws || !def?.variants) return;
+  const { api } = ws;
+  const id = newCopyId(def.id);
+  setSetting(instanceKey(def.variants.key, id), value);
+  addInstance(api, def, id, group && api.groups.includes(group) ? group : defaultGroup(api));
+}
+
 /** The open window menu: for a group (tab-bar ▾ / right-click), a tab (right-click), or the
  *  whole workspace (when it is empty). Drawn on the body of the window it was opened in (`doc`):
  *  inside the workspace, dockview's transformed layers would shift a `position: fixed` menu. */
@@ -357,12 +380,31 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const resolver = useMemo(() => dropZones(() => apiRef.current), []);
   const [menu, setMenu] = useState<Menu | null>(null);
 
+  // Variants (one menu row per plugin, a plugin's name as its tab title) can change any time:
+  // retitle the panels and redraw an open menu.
+  const [, setVariantsSeen] = useState(0);
+  useEffect(() => {
+    const stops = def.panels.flatMap((p) =>
+      p.variants
+        ? [p.variants.subscribe(() => {
+            if (apiRef.current) renumberTitles(apiRef.current);
+            setVariantsSeen((n) => n + 1);
+          })]
+        : [],
+    );
+    return () => stops.forEach((s) => s());
+  }, [def.panels]);
+
+  /** A module's rows in the add-panel menu: one, or one per variant. */
+  const menuRows = (p: PanelDef) => (p.variants ? p.variants.list().length : 1);
+
   const openMenu = (x: number, y: number, doc: Document, group?: DockviewGroupPanel, tab?: IDockviewPanel) => {
     // Locked: no window or tab menu (everything in them changes the layout).
     if (isUiLocked()) return;
+    for (const p of def.panels) p.variants?.refresh?.();
     // Keep the menu on screen (right-hand columns sit against the window edge).
     const win = doc.defaultView ?? window;
-    const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).length));
+    const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).reduce((n, p) => n + menuRows(p), 0)));
     const w = tab ? 220 : MENU_W;
     const h = tab ? 160 : 170 + tallest * 28;
     setMenu({ x: Math.max(0, Math.min(x, win.innerWidth - w - 4)), y: Math.max(0, Math.min(y, win.innerHeight - h)), doc, group, tab });
@@ -552,6 +594,19 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     );
   };
 
+  /** A variants module's rows (one per plugin…): each adds a panel showing that variant. */
+  const variantRows = (p: PanelDef) =>
+    p.variants!.list().map((v) => {
+      const open = api ? panelsOf(api, p.id).filter((x) => variantOf(p, x.id) === v.value) : [];
+      const hint = open.length ? `Add another ${v.title} here` : `Add ${v.title} here`;
+      return (
+        <button key={`${p.id}:${v.value}`} className="module-row" title={hint} onClick={() => act(() => addVariantHere(def.id, p.id, v.value, menuGroup))}>
+          <span className="module-name">{v.title}</span>
+          {open.length > 0 && <span className="module-badge">{open.length} open</span>}
+        </button>
+      );
+    });
+
   return (
     <div className="workspace" ref={wrapRef} onContextMenu={onContextMenu}>
       <WorkspaceContext.Provider value={workspaceCtx}>
@@ -588,7 +643,11 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           ) : (
             <button onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">Return window to MCS</button>
           )}
-          {moduleDef(menuTab.id)?.multi && (
+          {moduleDef(menuTab.id)?.variants ? (
+            <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(moduleDef(menuTab.id)!, menuTab.id), menuTab.group))}>
+              Add another {baseTitle(moduleDef(menuTab.id)!, menuTab.id)}
+            </button>
+          ) : moduleDef(menuTab.id)?.multi && (
             <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
               Add another {moduleDef(menuTab.id)!.title}
             </button>
@@ -619,12 +678,12 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           {/* Modules in one column per screen they come from; any can be added to any screen. */}
           <div className="module-columns">
             {MODULE_HOMES.map((h) => {
-              const mods = def.panels.filter((p) => p.home === h.id);
+              const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
               if (!mods.length) return null;
               return (
                 <div key={h.id} className={`module-column home-${h.id}`}>
                   <div className="settings-title">{h.label}</div>
-                  {mods.map(moduleRow)}
+                  {mods.map((p) => (p.variants ? variantRows(p) : moduleRow(p)))}
                 </div>
               );
             })}

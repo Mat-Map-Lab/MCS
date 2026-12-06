@@ -23,7 +23,7 @@ import { SimMapPanel } from "./sim/SimMapPanel";
 import { SimSetupPanel } from "./sim/SimSetupPanel";
 import { SystemLogPanel } from "./debug/SystemLogPanel";
 import { MavlinkInspectorPanel } from "./debug/MavlinkInspectorPanel";
-import { AntennaLosPanel } from "./plugin/AntennaLosPanel";
+import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
 export type ModuleHome = "data" | "plan" | "config" | "sim" | "debug";
@@ -42,6 +42,26 @@ export interface PanelDef {
   multi?: boolean;
   /** Window resizes go to "high" groups first (maps) and to "low" ones last (HUD). */
   resizePriority?: "high" | "low";
+  /** Offered once per variant instead of once (the Plugin panel: one row per plugin). */
+  variants?: PanelVariants;
+}
+
+/**
+ * A module the add-panel menu lists once per variant, under each variant's title (no variants:
+ * not listed). Every panel of it is a copy (panels/instances) whose setting `key` names its
+ * variant, set when it is added; its tab shows that variant's title ("Antenna LOS", "Antenna LOS 2").
+ */
+export interface PanelVariants {
+  /** The per-copy setting holding the variant's value. */
+  key: string;
+  /** What the menu offers now. */
+  list(): { value: string; title: string }[];
+  /** A panel's tab title for its variant (null: the module's title). */
+  titleOf(value: string): string | null;
+  /** Called when list() or titleOf() may give something new. */
+  subscribe(fn: () => void): () => void;
+  /** Ask for a fresh list (the add-panel menu is opening). */
+  refresh?(): void;
 }
 
 /** Columns of the module menu, in order. */
@@ -71,9 +91,9 @@ export const MODULES: PanelDef[] = [
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
   { id: "waypoints", title: "Waypoints", component: WaypointTablePanel, home: "plan", multi: true },
   { id: "planTools", title: "Mission", component: PlanToolsPanel, home: "plan" },
-  // The AntennaLOS plugin's line-of-sight page for the PLAN mission (plugins phase 0). Kept
-  // alive while hidden: the page is large to reload and holds the user's GCS edits.
-  { id: "antennaLos", title: "Antenna LOS", component: AntennaLosPanel, home: "plan", renderer: "always" },
+  // A plugin's page (CONFIG > Plugins), listed under each plugin's name. Kept alive while hidden:
+  // a page can be large to reload and holds the user's work in it.
+  { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },
   // ---- native to CONFIG
   // The Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters and
   // pending edits as the CONFIG screen).

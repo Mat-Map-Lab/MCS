@@ -1,0 +1,489 @@
+//! A plugin's manifest: `mcs-plugin.json` in its folder. What it is, what to run (the program and
+//! its arguments, with `{placeholders}` MCS fills in), what MCS gives it, the settings the user
+//! can change in CONFIG > Plugins, and the page it writes.
+//!
+//! ```json
+//! {
+//!   "protocol": 1,
+//!   "id": "antenna-los",
+//!   "name": "Antenna LOS",
+//!   "exe": "dist/AntennaLOS.exe",
+//!   "args": ["{mission}", "-o", "{run}/out.html", "--srtm-dir", "{terrainDir}", "--gcs-agl", "{gcsAgl}"],
+//!   "inputs": ["mission", "terrain"],
+//!   "page": "out.html",
+//!   "params": [{ "id": "gcsAgl", "label": "Antenna height", "type": "number", "quantity": "alt", "default": 1.5 }]
+//! }
+//! ```
+//!
+//! Placeholders: `{mission}` (the PLAN mission as a `.waypoints` file; needs the `mission`
+//! input), `{terrainDir}` (MCS's SRTM folder; needs `terrain`), `{run}` (the run folder, where the
+//! page goes), `{job}` (`job.json` in it: everything above as JSON), `{plugin}` (the plugin's
+//! folder), and each param by its id. Numbers are SI (m, m/s). An argument that is exactly one
+//! placeholder is left out when its value is empty or a flag that is off; a flag that is on
+//! becomes its `arg`.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+
+/// The manifest's file name in a plugin folder.
+pub const MANIFEST_FILE: &str = "mcs-plugin.json";
+/// The manifest format this MCS understands.
+pub const PROTOCOL: u32 = 1;
+
+/// Placeholders MCS fills in (params can't use these ids).
+const BUILTIN: [&str; 5] = ["mission", "terrainDir", "run", "job", "plugin"];
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginManifest {
+    /// Manifest format version ([`PROTOCOL`]).
+    pub protocol: u32,
+    /// Unique, lowercase letters, digits and `-` (also its folder under plugin-runs\ and its pages' URL).
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub version: String,
+    #[serde(default)]
+    pub description: String,
+    /// The program, relative to the plugin folder (or absolute).
+    pub exe: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// What MCS prepares for it.
+    #[serde(default)]
+    pub inputs: Vec<PluginInput>,
+    /// Terrain is fetched this far around the mission, m.
+    #[serde(default = "default_margin")]
+    pub terrain_margin_m: f64,
+    /// A run taking longer is stopped, s (1-3600).
+    #[serde(default = "default_timeout")]
+    pub timeout_s: u32,
+    /// The page the run writes, relative to the run folder (shown in a Plugin panel).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub page: Option<String>,
+    #[serde(default)]
+    pub params: Vec<PluginParam>,
+}
+
+fn default_margin() -> f64 {
+    3000.0
+}
+fn default_timeout() -> u32 {
+    300
+}
+
+/// What MCS prepares for a run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum PluginInput {
+    /// The PLAN mission (unsaved edits included) as `mission.waypoints`.
+    Mission,
+    /// SRTM terrain around the mission, downloaded first while the maps are online.
+    Terrain,
+}
+
+/// A setting the user changes in CONFIG > Plugins.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginParam {
+    /// Letters, digits, `_`; used as `{id}` in args.
+    pub id: String,
+    pub label: String,
+    #[serde(default)]
+    pub help: String,
+    #[serde(rename = "type")]
+    pub kind: PluginParamType,
+    pub default: PluginParamValue,
+    /// A number's quantity: shown in the user's units, always given to the plugin in SI.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub quantity: Option<PluginQuantity>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub min: Option<f64>,
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub max: Option<f64>,
+    /// A choice's options.
+    #[serde(default)]
+    pub choices: Vec<PluginChoice>,
+    /// A flag's argument when it is on (e.g. `--allow-missing-terrain`).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub arg: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum PluginParamType {
+    Number,
+    Text,
+    Choice,
+    Flag,
+}
+
+/// The same quantities as the UI's units (src/core/units.ts).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum PluginQuantity {
+    /// Altitudes and heights, m.
+    Alt,
+    /// Ground distances, m.
+    Dist,
+    /// Short lengths, m.
+    Short,
+    /// Horizontal speeds, m/s.
+    Speed,
+    /// Vertical speeds, m/s.
+    Vspeed,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginChoice {
+    pub value: String,
+    pub label: String,
+}
+
+/// A param's value: a number (SI), a flag, or text (also a choice's value).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(untagged)]
+pub enum PluginParamValue {
+    Number(f64),
+    Flag(bool),
+    Text(String),
+}
+
+impl PluginParamValue {
+    fn as_arg(&self) -> String {
+        match self {
+            Self::Number(n) => n.to_string(),
+            Self::Flag(b) => b.to_string(),
+            Self::Text(s) => s.clone(),
+        }
+    }
+}
+
+/// Reads and checks the manifest in `dir`.
+pub fn read(dir: &Path) -> Result<PluginManifest, String> {
+    let path = dir.join(MANIFEST_FILE);
+    let text = std::fs::read_to_string(&path).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => format!("no {MANIFEST_FILE} in {}", dir.display()),
+        _ => format!("{}: {e}", path.display()),
+    })?;
+    let m: PluginManifest = serde_json::from_str(&text).map_err(|e| format!("{MANIFEST_FILE}: {e}"))?;
+    m.validate()?;
+    Ok(m)
+}
+
+fn is_id(s: &str) -> bool {
+    (1..=40).contains(&s.len())
+        && s.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && s.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn is_param_id(s: &str) -> bool {
+    (1..=40).contains(&s.len())
+        && s.starts_with(|c: char| c.is_ascii_alphabetic())
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// A relative path that stays inside its folder.
+fn is_inside(p: &str) -> bool {
+    !p.is_empty()
+        && !p.contains(':')
+        && !p.starts_with(['/', '\\'])
+        && p.split(['/', '\\']).all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
+/// The `{name}`s in an argument.
+fn placeholders(arg: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = arg;
+    while let Some(start) = rest.find('{') {
+        let after = &rest[start + 1..];
+        match after.find('}') {
+            Some(end) if is_param_id(&after[..end]) => {
+                out.push(&after[..end]);
+                rest = &after[end + 1..];
+            }
+            _ => rest = after,
+        }
+    }
+    out
+}
+
+impl PluginManifest {
+    /// The program: an absolute path as it is, else relative to the plugin's folder, where `/` and
+    /// `\` both separate (one style of separator in the path MCS shows and runs).
+    pub fn exe_path(&self, dir: &Path) -> PathBuf {
+        if Path::new(&self.exe).is_absolute() {
+            return PathBuf::from(&self.exe);
+        }
+        self.exe.split(['/', '\\']).filter(|p| !p.is_empty()).fold(dir.to_path_buf(), |path, part| path.join(part))
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.protocol != PROTOCOL {
+            return Err(format!(
+                "plugin protocol {} (this MCS understands {PROTOCOL}): {}",
+                self.protocol,
+                if self.protocol > PROTOCOL { "it needs a newer MCS" } else { "update the plugin" }
+            ));
+        }
+        if !is_id(&self.id) {
+            return Err(format!("id \"{}\": use 1-40 lowercase letters, digits and -", self.id));
+        }
+        if self.name.trim().is_empty() {
+            return Err("name is empty".into());
+        }
+        if self.exe.trim().is_empty() {
+            return Err("exe is empty".into());
+        }
+        if !(1..=3600).contains(&self.timeout_s) {
+            return Err(format!("timeoutS {}: use 1-3600", self.timeout_s));
+        }
+        if !(0.0..=100_000.0).contains(&self.terrain_margin_m) {
+            return Err(format!("terrainMarginM {}: use 0-100000", self.terrain_margin_m));
+        }
+        if let Some(page) = &self.page {
+            if !is_inside(page) {
+                return Err(format!("page \"{page}\": a file inside the run folder, e.g. out.html"));
+            }
+        }
+        let mut seen = Vec::new();
+        for p in &self.params {
+            p.validate()?;
+            if BUILTIN.contains(&p.id.as_str()) || seen.contains(&p.id.as_str()) {
+                return Err(format!("param id \"{}\" is used twice or by MCS", p.id));
+            }
+            seen.push(&p.id);
+        }
+        for arg in &self.args {
+            for name in placeholders(arg) {
+                let ok = match name {
+                    "mission" => self.inputs.contains(&PluginInput::Mission),
+                    "terrainDir" => self.inputs.contains(&PluginInput::Terrain),
+                    "run" | "job" | "plugin" => true,
+                    _ => seen.contains(&name),
+                };
+                if !ok {
+                    return Err(match name {
+                        "mission" | "terrainDir" => format!("{{{name}}} in args needs \"{}\" in inputs", if name == "mission" { "mission" } else { "terrain" }),
+                        _ => format!("{{{name}}} in args is not a param or one of {{mission}}, {{terrainDir}}, {{run}}, {{job}}, {{plugin}}"),
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The param values to use: defaults, replaced by the `saved` ones that still fit.
+    pub fn values(&self, saved: &BTreeMap<String, PluginParamValue>) -> BTreeMap<String, PluginParamValue> {
+        self.params
+            .iter()
+            .map(|p| {
+                let v = saved.get(&p.id).filter(|v| p.accepts(v)).cloned().unwrap_or_else(|| p.default.clone());
+                (p.id.clone(), v)
+            })
+            .collect()
+    }
+
+    /// The program's arguments with the placeholders filled in.
+    pub fn expand_args(&self, builtin: &BTreeMap<&str, String>, values: &BTreeMap<String, PluginParamValue>) -> Vec<String> {
+        let lookup = |name: &str| -> Option<String> {
+            if let Some(v) = builtin.get(name) {
+                return Some(v.clone());
+            }
+            let p = self.params.iter().find(|p| p.id == name)?;
+            match values.get(name) {
+                Some(PluginParamValue::Flag(true)) => p.arg.clone(),
+                Some(PluginParamValue::Flag(false)) => Some(String::new()),
+                Some(v) => Some(v.as_arg()),
+                None => None,
+            }
+        };
+        let mut out = Vec::new();
+        for arg in &self.args {
+            let names = placeholders(arg);
+            if names.len() == 1 && arg == &format!("{{{}}}", names[0]) {
+                match lookup(names[0]) {
+                    Some(v) if !v.is_empty() => out.push(v),
+                    _ => {}
+                }
+                continue;
+            }
+            let mut s = arg.clone();
+            for name in names {
+                s = s.replace(&format!("{{{name}}}"), &lookup(name).unwrap_or_default());
+            }
+            out.push(s);
+        }
+        out
+    }
+}
+
+impl PluginParam {
+    fn validate(&self) -> Result<(), String> {
+        let id = &self.id;
+        if !is_param_id(id) {
+            return Err(format!("param id \"{id}\": letters, digits and _, starting with a letter"));
+        }
+        if self.label.trim().is_empty() {
+            return Err(format!("param {id}: label is empty"));
+        }
+        let wrong = |what: &str| Err(format!("param {id}: {what}"));
+        match self.kind {
+            PluginParamType::Number => {
+                if !matches!(self.default, PluginParamValue::Number(_)) {
+                    return wrong("a number's default must be a number");
+                }
+                if let (Some(lo), Some(hi)) = (self.min, self.max) {
+                    if lo > hi {
+                        return wrong("min is above max");
+                    }
+                }
+                if !self.accepts(&self.default) {
+                    return wrong("default is outside min / max");
+                }
+            }
+            PluginParamType::Text => {
+                if !matches!(self.default, PluginParamValue::Text(_)) {
+                    return wrong("a text's default must be text");
+                }
+            }
+            PluginParamType::Choice => {
+                if self.choices.is_empty() {
+                    return wrong("a choice needs choices");
+                }
+                if !self.accepts(&self.default) {
+                    return wrong("default is not one of the choices");
+                }
+            }
+            PluginParamType::Flag => {
+                if !matches!(self.default, PluginParamValue::Flag(_)) {
+                    return wrong("a flag's default must be true or false");
+                }
+                if self.arg.as_deref().is_none_or(|a| a.trim().is_empty()) {
+                    return wrong("a flag needs arg (its argument when on)");
+                }
+            }
+        }
+        if self.quantity.is_some() && self.kind != PluginParamType::Number {
+            return wrong("only a number has a quantity");
+        }
+        Ok(())
+    }
+
+    /// Whether `v` is a valid value for this param.
+    pub fn accepts(&self, v: &PluginParamValue) -> bool {
+        match (self.kind, v) {
+            (PluginParamType::Number, PluginParamValue::Number(n)) => {
+                n.is_finite() && self.min.is_none_or(|lo| *n >= lo) && self.max.is_none_or(|hi| *n <= hi)
+            }
+            (PluginParamType::Text, PluginParamValue::Text(_)) => true,
+            (PluginParamType::Choice, PluginParamValue::Text(s)) => self.choices.iter().any(|c| &c.value == s),
+            (PluginParamType::Flag, PluginParamValue::Flag(_)) => true,
+            _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn manifest(json: &str) -> Result<PluginManifest, String> {
+        let m: PluginManifest = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        m.validate().map(|_| m)
+    }
+
+    const GOOD: &str = r#"{
+        "protocol": 1, "id": "antenna-los", "name": "Antenna LOS", "exe": "dist/AntennaLOS.exe",
+        "args": ["{mission}", "-o", "{run}/out.html", "--srtm-dir", "{terrainDir}", "--gcs-agl", "{gcsAgl}",
+                 "{allowMissing}", "--crit={crit}", "{note}"],
+        "inputs": ["mission", "terrain"], "page": "out.html",
+        "params": [
+            { "id": "gcsAgl", "label": "Antenna height", "type": "number", "quantity": "alt", "default": 1.5, "min": 0, "max": 100 },
+            { "id": "allowMissing", "label": "Ocean as sea level", "type": "flag", "default": false, "arg": "--allow-missing-terrain" },
+            { "id": "crit", "label": "Criterion", "type": "choice", "default": "geo",
+              "choices": [{ "value": "geo", "label": "Geometric" }, { "value": "f2400", "label": "2.4 GHz" }] },
+            { "id": "note", "label": "Note", "type": "text", "default": "" }
+        ]
+    }"#;
+
+    #[test]
+    fn a_good_manifest_reads_with_defaults() {
+        let m = manifest(GOOD).unwrap();
+        assert_eq!(m.timeout_s, 300);
+        assert_eq!(m.terrain_margin_m, 3000.0);
+        assert_eq!(m.params[0].quantity, Some(PluginQuantity::Alt));
+        let dir = Path::new("plugins").join("los");
+        assert_eq!(m.exe_path(&dir), dir.join("dist").join("AntennaLOS.exe"));
+        #[cfg(windows)]
+        {
+            let abs = PluginManifest { exe: r"C:\Windows\system32\cmd.exe".into(), ..m };
+            assert_eq!(abs.exe_path(&dir), PathBuf::from(r"C:\Windows\system32\cmd.exe"));
+        }
+    }
+
+    #[test]
+    fn args_are_filled_in() {
+        let m = manifest(GOOD).unwrap();
+        let builtin: BTreeMap<&str, String> = [("mission", r"C:\r\mission.waypoints".into()), ("run", r"C:\r".into()), ("terrainDir", r"C:\srtm".into())].into();
+        let mut saved = BTreeMap::new();
+        let values = m.values(&saved);
+        assert_eq!(
+            m.expand_args(&builtin, &values),
+            [r"C:\r\mission.waypoints", "-o", r"C:\r/out.html", "--srtm-dir", r"C:\srtm", "--gcs-agl", "1.5", "--crit=geo"]
+        );
+        saved.insert("gcsAgl".into(), PluginParamValue::Number(10.0));
+        saved.insert("allowMissing".into(), PluginParamValue::Flag(true));
+        saved.insert("crit".into(), PluginParamValue::Text("f2400".into()));
+        saved.insert("note".into(), PluginParamValue::Text("hi there".into()));
+        let args = m.expand_args(&builtin, &m.values(&saved));
+        assert_eq!(&args[6..], ["10", "--allow-missing-terrain", "--crit=f2400", "hi there"]);
+    }
+
+    #[test]
+    fn saved_values_that_no_longer_fit_fall_back_to_defaults() {
+        let m = manifest(GOOD).unwrap();
+        let saved: BTreeMap<String, PluginParamValue> = [
+            ("gcsAgl".into(), PluginParamValue::Number(500.0)),         // above max
+            ("crit".into(), PluginParamValue::Text("gone".into())),     // not a choice any more
+            ("allowMissing".into(), PluginParamValue::Number(1.0)),     // wrong type
+            ("removed".into(), PluginParamValue::Flag(true)),           // no such param
+        ]
+        .into();
+        let v = m.values(&saved);
+        assert_eq!(v.len(), 4);
+        assert_eq!(v["gcsAgl"], PluginParamValue::Number(1.5));
+        assert_eq!(v["crit"], PluginParamValue::Text("geo".into()));
+        assert_eq!(v["allowMissing"], PluginParamValue::Flag(false));
+    }
+
+    #[test]
+    fn mistakes_are_named() {
+        let with = |from: &str, to: &str| manifest(&GOOD.replacen(from, to, 1)).unwrap_err();
+        assert!(with("\"protocol\": 1", "\"protocol\": 2").contains("newer MCS"));
+        assert!(with("antenna-los", "Antenna LOS").contains("lowercase"));
+        assert!(with("\"inputs\": [\"mission\", \"terrain\"]", "\"inputs\": [\"terrain\"]").contains("{mission} in args needs \"mission\""));
+        assert!(with("{gcsAgl}", "{gcsAGL}").contains("{gcsAGL} in args is not a param"));
+        assert!(with("\"page\": \"out.html\"", "\"page\": \"../x.html\"").contains("inside the run folder"));
+        assert!(with("\"max\": 100", "\"max\": 1").contains("outside min / max"));
+        assert!(with("\"default\": \"geo\"", "\"default\": \"x\"").contains("not one of the choices"));
+        assert!(with(", \"arg\": \"--allow-missing-terrain\"", "").contains("needs arg"));
+        assert!(with("\"id\": \"note\"", "\"id\": \"run\"").contains("used twice or by MCS"));
+        assert!(with("\"exe\"", "\"exe2\": \"x\", \"exe\"").contains("unknown field"));
+    }
+}

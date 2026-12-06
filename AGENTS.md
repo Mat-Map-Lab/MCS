@@ -62,6 +62,7 @@ Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
 | `.agents/skills/mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `.agents/skills/mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
 | `.agents/skills/mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
+| `.agents/skills/mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, CONFIG > Plugins, the Plugin panel, a page's bridge |
 | `.agents/skills/mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases |
 | `.agents/skills/mcs-tests/SKILL.md` | writing, placing or running tests; stress tests; the latency benchmark |
 | `.agents/skills/mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |

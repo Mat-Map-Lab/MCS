@@ -35,6 +35,8 @@ pub struct RunSpec {
     /// Working folder (the run folder).
     pub cwd: PathBuf,
     pub timeout: Duration,
+    /// Extra environment variables.
+    pub env: Vec<(String, String)>,
 }
 
 /// Which pipe a line came from.
@@ -84,7 +86,8 @@ impl Supervisor {
             .current_dir(&spec.cwd)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
+            .stderr(Stdio::piped())
+            .envs(spec.env.iter().map(|(k, v)| (k, v)));
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

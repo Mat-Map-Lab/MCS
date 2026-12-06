@@ -1,6 +1,6 @@
 //! A stand-in plugin for mcs-plugin's tests: `fake_plugin <what>`.
 //!
-//! * `hello`: two stdout lines, one stderr line, exit 0
+//! * `hello`: two stdout lines, one stderr line, then $FAKE_PLUGIN_GREETING, exit 0
 //! * `fail`: an error on stderr, exit 3
 //! * `hang`: prints "waiting", then sleeps far longer than any test's time limit
 //! * `flood <n>`: prints n numbered lines as fast as it can, exit 0
@@ -14,6 +14,7 @@ fn main() {
             println!("step 1");
             eprintln!("a warning");
             println!("step 2");
+            println!("{}", std::env::var("FAKE_PLUGIN_GREETING").unwrap_or_default());
         }
         Some("fail") => {
             eprintln!("ERROR: no terrain");

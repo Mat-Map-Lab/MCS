@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginParamValue, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -126,11 +126,20 @@ export const api = {
   /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 
-  // Plugins (src-tauri/src/plugins.rs; phase 0: AntennaLOS only)
-  /** Run AntennaLOS on a mission; progress as `plugin-progress` events. */
-  pluginAntennaLosRun: (mission: Mission) => call("plugin_antenna_los_run", { mission }),
-  /** Stop the running plugin. */
-  pluginCancel: () => call("plugin_cancel"),
+  // Plugins (src-tauri/src/plugins.rs, crates/mcs-plugin)
+  /** Every plugin: the user's (CONFIG > Plugins) and the ones in MCS's plugins folder. */
+  pluginsList: () => call("plugins_list"),
+  /** MCS's own plugins folder. */
+  pluginsFolder: () => call("plugins_folder"),
+  /** Add the plugin in a folder (with an mcs-plugin.json); it starts turned on. */
+  pluginAdd: (dir: string) => call("plugin_add", { dir }),
+  pluginRemove: (dir: string) => call("plugin_remove", { dir }),
+  pluginSetEnabled: (dir: string, enabled: boolean) => call("plugin_set_enabled", { dir, enabled }),
+  /** The user's param values, numbers in SI; a param left out goes back to its default. */
+  pluginSetValues: (dir: string, values: Record<string, PluginParamValue>) => call("plugin_set_values", { dir, values }),
+  /** Run plugin `id` (with the PLAN mission when it reads one); progress as `plugin-progress` events. */
+  pluginRun: (id: string, mission: Mission | null) => call("plugin_run", { id, mission }),
+  pluginCancel: (id: string) => call("plugin_cancel", { id }),
 };
 
 /** Base URL of plugin pages (`PluginRunResult.page` goes after it). */

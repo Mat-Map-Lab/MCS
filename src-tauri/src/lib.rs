@@ -739,7 +739,13 @@ pub fn run() {
             logic::logic_select_vehicle,
             logic::logic_answer,
             logic::logic_plan_reply,
-            plugins::plugin_antenna_los_run,
+            plugins::plugins_list,
+            plugins::plugins_folder,
+            plugins::plugin_add,
+            plugins::plugin_remove,
+            plugins::plugin_set_enabled,
+            plugins::plugin_set_values,
+            plugins::plugin_run,
             plugins::plugin_cancel,
         ])
         .build(tauri::generate_context!())
