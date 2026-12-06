@@ -1,9 +1,9 @@
-// The "Terrain" overlay (overlay menu, overlaySetting.ts): the ground coloured from the lowest to
+// The "Terrain" overlay (overlay menu, overlaySetting.ts): the ground colored from the lowest to
 // the highest point in view, with hill shading, over any map type (as Mission Planner's terrain
 // heatmap). Rust draws elevation tiles from the SRTM terrain folder (mcs_map::terrain_heatmap,
-// Terrarium PNG); MapLibre colours (`color-relief`) and shades (`hillshade`) them on the GPU.
+// Terrarium PNG); MapLibre colors (`color-relief`) and shades (`hillshade`) them on the GPU.
 //
-// The colour scale is the color-relief layer's ramp. Once the map stops moving, the view's
+// The color scale is the color-relief layer's ramp. Once the map stops moving, the view's
 // range is asked of Rust (a grid of samples, `terrain_range`) and the ramp replaced, which only
 // rebuilds a tiny texture: panning and zooming never draw or fetch a tile again for it. A legend
 // (bottom right) shows the scale in the user's altitude unit.
@@ -29,25 +29,25 @@ const SHADE = "terrain-shade";
 const SETTLE_MS = 150;
 /** While terrain in view downloads, ask again this often (tiles reload when it arrives). */
 const DOWNLOAD_POLL_MS = 1500;
-/** The flattest view still spreads the colours over this many metres. */
+/** The flattest view still spreads the colors over this many meters. */
 const MIN_SPAN_M = 10;
 
-/** Low (purple) to high (red), as Mission Planner's heatmap. Map data colours, not UI chrome:
+/** Low (purple) to high (red), as Mission Planner's heatmap. Map data colors, not UI chrome:
  *  the same in every theme. */
-export const TERRAIN_COLOURS = ["#5a2d8c", "#3a4fc4", "#2b9ad6", "#33b97c", "#bfd24a", "#f0a133", "#d7301f"];
+export const TERRAIN_COLORS = ["#5a2d8c", "#3a4fc4", "#2b9ad6", "#33b97c", "#bfd24a", "#f0a133", "#d7301f"];
 
 export interface TerrainScale {
   min: number;
   max: number;
 }
 
-/** The colour ramp for ground from `min` to `max` m: lowest colour below `min`, highest above
+/** The color ramp for ground from `min` to `max` m: lowest color below `min`, highest above
  *  `max`, and transparent where Rust knows no terrain (NO_DATA, far below any ground). */
 export function reliefRamp(scale: TerrainScale): ExpressionSpecification {
   const min = Math.max(scale.min, NO_DATA + 100);
   const max = Math.max(scale.max, min + MIN_SPAN_M);
-  const stops = TERRAIN_COLOURS.flatMap((c, i) => [min + ((max - min) * i) / (TERRAIN_COLOURS.length - 1), c]);
-  return ["interpolate", ["linear"], ["elevation"], NO_DATA + 1, "rgba(0,0,0,0)", NO_DATA + 2, TERRAIN_COLOURS[0], ...stops] as ExpressionSpecification;
+  const stops = TERRAIN_COLORS.flatMap((c, i) => [min + ((max - min) * i) / (TERRAIN_COLORS.length - 1), c]);
+  return ["interpolate", ["linear"], ["elevation"], NO_DATA + 1, "rgba(0,0,0,0)", NO_DATA + 2, TERRAIN_COLORS[0], ...stops] as ExpressionSpecification;
 }
 
 /** Before the first range is known. */
@@ -69,7 +69,7 @@ export function legendText(s: LegendState): { low: string; high: string; note: s
   return { low: formatQ("alt", s.scale.min, 0), high: formatQ("alt", s.scale.max, 0), note: s.downloading ? "downloading…" : "" };
 }
 
-/** The legend under the map's bottom-right corner: the colour bar with its lowest and highest
+/** The legend under the map's bottom-right corner: the color bar with its lowest and highest
  *  ground. Fixed width, so it never jumps as the numbers change. */
 class TerrainLegend implements IControl {
   private el = document.createElement("div");
@@ -83,9 +83,9 @@ class TerrainLegend implements IControl {
   onAdd(): HTMLElement {
     this.el.className = "maplibregl-ctrl map-terrain-legend";
     this.el.title =
-      "Terrain colours: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving.";
+      "Terrain colors: the lowest to the highest ground in view (SRTM, above mean sea level). The scale changes when the map stops moving.";
     this.bar.className = "map-terrain-legend-bar";
-    this.bar.style.background = `linear-gradient(to right, ${TERRAIN_COLOURS.join(", ")})`;
+    this.bar.style.background = `linear-gradient(to right, ${TERRAIN_COLORS.join(", ")})`;
     const labels = document.createElement("div");
     labels.className = "map-terrain-legend-labels";
     labels.append(this.low, this.high);

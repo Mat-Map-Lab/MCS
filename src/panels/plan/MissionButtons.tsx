@@ -6,7 +6,7 @@ import { api } from "../../core/api";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { Mission, MissionKind } from "../../core/types";
-import { kindOf } from "../../mission/catalogue";
+import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
 import { docStore, kindNoun, loadMission, markSaved, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";

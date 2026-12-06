@@ -6,14 +6,14 @@ import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { paramStore } from "../../config/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { isPositional } from "../../mission/catalogue";
+import { isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { missionJumps } from "../../mission/jumps";
 import { currentFamily, firstSeq } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
 
-/** Acceptance-radius circles; loiter circles use the path colour. */
+/** Acceptance-radius circles; loiter circles use the path color. */
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
@@ -180,7 +180,7 @@ export class MissionOverlay {
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
-   *  each DO_JUMP runs to its target, labelled with the target and repeat count. Only rebuilt
+   *  each DO_JUMP runs to its target, labeled with the target and repeat count. Only rebuilt
    *  when they change (the DATA map calls update on every telemetry snapshot). */
   private updateExtras(home: MissionItem | null, items: MissionItem[]) {
     this.lastHome = home;

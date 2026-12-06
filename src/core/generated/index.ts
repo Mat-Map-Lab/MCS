@@ -12,7 +12,7 @@ export type { AdsbCategory } from "./AdsbCategory";
 export type { Ask } from "./Ask";
 export type { AskFrom } from "./AskFrom";
 export type { Battery } from "./Battery";
-export type { Catalogue } from "./Catalogue";
+export type { Catalog } from "./Catalog";
 export type { ChartStatus } from "./ChartStatus";
 export type { Choice } from "./Choice";
 export type { ChoiceSource } from "./ChoiceSource";

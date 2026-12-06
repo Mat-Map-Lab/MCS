@@ -20,7 +20,7 @@ import {
   type TemplateId,
   insertScreen,
   moveScreenTo,
-  neighbourOf,
+  neighborOf,
   setScreenHidden,
   newScreenId,
   removeScreen,
@@ -66,14 +66,14 @@ export function resetAllUi() {
 }
 
 function hideScreen(id: string) {
-  if (screenStore.get() === id) screenStore.set(neighbourOf(id));
+  if (screenStore.get() === id) screenStore.set(neighborOf(id));
   setScreenHidden(id, true);
 }
 
 function deleteScreen(id: string) {
   const s = screenById(id);
   if (!s || s.builtIn) return;
-  if (screenStore.get() === id) screenStore.set(neighbourOf(id));
+  if (screenStore.get() === id) screenStore.set(neighborOf(id));
   forgetLayout(workspaceIdOf(id));
   removeScreen(id);
 }

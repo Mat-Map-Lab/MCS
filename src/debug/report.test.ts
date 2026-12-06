@@ -7,7 +7,7 @@ const line = (seq: number, text: string): LogLine => ({ seq, timeMs: 0, level: "
 
 const base: ReportInput = {
   summary: "Map goes blank",
-  whatHappened: "Zoomed in and the map went grey.",
+  whatHappened: "Zoomed in and the map went gray.",
   steps: "",
   version: "0.1.0",
   commit: "abcdef1234567",
@@ -21,7 +21,7 @@ const base: ReportInput = {
 describe("reportText", () => {
   it("has the description, system facts, log and crash log", () => {
     const t = reportText(base);
-    expect(t).toContain("Zoomed in and the map went grey.");
+    expect(t).toContain("Zoomed in and the map went gray.");
     expect(t).toContain("MCS 0.1.0 (commit abcdef1)");
     expect(t).toContain("Platform: windows x86_64");
     expect(t).toContain("WARN  mcs_map::tiles: tile 12/1/2 failed");
@@ -49,7 +49,7 @@ describe("newIssueUrl", () => {
     expect(full).toBe(false);
     expect(url.length).toBeLessThanOrEqual(MAX_URL);
     const body = decodeURIComponent(url.split("&body=")[1]);
-    expect(body).toContain("Zoomed in and the map went grey.");
+    expect(body).toContain("Zoomed in and the map went gray.");
     expect(body).not.toContain("a long log line");
     expect(body).toContain("paste it here");
   });

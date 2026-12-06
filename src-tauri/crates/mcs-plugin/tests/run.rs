@@ -54,7 +54,7 @@ fn cancel_kills_a_running_plugin() {
         flag.store(true, Ordering::SeqCst);
     });
     let (ended, _) = run(&["hang"], Duration::from_secs(60), &cancel);
-    assert_eq!(ended, Ended::Cancelled);
+    assert_eq!(ended, Ended::Canceled);
 }
 
 #[test]

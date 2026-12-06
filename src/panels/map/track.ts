@@ -16,7 +16,7 @@ snapshotStore.subscribe(() => {
     if (!t) tracks.set(v.sysid, (t = []));
     const last = t[t.length - 1];
     const step = last ? distanceM(last[1], last[0], v.lat, v.lon) : 0;
-    // A jump of kilometres between samples isn't flight: it's a position estimate settling
+    // A jump of kilometers between samples isn't flight: it's a position estimate settling
     // (e.g. ArduPilot reporting ~0,0 while booting). Start a fresh track instead of drawing it.
     if (step > MAX_JUMP_M) {
       t.length = 0;

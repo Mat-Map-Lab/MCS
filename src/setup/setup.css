@@ -1,5 +1,5 @@
 /* SETUP pages: Accelerometer, Compass, Radio Calibration, Battery Monitor. Loaded with the
-   pages (not at startup); theme colours only. */
+   pages (not at startup); theme colors only. */
 .setup-scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 .setup-section { border: 1px solid var(--border); border-radius: 4px; background: var(--bg-panel); padding: 8px 12px 10px; }
 .setup-section-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }

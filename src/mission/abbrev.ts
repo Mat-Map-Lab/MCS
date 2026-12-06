@@ -1,7 +1,7 @@
 // Short command names for compact lists (the Actions panel's mission drop-down), e.g.
-// "1 - TKOFF", "3 - Loit. to Alt.". Commands not listed fall back to their catalogue name in
+// "1 - TKOFF", "3 - Loit. to Alt.". Commands not listed fall back to their catalog name in
 // title case ("DO_SET_CAM_TRIGG_DIST" → "Do Set Cam Trigg Dist").
-import { commandName } from "./catalogue";
+import { commandName } from "./catalog";
 
 const SHORT: Record<number, string> = {
   16: "WP",

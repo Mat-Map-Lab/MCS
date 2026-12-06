@@ -26,12 +26,12 @@ const SCENARIOS = {
 /** Tile layers that belong to an overlay (the rest of mcstile:// is the base map). */
 const OVERLAY_LAYER = { terrain: /^TerrainHeatmap$/, iem: /^IemRadar@/, noaa: /^NoaaRadar@/, sectional: /^FaaVfrSectional$/, plugin: /^$/ };
 /** `plugin`: no tiles; what a plugin draws (src/panels/map/pluginOverlay.ts), as heavy as Antenna
- *  LOS's: a 4000-point track in 20 coloured pieces over the whole drag, a filled polygon, points
+ *  LOS's: a 4000-point track in 20 colored pieces over the whole drag, a filled polygon, points
  *  and two pins (one draggable), put straight into the UI's store as a plugin service would. */
 const PLUGIN_POINTS = 4000;
 const PLUGIN_PIECES = 20;
 function pluginDrawing([lon0, lat0]) {
-  const colours = ["#1a9e4b", "#e08a00", "#d42a2a"];
+  const colors = ["#1a9e4b", "#e08a00", "#d42a2a"];
   const span = 25; // degrees of longitude: from a little west of the view to past the last drag
   const pts = Array.from({ length: PLUGIN_POINTS }, (_, i) => [
     +(lon0 - 5 + (span * i) / (PLUGIN_POINTS - 1)).toFixed(6),
@@ -40,7 +40,7 @@ function pluginDrawing([lon0, lat0]) {
   const per = PLUGIN_POINTS / PLUGIN_PIECES;
   const track = Array.from({ length: PLUGIN_PIECES }, (_, k) => ({
     type: "Feature",
-    properties: { stroke: colours[k % 3], "stroke-width": 3 },
+    properties: { stroke: colors[k % 3], "stroke-width": 3 },
     geometry: { type: "LineString", coordinates: pts.slice(k * per, (k + 1) * per + 1) },
   }));
   const box = (lon, lat, d) => [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]];

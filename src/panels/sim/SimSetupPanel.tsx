@@ -26,13 +26,13 @@ export function SimSetupPanel() {
   // The terrain height at home (again if the data folder changes).
   const dataDir = useStore(dataDirStore).info?.dir;
   useEffect(() => {
-    let cancelled = false;
+    let canceled = false;
     api
       .terrainElevations([[opts.homeLat, opts.homeLon]])
-      .then(([h]) => !cancelled && setGround(h))
-      .catch(() => !cancelled && setGround(null));
+      .then(([h]) => !canceled && setGround(h))
+      .catch(() => !canceled && setGround(null));
     return () => {
-      cancelled = true;
+      canceled = true;
     };
   }, [opts.homeLat, opts.homeLon, dataDir]);
 

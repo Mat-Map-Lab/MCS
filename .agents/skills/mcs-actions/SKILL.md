@@ -32,7 +32,7 @@ Commands the operator sends in flight, laid out as a grid of tiles.
   frame, click twice by default; Alt… = a popup asking altitude + frame, frame starting as
   `plan.defaultFrame` (Waypoints tab), its Fly button unconfirmed by default (both on LAYOUT >
   Confirmations, "Flight map"). The menu closes only on the user's own drag / zoom (`movestart`
-  with `originalEvent`): Follow re-centres on every position update. Accepted point → green pin
+  with `originalEvent`): Follow re-centers on every position update. Accepted point → green pin
   + dashed green loiter circle (`guidedOverlay.ts`; radius = `LOITER_RADIUS_PARAMS` from the
   parameter list, none on Copter), kept in `guidedTarget.ts` while the vehicle stays in the Guided
   mode number Rust's `fly_to` returns (dropped on leaving it, disconnect, or a new point). ArduPilot only (PX4 would

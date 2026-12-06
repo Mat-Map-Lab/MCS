@@ -134,7 +134,7 @@ export function ServoOutput() {
                 <th>Reverse</th>
                 <th>Function</th>
                 <th title="Lowest PWM the output sends (µs)">Min</th>
-                <th title="PWM at the centre / neutral position (µs)">Trim</th>
+                <th title="PWM at the center / neutral position (µs)">Trim</th>
                 <th title="Highest PWM the output sends (µs)">Max</th>
               </tr>
             </thead>

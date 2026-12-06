@@ -2,7 +2,7 @@
 
 /**
  * EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
- * Each value is a normalised test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
+ * Each value is a normalized test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
  */
 export type EkfStatus = { velocity: number, posHoriz: number, posVert: number, compass: number, terrain: number, 
 /**

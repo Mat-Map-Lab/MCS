@@ -27,12 +27,12 @@ pub const HEARTBEAT_TIMEOUT_MS: u64 = 3000;
 pub struct Home {
     pub lat: f64,
     pub lon: f64,
-    /// Metres above mean sea level.
+    /// Meters above mean sea level.
     pub alt: f64,
 }
 
 /// EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
-/// Each value is a normalised test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
+/// Each value is a normalized test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
 #[derive(Debug, Clone, Copy, Serialize, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -47,7 +47,7 @@ pub struct EkfStatus {
 }
 
 impl EkfStatus {
-    /// Worst of the five ratios (what the HUD's EKF indicator colours by).
+    /// Worst of the five ratios (what the HUD's EKF indicator colors by).
     pub fn worst(&self) -> f32 {
         self.velocity.max(self.pos_horiz).max(self.pos_vert).max(self.compass).max(self.terrain)
     }
@@ -121,7 +121,7 @@ pub enum VehicleClass {
     Other,
 }
 
-/// Everything the UI needs to draw one vehicle. All angles in degrees, distances in metres,
+/// Everything the UI needs to draw one vehicle. All angles in degrees, distances in meters,
 /// speeds in m/s. Field names are camelCase on the TypeScript side.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -238,7 +238,7 @@ pub struct VehicleState {
     /// (None: none since connecting).
     pub accel_cal: Option<AccelCalStep>,
     /// Onboard compass calibration per compass (MAG_CAL_PROGRESS / MAG_CAL_REPORT), in compass
-    /// order; empty until one runs, cleared when one is started or cancelled.
+    /// order; empty until one runs, cleared when one is started or canceled.
     pub mag_cal: Vec<MagCal>,
 
     #[serde(skip)]
@@ -808,7 +808,7 @@ mod tests {
         // ArduPilot WIND: direction it comes from, can be sent as -180..180.
         v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: -90.0, speed: 7.5, speed_z: 0.4 }));
         assert_eq!(v.wind, Some(Wind { direction: 270.0, speed: 7.5, speed_z: 0.4 }));
-        // PX4 WIND_COV: air moving towards the south-east (N -3, E +3) comes from the north-west.
+        // PX4 WIND_COV: air moving toward the south-east (N -3, E +3) comes from the north-west.
         v.update(&h, &MavMessage::WIND_COV(apm::WIND_COV_DATA {
             wind_x: -3.0,
             wind_y: 3.0,

@@ -4,7 +4,7 @@ import type { Scalar } from "./Scalar";
 
 export type Condition = { id: string, 
 /**
- * An input id (catalogue), "rule:<id>" (another function is active) or "ctrl:<id>" (a button
+ * An input id (catalog), "rule:<id>" (another function is active) or "ctrl:<id>" (a button
  * is pressed / a switch is on).
  */
 input: string, op: Op, 

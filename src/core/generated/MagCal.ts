@@ -24,7 +24,7 @@ percent: number,
  */
 sections: Array<number>, 
 /**
- * Body-frame direction to turn towards next (unit vector; 0,0,0 when not sent).
+ * Body-frame direction to turn toward next (unit vector; 0,0,0 when not sent).
  */
 direction: [number, number, number], 
 /**

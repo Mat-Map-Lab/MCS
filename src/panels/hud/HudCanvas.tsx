@@ -57,7 +57,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let lastArmedBanner = false;
     let dpr = 1;
     // The window this canvas is in right now: a panel popped out into its own OS window moves
-    // there, and must use that window's frames (the main window's stop while it's minimised).
+    // there, and must use that window's frames (the main window's stop while it's minimized).
     const win = () => canvas.ownerDocument.defaultView ?? window;
     let rafWin = win();
 

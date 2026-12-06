@@ -302,7 +302,7 @@ export function Px4Note({ what }: { what: string }) {
   );
 }
 
-/** A labelled group of fields on a setup page. */
+/** A labeled group of fields on a setup page. */
 export function SetupSection(props: { title: ReactNode; children: ReactNode; aside?: ReactNode; className?: string }) {
   return (
     <section className={`setup-section ${props.className ?? ""}`}>

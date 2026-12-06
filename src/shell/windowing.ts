@@ -74,7 +74,7 @@ interface GridInternals {
 }
 
 /**
- * When a group leaves the grid, give its space to its neighbour and leave every other size alone,
+ * When a group leaves the grid, give its space to its neighbor and leave every other size alone,
  * as VS Code does. Dockview instead evens out the whole row or column, so closing one panel would
  * undo every size the user had dragged.
  */
@@ -91,9 +91,9 @@ export function keepSizesOnRemove(api: DockviewApi) {
     // With one child left, dockview merges it into the row or column above; it fills the space.
     if (before.length < 2 || freed === null) return view;
     const visible = before.flatMap((size, i) => (size === null ? [] : [i]));
-    const neighbour = visible.filter((i) => i < index).pop() ?? visible[0];
-    if (neighbour === undefined) return view;
-    before[neighbour]! += freed;
+    const neighbor = visible.filter((i) => i < index).pop() ?? visible[0];
+    if (neighbor === undefined) return view;
+    before[neighbor]! += freed;
     for (const i of visible) parent.resizeChild(i, before[i]!);
     return view;
   };
@@ -116,7 +116,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
   return api.addPopoutGroup(item, {
     popoutUrl: "/popout.html",
     onDidOpen: ({ window: win }) => {
-      themeWindow(win); // the colour theme, kept up to date while the window is open
+      themeWindow(win); // the color theme, kept up to date while the window is open
       refuseFileDrops(win);
       popoutHooks.get(api)?.(win);
     },

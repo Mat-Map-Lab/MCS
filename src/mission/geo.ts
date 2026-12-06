@@ -1,7 +1,7 @@
 // Mission geometry: the flight path and leg distances.
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { isPositional } from "./catalogue";
+import { isPositional } from "./catalog";
 
 export interface PathPoint {
   /** Index in the items array (-1 = home). */

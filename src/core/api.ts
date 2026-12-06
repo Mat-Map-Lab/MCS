@@ -70,7 +70,7 @@ export const api = {
   logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
 
   // PLAN
-  missionCatalogue: () => call("mission_catalogue"),
+  missionCatalog: () => call("mission_catalog"),
   missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
   missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
@@ -107,7 +107,7 @@ export const api = {
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
   terrainAt: (lat: number, lon: number, fetch: boolean) => call("terrain_at", { lat, lon, fetch }),
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
-   *  Terrain overlay's colour scale; never downloads. */
+   *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
     call("terrain_range", { west, south, east, north, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */

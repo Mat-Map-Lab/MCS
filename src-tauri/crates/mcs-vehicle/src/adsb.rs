@@ -32,7 +32,7 @@ pub enum AdsbCategory {
     HighVortexLarge,
     /// Heavy, over 300 000 lb.
     Heavy,
-    /// Highly manoeuvrable, high performance.
+    /// Highly maneuverable, high performance.
     HighlyManeuverable,
     Rotorcraft,
     /// Glider / sailplane.
@@ -92,7 +92,7 @@ pub enum AdsbAltitudeKind {
     Geometric,
 }
 
-/// One aircraft as last reported. Metres, m/s, degrees; `None` = the report marked it invalid.
+/// One aircraft as last reported. Meters, m/s, degrees; `None` = the report marked it invalid.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -104,7 +104,7 @@ pub struct AdsbAircraft {
     pub squawk: Option<u16>,
     pub lat: f64,
     pub lon: f64,
-    /// Metres above mean sea level.
+    /// Meters above mean sea level.
     pub altitude: Option<f64>,
     pub altitude_kind: AdsbAltitudeKind,
     /// Course over ground, degrees true 0-360.

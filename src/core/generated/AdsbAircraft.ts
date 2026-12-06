@@ -3,7 +3,7 @@ import type { AdsbAltitudeKind } from "./AdsbAltitudeKind";
 import type { AdsbCategory } from "./AdsbCategory";
 
 /**
- * One aircraft as last reported. Metres, m/s, degrees; `None` = the report marked it invalid.
+ * One aircraft as last reported. Meters, m/s, degrees; `None` = the report marked it invalid.
  */
 export type AdsbAircraft = { 
 /**
@@ -15,7 +15,7 @@ icao: number, callsign: string | null,
  */
 squawk: number | null, lat: number, lon: number, 
 /**
- * Metres above mean sea level.
+ * Meters above mean sea level.
  */
 altitude: number | null, altitudeKind: AdsbAltitudeKind, 
 /**

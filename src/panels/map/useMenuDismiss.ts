@@ -1,4 +1,4 @@
-// Closing behaviour for a map's right-click menu: any click outside it (another tab, screen or
+// Closing behavior for a map's right-click menu: any click outside it (another tab, screen or
 // panel), Esc, leaving the app, or the map being hidden closes it.
 import { type RefObject, useEffect } from "react";
 

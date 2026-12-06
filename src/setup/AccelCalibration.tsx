@@ -193,7 +193,7 @@ function AccelSteps(props: { step: AccelCalStep | null; st: ReturnType<typeof us
 }
 
 /** The vehicle in a calibration position: from behind for level / sides / back, from its left
- *  for nose up / down. The top is marked in the accent colour, the nose with an arrow. */
+ *  for nose up / down. The top is marked in the accent color, the nose with an arrow. */
 export function PositionPicture({ position, size, matched }: { position: AccelPosition; size: number; matched?: boolean }) {
   const side = position === "noseDown" || position === "noseUp";
   const angle = { level: 0, left: -90, right: 90, back: 180, noseDown: 90, noseUp: -90 }[position];

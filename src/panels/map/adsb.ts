@@ -1,7 +1,7 @@
 // ADS-B traffic on the Flight Map: the user's choices (LAYOUT > ADS-B traffic, setting
 // `adsb.display.v1`), which aircraft they let through, and the icons. Framework-free: the map
 // overlay (adsbOverlay.ts) and the LAYOUT page (layout/AdsbEditor.tsx) both use it. All
-// distances and altitudes are SI (metres); the page converts what it shows.
+// distances and altitudes are SI (meters); the page converts what it shows.
 import { distanceM } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "../../core/settings";
 import { formatQ } from "../../core/units";
@@ -14,7 +14,7 @@ export type AdsbGroup = "airliner" | "light" | "rotorcraft" | "glider" | "balloo
 
 export const ADSB_GROUPS: { id: AdsbGroup; label: string; hint: string; categories: AdsbCategory[] }[] = [
   { id: "airliner", label: "Airliners and heavy", hint: "Large, high vortex large and heavy aircraft", categories: ["large", "highVortexLarge", "heavy"] },
-  { id: "light", label: "Light and small aircraft", hint: "Light, small and highly manoeuvrable aircraft", categories: ["light", "small", "highlyManeuverable"] },
+  { id: "light", label: "Light and small aircraft", hint: "Light, small and highly maneuverable aircraft", categories: ["light", "small", "highlyManeuverable"] },
   { id: "rotorcraft", label: "Helicopters", hint: "Rotorcraft", categories: ["rotorcraft"] },
   { id: "glider", label: "Gliders, ultralights, parachutes", hint: "Gliders, ultralights / hang gliders / paragliders, parachutists", categories: ["glider", "ultraLight", "parachute"] },
   { id: "balloon", label: "Balloons and airships", hint: "Lighter than air", categories: ["lighterThanAir"] },
@@ -63,10 +63,10 @@ export interface AdsbSettings {
   /** Only aircraft within this distance of the selected vehicle; null = any distance. */
   maxRange: number | null;
   altFilter: AdsbAltFilter;
-  /** Metres above mean sea level ("band"). */
+  /** Meters above mean sea level ("band"). */
   altMin: number;
   altMax: number;
-  /** ± metres from the selected vehicle's altitude ("relative"). */
+  /** ± meters from the selected vehicle's altitude ("relative"). */
   altRel: number;
   /** Aircraft types shown; a group missing here is shown. */
   groups: Partial<Record<AdsbGroup, boolean>>;
@@ -106,7 +106,7 @@ export function cleanAdsb(saved: unknown): AdsbSettings {
   };
   const pick = <T extends string>(k: keyof AdsbSettings, ids: readonly T[]) =>
     (ids.includes(s[k] as T) ? s[k] : DEFAULT_ADSB[k]) as T;
-  const colour = (k: "color" | "alertColor") => (typeof s[k] === "string" && HEX.test(s[k] as string) ? (s[k] as string) : DEFAULT_ADSB[k]);
+  const color = (k: "color" | "alertColor") => (typeof s[k] === "string" && HEX.test(s[k] as string) ? (s[k] as string) : DEFAULT_ADSB[k]);
   const groups: Partial<Record<AdsbGroup, boolean>> = {};
   if (s.groups && typeof s.groups === "object") {
     for (const g of ADSB_GROUPS) {
@@ -119,8 +119,8 @@ export function cleanAdsb(saved: unknown): AdsbSettings {
     show: typeof s.show === "boolean" ? s.show : DEFAULT_ADSB.show,
     icon: pick("icon", ICON_STYLES.map((i) => i.id)),
     size: num("size", SIZE_RANGE.min, SIZE_RANGE.max),
-    color: colour("color"),
-    alertColor: colour("alertColor"),
+    color: color("color"),
+    alertColor: color("alertColor"),
     alertDist: num("alertDist", 0, 1e6),
     alertHeight: num("alertHeight", 0, 1e5),
     label: pick("label", LABELS.map((l) => l.id)),
@@ -164,7 +164,7 @@ export const EMERGENCY_SQUAWKS: Record<number, string> = { 7500: "hijack", 7600:
 /** One aircraft as the map draws it. */
 export interface ShownAircraft {
   a: AdsbAircraft;
-  /** Metres from the selected vehicle, when it has a position. */
+  /** Meters from the selected vehicle, when it has a position. */
   dist: number | null;
   /** Aircraft altitude minus the vehicle's (m), when both are known. */
   relAlt: number | null;
@@ -195,7 +195,7 @@ export function filterTraffic(list: AdsbAircraft[], vehicle: VehicleState | null
 
 const CATEGORY_LABEL: Record<AdsbCategory, string> = {
   unknown: "Unknown", light: "Light", small: "Small", large: "Large", highVortexLarge: "High vortex large", heavy: "Heavy",
-  highlyManeuverable: "Highly manoeuvrable", rotorcraft: "Helicopter", glider: "Glider", lighterThanAir: "Balloon / airship",
+  highlyManeuverable: "Highly maneuverable", rotorcraft: "Helicopter", glider: "Glider", lighterThanAir: "Balloon / airship",
   parachute: "Parachute", ultraLight: "Ultralight", uav: "Drone (UAV)", space: "Space vehicle",
   emergencySurface: "Emergency vehicle (ground)", serviceSurface: "Service vehicle (ground)", pointObstacle: "Obstacle",
 };

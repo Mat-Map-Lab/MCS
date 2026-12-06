@@ -4,7 +4,7 @@
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
-import { FAMILIES, type Family } from "../../mission/catalogue";
+import { FAMILIES, type Family } from "../../mission/catalog";
 import { badPolygons, fenceShapes, fenceSummary } from "../../mission/fence";
 import { totalDistance } from "../../mission/geo";
 import {
@@ -27,7 +27,7 @@ import { overlayStore } from "../../mission/overlays";
 import type { MissionKind } from "../../core/types";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 
-/** Mission length: metres shown as km (a mission is usually kilometres long), feet as miles. */
+/** Mission length: meters shown as km (a mission is usually kilometers long), feet as miles. */
 function formatTotal(m: number, units: Units): string {
   if (units.dist === "m") return `${(m / 1000).toFixed(2)} km`;
   if (units.dist === "ft") return formatQ("dist", m, 0, { ...units, dist: "mi" });
@@ -70,7 +70,7 @@ export function PlanToolsPanel() {
           </div>
           <div className="muted small fence-note">
             KML shapes drawn on the DATA and PLAN maps as fixed lines, for reference. They can't be dragged or clicked
-            and are never sent to the vehicle. Colour, show / hide and remove are in the Waypoints panel.
+            and are never sent to the vehicle. Color, show / hide and remove are in the Waypoints panel.
           </div>
         </section>
       </div>

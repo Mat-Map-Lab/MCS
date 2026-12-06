@@ -1,6 +1,6 @@
 ---
 name: mcs-vehicle-link
-description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle state and telemetry, flight modes, vehicle commands, or MAVLink message handling; also when upgrading the mavlink crate or comparing with Mission Planner's behaviour."
+description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle state and telemetry, flight modes, vehicle commands, or MAVLink message handling; also when upgrading the mavlink crate or comparing with Mission Planner's behavior."
 ---
 
 # The vehicle link
@@ -19,8 +19,8 @@ map: `docs/architecture.md`.
   `panic = "unwind"` (`src-tauri/Cargo.toml`), never abort. Panics are appended to
   `%LOCALAPPDATA%\MCS\crash.log`.
 - **Mission Planner compatibility:** GCS identity sysid 255 / compid 190. Mission Planner is a
-  reference for behaviour and formats only: re-implement from the MAVLink spec and observed
-  behaviour, never copy or port its code.
+  reference for behavior and formats only: re-implement from the MAVLink spec and observed
+  behavior, never copy or port its code.
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before
   it has a position).

@@ -108,12 +108,12 @@ fn f(x: f32) -> f64 {
     if x.is_finite() { x.to_string().parse().unwrap_or(f64::NAN) } else { f64::NAN }
 }
 
-/// JavaScript's Math.round (halves round up, towards +∞).
+/// JavaScript's Math.round (halves round up, toward +∞).
 fn js_round(x: f64) -> f64 {
     (x + 0.5).floor()
 }
 
-/// Great-circle distance in metres (as the UI's `distanceM`).
+/// Great-circle distance in meters (as the UI's `distanceM`).
 pub fn distance_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     const R: f64 = 6_371_000.0;
     let rad = std::f64::consts::PI / 180.0;

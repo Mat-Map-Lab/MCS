@@ -108,7 +108,7 @@ describe("Radio Calibration page", () => {
   for (let n = 1; n <= 6; n++) params[`FLTMODE${n}`] = 0;
   const rc = (...ch: number[]) => copter({ rcChannels: ch });
 
-  it("records each stick's range, then the centres, and writes only the channels that moved", async () => {
+  it("records each stick's range, then the centers, and writes only the channels that moved", async () => {
     await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
     const { RadioCalibration } = await import("./RadioCalibration");
     render(<RadioCalibration />);
@@ -124,7 +124,7 @@ describe("Radio Calibration page", () => {
       await app.sendTelemetry(rc(...frame));
       await wait(80);
     }
-    fireEvent.click(screen.getByText("Next: centre the sticks"));
+    fireEvent.click(screen.getByText("Next: center the sticks"));
     await app.sendTelemetry(rc(1502, 1497, 1000, 1500, 1300, 1500));
     await wait(80);
     // The throttle low is above the failsafe (975 + 10): no warning; channels 5 and 6 didn't move.

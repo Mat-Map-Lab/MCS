@@ -253,7 +253,7 @@ impl Sitl {
     }
 
     /// Download what's needed and launch the simulator (replacing any running one).
-    /// `elevation(lat, lon)` gives the terrain height in metres when `home_alt` is not set
+    /// `elevation(lat, lon)` gives the terrain height in meters when `home_alt` is not set
     /// (the app passes SRTM, `mcs_map::srtm::Srtm::elevation`).
     pub fn start(&self, opts: &SitlOptions, elevation: &dyn Fn(f64, f64) -> Option<f64>, on: &dyn Fn(SitlEvent)) -> Result<(), String> {
         self.stop();

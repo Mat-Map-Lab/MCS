@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mat-Map-Lab/MCS"
-description = "MCS logic functions: model, catalogue, engine and the runner beside the link"
+description = "MCS logic functions: model, catalog, engine and the runner beside the link"
 
 [dependencies]
 mcs-vehicle = { path = "../mcs-vehicle" }

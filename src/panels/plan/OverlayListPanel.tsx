@@ -1,5 +1,5 @@
 // Overlay mode of the Waypoints panel: the KML overlays drawn on the maps, with show / hide,
-// line colour, name, zoom-to and remove. Overlays are reference lines only (see
+// line color, name, zoom-to and remove. Overlays are reference lines only (see
 // mission/overlays.ts): nothing here touches the mission, fence or rally points.
 import { useState } from "react";
 import { useStore } from "../../core/store";
@@ -47,7 +47,7 @@ export function OverlayListPanel() {
             <thead>
               <tr>
                 <th title="Show on the maps">Show</th>
-                <th>Colour</th>
+                <th>Color</th>
                 <th>Name</th>
                 <th>Contents</th>
                 <th>File</th>
@@ -61,7 +61,7 @@ export function OverlayListPanel() {
                     <input type="checkbox" checked={o.visible} onChange={(e) => updateOverlay(o.id, { visible: e.target.checked })} />
                   </td>
                   <td className="center">
-                    <input type="color" value={o.color} title="Line colour" onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
+                    <input type="color" value={o.color} title="Line color" onChange={(e) => updateOverlay(o.id, { color: e.target.value })} />
                   </td>
                   <td><NameCell value={o.name} onCommit={(name) => updateOverlay(o.id, { name })} /></td>
                   <td className="muted">{describeShapes(o.shapes)}</td>

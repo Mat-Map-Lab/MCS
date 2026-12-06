@@ -46,7 +46,7 @@ function service() {
       base = { lat: v.lat, lon: v.lon };
       mcs.send({ type: "marker", id: "base", ...base, label: "Base", draggable: true });
     }
-    const distanceM = metres(v, base);
+    const distanceM = meters(v, base);
     mcs.status(`${v.modeName}, ${Math.round(distanceM)} m from base`);
     mcs.send({ type: "page", data: { sysid: v.sysid, mode: v.modeName, distanceM } });
   });
@@ -71,7 +71,7 @@ function service() {
 }
 
 /** Great-circle distance, m. */
-function metres(a, b) {
+function meters(a, b) {
   const rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad;
   const dLon = (b.lon - a.lon) * rad;

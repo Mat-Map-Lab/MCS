@@ -18,19 +18,22 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
   combinations that broke it (leftover Vite, a running dev / release MCS, another program on the
   port, a stale PID file, two starts at once) on port 1520 with a fake mcs.exe; no Rust build.
   A change to `scripts/dev.mjs` gets a case there: `scripts/dev-stress/run.mjs`.
-- **Logic functions**: behaviour in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
+- **Logic functions**: behavior in Rust (`mcs-logic`: engine unit tests, `tests/logic_loopback.rs`
   with a fake vehicle, the `logic` commands in `ipc_tests.rs`); the UI's tests cover only its side
   (`src/logic/*.test.ts`: `startApp({ logic })` sets what `logic_state` answers, `sendLogic` emits
   the `logic` event).
 - **Tauri layer** (`cargo test -p mcs --lib`): `src-tauri/src/ipc_tests.rs` on `tauri::test`'s
   mock runtime with a real Hub and a fake vehicle on loopback: commands as the WebView invokes
   them, events as it receives them.
-- **Rust crates** (`cargo test --workspace`, or `-p mcs-vehicle` / `mcs-map` / `mcs-logic` / `mcs-util`): unit tests next to the code, loopback
+- **Rust crates** (`cargo test --workspace` or `-p <crate>`): unit tests next to the code, loopback
   tests in each crate's `tests/` (`mcs-logic/tests/common` is a copy of mcs-vehicle's helpers); real SITL tests are `#[ignore]`.
 - **Latency** of logic functions end to end, and under a busy / crashed WebView: `scripts/logic-bench/README.md`.
 - **Map panning** (tile loading, frame rate) with and without an overlay: `scripts/map-bench/README.md`;
   run it for any change to map layers or overlays.
 - **Startup time**: `npm run check:startup` (`.agents/skills/mcs-startup/SKILL.md`).
+- **Spelling**: American English; names not ours (params, MAVLink, firmware) or
+  stored never change. Frozen: `STORED` in `profile.test.ts`, `theme.test.ts`,
+  `mcs-logic/testdata/logic-v1.json` and its `store.rs` tests.
 - A regression test goes into its area's existing test file, not a new file named after the bug.
 
 ## Rules

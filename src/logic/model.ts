@@ -5,9 +5,9 @@
 // the editor needs on top: choices it fills in, operators' words, defaults and examples.
 // engine.ts talks to the Rust engine.
 //
-// Values are stored the way MCS stores everything: SI (metres, m/s). The editor shows and takes
+// Values are stored the way MCS stores everything: SI (meters, m/s). The editor shows and takes
 // them in the display units, like every other screen.
-import { ACTIONS as GEN_ACTIONS, INPUTS as GEN_INPUTS } from "../core/generated/logicCatalogue";
+import { ACTIONS as GEN_ACTIONS, INPUTS as GEN_INPUTS } from "../core/generated/logicCatalog";
 import type {
   Action, ActionDef, ActionKind, Condition, InputChoice, InputDef as GenInputDef, InputGroup, LogicControl, LogicRule,
   Op, ParamDef, Scalar, VehicleKind, When,
@@ -15,7 +15,7 @@ import type {
 import { screensStore } from "../shell/screens";
 
 export type { Action, ActionDef, ActionKind, Condition, InputGroup, LogicControl, LogicRule, Op, ParamDef, Scalar, When };
-export { MESSAGE_WINDOW_MS } from "../core/generated/logicCatalogue";
+export { MESSAGE_WINDOW_MS } from "../core/generated/logicCatalog";
 export type Match = LogicRule["match"];
 export type Choice = InputChoice;
 
@@ -42,7 +42,7 @@ export interface InputDef extends Omit<GenInputDef, "choices" | "choicesFrom"> {
 
 export const INPUT_GROUPS: InputGroup[] = ["Vehicle", "Mission", "Readouts", "RC & servos", "Buttons & switches", "Logic functions"];
 
-/** "lat, lon" → numbers (null when it isn't a position). Rust: catalogue::parse_point. */
+/** "lat, lon" → numbers (null when it isn't a position). Rust: catalog::parse_point. */
 export function parsePoint(s: string | undefined): { lat: number; lon: number } | null {
   const m = (s ?? "").split(/[,\s]+/).filter(Boolean).map(Number);
   if (m.length !== 2 || !m.every(Number.isFinite) || Math.abs(m[0]) > 90 || Math.abs(m[1]) > 180) return null;
@@ -199,7 +199,7 @@ export function vehicleWords(rule: Pick<LogicRule, "vehicle" | "vehicleKind">): 
   return kind ? `the ${kind}vehicle` : "the selected vehicle";
 }
 
-/** Does this action ask Send / Don't send before it runs? Rust: catalogue::asks_first. */
+/** Does this action ask Send / Don't send before it runs? Rust: catalog::asks_first. */
 export function asksFirst(rule: Pick<LogicRule, "confirm">, a: Pick<Action, "kind">): boolean {
   const def = ACTION_BY_KIND.get(a.kind);
   if (!def?.vehicle || def.neverAsk) return false;
@@ -325,7 +325,7 @@ export const EXAMPLES: Example[] = [
     make: () => one({
       ...newRule("Outside 2 km"),
       conditions: [{ ...cond("distFromPoint", "gt", [2000]), arg: "41.8593747, -87.6084718" }],
-      actions: [act("hudText", { text: "OUTSIDE 2 KM", color: "yellow", size: "normal" }), act("say", { text: "Outside two kilometres" })],
+      actions: [act("hudText", { text: "OUTSIDE 2 KM", color: "yellow", size: "normal" }), act("say", { text: "Outside two kilometers" })],
     }),
   },
   {

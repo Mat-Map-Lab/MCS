@@ -3,7 +3,7 @@
 //! the user picks on CONFIG > System.
 //!
 //! Tiles are named after their south-west corner (`S36E149.hgt`), hold 1201×1201 (3")
-//! or 3601×3601 (1") big-endian i16 samples in metres, rows north → south.
+//! or 3601×3601 (1") big-endian i16 samples in meters, rows north → south.
 //!
 //! Missing tiles are downloaded the way Mission Planner does it (same server, same files, so
 //! both programs share the folder): only when a lookup asks for it ([`Srtm::lookup`] with
@@ -138,7 +138,7 @@ impl Srtm {
     }
 
     /// Read tiles from `dir` from now on (tiles already loaded are dropped if it changes, and
-    /// downloads still waiting for the old folder are cancelled).
+    /// downloads still waiting for the old folder are canceled).
     pub fn set_dir(&self, dir: PathBuf) {
         let mut inner = self.inner.lock().unwrap();
         if inner.dir != dir {

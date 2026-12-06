@@ -20,7 +20,7 @@ import {
   VEHICLE_KINDS, vehicleWords,
 } from "../logic/model";
 import type { VehicleKind } from "../core/types";
-import { catalogueStore } from "../mission/catalogue";
+import { catalogStore } from "../mission/catalog";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
 import { openConfigPage } from "../shell/navigation";
@@ -44,7 +44,7 @@ export const loadModes = () =>
 /** Modes of every firmware (the connected vehicle's first), and the mission commands. */
 export function useChoiceEnv(): ChoiceEnv {
   const [tables, setTables] = useState<Awaited<ReturnType<typeof loadModes>>>([]);
-  const catalogue = useStore(catalogueStore);
+  const catalog = useStore(catalogStore);
   const fw = useThrottledStore(vehicleStore, 1000)?.firmware;
   useEffect(() => {
     loadModes().then(setTables).catch(() => {});
@@ -52,12 +52,12 @@ export function useChoiceEnv(): ChoiceEnv {
   return useMemo(() => {
     const ordered = [...tables].sort((a, b) => (a.fw === fw ? -1 : b.fw === fw ? 1 : 0));
     const modes: Choice[] = ordered.flatMap((t) => t.names.map((n) => ({ value: n, label: n, group: t.label })));
-    const commands: Choice[] = (catalogue?.commands ?? [])
+    const commands: Choice[] = (catalog?.commands ?? [])
       .filter((c) => c.kind === "mission")
       .map((c) => ({ value: c.id, label: c.name }))
       .sort((a, b) => a.label.localeCompare(b.label));
     return { modes, commands };
-  }, [tables, catalogue, fw]);
+  }, [tables, catalog, fw]);
 }
 
 // ------------------------------------------------------------------ the page

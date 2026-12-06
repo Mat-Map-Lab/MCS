@@ -5,7 +5,7 @@ import { ConfirmButton } from "../../shell/ConfirmButton";
 import { api } from "../../core/api";
 import { createStore, useStore } from "../../core/store";
 import { shortCommandName } from "../../mission/abbrev";
-import { catalogueStore } from "../../mission/catalogue";
+import { catalogStore } from "../../mission/catalog";
 import { LOITER_RADIUS_PARAMS } from "../../mission/radii";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { logMessage } from "../../core/telemetry";
@@ -70,7 +70,7 @@ export interface TileProps {
 
 // ------------------------------------------------------------------ arming
 
-/** Colours show the vehicle's state, not the action (user choice): armed = green ("Disarm"),
+/** Colors show the vehicle's state, not the action (user choice): armed = green ("Disarm"),
  *  disarmed = red ("Arm"), like the armed indicator. */
 function ArmTile({ v }: TileProps) {
   const force = useStore(forceStore);
@@ -182,7 +182,7 @@ function CurrentModeTile({ v }: TileProps) {
  *  home = 0). */
 function useMissionNav(v: VehicleState) {
   const vm = useStore(vehicleMissionStore);
-  useStore(catalogueStore); // re-render once command names are loaded
+  useStore(catalogStore); // re-render once command names are loaded
   const items = vm && vm.sysid === v.sysid ? vm.mission.items : [];
   const first = v.firmware === "Px4" ? 0 : 1;
   const currentIdx = v.currentWp - first;
@@ -338,7 +338,7 @@ function LoiterTile({ v }: TileProps) {
     <span className="act-field">
       <span
         className="act-label"
-        title={p ? `Sets ${p.name}${isIntegerParam(p) ? " (whole metres)" : ""}${p.value < 0 ? "; anticlockwise kept" : ""}` : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"}
+        title={p ? `Sets ${p.name}${isIntegerParam(p) ? " (whole meters)" : ""}${p.value < 0 ? "; anticlockwise kept" : ""}` : "Needs the vehicle's parameters (WP_LOITER_RAD on planes)"}
       >
         Loiter radius
       </span>
@@ -377,7 +377,7 @@ function ControlTile({ tile }: TileProps) {
   return <ControlButton control={c} className="act-ctl" />;
 }
 
-// ------------------------------------------------------------------ catalogue
+// ------------------------------------------------------------------ catalog
 
 export type TileType =
   | "heading"

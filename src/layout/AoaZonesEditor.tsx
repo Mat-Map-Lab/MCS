@@ -1,4 +1,4 @@
-// LAYOUT > AHRS / HUD > "Angle of attack gauge": the angles where the gauge's colour zones start
+// LAYOUT > AHRS / HUD > "Angle of attack gauge": the angles where the gauge's color zones start
 // (green, yellow, red; blue below green). Saved only when they go up, so the gauge always has
 // valid zones; the HUD preview next to it shows the result straight away.
 import { useState } from "react";
@@ -9,10 +9,10 @@ import {
 
 const LABEL: Record<keyof AoaZones, string> = { green: "Green", yellow: "Yellow", red: "Red" };
 
-const ROWS: { key: keyof AoaZones; label: string; colour: string; hint: string }[] = [
-  { key: "red", label: "Red from", colour: "#ff0000", hint: "The critical angle of attack: red at and above it (the gauge's caption turns red too)" },
-  { key: "yellow", label: "Yellow from", colour: "#ffff00", hint: "Yellow from this angle up to red" },
-  { key: "green", label: "Green from", colour: "#008000", hint: "Green from this angle up to yellow; blue below it" },
+const ROWS: { key: keyof AoaZones; label: string; color: string; hint: string }[] = [
+  { key: "red", label: "Red from", color: "#ff0000", hint: "The critical angle of attack: red at and above it (the gauge's caption turns red too)" },
+  { key: "yellow", label: "Yellow from", color: "#ffff00", hint: "Yellow from this angle up to red" },
+  { key: "green", label: "Green from", color: "#008000", hint: "Green from this angle up to yellow; blue below it" },
 ];
 
 export function AoaZonesEditor() {
@@ -59,11 +59,11 @@ export function AoaZonesEditor() {
       <summary>Angle of attack gauge</summary>
       <div className="horizon-body">
         <div className="muted small">
-          Where each colour starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°).
+          Where each color starts on the AOA gauge. Defaults are Mission Planner's (green 0°, yellow 15.6°, red 25°).
         </div>
         {ROWS.map((r) => (
-          <label key={r.key} className="colour-row aoa-row" title={r.hint}>
-            <span className="aoa-swatch" style={{ background: r.colour }} />
+          <label key={r.key} className="color-row aoa-row" title={r.hint}>
+            <span className="aoa-swatch" style={{ background: r.color }} />
             <span className="aoa-label">{r.label}</span>
             <input
               type="text"
@@ -86,7 +86,7 @@ export function AoaZonesEditor() {
             {pending(r.key) && error && <span className="small aoa-unsaved">uses {saved[r.key]}°</span>}
           </label>
         ))}
-        <label className="colour-row aoa-row" title="Below the green angle">
+        <label className="color-row aoa-row" title="Below the green angle">
           <span className="aoa-swatch" style={{ background: "#0000ff" }} />
           <span className="aoa-label">Blue below</span>
           <span className="muted">{saved.green}°</span>

@@ -27,7 +27,7 @@ the map).
 downloads them during the run and its numbers include the downloads.
 
 `--overlays none,plugin` (either scenario) measures what plugins draw (`pluginOverlay.ts`): no
-tiles, but a drawing as heavy as Antenna LOS's (a 4000-point track in 20 coloured pieces along
+tiles, but a drawing as heavy as Antenna LOS's (a 4000-point track in 20 colored pieces along
 the whole drag, a filled polygon, 50 points, two pins) put into the UI's store as a plugin
 service would. Its cost shows in FPS / worst frame and in the base tile times.
 
@@ -73,7 +73,7 @@ Read the table:
 - **Overlay requests (empty):** the overlay's tile requests (404s: nothing there, e.g. no terrain
   data). **All overlay loaded / overlay tile median:** when the last one finished, and how long
   one takes.
-- **Range calls:** the Terrain overlay's colour-scale requests (`terrain_range`), with their
+- **Range calls:** the Terrain overlay's color-scale requests (`terrain_range`), with their
   median time.
 - **FPS / worst frame:** frames drawn while dragging. The monitor's refresh rate (and a worst
   frame of one refresh) means no frame was dropped.
@@ -139,7 +139,7 @@ Read the table:
 **What these show:**
 - **Terrain costs the base map nothing:** the base tiles load at the same times with it as
   without.
-- **No dropped frames:** the frame rate stays at the monitor's 144 Hz. Its colour scale changes
+- **No dropped frames:** the frame rate stays at the monitor's 144 Hz. Its color scale changes
   only after the map stops (1-2 ms each), so dragging never redraws terrain (Mission Planner's
   heatmap visibly lowers its frame rate while dragging).
 - **Tile time:** a terrain tile takes ~95 ms to draw in a debug build (a cubic spline per

@@ -89,7 +89,7 @@ viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI (a single-pan
 
 ## 3. Look at the images
 
-Read every screenshot before using it. A blank or grey frame means the screen wasn't laid out
+Read every screenshot before using it. A blank or gray frame means the screen wasn't laid out
 yet (workspaces lay out only when visible) or the map had no time to load tiles.
 
 ## 4. Put them on the pull request
@@ -127,7 +127,7 @@ them for a maintainer. Never commit images as a workaround.
   must register again on the second mount (see `Workspace`).
 - **Events go to the innermost element:** a `contextmenu` dispatched on dockview's `.dv-tab`
   never reaches MCS's tab component inside it. `T.rightClick` fires on the element under the
-  target's centre, as a real click does.
+  target's center, as a real click does.
 - **Menus** close on Escape (window keydown) or a mousedown elsewhere; close one before taking
   the next shot. Two-click buttons (RESET SCREENS, Reset all UI, Delete screen) need two
   `T.click`s within 3 s.

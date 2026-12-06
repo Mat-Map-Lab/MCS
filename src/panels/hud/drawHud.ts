@@ -65,7 +65,7 @@ function drawHorizon(
   ctx.rotate(-roll * deg);
   ctx.translate(0, pitch * ppd);
 
-  // Sky / ground colours (also what shows beyond the edges of a background image).
+  // Sky / ground colors (also what shows beyond the edges of a background image).
   const sky = ctx.createLinearGradient(0, -H, 0, 0);
   sky.addColorStop(0, style.skyTop);
   sky.addColorStop(1, style.skyBottom);
@@ -77,8 +77,8 @@ function drawHorizon(
   ctx.fillStyle = ground;
   ctx.fillRect(-big, 0, big * 2, big);
 
-  // Background image: centred on the horizon, wide enough to cover the HUD at any bank angle;
-  // it rolls and pitches with the horizon like the colours do.
+  // Background image: centered on the horizon, wide enough to cover the HUD at any bank angle;
+  // it rolls and pitches with the horizon like the colors do.
   if (image && image.naturalWidth > 0) {
     const w = Math.hypot(W, H) * 1.05;
     const h = w * (image.naturalHeight / image.naturalWidth);

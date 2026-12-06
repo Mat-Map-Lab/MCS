@@ -6,7 +6,7 @@ import { greatCircleMidpoint, greatCirclePath, splitAntimeridian } from "../../m
 import { formatDistance } from "./measure";
 
 describe("formatDistance", () => {
-  it("shows metres below 1 km, then km to 2 significant figures without rounding whole km", () => {
+  it("shows meters below 1 km, then km to 2 significant figures without rounding whole km", () => {
     expect(formatDistance(523.4, METRIC)).toBe("523 m");
     expect(formatDistance(999.4, METRIC)).toBe("999 m");
     expect(formatDistance(999.6, METRIC)).toBe("1 km");

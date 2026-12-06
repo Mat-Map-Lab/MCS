@@ -3,7 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./shell/App";
 import { startTelemetry } from "./core/telemetry";
-import { loadCatalogue } from "./mission/catalogue";
+import { loadCatalog } from "./mission/catalog";
 import { startVehicleMission } from "./mission/vehicleMission";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./config/paramStore";
@@ -19,14 +19,14 @@ import { startupMark } from "./core/startup";
 
 startupMark("ui:modules-loaded");
 
-// The saved colour theme, before anything is drawn (no flash of the default colours).
+// The saved color theme, before anything is drawn (no flash of the default colors).
 startTheme();
 
 startTelemetry().catch((e) => console.error("telemetry listener failed", e));
 startVehicleMission().catch((e) => console.error("mission listener failed", e));
 startSitlEvents().catch((e) => console.error("sitl listener failed", e));
 startParams().catch((e) => console.error("parameter listener failed", e));
-loadCatalogue().catch((e) => console.error("mission catalogue failed", e));
+loadCatalog().catch((e) => console.error("mission catalog failed", e));
 startLogic();
 // Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).
 startPluginServices();

@@ -1,4 +1,4 @@
-// User parameter groups (besides favourites): named lists of parameter names, e.g. "Tuning",
+// User parameter groups (besides favorites): named lists of parameter names, e.g. "Tuning",
 // "Failsafes". Added to from the parameter right-click menu; shown in the parameter tree and the
 // Param Groups panel (which can also add, rename and delete groups). Kept in settings, by name
 // only, so they work for any vehicle / file.
@@ -70,7 +70,7 @@ export function deleteGroup(index: number) {
   write(g.filter((_, i) => i !== index));
 }
 
-/** Tree / filter key for a group ("@group:0") or favourites ("@fav"); prefixes are never "@…". */
+/** Tree / filter key for a group ("@group:0") or favorites ("@fav"); prefixes are never "@…". */
 export const groupKey = (index: number) => `@group:${index}`;
 export const FAV_KEY = "@fav";
 export const groupIndexOf = (key: string): number | null => (key.startsWith("@group:") ? Number(key.slice(7)) : null);

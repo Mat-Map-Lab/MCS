@@ -97,14 +97,14 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "actions", label: "Actions tab", hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
   { id: "adsb", label: "ADS-B traffic", hint: "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types", group: "Layout and look", keys: ["adsb.display.v1"], defaultOn: true },
-  { id: "theme", label: "Theme", hint: "Colours in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
+  { id: "theme", label: "Theme", hint: "Colors in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
   {
     id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers", group: "Settings", defaultOn: true,
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
   },
   {
-    id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width; SETUP page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
+    id: "params", label: "Parameter groups and favorites", hint: "CONFIG parameter groups, favorites, tree width; SETUP page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
   },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },

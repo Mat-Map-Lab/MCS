@@ -11,7 +11,7 @@ import { useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
-import { ALT_FRAMES } from "../../mission/catalogue";
+import { ALT_FRAMES } from "../../mission/catalog";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { setGuidedTarget } from "./guidedTarget";
 

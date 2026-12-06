@@ -1,6 +1,6 @@
 // Measure distance on a MapLibre map (Flight Map and Planner Map, from their right-click menu).
 // Start at a point; a dashed line follows the mouse with the leg's distance and bearing. Each
-// left-click adds a point (legs and the running total are labelled); double-click, Enter or
+// left-click adds a point (legs and the running total are labeled); double-click, Enter or
 // "Finish measuring" ends it and leaves it on the map until cleared; Esc cancels.
 // Great-circle distances and lines (a leg across the antimeridian takes the short way, split at
 // ±180), shown in the chosen units.
@@ -16,7 +16,7 @@ import { greatCircleMidpoint, greatCirclePath, splitAntimeridian, wrapLon } from
 type LonLat = [number, number];
 
 /** In the chosen distance unit: "523 m", "1.2 km", "15 km", "287 km", "1716 ft", "1.31 mi", "0.28 nm".
- *  Metres switch to km from 1 km: 2 significant figures, but whole km are never rounded away. */
+ *  Meters switch to km from 1 km: 2 significant figures, but whole km are never rounded away. */
 export function formatDistance(m: number, units = getUnits()): string {
   if (unit("dist", units).id === "m" && Math.abs(m) >= 999.5) {
     const km = m / 1000;

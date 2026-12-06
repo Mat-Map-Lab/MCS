@@ -1,5 +1,5 @@
 // How each risky button asks for confirmation (LAYOUT > Confirmations / Actions tab). Every
-// ConfirmButton with a `confirmId` reads its style from here; the defaults are MCS's behaviour.
+// ConfirmButton with a `confirmId` reads its style from here; the defaults are MCS's behavior.
 //   double: click, then click again within 3 s (the original two-click confirm)
 //   hold:   click, then press and hold for `holdMs` (a double click or a bouncing mouse button
 //           can't trigger it)

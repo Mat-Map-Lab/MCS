@@ -10,13 +10,13 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
   command like Mission Planner does. Every column↔P1-P4 mapping lives in
   `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
-  the UI reads/writes params only via `mission/catalogue.ts` (`getField`/`setField`), which
+  the UI reads/writes params only via `mission/catalog.ts` (`getField`/`setField`), which
   touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
   the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
 - **Fence and rally points** are separate vehicle lists moved by the same protocol
   (`MissionKind`; no home item; fence points always uploaded with frame GLOBAL). Fence
-  commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of
-  vertices whose P1 = corner count: the UI keeps a `poly` id per vertex and `normaliseFence`
+  commands 5000-5004 and rally 5100 are in the catalog with `kind`; a polygon is a run of
+  vertices whose P1 = corner count: the UI keeps a `poly` id per vertex and `normalizeFence`
   rewrites P1 and keeps each polygon contiguous on every edit. The Mission / Fence / Rally mode
   (`planModeStore`, setting `plan.mode`) is shared by PLAN and the DATA Waypoints tab. Files:
   Mission Planner writes all three in `.waypoints` format (with a home line); loading sorts the

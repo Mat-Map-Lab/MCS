@@ -778,7 +778,7 @@ mod tests {
         // Another vehicle type never gets the plane's files.
         assert!(load(Firmware::ArduCopter, Some(&ver("4.5.7")), &dir, false).map_or(true, |m| m.docs_match == DocsMatch::MissionPlanner));
 
-        // The offline catalogue lists what is here.
+        // The offline catalog lists what is here.
         let cat = catalog(&dir, false);
         let p = cat.iter().find(|c| c.firmware == Firmware::ArduPlane).unwrap();
         assert!(!p.listed && p.latest_date.is_some());

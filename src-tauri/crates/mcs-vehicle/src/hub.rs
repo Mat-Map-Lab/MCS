@@ -478,7 +478,7 @@ impl Hub {
 
     /// Make mission item `seq` the current one: in AUTO the vehicle goes to / runs it next
     /// (Mission Planner's "Set WP"). `seq` is the vehicle's numbering (ArduPilot: home = 0).
-    /// MISSION_SET_CURRENT is deprecated in favour of MAV_CMD_DO_SET_MISSION_CURRENT, but it is
+    /// MISSION_SET_CURRENT is deprecated in favor of MAV_CMD_DO_SET_MISSION_CURRENT, but it is
     /// what ArduPilot and PX4 of every version accept; the vehicle confirms with MISSION_CURRENT.
     #[allow(deprecated)]
     pub fn set_mission_current(&self, sysid: u8, seq: u16) -> Result<(), String> {
@@ -652,7 +652,7 @@ fn ack_result(r: apm::MavResult) -> AckResult {
         R::MAV_RESULT_DENIED => Err("denied".into()),
         R::MAV_RESULT_UNSUPPORTED => Err("not supported by the vehicle".into()),
         R::MAV_RESULT_FAILED => Err("failed".into()),
-        R::MAV_RESULT_CANCELLED => Err("cancelled".into()),
+        R::MAV_RESULT_CANCELLED => Err("canceled".into()),
         other => Err(format!("{other:?}").trim_start_matches("MAV_RESULT_").to_lowercase().replace('_', " ")),
     })
 }

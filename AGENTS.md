@@ -8,7 +8,7 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 ("Get it running").
 
 ## Hard rules (what enforces each)
-- Mission Planner (GPLv3) is a reference for formats and behaviour only: never copy or port
+- Mission Planner (GPLv3) is a reference for formats and behavior only: never copy or port
   its code, or any code under an incompatible license: `.github/PULL_REQUEST_TEMPLATE.md`.
 - License texts are fetched from their official source, never written from memory;
   `THIRD-PARTY-NOTICES.txt` is generated: `npm run check:notices`, `.agents/skills/mcs-packaging/SKILL.md`.
@@ -24,12 +24,14 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   `PanelErrorBoundary`, blocking work off the UI thread: `.agents/skills/mcs-vehicle-link/SKILL.md`.
 - Everything internal is SI; convert only where shown or typed; parameters are never converted:
   `.agents/skills/mcs-ui-controls/SKILL.md`.
-- Waypoint table columns have fixed meanings, never relabelled per command; params only through
-  `src/mission/catalogue.ts`: `mission_commands.rs` tests.
+- American English; never respell what isn't ours or what is stored:
+  `.agents/skills/mcs-tests/SKILL.md`.
+- Waypoint table columns have fixed meanings, never relabeled per command; params only through
+  `src/mission/catalog.ts`: `mission_commands.rs` tests.
 - MCS never reads the full parameter list on its own; full reads and writes ask first while
   armed: `.agents/skills/mcs-params/SKILL.md`.
 - No floating windows; buttons never change size when clicked; risky buttons are a
-  `ConfirmButton` in `CONFIRMABLE`; layout-changing UI checks the layout lock; colours use theme
+  `ConfirmButton` in `CONFIRMABLE`; layout-changing UI checks the layout lock; colors use theme
   variables: `.agents/skills/mcs-ui-controls/SKILL.md`, `.agents/skills/mcs-windows/SKILL.md`.
 - Maps: open sources by default; Google / Bing download only after the user opts in, never
   when locked by policy; every layer shows its attribution; never bundle tiles or terrain; no
@@ -46,8 +48,6 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   still yours to update: `.agents/skills/mcs-tests/SKILL.md`.
 
 ## Skills: read the one for your task
-Dev skills live in `.agents/skills/` (see `.agents/skills/README.md`).
-
 | Skill | When |
 |---|---|
 | `.agents/skills/mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |

@@ -229,7 +229,7 @@ describe("Servo Output page", () => {
       await waitFor(() => expect(writes()).toEqual([["SERVO2_TRIM", 1502], ["SERVO2_TRIM", 1503]]), { timeout: 2000 });
     });
 
-    it("the multiplier amounts can be edited (✎), checked, reset or cancelled", async () => {
+    it("the multiplier amounts can be edited (✎), checked, reset or canceled", async () => {
       await start(vehicle());
       await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
       fireEvent.click(screen.getByRole("button", { name: "Edit arrow steps" }));

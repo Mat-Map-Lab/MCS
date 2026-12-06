@@ -2,7 +2,7 @@
 //! Calibration / Battery Monitor), and what the autopilot reports while a calibration runs.
 //!
 //! Re-implemented from the MAVLink spec (common + ardupilotmega) and ArduPilot's observed
-//! behaviour; Mission Planner's pages were a reference for what to offer, not for code.
+//! behavior; Mission Planner's pages were a reference for what to offer, not for code.
 //!
 //! * Accelerometer, gyro, level, barometer: MAV_CMD_PREFLIGHT_CALIBRATION. The six-position
 //!   accelerometer calibration is driven by the autopilot: it sends a COMMAND_LONG
@@ -169,7 +169,7 @@ pub struct MagCal {
     /// Which of the 80 sections of the sphere around the vehicle have samples (10 bytes, bit 0
     /// of byte 0 = section 0).
     pub sections: Vec<u8>,
-    /// Body-frame direction to turn towards next (unit vector; 0,0,0 when not sent).
+    /// Body-frame direction to turn toward next (unit vector; 0,0,0 when not sent).
     pub direction: [f32; 3],
     /// Set once the autopilot reports the result.
     pub report: Option<MagCalReport>,

@@ -1,8 +1,8 @@
 // SETUP > Radio Calibration (ArduPilot), after Mission Planner's page: every RC input's live
 // PWM against its calibrated range, and a calibration that records the range of each stick and
-// switch, then the centres. Beyond Mission Planner: both sticks drawn as the pilot holds them,
+// switch, then the centers. Beyond Mission Planner: both sticks drawn as the pilot holds them,
 // which way each stick should move its PWM (to set Reversed right), channels that didn't move
-// left alone, checks before writing (narrow travel, uncentred trims, throttle failsafe margin),
+// left alone, checks before writing (narrow travel, uncentered trims, throttle failsafe margin),
 // the flight mode switch's position and mode, and each channel's RCn_OPTION in place.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
@@ -32,7 +32,7 @@ import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, Setup
 
 export const STICK_MODE_KEY = "setup.radio.stickMode";
 
-type Phase = { kind: "idle" } | { kind: "capture" } | { kind: "centre" } | { kind: "writing"; done: number; total: number };
+type Phase = { kind: "idle" } | { kind: "capture" } | { kind: "center" } | { kind: "writing"; done: number; total: number };
 
 export function RadioCalibration() {
   const st = useSetupState(50);
@@ -79,7 +79,7 @@ export function RadioCalibration() {
   const modeCh = mode ? get(mode.channel) : undefined;
   const blocked = calBlocked(st) ?? (!st.editable ? "Read this vehicle's parameters first" : null);
   const noRc = st.live && !pwm.some(validPwm);
-  const plan = phase.kind === "centre" || phase.kind === "writing" ? planCalibration(cap, pwm, channels, map, fs) : null;
+  const plan = phase.kind === "center" || phase.kind === "writing" ? planCalibration(cap, pwm, channels, map, fs) : null;
   const axisOf = (ch: number): Axis | undefined => AXES.find((a) => map[a] === ch);
 
   const startCal = () => {
@@ -129,7 +129,7 @@ export function RadioCalibration() {
               blocked={blocked}
               noRc={noRc}
               onStart={startCal}
-              onNext={() => setPhase({ kind: "centre" })}
+              onNext={() => setPhase({ kind: "center" })}
               onSave={save}
               onCancel={() => setPhase({ kind: "idle" })}
               plan={plan}
@@ -151,7 +151,7 @@ export function RadioCalibration() {
                   <th>Input now</th>
                   <th title="Reverse this input (RCn_REVERSED)">Rev</th>
                   <th title="RCn_MIN">Min</th>
-                  <th title="RCn_TRIM: centre / rest position">Trim</th>
+                  <th title="RCn_TRIM: center / rest position">Trim</th>
                   <th title="RCn_MAX">Max</th>
                   {plan && <th>Calibrate</th>}
                 </tr>
@@ -209,7 +209,7 @@ function CalibrationSteps(props: {
       <div className="radio-step">
         <div className="radio-step-title">Calibration</div>
         <p className="muted setup-help">
-          Records the lowest and highest PWM of every stick and switch, then the centre of each. Props off: the motors may respond to the
+          Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the
           sticks.
         </p>
         {props.noRc && <div className="warn-text">No RC input: is the transmitter on and the receiver bound?</div>}
@@ -226,7 +226,7 @@ function CalibrationSteps(props: {
         <p>Move both sticks all the way round their edges, and every switch and knob to each end, a few times. The ranges fill in below.</p>
         <div className="setup-row">
           <button className="primary" onClick={props.onNext}>
-            Next: centre the sticks
+            Next: center the sticks
           </button>
           <button onClick={props.onCancel}>Cancel</button>
         </div>
@@ -236,8 +236,8 @@ function CalibrationSteps(props: {
   const writing = phase.kind === "writing";
   return (
     <div className="radio-step">
-      <div className="radio-step-title">2 / 2 · Centre the sticks</div>
-      <p>Centre roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save.</p>
+      <div className="radio-step-title">2 / 2 · Center the sticks</div>
+      <p>Center roll, pitch and yaw, put the throttle all the way down and the switches in their normal position. Then Save.</p>
       {warnings.length > 0 && (
         <ul className="radio-warnings">
           {warnings.map((t) => (

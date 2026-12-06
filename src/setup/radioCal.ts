@@ -96,7 +96,7 @@ export interface CalRow {
 
 /**
  * What the calibration would write: per channel the range seen, and the trim from where the
- * channel is now (sticks centred, throttle down, switches at rest), kept inside the range.
+ * channel is now (sticks centered, throttle down, switches at rest), kept inside the range.
  * `fsThrottle`: the throttle failsafe PWM (FS_THR_VALUE / THR_FS_VALUE) when it is on.
  */
 export function planCalibration(c: Capture, now: number[], channels: number[], map: Record<Axis, number>, fsThrottle: number | null): CalRow[] {
@@ -116,7 +116,7 @@ export function planCalibration(c: Capture, now: number[], channels: number[], m
     if (axis && !moved) warnings.push(`${AXIS_LABEL[axis]} (channel ${ch}) didn't move`);
     else if (axis && hi - lo < NARROW_SPAN) warnings.push(`${AXIS_LABEL[axis]}: only ${hi - lo} µs of travel (transmitter end points or rates below 100 %?)`);
     if (axis && axis !== "throttle" && moved && (trim - lo < (hi - lo) * 0.25 || hi - trim < (hi - lo) * 0.25))
-      warnings.push(`${AXIS_LABEL[axis]}: trim ${trim} is far from the centre (was the stick centred?)`);
+      warnings.push(`${AXIS_LABEL[axis]}: trim ${trim} is far from the center (was the stick centered?)`);
     if (axis === "throttle" && moved && trim - lo > (hi - lo) * 0.1) warnings.push(`Throttle trim ${trim} isn't at the bottom (was the throttle down?)`);
     if (axis === "throttle" && moved && fsThrottle !== null && lo <= fsThrottle + 10)
       warnings.push(`Throttle low ${lo} µs is not above the throttle failsafe ${fsThrottle} µs + 10: the failsafe would trigger at idle`);

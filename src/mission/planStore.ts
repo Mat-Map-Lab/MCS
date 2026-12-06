@@ -6,14 +6,14 @@ import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
-import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalogue";
+import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
 import { wrapLon } from "./greatCircle";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
   uid: number;
   /** Fence polygons: the polygon this vertex belongs to (UI only; on the vehicle a polygon is
-   *  a run of vertices whose P1 is the vertex count, which `normaliseFence` keeps right). */
+   *  a run of vertices whose P1 is the vertex count, which `normalizeFence` keeps right). */
   poly?: number;
 }
 
@@ -35,7 +35,7 @@ export const kindNoun = (k: MissionKind) => KINDS.find((x) => x.id === k)!.noun;
 
 let nextUid = 1;
 let nextPoly = 1;
-const withUid = (it: MissionItem): PlanItem => ({ ...normalise(it), uid: nextUid++ });
+const withUid = (it: MissionItem): PlanItem => ({ ...normalize(it), uid: nextUid++ });
 
 /** Frames whose x/y are latitude/longitude (same list as `is_global` in mission.rs). */
 const GLOBAL_FRAMES = new Set([0, 3, 5, 6, 10, 11]);
@@ -44,7 +44,7 @@ const GLOBAL_FRAMES = new Set([0, 3, 5, 6, 10, 11]);
  * Keep longitude in -180..180. Clicking a repeated copy of the world on the map gives e.g. 218,
  * which would overflow MAVLink's 1e7-scaled int32 on upload.
  */
-function normalise<T extends MissionItem>(it: T): T {
+function normalize<T extends MissionItem>(it: T): T {
   if (!GLOBAL_FRAMES.has(it.frame) || !isPositional(it)) return it;
   const y = wrapLon(it.y);
   return y === it.y ? it : { ...it, y };
@@ -131,7 +131,7 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
   const store = docs[kind].store;
   const s = store.get();
   const next = { ...s, ...change(s), dirty: true };
-  if (kind === "fence" && next.items !== s.items) next.items = normaliseFence(next.items);
+  if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
   store.set(next);
 }
 
@@ -210,15 +210,15 @@ export function newRallyPoint(lat: number, lon: number): MissionItem {
 }
 
 // ---------------------------------------------------------------- load / save
-/** Replace a document's contents (from a vehicle or file). Fence polygons are recognised from
+/** Replace a document's contents (from a vehicle or file). Fence polygons are recognized from
  *  their vertex counts. */
 export function loadMission(m: Mission, dirty = false, kind: MissionKind = active()) {
   checkpoint(kind);
   const items = m.items.map(withUid);
   const store = docs[kind].store;
   store.set({
-    home: kind === "mission" ? m.home && normalise(m.home) : null,
-    items: kind === "fence" ? normaliseFence(assignPolygons(items)) : items,
+    home: kind === "mission" ? m.home && normalize(m.home) : null,
+    items: kind === "fence" ? normalizeFence(assignPolygons(items)) : items,
     selected: null,
     dirty,
   });
@@ -229,7 +229,7 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
  *  ignore it for those lists. */
 export function toMission(kind: MissionKind = active()): Mission {
   const s = docs[kind].store.get();
-  const items = kind === "fence" ? normaliseFence(s.items) : s.items;
+  const items = kind === "fence" ? normalizeFence(s.items) : s.items;
   return { home: docs.mission.store.get().home, items: items.map(({ uid: _uid, poly: _poly, ...it }) => it) };
 }
 
@@ -317,7 +317,7 @@ function assignPolygons(items: PlanItem[]): PlanItem[] {
  * vertex's P1 to its polygon's vertex count, as the vehicle expects. Vertices without a polygon
  * start their own. A polygon whose vertices disagree on the type takes its first vertex's.
  */
-export function normaliseFence(items: PlanItem[]): PlanItem[] {
+export function normalizeFence(items: PlanItem[]): PlanItem[] {
   const byPoly = new Map<number, PlanItem[]>();
   const fixed = items.map((it) => (isVertex(it) && it.poly === undefined ? { ...it, poly: nextPoly++ } : it));
   for (const it of fixed) if (isVertex(it)) (byPoly.get(it.poly!) ?? byPoly.set(it.poly!, []).get(it.poly!)!).push(it);
@@ -424,7 +424,7 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid, poly: it.poly } : it)) }), record);
+  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly } : it)) }), record);
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {

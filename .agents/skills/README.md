@@ -22,7 +22,7 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-map-data`](mcs-map-data/SKILL.md) | changes the data folder, the tile cache, the FAA chart or SRTM terrain |
 | [`mcs-ui-shell`](mcs-ui-shell/SKILL.md) | changes screens, panel modules and copies, tabs, the layout lock or resets |
 | [`mcs-windows`](mcs-windows/SKILL.md) | changes tiling, pop-out windows, saved layouts, or upgrades dockview |
-| [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a colour, a displayed or typed-in quantity, or a setting |
+| [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a displayed or typed-in quantity, or a setting |
 | [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds a HUD element or changes the LAYOUT screen |
 | [`mcs-logging`](mcs-logging/SKILL.md) | adds or changes a log line, the system log, the System Log panel or Report an issue |
 | [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, CONFIG > Plugins, the Plugin panel or a page's bridge |

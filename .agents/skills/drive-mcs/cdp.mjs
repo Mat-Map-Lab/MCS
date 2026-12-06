@@ -135,7 +135,7 @@ export const INSTALL_HELPERS = `(async () => {
     [...root.querySelectorAll(sel)].find((e) => visible(e) && (!text || e.textContent.includes(text)));
   const at = (el) => { const r = el.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
   T.click = (sel, text, root) => { const el = T.q(sel, text, root); if (!el) throw new Error("no " + sel + " " + (text ?? "")); el.click(); return true; };
-  // Fired on the innermost element under the target's centre, as a real right-click would be
+  // Fired on the innermost element under the target's center, as a real right-click would be
   // (a handler on a child, e.g. a dock tab's, never sees an event dispatched on its parent).
   T.rightClick = (sel, text, root) => {
     const el = T.q(sel, text, root); if (!el) throw new Error("no " + sel + " " + (text ?? ""));

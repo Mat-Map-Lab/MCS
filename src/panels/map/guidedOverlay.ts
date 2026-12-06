@@ -5,7 +5,7 @@
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature } from "geojson";
 import { paramStore } from "../../config/paramStore";
-import { ALT_FRAMES } from "../../mission/catalogue";
+import { ALT_FRAMES } from "../../mission/catalog";
 import { circleRing } from "../../mission/radii";
 import { type GuidedTarget, guidedLoiterRadius, guidedTargetStore } from "./guidedTarget";
 import { onStyleReady } from "./styleReady";

@@ -1,4 +1,4 @@
-// CONFIG > System > Theme: pick a theme (built-in or saved), change its colours live, save it as a
+// CONFIG > System > Theme: pick a theme (built-in or saved), change its colors live, save it as a
 // preset, export / import it as a file. The theme itself lives in core/theme.ts.
 import { Fragment, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
@@ -38,8 +38,8 @@ export function ThemeSection() {
         <h3>Theme</h3>
       </div>
       <p className="muted small">
-        The colours of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps
-        keep their own colours (HUD colours: LAYOUT).
+        The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps
+        keep their own colors (HUD colors: LAYOUT).
       </p>
 
       <div className="theme-row">
@@ -69,12 +69,12 @@ export function ThemeSection() {
           )}
         </select>
         {edited && preset && (
-          <span className="theme-edited" title="The colours were changed: save them as a preset to keep them under a name">
+          <span className="theme-edited" title="The colors were changed: save them as a preset to keep them under a name">
             edited
           </span>
         )}
         {edited && preset && (
-          <button onClick={() => setTheme(preset)} title={`Back to the colours of "${preset.name}"`}>Undo changes</button>
+          <button onClick={() => setTheme(preset)} title={`Back to the colors of "${preset.name}"`}>Undo changes</button>
         )}
       </div>
 
@@ -86,7 +86,7 @@ export function ThemeSection() {
               setNaming(isBuiltin(theme.name) ? "" : theme.name);
               setNote(null);
             }}
-            title="Keep these colours under a name, to pick them again later"
+            title="Keep these colors under a name, to pick them again later"
           >
             Save as preset…
           </button>
@@ -128,7 +128,7 @@ export function ThemeSection() {
             onConfirm={() => {
               const name = theme.name;
               deletePreset(name);
-              setNote({ ok: true, text: `Deleted the preset "${name}" (its colours stay in use until you pick another theme).` });
+              setNote({ ok: true, text: `Deleted the preset "${name}" (its colors stay in use until you pick another theme).` });
             }}
           />
         )}
@@ -154,7 +154,7 @@ export function ThemeSection() {
           Import…
         </button>
         <button
-          title="Save these colours to an .mcstheme file, e.g. to use on another PC"
+          title="Save these colors to an .mcstheme file, e.g. to use on another PC"
           onClick={() =>
             run(async () => {
               const path = await save({ filters: FILTERS, defaultPath: `${theme.name.replace(/[\\/:*?"<>|]/g, "") || "theme"}.mcstheme` });
@@ -185,12 +185,12 @@ export function ThemeSection() {
         </select>
       </div>
 
-      <div className="theme-colours">
+      <div className="theme-colors">
         {GROUPS.map((g) => (
           <Fragment key={g}>
             <div className="theme-group">{g}</div>
             {THEME_VARS.filter((v) => v.group === g).map((v) => (
-              <ColourRow key={v.key} label={v.label} hint={v.hint} value={theme.colors[v.key]} onChange={(c) => setColor(v.key, c)} />
+              <ColorRow key={v.key} label={v.label} hint={v.hint} value={theme.colors[v.key]} onChange={(c) => setColor(v.key, c)} />
             ))}
           </Fragment>
         ))}
@@ -199,8 +199,8 @@ export function ThemeSection() {
   );
 }
 
-/** A colour: swatch picker + its hex code (typed codes apply on Enter / leaving the box). */
-function ColourRow(props: { label: string; hint?: string; value: string; onChange: (c: string) => void }) {
+/** A color: swatch picker + its hex code (typed codes apply on Enter / leaving the box). */
+function ColorRow(props: { label: string; hint?: string; value: string; onChange: (c: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
@@ -212,9 +212,9 @@ function ColourRow(props: { label: string; hint?: string; value: string; onChang
   };
   const bad = draft !== null && !/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(draft.trim());
   return (
-    <label className="theme-colour" title={props.hint}>
+    <label className="theme-color" title={props.hint}>
       <input type="color" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
-      <span className="theme-colour-label">{props.label}</span>
+      <span className="theme-color-label">{props.label}</span>
       <input
         type="text"
         className={`theme-hex ${bad ? "bad" : ""}`}

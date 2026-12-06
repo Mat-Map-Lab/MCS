@@ -1,7 +1,7 @@
 // Waypoint table with FIXED column meanings (see crates/mcs-vehicle/src/mission_commands.rs).
 // Unlike Mission Planner, a column never changes its name/meaning with the selected command:
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
-// mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
+// mission/catalog.ts (setField), which changes only the one mapped P1-P4 slot.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { MissionButtons } from "./MissionButtons";
@@ -13,7 +13,7 @@ import { convert, decimalsFor, unit, useUnits } from "../../core/units";
 import {
   ALT_FRAMES,
   type Family,
-  catalogueStore,
+  catalogStore,
   changeCommand,
   commandDef,
   commandName,
@@ -23,10 +23,10 @@ import {
   fieldToDisplay,
   fieldsUsedBy,
   getField,
-  loadCatalogue,
+  loadCatalog,
   mapping,
   setField,
-} from "../../mission/catalogue";
+} from "../../mission/catalog";
 import { type NextLeg, legDistances, nextLegs } from "../../mission/geo";
 import {
   activePlanStore,
@@ -220,7 +220,7 @@ function ListTable() {
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
   const altCols = !isFence;
-  const catalogue = useStore(catalogueStore);
+  const catalog = useStore(catalogStore);
   const { family } = usePlanFamily();
   const units = useUnits();
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
@@ -273,7 +273,7 @@ function ListTable() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalogue, family, mode]);
+  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalog, family, mode]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -323,7 +323,7 @@ function ListTable() {
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
 
   useEffect(() => {
-    loadCatalogue().catch(() => {});
+    loadCatalog().catch(() => {});
   }, []);
 
   // Scroll the selected row into view (e.g. after clicking a marker on the map).
@@ -334,8 +334,8 @@ function ListTable() {
   // Only the columns this list's commands use (the fence has Vertices, the mission has Turns…).
   const fields = useMemo(() => {
     const used = fieldsUsedBy(mode);
-    return (catalogue?.fields ?? []).filter((f) => used.has(f.id));
-  }, [catalogue, mode]);
+    return (catalog?.fields ?? []).filter((f) => used.has(f.id));
+  }, [catalog, mode]);
   const visibleIds = chosenCols ?? fields.filter((f) => f.defaultVisible).map((f) => f.id);
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
@@ -392,14 +392,14 @@ function ListTable() {
       )}
     </>
   );
-  const commands = catalogue ? commandsFor(family, mode) : [];
+  const commands = catalog ? commandsFor(family, mode) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   const distUnit = unit("dist", units).label;
   const shortUnit = unit("short", units).label;
   const shortFactor = convert("short", 1, units);
 
-  if (!catalogue) return <div className="panel-empty">Loading command list…</div>;
+  if (!catalog) return <div className="panel-empty">Loading command list…</div>;
 
   const toggleCol = (id: string) =>
     setChosenCols(visibleIds.includes(id) ? visibleIds.filter((x) => x !== id) : [...visibleIds, id]);

@@ -5,6 +5,6 @@
  */
 export type HudText = { text: string, 
 /**
- * A HUD colour name (catalogue::HUD_COLORS); the UI picks the CSS colour.
+ * A HUD color name (catalog::HUD_COLORS); the UI picks the CSS color.
  */
 color: string, large: boolean, };

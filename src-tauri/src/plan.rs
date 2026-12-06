@@ -1,11 +1,11 @@
-//! PLAN screen commands: mission catalogue, vehicle transfer (mission / fence / rally), files,
+//! PLAN screen commands: mission catalog, vehicle transfer (mission / fence / rally), files,
 //! KML import, terrain (lookups, the maps' terrain overlay range).
 
 use std::sync::atomic::Ordering;
 
 use mcs_vehicle::kml;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
-use mcs_vehicle::mission_commands::{self, Catalogue};
+use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_vehicle::wpfile;
@@ -59,8 +59,8 @@ async fn transfer<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn mission_catalogue() -> Catalogue {
-    mission_commands::catalogue()
+pub async fn mission_catalog() -> Catalog {
+    mission_commands::catalog()
 }
 
 #[tauri::command]
@@ -84,7 +84,7 @@ pub async fn mission_upload(
     transfer(app, &state, TransferOp::Upload, kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
 }
 
-/// New target altitude only (Actions tab "Change Altitude"): metres in `frame` (3 relative to
+/// New target altitude only (Actions tab "Change Altitude"): meters in `frame` (3 relative to
 /// home, 0 MSL, 10 terrain). Shares the mission-transfer lock, since both use MISSION_ACK.
 #[tauri::command]
 pub async fn change_altitude(state: State<'_, AppState>, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
@@ -101,7 +101,7 @@ pub async fn change_altitude(state: State<'_, AppState>, sysid: u8, alt: f32, fr
 }
 
 /// Fly to a point and hold there (DATA map right-click "Fly To Here" / "Fly To Here Alt"): Guided
-/// mode, then the point as a guided target. `alt` in metres in `frame` (3 relative to home, 0
+/// mode, then the point as a guided target. `alt` in meters in `frame` (3 relative to home, 0
 /// MSL, 10 terrain). Shares the mission-transfer lock, since it uses MISSION_ACK. Returns the
 /// Guided mode number: the DATA map shows the point while the vehicle stays in that mode.
 #[tauri::command]
@@ -179,7 +179,7 @@ enum TerrainStatus {
     Offline,
 }
 
-/// The lowest and highest ground in a map view, for the "Terrain" overlay's colour scale
+/// The lowest and highest ground in a map view, for the "Terrain" overlay's color scale
 /// (degrees; `level`: the tile level the map shows). Missing squares in view start downloading
 /// (from level 9, while the maps are Online), and it says whether the overlay waits for any.
 #[tauri::command]

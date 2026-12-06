@@ -2,7 +2,7 @@
 // marker turned to its heading, with an optional label under it; hovering one shows its details
 // (ICAO address, callsign, squawk, altitude, speeds, heading, distance) in a box beside it,
 // updated while the mouse stays. Redrawn when traffic arrives (2 Hz), the choices or units change,
-// or the map turns; the selected vehicle's moves (range, alert colour) at most once a second.
+// or the map turns; the selected vehicle's moves (range, alert color) at most once a second.
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import { selectedSysidStore, trafficStore, vehicleStore } from "../../core/telemetry";
 import { subscribeUnits } from "../../core/units";
@@ -115,7 +115,7 @@ export class AdsbOverlay {
       el.classList.remove("hovered");
       this.showTip();
     };
-    // The icon's centre is on the aircraft; the label hangs below it.
+    // The icon's center is on the aircraft; the label hangs below it.
     const marker = new Marker({ element: el, anchor: "top", offset: [0, -px / 2] }).setLngLat([s.a.lon, s.a.lat]).addTo(this.map);
     return { marker, icon, label, look, turns };
   }

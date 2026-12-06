@@ -182,7 +182,7 @@ function fail(why) {
 
 // Lines that mean the launch is over: a compile error (also a locked mcs.exe: "error: failed to
 // remove file"), the linker unable to write it, the dev server's port taken, the Tauri CLI giving
-// up. Matched after stripping cargo's colours. Not "Access is denied" alone: cargo prints it as a
+// up. Matched after stripping cargo's colors. Not "Access is denied" alone: cargo prints it as a
 // harmless note when another cargo holds an incremental folder.
 const FATAL = [
   /^error(\[E\d+\])?: /m,

@@ -11,8 +11,8 @@ import { markerMoved, pluginMapStore } from "../../plugins/pluginServices";
 import { escapeHtml } from "./customTiles";
 import { onStyleReady } from "./styleReady";
 
-/** A layer's colour: the feature's simplestyle property if it is a colour, else `fallback`. */
-const colour = (prop: string, fallback: string): ExpressionSpecification => [
+/** A layer's color: the feature's simplestyle property if it is a color, else `fallback`. */
+const color = (prop: string, fallback: string): ExpressionSpecification => [
   "case",
   ["all", ["has", prop], ["==", ["typeof", ["get", prop]], "string"]],
   ["to-color", ["get", prop], fallback],
@@ -28,7 +28,7 @@ const isType = (...types: string[]): FilterSpecification => ["match", ["geometry
 
 const pluginName = (id: string) => pluginsStore.get().list.find((p) => p.manifest?.id === id)?.manifest?.name ?? id;
 
-/** The pin of a plugin marker: the theme accent (a feature colour isn't given for markers). */
+/** The pin of a plugin marker: the theme accent (a feature color isn't given for markers). */
 const pinSvg = (fill: string) =>
   `<svg width="22" height="30" viewBox="0 0 26 36" aria-hidden="true">` +
   `<path d="M13 1C6.4 1 1 6.3 1 12.8 1 21.6 13 35 13 35s12-13.4 12-22.2C25 6.3 19.6 1 13 1z" fill="${fill}" stroke="#000" stroke-opacity="0.6" stroke-width="1.5"/>` +
@@ -97,16 +97,16 @@ export class PluginOverlay {
       this.map.addSource(sid, { type: "geojson", data: geojson as GeoJSON, attribution: `Plugin: ${escapeHtml(pluginName(plugin))}` });
       this.map.addLayer({
         id: `${sid}-fill`, type: "fill", source: sid, filter: isType("Polygon", "MultiPolygon"),
-        paint: { "fill-color": colour("fill", a), "fill-opacity": num("fill-opacity", 0.2, 0, 1) },
+        paint: { "fill-color": color("fill", a), "fill-opacity": num("fill-opacity", 0.2, 0, 1) },
       });
       this.map.addLayer({
         id: `${sid}-line`, type: "line", source: sid, filter: isType("LineString", "MultiLineString", "Polygon", "MultiPolygon"),
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": colour("stroke", a), "line-width": num("stroke-width", 2, 0, 20), "line-opacity": num("stroke-opacity", 0.9, 0, 1) },
+        paint: { "line-color": color("stroke", a), "line-width": num("stroke-width", 2, 0, 20), "line-opacity": num("stroke-opacity", 0.9, 0, 1) },
       });
       this.map.addLayer({
         id: `${sid}-point`, type: "circle", source: sid, filter: isType("Point", "MultiPoint"),
-        paint: { "circle-color": colour("marker-color", a), "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1, "circle-stroke-opacity": 0.6 },
+        paint: { "circle-color": color("marker-color", a), "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1, "circle-stroke-opacity": 0.6 },
       });
     } catch (e) {
       // A shape MapLibre can't take is the plugin's problem; the map goes on.
@@ -171,7 +171,7 @@ export class PluginOverlay {
     return pin;
   }
 
-  /** The theme changed: overlays without their own colours, and pins, follow its accent. */
+  /** The theme changed: overlays without their own colors, and pins, follow its accent. */
   private retheme() {
     const a = themeStore.get().colors.accent;
     if (a === this.accent) return;
@@ -180,9 +180,9 @@ export class PluginOverlay {
     if (!this.ready) return;
     for (const [, o] of this.overlays) {
       if (!this.map.getSource(o.sid)) continue;
-      this.map.setPaintProperty(`${o.sid}-fill`, "fill-color", colour("fill", a));
-      this.map.setPaintProperty(`${o.sid}-line`, "line-color", colour("stroke", a));
-      this.map.setPaintProperty(`${o.sid}-point`, "circle-color", colour("marker-color", a));
+      this.map.setPaintProperty(`${o.sid}-fill`, "fill-color", color("fill", a));
+      this.map.setPaintProperty(`${o.sid}-line`, "line-color", color("stroke", a));
+      this.map.setPaintProperty(`${o.sid}-point`, "circle-color", color("marker-color", a));
     }
   }
 

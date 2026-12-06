@@ -1,6 +1,6 @@
 // CONFIG > System: settings of MCS itself (not the vehicle).
 //  - Display units, chosen per quantity. They change only what is shown and typed in: missions,
-//    fences, rally points and everything else sent to the vehicle stay in its units (metres,
+//    fences, rally points and everything else sent to the vehicle stay in its units (meters,
 //    m/s), and parameters are never converted.
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
@@ -34,11 +34,11 @@ export function SystemSettings() {
       <section>
         <div className="system-head">
           <h3>Units</h3>
-          <button onClick={resetUnits} title="Metres and metres per second everywhere">Reset to metric</button>
+          <button onClick={resetUnits} title="Meters and meters per second everywhere">Reset to metric</button>
         </div>
         <p className="muted small">
           Used everywhere MCS shows or takes a value: DATA, PLAN, the HUD and the maps. What is sent to the vehicle
-          (missions, fences, rally points, commands) is always in the vehicle's own units, metres and m/s, and
+          (missions, fences, rally points, commands) is always in the vehicle's own units, meters and m/s, and
           parameters are never converted.
         </p>
         <div className="system-units">
