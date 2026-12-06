@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginParamValue, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginParamValue, PluginPermission, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -140,6 +140,19 @@ export const api = {
   /** Run plugin `id` (with the PLAN mission when it reads one); progress as `plugin-progress` events. */
   pluginRun: (id: string, mission: Mission | null) => call("plugin_run", { id, mission }),
   pluginCancel: (id: string) => call("plugin_cancel", { id }),
+  /** The permissions granted (a running service is stopped: it started with the old ones). */
+  pluginSetGranted: (dir: string, granted: PluginPermission[]) => call("plugin_set_granted", { dir, granted }),
+  pluginSetAutostart: (dir: string, autostart: boolean) => call("plugin_set_autostart", { dir, autostart }),
+  /** The running services (later changes come as `plugin-service` events). */
+  pluginServices: () => call("plugin_services"),
+  pluginServiceStart: (id: string) => call("plugin_service_start", { id }),
+  pluginServiceStop: (id: string) => call("plugin_service_stop", { id }),
+  /** The PLAN mission changed: for services that subscribed to it. */
+  pluginsMission: (mission: Mission | null) => call("plugins_mission", { mission }),
+  /** A plugin page's message for its service. */
+  pluginPageToService: (id: string, data: unknown) => call("plugin_page_to_service", { id, data }),
+  /** The user dragged a marker of plugin `id`'s service. */
+  pluginMarkerMoved: (id: string, marker: string, lat: number, lon: number) => call("plugin_marker_moved", { id, marker, lat, lon }),
 };
 
 /** Base URL of plugin pages (`PluginRunResult.page` goes after it). */

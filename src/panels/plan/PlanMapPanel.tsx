@@ -48,6 +48,7 @@ import {
 import { circleRing } from "../../mission/radii";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "../map/baseMap";
 import { FenceOverlay, RallyOverlay } from "../map/fenceOverlay";
+import { PluginOverlay } from "../map/pluginOverlay";
 import { MissionOverlay } from "../map/missionOverlay";
 import { OverlayLayer } from "../map/overlayLayer";
 import { MeasureTool } from "../map/measure";
@@ -211,6 +212,9 @@ export function PlanMapPanel() {
       },
     });
 
+    // What plugins draw (CONFIG > Plugins, the "map" permission).
+    const pluginOverlay = new PluginOverlay(m);
+
     const selIndex = (k: MissionKind) => {
       const s = docStore(k).get();
       const i = s.items.findIndex((x) => x.uid === s.selected);
@@ -304,6 +308,7 @@ export function PlanMapPanel() {
       measure.remove();
       measureRef.current = null;
       rallyOverlay.remove();
+      pluginOverlay.remove();
       m.remove();
       mapRef.current = null;
     };

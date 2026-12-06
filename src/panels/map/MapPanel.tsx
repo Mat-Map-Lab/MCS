@@ -12,6 +12,7 @@ import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMiss
 import { MAP_TYPE_KEY, MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
 import { usePanelKey } from "../instances";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
+import { PluginOverlay } from "./pluginOverlay";
 import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
@@ -86,6 +87,8 @@ export function MapPanel() {
     const guidedOverlay = new GuidedTargetOverlay(map);
     // ADS-B traffic from the vehicles' receivers (LAYOUT > ADS-B traffic).
     const adsbOverlay = new AdsbOverlay(map);
+    // What plugins draw (CONFIG > Plugins, the "map" permission).
+    const pluginOverlay = new PluginOverlay(map);
     const drawLists = () => {
       const sel = selectedSysidStore.get();
       const f = vehicleListStore("fence").get();
@@ -265,6 +268,7 @@ export function MapPanel() {
       rallyOverlay.remove();
       guidedOverlay.remove();
       adsbOverlay.remove();
+      pluginOverlay.remove();
       map.remove();
       mapRef.current = null;
     };

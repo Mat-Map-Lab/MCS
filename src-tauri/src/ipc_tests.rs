@@ -66,8 +66,14 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plugins::plugin_set_enabled,
             super::plugins::plugin_set_values,
             super::plugins::plugin_run,
+            super::plugins::plugin_set_granted,
+            super::plugin_services::plugin_services,
+            super::plugin_services::plugin_service_start,
+            super::plugin_services::plugin_service_stop,
+            super::plugin_services::plugins_mission,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
+        .manage(super::plugin_services::Services::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -443,4 +449,82 @@ fn a_plugin_is_added_configured_and_run() {
     assert!(off.as_str().unwrap().contains("turned off"), "{off}");
     let listed = invoke(&webview, "plugins_list", json!({})).unwrap();
     assert_eq!(listed.as_array().unwrap().len(), 1);
+}
+
+/// A service (a batch file reading its input line by line) is started, gets the mission it
+/// subscribed to, is refused telemetry it wasn't granted, and stops.
+#[cfg(windows)]
+#[test]
+fn a_plugin_service_gets_what_it_was_granted_and_stops() {
+    let (_app, webview, _hub, port) = app();
+    let dir = plugin_home(port).join("dev-service");
+    std::fs::create_dir_all(&dir).unwrap();
+    // set /p reads one line of input (nothing at its end); each line read is counted (its text
+    // isn't echoed: cmd would act on characters in it).
+    let script = [
+        "@echo off",
+        "set /p HELLO=",
+        "echo {\"type\":\"subscribe\",\"topics\":[\"mission\",\"telemetry\"]}",
+        "echo {\"type\":\"status\",\"text\":\"hello read\"}",
+        "set N=0",
+        ":loop",
+        "set LINE=",
+        "set /p LINE=",
+        "if not defined LINE exit /b 0",
+        "set /a N+=1",
+        "echo {\"type\":\"status\",\"text\":\"line %N%\"}",
+        "goto loop",
+    ]
+    .join("\r\n");
+    std::fs::write(dir.join("svc.cmd"), script).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({
+        "protocol": 1, "id": "dev-service", "name": "Dev service", "exe": cmd,
+        "service": { "args": ["/q", "/c", "{plugin}\\svc.cmd"] },
+        "permissions": ["telemetry", "mission"]
+    });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+    invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    invoke(&webview, "plugin_set_granted", json!({ "dir": dir_s, "granted": ["mission"] })).unwrap();
+
+    let status = || -> String {
+        let list = invoke(&webview, "plugin_services", json!({})).unwrap();
+        list.as_array().unwrap().iter().find(|s| s["plugin"] == "dev-service").map_or(String::new(), |s| s["status"].as_str().unwrap().to_string())
+    };
+    let wait_for = |want: &str| {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            let now = status();
+            if now.contains(want) {
+                return now;
+            }
+            assert!(Instant::now() < until, "waited for {want:?}, status {now:?}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    invoke(&webview, "plugin_service_start", json!({ "id": "dev-service" })).unwrap();
+    // Subscribing to the mission sends the latest one at once (none yet), and telemetry (not
+    // granted) is refused. (set /p drops the rest of what arrives at once: only one is seen.)
+    wait_for("line 1");
+    std::thread::sleep(Duration::from_millis(300));
+    let before = status();
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
+        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
+    };
+    let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
+    invoke(&webview, "plugins_mission", json!({ "mission": mission })).unwrap();
+    // Nothing else is sent to it: the next line is the mission it subscribed to.
+    let until = Instant::now() + Duration::from_secs(10);
+    while status() == before {
+        assert!(Instant::now() < until, "the mission didn't reach it ({before})");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    invoke(&webview, "plugin_service_stop", json!({ "id": "dev-service" })).unwrap();
+    let until = Instant::now() + Duration::from_secs(10);
+    while !invoke(&webview, "plugin_services", json!({})).unwrap().as_array().unwrap().is_empty() {
+        assert!(Instant::now() < until, "service still listed after stop");
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }

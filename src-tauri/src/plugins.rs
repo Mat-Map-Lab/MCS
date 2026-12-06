@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::{self, Srtm, Terrain};
-use mcs_plugin::manifest::{PluginInput, PluginParamValue};
+use mcs_plugin::manifest::{PluginInput, PluginParamValue, PluginPermission};
 use mcs_plugin::paths;
 use mcs_plugin::registry::{PluginInfo, Registry};
 use mcs_plugin::run::{Ended, RunSpec, Stream, Supervisor};
@@ -62,6 +62,22 @@ impl PluginHost {
             runs_dir: home.join("plugin-runs"),
             running: Mutex::new(HashMap::new()),
         }
+    }
+
+    pub fn supervisor(&self) -> &Supervisor {
+        &self.supervisor
+    }
+
+    pub fn registry(&self) -> &Registry {
+        &self.registry
+    }
+}
+
+/// Stop the service of the plugin in `dir` if it runs (it was started with what just changed).
+fn stop_service_of(services: &crate::plugin_services::Services, host: &PluginHost, dir: &str) {
+    let id = host.registry.list().into_iter().find(|p| p.dir == dir).and_then(|p| p.manifest).map(|m| m.id);
+    if let Some(id) = id {
+        services.stop(&id);
     }
 }
 
@@ -125,8 +141,34 @@ pub async fn plugin_remove(host: State<'_, PluginHost>, dir: String) -> Result<(
 }
 
 #[tauri::command]
-pub async fn plugin_set_enabled(host: State<'_, PluginHost>, dir: String, enabled: bool) -> Result<(), String> {
+pub async fn plugin_set_enabled(
+    host: State<'_, PluginHost>,
+    services: State<'_, crate::plugin_services::Services>,
+    dir: String,
+    enabled: bool,
+) -> Result<(), String> {
+    if !enabled {
+        stop_service_of(&services, &host, &dir);
+    }
     host.registry.set_enabled(Path::new(&dir), enabled)
+}
+
+/// The permissions the user grants (a running service is stopped: it started with the old ones).
+#[tauri::command]
+pub async fn plugin_set_granted(
+    host: State<'_, PluginHost>,
+    services: State<'_, crate::plugin_services::Services>,
+    dir: String,
+    granted: Vec<PluginPermission>,
+) -> Result<(), String> {
+    stop_service_of(&services, &host, &dir);
+    host.registry.set_granted(Path::new(&dir), granted)
+}
+
+/// Start the plugin's service with MCS (after the first frame), not only from CONFIG > Plugins.
+#[tauri::command]
+pub async fn plugin_set_autostart(host: State<'_, PluginHost>, dir: String, autostart: bool) -> Result<(), String> {
+    host.registry.set_autostart(Path::new(&dir), autostart)
 }
 
 /// The user's param values (SI); a param left out goes back to its default.

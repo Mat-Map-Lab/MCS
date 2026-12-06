@@ -67,6 +67,42 @@ pub struct PluginManifest {
     pub page: Option<String>,
     #[serde(default)]
     pub params: Vec<PluginParam>,
+    /// Also (or only) a service: the same program kept running beside MCS, talking to it in JSON
+    /// lines on stdin / stdout (`crate::service`).
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub service: Option<PluginService>,
+    /// What it may get from or do in MCS; each one the user grants (CONFIG > Plugins).
+    #[serde(default)]
+    pub permissions: Vec<PluginPermission>,
+}
+
+/// How MCS starts a plugin's service.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PluginService {
+    /// Its arguments: `{plugin}`, `{job}`-less placeholders and params, as for a run.
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+/// Something a plugin may get from or do in MCS, granted by the user. A plugin asking for what it
+/// wasn't granted is refused (and told so).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum PluginPermission {
+    /// The vehicles' telemetry (position, attitude, speeds, battery, mode…), at most 10 times a second.
+    Telemetry,
+    /// The PLAN mission as it is edited (unsaved edits included).
+    Mission,
+    /// Draw on the maps: shapes (GeoJSON) and markers the user can drag.
+    Map,
+}
+
+impl PluginPermission {
+    pub const ALL: [PluginPermission; 3] = [PluginPermission::Telemetry, PluginPermission::Mission, PluginPermission::Map];
 }
 
 fn default_margin() -> f64 {
@@ -285,7 +321,28 @@ impl PluginManifest {
                 }
             }
         }
+        // A service gets the mission, telemetry… as messages, not files: only {plugin} and params.
+        for arg in self.service.iter().flat_map(|s| &s.args) {
+            for name in placeholders(arg) {
+                if name != "plugin" && !seen.contains(&name) {
+                    return Err(format!("{{{name}}} in service args is not a param or {{plugin}}"));
+                }
+            }
+        }
+        let mut perms = self.permissions.clone();
+        perms.sort();
+        perms.dedup();
+        if perms.len() != self.permissions.len() {
+            return Err("a permission is listed twice".into());
+        }
         Ok(())
+    }
+
+    /// The service's arguments with the placeholders filled in (`None`: not a service).
+    pub fn service_args(&self, plugin_dir: &str, values: &BTreeMap<String, PluginParamValue>) -> Option<Vec<String>> {
+        let service = self.service.as_ref()?;
+        let builtin = BTreeMap::from([("plugin", plugin_dir.to_string())]);
+        Some(self.expand(&service.args, &builtin, values))
     }
 
     /// The param values to use: defaults, replaced by the `saved` ones that still fit.
@@ -301,6 +358,10 @@ impl PluginManifest {
 
     /// The program's arguments with the placeholders filled in.
     pub fn expand_args(&self, builtin: &BTreeMap<&str, String>, values: &BTreeMap<String, PluginParamValue>) -> Vec<String> {
+        self.expand(&self.args, builtin, values)
+    }
+
+    fn expand(&self, args: &[String], builtin: &BTreeMap<&str, String>, values: &BTreeMap<String, PluginParamValue>) -> Vec<String> {
         let lookup = |name: &str| -> Option<String> {
             if let Some(v) = builtin.get(name) {
                 return Some(v.clone());
@@ -314,7 +375,7 @@ impl PluginManifest {
             }
         };
         let mut out = Vec::new();
-        for arg in &self.args {
+        for arg in args {
             let names = placeholders(arg);
             if names.len() == 1 && arg == &format!("{{{}}}", names[0]) {
                 match lookup(names[0]) {

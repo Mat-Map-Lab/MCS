@@ -9,7 +9,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 
-use crate::manifest::{self, MANIFEST_FILE, PluginManifest, PluginParamValue};
+use crate::manifest::{self, MANIFEST_FILE, PluginManifest, PluginParamValue, PluginPermission};
 
 /// A plugin as CONFIG > Plugins shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -28,6 +28,10 @@ pub struct PluginInfo {
     pub exe: Option<String>,
     /// Param values in use: the defaults where the user changed nothing.
     pub values: BTreeMap<String, PluginParamValue>,
+    /// The permissions the user granted (only ones its manifest asks for).
+    pub granted: Vec<PluginPermission>,
+    /// Its service starts with MCS (after the first frame), not only when the user starts it.
+    pub autostart: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -35,7 +39,7 @@ struct Stored {
     plugins: Vec<StoredPlugin>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StoredPlugin {
     dir: PathBuf,
@@ -46,6 +50,10 @@ struct StoredPlugin {
     enabled: bool,
     #[serde(default)]
     values: BTreeMap<String, PluginParamValue>,
+    #[serde(default)]
+    granted: Vec<PluginPermission>,
+    #[serde(default)]
+    autostart: bool,
 }
 
 pub struct Registry {
@@ -92,7 +100,7 @@ impl Registry {
             found.sort();
             for dir in found {
                 if !entries.iter().any(|(s, _)| same_dir(&s.dir, &dir)) {
-                    entries.push((StoredPlugin { dir, added: false, enabled: false, values: BTreeMap::new() }, true));
+                    entries.push((StoredPlugin { dir, ..Default::default() }, true));
                 }
             }
         }
@@ -108,6 +116,8 @@ impl Registry {
                     error: None,
                     exe: None,
                     values: BTreeMap::new(),
+                    granted: Vec::new(),
+                    autostart: s.autostart,
                 };
                 match manifest::read(&s.dir) {
                     Ok(m) => {
@@ -123,6 +133,7 @@ impl Registry {
                             }
                         }
                         info.values = m.values(&s.values);
+                        info.granted = m.permissions.iter().copied().filter(|p| s.granted.contains(p)).collect();
                         info.manifest = Some(m);
                     }
                     Err(e) => info.error = Some(e),
@@ -158,7 +169,7 @@ impl Registry {
                 s.enabled = true;
             } else {
                 let added = !same_dir(dir.parent().unwrap_or(dir), &self.plugins_dir);
-                stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), added, enabled: true, values: BTreeMap::new() });
+                stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), added, enabled: true, ..Default::default() });
             }
             self.save(&stored)?;
         }
@@ -199,6 +210,19 @@ impl Registry {
         self.change(dir, |s| s.values = values)
     }
 
+    /// The permissions the user grants (ones the manifest doesn't ask for are refused).
+    pub fn set_granted(&self, dir: &Path, granted: Vec<PluginPermission>) -> Result<(), String> {
+        let m = manifest::read(dir)?;
+        if let Some(p) = granted.iter().find(|p| !m.permissions.contains(p)) {
+            return Err(format!("{} doesn't ask for {p:?}", m.name));
+        }
+        self.change(dir, |s| s.granted = granted)
+    }
+
+    pub fn set_autostart(&self, dir: &Path, autostart: bool) -> Result<(), String> {
+        self.change(dir, |s| s.autostart = autostart)
+    }
+
     /// Change a listed plugin's stored entry (an installed one gets an entry the first time).
     fn change(&self, dir: &Path, f: impl FnOnce(&mut StoredPlugin)) -> Result<(), String> {
         let listed = self.list().into_iter().any(|p| same_dir(Path::new(&p.dir), dir));
@@ -207,7 +231,7 @@ impl Registry {
         }
         let mut stored = self.stored.lock().unwrap();
         if !stored.plugins.iter().any(|s| same_dir(&s.dir, dir)) {
-            stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), added: false, enabled: false, values: BTreeMap::new() });
+            stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), ..Default::default() });
         }
         f(stored.plugins.iter_mut().find(|s| same_dir(&s.dir, dir)).unwrap());
         self.save(&stored)

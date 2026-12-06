@@ -6,8 +6,9 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
 import { useStore } from "../core/store";
-import type { PluginInfo, PluginParam, PluginParamValue } from "../core/types";
+import type { PluginInfo, PluginParam, PluginParamValue, PluginPermission } from "../core/types";
 import { convert, toSI, unit, useUnits } from "../core/units";
+import { servicesStore } from "../plugins/pluginServices";
 import { cancelPlugin, NO_RUN, pluginsStore, refreshPlugins, runPlugin, runsStore } from "../plugins/pluginStore";
 
 const INPUT_LABEL: Record<string, string> = {
@@ -17,6 +18,7 @@ const INPUT_LABEL: Record<string, string> = {
 
 export function PluginsSettings() {
   const { loaded, list, folder, error } = useStore(pluginsStore);
+  const services = useStore(servicesStore);
   const [selected, setSelected] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
@@ -41,8 +43,8 @@ export function PluginsSettings() {
       setSelected(info.dir);
     });
 
-  // A second column like CONFIG's own: the plugins, with Add plugin folder at its top; the
-  // selected plugin's settings beside it (one plugin at a time, however many there are).
+  // A second column like CONFIG's own: the plugins (on / off, running), with Add plugin folder at
+  // its top; the selected plugin's settings beside it (one plugin at a time, however many).
   return (
     <div className="layout-screen plugins-settings">
       <nav className="layout-nav plugins-nav">
@@ -54,7 +56,12 @@ export function PluginsSettings() {
           <button key={p.dir} className={`layout-nav-item ${current?.dir === p.dir ? "active" : ""}`} onClick={() => setSelected(p.dir)} title={p.dir}>
             <span className="layout-nav-label">{p.manifest?.name ?? "(no manifest)"}</span>
             <span className={p.error ? "layout-nav-desc bad" : "layout-nav-desc"}>
-              {[p.manifest?.version, p.error ? "Problem" : p.enabled ? "On" : "Off", p.installed ? "installed" : ""].filter(Boolean).join(" · ")}
+              {[
+                p.manifest?.version,
+                p.error ? "Problem" : p.enabled ? "On" : "Off",
+                services[p.manifest?.id ?? ""]?.state === "running" ? "running" : "",
+                p.installed ? "installed" : "",
+              ].filter(Boolean).join(" · ")}
             </span>
           </button>
         ))}
@@ -115,9 +122,11 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
             <dt>Page</dt>
             <dd>{m.page ? `${m.page}: right-click a tab bar, Plan > ${m.name}` : "none"}</dd>
             <dt>Time limit</dt>
-            <dd>{m.timeoutS} s</dd>
+            <dd>{m.timeoutS} s{m.service ? " a run (its service has none)" : ""}</dd>
           </dl>
           {m.params.length > 0 && <ParamEditor p={p} params={m.params} act={act} />}
+          {m.permissions.length > 0 && <Permissions p={p} asked={m.permissions} act={act} />}
+          {m.service && <ServiceSection p={p} act={act} />}
           <div className="system-head plugins-run">
             <h3>Run</h3>
             <button disabled={!p.enabled || !!p.error || run.running} onClick={() => void runPlugin(m.id)}>Run now</button>
@@ -135,6 +144,58 @@ function PluginDetail({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknow
         </>
       )}
     </section>
+  );
+}
+
+const PERMISSION: Record<PluginPermission, { label: string; hint: string }> = {
+  telemetry: { label: "Vehicle telemetry", hint: "every vehicle's position, attitude, speeds and state, up to 10 times a second" },
+  mission: { label: "PLAN mission", hint: "the mission on the PLAN screen as you edit it (unsaved edits included)" },
+  map: { label: "Draw on the maps", hint: "shapes and markers on the PLAN and DATA maps, markers you can drag" },
+};
+
+/** What the plugin asks for, each granted by the user (its service and its pages are refused the rest). */
+function Permissions({ p, asked, act }: { p: PluginInfo; asked: PluginPermission[]; act: (f: () => Promise<unknown>) => Promise<void> }) {
+  const set = (perm: PluginPermission, on: boolean) => {
+    const granted = asked.filter((a) => (a === perm ? on : p.granted.includes(a)));
+    return act(() => api.pluginSetGranted(p.dir, granted));
+  };
+  return (
+    <div className="plugins-params">
+      <h4>Permissions</h4>
+      <p className="muted small">What it asks for. Its service and pages are refused what isn't ticked; a change stops its service.</p>
+      {asked.map((perm) => (
+        <label key={perm} className="plugins-permission">
+          <input type="checkbox" checked={p.granted.includes(perm)} onChange={(e) => void set(perm, e.target.checked)} />
+          <span>{PERMISSION[perm].label}</span>
+          <span className="muted small">{PERMISSION[perm].hint}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** Its service: running or not, what it last said, Start / Stop, and whether it starts with MCS. */
+function ServiceSection({ p, act }: { p: PluginInfo; act: (f: () => Promise<unknown>) => Promise<void> }) {
+  const id = p.manifest!.id;
+  const s = useStore(servicesStore)[id];
+  const running = s?.state === "running";
+  const usable = p.enabled && !p.error;
+  return (
+    <>
+      <div className="system-head plugins-run">
+        <h3>Service</h3>
+        <button disabled={!usable || running} onClick={() => void act(() => api.pluginServiceStart(id))}>Start</button>
+        <button disabled={!running} onClick={() => void act(() => api.pluginServiceStop(id))}>Stop</button>
+        <span className={s?.state === "failed" ? "plugin-status plugin-failed" : "plugin-status"}>
+          {s ? s.status || (running ? "Running" : "Stopped") : "Not started"}
+        </span>
+      </div>
+      <label className="plugins-permission" title="Started a few seconds after MCS opens, while the plugin is turned on">
+        <input type="checkbox" checked={p.autostart} onChange={(e) => void act(() => api.pluginSetAutostart(p.dir, e.target.checked))} />
+        <span>Start with MCS</span>
+        <span className="muted small">runs beside MCS from when it opens until it closes</span>
+      </label>
+    </>
   );
 }
 

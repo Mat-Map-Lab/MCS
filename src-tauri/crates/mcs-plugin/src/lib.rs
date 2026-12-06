@@ -8,9 +8,11 @@
 //! (mission file, terrain folder) and shows its outputs.
 //!
 //! A plugin is a folder with a manifest ([`manifest`]: what to run, its inputs, its settings),
-//! listed by the [`registry`] (folders the user added, and MCS's own plugins folder).
+//! listed by the [`registry`] (folders the user added, and MCS's own plugins folder). A plugin can
+//! also be a [`service`]: kept running, talking to MCS in JSON lines.
 
 pub mod manifest;
 pub mod paths;
 pub mod registry;
 pub mod run;
+pub mod service;

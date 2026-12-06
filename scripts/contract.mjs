@@ -119,6 +119,8 @@ function tsType(rust, where, used) {
   const name = t.split("::").pop();
   if (NUMBERS.has(name)) return "number";
   if (name === "bool") return "boolean";
+  // Any JSON (serde_json::Value): what plugins and their pages exchange; checked where it is used.
+  if (name === "Value") return "unknown";
   if (STRINGS.has(name)) return "string";
   if (!generatedTypes.has(name)) {
     problems.push(`${where}: \`${name}\` crosses to the UI but has no generated type: give it #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]`);
