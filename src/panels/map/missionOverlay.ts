@@ -88,16 +88,19 @@ export class MissionOverlay {
           },
         });
       }
-      // Legs lit from the waypoint table (PLAN): a wide band in the accent colour.
+      // Legs lit from the waypoint table (PLAN): a wide band, in the accent colour for the
+      // selection's legs and the muted text colour for those under the mouse.
       const lit = `${opts.id}-lit`;
       if (!map.getSource(lit)) {
         map.addSource(lit, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#8cc63f";
+        const css = getComputedStyle(document.documentElement);
+        const accent = css.getPropertyValue("--accent").trim() || "#8cc63f";
+        const muted = css.getPropertyValue("--text-muted").trim() || "#9aa0a6";
         map.addLayer({
           id: lit,
           type: "line",
           source: lit,
-          paint: { "line-color": accent, "line-width": 10, "line-opacity": 0.6 },
+          paint: { "line-color": ["case", ["get", "selected"], accent, muted], "line-width": 10, "line-opacity": 0.6 },
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
@@ -278,23 +281,26 @@ export class MissionOverlay {
     }
   }
 
-  /** Light the legs that go to these items (indices), from the previous point on the path. */
-  lightLegs(ends: readonly number[]) {
+  /** Light the legs that go to these items (indices), from the previous point on the path: the
+   *  selection's in the accent colour, those under the mouse muted. */
+  lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
     const items = this.lastItems;
     const home = this.lastHome;
     const path: { index: number; lat: number; lon: number }[] = [];
     if (home && (home.x !== 0 || home.y !== 0)) path.push({ index: -1, lat: home.x, lon: home.y });
     items.forEach((it, index) => isPositional(it) && path.push({ index, lat: it.x, lon: it.y }));
-    const want = new Set(ends);
-    const legs: LonLat[][] = [];
+    const sel = new Set(selected);
+    const hov = new Set(hovered);
+    const legs: { leg: LonLat[]; selected: boolean }[] = [];
     for (let k = 0; k + 1 < path.length; k++) {
-      if (want.has(path[k + 1].index)) legs.push([[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]]);
+      const end = path[k + 1].index;
+      if (sel.has(end) || hov.has(end)) legs.push({ leg: [[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]], selected: sel.has(end) });
     }
     (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: legs.map((leg) => ({
+      features: legs.map(({ leg, selected: on }) => ({
         type: "Feature",
-        properties: {},
+        properties: { selected: on },
         geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
       })),
     });

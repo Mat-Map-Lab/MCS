@@ -637,9 +637,9 @@ export const isPinned = (it: { locks?: readonly LockAttr[] } | null | undefined)
 
 /** Why the last typed value was refused ("" = none). Shown in the Waypoints toolbar a while. */
 export const constraintNoteStore = createStore("");
-/** Mission legs lit in the waypoint table (hovered, edited, or of a hovered / selected waypoint),
- *  for the map to light too: each by the index of the item the leg goes to. */
-export const litLegsStore = createStore<number[]>([]);
+/** Mission legs lit in the waypoint table, for the map to light too: those of the selection and
+ *  those under the mouse, each by the index of the item the leg goes to. */
+export const litLegsStore = createStore<{ selected: number[]; hovered: number[] }>({ selected: [], hovered: [] });
 let noteTimer: ReturnType<typeof setTimeout> | undefined;
 function note(text: string) {
   constraintNoteStore.set(text);

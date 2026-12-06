@@ -4,8 +4,8 @@
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
 // Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
 // number to move it (with every other selected row); Reverse / Swap / Shortest in the toolbar.
-// Mission constraints: Dist, Bearing and AoC can be typed in (solved: mission/constraints.ts), and
-// every Lat / Lon / Alt / Dist / Bearing / AoC cell has a lock (on a selected row: the whole
+// Mission constraints: Dist, Bearing and Angle can be typed in (solved: mission/constraints.ts), and
+// every Lat / Lon / Alt / Dist / Bearing / Angle cell has a lock (on a selected row: the whole
 // selection's); locked values hold while anything else is edited or dragged on the map.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
@@ -54,6 +54,7 @@ import {
   routeRun,
   shortestRoute,
   select,
+  selectMany,
   selectRange,
   selectedUids,
   setAllFrames,
@@ -482,8 +483,12 @@ function ListTable() {
   });
   /** Row mousedown: plain click selects the row, Ctrl adds / removes it, Shift selects a range. */
   const rowMouseDown = (e: React.MouseEvent, uid: number) => {
-    // A leg box belongs to two rows, not to the one it is drawn in: clicking it selects nothing.
-    if ((e.target as HTMLElement).closest(".leg-val")) return;
+    // A leg box belongs to two rows, not to the one it is drawn in: clicking it selects both.
+    const legBox = (e.target as HTMLElement).closest<HTMLElement>(".leg-val");
+    if (legBox) {
+      if (e.button === 0) selectLeg(Number(legBox.dataset.leg), e.ctrlKey || e.metaKey || e.shiftKey);
+      return;
+    }
     if (e.button !== 0) {
       if (!selection.has(uid)) select(uid); // right-click on a row outside the selection
     } else if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -513,7 +518,7 @@ function ListTable() {
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
-  const { arriving, legFrom, departing } = useMemo(() => {
+  const { arriving, legFrom, departing, legName } = useMemo(() => {
     const ahead = nextLegs(isMission ? plan.home : null, isMission ? plan.items : []);
     let prev = ahead.home;
     let prevKey: RowKey | null = isMission && ahead.home ? "home" : null;
@@ -530,37 +535,54 @@ function ListTable() {
     /** The leg leaving each waypoint (the index of the row it goes to). */
     const departing = new Map<RowKey, number>();
     legFrom.forEach((from, i) => from !== null && departing.set(from, i));
-    return { arriving, legFrom, departing };
+    /** "3 → 4": the leg's two waypoints as the # column numbers them (H = home). */
+    const rowNo = new Map<RowKey, string>([["home", "H"]]);
+    plan.items.forEach((it, i) => rowNo.set(it.uid, String(i + 1)));
+    const legName = legFrom.map((from, i) => (from === null ? null : `${rowNo.get(from)} → ${i + 1}`));
+    return { arriving, legFrom, departing, legName };
   }, [plan.home, plan.items, isMission]);
-  // Linked highlights between the two halves of the table: a waypoint row under the mouse or
-  // selected lights its two legs (in and out); a leg under the mouse or being edited outlines
-  // its two waypoints' rows. Legs are named by the index of the row they go to.
+  // Linked highlights between the two halves of the table, driven by the selection: clicking a
+  // leg selects its two waypoints; one waypoint selected lights its two legs (in and out), several
+  // light the legs between them; these are green and stay while the mouse moves. Hovering
+  // previews in grey: a waypoint row lights its legs, a leg outlines its two waypoints. Legs are
+  // named by the index of the row they go to.
   const [legHover, setLegHover] = useState<number | null>(null);
   const [legFocus, setLegFocus] = useState<number | null>(null);
   const [rowHover, setRowHover] = useState<RowKey | null>(null);
   const legEnds = new Set<RowKey>();
-  for (const l of [legHover, legFocus]) {
-    if (l !== null && plan.items[l] && legFrom[l] != null) legEnds.add(plan.items[l].uid).add(legFrom[l]!);
-  }
-  const litLegs = new Set<number>([legHover, legFocus].filter((l): l is number => l !== null));
-  const lightLegsOf = (key: RowKey) => {
+  if (legHover !== null && plan.items[legHover] && legFrom[legHover] != null) legEnds.add(plan.items[legHover].uid).add(legFrom[legHover]!);
+  /** Legs lit green (selected) and grey (hovered, not selected). */
+  const selLegs = new Set<number>();
+  const hovLegs = new Set<number>();
+  const legsOf = (key: RowKey, into: Set<number>) => {
     const i = key === "home" ? -1 : plan.items.findIndex((it) => it.uid === key);
-    if (i >= 0 && legFrom[i] != null) litLegs.add(i);
+    if (i >= 0 && legFrom[i] != null) into.add(i);
     const out = departing.get(key);
-    if (out !== undefined) litLegs.add(out);
+    if (out !== undefined) into.add(out);
   };
-  // A leg hovered or being edited is the one lit (with its waypoints); otherwise the legs of the
-  // waypoint under the mouse and of the selected ones.
-  if (!litLegs.size) {
-    if (rowHover !== null) lightLegsOf(rowHover);
-    for (const uid of selection) lightLegsOf(uid);
+  if (legFocus !== null) selLegs.add(legFocus); // the leg being edited (its waypoints are selected)
+  else if (selection.size === 1) legsOf([...selection][0], selLegs);
+  else if (selection.size > 1) {
+    legFrom.forEach((from, i) => {
+      if (from !== null && from !== "home" && selection.has(from) && selection.has(plan.items[i].uid)) selLegs.add(i);
+    });
   }
+  if (legHover !== null) hovLegs.add(legHover);
+  else if (rowHover !== null) legsOf(rowHover, hovLegs);
+  for (const l of selLegs) hovLegs.delete(l);
+  /** Clicking a leg selects its two waypoints (Ctrl / Shift: added to the selection). */
+  const selectLeg = (i: number, add: boolean) => {
+    const from = legFrom[i];
+    const ends = [...(from !== null && from !== "home" ? [from] : []), plan.items[i].uid];
+    selectMany(ends, add);
+  };
   // The map lights the same legs.
-  const litKey = [...litLegs].sort((a, b) => a - b).join(",");
+  const litKey = `${[...selLegs].sort((x, y) => x - y)}|${[...hovLegs].sort((x, y) => x - y)}`;
   useEffect(() => {
     if (!isMission) return;
-    litLegsStore.set(litKey ? litKey.split(",").map(Number) : []);
-    return () => litLegsStore.set([]);
+    const [sel, hov] = litKey.split("|").map((k) => (k ? k.split(",").map(Number) : []));
+    litLegsStore.set({ selected: sel, hovered: hov });
+    return () => litLegsStore.set({ selected: [], hovered: [] });
   }, [litKey, isMission]);
   /** Row hover, for the waypoint half only (left of the leg columns). */
   const rowHoverProps = (key: RowKey) => ({
@@ -619,7 +641,7 @@ function ListTable() {
   );
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
-  /** Leg columns (Dist, Bearing, AoC) for the leg *to* row `i` from the previous waypoint, drawn
+  /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
    *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
   const legCells = (i: number | "home", key: RowKey, locks: readonly LockAttr[]) => {
     const it = i === "home" ? null : plan.items[i];
@@ -628,14 +650,16 @@ function ListTable() {
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
     const at = (node: React.ReactNode) => (
-      <div className={`leg-val ${typeof i === "number" && litLegs.has(i) ? "lit" : ""}`}
+      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}`} data-leg={i}
         onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}
         onFocus={() => typeof i === "number" && setLegFocus(i)} onBlur={() => setLegFocus(null)}>
         {node}
       </div>
     );
+    const name = i === "home" ? null : legName[i];
     return (
       <>
+        {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
         {show("dist") && (
           <td {...cell("dist", cls)}>
             {dist !== null && at(locked(
@@ -692,7 +716,7 @@ function ListTable() {
     { key: "lon", label: "Lon" },
     { key: "dist", label: `Dist (${distUnit})` },
     { key: "bearing", label: "Bearing (°)" },
-    { key: "aoc", label: "AoC (°)" },
+    { key: "aoc", label: "Angle (°)" },
   ] as { key: string; label: string }[]).filter((c) => isMission || !MISSION_ONLY.has(c.key));
   const openColMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -824,9 +848,11 @@ function ListTable() {
                 "frame-head",
               )}
               <th></th>
-              {show("dist") && th("dist", `Dist (${distUnit})`, "num", "Distance from the previous waypoint")}
-              {show("bearing") && th("bearing", "Bearing (°)", "num", "Bearing from the previous waypoint (° true)")}
-              {show("aoc") && th("aoc", "AoC (°)", "num", "Angle of climb from the previous waypoint (negative = descending)")}
+              {isMission && <th className="leg-gap" />}
+              {isMission && <th className="leg-head leg-name" title="The leg's two waypoints">Leg</th>}
+              {show("dist") && th("dist", `Dist (${distUnit})`, "num leg-head", "Distance from the previous waypoint")}
+              {show("bearing") && th("bearing", "Bearing (°)", "num leg-head", "Bearing from the previous waypoint (° true)")}
+              {show("aoc") && th("aoc", "Angle (°)", "num leg-head", "Climb angle from the previous waypoint (negative = descending)")}
             </tr>
           </thead>
           <tbody>
@@ -852,6 +878,7 @@ function ListTable() {
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
               <td />
+              <td className="leg-gap" />
               {legCells("home", "home", locksOf(plan.home))}
             </tr>}
             {plan.items.map((it, i) => {
@@ -980,6 +1007,7 @@ function ListTable() {
                       <button title="Delete" onClick={() => removeItem(it.uid)}>✕</button>
                     </div>
                   </td>
+                  {isMission && <td className="leg-gap" />}
                   {legCells(i, it.uid, locks)}
                 </tr>
               );

@@ -253,7 +253,7 @@ export function PlanMapPanel() {
     };
     const redrawMission = () => {
       overlay.update(planStore.get().home, planStore.get().items, selIndexes("mission"));
-      overlay.lightLegs(litLegsStore.get()); // the legs the waypoint table lights
+      overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered); // as the waypoint table
     };
     const redrawFence = () => fenceOverlay.update(fenceStore.get().items, selIndexes("fence"));
     const redrawRally = () => rallyOverlay.update(rallyStore.get().items, selIndexes("rally"));
@@ -293,7 +293,7 @@ export function PlanMapPanel() {
     redrawRally();
     const unsubs = [
       planStore.subscribe(redrawMission),
-      litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get())),
+      litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
       planModeStore.subscribe(onMode),

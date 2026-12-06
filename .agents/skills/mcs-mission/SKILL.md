@@ -21,7 +21,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
   Shift+drag (`panels/map/areaSelect.ts`). Every reorder goes through `applyStructural`, so
   DO_JUMP targets follow their item and fence polygons stay whole; each is one undo step.
 - **Constraints (mission, `mission/constraints.ts`):** position (lat + lon together), Alt,
-  Dist, Bearing, AoC lock per row (padlock left of the value; the leg columns are the leg *to*
+  Dist, Bearing, Angle lock per row (padlock left of the value; the leg columns are the leg *to*
   the row, drawn between it and the row before, like a nav log; a waypoint hovered or selected
   lights its two legs, a leg hovered or edited outlines its two waypoints, and `litLegsStore`
   lights the same legs on the map). Typed values and map drags are
