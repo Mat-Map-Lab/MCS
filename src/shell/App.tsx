@@ -2,15 +2,17 @@
 // adds are dock workspaces, as is SIMULATION; SETUP, CONFIG, LAYOUT are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
+import { setSetting } from "../core/settings";
 import { useStore } from "../core/store";
+import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
+import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { screenStore } from "./navigation";
 import { ConnectionControls } from "./ConnectionControls";
-import { ConfigView } from "./ConfigView";
 import { DATA_WORKSPACE } from "./FlightDataView";
-import { LayoutView } from "./LayoutView";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PLAN_WORKSPACE } from "./PlanView";
 import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
@@ -24,6 +26,24 @@ import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
 import { reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
+
+// CONFIG and LAYOUT aren't the first screen: loaded the first time they're shown
+// (.agents/skills/mcs-startup/SKILL.md).
+const ConfigView = lazy(() => import("./ConfigView").then((m) => ({ default: m.ConfigView })));
+const LayoutView = lazy(() => import("./LayoutView").then((m) => ({ default: m.LayoutView })));
+
+/** Back on LAYOUT > Profiles after the reload that applied a profile, with what came in and
+ *  what didn't (here, not in LayoutView: that isn't loaded until LAYOUT is shown). */
+function useAppliedProfileNote() {
+  useEffect(() => {
+    const note = takeAppliedNote();
+    if (!note) return;
+    appliedNoteStore.set(note);
+    setSetting("layout.item", "profiles");
+    screenStore.set("layout");
+    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
+  }, []);
+}
 
 /** Errors nothing caught, into the system log (System Log panel, issue reports). */
 function useUncaughtErrorLog() {
@@ -102,6 +122,7 @@ export function App() {
   }, []);
   usePlanShortcuts();
   useUncaughtErrorLog();
+  useAppliedProfileNote();
 
   const current = screens.find((s) => s.id === screen);
   const show = (id: string) => ({ display: screen === id ? "block" : "none" });
@@ -125,12 +146,17 @@ export function App() {
               <ScreenWorkspace screen={s} />
             </div>
           ))}
-        <div className="screen" style={show("config")}>
-          <ConfigView />
-        </div>
-        <div className="screen" style={show("layout")}>
-          <LayoutView />
-        </div>
+        {(["config", "layout"] as const)
+          .filter((id) => visited.has(id))
+          .map((id) => (
+            <div key={id} className="screen" style={show(id)}>
+              <PanelErrorBoundary name={id === "config" ? "Config" : "Layout"}>
+                <Suspense fallback={<div className="panel-empty">Loading…</div>}>
+                  {id === "config" ? <ConfigView /> : <LayoutView />}
+                </Suspense>
+              </PanelErrorBoundary>
+            </div>
+          ))}
         {screen === "setup" && (
           <div className="screen">
             <SetupView />

@@ -20,7 +20,10 @@ fn example(lang: &str) -> PathBuf {
 
 /// Its manifest and program, or None (skipped) when its interpreter isn't installed here.
 fn load(lang: &str) -> Option<(PathBuf, PluginManifest, PathBuf)> {
-    let dir = example(lang).canonicalize().expect("the example is in the repo");
+    // Not canonicalize(): on Windows that gives a `\\?\` path, where `/` in `{plugin}/main.py` is
+    // not a separator (python can't open it). MCS passes plain paths, as absolute() does.
+    let dir = std::path::absolute(example(lang)).expect("the example is in the repo");
+    assert!(dir.is_dir(), "the example is in the repo");
     let m = manifest::read(&dir).expect("its manifest reads");
     let Ok(exe) = m.find_exe(&dir) else {
         eprintln!("skipped: {} isn't installed", m.exe);
