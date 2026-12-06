@@ -335,7 +335,15 @@ fn logic_functions_from_the_ui_to_the_vehicle_and_back() {
     assert!(wait_until(Duration::from_secs(2), || ask(&events.lock().unwrap()).is_some()), "no question asked");
     let ask = ask(&events.lock().unwrap()).unwrap();
     assert_eq!(ask["what"], json!("set servo 9 to 1900 µs"));
-    assert!(events.lock().unwrap().iter().any(|e| e["type"] == json!("state") && e["hud"][0]["text"] == json!("LOW")));
+    // The state event with the HUD text may come after the question.
+    assert!(
+        wait_until(Duration::from_secs(2), || events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| e["type"] == json!("state") && e["hud"][0]["text"] == json!("LOW"))),
+        "no HUD text in the logic state"
+    );
 
     assert_eq!(invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": true })), Ok(Value::Null));
     let got = rx
@@ -509,8 +517,9 @@ fn a_plugin_service_gets_what_it_was_granted_and_stops() {
     };
     invoke(&webview, "plugin_service_start", json!({ "id": "dev-service" })).unwrap();
     // Subscribing to the mission sends the latest one at once (none yet), and telemetry (not
-    // granted) is refused. (set /p drops the rest of what arrives at once: only one is seen.)
-    wait_for("line 1");
+    // granted) is refused. (set /p drops the rest of what arrives at once, so one or two lines
+    // are counted, depending on whether they arrive together.)
+    wait_for("line ");
     std::thread::sleep(Duration::from_millis(300));
     let before = status();
     let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
