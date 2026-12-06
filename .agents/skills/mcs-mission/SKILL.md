@@ -5,7 +5,8 @@ description: "Use when changing PLAN, the waypoint table, mission commands and t
 
 # Missions, fences, rally points
 
-Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoints tab.
+Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission tab (module `waypoints`, titled Mission: the table plus
+Read / Write, files, undo, Clear, home, summary).
 
 - **Waypoint table columns have FIXED meanings (user requirement).** Never relabel columns per
   command like Mission Planner does. Every column↔P1-P4 mapping lives in
@@ -33,7 +34,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
   commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of
   vertices whose P1 = corner count: the UI keeps a `poly` id per vertex and `normaliseFence`
   rewrites P1 and keeps each polygon contiguous on every edit. The Mission / Fence / Rally mode
-  (`planModeStore`, setting `plan.mode`) is shared by PLAN and the DATA Waypoints tab. Files:
+  (`planModeStore`, setting `plan.mode`) is shared by PLAN and the DATA Mission tab. Files:
   Mission Planner writes all three in `.waypoints` format (with a home line); loading sorts the
   items into their lists by command. Verified against real ArduPlane (`sitl_live` fence test).
 - **Map overlays** (`mission/overlays.ts`, setting `map.overlays`): KML shapes drawn by

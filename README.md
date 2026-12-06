@@ -61,8 +61,8 @@ cargo run -p mcs-vehicle --example sim_vehicle
 
 ### Fence and rally points
 
-The **Mission | Fence | Rally | Overlay** switch (Waypoints toolbar, Mission panel, also on the DATA
-screen's Waypoints tab) picks which list you are editing; the other two stay on the map, faded.
+The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on PLAN and the DATA
+screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
 - **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
   point) and click the map. A polygon gets a corner per click until **Finish** (or Esc); drag
   corners, circle centres and the radius handle; **+** on an edge inserts a corner; right-click

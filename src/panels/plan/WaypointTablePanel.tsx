@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { MissionButtons } from "./MissionButtons";
+import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
 import { useStore, useThrottledStore } from "../../core/store";
@@ -307,7 +308,8 @@ function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[
   return out;
 }
 
-/** The Waypoints panel: the table of the list being edited, or the overlay list. */
+/** The Mission panel (module id "waypoints"): the table of the list being edited with its vehicle,
+ *  file and editing controls and a summary, or the overlay list. */
 export function WaypointTablePanel() {
   return usePlanMode() === "overlay" ? <OverlayListPanel /> : <ListTable />;
 }
@@ -328,8 +330,8 @@ function ListTable() {
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
   // Column choice per list (each list has its own commands and so its own columns).
   const [chosenCols, setChosenCols] = usePanelSetting<string[] | null>(isMission ? "plan.columns" : `plan.columns.${mode}`, null);
-  // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt). Shared
-  // with the Mission panel's "New waypoints" settings; existing items are never changed by them.
+  // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt); existing
+  // items are never changed by them.
   const [defaultAlt, setDefaultAlt] = useDefaultAlt();
   const [defaultFrame, setDefaultFrame] = useDefaultFrame();
   const [defaultWpRadius, setDefaultWpRadius] = useDefaultWpRadius();
@@ -735,6 +737,17 @@ function ListTable() {
         <div className="tb-group">
         <PlanModeSwitch />
         </div>
+        {/* The vehicle (Read / Write), files and editing; also from the DATA screen. */}
+        <div className="tb-group">
+        <PlanFor />
+        <MissionButtons compact show="vehicle" />
+        </div>
+        <div className="tb-group">
+        <MissionButtons compact show="file" />
+        </div>
+        <div className="tb-group">
+        <EditButtons mode={mode} />
+        </div>
         <div className="tb-group">
         <div className="col-chooser">
           <button onClick={() => setChooser(!chooser)} className={chooser ? "active" : ""}>Columns ▾</button>
@@ -753,7 +766,6 @@ function ListTable() {
         <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
-        <span className="muted">{plan.items.length} {isMission ? "items" : "points"}</span>
         </div>
         <div className="tb-group">
         <button disabled={selCount < 2} onClick={() => reverseItems()}
@@ -806,13 +818,6 @@ function ListTable() {
         )}
         </div>
         )}
-        {/* Read / Write the vehicle's mission and Load / Save files, also from the DATA screen. */}
-        <div className="tb-group">
-        <MissionButtons compact show="vehicle" />
-        </div>
-        <div className="tb-group">
-        <MissionButtons compact show="file" />
-        </div>
       </div>
       {isMission && constraintNote && <div className="constraint-note">{constraintNote}</div>}
       <div className="wp-table-scroll" ref={scrollRef}>
@@ -1047,6 +1052,7 @@ function ListTable() {
           </div>
         )}
       </div>
+      <MissionSummary mode={mode} />
     </div>
   );
 }

@@ -3,7 +3,7 @@
 // through them). Mission: click adds a waypoint. Fence: pick a shape in the toolbar, then click
 // (a polygon gets a corner per click until Finish / Esc); drag corners, circle centres and radius
 // handles; ⊕ on an edge inserts a corner. Rally: click adds a rally point. Right-click for menus.
-// Selecting (shared with the Waypoints table): click a marker, Ctrl+click adds / removes one, and
+// Selecting (shared with the Mission panel's table): click a marker, Ctrl+click adds / removes one, and
 // the Box / Lasso tools (or Shift+drag for a box) select every point inside what is drawn.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

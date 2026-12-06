@@ -176,7 +176,7 @@ src/                    web UI (TypeScript/React)
                         setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
                         Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
-    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    plan/               PlanMapPanel, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)

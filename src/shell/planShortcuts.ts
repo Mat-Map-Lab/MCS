@@ -1,6 +1,6 @@
 // Planning keyboard shortcuts: Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo/redo, Ctrl+A selects every
 // item, Delete removes the selected items (when not typing in a cell). Active wherever a planning panel is: in the main
-// window when the shown screen has the Planner Map or a Waypoints table in its grid (App), in a
+// window when the shown screen has the Planner Map or a Mission panel in its grid (App), in a
 // pop-out window when it holds one (Workspace).
 import { activePlanStore, planModeStore, redo, removeItems, selectMany, selectedUids, undo } from "../mission/planStore";
 import { moduleOf } from "../panels/instances";

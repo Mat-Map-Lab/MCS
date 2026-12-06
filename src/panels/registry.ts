@@ -15,7 +15,6 @@ import { StatusPanel } from "./status/StatusPanel";
 import { LogicControlsPanel } from "./logic/LogicControlsPanel";
 import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
-import { PlanToolsPanel } from "./plan/PlanToolsPanel";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
 import { moduleOf } from "./instances";
 import { SimLogPanel } from "./sim/SimLogPanel";
@@ -89,8 +88,8 @@ export const MODULES: PanelDef[] = [
   // ---- native to PLAN
   { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always", resizePriority: "high" },
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
-  { id: "waypoints", title: "Waypoints", component: WaypointTablePanel, home: "plan", multi: true },
-  { id: "planTools", title: "Mission", component: PlanToolsPanel, home: "plan" },
+  // "waypoints": the Mission panel (the id is kept: it is saved in layouts).
+  { id: "waypoints", title: "Mission", component: WaypointTablePanel, home: "plan", multi: true },
   // A plugin's page (CONFIG > Plugins), listed under each plugin's name. Kept alive while hidden:
   // a page can be large to reload and holds the user's work in it.
   { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },

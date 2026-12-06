@@ -743,7 +743,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-table tr.warn-row td:not(.leg):not(.leg-gap) { background: rgba(255,69,58,0.12); }
 .wp-table td.auto { color: var(--text-muted); text-align: right; padding-right: 8px; }
 .warn-text { color: #ff8a80; }
-.fence-note { margin-top: 6px; line-height: 1.4; }
 .context-menu {
   position: fixed; z-index: 200; min-width: 200px; padding: 4px;
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px;
@@ -756,6 +755,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 /* ---------- waypoint table ---------- */
 .wp-table-panel { display: flex; flex-direction: column; height: 100%; }
+/* The Mission panel's summary line, under the table. */
+.wp-summary {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 2px;
+  padding: 3px 8px; border-top: 1px solid var(--row-line); font-size: 12px; color: var(--text-muted);
+}
+.wp-summary b { color: var(--text); font-weight: 600; }
 .wp-table-scroll { flex: 1; overflow: auto; }
 .wp-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .wp-table th {
@@ -793,11 +798,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .col-chooser-menu button { margin-top: 6px; width: 100%; }
 
 /* ---------- plan tools ---------- */
-.plan-tools { padding: 8px 10px; overflow: auto; height: 100%; }
-.plan-tools section { margin-bottom: 14px; }
-.plan-tools h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
-.plan-tools .row, .sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .mono { font-family: Consolas, monospace; font-size: 12px; }
 .progress { position: relative; height: 20px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin: 6px 0; }
 .progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-dim); transition: width 0.15s; }

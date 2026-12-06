@@ -1,4 +1,4 @@
-// Overlay mode of the Waypoints panel: the KML overlays drawn on the maps, with show / hide,
+// Overlay mode of the Mission panel: the KML overlays drawn on the maps, with show / hide,
 // line colour, name, zoom-to and remove. Overlays are reference lines only (see
 // mission/overlays.ts): nothing here touches the mission, fence or rally points.
 import { useState } from "react";
@@ -38,7 +38,7 @@ export function OverlayListPanel() {
         <span className="toolbar-sep" />
         <LoadKmlButton compact />
         <span className="muted">
-          {overlays.length} overlay{overlays.length === 1 ? "" : "s"} · lines for reference only, never sent to the vehicle
+          {overlays.length} overlay{overlays.length === 1 ? "" : "s"}, {overlays.filter((o) => o.visible).length} shown · lines for reference only, never sent to the vehicle
         </span>
       </div>
       <div className="wp-table-scroll">
