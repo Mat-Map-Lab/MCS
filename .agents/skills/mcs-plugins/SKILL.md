@@ -7,7 +7,8 @@ description: "Use when changing plugins: crates/mcs-plugin (supervisor, manifest
 
 A plugin is a program outside MCS, in any language, with an `mcs-plugin.json` in its folder.
 MCS never loads plugin code into its own process: a plugin crashing, hanging or flooding output
-can't stall the UI or the link.
+can't stall the UI or the link. Authors' guide `docs/plugins.md`, examples `examples/plugins/`
+(run by `tests/examples.rs`): a protocol change updates all three.
 
 ## Where things are
 - `crates/mcs-plugin` (depends on `mcs-util` only): `run.rs` Supervisor (no window, below-normal
@@ -24,14 +25,13 @@ can't stall the UI or the link.
   off), `plugin-runs\<id>\` (cleared each run).
 
 ## Manifest rules
-- `protocol` is 1; a change that old plugins can't follow bumps it. Unknown fields are refused.
-- `exe` is relative to the plugin folder; `args` use `{mission}`, `{terrainDir}`, `{run}`, `{job}`,
+- `protocol` is 1; bump it for a change old plugins can't follow. Unknown fields are refused.
+- `exe` (`find_exe`): a file in the plugin folder wins, else a bare name (`python`) on PATH. `args` use `{mission}`, `{terrainDir}`, `{run}`, `{job}`,
   `{plugin}`, `{<paramId>}`. An arg that is exactly one placeholder is dropped when empty / off.
 - Param values are SI; `quantity` (alt, dist, short, speed, vspeed) makes the UI show and take them
   in the user's units. Validated in Rust (`PluginParam::accepts`); a saved value that no longer
   fits falls back to the default.
-- Every run also gets `job.json` (mission, home, terrainDir, params) and `MCS_PLUGIN_RUN`,
-  `MCS_PLUGIN_JOB`, `PYTHONUNBUFFERED=1`. Plugins print progress lines on stdout (flush them).
+- A run also gets `job.json` and `MCS_PLUGIN_RUN`, `MCS_PLUGIN_JOB`, `PYTHONUNBUFFERED=1`.
 
 ## Services and permissions
 - Permissions (`telemetry`, `mission`, `map`, `command`) are asked in the manifest and granted by the user;

@@ -113,6 +113,20 @@ How often they are checked, and what that costs:
   check: well under 0.1 ms, about 1 ms of work per second (~0.1 % of one CPU core), far less than
   drawing the HUD and map. These figures are estimates from the code, not a measurement.
 
+## Plugins (CONFIG > Plugins)
+
+A plugin is a program in any language, such as an `.exe` or a Python or Node script, that MCS
+starts beside itself. A plugin can:
+
+- run on the PLAN mission and terrain;
+- follow telemetry;
+- draw on the maps;
+- show a page in a panel;
+- send vehicle commands, which ask you first by default.
+
+Each permission is yours to grant. To write one, see [docs/plugins.md](docs/plugins.md) and the
+examples in [examples/plugins/](examples/plugins/).
+
 ## Customising
 
 - Drag panel tabs to rearrange the DATA screen, as in VS Code: drop in the middle of a panel to add

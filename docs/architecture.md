@@ -130,6 +130,7 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/service.rs        a service: JSON lines on stdin / stdout (protocol 1), an outbox thread that
                         never blocks MCS (newest per topic + a bounded queue), stop with a grace period
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
+  tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
