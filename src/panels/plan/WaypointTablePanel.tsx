@@ -41,6 +41,7 @@ import {
   activePlanStore,
   clearLocks,
   constraintNoteStore,
+  litLegsStore,
   editLeg,
   editPoint,
   hasAltitude,
@@ -481,6 +482,8 @@ function ListTable() {
   });
   /** Row mousedown: plain click selects the row, Ctrl adds / removes it, Shift selects a range. */
   const rowMouseDown = (e: React.MouseEvent, uid: number) => {
+    // A leg box belongs to two rows, not to the one it is drawn in: clicking it selects nothing.
+    if ((e.target as HTMLElement).closest(".leg-val")) return;
     if (e.button !== 0) {
       if (!selection.has(uid)) select(uid); // right-click on a row outside the selection
     } else if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -510,7 +513,7 @@ function ListTable() {
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
-  const { arriving, legFrom } = useMemo(() => {
+  const { arriving, legFrom, departing } = useMemo(() => {
     const ahead = nextLegs(isMission ? plan.home : null, isMission ? plan.items : []);
     let prev = ahead.home;
     let prevKey: RowKey | null = isMission && ahead.home ? "home" : null;
@@ -524,13 +527,46 @@ function ListTable() {
       prevKey = it.uid;
       return leg;
     });
-    return { arriving, legFrom };
+    /** The leg leaving each waypoint (the index of the row it goes to). */
+    const departing = new Map<RowKey, number>();
+    legFrom.forEach((from, i) => from !== null && departing.set(from, i));
+    return { arriving, legFrom, departing };
   }, [plan.home, plan.items, isMission]);
-  /** The leg under the mouse (its row's index): it and both its waypoints' rows are lit. */
+  // Linked highlights between the two halves of the table: a waypoint row under the mouse or
+  // selected lights its two legs (in and out); a leg under the mouse or being edited outlines
+  // its two waypoints' rows. Legs are named by the index of the row they go to.
   const [legHover, setLegHover] = useState<number | null>(null);
-  const legEnds = new Set<RowKey>(
-    legHover !== null && plan.items[legHover] && legFrom[legHover] !== null ? [plan.items[legHover].uid, legFrom[legHover]!] : [],
-  );
+  const [legFocus, setLegFocus] = useState<number | null>(null);
+  const [rowHover, setRowHover] = useState<RowKey | null>(null);
+  const legEnds = new Set<RowKey>();
+  for (const l of [legHover, legFocus]) {
+    if (l !== null && plan.items[l] && legFrom[l] != null) legEnds.add(plan.items[l].uid).add(legFrom[l]!);
+  }
+  const litLegs = new Set<number>([legHover, legFocus].filter((l): l is number => l !== null));
+  const lightLegsOf = (key: RowKey) => {
+    const i = key === "home" ? -1 : plan.items.findIndex((it) => it.uid === key);
+    if (i >= 0 && legFrom[i] != null) litLegs.add(i);
+    const out = departing.get(key);
+    if (out !== undefined) litLegs.add(out);
+  };
+  // A leg hovered or being edited is the one lit (with its waypoints); otherwise the legs of the
+  // waypoint under the mouse and of the selected ones.
+  if (!litLegs.size) {
+    if (rowHover !== null) lightLegsOf(rowHover);
+    for (const uid of selection) lightLegsOf(uid);
+  }
+  // The map lights the same legs.
+  const litKey = [...litLegs].sort((a, b) => a - b).join(",");
+  useEffect(() => {
+    if (!isMission) return;
+    litLegsStore.set(litKey ? litKey.split(",").map(Number) : []);
+    return () => litLegsStore.set([]);
+  }, [litKey, isMission]);
+  /** Row hover, for the waypoint half only (left of the leg columns). */
+  const rowHoverProps = (key: RowKey) => ({
+    onMouseOver: (e: React.MouseEvent) => setRowHover((e.target as HTMLElement).closest("td.leg") ? null : key),
+    onMouseLeave: () => setRowHover(null),
+  });
   /** Fence polygons numbered in list order, with their corner counts (for the Polygon column). */
   const polygons = useMemo(() => {
     const out = new Map<number, { n: number; corners: number }>();
@@ -592,8 +628,9 @@ function ListTable() {
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
     const at = (node: React.ReactNode) => (
-      <div className={`leg-val ${legHover === i ? "lit" : ""}`}
-        onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}>
+      <div className={`leg-val ${typeof i === "number" && litLegs.has(i) ? "lit" : ""}`}
+        onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}
+        onFocus={() => typeof i === "number" && setLegFocus(i)} onBlur={() => setLegFocus(null)}>
         {node}
       </div>
     );
@@ -793,7 +830,7 @@ function ListTable() {
             </tr>
           </thead>
           <tbody>
-            {isMission && <tr className={`home-row ${legEnds.has("home") ? "leg-end" : ""}`}>
+            {isMission && <tr className={`home-row ${legEnds.has("home") ? "leg-end" : ""}`} {...rowHoverProps("home")}>
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
@@ -843,6 +880,7 @@ function ListTable() {
                   className={`${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
                   title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
                   onMouseDown={(e) => rowMouseDown(e, it.uid)}
+                  {...rowHoverProps(it.uid)}
                 >
                   {show("idx") && (
                     <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)}>

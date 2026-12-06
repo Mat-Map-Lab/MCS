@@ -22,7 +22,9 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
   DO_JUMP targets follow their item and fence polygons stay whole; each is one undo step.
 - **Constraints (mission, `mission/constraints.ts`):** position (lat + lon together), Alt,
   Dist, Bearing, AoC lock per row (padlock left of the value; the leg columns are the leg *to*
-  the row, drawn between it and the row before, like a nav log). Typed values and map drags are
+  the row, drawn between it and the row before, like a nav log; a waypoint hovered or selected
+  lights its two legs, a leg hovered or edited outlines its two waypoints, and `litLegsStore`
+  lights the same legs on the map). Typed values and map drags are
   solved with minimal perturbation; drags are a rope and stop where locks can't follow; markers
   stay draggable when locked (no map pan). Home is never moved by the solver. `locks` on
   `PlanItem` / `PlanHome` are UI-only: kept by undo / reorder, stripped by `toMission`.

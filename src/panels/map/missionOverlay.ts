@@ -88,6 +88,19 @@ export class MissionOverlay {
           },
         });
       }
+      // Legs lit from the waypoint table (PLAN): a wide band in the accent colour.
+      const lit = `${opts.id}-lit`;
+      if (!map.getSource(lit)) {
+        map.addSource(lit, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#8cc63f";
+        map.addLayer({
+          id: lit,
+          type: "line",
+          source: lit,
+          paint: { "line-color": accent, "line-width": 10, "line-opacity": 0.6 },
+          layout: { "line-join": "round", "line-cap": "round" },
+        });
+      }
       // Locked legs: a wide band under the path line.
       const locked = `${opts.id}-locked`;
       if (!map.getSource(locked)) {
@@ -265,16 +278,38 @@ export class MissionOverlay {
     }
   }
 
-  /** The legs a lock holds: a locked distance on the leg's end, a locked bearing or climb angle
-   *  on its start (the table's column meanings). Only rebuilt when they change. */
+  /** Light the legs that go to these items (indices), from the previous point on the path. */
+  lightLegs(ends: readonly number[]) {
+    const items = this.lastItems;
+    const home = this.lastHome;
+    const path: { index: number; lat: number; lon: number }[] = [];
+    if (home && (home.x !== 0 || home.y !== 0)) path.push({ index: -1, lat: home.x, lon: home.y });
+    items.forEach((it, index) => isPositional(it) && path.push({ index, lat: it.x, lon: it.y }));
+    const want = new Set(ends);
+    const legs: LonLat[][] = [];
+    for (let k = 0; k + 1 < path.length; k++) {
+      if (want.has(path[k + 1].index)) legs.push([[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]]);
+    }
+    (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
+      type: "FeatureCollection",
+      features: legs.map((leg) => ({
+        type: "Feature",
+        properties: {},
+        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
+      })),
+    });
+  }
+
+  /** The legs a lock holds: a locked distance, bearing or climb angle on the leg's end (the
+   *  table's column meanings). Only rebuilt when they change. */
   private updateLockedLegs(path: { index: number; lat: number; lon: number }[], home: MissionItem | null, items: MissionItem[]) {
     const locksAt = (index: number) => locksOf((index === -1 ? home : items[index]) as { locks?: [] } | null);
     const legs: LonLat[][] = [];
     for (let k = 0; k + 1 < path.length; k++) {
       const a = path[k];
       const b = path[k + 1];
-      const la = locksAt(a.index);
-      if (locksAt(b.index).includes("dist") || la.includes("bearing") || la.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
+      const lb = locksAt(b.index);
+      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
     }
     const key = JSON.stringify(legs);
     if (key === this.lockedKey) return;
@@ -402,7 +437,7 @@ export class MissionOverlay {
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
-    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
+    for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-lit`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);
     }
