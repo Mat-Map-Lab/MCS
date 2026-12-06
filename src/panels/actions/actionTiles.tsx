@@ -75,7 +75,7 @@ export interface TileProps {
 function ArmTile({ v }: TileProps) {
   const force = useStore(forceStore);
   return v.armed ? (
-    <ConfirmButton label="Disarm" confirmId="disarm" className="primary" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
+    <ConfirmButton label="Disarm" confirmId="disarm" armed={v.armed} className="primary" onConfirm={() => run("Disarm", api.arm(v.sysid, false, force))} />
   ) : (
     <ConfirmButton label="Arm" confirmId="arm" className="danger" onConfirm={() => run("Arm", api.arm(v.sysid, true, force))} />
   );
@@ -105,6 +105,7 @@ function SafetyTile({ v }: TileProps) {
       label="Servos Active"
       confirmLabel="Safe the servos?"
       confirmId="servosSafe"
+      armed={v.armed}
       className="safety-btn safety-active"
       title="Servos and motors are live (safety switch off). Click, then confirm, to safe them (safety on)."
       onConfirm={() => set(false)}
@@ -114,6 +115,7 @@ function SafetyTile({ v }: TileProps) {
       label="Servos Safed"
       confirmLabel="Make servos live?"
       confirmId="servosLive"
+      armed={v.armed}
       className="safety-btn safety-safed"
       title="Servos and motors are safed (safety switch on). Confirm to make them live (safety off)."
       onConfirm={() => set(true)}
@@ -136,7 +138,7 @@ function ModeTile({ v, modes, tile }: TileProps) {
   if (!m) return null; // this vehicle has no such mode: leave the cell empty
   const active = v.modeNum === m.number ? "active" : "";
   return m.name === "RTL" ? (
-    <ConfirmButton label="RTL" confirmId="rtl" className={active} onConfirm={() => run("RTL", api.rtl(v.sysid))} />
+    <ConfirmButton label="RTL" confirmId="rtl" armed={v.armed} className={active} onConfirm={() => run("RTL", api.rtl(v.sysid))} />
   ) : (
     <button className={active} onClick={() => run(`Set mode ${m.name}`, api.setMode(v.sysid, m.number))}>
       {m.name}
@@ -243,6 +245,7 @@ function RestartMissionTile({ v }: TileProps) {
       label="Restart Mission"
       confirmLabel="Restart from 1?"
       confirmId="restartMission"
+      armed={v.armed}
       disabled={!ok}
       title={ok ? `Make ${nav.label(0)} the current item (the vehicle goes there in AUTO)` : "No mission read from the vehicle"}
       onConfirm={() => nav.go(0)}

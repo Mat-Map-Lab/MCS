@@ -27,4 +27,9 @@ holdMs: number,
  * A switch: when one of the actions for turning it on (off) fails (the vehicle refused, or
  * didn't answer), it goes back off (on), without running the other list. The user's choice.
  */
-revertOnRefusal: boolean, };
+revertOnRefusal: boolean, 
+/**
+ * The UI won't press it while the vehicle is armed (LAYOUT > Confirmations, "Disallow while
+ * armed"). The user's choice.
+ */
+blockArmed: boolean, };

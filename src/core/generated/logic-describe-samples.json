@@ -2,6 +2,7 @@
   "controls": [
     {
       "actions": [],
+      "blockArmed": false,
       "confirm": "double",
       "holdMs": 3000,
       "id": "s1",

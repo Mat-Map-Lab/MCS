@@ -147,6 +147,10 @@ pub struct LogicControl {
     /// didn't answer), it goes back off (on), without running the other list. The user's choice.
     #[serde(default)]
     pub revert_on_refusal: bool,
+    /// The UI won't press it while the vehicle is armed (LAYOUT > Confirmations, "Disallow while
+    /// armed"). The user's choice.
+    #[serde(default)]
+    pub block_armed: bool,
 }
 
 fn default_hold_ms() -> u32 {
@@ -156,7 +160,7 @@ fn default_hold_ms() -> u32 {
 impl LogicControl {
     /// A control with no actions of its own.
     pub fn new(id: impl Into<String>, name: impl Into<String>, kind: ControlType) -> Self {
-        Self { id: id.into(), name: name.into(), kind, actions: Vec::new(), off_actions: Vec::new(), confirm: PressConfirm::default(), hold_ms: default_hold_ms(), revert_on_refusal: false }
+        Self { id: id.into(), name: name.into(), kind, actions: Vec::new(), off_actions: Vec::new(), confirm: PressConfirm::default(), hold_ms: default_hold_ms(), revert_on_refusal: false, block_armed: false }
     }
 }
 

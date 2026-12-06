@@ -23,7 +23,7 @@ export const newId = () => Math.random().toString(36).slice(2, 10);
 
 /** A new button / switch with no actions of its own (it asks first once it has vehicle ones). */
 export function newControl(type: LogicControl["type"], name: string, id = newId()): LogicControl {
-  return { id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false };
+  return { id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false, blockArmed: false };
 }
 
 // ------------------------------------------------------------------ inputs

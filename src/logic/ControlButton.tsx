@@ -47,7 +47,7 @@ export function ControlButton(props: {
       title={title}
       needsConfirm={asks}
       disabled={!!result?.busy}
-      styleOverride={{ mode: c.confirm, holdMs: c.holdMs }}
+      styleOverride={{ mode: c.confirm, holdMs: c.holdMs, blockArmed: c.blockArmed }}
       onConfirm={() => void (c.type === "button" ? pressButton(c.id) : setSwitch(c.id, "toggle"))}
     />
   );

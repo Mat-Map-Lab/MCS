@@ -59,6 +59,7 @@ export function FlyToMenuItems(props: { point: FlyToPoint; onAskAlt: () => void;
         label="Fly To Here"
         confirmLabel="Fly here? Click again"
         confirmId="flyToHere"
+        armed={!!v?.armed}
         disabled={!!blocked}
         title={blocked ?? "Switch to Guided and fly here at the current altitude, then hold here"}
         onConfirm={() => {
@@ -182,6 +183,7 @@ export function FlyToAltDialog(props: { point: FlyToPoint; doc: Document; onClos
           <ConfirmButton
             label="Fly"
             confirmId="flyToHereAlt"
+            armed={!!v?.armed}
             className="primary fly-to-go"
             disabled={!valid || !!blocked}
             title={valid ? undefined : "Type an altitude"}

@@ -3,7 +3,7 @@
 // Actions tab page lists only the ones on the Actions tab.
 import { act as reactAct, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { control, startApp } from "../test/harness";
+import { control, startApp, vehicle } from "../test/harness";
 
 const settle = () => reactAct(() => new Promise((r) => setTimeout(r, 0)));
 /** The row names in a group (the "Try it" sample shows the name too). */
@@ -39,6 +39,51 @@ describe("LAYOUT > Confirmations: your buttons and switches", () => {
     fireEvent.click(screen.getByRole("button", { name: "All to defaults" }));
     await settle();
     expect(controlsStore.get()[0].confirm).toBe("none");
+  });
+
+  it("Disallow while armed: greys the button out while armed; saved with yours", async () => {
+    localStorage.clear();
+    const app = await startApp({ logic: { controls: [control("rb", "Reboot", "button", { actions: [relay] })] } });
+    const { ConfirmationsEditor } = await import("./ConfirmationsEditor");
+    const { ConfirmButton } = await import("../shell/ConfirmButton");
+    const { controlsStore } = await import("../logic/engine");
+    let ran = 0;
+    render(
+      <>
+        <ConfirmationsEditor />
+        <ConfirmButton label="RTL now" confirmId="rtl" onConfirm={() => ran++} />
+      </>,
+    );
+    const rowOf = (label: string) => screen.getAllByText(label, { selector: ".confirm-row-label" })[0].closest(".confirm-row") as HTMLElement;
+    // Not offered for Arm and Disarm.
+    expect(within(rowOf("Arm")).queryByLabelText("Disallow while armed")).toBeNull();
+    expect(within(rowOf("Disarm")).queryByLabelText("Disallow while armed")).toBeNull();
+
+    fireEvent.click(within(rowOf("RTL mode button")).getByLabelText("Disallow while armed"));
+    const rtl = screen.getByRole("button", { name: "RTL now" });
+    await reactAct(() => app.sendTelemetry(vehicle({ armed: true })));
+    expect(rtl).toBeDisabled();
+    await reactAct(() => app.sendTelemetry(vehicle({ armed: false })));
+    expect(rtl).toBeEnabled();
+    fireEvent.click(rtl);
+    // Armed between the first and the second click: it doesn't run.
+    await reactAct(() => app.sendTelemetry(vehicle({ armed: true })));
+    fireEvent.click(rtl);
+    expect(ran).toBe(0);
+    await reactAct(() => app.sendTelemetry(vehicle({ armed: false })));
+    fireEvent.click(rtl);
+    fireEvent.click(rtl);
+    expect(ran).toBe(1);
+
+    // "Default" clears it.
+    fireEvent.click(within(rowOf("RTL mode button")).getByRole("button", { name: "Default" }));
+    expect(within(rowOf("RTL mode button")).getByLabelText("Disallow while armed")).not.toBeChecked();
+
+    // Your own button: saved with it.
+    const group = screen.getByText("Your buttons & switches").closest(".confirm-group") as HTMLElement;
+    fireEvent.click(within(group).getByLabelText("Disallow while armed"));
+    await settle();
+    expect(controlsStore.get()[0].blockArmed).toBe(true);
   });
 
   it("the Actions tab page lists only the ones on the Actions tab", async () => {
