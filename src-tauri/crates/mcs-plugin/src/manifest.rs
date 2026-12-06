@@ -273,6 +273,84 @@ impl PluginManifest {
         self.exe.split(['/', '\\']).filter(|p| !p.is_empty()).fold(dir.to_path_buf(), |path, part| path.join(part))
     }
 
+    /// The program to run: [`Self::exe_path`] when that file exists (a program in the plugin's
+    /// folder always wins); else, for a bare name such as `python`, `node` or `pwsh`, the first
+    /// match on PATH (an interpreter running the plugin's script).
+    pub fn find_exe(&self, dir: &Path) -> Result<PathBuf, String> {
+        let in_folder = self.exe_path(dir);
+        if in_folder.is_file() {
+            return Ok(in_folder);
+        }
+        if !is_bare_name(&self.exe) {
+            return Err(format!("its program is missing: {}", in_folder.display()));
+        }
+        // `los` finds `los.exe` in the folder, as Windows would, before PATH.
+        let with_exe = dir.join(format!("{}.exe", self.exe));
+        if Path::new(&self.exe).extension().is_none() && with_exe.is_file() {
+            return Ok(with_exe);
+        }
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        on_path(&self.exe, &path).ok_or_else(|| match Path::new(&self.exe).extension() {
+            Some(_) => format!("its program is missing: {} (not on PATH either)", in_folder.display()),
+            None if on_path_any(&self.exe, &path).is_some_and(|p| is_store_shortcut(&p)) => {
+                format!("{} isn't installed: only the Microsoft Store shortcut to install it was found", self.exe)
+            }
+            None => format!("{} isn't installed (not in the plugin's folder or on PATH)", self.exe),
+        })
+    }
+}
+
+/// A program name with no folder (`python`, `node.exe`): looked up on PATH if it isn't in the
+/// plugin's folder.
+fn is_bare_name(exe: &str) -> bool {
+    !exe.is_empty() && !exe.contains(['/', '\\', ':'])
+}
+
+/// `name` (or `name.exe`) in the first folder of `path` that has it, passing over the Microsoft
+/// Store's "install Python" shortcut ([`is_store_shortcut`]): a real Python later on PATH is used.
+pub(crate) fn on_path(name: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
+    candidates(name, path).find(|p| !is_store_shortcut(p))
+}
+
+fn on_path_any(name: &str, path: &std::ffi::OsStr) -> Option<PathBuf> {
+    candidates(name, path).next()
+}
+
+fn candidates<'a>(name: &str, path: &'a std::ffi::OsStr) -> impl Iterator<Item = PathBuf> + 'a {
+    let names: Vec<String> = if Path::new(name).extension().is_some() || cfg!(not(windows)) {
+        vec![name.to_string()]
+    } else {
+        vec![format!("{name}.exe"), format!("{name}.com")]
+    };
+    std::env::split_paths(path).filter(|d| d.is_absolute()).flat_map(move |d| names.iter().map(|n| d.join(n)).collect::<Vec<_>>()).filter(|p| p.is_file())
+}
+
+/// Windows' `python` / `python3` in `WindowsApps` when Python isn't installed: a shortcut that
+/// only offers to install it (exit code 9009). Python from the Store has its package folder there.
+fn is_store_shortcut(p: &Path) -> bool {
+    let Some(dir) = p.parent().filter(|d| d.file_name().is_some_and(|n| n.eq_ignore_ascii_case("WindowsApps"))) else {
+        return false;
+    };
+    let stem = p.file_stem().map(|s| s.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    if stem != "python" && stem != "python3" {
+        return false;
+    }
+    let installed = std::fs::read_dir(dir).is_ok_and(|entries| {
+        entries.flatten().any(|e| e.file_name().to_string_lossy().starts_with("PythonSoftwareFoundation.Python"))
+    });
+    !installed
+}
+
+/// Why a plugin's program ended with this exit code, when it says more than the number: the
+/// Microsoft Store's `python` shortcut, run when Python isn't installed, exits 9009.
+pub fn explain_exit(exe: &Path, code: Option<i32>) -> Option<String> {
+    let store = exe.components().any(|c| c.as_os_str().eq_ignore_ascii_case("WindowsApps"));
+    let name = exe.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    (store && code == Some(9009)).then(|| format!("{name} isn't installed: only the Microsoft Store shortcut to install it was found"))
+}
+
+impl PluginManifest {
+
     pub fn validate(&self) -> Result<(), String> {
         if self.protocol != PROTOCOL {
             return Err(format!(
@@ -500,6 +578,65 @@ mod tests {
             let abs = PluginManifest { exe: r"C:\Windows\system32\cmd.exe".into(), ..m };
             assert_eq!(abs.exe_path(&dir), PathBuf::from(r"C:\Windows\system32\cmd.exe"));
         }
+    }
+
+    #[test]
+    fn a_program_in_the_plugin_folder_wins_else_a_bare_name_is_found_on_path() {
+        let root = std::env::temp_dir().join(format!("mcs-plugin-exe-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (plugin, bin) = (root.join("plugin"), root.join("bin"));
+        std::fs::create_dir_all(plugin.join("dist")).unwrap();
+        std::fs::create_dir_all(&bin).unwrap();
+        let exe = if cfg!(windows) { "tool.exe" } else { "tool" };
+        std::fs::write(bin.join(exe), b"").unwrap();
+        let m = |exe: &str| PluginManifest { exe: exe.into(), ..manifest(GOOD).unwrap() };
+
+        // On PATH (a PATH of our own: the real one varies by PC).
+        let path = std::env::join_paths([Path::new("relative"), &bin]).unwrap();
+        assert_eq!(on_path("tool", &path), Some(bin.join(exe)));
+        assert_eq!(on_path("nothing-here", &path), None);
+
+        // The plugin's own program, even when one of the same name is on PATH.
+        std::fs::write(plugin.join(exe), b"").unwrap();
+        assert_eq!(m("tool").find_exe(&plugin).unwrap(), plugin.join(exe));
+        std::fs::write(plugin.join("dist").join("los.exe"), b"").unwrap();
+        assert_eq!(m("dist/los.exe").find_exe(&plugin).unwrap(), plugin.join("dist").join("los.exe"));
+
+        // A path into the folder is never looked up on PATH; a missing bare name says so.
+        assert!(m("dist/missing.exe").find_exe(&plugin).unwrap_err().starts_with("its program is missing"));
+        assert_eq!(m("no-such-interpreter-x").find_exe(&plugin).unwrap_err(), "no-such-interpreter-x isn't installed (not in the plugin's folder or on PATH)");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_store_python_shortcut_is_passed_over_for_a_real_python() {
+        let root = std::env::temp_dir().join(format!("mcs-plugin-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (store, real) = (root.join("WindowsApps"), root.join("Python312"));
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::create_dir_all(&real).unwrap();
+        let exe = if cfg!(windows) { "python.exe" } else { "python" };
+        std::fs::write(store.join(exe), b"").unwrap();
+        let only_store = std::env::join_paths([&store]).unwrap();
+        assert_eq!(on_path("python", &only_store), None, "the shortcut isn't Python");
+        assert_eq!(on_path_any("python", &only_store), Some(store.join(exe)));
+
+        std::fs::write(real.join(exe), b"").unwrap();
+        let both = std::env::join_paths([&store, &real]).unwrap();
+        assert_eq!(on_path("python", &both), Some(real.join(exe)), "a real Python later on PATH");
+
+        // Python installed from the Store: its alias is the real thing.
+        std::fs::create_dir_all(store.join("PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0")).unwrap();
+        assert_eq!(on_path("python", &both), Some(store.join(exe)));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_store_python_shortcut_is_explained() {
+        let store = Path::new(r"C:\Users\u\AppData\Local\Microsoft\WindowsApps\python.exe");
+        assert_eq!(explain_exit(store, Some(9009)).unwrap(), "python isn't installed: only the Microsoft Store shortcut to install it was found");
+        assert_eq!(explain_exit(store, Some(1)), None);
+        assert_eq!(explain_exit(Path::new(r"C:\Python312\python.exe"), Some(9009)), None);
     }
 
     #[test]

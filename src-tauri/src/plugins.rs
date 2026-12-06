@@ -344,7 +344,9 @@ fn run<R: Runtime>(
             Ok(PluginRunResult { page, seconds })
         }
         Ended::Exited(code) => {
-            let why = if errors.is_empty() {
+            let why = if let Some(why) = mcs_plugin::manifest::explain_exit(&spec.exe, code) {
+                why
+            } else if errors.is_empty() {
                 format!("it stopped with exit code {}", code.map_or("none".into(), |c| c.to_string()))
             } else {
                 errors.join("\n")

@@ -135,11 +135,9 @@ impl Registry {
                             info.error = Some(format!("another plugin has the id \"{}\": {}", m.id, other.display()));
                         } else {
                             seen_ids.push((m.id.clone(), s.dir.clone()));
-                            let exe = m.exe_path(&s.dir);
-                            if exe.is_file() {
-                                info.exe = Some(exe.display().to_string());
-                            } else {
-                                info.error = Some(format!("its program is missing: {}", exe.display()));
+                            match m.find_exe(&s.dir) {
+                                Ok(exe) => info.exe = Some(exe.display().to_string()),
+                                Err(e) => info.error = Some(e),
                             }
                         }
                         info.values = m.values(&s.values);

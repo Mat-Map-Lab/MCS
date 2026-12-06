@@ -36,7 +36,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 ## Rules
 - Sockets bind 127.0.0.1 only (each rebuilt test exe would get a firewall prompt), never a port
   Mission Planner holds (14550).
-- Fake vehicles only (`examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
+- Fake vehicles only (`src-tauri/crates/mcs-vehicle/examples/sim_vehicle.rs`, the test helpers); never a real vehicle.
 - No wall-clock timing in pass/fail except stress tests' loose limits.
 - A test that asserts a bug fixed fails without the fix: run it once without it.
 

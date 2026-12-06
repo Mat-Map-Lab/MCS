@@ -8,7 +8,7 @@
 //! [`PUMP_HZ`] times a second.
 
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -164,13 +164,13 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, host: &PluginHost, info: &Pl
     log::info!("plugin {id}: starting its service: {} {}", spec.exe.display(), spec.args.join(" "));
     let name = m.name.clone();
     let line_app = app.clone();
-    let exit_app = app.clone();
+    let (exit_app, exit_exe) = (app.clone(), spec.exe.clone());
     let (line_id, exit_id) = (id.clone(), id.clone());
     let mut log_window = (Instant::now(), 0usize);
     let service = host.supervisor().start_service(
         &spec,
         move |stream, line| on_line(&line_app, &line_id, stream, &line, &mut log_window),
-        move |code| on_exit(&exit_app, &exit_id, code),
+        move |code| on_exit(&exit_app, &exit_id, &exit_exe, code),
     )?;
     let running = Arc::new(Running {
         service,
@@ -292,7 +292,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
     }
 }
 
-fn on_exit<R: Runtime>(app: &AppHandle<R>, id: &str, code: Option<i32>) {
+fn on_exit<R: Runtime>(app: &AppHandle<R>, id: &str, exe: &Path, code: Option<i32>) {
     let services = app.state::<Services>();
     let mut running = services.running.lock().unwrap();
     // Only if it is still the one listed (not one started again since).
@@ -303,7 +303,7 @@ fn on_exit<R: Runtime>(app: &AppHandle<R>, id: &str, code: Option<i32>) {
     let failed = code != Some(0) && code.is_some();
     let status = match code {
         Some(0) => "Stopped".to_string(),
-        Some(c) => format!("Stopped with exit code {c}"),
+        Some(c) => mcs_plugin::manifest::explain_exit(exe, code).map_or_else(|| format!("Stopped with exit code {c}"), |why| format!("Stopped: {why}")),
         None => "Stopped".to_string(),
     };
     if failed {
