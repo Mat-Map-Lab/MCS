@@ -12,6 +12,7 @@ import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/g
 import { missionJumps } from "../../mission/jumps";
 import { currentFamily, firstSeq } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
+import { addLoiterChevrons } from "./loiterChevrons";
 
 /** Acceptance-radius circles; loiter circles use the path colour. */
 const ACCEPT_COLOR = "#7fd0ff";
@@ -82,6 +83,14 @@ export class MissionOverlay {
           },
         });
       }
+      // Chevrons on loiter circles: which way they are flown.
+      addLoiterChevrons(map, {
+        id: `${radii}-dir`,
+        source: radii,
+        color: opts.lineColor ?? "#ffe14d",
+        filter: ["has", "direction"],
+        opacity: ["case", ["get", "fromParam"], 0.55, 0.95],
+      });
       const src = `${opts.id}-path`;
       if (!map.getSource(src)) {
         map.addSource(src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -197,8 +206,8 @@ export class MissionOverlay {
       type: "FeatureCollection",
       features: circles.map((c) => ({
         type: "Feature",
-        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index },
-        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius) },
+        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
+        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius, c.direction) },
       })),
     });
 
@@ -344,6 +353,7 @@ export class MissionOverlay {
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
+    if (this.map.getLayer(`${this.opts.id}-radii-dir`)) this.map.removeLayer(`${this.opts.id}-radii-dir`);
     for (const id of [`${this.opts.id}-path`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);
