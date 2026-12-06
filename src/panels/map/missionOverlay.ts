@@ -12,6 +12,7 @@ import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/g
 import { missionJumps } from "../../mission/jumps";
 import { currentFamily, firstSeq } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
+import { missionTangents } from "../../mission/tangents";
 import { addLoiterChevrons } from "./loiterChevrons";
 
 /** Acceptance-radius circles; loiter circles use the path colour. */
@@ -102,7 +103,7 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
-      // DO_JUMP lines (dashed), above the path so they show where they run along it.
+      // DO_JUMP and loiter exit-tangent lines (dashed), above the path so they show where they run along it.
       const jumps = `${opts.id}-jumps`;
       if (!map.getSource(jumps)) {
         map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -199,7 +200,8 @@ export class MissionOverlay {
     const circles = missionRadii(items, family, paramValue);
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
-    const key = JSON.stringify([circles, jumps, seq0]);
+    const tangents = missionTangents(items, family, circles);
+    const key = JSON.stringify([circles, jumps, tangents, seq0]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     (this.map.getSource(`${this.opts.id}-radii`) as GeoJSONSource | undefined)?.setData({
@@ -211,13 +213,17 @@ export class MissionOverlay {
       })),
     });
 
-    const lines = jumps.map((j) => splitAntimeridian(greatCirclePath([[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]])));
+    // DO_JUMP lines and loiter exit-tangent lines share the dashed orange layer.
+    const lines = [
+      ...jumps.map((j) => ({ index: j.index, a: [j.from.lon, j.from.lat] as LonLat, b: [j.to.lon, j.to.lat] as LonLat })),
+      ...tangents.map((t) => ({ index: t.index, a: t.from, b: t.to })),
+    ];
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: jumps.map((j, k) => ({
+      features: lines.map((l) => ({
         type: "Feature",
-        properties: { index: j.index },
-        geometry: { type: "MultiLineString", coordinates: lines[k] },
+        properties: { index: l.index },
+        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([l.a, l.b])) },
       })),
     });
 
