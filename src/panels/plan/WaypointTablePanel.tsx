@@ -157,7 +157,7 @@ function NumCell(props: {
       ref={inputRef}
       className={`num ${bad ? "bad" : ""} ${props.className ?? ""}`}
       value={text ?? fmt(props.value)}
-      title={props.title && hasWheel ? `${props.title}\nClick in, then the mouse wheel steps it${props.wheelScaled ? " (about 1 % of the value a tick)" : ""} (Shift: ×10, Ctrl: ×0.1).` : props.title}
+      title={props.title}
       onFocus={(e) => {
         initial.current = plain(props.value);
         setText(initial.current);
@@ -203,9 +203,7 @@ function LockBtn(props: { locked: boolean; what: string; onToggle: () => void })
     <button
       type="button"
       className={`lock-btn ${props.locked ? "on" : ""}`}
-      title={props.locked
-        ? `${props.what} is locked: it holds while other values are edited or waypoints dragged. Click to unlock.`
-        : `Lock ${props.what}: it then holds while other values are edited or waypoints dragged (on a selected row: every selected row)`}
+      title={props.locked ? `Locked: ${props.what}` : `Lock ${props.what}`}
       onMouseDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={props.onToggle}
@@ -570,7 +568,7 @@ function ListTable() {
           {leg && locked(
             <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
               wheelStep={1} wrap={360}
-              title="Bearing to the next waypoint (degrees true). Type one to turn the leg: the next waypoint moves round, as far away as before."
+              title="Bearing to the next waypoint (° true)"
               onCommit={typeLeg(key, "bearing")} />,
             key, "bearing", locks, "the bearing to the next waypoint",
           )}
@@ -582,7 +580,7 @@ function ListTable() {
             <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
               wheelStep={0.1}
               validate={(v) => Math.abs(v) < 89}
-              title="Climb angle to the next waypoint (negative = descending). Type one to change the next waypoint's altitude."
+              title="Climb angle to the next waypoint (negative = descending)"
               onCommit={typeLeg(key, "aoc")} />,
             key, "aoc", locks, "the climb angle to the next waypoint",
           )}
@@ -649,13 +647,13 @@ function ListTable() {
         </div>
         <div className="tb-group">
         <button disabled={selCount < 2} onClick={() => reverseItems()}
-          title="Reverse the order of the selected rows (select 2 or more; Ctrl+A selects them all)">
+          title="Reverse the order of the selected rows">
           Reverse
         </button>
-        <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows (Ctrl+click to select two)">Swap</button>
+        <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows">Swap</button>
         {isMission && (
           <button disabled={!routeRun(plan)} onClick={() => shortestRoute()}
-            title="Reorder the selected waypoints into the shortest path from the waypoint before them to the one after (select 3 or more rows in a row, all with a position)">
+            title="Shortest path through the selected waypoints">
             Shortest
           </button>
         )}
@@ -663,7 +661,7 @@ function ListTable() {
         {isMission && (
           <button disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
             onClick={() => clearLocks([...selection])}
-            title="Unlock every value on the selected rows (lock values with the padlock in their cells)">
+            title="Unlock the selected rows">
             Unlock
           </button>
         )}
@@ -850,7 +848,7 @@ function ListTable() {
                     <td {...cell("lat", hasLoc ? "" : "na")}>
                       {!hasLoc ? "–" : isMission ? locked(
                         <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => editPoint(it.uid, { lat: v })} />,
-                        it.uid, "pos", locks, "the position (latitude and longitude together)",
+                        it.uid, "pos", locks, "the position",
                       ) : (
                         <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => edit((x) => ({ ...x, x: v }))} />
                       )}
@@ -860,7 +858,7 @@ function ListTable() {
                     <td {...cell("lon", hasLoc ? "" : "na")}>
                       {!hasLoc ? "–" : isMission ? locked(
                         <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => editPoint(it.uid, { lon: v })} />,
-                        it.uid, "pos", locks, "the position (latitude and longitude together)",
+                        it.uid, "pos", locks, "the position",
                       ) : (
                         <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => edit((x) => ({ ...x, y: v }))} />
                       )}
@@ -894,7 +892,7 @@ function ListTable() {
                         <NumCell value={convert("dist", legs[i]!, units)} decimals={decimalsFor("dist", 2, units)}
                           wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
                           format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
-                          title="Distance from the previous waypoint. Type one to move this waypoint along the leg."
+                          title="Distance from the previous waypoint"
                           onCommit={(v, continuing) => editLeg(it.uid, "dist", toSI("dist", v, units), !continuing)} />,
                         it.uid, "dist", locks, "the distance from the previous waypoint",
                       )}
