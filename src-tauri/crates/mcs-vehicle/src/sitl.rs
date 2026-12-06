@@ -188,7 +188,7 @@ pub struct Sitl {
     child: Mutex<Option<Child>>,
     agent: ureq::Agent,
     #[cfg(windows)]
-    job: Option<job::KillOnClose>,
+    job: Option<mcs_util::job::KillOnClose>,
 }
 
 impl Sitl {
@@ -204,7 +204,7 @@ impl Sitl {
             child: Mutex::new(None),
             agent,
             #[cfg(windows)]
-            job: job::KillOnClose::new(),
+            job: mcs_util::job::KillOnClose::new(),
         }
     }
 
@@ -470,63 +470,6 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), String> {
 impl Drop for Sitl {
     fn drop(&mut self) {
         self.stop();
-    }
-}
-
-/// Windows job object with "kill on close": processes assigned to it are terminated by the OS
-/// as soon as MCS exits for any reason (normal exit, crash, or being force-killed), so a
-/// simulator can never be left running in the background.
-#[cfg(windows)]
-mod job {
-    use std::os::windows::io::AsRawHandle;
-    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
-    use windows_sys::Win32::System::JobObjects::{
-        AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject,
-    };
-
-    pub struct KillOnClose(HANDLE);
-    // The handle is only used through thread-safe Win32 calls.
-    unsafe impl Send for KillOnClose {}
-    unsafe impl Sync for KillOnClose {}
-
-    impl KillOnClose {
-        pub fn new() -> Option<Self> {
-            // SAFETY: plain Win32 calls with valid pointers; the handle is owned by Self.
-            unsafe {
-                let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-                if h.is_null() {
-                    return None;
-                }
-                let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-                info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-                let ok = SetInformationJobObject(
-                    h,
-                    JobObjectExtendedLimitInformation,
-                    &info as *const _ as *const core::ffi::c_void,
-                    std::mem::size_of_val(&info) as u32,
-                );
-                if ok == 0 {
-                    CloseHandle(h);
-                    return None;
-                }
-                Some(Self(h))
-            }
-        }
-
-        pub fn assign(&self, child: &std::process::Child) -> bool {
-            // SAFETY: both handles are valid for the duration of the call.
-            unsafe { AssignProcessToJobObject(self.0, child.as_raw_handle() as HANDLE) != 0 }
-        }
-    }
-
-    impl Drop for KillOnClose {
-        fn drop(&mut self) {
-            // SAFETY: we own the handle.
-            unsafe {
-                CloseHandle(self.0);
-            }
-        }
     }
 }
 

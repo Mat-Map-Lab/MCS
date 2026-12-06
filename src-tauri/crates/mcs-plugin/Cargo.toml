@@ -1,0 +1,16 @@
+[package]
+name = "mcs-plugin"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+
+[dependencies]
+mcs-util = { path = "../mcs-util" }
+log = "0.4.35"
+
+# A stand-in plugin for the tests (tests/run.rs): prints, floods, hangs or fails on request.
+[[bin]]
+name = "fake_plugin"
+path = "src/bin/fake_plugin.rs"
+test = false

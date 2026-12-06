@@ -2104,6 +2104,7 @@ dependencies = [
  "log",
  "mcs-logic",
  "mcs-map",
+ "mcs-plugin",
  "mcs-util",
  "mcs-vehicle",
  "serde",
@@ -2142,10 +2143,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-plugin"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "mcs-util",
+]
+
+[[package]]
 name = "mcs-util"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -2163,7 +2173,6 @@ dependencies = [
  "serialport",
  "ts-rs",
  "ureq",
- "windows-sys 0.101.0",
 ]
 
 [[package]]

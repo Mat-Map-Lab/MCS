@@ -23,6 +23,7 @@ import { SimMapPanel } from "./sim/SimMapPanel";
 import { SimSetupPanel } from "./sim/SimSetupPanel";
 import { SystemLogPanel } from "./debug/SystemLogPanel";
 import { MavlinkInspectorPanel } from "./debug/MavlinkInspectorPanel";
+import { AntennaLosPanel } from "./plugin/AntennaLosPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
 export type ModuleHome = "data" | "plan" | "config" | "sim" | "debug";
@@ -70,6 +71,9 @@ export const MODULES: PanelDef[] = [
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
   { id: "waypoints", title: "Waypoints", component: WaypointTablePanel, home: "plan", multi: true },
   { id: "planTools", title: "Mission", component: PlanToolsPanel, home: "plan" },
+  // The AntennaLOS plugin's line-of-sight page for the PLAN mission (plugins phase 0). Kept
+  // alive while hidden: the page is large to reload and holds the user's GCS edits.
+  { id: "antennaLos", title: "Antenna LOS", component: AntennaLosPanel, home: "plan", renderer: "always" },
   // ---- native to CONFIG
   // The Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters and
   // pending edits as the CONFIG screen).

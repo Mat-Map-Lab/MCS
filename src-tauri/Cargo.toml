@@ -20,6 +20,7 @@ mcs-vehicle = { path = "crates/mcs-vehicle" }
 mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-util = { path = "crates/mcs-util" }
+mcs-plugin = { path = "crates/mcs-plugin" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -46,7 +47,7 @@ windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Syst
 # (crates/) are workspace members so all share one Cargo.lock and target/.
 [workspace]
 resolver = "3"
-members = ["crates/mcs-util", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic"]
+members = ["crates/mcs-util", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin"]
 
 [profile.release]
 codegen-units = 1

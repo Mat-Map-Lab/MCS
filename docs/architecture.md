@@ -35,6 +35,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, missions, params, SITL | `mcs-util` |
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
+| `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
@@ -44,14 +45,16 @@ npm commands run from the repo root; cargo commands run from `src-tauri/`.
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  src/plugins.rs        running plugins (inputs: mission, terrain), mcsplugin:// protocol (their pages)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
 src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
+  src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
 src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested)
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
@@ -111,6 +114,11 @@ src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public AP
                         with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
                         sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
                         tests/logic_loopback (fake ArduPlane on loopback)
+src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
+  src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
+                        time limit, cancel, output read on its own threads (lines capped)
+  src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
+  src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -121,6 +129,7 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
+  plugins/              plugin runs (store, progress events)
   debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
                         new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),

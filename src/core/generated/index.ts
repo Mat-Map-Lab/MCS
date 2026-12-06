@@ -68,6 +68,8 @@ export type { ParamProgress } from "./ParamProgress";
 export type { ParamSet } from "./ParamSet";
 export type { ParamSource } from "./ParamSource";
 export type { ParamType } from "./ParamType";
+export type { PluginProgress } from "./PluginProgress";
+export type { PluginRunResult } from "./PluginRunResult";
 export type { PortInfo } from "./PortInfo";
 export type { PressConfirm } from "./PressConfirm";
 export type { Quantity } from "./Quantity";
