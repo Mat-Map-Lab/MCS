@@ -69,15 +69,12 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       canvas.style.width = `${size.w}px`;
       canvas.style.height = `${size.h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      dirty = true;
       const last = dataHudSizeStore.get();
       if (source === "live" && !editing && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
         dataHudSizeStore.set(size);
       }
+      paint();
     };
-    const ro = new ResizeObserver(resize);
-    ro.observe(wrap);
-    resize();
 
     const markDirty = () => (dirty = true);
     markDirtyRef.current = markDirty;
@@ -113,9 +110,16 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
         lastArmedBanner = armedBanner; // "ARMED" goes away 5 s after arming, not at the next second tick
         dirty = true;
       }
-      if (!dirty || size.w === 0 || size.h === 0) return;
+      if (dirty) paint();
+    };
+    // Draws now. Setting canvas.width clears the canvas, so resize() paints straight away: waiting
+    // for the next frame shows one blank (black) frame on every resize step.
+    function paint() {
+      if (size.w === 0 || size.h === 0) return;
       dirty = false;
       const demo = source === "demo";
+      const now = new Date();
+      const armedBanner = !demo && armedBannerVisible(now.getTime());
       const v = demo ? DEMO_VEHICLE : vehicleStore.get();
       const latest = demo ? null : messagesStore.get().find((m) => m.source === "vehicle");
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
@@ -123,7 +127,10 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const horizonImg = horizonImage(horizon.image, markDirty);
       boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), editing, horizon, horizonImage: horizonImg });
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
-    };
+    }
+    const ro = new ResizeObserver(resize);
+    ro.observe(wrap);
+    resize();
     raf = rafWin.requestAnimationFrame(frame);
 
     return () => {
