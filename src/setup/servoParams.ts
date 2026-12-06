@@ -3,8 +3,7 @@
 // parameters Mission Planner's Servo Output page shows: reversed, function, min, trim, max.
 // Each change is written straight away (as Mission Planner does), not held for "Write Params".
 import type { Param } from "../core/types";
-import { vehicleStore } from "../core/telemetry";
-import { discardPending, fromAutopilot, metaFor, paramStore, writeParamNow } from "../config/paramStore";
+import { writeSetupParam } from "./setupParams";
 
 /** ArduPilot numbers outputs 1…32 (SERVO_OUTPUT_RAW port 0 = 1-16, port 1 = 17-32). */
 export const MAX_OUTPUTS = 32;
@@ -43,29 +42,8 @@ export const BAR_MAX = 2200;
 /** Where `pwm` sits on the bar, 0…1. */
 export const barFraction = (pwm: number) => Math.min(1, Math.max(0, (pwm - BAR_MIN) / (BAR_MAX - BAR_MIN)));
 
-/** The parameters can be written: they came from the autopilot of the vehicle connected now. */
-export function canWrite(): boolean {
-  return fromAutopilot(paramStore.get(), vehicleStore.get());
-}
-
-/**
- * Write one output parameter now. Asks first (`confirm`) while the vehicle is armed or when the
- * value is outside the documented range; returns false if the user said no. Throws if the
- * vehicle didn't take it. An unwritten edit of the same parameter (Full Parameter Tree) is
- * dropped: this value replaces it.
- */
-export async function writeServoParam(name: string, value: number, confirm: (text: string) => Promise<boolean>): Promise<boolean> {
-  const s = paramStore.get();
-  if (!canWrite() || s.sysid === null) throw new Error("Vehicle not connected");
-  const warnings: string[] = [];
-  const range = metaFor(name)?.range;
-  if (range && (value < range[0] || value > range[1])) warnings.push(`${value} is outside ${range[0]} … ${range[1]}.`);
-  if (vehicleStore.get()?.armed) warnings.push("The vehicle is ARMED.");
-  if (warnings.length && !(await confirm(`Set ${name} to ${value}?\n\n${warnings.join("\n")}`))) return false;
-  discardPending(name);
-  await writeParamNow(s.sysid, name, value);
-  return true;
-}
+/** Write one output parameter now: see `writeSetupParam`. */
+export const writeServoParam = writeSetupParam;
 
 // ---------------------------------------------------------------------------------------------
 // Arrow step multipliers (the 1× / 5× / 10× / 100× selector above the table; the user can edit

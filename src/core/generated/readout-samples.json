@@ -81,7 +81,11 @@
       "wpDist": 0.0,
       "xtrackError": 0.0,
       "yaw": 0.0
-    }
+    },
+    "batteries": [],
+    "magField": [],
+    "accelCal": null,
+    "magCal": []
   },
   {
     "sysid": 1,
@@ -182,7 +186,11 @@
       "wpDist": 312.0,
       "xtrackError": -2.4,
       "yaw": 269.5
-    }
+    },
+    "batteries": [],
+    "magField": [],
+    "accelCal": null,
+    "magCal": []
   },
   {
     "sysid": 1,
@@ -277,7 +285,11 @@
       "wpDist": 312.0,
       "xtrackError": -2.4,
       "yaw": 359.9
-    }
+    },
+    "batteries": [],
+    "magField": [],
+    "accelCal": null,
+    "magCal": []
   },
   {
     "sysid": 7,
@@ -367,6 +379,10 @@
       "wpDist": 312.0,
       "xtrackError": -2.4,
       "yaw": 0.0
-    }
+    },
+    "batteries": [],
+    "magField": [],
+    "accelCal": null,
+    "magCal": []
   }
 ]

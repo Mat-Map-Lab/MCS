@@ -104,8 +104,8 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
   },
   {
-    id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width; SETUP > Servo Output arrow steps", group: "Settings", defaultOn: true,
-    keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx"],
+    id: "params", label: "Parameter groups and favourites", hint: "CONFIG parameter groups, favourites, tree width; SETUP page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
+    keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
   },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake"], defaultOn: true },

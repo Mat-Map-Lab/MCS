@@ -12,6 +12,7 @@ use mavlink::dialects::ardupilotmega::{
 };
 use serde::Serialize;
 
+use crate::calibration::{AccelCalStep, Battery, MagCal};
 use crate::firmware_version::FirmwareVersion;
 use crate::modes::{self, Firmware};
 use crate::readouts::{self, ReadoutValue};
@@ -227,6 +228,19 @@ pub struct VehicleState {
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
 
+    // --- SETUP (crate::calibration) ---
+    /// Each battery monitor (BATTERY_STATUS), by instance; empty until reported.
+    pub batteries: Vec<Battery>,
+    /// Magnetic field strength per compass in tesla (RAW_IMU = compass 1, SCALED_IMU2 = 2,
+    /// SCALED_IMU3 = 3), index 0 = compass 1; 0 = not reported.
+    pub mag_field: Vec<f32>,
+    /// The six-position accelerometer calibration, from when it is started until the next one
+    /// (None: none since connecting).
+    pub accel_cal: Option<AccelCalStep>,
+    /// Onboard compass calibration per compass (MAG_CAL_PROGRESS / MAG_CAL_REPORT), in compass
+    /// order; empty until one runs, cleared when one is started or cancelled.
+    pub mag_cal: Vec<MagCal>,
+
     #[serde(skip)]
     last_heartbeat: Instant,
     /// When it armed (None while disarmed). A vehicle already armed when first seen counts as
@@ -298,6 +312,10 @@ impl VehicleState {
             last_wp_reached: None,
             landed_state: None,
             readouts: BTreeMap::new(),
+            batteries: Vec::new(),
+            mag_field: Vec::new(),
+            accel_cal: None,
+            mag_cal: Vec::new(),
             last_heartbeat: Instant::now(),
             armed_since: None,
             last_seq: None,
@@ -318,6 +336,26 @@ impl VehicleState {
 
     pub fn heartbeat_age_ms(&self) -> u64 {
         self.last_heartbeat.elapsed().as_millis() as u64
+    }
+
+    fn set_mag_field(&mut self, i: usize, x: i16, y: i16, z: i16) {
+        let (x, y, z) = (f32::from(x), f32::from(y), f32::from(z));
+        if self.mag_field.len() <= i {
+            self.mag_field.resize(i + 1, 0.0);
+        }
+        self.mag_field[i] = (x * x + y * y + z * z).sqrt() * 1e-7;
+    }
+
+    /// The calibration entry of compass `id`, added (in order) if new.
+    fn mag_cal_entry(&mut self, id: u8) -> &mut MagCal {
+        let i = match self.mag_cal.binary_search_by_key(&id, |m| m.compass) {
+            Ok(i) => i,
+            Err(i) => {
+                self.mag_cal.insert(i, MagCal::new(id));
+                i
+            }
+        };
+        &mut self.mag_cal[i]
     }
 
     /// Copy for the UI with the time-dependent fields filled in.
@@ -518,6 +556,25 @@ impl VehicleState {
                 }
                 self.servo_outputs[start..start + 16].copy_from_slice(&raw);
             }
+            MavMessage::BATTERY_STATUS(b) => {
+                let b = Battery::from_mavlink(b);
+                match self.batteries.binary_search_by_key(&b.id, |x| x.id) {
+                    Ok(i) => self.batteries[i] = b,
+                    Err(i) => self.batteries.insert(i, b),
+                }
+            }
+            // Milligauss (1 mG = 1e-7 T).
+            MavMessage::RAW_IMU(r) => self.set_mag_field(0, r.xmag, r.ymag, r.zmag),
+            MavMessage::SCALED_IMU2(r) => self.set_mag_field(1, r.xmag, r.ymag, r.zmag),
+            MavMessage::SCALED_IMU3(r) => self.set_mag_field(2, r.xmag, r.ymag, r.zmag),
+            // The autopilot names the next accelerometer calibration position (or the result).
+            MavMessage::COMMAND_LONG(c) if c.command == apm::MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS => {
+                if let Some(step) = AccelCalStep::from_vehicle(c.param1) {
+                    self.accel_cal = Some(step);
+                }
+            }
+            MavMessage::MAG_CAL_PROGRESS(p) => self.mag_cal_entry(p.compass_id).apply_progress(p),
+            MavMessage::MAG_CAL_REPORT(r) => self.mag_cal_entry(r.compass_id).apply_report(r),
             MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
             MavMessage::EXTENDED_SYS_STATE(e) => {
                 let s = e.landed_state as u8;

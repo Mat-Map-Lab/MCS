@@ -146,6 +146,16 @@ async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, param
     state.hub.command_by_number(sysid, command, params)
 }
 
+/// A SETUP command (calibrations, reboot, fast RC_CHANNELS for radio calibration): waits for
+/// the vehicle's answer (gyro / level calibration answer only when done, up to 30 s).
+#[tauri::command]
+async fn setup_command(state: State<'_, AppState>, sysid: u8, command: mcs_vehicle::calibration::SetupCommand) -> Result<String, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.setup_command(sysid, command))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// The MAVLink Inspector: every message type on the link per component, with rates; field values
 /// for the `open` ones. Polled while the panel is open.
 #[tauri::command]
@@ -696,6 +706,7 @@ pub fn run() {
             get_modes,
             modes_for,
             send_command,
+            setup_command,
             mavlink_inspector,
             text_file_read,
             text_file_write,

@@ -17,6 +17,7 @@ use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavDataStream, MavMe
 use serde::Serialize;
 
 use crate::adsb::{AdsbAircraft, Traffic};
+use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
@@ -116,6 +117,9 @@ type LinkSlot = Arc<Mutex<Option<Link>>>;
 
 /// How often to re-send stream requests while a vehicle seems to send no telemetry.
 const STREAM_RETRY: Duration = Duration::from_secs(5);
+/// RC_CHANNELS rate normally, and while SETUP > Radio Calibration is shown.
+const RC_NORMAL_HZ: u16 = 2;
+const RC_FAST_HZ: u16 = 10;
 /// Asking a vehicle for AUTOPILOT_VERSION: how often, and how many times before giving up (old
 /// firmware may never answer; the version banner text is then the fallback).
 const VERSION_RETRY: Duration = Duration::from_secs(3);
@@ -514,12 +518,17 @@ impl Hub {
     /// Err = the vehicle's refusal ("denied", "failed", "not supported", "temporarily
     /// rejected"…), "no answer", or a send error.
     pub fn command_long_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration) -> Result<String, String> {
+        self.command_ack(sysid, cmd, p, timeout, true)
+    }
+
+    /// [`Hub::command_long_ack`], sent a second time only when `resend`.
+    fn command_ack(&self, sysid: u8, cmd: MavCmd, p: [f32; 7], timeout: Duration, resend: bool) -> Result<String, String> {
         let (compid, _) = self.component_target(sysid, None)?;
         let sub = self.subscribe(move |h, m| u32::from(h.system_id) == u32::from(sysid) && matches!(m, MavMessage::COMMAND_ACK(a) if a.command == cmd));
         let start = Instant::now();
         let mut msg = command_long_msg(sysid, compid, cmd, p);
         self.send(&msg)?;
-        let mut resent = false;
+        let mut resent = !resend;
         let mut in_progress = false;
         loop {
             let left = timeout.saturating_sub(start.elapsed());
@@ -543,6 +552,75 @@ impl Hub {
                 None => {}
             }
         }
+    }
+
+    /// A SETUP command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
+    /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
+    /// "accepted"; Err = its refusal in words, or why MCS didn't send it.
+    #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
+    pub fn setup_command(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
+        let (compid, firmware, armed, accel) = {
+            let vehicles = self.shared.vehicles.read().unwrap();
+            let v = vehicles.get(&sysid).ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
+            (v.compid, v.firmware, v.armed, v.accel_cal)
+        };
+        if armed && command.needs_disarmed() {
+            return Err("the vehicle is armed: disarm it first".into());
+        }
+        let Some((cmd, p)) = command.command_long() else {
+            // RcFast: ArduPilot's RC_CHANNELS stream rate (PX4 streams them already).
+            let SetupCommand::RcFast { fast } = command else { unreachable!() };
+            if firmware == Firmware::Px4 {
+                return Ok("accepted".into());
+            }
+            self.send(&MavMessage::REQUEST_DATA_STREAM(apm::REQUEST_DATA_STREAM_DATA {
+                req_message_rate: if fast { RC_FAST_HZ } else { RC_NORMAL_HZ },
+                target_system: sysid,
+                target_component: compid,
+                req_stream_id: MavDataStream::MAV_DATA_STREAM_RC_CHANNELS,
+                start_stop: 1,
+            }))?;
+            return Ok("accepted".into());
+        };
+        let set_accel = |step: Option<AccelCalStep>| {
+            if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {
+                v.accel_cal = step;
+            }
+            self.shared.version.fetch_add(1, Ordering::Relaxed);
+        };
+        match command {
+            // Before sending: the first position may arrive before the answer.
+            SetupCommand::AccelFull => set_accel(Some(AccelCalStep::Starting)),
+            SetupCommand::CompassStart { .. } => self.clear_mag_cal(sysid),
+            _ => {}
+        }
+        let result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        match (command, &result) {
+            (SetupCommand::AccelFull, Err(_)) => set_accel(accel),
+            (SetupCommand::AccelPosition { position }, Ok(_)) => {
+                let mut vehicles = self.shared.vehicles.write().unwrap();
+                if let Some(v) = vehicles.get_mut(&sysid) {
+                    // Unless the autopilot already moved on.
+                    if v.accel_cal == Some(AccelCalStep::Place { position }) {
+                        v.accel_cal = Some(AccelCalStep::Sampling { position });
+                        self.shared.version.fetch_add(1, Ordering::Relaxed);
+                    }
+                }
+            }
+            (SetupCommand::CompassCancel, Ok(_)) => self.clear_mag_cal(sysid),
+            _ => {}
+        }
+        if let Err(e) = &result {
+            log::warn!("setup command {command:?} to vehicle {sysid}: {e}");
+        }
+        result
+    }
+
+    fn clear_mag_cal(&self, sysid: u8) {
+        if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {
+            v.mag_cal.clear();
+        }
+        self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
@@ -757,7 +835,7 @@ fn maybe_request_streams(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
     let rates: [(MavDataStream, u16); 7] = [
         (MavDataStream::MAV_DATA_STREAM_RAW_SENSORS, 2),
         (MavDataStream::MAV_DATA_STREAM_EXTENDED_STATUS, 2),
-        (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, 2),
+        (MavDataStream::MAV_DATA_STREAM_RC_CHANNELS, RC_NORMAL_HZ),
         (MavDataStream::MAV_DATA_STREAM_POSITION, 4),
         (MavDataStream::MAV_DATA_STREAM_EXTRA1, 10),
         (MavDataStream::MAV_DATA_STREAM_EXTRA2, 10),

@@ -226,3 +226,89 @@ fn real_arduplane_set_current_item() {
     }
     sitl.stop();
 }
+
+/// SETUP calibrations against real ArduCopter SITL: each command's answer, the accelerometer
+/// calibration's first positions, compass calibration progress, battery and compass readings.
+/// SITL doesn't turn over, so the six-position calibration isn't expected to succeed: this checks
+/// the protocol (positions asked for and taken), not the result.
+#[test]
+#[ignore]
+fn real_arducopter_calibrations() {
+    use mcs_vehicle::calibration::{AccelCalStep, SetupCommand};
+    let sitl = Sitl::new(Sitl::default_root());
+    let opts = SitlOptions {
+        vehicle: SitlVehicle::Copter,
+        channel: SitlChannel::Stable,
+        home_lat: -35.363261,
+        home_lon: 149.165230,
+        home_alt: Some(584.0),
+        heading: 0.0,
+        speedup: 1,
+        wipe: true,
+        update: false,
+        custom_binary: None,
+        extra_args: String::new(),
+    };
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    let hub = Hub::new(|e| {
+        if let mcs_vehicle::hub::HubEvent::StatusText(s) = e {
+            println!("vehicle: {}", s.text);
+        }
+    });
+    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while hub.connect(cfg.clone()).is_err() {
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(Instant::now() < deadline, "SITL never listened on 5760");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let wait = |what: &str, secs: u64, f: &dyn Fn(&mcs_vehicle::vehicle::VehicleState) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(secs);
+        loop {
+            if let Some(v) = hub.vehicle_snapshot(1).filter(|v| f(v)) {
+                return v;
+            }
+            assert!(Instant::now() < deadline, "timed out waiting for {what}");
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    };
+    wait("GPS fix", 120, &|v| v.gps_fix >= 3);
+    println!("SITL booted");
+
+    let v = wait("battery and compass readings", 20, &|v| !v.batteries.is_empty() && v.mag_field.first().is_some_and(|&f| f > 0.0));
+    println!("batteries {:?}\ncompass field {:?} T", v.batteries, v.mag_field);
+    assert!(v.batteries[0].voltage > 5.0);
+
+    let run = |c: SetupCommand| {
+        let r = hub.setup_command(1, c);
+        println!("{c:?} -> {r:?}");
+        r
+    };
+    assert_eq!(run(SetupCommand::RcFast { fast: true }), Ok("accepted".into()));
+    assert_eq!(run(SetupCommand::Gyro), Ok("accepted".into()));
+    assert_eq!(run(SetupCommand::Level), Ok("accepted".into()));
+    assert_eq!(run(SetupCommand::Baro), Ok("accepted".into()));
+
+    assert_eq!(run(SetupCommand::AccelFull), Ok("accepted".into()));
+    let v = wait("the first accelerometer position", 15, &|v| matches!(v.accel_cal, Some(AccelCalStep::Place { .. })));
+    let Some(AccelCalStep::Place { position }) = v.accel_cal else { unreachable!() };
+    println!("asked for {position:?}");
+    assert_eq!(run(SetupCommand::AccelPosition { position }), Ok("accepted".into()));
+    let v = wait("the next step", 30, &|v| v.accel_cal != Some(AccelCalStep::Place { position }) && v.accel_cal != Some(AccelCalStep::Sampling { position }));
+    println!("then {:?}", v.accel_cal);
+    let Some(next @ AccelCalStep::Place { .. }) = v.accel_cal else { panic!("expected the next position, got {:?}", v.accel_cal) };
+    // ArduPilot waits for each position as long as it takes (no timeout), and a second start is
+    // "accepted" but carries on where it was: only a reboot abandons it (the page says so).
+    assert_eq!(run(SetupCommand::AccelFull), Ok("accepted".into()));
+    wait("the same position asked again", 15, &|v| v.accel_cal == Some(next));
+
+    assert_eq!(run(SetupCommand::CompassStart { autosave: true, retry: false, delay: 0 }), Ok("accepted".into()));
+    let v = wait("compass calibration progress", 15, &|v| !v.mag_cal.is_empty());
+    println!("compass calibration: {:?}", v.mag_cal);
+    assert_eq!(run(SetupCommand::CompassCancel), Ok("accepted".into()));
+
+    assert_eq!(run(SetupCommand::CompassFromHeading { heading: 0.0 }), Ok("accepted".into()));
+    assert_eq!(run(SetupCommand::RcFast { fast: false }), Ok("accepted".into()));
+    assert_eq!(run(SetupCommand::Reboot), Ok("accepted".into()));
+    sitl.stop();
+}

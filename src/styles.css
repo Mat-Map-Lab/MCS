@@ -1173,7 +1173,7 @@ button.fav.on { color: #ffd040; }
 .servo-table tr.servo-disabled :is(select, input[type="text"], input:not([type])) { opacity: 0.65; }
 .servo-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .servo-rev { text-align: center; }
-.servo-func { width: 200px; height: 22px; }
+.servo-func { width: 200px; padding: 2px 6px; line-height: 1.25; }
 .servo-num { width: 70px; text-align: right; }
 .servo-num.bad { border-color: var(--danger); color: #ff9a9a; }
 .servo-num.pending { border-color: var(--warn); color: #ffe08a; }
@@ -1414,3 +1414,10 @@ button.fav.on { color: #ffd040; }
 .ctl-revert { align-items: flex-start; }
 .ctl-revert input { margin-top: 2px; }
 .ctl-revert-hint { display: block; max-width: 640px; margin-top: 2px; }
+
+/* ---------- SETUP page list: each page's status (the pages' own styles: src/setup/setup.css) ---------- */
+.setup-nav-status { font-size: 11px; font-weight: 600; }
+.setup-nav-status.ok { color: var(--accent); }
+.setup-nav-status.warn { color: var(--warn); }
+.setup-nav-status.off { color: var(--text-muted); font-weight: 400; }
+.good-text { color: var(--accent); }
