@@ -11,7 +11,7 @@ mod common;
 use common::{fake_vehicle, listen, wait_for};
 use mcs_vehicle::hub::Hub;
 use mcs_logic::model::*;
-use mcs_logic::runner::{Logic, LogicEvent, LogicOptions, SwitchState};
+use mcs_logic::runner::{ActionOutcome, AskFrom, Logic, LogicEvent, LogicOptions, Request, SwitchState};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavMissionResult, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
 use mcs_vehicle::mission::{Mission, MissionItem};
@@ -539,4 +539,118 @@ fn each_function_watches_and_commands_its_own_vehicle() {
     assert!(wait_for(Duration::from_secs(1), || l.snapshot().state.active.get(&selected.id) == Some(&true)));
     std::thread::sleep(Duration::from_millis(300));
     assert_eq!(servo_targets(&[&r.got, &copter]).len(), 2, "a selection change runs no actions");
+}
+
+/// A plugin's request, and a place for its outcome.
+fn request(l: &Logic, action: Action, ask: bool, mission: Option<Mission>) -> Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> {
+    request_armed(l, action, ask, false, mission)
+}
+
+fn request_armed(l: &Logic, action: Action, ask: bool, ask_when_armed: bool, mission: Option<Mission>) -> Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> {
+    let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
+    let o = out.clone();
+    l.request(Request { from: "Tracker".into(), action, sysid: None, ask, ask_when_armed, mission }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    out
+}
+
+fn outcome(out: &Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>>) -> Option<ActionOutcome> {
+    out.lock().unwrap().as_ref().map(|(o, _)| o.clone())
+}
+
+#[test]
+fn a_plugin_request_reports_the_vehicles_answer_and_asks_when_told() {
+    let r = rig();
+    let (l, ev) = logic(&r, None);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.connected)));
+
+    // Without asking: straight to the vehicle, its COMMAND_ACK reported.
+    let out = request(&l, servo(1500.0), false, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some()));
+    assert_eq!(outcome(&out).unwrap(), ActionOutcome { what: "set servo 9 to 1500 µs".into(), ok: true, detail: "accepted".into() });
+    assert_eq!(servo_cmds(&r), [1500.0]);
+    assert!(texts(&ev).iter().any(|t| t == "Plugin \"Tracker\": set servo 9 to 1500 µs: accepted"));
+
+    // Refused by the vehicle: said so.
+    let out = request(&l, act(ActionKind::Command, &[("command", Scalar::Number(31010.0))]), false, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some()));
+    assert!(!outcome(&out).unwrap().ok);
+
+    // Asking: a question from the plugin; nothing sent until Send.
+    let out = request(&l, servo(1700.0), true, None);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 1));
+    let ask = l.snapshot().state.asks[0].clone();
+    assert_eq!((ask.from, ask.rule.as_str()), (AskFrom::Plugin, "Tracker"));
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(servo_cmds(&r), [1500.0]);
+    l.answer(ask.id, true);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    assert_eq!(servo_cmds(&r), [1500.0, 1700.0]);
+
+    // Arm always asks, even when the plugin may send without asking; Don't send = refused.
+    let out = request(&l, act(ActionKind::Arm, &[]), false, None);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 1));
+    l.answer(l.snapshot().state.asks[0].id, false);
+    assert!(wait_for(Duration::from_secs(2), || outcome(&out).is_some()));
+    assert_eq!(outcome(&out).unwrap().detail, "not sent (the user said no)");
+    assert!(!r.got.lock().unwrap().iter().any(|m| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM)));
+
+    // Not a vehicle action, or a vehicle that isn't there: refused at once.
+    let out = request(&l, act(ActionKind::Say, &[("text", Scalar::Text("hi".into()))]), false, None);
+    assert_eq!(outcome(&out).unwrap().detail, "not a vehicle command");
+    let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
+    let o = out.clone();
+    l.request(Request { from: "Tracker".into(), action: servo(1100.0), sysid: Some(42), ask: false, ask_when_armed: false, mission: None }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    assert_eq!(outcome(&out).unwrap().detail, "no vehicle 42");
+}
+
+#[test]
+fn a_plugin_sent_without_asking_on_the_ground_asks_again_while_armed_unless_allowed() {
+    let r = rig();
+    let (l, _ev) = logic(&r, None);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.connected)));
+
+    // Disarmed: "ask while armed" doesn't ask.
+    let out = request_armed(&l, servo(1500.0), false, true, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    assert!(l.snapshot().state.asks.is_empty());
+
+    r.knobs.armed.store(true, Ordering::Relaxed);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.armed)));
+    // Armed: it asks; nothing sent until Send.
+    let out = request_armed(&l, servo(1600.0), false, true, None);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 1));
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(servo_cmds(&r), [1500.0]);
+    l.answer(l.snapshot().state.asks[0].id, true);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    // Allowed while armed too: straight to the vehicle.
+    let out = request_armed(&l, servo(1700.0), false, false, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    assert!(l.snapshot().state.asks.is_empty());
+    assert_eq!(servo_cmds(&r), [1500.0, 1600.0, 1700.0]);
+}
+
+#[test]
+fn a_plugin_writes_its_own_mission_never_an_empty_one_and_leaves_plan_alone() {
+    let r = rig();
+    let (l, ev) = logic(&r, None);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.connected)));
+
+    let empty = request(&l, act(ActionKind::WriteMission, &[]), false, Some(Mission { home: None, items: vec![] }));
+    assert!(wait_for(Duration::from_secs(2), || outcome(&empty).is_some()));
+    assert_eq!(outcome(&empty).unwrap().detail, "the mission is empty");
+
+    let m = Mission { home: Some(item(16)), items: vec![item(22), item(16), item(21)] };
+    let out = request(&l, act(ActionKind::WriteMission, &[]), false, Some(m));
+    assert!(wait_for(Duration::from_secs(5), || outcome(&out).is_some()), "{:?}", texts(&ev));
+    let o = outcome(&out).unwrap();
+    assert!(o.ok, "{o:?}");
+    assert_eq!(o.what, "write a mission of 3 items to the vehicle");
+    assert!(!has(&ev, |e| matches!(e, LogicEvent::NeedPlan { .. })), "the PLAN screen isn't asked");
+    assert!(has(&ev, |e| matches!(e, LogicEvent::MissionWritten { plan: false, mission, .. } if mission.items.len() == 3)));
+    let count = r.got.lock().unwrap().iter().find_map(|m| match m {
+        MavMessage::MISSION_COUNT(c) => Some(c.count),
+        _ => None,
+    });
+    assert_eq!(count, Some(4), "home + 3 items");
 }

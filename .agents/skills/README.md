@@ -25,5 +25,6 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a colour, a displayed or typed-in quantity, or a setting |
 | [`mcs-hud-layout`](mcs-hud-layout/SKILL.md) | adds a HUD element or changes the LAYOUT screen |
 | [`mcs-logging`](mcs-logging/SKILL.md) | adds or changes a log line, the system log, the System Log panel or Report an issue |
+| [`mcs-plugins`](mcs-plugins/SKILL.md) | changes plugins: the supervisor, manifests, the registry, CONFIG > Plugins, the Plugin panel or a page's bridge |
 | [`mcs-packaging`](mcs-packaging/SKILL.md) | changes the installer, the bundled SITL, licenses, notices or the release steps |
 | [`drive-mcs`](drive-mcs/SKILL.md) | launches MCS and drives it from a script: clicks, state, screenshots |

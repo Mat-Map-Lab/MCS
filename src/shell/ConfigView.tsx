@@ -4,6 +4,7 @@ import { ButtonsSwitches } from "../config/ButtonsSwitches";
 import { FullParamTree } from "../config/FullParamTree";
 import { LogicFunctions } from "../config/LogicFunctions";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
+import { PluginsSettings } from "../config/PluginsSettings";
 import { SystemSettings } from "../config/SystemSettings";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -20,6 +21,7 @@ const PAGES: ConfigPage[] = [
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
   { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions },
+  { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings },
   { id: "system", label: "System", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
 

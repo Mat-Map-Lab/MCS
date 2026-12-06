@@ -26,6 +26,11 @@ the map).
 `terrain` crosses SRTM squares N40 W077-W086. Have them in the terrain folder first, or Terrain
 downloads them during the run and its numbers include the downloads.
 
+`--overlays none,plugin` (either scenario) measures what plugins draw (`pluginOverlay.ts`): no
+tiles, but a drawing as heavy as Antenna LOS's (a 4000-point track in 20 coloured pieces along
+the whole drag, a filled polygon, 50 points, two pins) put into the UI's store as a plugin
+service would. Its cost shows in FPS / worst frame and in the base tile times.
+
 NOAA (`--overlays none,iem,noaa`) only on purpose and rarely: NOAA blocked the dev PC for 10-20
 minutes after a few thousand requests while PR #31 was measured, which also stops NOAA Radar in
 every MCS on that network. For heavy runs use IEM, or a local fake tile server as a user
@@ -74,6 +79,41 @@ Read the table:
   frame of one refresh) means no frame was dropped.
 
 ## Results
+
+### 2026-12-05, plugin drawings (PR #49)
+
+- **Build:** dev build (debug Rust).
+- **PC:** RTX 4070 Ti SUPER, 144 Hz monitor.
+- **Code:** commit 8969c91 (plugins phase 2).
+- **Runs:** `--overlays none,plugin --passes 2`.
+
+`radar`:
+
+| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | FPS | Worst frame |
+|---|---|---|---|---|---|---|---|---|
+| none | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1352 px | 60 / 100 / 80 | 1.9 / 1.2 / 1.6 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 7 / 8 ms |
+| plugin | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s | 2.4 / 2.3 / 2.3 s | 142 / 144 / 144 | 35 / 8 / 8 ms |
+| none | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.1 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 7 / 8 ms |
+| plugin | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 60 / 100 / 110 | 1.9 / 1.2 / 1.2 s | 2.4 / 2.2 / 2.3 s | 144 | 8 / 8 / 8 ms |
+
+`terrain` view (no Terrain overlay):
+
+| Overlay | Pass | Drag | Moved | Base tiles | Median base tile sent | All base tiles loaded | FPS | Worst frame |
+|---|---|---|---|---|---|---|---|---|
+| none | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 7 / 8 ms |
+| plugin | 1 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.1 / 1.1 s | 2.3 / 2.1 / 2.2 s | 143 / 144 / 144 | 21 / 8 / 8 ms |
+| none | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 8 / 7 ms |
+| plugin | 2 | 2.4 / 2.4 / 2.4 s | 1950 / 1950 / 1950 px | 32 / 56 / 64 | 1.8 / 1.2 / 1.1 s | 2.3 / 2.1 / 2.2 s | 144 | 8 / 8 / 8 ms |
+
+**What these show:**
+- **Plugin drawings cost the base map nothing:** base tiles are sent and loaded at the same times
+  with the drawing as without (they make no requests).
+- **No dropped frames once drawn:** 144 FPS with one-refresh frames, except a single slow frame
+  (21-35 ms) on the first drag of the first pass only, gone in pass 2 after a fresh reload with
+  the same drawing: most likely one-time setup (shader compiles for the new layers), not a
+  per-drag cost.
+- `radar` pass 1 `none`, drag 3 moved 1352 px (a lost stroke): that drag's 80 tiles don't
+  compare; pass 2 is complete.
 
 ### 2026-12-05, terrain heatmap overlay
 

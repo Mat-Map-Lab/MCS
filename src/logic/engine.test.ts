@@ -106,8 +106,9 @@ describe("what Rust says", () => {
   it("asks Send / Don't send and answers Rust", async () => {
     const q = () => document.querySelectorAll(".logic-ask");
     const button = (label: RegExp) => [...document.querySelectorAll<HTMLButtonElement>(".logic-ask button")].find((b) => label.test(b.textContent ?? ""))!;
-    await app.sendLogic({ type: "ask", id: 7, rule: "Payload", what: "set servo 9 to 1900 µs", secondsLeft: 20 });
+    await app.sendLogic({ type: "ask", id: 7, from: "function", rule: "Payload", what: "set servo 9 to 1900 µs", secondsLeft: 20 });
     expect(q()).toHaveLength(1);
+    expect(q()[0].textContent).toContain('Logic function "Payload" wants to:');
     expect(q()[0].textContent).toContain("Set servo 9 to 1900 µs");
     await vi.advanceTimersByTimeAsync(3000);
     expect(button(/Don't send/).textContent).toBe("Don't send (17)");
@@ -118,7 +119,7 @@ describe("what Rust says", () => {
   });
 
   it("questions follow Rust's list: shown again after a reload, gone when Rust closes them", async () => {
-    const ask = { id: 3, rule: "R", what: "arm the vehicle", secondsLeft: 12 };
+    const ask = { id: 3, from: "function" as const, rule: "R", what: "arm the vehicle", secondsLeft: 12 };
     app = await startApp({ logic: { state: logicState({ asks: [ask] }) } });
     expect(document.querySelectorAll(".logic-ask")).toHaveLength(1);
     await app.sendLogic({ type: "askClosed", id: 3 }); // timed out in Rust
@@ -138,7 +139,7 @@ describe("what Rust says", () => {
     expect(reply[0].args.request).toBe(5);
     expect((reply[0].args.mission as Mission).items).toHaveLength(1);
 
-    await app.sendLogic({ type: "missionWritten", sysid: 1, mission: m });
+    await app.sendLogic({ type: "missionWritten", sysid: 1, mission: m, plan: true });
     expect(planStore.docStore("mission").get().dirty).toBe(false);
     expect(texts().some((t) => t.includes("written to vehicle: 1 items"))).toBe(true);
   });
@@ -149,8 +150,23 @@ describe("what Rust says", () => {
       home: null,
       items: [{ command: 22, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41, y: -87, z: 50, autocontinue: true }],
     };
-    await app.sendLogic({ type: "missionRead", sysid: 1, mission: m });
+    await app.sendLogic({ type: "missionRead", sysid: 1, mission: m, plan: true });
     expect(planStore.docStore("mission").get().items).toHaveLength(1);
+  });
+
+  it("a plugin's question names the plugin; what a plugin reads or writes leaves PLAN alone", async () => {
+    const planStore = await import("../mission/planStore");
+    const vm = await import("../mission/vehicleMission");
+    await app.sendLogic({ type: "ask", id: 9, from: "plugin", rule: "Tracker", what: "change mode to RTL", secondsLeft: 20 });
+    expect(document.querySelector(".logic-ask")?.textContent).toContain('Plugin "Tracker" wants to:');
+    const m: Mission = {
+      home: null,
+      items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41, y: -87, z: 50, autocontinue: true }],
+    };
+    await app.sendLogic({ type: "missionRead", sysid: 1, mission: m, plan: false });
+    await app.sendLogic({ type: "missionWritten", sysid: 1, mission: m, plan: false });
+    expect(planStore.docStore("mission").get().items).toHaveLength(0);
+    expect(vm.vehicleListStore("mission").get()?.mission.items).toHaveLength(1);
   });
 
   it("switches screen only to a screen that exists", async () => {

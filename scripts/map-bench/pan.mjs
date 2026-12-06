@@ -11,6 +11,7 @@
 //            only on purpose: NOAA blocks addresses that ask for too much)
 //   terrain  shown level 10 over Ohio-Indiana (N40, W077-W086: SRTM squares on the dev PC),
 //            overlays none,terrain
+// Any scenario also takes `plugin`: no tiles, a plugin's drawing (see pluginDrawing).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -23,7 +24,36 @@ const SCENARIOS = {
   terrain: { center: [-85.2, 40.5], level: 10, overlays: ["none", "terrain"] },
 };
 /** Tile layers that belong to an overlay (the rest of mcstile:// is the base map). */
-const OVERLAY_LAYER = { terrain: /^TerrainHeatmap$/, iem: /^IemRadar@/, noaa: /^NoaaRadar@/, sectional: /^FaaVfrSectional$/ };
+const OVERLAY_LAYER = { terrain: /^TerrainHeatmap$/, iem: /^IemRadar@/, noaa: /^NoaaRadar@/, sectional: /^FaaVfrSectional$/, plugin: /^$/ };
+/** `plugin`: no tiles; what a plugin draws (src/panels/map/pluginOverlay.ts), as heavy as Antenna
+ *  LOS's: a 4000-point track in 20 coloured pieces over the whole drag, a filled polygon, points
+ *  and two pins (one draggable), put straight into the UI's store as a plugin service would. */
+const PLUGIN_POINTS = 4000;
+const PLUGIN_PIECES = 20;
+function pluginDrawing([lon0, lat0]) {
+  const colours = ["#1a9e4b", "#e08a00", "#d42a2a"];
+  const span = 25; // degrees of longitude: from a little west of the view to past the last drag
+  const pts = Array.from({ length: PLUGIN_POINTS }, (_, i) => [
+    +(lon0 - 5 + (span * i) / (PLUGIN_POINTS - 1)).toFixed(6),
+    +(lat0 + 2 * Math.sin(i / 40)).toFixed(6),
+  ]);
+  const per = PLUGIN_POINTS / PLUGIN_PIECES;
+  const track = Array.from({ length: PLUGIN_PIECES }, (_, k) => ({
+    type: "Feature",
+    properties: { stroke: colours[k % 3], "stroke-width": 3 },
+    geometry: { type: "LineString", coordinates: pts.slice(k * per, (k + 1) * per + 1) },
+  }));
+  const box = (lon, lat, d) => [[lon - d, lat - d], [lon + d, lat - d], [lon + d, lat + d], [lon - d, lat + d], [lon - d, lat - d]];
+  const area = { type: "Feature", properties: { fill: "#3399ff", "fill-opacity": 0.25, stroke: "#3399ff" }, geometry: { type: "Polygon", coordinates: [box(lon0, lat0, 1.5)] } };
+  const dots = Array.from({ length: 50 }, (_, i) => ({ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: pts[i * 80] } }));
+  return {
+    overlay: { type: "FeatureCollection", features: [...track, area, ...dots] },
+    markers: [
+      { id: "gcs", lat: lat0, lon: lon0, label: "GCS antenna", draggable: true },
+      { id: "end", lat: lat0, lon: lon0 + 10, label: "End", draggable: false },
+    ],
+  };
+}
 const VIEWPORT = { width: 1600, height: 900 };
 const MAP_TYPE = "open-sat";
 const DRAGS = 3;
@@ -68,7 +98,7 @@ async function openView(overlay) {
     "mcs.map.view": view,
     "mcs.map.type": MAP_TYPE,
     "mcs.map.online": true,
-    "mcs.map.overlay": { id: overlay, opacity: {} },
+    "mcs.map.overlay": { id: overlay === "plugin" ? "none" : overlay, opacity: {} },
   };
   await m.ev(`localStorage.clear(); ${Object.entries(settings).map(([k, v]) => `localStorage.setItem(${JSON.stringify(k)}, ${JSON.stringify(JSON.stringify(v))});`).join(" ")} location.reload(); true`);
   m.close();
@@ -81,6 +111,17 @@ async function openView(overlay) {
   for (let i = 0; i < 40; i++) {
     if (await m.ev(`!!document.querySelector(".maplibregl-canvas")`)) break;
     await sleep(250);
+  }
+  if (overlay === "plugin") {
+    const d = pluginDrawing(scenario.center);
+    const n = await m.ev(`(async () => {
+      const s = await import("/src/plugins/pluginServices.ts");
+      s.applyMapChange("service", { change: "overlay", plugin: "bench", id: "track", geojson: ${JSON.stringify(d.overlay)} });
+      for (const k of ${JSON.stringify(d.markers)}) s.applyMapChange("service", { change: "marker", plugin: "bench", ...k });
+      await new Promise((r) => setTimeout(r, 500));
+      return document.querySelectorAll(".map-plugin-pin").length;
+    })()`);
+    if (!n) throw new Error("the plugin drawing did not reach the map");
   }
   await waitIdle(await collect());
 }

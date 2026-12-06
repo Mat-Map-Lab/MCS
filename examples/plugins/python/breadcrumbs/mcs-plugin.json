@@ -1,0 +1,16 @@
+{
+  "protocol": 1,
+  "id": "breadcrumbs-python",
+  "name": "Breadcrumbs (Python example)",
+  "version": "1.0.0",
+  "description": "Draws the vehicle's track and a Base marker you can drag; its page shows the distance to it and can send RTL.",
+  "exe": "python",
+  "args": ["{plugin}/main.py", "page", "{run}"],
+  "timeoutS": 10,
+  "page": "page.html",
+  "params": [
+    { "id": "trackLength", "label": "Track points", "help": "How many positions the track keeps (2 a second).", "type": "number", "default": 300, "min": 10, "max": 5000 }
+  ],
+  "service": { "args": ["{plugin}/main.py", "service"] },
+  "permissions": ["telemetry", "map", "command"]
+}

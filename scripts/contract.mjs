@@ -29,7 +29,7 @@ const read = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "mcs-contract-"));
 console.log("contract: generating TypeScript types from the Rust types (cargo, feature ts)…");
 try {
-  execFileSync("cargo", ["test", "-q", "-p", "mcs-vehicle", "-p", "mcs-logic", "-p", "mcs-map", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
+  execFileSync("cargo", ["test", "-q", "-p", "mcs-vehicle", "-p", "mcs-logic", "-p", "mcs-map", "-p", "mcs-plugin", "-p", "mcs", "--features", "mcs/ts", "export_bindings"], {
     cwd: RUST,
     env: { ...process.env, TS_RS_EXPORT_DIR: tmp },
     stdio: ["ignore", "ignore", "inherit"],
@@ -119,6 +119,8 @@ function tsType(rust, where, used) {
   const name = t.split("::").pop();
   if (NUMBERS.has(name)) return "number";
   if (name === "bool") return "boolean";
+  // Any JSON (serde_json::Value): what plugins and their pages exchange; checked where it is used.
+  if (name === "Value") return "unknown";
   if (STRINGS.has(name)) return "string";
   if (!generatedTypes.has(name)) {
     problems.push(`${where}: \`${name}\` crosses to the UI but has no generated type: give it #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]`);

@@ -13,6 +13,7 @@ fn spec(args: &[&str], timeout: Duration) -> RunSpec {
         args: args.iter().map(|s| s.to_string()).collect(),
         cwd: std::env::temp_dir(),
         timeout,
+        env: vec![("FAKE_PLUGIN_GREETING".into(), "hi from MCS".into())],
     }
 }
 
@@ -29,7 +30,7 @@ fn passes_on_output_and_exit_code() {
     let (ended, lines) = run(&["hello"], Duration::from_secs(30), &AtomicBool::new(false));
     assert_eq!(ended, Ended::Exited(Some(0)));
     let out: Vec<_> = lines.iter().filter(|(s, _)| *s == Stream::Stdout).map(|(_, l)| l.as_str()).collect();
-    assert_eq!(out, ["step 1", "step 2"]);
+    assert_eq!(out, ["step 1", "step 2", "hi from MCS"]);
     assert!(lines.contains(&(Stream::Stderr, "a warning".into())));
 
     let (ended, lines) = run(&["fail"], Duration::from_secs(30), &AtomicBool::new(false));

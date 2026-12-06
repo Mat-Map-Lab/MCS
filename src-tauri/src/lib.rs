@@ -14,6 +14,8 @@ mod ipc_tests;
 mod keep_awake;
 mod logic;
 mod plan;
+mod plugin_commands;
+mod plugin_services;
 mod plugins;
 mod sim;
 mod startup;
@@ -294,6 +296,9 @@ ui_events! {
     "logic" => mcs_logic::runner::LogicEvent,
     "adsb" => Vec<mcs_vehicle::adsb::AdsbAircraft>,
     "plugin-progress" => plugins::PluginProgress,
+    "plugin-service" => plugin_services::PluginServiceState,
+    "plugin-map" => plugin_services::PluginMapChange,
+    "plugin-page" => plugin_services::PluginPageMessage,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -628,6 +633,8 @@ pub fn run() {
             tauri::async_runtime::spawn_blocking(move || responder.respond(plugins::plugin_response(&path)));
         })
         .manage(plugins::PluginHost::new())
+        .manage(plugin_services::Services::default())
+        .manage(plugin_commands::InFlight::default())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -636,6 +643,7 @@ pub fn run() {
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
+            plugin_services::spawn_pump(app.handle().clone(), hub.clone());
             // Optional auto-connect, e.g. MCS_AUTOCONNECT=udp:14550 (handy for SITL / dev).
             if let Some(cfg) = std::env::var("MCS_AUTOCONNECT").ok().and_then(|s| LinkConfig::parse(&s)) {
                 let hub = hub.clone();
@@ -739,8 +747,25 @@ pub fn run() {
             logic::logic_select_vehicle,
             logic::logic_answer,
             logic::logic_plan_reply,
-            plugins::plugin_antenna_los_run,
+            plugins::plugins_list,
+            plugins::plugins_folder,
+            plugins::plugin_add,
+            plugins::plugin_remove,
+            plugins::plugin_set_enabled,
+            plugins::plugin_set_values,
+            plugins::plugin_run,
             plugins::plugin_cancel,
+            plugins::plugin_set_granted,
+            plugins::plugin_set_autostart,
+            plugins::plugin_set_send_without_asking,
+            plugins::plugin_set_send_without_asking_armed,
+            plugin_commands::plugin_page_command,
+            plugin_services::plugin_services,
+            plugin_services::plugin_service_start,
+            plugin_services::plugin_service_stop,
+            plugin_services::plugins_mission,
+            plugin_services::plugin_page_to_service,
+            plugin_services::plugin_marker_moved,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

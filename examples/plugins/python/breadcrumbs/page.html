@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Breadcrumbs' page, shown in an MCS Plugin panel (a sandboxed iframe). It talks to MCS with
+     window.postMessage, every message { mcs: 1, type, ... }: see docs/plugins.md. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 12px; background: var(--bg); color: var(--text); }
+      button { font: inherit; padding: 4px 12px; }
+      .big { font-size: 28px; margin: 8px 0; }
+      .muted { opacity: 0.7; }
+    </style>
+  </head>
+  <body>
+    <div class="muted" id="mode">Waiting for the Breadcrumbs service (CONFIG &gt; Plugins &gt; Start)</div>
+    <div class="big" id="distance">-</div>
+    <button id="rtl">Return to launch</button>
+    <div class="muted" id="result"></div>
+    <script>
+      const send = (msg) => parent.postMessage({ mcs: 1, ...msg }, "*");
+      const $ = (id) => document.getElementById(id);
+
+      window.addEventListener("message", (e) => {
+        const m = e.data;
+        if (e.source !== parent || !m || m.mcs !== 1) return;
+        if (m.type === "init" || m.type === "theme") {
+          // MCS's colours, so the page matches the user's theme.
+          document.body.style.setProperty("--bg", m.theme.colors.bg);
+          document.body.style.setProperty("--text", m.theme.colors.text);
+        } else if (m.type === "service") {
+          // What the service sent its page.
+          const d = m.data;
+          if (d.distanceM !== undefined) {
+            $("mode").textContent = `Vehicle ${d.sysid}, ${d.mode}: from base`;
+            $("distance").textContent = `${Math.round(d.distanceM)} m`;
+          }
+          if (d.result) $("result").textContent = d.result;
+        }
+      });
+
+      // To the service; it sends the command (MCS asks the user first unless they let it not).
+      $("rtl").onclick = () => send({ type: "service", data: { action: "rtl" } });
+      send({ type: "ready" });
+    </script>
+  </body>
+</html>

@@ -590,6 +590,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* "Fly To Here" target (guided waypoint); its tooltip tells where and how high. */
 .map-guided-pin { width: 26px; height: 36px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
 .map-guided-pin svg { display: block; }
+.map-plugin-pin { width: 22px; height: 30px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.8)); }
+.map-plugin-pin svg { display: block; }
+.map-plugin-pin[aria-grabbed], .map-plugin-pin.maplibregl-marker-draggable { cursor: grab; }
+.map-plugin-label {
+  position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 2px; white-space: nowrap;
+  font-size: 11px; padding: 0 4px; border-radius: 3px; background: rgba(0,0,0,0.65); color: #fff; pointer-events: none;
+}
 .map-home {
   width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #c00; font-weight: 800;
   display: flex; align-items: center; justify-content: center; border: 2px solid #c00; font-size: 12px;
@@ -809,6 +816,34 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .plugin-failed { color: var(--danger); white-space: normal; }
 .plugin-frame { flex: 1; width: 100%; border: 0; background: var(--bg-input); }
 .plugin-empty { padding: 12px; }
+/* CONFIG > Plugins */
+.plugins-nav { overflow-y: auto; }
+.plugins-nav .layout-nav-desc.bad { color: var(--danger); }
+.plugins-add { margin: 0 0 6px; }
+.plugins-none { padding: 4px 10px; }
+.plugins-refresh { margin-top: auto; }
+.plugins-body { flex: 1; min-width: 0; }
+.plugins-on { display: flex; align-items: center; gap: 4px; }
+.plugins-error { margin-left: 0; white-space: pre-wrap; }
+.plugins-facts { display: grid; grid-template-columns: 110px 1fr; gap: 4px 12px; margin: 10px 0; }
+.plugins-facts dt { color: var(--text-muted); }
+.plugins-facts dd { margin: 0; overflow-wrap: anywhere; }
+.plugins-params { border-top: 1px solid var(--border); padding-top: 6px; }
+.plugins-params h4 { margin: 4px 0 8px; }
+.plugins-param { display: grid; grid-template-columns: 220px 340px 1fr; align-items: center; gap: 4px 12px; padding: 3px 0; }
+.plugins-param-value { display: flex; align-items: center; gap: 6px; }
+.plugins-param-value input { width: 140px; }
+.plugins-param-buttons { display: flex; gap: 8px; margin-top: 8px; }
+.plugins-params + .plugins-params { margin-top: 14px; }
+.plugins-permission { display: grid; grid-template-columns: 20px 200px 1fr; align-items: center; gap: 4px 12px; padding: 3px 0; cursor: pointer; }
+.plugins-permission.plugins-sub { padding-left: 32px; }
+.plugins-permission.plugins-sub2 { padding-left: 64px; }
+.plugins-run { margin-top: 18px; }
+.plugins-run + .plugins-permission { margin-top: 4px; }
+.plugins-log { margin-top: 6px; height: 220px; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; user-select: text; }
+.plugins-log-line { white-space: pre-wrap; word-break: break-word; }
+.plugins-log-line.err { color: var(--warn); }
+.plugins-log-line.mcs { color: var(--accent); }
 .panel-menu label { display: flex; align-items: center; gap: 6px; padding: 4px 8px; cursor: pointer; border-radius: 3px; }
 .panel-menu label:hover { background: var(--bg-raised); }
 .panel-menu .settings-title { padding: 2px 8px 4px; }

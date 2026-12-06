@@ -5,9 +5,10 @@
  */
 export type PluginRunResult = { 
 /**
- * The page to show, as a path under the `mcsplugin://` protocol (`antenna-los/out.html`).
+ * The page to show, as a path under the `mcsplugin://` protocol (`antenna-los/out.html`);
+ * `null` for a plugin without a page.
  */
-page: string, 
+page: string | null, 
 /**
  * How long the run took, s.
  */

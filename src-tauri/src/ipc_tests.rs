@@ -34,6 +34,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .find(|&port| hub.connect(LinkConfig::UdpIn { port, local_only: true }).is_ok())
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
+    let _ = std::fs::remove_dir_all(plugin_home(port));
     let srtm = Arc::new(Srtm::new(scratch.join("srtm")));
     let app = mock_builder()
         .manage(AppState {
@@ -60,13 +61,34 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
             super::plan::terrain_range,
+            super::plugins::plugins_list,
+            super::plugins::plugin_add,
+            super::plugins::plugin_set_enabled,
+            super::plugins::plugin_set_values,
+            super::plugins::plugin_run,
+            super::plugins::plugin_set_granted,
+            super::plugins::plugin_set_send_without_asking,
+            super::plugins::plugin_set_send_without_asking_armed,
+            super::plugin_commands::plugin_page_command,
+            super::plugin_services::plugin_services,
+            super::plugin_services::plugin_service_start,
+            super::plugin_services::plugin_service_stop,
+            super::plugin_services::plugins_mission,
         ])
+        .manage(super::plugins::PluginHost::at(&plugin_home(port)))
+        .manage(super::plugin_services::Services::default())
+        .manage(super::plugin_commands::InFlight::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
     app.manage(super::logic::start(app.handle(), hub.clone(), Arc::new(AtomicBool::new(false)), None));
     let webview = WebviewWindowBuilder::new(&app, "main", Default::default()).build().expect("webview");
     (app, webview, hub, port)
+}
+
+/// The plugin folder (plugins.json, plugin-runs) of the test app listening on `port`.
+fn plugin_home(port: u16) -> std::path::PathBuf {
+    std::env::temp_dir().join("mcs-ipc-tests").join(format!("plugins-{port}"))
 }
 
 fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
@@ -381,4 +403,187 @@ fn custom_tile_servers_are_checked_by_rust() {
     let bad = json!({ "servers": [{ "id": "x", "url": "ftp://tiles.example.org/{z}/{x}/{y}", "maxZoom": 18 }] });
     let err = invoke(&webview, "set_custom_tile_servers", bad).unwrap_err();
     assert!(err.as_str().unwrap().contains("https://"), "{err}");
+}
+
+/// A plugin as CONFIG > Plugins and the Plugin panel use it: added from its folder, a setting
+/// changed, run on a mission (MCS writes the mission and job.json, fills in the arguments, the
+/// run's page comes back), refused without a mission or when turned off. The "plugin" is
+/// cmd.exe copying job.json to its page.
+#[cfg(windows)]
+#[test]
+fn a_plugin_is_added_configured_and_run() {
+    let (_app, webview, _hub, port) = app();
+    let dir = plugin_home(port).join("dev-tool");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({
+        "protocol": 1, "id": "dev-tool", "name": "Dev tool", "exe": cmd,
+        "args": ["/c", "copy", "/y", "{job}", "{run}\\out.html"],
+        "inputs": ["mission"], "page": "out.html",
+        "params": [{ "id": "height", "label": "Height", "type": "number", "quantity": "alt", "default": 2 }]
+    });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+
+    let added = invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    assert_eq!(added["enabled"], json!(true));
+    assert_eq!(added["error"], Value::Null, "{added}");
+    assert_eq!(added["values"]["height"], json!(2.0));
+    invoke(&webview, "plugin_set_values", json!({ "dir": dir_s, "values": { "height": 7.5 } })).unwrap();
+    let bad = invoke(&webview, "plugin_set_values", json!({ "dir": dir_s, "values": { "height": "tall" } })).unwrap_err();
+    assert!(bad.as_str().unwrap().contains("doesn't take this value for: Height"), "{bad}");
+
+    let no_mission = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": null })).unwrap_err();
+    assert!(no_mission.as_str().unwrap().contains("needs a mission"), "{no_mission}");
+
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
+        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
+    };
+    let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
+    let done = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": mission })).unwrap();
+    assert_eq!(done["page"], json!("dev-tool/out.html"));
+    let run = plugin_home(port).join("plugin-runs").join("dev-tool");
+    let job: Value = serde_json::from_str(&std::fs::read_to_string(run.join("out.html")).unwrap()).unwrap();
+    assert_eq!(job["params"]["height"], json!(7.5));
+    assert_eq!(job["home"]["lat"], json!(41.858));
+    assert!(std::fs::read_to_string(run.join("mission.waypoints")).unwrap().starts_with("QGC WPL 110"));
+
+    invoke(&webview, "plugin_set_enabled", json!({ "dir": dir_s, "enabled": false })).unwrap();
+    let off = invoke(&webview, "plugin_run", json!({ "id": "dev-tool", "mission": mission })).unwrap_err();
+    assert!(off.as_str().unwrap().contains("turned off"), "{off}");
+    let listed = invoke(&webview, "plugins_list", json!({})).unwrap();
+    assert_eq!(listed.as_array().unwrap().len(), 1);
+}
+
+/// A service (a batch file reading its input line by line) is started, gets the mission it
+/// subscribed to, is refused telemetry it wasn't granted, and stops.
+#[cfg(windows)]
+#[test]
+fn a_plugin_service_gets_what_it_was_granted_and_stops() {
+    let (_app, webview, _hub, port) = app();
+    let dir = plugin_home(port).join("dev-service");
+    std::fs::create_dir_all(&dir).unwrap();
+    // set /p reads one line of input (nothing at its end); each line read is counted (its text
+    // isn't echoed: cmd would act on characters in it).
+    let script = [
+        "@echo off",
+        "set /p HELLO=",
+        "echo {\"type\":\"subscribe\",\"topics\":[\"mission\",\"telemetry\"]}",
+        "echo {\"type\":\"status\",\"text\":\"hello read\"}",
+        "set N=0",
+        ":loop",
+        "set LINE=",
+        "set /p LINE=",
+        "if not defined LINE exit /b 0",
+        "set /a N+=1",
+        "echo {\"type\":\"status\",\"text\":\"line %N%\"}",
+        "goto loop",
+    ]
+    .join("\r\n");
+    std::fs::write(dir.join("svc.cmd"), script).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({
+        "protocol": 1, "id": "dev-service", "name": "Dev service", "exe": cmd,
+        "service": { "args": ["/q", "/c", "{plugin}\\svc.cmd"] },
+        "permissions": ["telemetry", "mission"]
+    });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+    invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    invoke(&webview, "plugin_set_granted", json!({ "dir": dir_s, "granted": ["mission"] })).unwrap();
+
+    let status = || -> String {
+        let list = invoke(&webview, "plugin_services", json!({})).unwrap();
+        list.as_array().unwrap().iter().find(|s| s["plugin"] == "dev-service").map_or(String::new(), |s| s["status"].as_str().unwrap().to_string())
+    };
+    let wait_for = |want: &str| {
+        let until = Instant::now() + Duration::from_secs(10);
+        loop {
+            let now = status();
+            if now.contains(want) {
+                return now;
+            }
+            assert!(Instant::now() < until, "waited for {want:?}, status {now:?}");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    };
+    invoke(&webview, "plugin_service_start", json!({ "id": "dev-service" })).unwrap();
+    // Subscribing to the mission sends the latest one at once (none yet), and telemetry (not
+    // granted) is refused. (set /p drops the rest of what arrives at once: only one is seen.)
+    wait_for("line 1");
+    std::thread::sleep(Duration::from_millis(300));
+    let before = status();
+    let item = |command: u16, frame: u8, x: f64, y: f64, z: f64| {
+        json!({ "command": command, "frame": frame, "param1": 0, "param2": 0, "param3": 0, "param4": 0, "x": x, "y": y, "z": z, "autocontinue": true })
+    };
+    let mission = json!({ "home": item(16, 0, 41.858, -87.607, 180.0), "items": [item(16, 3, 41.87, -87.6, 100.0)] });
+    invoke(&webview, "plugins_mission", json!({ "mission": mission })).unwrap();
+    // Nothing else is sent to it: the next line is the mission it subscribed to.
+    let until = Instant::now() + Duration::from_secs(10);
+    while status() == before {
+        assert!(Instant::now() < until, "the mission didn't reach it ({before})");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+
+    invoke(&webview, "plugin_service_stop", json!({ "id": "dev-service" })).unwrap();
+    let until = Instant::now() + Duration::from_secs(10);
+    while !invoke(&webview, "plugin_services", json!({})).unwrap().as_array().unwrap().is_empty() {
+        assert!(Instant::now() < until, "service still listed after stop");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// A plugin page's vehicle command: refused without the permission, sent and answered with the
+/// vehicle's COMMAND_ACK when the plugin may send without asking, and asked first otherwise.
+#[test]
+fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let dir = plugin_home(port).join("dev-cmd");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({ "protocol": 1, "id": "dev-cmd", "name": "Dev cmd", "exe": cmd, "args": [], "permissions": ["command"] });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+    invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    let servo = |pwm: u16| json!({ "id": "dev-cmd", "command": { "id": "c1", "kind": "setServo", "params": { "servo": 9, "pwm": pwm } } });
+
+    let refused = invoke(&webview, "plugin_page_command", servo(1600)).unwrap();
+    assert_eq!(refused["ok"], json!(false));
+    assert!(refused["detail"].as_str().unwrap().contains("permission isn't granted"), "{refused}");
+
+    // Granted, without asking: the vehicle's answer comes back.
+    invoke(&webview, "plugin_set_granted", json!({ "dir": dir_s, "granted": ["command"] })).unwrap();
+    invoke(&webview, "plugin_set_send_without_asking", json!({ "dir": dir_s, "on": true })).unwrap();
+    let w = webview.clone();
+    let call = std::thread::spawn(move || invoke(&w, "plugin_page_command", servo(1600)).unwrap());
+    let got = rx
+        .iter()
+        .take_while(|(_, at)| at.elapsed() < Duration::from_secs(3))
+        .find_map(|(m, _)| match m {
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_SET_SERVO => Some(c),
+            _ => None,
+        })
+        .expect("no DO_SET_SERVO at the vehicle");
+    assert_eq!(got.param2, 1600.0);
+    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: MavCmd::MAV_CMD_DO_SET_SERVO, result: apm::MavResult::MAV_RESULT_ACCEPTED, ..Default::default() });
+    v.send(&H, &ack).unwrap();
+    let r = call.join().unwrap();
+    assert_eq!((r["id"].clone(), r["ok"].clone(), r["detail"].clone()), (json!("c1"), json!(true), json!("accepted")), "{r}");
+    assert_eq!(r["what"], json!("set servo 9 to 1600 µs"));
+
+    // Asking again: a question from the plugin, answered "don't send".
+    invoke(&webview, "plugin_set_send_without_asking", json!({ "dir": dir_s, "on": false })).unwrap();
+    let w = webview.clone();
+    let call = std::thread::spawn(move || invoke(&w, "plugin_page_command", servo(1700)).unwrap());
+    let mut ask = Value::Null;
+    assert!(wait_until(Duration::from_secs(3), || {
+        ask = invoke(&webview, "logic_state", json!({})).unwrap()["state"]["asks"][0].clone();
+        !ask.is_null()
+    }));
+    assert_eq!((ask["from"].clone(), ask["rule"].clone()), (json!("plugin"), json!("Dev cmd")));
+    invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": false })).unwrap();
+    let r = call.join().unwrap();
+    assert_eq!(r["detail"], json!("not sent (the user said no)"), "{r}");
 }

@@ -35,6 +35,8 @@ pub struct RunSpec {
     /// Working folder (the run folder).
     pub cwd: PathBuf,
     pub timeout: Duration,
+    /// Extra environment variables.
+    pub env: Vec<(String, String)>,
 }
 
 /// Which pipe a line came from.
@@ -79,32 +81,13 @@ impl Supervisor {
     /// Runs the plugin until it exits, times out or `cancel` is set, calling `on_line` (on this
     /// thread) for each line it prints.
     pub fn run(&self, spec: &RunSpec, cancel: &AtomicBool, mut on_line: impl FnMut(Stream, &str)) -> Result<Ended, String> {
-        let mut cmd = Command::new(&spec.exe);
-        cmd.args(&spec.args)
-            .current_dir(&spec.cwd)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped());
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-            const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
-            cmd.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS);
-        }
-        let mut child = cmd.spawn().map_err(|e| format!("could not start {}: {e}", spec.exe.display()))?;
-        #[cfg(windows)]
-        if let Some(job) = &self.job {
-            if !job.assign(&child) {
-                log::warn!("plugin {}: could not tie it to MCS's lifetime (job object)", spec.exe.display());
-            }
-        }
+        let mut child = self.spawn(spec, false)?;
 
         // Bounded: a plugin that prints faster than we read blocks on its own pipe, not MCS.
         let (tx, rx) = mpsc::sync_channel::<(Stream, String)>(256);
         let readers = [
-            child.stdout.take().map(|p| spawn_reader(p, Stream::Stdout, tx.clone())),
-            child.stderr.take().map(|p| spawn_reader(p, Stream::Stderr, tx.clone())),
+            child.stdout.take().map(|p| spawn_reader(p, Stream::Stdout, MAX_LINE, tx.clone())),
+            child.stderr.take().map(|p| spawn_reader(p, Stream::Stderr, MAX_LINE, tx.clone())),
         ];
         drop(tx);
 
@@ -140,9 +123,36 @@ impl Supervisor {
         }
         Ok(ended)
     }
+
+    /// Start the plugin's program (no window, below-normal priority, in the job object), its
+    /// output piped; its input piped too for a service (`stdin`), else empty.
+    pub(crate) fn spawn(&self, spec: &RunSpec, stdin: bool) -> Result<Child, String> {
+        let mut cmd = Command::new(&spec.exe);
+        cmd.args(&spec.args)
+            .current_dir(&spec.cwd)
+            .stdin(if stdin { Stdio::piped() } else { Stdio::null() })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .envs(spec.env.iter().map(|(k, v)| (k, v)));
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+            cmd.creation_flags(CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS);
+        }
+        let child = cmd.spawn().map_err(|e| format!("could not start {}: {e}", spec.exe.display()))?;
+        #[cfg(windows)]
+        if let Some(job) = &self.job {
+            if !job.assign(&child) {
+                log::warn!("plugin {}: could not tie it to MCS's lifetime (job object)", spec.exe.display());
+            }
+        }
+        Ok(child)
+    }
 }
 
-fn kill(child: &mut Child) {
+pub(crate) fn kill(child: &mut Child) {
     let _ = child.kill();
     let _ = child.wait();
 }
@@ -158,18 +168,18 @@ fn drain(rx: &Receiver<(Stream, String)>, on_line: &mut impl FnMut(Stream, &str)
     }
 }
 
-fn spawn_reader(pipe: impl Read + Send + 'static, stream: Stream, tx: SyncSender<(Stream, String)>) -> thread::JoinHandle<()> {
+pub(crate) fn spawn_reader(pipe: impl Read + Send + 'static, stream: Stream, cap: usize, tx: SyncSender<(Stream, String)>) -> thread::JoinHandle<()> {
     thread::Builder::new()
         .name("plugin-output".into())
         .spawn(move || {
-            let _ = read_lines(pipe, |line| tx.send((stream, line)).is_ok());
+            let _ = read_lines(pipe, cap, |line| tx.send((stream, line)).is_ok());
         })
         .expect("spawn plugin output reader")
 }
 
 /// Splits `pipe` into lines at `\n` or `\r` (progress lines rewrite themselves with `\r`), each
-/// cut to [`MAX_LINE`] bytes, empty ones skipped. Stops when `emit` returns false.
-fn read_lines(mut pipe: impl Read, mut emit: impl FnMut(String) -> bool) -> std::io::Result<()> {
+/// cut to `cap` bytes, empty ones skipped. Stops when `emit` returns false.
+fn read_lines(mut pipe: impl Read, cap: usize, mut emit: impl FnMut(String) -> bool) -> std::io::Result<()> {
     let mut buf = [0u8; 8192];
     let mut line: Vec<u8> = Vec::new();
     let flush = |line: &mut Vec<u8>, emit: &mut dyn FnMut(String) -> bool| -> bool {
@@ -189,7 +199,7 @@ fn read_lines(mut pipe: impl Read, mut emit: impl FnMut(String) -> bool) -> std:
                 if !flush(&mut line, &mut emit) {
                     return Ok(());
                 }
-            } else if line.len() < MAX_LINE {
+            } else if line.len() < cap {
                 line.push(b);
             }
         }
@@ -204,7 +214,7 @@ mod tests {
 
     fn lines(input: &[u8]) -> Vec<String> {
         let mut out = Vec::new();
-        read_lines(input, |l| {
+        read_lines(input, MAX_LINE, |l| {
             out.push(l);
             true
         })

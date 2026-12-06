@@ -1,35 +1,33 @@
-//! Plugins (`mcs-plugin`): running them and serving their pages.
+//! Plugins (`mcs-plugin`): the list (CONFIG > Plugins), running them, serving their pages.
 //!
-//! Phase 0: one hard-wired plugin, AntennaLOS (`plugins\antenna-los\AntennaLOS.exe` in
-//! `mcs_plugin::paths::plugins_dir`), run on the PLAN mission from the "Antenna LOS" panel. MCS
-//! writes the mission, fetches missing terrain with its own downloader (so the maps' Online box
-//! decides; the plugin never downloads), runs it, and the panel shows the page it wrote, served
-//! by `mcsplugin://` into a sandboxed iframe.
+//! A run: MCS clears the plugin's run folder, writes what its manifest asks for (the PLAN mission
+//! as `mission.waypoints`, terrain fetched by MCS's own downloader so the maps' Online box decides;
+//! the plugin never downloads), `job.json`, fills in its arguments and runs it through the
+//! `Supervisor`. Its lines come to the UI as `plugin-progress` events; its page is served by
+//! `mcsplugin://` into a sandboxed iframe (Plugin panel).
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use mcs_map::srtm::{self, Srtm, Terrain};
+use mcs_plugin::manifest::{PluginInput, PluginParamValue, PluginPermission};
 use mcs_plugin::paths;
+use mcs_plugin::registry::{PluginInfo, Registry};
 use mcs_plugin::run::{Ended, RunSpec, Stream, Supervisor};
 use mcs_vehicle::mission::{Mission, MissionItem};
 use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::http::Response;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
 use crate::AppState;
 
-const ANTENNA_LOS: &str = "antenna-los";
-/// A run that takes longer is stuck: killed.
-const RUN_TIMEOUT: Duration = Duration::from_secs(300);
-/// AntennaLOS loads terrain this far around the mission (its `--pad-km` default), so the GCS
-/// can be moved around in its page.
-const PAD_M: f64 = 3000.0;
 /// How long to wait for missing terrain squares to download.
 const TERRAIN_WAIT: Duration = Duration::from_secs(180);
-/// Plugin output lines written to the system log per run; the panel still shows them all.
+/// Plugin output lines written to the system log per run; the UI still gets them all.
 const LOG_LINES: usize = 200;
 
 /// Plugin pages may run their own scripts and nothing else: no network, no forms, no popups, no
@@ -38,25 +36,71 @@ const LOG_LINES: usize = 200;
 const PAGE_CSP: &str = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; \
     style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'";
 
-/// Runs plugins one at a time.
+/// The plugin list and the runs going on (one per plugin at a time).
 pub(crate) struct PluginHost {
     supervisor: Supervisor,
-    busy: AtomicBool,
-    cancel: AtomicBool,
+    registry: Registry,
+    plugins_dir: PathBuf,
+    runs_dir: PathBuf,
+    /// Cancel flags of the running plugins, by id.
+    running: Mutex<HashMap<String, Arc<AtomicBool>>>,
 }
 
 impl PluginHost {
+    /// In MCS's plugin home (`mcs_plugin::paths::home`).
     pub fn new() -> Self {
-        Self { supervisor: Supervisor::new(), busy: AtomicBool::new(false), cancel: AtomicBool::new(false) }
+        Self::at(&paths::home())
+    }
+
+    /// With `plugins.json`, `plugins\` and `plugin-runs\` in `home` (tests: a scratch folder).
+    pub fn at(home: &Path) -> Self {
+        let plugins_dir = home.join("plugins");
+        Self {
+            supervisor: Supervisor::new(),
+            registry: Registry::open(home.join("plugins.json"), plugins_dir.clone()),
+            plugins_dir,
+            runs_dir: home.join("plugin-runs"),
+            running: Mutex::new(HashMap::new()),
+        }
+    }
+
+    pub fn supervisor(&self) -> &Supervisor {
+        &self.supervisor
+    }
+
+    pub fn registry(&self) -> &Registry {
+        &self.registry
     }
 }
 
-/// A line a running plugin printed (or MCS's own step while preparing its run).
+/// Stop the service of the plugin in `dir` if it runs (it was started with what just changed).
+fn stop_service_of(services: &crate::plugin_services::Services, host: &PluginHost, dir: &str) {
+    let id = host.registry.list().into_iter().find(|p| p.dir == dir).and_then(|p| p.manifest).map(|m| m.id);
+    if let Some(id) = id {
+        services.stop(&id);
+    }
+}
+
+/// Who wrote a line of a run's log.
+#[derive(Clone, Copy, Serialize, PartialEq, Eq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum PluginLineKind {
+    /// The plugin's standard output.
+    Out,
+    /// Its error output.
+    Err,
+    /// MCS, about the run (preparing, terrain, started, finished).
+    Mcs,
+}
+
+/// A line of a plugin run's log.
 #[derive(Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PluginProgress {
     plugin: String,
+    kind: PluginLineKind,
     line: String,
 }
 
@@ -65,89 +109,218 @@ pub(crate) struct PluginProgress {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PluginRunResult {
-    /// The page to show, as a path under the `mcsplugin://` protocol (`antenna-los/out.html`).
-    page: String,
+    /// The page to show, as a path under the `mcsplugin://` protocol (`antenna-los/out.html`);
+    /// `null` for a plugin without a page.
+    page: Option<String>,
     /// How long the run took, s.
     seconds: f64,
 }
 
-/// Run AntennaLOS on `mission` (the PLAN mission, unsaved edits included). Progress comes as
-/// `plugin-progress` events.
+// ------------------------------------------------------------------ the list
+
 #[tauri::command]
-pub async fn plugin_antenna_los_run(
-    app: AppHandle,
-    state: State<'_, AppState>,
+pub async fn plugins_list(host: State<'_, PluginHost>) -> Result<Vec<PluginInfo>, String> {
+    Ok(host.registry.list())
+}
+
+/// MCS's own plugins folder (every folder in it with a manifest is listed).
+#[tauri::command]
+pub async fn plugins_folder(host: State<'_, PluginHost>) -> Result<String, String> {
+    Ok(host.plugins_dir.display().to_string())
+}
+
+/// Add the plugin in a folder the user chose (turned on).
+#[tauri::command]
+pub async fn plugin_add(host: State<'_, PluginHost>, dir: String) -> Result<PluginInfo, String> {
+    host.registry.add(Path::new(&dir))
+}
+
+#[tauri::command]
+pub async fn plugin_remove(host: State<'_, PluginHost>, dir: String) -> Result<(), String> {
+    host.registry.remove(Path::new(&dir))
+}
+
+#[tauri::command]
+pub async fn plugin_set_enabled(
     host: State<'_, PluginHost>,
-    mission: Mission,
-) -> Result<PluginRunResult, String> {
-    if host.busy.swap(true, Ordering::SeqCst) {
-        return Err("AntennaLOS is already running".into());
+    services: State<'_, crate::plugin_services::Services>,
+    dir: String,
+    enabled: bool,
+) -> Result<(), String> {
+    if !enabled {
+        stop_service_of(&services, &host, &dir);
     }
-    host.cancel.store(false, Ordering::SeqCst);
+    host.registry.set_enabled(Path::new(&dir), enabled)
+}
+
+/// The permissions the user grants (a running service is stopped: it started with the old ones).
+#[tauri::command]
+pub async fn plugin_set_granted(
+    host: State<'_, PluginHost>,
+    services: State<'_, crate::plugin_services::Services>,
+    dir: String,
+    granted: Vec<PluginPermission>,
+) -> Result<(), String> {
+    stop_service_of(&services, &host, &dir);
+    host.registry.set_granted(Path::new(&dir), granted)
+}
+
+/// Start the plugin's service with MCS (after the first frame), not only from CONFIG > Plugins.
+#[tauri::command]
+pub async fn plugin_set_autostart(host: State<'_, PluginHost>, dir: String, autostart: bool) -> Result<(), String> {
+    host.registry.set_autostart(Path::new(&dir), autostart)
+}
+
+/// Let the plugin's vehicle commands go without asking each time (arm / disarm still ask).
+#[tauri::command]
+pub async fn plugin_set_send_without_asking(host: State<'_, PluginHost>, dir: String, on: bool) -> Result<(), String> {
+    host.registry.set_send_without_asking(Path::new(&dir), on)
+}
+
+/// "Send without asking" also while the vehicle is armed.
+#[tauri::command]
+pub async fn plugin_set_send_without_asking_armed(host: State<'_, PluginHost>, dir: String, on: bool) -> Result<(), String> {
+    host.registry.set_send_without_asking_armed(Path::new(&dir), on)
+}
+
+/// The user's param values (SI); a param left out goes back to its default.
+#[tauri::command]
+pub async fn plugin_set_values(
+    host: State<'_, PluginHost>,
+    dir: String,
+    values: BTreeMap<String, PluginParamValue>,
+) -> Result<(), String> {
+    host.registry.set_values(Path::new(&dir), values)
+}
+
+// ------------------------------------------------------------------ runs
+
+/// Run plugin `id`. `mission`: the PLAN mission (unsaved edits included), for a plugin whose
+/// inputs include it. Progress comes as `plugin-progress` events.
+#[tauri::command]
+pub async fn plugin_run<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    id: String,
+    mission: Option<Mission>,
+) -> Result<PluginRunResult, String> {
+    let host = app.state::<PluginHost>();
+    let info = host.registry.find(&id)?;
+    let cancel = Arc::new(AtomicBool::new(false));
+    {
+        let mut running = host.running.lock().unwrap();
+        if running.contains_key(&id) {
+            return Err(format!("{} is already running", info.manifest.as_ref().map_or(id.as_str(), |m| &m.name)));
+        }
+        running.insert(id.clone(), cancel.clone());
+    }
     let srtm = state.srtm.clone();
-    // The worker thread gets the host from the app handle: `State` borrows this call.
+    // The worker gets the host from the app handle: `State` borrows this call.
     let handle = app.clone();
+    let run_id = id.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let host = handle.state::<PluginHost>();
-        run_antenna_los(&handle, &host, &srtm, &mission)
+        run(&handle, &host, &info, &srtm, mission.as_ref(), &cancel)
     })
     .await
     .map_err(|e| e.to_string());
-    host.busy.store(false, Ordering::SeqCst);
-    result?
+    host.running.lock().unwrap().remove(&run_id);
+    let result = result?;
+    if let Err(e) = &result {
+        log::warn!("plugin {id}: {e}");
+    }
+    result
 }
 
-/// Stop the plugin that is running (if any).
+/// Stop plugin `id`'s run (if it is running).
 #[tauri::command]
-pub async fn plugin_cancel(host: State<'_, PluginHost>) -> Result<(), String> {
-    host.cancel.store(true, Ordering::SeqCst);
+pub async fn plugin_cancel(host: State<'_, PluginHost>, id: String) -> Result<(), String> {
+    if let Some(flag) = host.running.lock().unwrap().get(&id) {
+        flag.store(true, Ordering::SeqCst);
+    }
     Ok(())
 }
 
-fn run_antenna_los(app: &AppHandle, host: &PluginHost, srtm: &Srtm, mission: &Mission) -> Result<PluginRunResult, String> {
+fn run<R: Runtime>(
+    app: &AppHandle<R>,
+    host: &PluginHost,
+    info: &PluginInfo,
+    srtm: &Srtm,
+    mission: Option<&Mission>,
+    cancel: &AtomicBool,
+) -> Result<PluginRunResult, String> {
     let started = Instant::now();
-    let say = |line: &str| crate::emit_ui(app, PluginProgress { plugin: ANTENNA_LOS.into(), line: line.into() });
+    let m = info.manifest.as_ref().expect("registry.find gives working plugins");
+    let id = m.id.as_str();
+    let say = |kind: PluginLineKind, line: &str| {
+        crate::emit_ui(app, PluginProgress { plugin: id.to_string(), kind, line: line.to_string() });
+    };
+    let mcs = |line: &str| say(PluginLineKind::Mcs, line);
+    mcs("Preparing");
 
-    let exe = paths::plugins_dir().join(ANTENNA_LOS).join("AntennaLOS.exe");
-    if !exe.is_file() {
-        return Err(format!("AntennaLOS is not installed: put AntennaLOS.exe in {}", exe.parent().unwrap().display()));
+    // A fresh run folder: nothing left from the last run can be mistaken for this one's.
+    let dir = host.runs_dir.join(id);
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| format!("could not clear {}: {e}", dir.display()))?;
     }
-    let points = nav_points(mission);
-    if points.len() < 2 {
-        return Err("The mission needs a home position and at least one waypoint.".into());
-    }
-    let dir = paths::runs_dir().join(ANTENNA_LOS);
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let out = dir.join("out.html");
-    let _ = std::fs::remove_file(&out);
-    let wp = dir.join("mission.waypoints");
-    std::fs::write(&wp, wpfile::write(mission)).map_err(|e| format!("{}: {e}", wp.display()))?;
+    let plugin_dir = PathBuf::from(&info.dir);
+    let mut builtin: BTreeMap<&str, String> = BTreeMap::new();
+    builtin.insert("run", path_arg(&dir));
+    builtin.insert("plugin", path_arg(&plugin_dir));
+    let job_path = dir.join("job.json");
+    builtin.insert("job", path_arg(&job_path));
 
-    let ocean = fetch_terrain(srtm, &points, host, &say)?;
-
-    let mut args = vec![
-        path_arg(&wp),
-        "-o".into(),
-        path_arg(&out),
-        "--no-open".into(),
-        "--srtm-dir".into(),
-        path_arg(&srtm.dir()),
-    ];
-    if ocean {
-        args.push("--allow-missing-terrain".into());
+    let mut job = serde_json::json!({ "protocol": mcs_plugin::manifest::PROTOCOL, "plugin": id, "run": dir });
+    let mut ocean = false;
+    let points = mission.map(nav_points).unwrap_or_default();
+    if m.inputs.contains(&PluginInput::Mission) {
+        let mission = mission.filter(|_| points.len() >= 2).ok_or("This plugin needs a mission with a home position and at least one waypoint (PLAN).")?;
+        let wp = dir.join("mission.waypoints");
+        std::fs::write(&wp, wpfile::write(mission)).map_err(|e| format!("{}: {e}", wp.display()))?;
+        builtin.insert("mission", path_arg(&wp));
+        job["mission"] = serde_json::json!(wp);
+        if let Some(h) = &mission.home {
+            job["home"] = serde_json::json!({ "lat": h.x, "lon": h.y, "altM": h.z });
+        }
     }
-    say("Starting AntennaLOS");
-    log::info!("plugin {ANTENNA_LOS}: {} {}", exe.display(), args.join(" "));
-    let spec = RunSpec { exe, args, cwd: dir.clone(), timeout: RUN_TIMEOUT };
+    if m.inputs.contains(&PluginInput::Terrain) {
+        if !points.is_empty() {
+            ocean = fetch_terrain(srtm, &points, m.terrain_margin_m, cancel, &mcs)?;
+        }
+        builtin.insert("terrainDir", path_arg(&srtm.dir()));
+        job["terrainDir"] = serde_json::json!(srtm.dir());
+        job["terrainHasOcean"] = serde_json::json!(ocean);
+    }
+    job["params"] = serde_json::json!(info.values);
+    std::fs::write(&job_path, serde_json::to_string_pretty(&job).unwrap()).map_err(|e| format!("{}: {e}", job_path.display()))?;
+
+    let exe = PathBuf::from(info.exe.as_ref().expect("registry.find gives working plugins"));
+    let args = m.expand_args(&builtin, &info.values);
+    log::info!("plugin {id}: {} {}", exe.display(), args.join(" "));
+    mcs(&format!("Starting {}", m.name));
+    let spec = RunSpec {
+        exe,
+        args,
+        cwd: dir.clone(),
+        timeout: Duration::from_secs(m.timeout_s.into()),
+        env: vec![
+            // Python buffers output into a pipe: lines would only arrive at the end.
+            ("PYTHONUNBUFFERED".into(), "1".into()),
+            ("MCS_PLUGIN_RUN".into(), path_arg(&dir)),
+            ("MCS_PLUGIN_JOB".into(), path_arg(&job_path)),
+        ],
+    };
     let mut logged = 0;
     let mut errors: Vec<String> = Vec::new();
-    let ended = host.supervisor.run(&spec, &host.cancel, |stream, line| {
-        say(line);
+    let ended = host.supervisor.run(&spec, cancel, |stream, line| {
+        let kind = if stream == Stream::Stderr { PluginLineKind::Err } else { PluginLineKind::Out };
+        say(kind, line);
         if logged < LOG_LINES {
             logged += 1;
             match stream {
-                Stream::Stdout => log::info!("plugin {ANTENNA_LOS}: {line}"),
-                Stream::Stderr => log::warn!("plugin {ANTENNA_LOS}: {line}"),
+                Stream::Stdout => log::info!("plugin {id}: {line}"),
+                Stream::Stderr => log::warn!("plugin {id}: {line}"),
             }
         }
         if stream == Stream::Stderr {
@@ -158,16 +331,29 @@ fn run_antenna_los(app: &AppHandle, host: &PluginHost, srtm: &Srtm, mission: &Mi
         }
     })?;
     let seconds = started.elapsed().as_secs_f64();
+    let name = &m.name;
     match ended {
-        Ended::Exited(Some(0)) if out.is_file() => {
-            log::info!("plugin {ANTENNA_LOS}: done in {seconds:.1} s");
-            Ok(PluginRunResult { page: format!("{ANTENNA_LOS}/out.html"), seconds })
+        Ended::Exited(Some(0)) => {
+            let page = match &m.page {
+                Some(page) if dir.join(page).is_file() => Some(format!("{id}/{}", page.replace('\\', "/"))),
+                Some(page) => return Err(format!("{name} finished but wrote no {page} in its run folder")),
+                None => None,
+            };
+            mcs(&format!("Done in {seconds:.1} s"));
+            log::info!("plugin {id}: done in {seconds:.1} s");
+            Ok(PluginRunResult { page, seconds })
         }
         Ended::Exited(code) => {
-            let why = if errors.is_empty() { format!("it stopped with exit code {code:?}") } else { errors.join("\n") };
-            Err(format!("AntennaLOS failed: {why}"))
+            let why = if let Some(why) = mcs_plugin::manifest::explain_exit(&spec.exe, code) {
+                why
+            } else if errors.is_empty() {
+                format!("it stopped with exit code {}", code.map_or("none".into(), |c| c.to_string()))
+            } else {
+                errors.join("\n")
+            };
+            Err(format!("{name} failed: {why}"))
         }
-        Ended::TimedOut => Err(format!("AntennaLOS took over {} s and was stopped", RUN_TIMEOUT.as_secs())),
+        Ended::TimedOut => Err(format!("{name} took over {} s and was stopped", m.timeout_s)),
         Ended::Cancelled => Err("Cancelled".into()),
     }
 }
@@ -177,14 +363,14 @@ fn nav_points(mission: &Mission) -> Vec<(f64, f64)> {
     const GLOBAL_FRAMES: [u8; 6] = [0, 3, 5, 6, 10, 11];
     let positional = |i: &MissionItem| {
         // MAV_CMD_NAV_* (16-95) in a global frame, not 0,0 ("here" on TAKEOFF).
-        i.command >= 16 && i.command <= 95 && GLOBAL_FRAMES.contains(&i.frame) && (i.x != 0.0 || i.y != 0.0)
+        (16..=95).contains(&i.command) && GLOBAL_FRAMES.contains(&i.frame) && (i.x != 0.0 || i.y != 0.0)
     };
     mission.home.iter().chain(mission.items.iter()).filter(|i| positional(i)).map(|i| (i.x, i.y)).collect()
 }
 
-/// The 1° terrain squares around `points` (with [`PAD_M`]), downloaded first when missing and the
+/// The 1° terrain squares around `points` (with `margin_m`), downloaded first when missing and the
 /// maps are online. Returns whether any of them is ocean (no tile exists).
-fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], host: &PluginHost, say: &dyn Fn(&str)) -> Result<bool, String> {
+fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &AtomicBool, say: &dyn Fn(&str)) -> Result<bool, String> {
     let (mut s, mut n, mut w, mut e) = (90.0f64, -90.0f64, 180.0f64, -180.0f64);
     for &(lat, lon) in points {
         s = s.min(lat);
@@ -192,9 +378,9 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], host: &PluginHost, say: &dy
         w = w.min(lon);
         e = e.max(lon);
     }
-    let pad_lat = PAD_M / 111_320.0;
-    let pad_lon = PAD_M / (111_320.0 * ((s + n) / 2.0).to_radians().cos().max(0.05));
-    let (s, n, w, e) = (s - pad_lat, n + pad_lat, w - pad_lon, e + pad_lon);
+    let pad_lat = margin_m / 111_320.0;
+    let pad_lon = margin_m / (111_320.0 * ((s + n) / 2.0).to_radians().cos().max(0.05));
+    let (s, n, w, e) = ((s - pad_lat).max(-90.0), (n + pad_lat).min(89.999), w - pad_lon, e + pad_lon);
     let mut ocean = false;
     let mut offline = Vec::new();
     for la in s.floor() as i32..=n.floor() as i32 {
@@ -203,7 +389,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], host: &PluginHost, say: &dy
             let waited = Instant::now();
             let mut said = false;
             loop {
-                if host.cancel.load(Ordering::SeqCst) {
+                if cancel.load(Ordering::SeqCst) {
                     return Err("Cancelled".into());
                 }
                 match srtm.lookup(la as f64 + 0.5, lo as f64 + 0.5, true) {
@@ -223,7 +409,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], host: &PluginHost, say: &dy
                         offline.push(name);
                         break;
                     }
-                    // Missing at the centre can be a void in a tile that is there: AntennaLOS fills those.
+                    // Missing at the centre can be a void in a tile that is there: plugins fill those.
                     Terrain::Height(_) | Terrain::Missing => break,
                 }
             }
@@ -247,7 +433,7 @@ fn path_arg(p: &Path) -> String {
 /// plugin run wrote, under [`PAGE_CSP`].
 pub(crate) fn plugin_response(url_path: &str) -> Response<Vec<u8>> {
     let not_found = || Response::builder().status(404).body(Vec::new()).unwrap();
-    let Some(path): Option<PathBuf> = paths::resolve(&paths::runs_dir(), url_path) else {
+    let Some(path) = paths::resolve(&paths::runs_dir(), url_path) else {
         return not_found();
     };
     match std::fs::read(&path) {

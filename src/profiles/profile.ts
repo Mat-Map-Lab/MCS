@@ -137,6 +137,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
+  plugin: ["plugin.panel.id"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 

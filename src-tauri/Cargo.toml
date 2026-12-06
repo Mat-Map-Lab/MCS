@@ -31,7 +31,7 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [features]
 # Generate the UI's TypeScript types from the Rust ones (`npm run check:contract`).
-ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts"]
+ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-plugin/ts"]
 
 [dev-dependencies]
 # Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.

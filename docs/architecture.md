@@ -47,7 +47,12 @@ package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + 
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
   Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
-  src/plugins.rs        running plugins (inputs: mission, terrain), mcsplugin:// protocol (their pages)
+  src/plugins.rs        plugin commands (list / add / remove / turn on / settings / run / cancel), a run's
+                        inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
+  src/plugin_services.rs  plugin services: start / stop / autostart, permission checks, a 10 Hz pump
+                        (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
+  src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
+                        by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
@@ -118,7 +123,14 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
   src/paths.rs          plugins and plugin-runs folders (MCS_PLUGIN_HOME), mcsplugin:// paths → files
-  src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs
+  src/manifest.rs       mcs-plugin.json: what a plugin is, its program and args (placeholders), inputs,
+                        page, settings (number / text / choice / flag); checked, args filled in
+  src/registry.rs       plugins.json: the plugins MCS knows (folders the user added + plugins), on / off,
+                        the user's setting values, permissions granted, autostart; manifests read fresh
+  src/service.rs        a service: JSON lines on stdin / stdout (protocol 1), an outbox thread that
+                        never blocks MCS (newest per topic + a bounded queue), stop with a grace period
+  src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
+  tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)
 src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -129,7 +141,10 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo,
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
-  plugins/              plugin runs (store, progress events)
+  plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's
+                        postMessage channel: MCS theme, data kept for it in setting plugin.data.<id>,
+                        telemetry / mission / map by permission), pluginServices (services' state,
+                        what plugins draw on the maps, the mission fed to services)
   debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
                         new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
@@ -155,8 +170,10 @@ src/                    web UI (TypeScript/React)
                         Terrain overlay: GPU color-relief + hillshade of Rust's elevation tiles, the
                         view's range asked after each move, legend bottom right); adsb (ADS-B choices:
                         setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
-                        Flight Map's aircraft markers, labels and hover box)
+                        Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
+                        maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
@@ -170,7 +187,8 @@ src/                    web UI (TypeScript/React)
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
                         SystemSettings (CONFIG > System: MCS's own settings, display units,
-                        map and terrain data folder)
+                        map and terrain data folder), PluginsSettings (CONFIG > Plugins: add a
+                        folder, turn on / off, settings in the user's units, run, log)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
