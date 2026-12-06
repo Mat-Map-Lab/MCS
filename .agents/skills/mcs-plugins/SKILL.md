@@ -42,9 +42,9 @@ can't stall the UI or the link. Authors' guide `docs/plugins.md`, examples `exam
   disarm always ask), logs the ACK; max 4 waiting.
 
 ## Pages
-- Served from the run folder by `mcsplugin://` with a CSP sandbox, into an iframe with
-  `sandbox="allow-scripts"`: no network, no storage, no reach into MCS. WebView2 gives it its own
-  renderer process; never relax the sandbox or the CSP to make a page work.
+- `mcsplugin://` serves the run folder with a CSP sandbox into a `sandbox="allow-scripts"` iframe:
+  no network, storage or reach into MCS; media only `data:` / `blob:`. Own WebView2 renderer
+  process; never relax the sandbox or the CSP to make a page work.
 - The only channel is `pageBridge.ts` (`{ mcs: 1, type }`): the message list is at its top. Only messages from that iframe's window are read; data ≤ 256 kB.
 - New messages are a protocol change: document them in pageBridge.ts and keep old ones working.
 

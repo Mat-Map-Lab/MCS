@@ -232,6 +232,9 @@ A plugin's page is HTML shown in a Plugin panel, inside a sandboxed iframe:
 
 - Inline scripts and styles work.
 - It has no network access, no storage and no access to MCS itself.
+- Images, video and audio work only from inside the page: a `data:` URL, or a `blob:` URL the
+  page makes itself (for example a clip embedded as base64, turned into a `Blob`). A `<video>`
+  starts muted: browsers only play sound after a click in the page.
 - Everything goes through `window.postMessage`, and every message is `{ mcs: 1, type, … }`.
 
 ```js

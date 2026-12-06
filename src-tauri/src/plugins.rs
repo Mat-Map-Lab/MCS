@@ -32,9 +32,10 @@ const LOG_LINES: usize = 200;
 
 /// Plugin pages may run their own scripts and nothing else: no network, no forms, no popups, no
 /// navigating MCS (the `sandbox` here holds even if the page is opened outside the panel's
-/// sandboxed iframe).
+/// sandboxed iframe). Images, fonts, video and audio only from inside the page (`data:`, `blob:`).
 const PAGE_CSP: &str = "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; \
-    style-src 'unsafe-inline'; img-src data: blob:; font-src data:; worker-src blob:; connect-src 'none'";
+    style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; worker-src blob:; \
+    connect-src 'none'";
 
 /// The plugin list and the runs going on (one per plugin at a time).
 pub(crate) struct PluginHost {
