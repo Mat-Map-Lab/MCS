@@ -301,6 +301,7 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
       confirm: CONFIRMS.has(String(c.confirm)) ? (c.confirm as LogicControl["confirm"]) : "double",
       holdMs: Number.isFinite(Number(c.holdMs)) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, Number(c.holdMs))) : 3000,
       revertOnRefusal: type === "switch" && c.revertOnRefusal === true,
+      allowArmed: c.allowArmed !== false,
     };
     if (unknown.length) leftOut.push({ name: `${type === "button" ? "Button" : "Switch"} "${control.name}"`, unknown });
     return control;

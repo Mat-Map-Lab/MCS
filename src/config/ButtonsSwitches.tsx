@@ -10,7 +10,7 @@ import { ControlButton } from "../logic/ControlButton";
 import { controlsStore, rulesStore, saveControls, saveRules } from "../logic/engine";
 import { type Action, type ActionKind, type LogicControl, defaultAction, newControl } from "../logic/model";
 import { presetsWithControl, removeControlTiles } from "../panels/actions/actionsGrid";
-import { ConfirmStyleFields } from "../layout/ConfirmationsEditor";
+import { AllowArmedField, ConfirmStyleFields } from "../layout/ConfirmationsEditor";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { openConfigPage } from "../shell/navigation";
 import { ActionOptions, ActionRow, useChoiceEnv } from "./LogicFunctions";
@@ -131,6 +131,7 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
         <span>Ask first</span>
         <ConfirmStyleFields style={{ mode: c.confirm, holdMs: c.holdMs }} onChange={(s) => onChange({ ...c, confirm: s.mode, holdMs: s.holdMs })} />
         <span className="muted small">only when it sends something to the vehicle (also on LAYOUT › Confirmations)</span>
+        <AllowArmedField withText style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }} onChange={(s) => onChange({ ...c, allowArmed: s.allowArmed !== false })} />
       </div>
 
       <ActionList title={isSwitch ? "When turned on" : "When pressed"} actions={c.actions} env={env} onChange={(actions) => onChange({ ...c, actions })} />

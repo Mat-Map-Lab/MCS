@@ -11,7 +11,7 @@ import { ACTION_BY_KIND, type LogicControl } from "../logic/model";
 import { MAIN, getPresetGrid, usePresets } from "../panels/actions/actionsGrid";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import {
-  CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, getConfirmStyle, resetConfirmStyles, setConfirmStyle,
+  CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, resetConfirmStyles, sameStyle, setConfirmStyle,
 } from "../shell/confirmStyles";
 
 const HOLD_CHOICES = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
@@ -49,9 +49,24 @@ export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle
   );
 }
 
+const ALLOW_ARMED_HINT = "Allow while armed: unchecked, the button works only while the vehicle is disarmed";
+
+/** The "Allow while armed" cell of a confirmation row (also on CONFIG > Buttons & Switches). */
+export function AllowArmedField(props: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void; withText?: boolean }) {
+  const { style: s, onChange } = props;
+  return (
+    <label className="confirm-allow-armed" title={ALLOW_ARMED_HINT}>
+      <input type="checkbox" aria-label="Allow while armed" checked={allowsArmed(s)} onChange={(e) => onChange({ ...s, allowArmed: e.target.checked })} />
+      {props.withText && <span className="small">Allow while armed</span>}
+    </label>
+  );
+}
+
 function ConfirmRow(props: {
   label: string;
   hint?: string;
+  /** Always allowed while armed, no choice (Arm, Disarm). */
+  alwaysAllowArmed?: boolean;
   style: ConfirmStyle;
   def: ConfirmStyle;
   sample: ConfirmableDef["sample"];
@@ -59,7 +74,7 @@ function ConfirmRow(props: {
 }) {
   const { style: s, def } = props;
   const [tried, setTried] = useState(false);
-  const isDefault = s.mode === def.mode && (s.mode !== "hold" || s.holdMs === def.holdMs);
+  const isDefault = sameStyle(s, def);
   return (
     <div className="confirm-row">
       <span className="confirm-row-label" title={props.hint}>
@@ -67,12 +82,13 @@ function ConfirmRow(props: {
         {props.hint && <span className="muted small">{props.hint}</span>}
       </span>
       <ConfirmStyleFields style={s} onChange={props.onChange} />
+      {props.alwaysAllowArmed ? <span /> : <AllowArmedField style={s} onChange={props.onChange} />}
       <span className="confirm-try">
         {/* The real button's look and question; "✓" appears beside it, so it never changes size. */}
         <ConfirmButton
           label={props.sample.label}
           confirmLabel={props.sample.confirmLabel}
-          styleOverride={s}
+          styleOverride={{ ...s, allowArmed: true }}
           className={props.sample.className}
           title="Try this confirmation (does nothing)"
           onConfirm={() => {
@@ -101,6 +117,7 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
         <span>Button</span>
         <span>Confirmation</span>
         <span>Hold</span>
+        <span title={ALLOW_ARMED_HINT}>Allow while armed</span>
         <span title="The button as it looks in MCS: try its confirmation here (it does nothing)">Try it</span>
         <span />
       </div>
@@ -108,7 +125,7 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
         <div key={g} className="confirm-group">
           {!where && <div className="confirm-group-title">{g}</div>}
           {defs.filter((d) => d.where === g).map((d) => (
-            <ConfirmRow key={d.id} label={d.label} hint={d.hint} style={getConfirmStyle(d.id)} def={d.def} sample={d.sample} onChange={(s) => setConfirmStyle(d.id, s)} />
+            <ConfirmRow key={d.id} label={d.label} hint={d.hint} alwaysAllowArmed={d.alwaysAllowArmed} style={getConfirmStyle(d.id)} def={d.def} sample={d.sample} onChange={(s) => setConfirmStyle(d.id, s)} />
           ))}
         </div>
       ))}
@@ -125,7 +142,7 @@ function ControlRows({ onActionsTab }: { onActionsTab: boolean }) {
   const shown = onActionsTab ? controls.filter(onTab) : controls;
   if (!shown.length) return null;
   const update = (c: LogicControl, s: ConfirmStyle) =>
-    saveControls(controlsStore.get().map((x) => (x.id === c.id ? { ...x, confirm: s.mode, holdMs: s.holdMs } : x)));
+    saveControls(controlsStore.get().map((x) => (x.id === c.id ? { ...x, confirm: s.mode, holdMs: s.holdMs, allowArmed: allowsArmed(s) } : x)));
   return (
     <div className="confirm-group">
       <div className="confirm-group-title">{CONTROLS_GROUP}</div>
@@ -137,7 +154,7 @@ function ControlRows({ onActionsTab }: { onActionsTab: boolean }) {
             key={c.id}
             label={`${name}${c.type === "switch" ? " (switch)" : ""}`}
             hint={sendsSomething ? "Asks only when it sends something to the vehicle" : "Sends nothing to the vehicle yet, so it doesn't ask"}
-            style={{ mode: c.confirm, holdMs: c.holdMs }}
+            style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }}
             def={CONTROL_DEFAULT}
             sample={{ label: name, confirmLabel: c.type === "button" ? `${name}?` : "Turn on?" }}
             onChange={(s) => update(c, s)}
@@ -160,7 +177,8 @@ export function ConfirmationsEditor() {
         How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s.{" "}
         <b>Click, then hold</b>: click, then press and hold for the set time; letting go early cancels, so a double
         click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or Cancel.{" "}
-        <b>No confirmation</b>: runs on the first click. Your own buttons and switches (CONFIG › Buttons &amp; Switches)
+        <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while
+        the vehicle is disarmed. Your own buttons and switches (CONFIG › Buttons &amp; Switches)
         are at the end; theirs is saved with them.
       </p>
       <ConfirmTable />

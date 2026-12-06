@@ -13,6 +13,8 @@ export interface ConfirmStyle {
   mode: ConfirmMode;
   /** Hold time for "hold", in ms. */
   holdMs: number;
+  /** "Allow while armed" (missing = true): when false, the button only works while disarmed. */
+  allowArmed?: boolean;
 }
 
 export interface ConfirmableDef {
@@ -22,6 +24,9 @@ export interface ConfirmableDef {
   where: "Actions tab" | "Flight map" | "Planning" | "Screens and settings" | "Editing";
   hint?: string;
   def: ConfirmStyle;
+  /** No "Allow while armed" choice: always allowed. Arm (only shown disarmed) and Disarm (only
+   *  shown armed: MCS must always be able to disarm). */
+  alwaysAllowArmed?: true;
   /** The button as it looks in MCS (for the "Try it" sample on LAYOUT > Confirmations). */
   sample: { label: string; confirmLabel?: string; className?: string };
 }
@@ -29,8 +34,8 @@ export interface ConfirmableDef {
 const DOUBLE: ConfirmStyle = { mode: "double", holdMs: 3000 };
 
 export const CONFIRMABLE: ConfirmableDef[] = [
-  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, sample: { label: "Arm", className: "danger" } },
-  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, sample: { label: "Disarm", className: "primary" } },
+  { id: "arm", label: "Arm", where: "Actions tab", def: DOUBLE, alwaysAllowArmed: true, sample: { label: "Arm", className: "danger" } },
+  { id: "disarm", label: "Disarm", where: "Actions tab", def: DOUBLE, alwaysAllowArmed: true, sample: { label: "Disarm", className: "primary" } },
   {
     id: "servosSafe", label: "Safe the servos (Servos Active)", where: "Actions tab",
     hint: "Turns the safety switch on: servos and motors stop. Dangerous in flight, so it is held by default.",
@@ -95,18 +100,28 @@ const KEY = "confirm.styles.v1";
 export const MIN_HOLD_MS = 500;
 export const MAX_HOLD_MS = 10_000;
 
-function clean(s: Partial<ConfirmStyle> | undefined, def: ConfirmStyle): ConfirmStyle {
+function clean(s: Partial<ConfirmStyle> | undefined, def: ConfirmStyle, canChoose: boolean): ConfirmStyle {
   const mode = s?.mode && s.mode in MODE_LABEL ? s.mode : def.mode;
   const hold = Number(s?.holdMs);
-  return { mode, holdMs: Number.isFinite(hold) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, hold)) : def.holdMs };
+  const out: ConfirmStyle = { mode, holdMs: Number.isFinite(hold) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, hold)) : def.holdMs };
+  if (canChoose && s?.allowArmed === false) out.allowArmed = false;
+  return out;
 }
 
 /** The style of a button (its saved choice, else its default; unknown ids click twice). */
 export function getConfirmStyle(id: string | undefined): ConfirmStyle {
-  const def = (id && CONFIRMABLE_BY_ID.get(id)?.def) || DOUBLE;
+  const entry = id ? CONFIRMABLE_BY_ID.get(id) : undefined;
+  const def = entry?.def || DOUBLE;
   if (!id) return def;
-  return clean(getSetting<Record<string, Partial<ConfirmStyle>>>(KEY, {})[id], def);
+  return clean(getSetting<Record<string, Partial<ConfirmStyle>>>(KEY, {})[id], def, !entry?.alwaysAllowArmed);
 }
+
+/** Whether a style allows the button while armed (missing = yes). */
+export const allowsArmed = (s: ConfirmStyle) => s.allowArmed !== false;
+
+/** Two styles ask the same way and are both allowed (or not) while armed. */
+export const sameStyle = (a: ConfirmStyle, b: ConfirmStyle) =>
+  a.mode === b.mode && (a.mode !== "hold" || a.holdMs === b.holdMs) && allowsArmed(a) === allowsArmed(b);
 
 /** Same, re-rendering when the choice changes. */
 export function useConfirmStyle(id: string | undefined): ConfirmStyle {
