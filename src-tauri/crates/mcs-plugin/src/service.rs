@@ -20,6 +20,7 @@
 //! | `page` | `data`: what its page posted (`{ mcs: 1, type: "service", data }`) |
 //! | `markerMoved` | `id`, `lat`, `lon`: the user dragged one of its markers |
 //! | `refused` | `what`, `why`: a message it sent was refused (e.g. a permission not granted) |
+//! | `commandResult` | `id` (its own), `what`, `ok`, `detail`, `mission` (`readMission`): what became of a `command` |
 //! | `stop` | exit now; killed after [`STOP_GRACE`] |
 //!
 //! Service → MCS (stdout), see [`FromPlugin`]. Any other line is logged as its output.
@@ -110,6 +111,13 @@ pub enum FromPlugin {
         draggable: bool,
     },
     RemoveMarker { id: String },
+    /// A vehicle command: `kind`, `params`, optional `id` (echoed in `commandResult`), `sysid`
+    /// (default: the vehicle selected in MCS) and `mission` (for `writeMission`). Checked by the
+    /// app, which knows the commands. Needs `command`.
+    Command {
+        #[serde(flatten)]
+        command: serde_json::Map<String, serde_json::Value>,
+    },
 }
 
 /// What a line from a service is.
@@ -325,5 +333,15 @@ mod tests {
         assert_eq!(clamp_hz(Some(50.0)), MAX_HZ);
         assert_eq!(clamp_hz(Some(0.0)), MIN_HZ);
         assert_eq!(clamp_hz(None), DEFAULT_HZ);
+    }
+
+    #[test]
+    fn a_command_keeps_its_fields_for_the_app() {
+        let Line::Message(FromPlugin::Command { command }) = parse(r#"{"type":"command","id":"a1","kind":"setMode","params":{"mode":"RTL"}}"#) else {
+            panic!("a command")
+        };
+        assert_eq!(command.get("id"), Some(&serde_json::json!("a1")));
+        assert_eq!(command.get("params"), Some(&serde_json::json!({ "mode": "RTL" })));
+        assert!(!command.contains_key("type"));
     }
 }

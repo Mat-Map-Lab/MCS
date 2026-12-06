@@ -10,6 +10,9 @@
 //               { type: "overlay", id, geojson }      draw GeoJSON on the maps (null removes it)   [map]
 //               { type: "marker", id, lat, lon, label?, draggable? }  a marker on the maps        [map]
 //               { type: "removeMarker", id }                                                     [map]
+//               { type: "command", id?, sysid?, kind, params?, mission? }  a vehicle command    [command]
+//                                                     (kinds and params: PluginCommand; asks the user first
+//                                                     unless they let this plugin send without asking)
 //   MCS → page  { type: "init", theme, data, granted }  theme now, the data saved last time (or
 //                                                     null), the permissions the user granted
 //               { type: "theme", theme }              the user changed MCS's theme
@@ -18,6 +21,7 @@
 //               { type: "service", data }             what the plugin's service sent its page
 //               { type: "markerMoved", id, lat, lon } the user dragged one of the page's markers
 //               { type: "refused", what, why }        a message was refused (e.g. no permission)
+//               { type: "commandResult", id, what, ok, detail, mission }  what became of a command
 //
 // theme = { scheme: "dark" | "light", fontSize, colors: { bg, text, accent, … } } (core/theme.ts).
 // Only messages from the iframe's own window are read. What a page draws is removed when the
@@ -26,7 +30,7 @@ import { getSetting, setSetting } from "../core/settings";
 import { themeStore, type Theme } from "../core/theme";
 import { api } from "../core/api";
 import { snapshotStore } from "../core/telemetry";
-import type { PluginPermission } from "../core/types";
+import type { PluginCommand, PluginPermission } from "../core/types";
 import { planStore } from "../mission/planStore";
 import { pluginsStore } from "./pluginStore";
 import { addPage, applyMapChange, planMission } from "./pluginServices";
@@ -141,6 +145,16 @@ export function connectPage(frame: HTMLIFrameElement, pluginId: string): () => v
           label: typeof m.label === "string" ? m.label.slice(0, 200) : "", draggable: m.draggable === true,
         });
         break;
+      case "command": {
+        const { mcs: _mcs, type: _type, ...command } = m;
+        if (sizeOf(command) > MAX_PAGE_MESSAGE) return refuse("command", "over 1 MiB");
+        // Rust checks it (permission, kind, params) and asks the user; its answer comes back.
+        api
+          .pluginPageCommand(pluginId, command as PluginCommand)
+          .then((r) => post({ type: "commandResult", ...r }))
+          .catch((err) => post({ type: "commandResult", id: command.id ?? null, what: String(command.kind), ok: false, detail: String(err), mission: null }));
+        break;
+      }
       case "removeMarker":
         if (!allowed("removeMarker", "map")) return;
         if (typeof m.id === "string") applyMapChange("page", { change: "removeMarker", plugin: pluginId, id: m.id });

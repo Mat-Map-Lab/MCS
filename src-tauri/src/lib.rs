@@ -14,6 +14,7 @@ mod ipc_tests;
 mod keep_awake;
 mod logic;
 mod plan;
+mod plugin_commands;
 mod plugin_services;
 mod plugins;
 mod sim;
@@ -633,6 +634,7 @@ pub fn run() {
         })
         .manage(plugins::PluginHost::new())
         .manage(plugin_services::Services::default())
+        .manage(plugin_commands::InFlight::default())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -755,6 +757,8 @@ pub fn run() {
             plugins::plugin_cancel,
             plugins::plugin_set_granted,
             plugins::plugin_set_autostart,
+            plugins::plugin_set_send_without_asking,
+            plugin_commands::plugin_page_command,
             plugin_services::plugin_services,
             plugin_services::plugin_service_start,
             plugin_services::plugin_service_stop,

@@ -171,6 +171,12 @@ pub async fn plugin_set_autostart(host: State<'_, PluginHost>, dir: String, auto
     host.registry.set_autostart(Path::new(&dir), autostart)
 }
 
+/// Let the plugin's vehicle commands go without asking each time (arm / disarm still ask).
+#[tauri::command]
+pub async fn plugin_set_send_without_asking(host: State<'_, PluginHost>, dir: String, on: bool) -> Result<(), String> {
+    host.registry.set_send_without_asking(Path::new(&dir), on)
+}
+
 /// The user's param values (SI); a param left out goes back to its default.
 #[tauri::command]
 pub async fn plugin_set_values(

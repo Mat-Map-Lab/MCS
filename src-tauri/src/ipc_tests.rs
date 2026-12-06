@@ -67,6 +67,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plugins::plugin_set_values,
             super::plugins::plugin_run,
             super::plugins::plugin_set_granted,
+            super::plugins::plugin_set_send_without_asking,
+            super::plugin_commands::plugin_page_command,
             super::plugin_services::plugin_services,
             super::plugin_services::plugin_service_start,
             super::plugin_services::plugin_service_stop,
@@ -74,6 +76,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
+        .manage(super::plugin_commands::InFlight::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -527,4 +530,59 @@ fn a_plugin_service_gets_what_it_was_granted_and_stops() {
         assert!(Instant::now() < until, "service still listed after stop");
         std::thread::sleep(Duration::from_millis(50));
     }
+}
+
+/// A plugin page's vehicle command: refused without the permission, sent and answered with the
+/// vehicle's COMMAND_ACK when the plugin may send without asking, and asked first otherwise.
+#[test]
+fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let dir = plugin_home(port).join("dev-cmd");
+    std::fs::create_dir_all(&dir).unwrap();
+    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let manifest = json!({ "protocol": 1, "id": "dev-cmd", "name": "Dev cmd", "exe": cmd, "args": [], "permissions": ["command"] });
+    std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
+    let dir_s = dir.display().to_string();
+    invoke(&webview, "plugin_add", json!({ "dir": dir_s })).unwrap();
+    let servo = |pwm: u16| json!({ "id": "dev-cmd", "command": { "id": "c1", "kind": "setServo", "params": { "servo": 9, "pwm": pwm } } });
+
+    let refused = invoke(&webview, "plugin_page_command", servo(1600)).unwrap();
+    assert_eq!(refused["ok"], json!(false));
+    assert!(refused["detail"].as_str().unwrap().contains("permission isn't granted"), "{refused}");
+
+    // Granted, without asking: the vehicle's answer comes back.
+    invoke(&webview, "plugin_set_granted", json!({ "dir": dir_s, "granted": ["command"] })).unwrap();
+    invoke(&webview, "plugin_set_send_without_asking", json!({ "dir": dir_s, "on": true })).unwrap();
+    let w = webview.clone();
+    let call = std::thread::spawn(move || invoke(&w, "plugin_page_command", servo(1600)).unwrap());
+    let got = rx
+        .iter()
+        .take_while(|(_, at)| at.elapsed() < Duration::from_secs(3))
+        .find_map(|(m, _)| match m {
+            MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_DO_SET_SERVO => Some(c),
+            _ => None,
+        })
+        .expect("no DO_SET_SERVO at the vehicle");
+    assert_eq!(got.param2, 1600.0);
+    let ack = MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: MavCmd::MAV_CMD_DO_SET_SERVO, result: apm::MavResult::MAV_RESULT_ACCEPTED, ..Default::default() });
+    v.send(&H, &ack).unwrap();
+    let r = call.join().unwrap();
+    assert_eq!((r["id"].clone(), r["ok"].clone(), r["detail"].clone()), (json!("c1"), json!(true), json!("accepted")), "{r}");
+    assert_eq!(r["what"], json!("set servo 9 to 1600 µs"));
+
+    // Asking again: a question from the plugin, answered "don't send".
+    invoke(&webview, "plugin_set_send_without_asking", json!({ "dir": dir_s, "on": false })).unwrap();
+    let w = webview.clone();
+    let call = std::thread::spawn(move || invoke(&w, "plugin_page_command", servo(1700)).unwrap());
+    let mut ask = Value::Null;
+    assert!(wait_until(Duration::from_secs(3), || {
+        ask = invoke(&webview, "logic_state", json!({})).unwrap()["state"]["asks"][0].clone();
+        !ask.is_null()
+    }));
+    assert_eq!((ask["from"].clone(), ask["rule"].clone()), (json!("plugin"), json!("Dev cmd")));
+    invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": false })).unwrap();
+    let r = call.join().unwrap();
+    assert_eq!(r["detail"], json!("not sent (the user said no)"), "{r}");
 }

@@ -13,7 +13,7 @@ interface Invoked {
 
 function info(granted: PluginPermission[]): PluginInfo {
   return {
-    dir: "C:/plugins/los", installed: false, enabled: true, error: null, exe: "C:/plugins/los/los.exe", values: {}, granted, autostart: false,
+    dir: "C:/plugins/los", installed: false, enabled: true, error: null, exe: "C:/plugins/los/los.exe", values: {}, granted, autostart: false, sendWithoutAsking: false,
     manifest: {
       protocol: 1, id: "los", name: "Antenna LOS", version: "1", description: "", exe: "los.exe", args: [], inputs: [],
       terrainMarginM: 0, timeoutS: 60, page: "index.html", params: [], service: { args: [] }, permissions: ["telemetry", "mission", "map"],
@@ -26,6 +26,10 @@ async function setup(granted: PluginPermission[]) {
   const calls: Invoked[] = [];
   mockIPC((cmd, args) => {
     calls.push({ cmd, args: (args ?? {}) as Record<string, unknown> });
+    if (cmd === "plugin_page_command") {
+      const c = (args as { command: { id?: string } }).command;
+      return { id: c.id ?? null, what: "change mode to RTL", ok: true, detail: "accepted", mission: null };
+    }
     return cmd === "plugin_services" ? [] : null;
   }, { shouldMockEvents: true });
   const services = await import("./pluginServices");
@@ -94,6 +98,16 @@ describe("a plugin page", () => {
     expect(t.services.pluginMapStore.get().los.markers).toEqual({});
     t.send({ type: "marker", id: "gcs", lat: 1, lon: 2 });
     expect(last(t.posted)).toMatchObject({ type: "refused", what: "marker" });
+  });
+});
+
+describe("a page's vehicle command", () => {
+  it("goes to Rust (which checks and asks) and its result comes back to the page", async () => {
+    const t = await setup(["command"]);
+    t.send({ type: "command", id: "c7", kind: "setMode", params: { mode: "RTL" } });
+    await vi.waitFor(() => expect(last(t.posted)).toMatchObject({ mcs: 1, type: "commandResult", id: "c7", ok: true, detail: "accepted" }));
+    const call = t.calls.find((c) => c.cmd === "plugin_page_command");
+    expect(call?.args).toEqual({ id: "los", command: { id: "c7", kind: "setMode", params: { mode: "RTL" } } });
   });
 });
 

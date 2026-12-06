@@ -51,6 +51,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
   src/plugin_services.rs  plugin services: start / stop / autostart, permission checks, a 10 Hz pump
                         (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
+  src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
+                        by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump

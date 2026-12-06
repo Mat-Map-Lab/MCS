@@ -155,13 +155,16 @@ function onLogic(e: LogicEvent) {
       void api.logicPlanReply(e.request, m);
       break;
     }
+    // `plan` false: a plugin read / wrote it (its own line is on the Messages tab); PLAN is left alone.
     case "missionRead":
       vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
+      if (!e.plan) break;
       loadMission(e.mission, false, "mission");
       logMessage(`${capital(kindNoun("mission"))} read from vehicle: ${e.mission.items.length} items`);
       break;
     case "missionWritten":
       vehicleListStore("mission").set({ sysid: e.sysid, mission: e.mission });
+      if (!e.plan) break;
       markSaved("mission");
       logMessage(`${capital(kindNoun("mission"))} written to vehicle: ${e.mission.items.length} items`);
       break;
@@ -401,7 +404,7 @@ function showAsk(a: Ask, sound = true) {
   box.className = "logic-ask";
   const title = doc.createElement("div");
   title.className = "logic-ask-title";
-  title.textContent = `Logic function "${a.rule}" wants to:`;
+  title.textContent = `${a.from === "plugin" ? "Plugin" : "Logic function"} "${a.rule}" wants to:`;
   const body = doc.createElement("div");
   body.className = "logic-ask-what";
   body.textContent = a.what[0].toUpperCase() + a.what.slice(1);

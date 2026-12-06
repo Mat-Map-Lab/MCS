@@ -34,4 +34,8 @@ granted: Array<PluginPermission>,
 /**
  * Its service starts with MCS (after the first frame), not only when the user starts it.
  */
-autostart: boolean, };
+autostart: boolean, 
+/**
+ * Its vehicle commands go without asking the user each time (arm / disarm still ask).
+ */
+sendWithoutAsking: boolean, };

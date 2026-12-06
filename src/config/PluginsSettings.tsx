@@ -151,6 +151,7 @@ const PERMISSION: Record<PluginPermission, { label: string; hint: string }> = {
   telemetry: { label: "Vehicle telemetry", hint: "every vehicle's position, attitude, speeds and state, up to 10 times a second" },
   mission: { label: "PLAN mission", hint: "the mission on the PLAN screen as you edit it (unsaved edits included)" },
   map: { label: "Draw on the maps", hint: "shapes and markers on the PLAN and DATA maps, markers you can drag" },
+  command: { label: "Send vehicle commands", hint: "mode, RTL, waypoint, servo / relay, parameters, arm / disarm, read / write the mission; asks you first unless ticked below" },
 };
 
 /** What the plugin asks for, each granted by the user (its service and its pages are refused the rest). */
@@ -170,6 +171,13 @@ function Permissions({ p, asked, act }: { p: PluginInfo; asked: PluginPermission
           <span className="muted small">{PERMISSION[perm].hint}</span>
         </label>
       ))}
+      {p.granted.includes("command") && (
+        <label className="plugins-permission plugins-sub" title="Only for a plugin you trust: its commands reach the vehicle without a question">
+          <input type="checkbox" checked={p.sendWithoutAsking} onChange={(e) => void act(() => api.pluginSetSendWithoutAsking(p.dir, e.target.checked))} />
+          <span>Send without asking</span>
+          <span className="muted small">its commands go straight to the vehicle (arm and disarm still ask)</span>
+        </label>
+      )}
     </div>
   );
 }

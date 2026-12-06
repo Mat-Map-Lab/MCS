@@ -22,6 +22,7 @@ use serde::Serialize;
 use serde_json::json;
 use tauri::{AppHandle, Manager, Runtime, State};
 
+use crate::plugin_commands::PluginCommand;
 use crate::plugins::PluginHost;
 
 const PUMP_HZ: u64 = 10;
@@ -276,6 +277,18 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
                 r.pending.lock().unwrap().map.insert((1, mid.clone()), PluginMapChange::RemoveMarker { plugin: id.into(), id: mid });
             }
         }
+        FromPlugin::Command { command } => {
+            let cmd: PluginCommand = match serde_json::from_value(serde_json::Value::Object(command)) {
+                Ok(c) => c,
+                Err(e) => return refuse(&r, "command", e.to_string()),
+            };
+            let r2 = r.clone();
+            crate::plugin_commands::run(app, id, cmd, move |result| {
+                let mut msg = serde_json::to_value(result).unwrap_or_default();
+                msg["type"] = "commandResult".into();
+                r2.service.send(&msg);
+            });
+        }
     }
 }
 
@@ -360,10 +373,8 @@ fn autostart<R: Runtime>(app: &AppHandle<R>) {
     let host = app.state::<PluginHost>();
     for info in host.registry().list() {
         let wanted = info.autostart && info.enabled && info.error.is_none() && info.manifest.as_ref().is_some_and(|m| m.service.is_some());
-        if wanted {
-            if let Err(e) = start(app, &host, &info) {
-                log::warn!("plugin {}: its service didn't start: {e}", info.dir);
-            }
+        if wanted && let Err(e) = start(app, &host, &info) {
+            log::warn!("plugin {}: its service didn't start: {e}", info.dir);
         }
     }
 }

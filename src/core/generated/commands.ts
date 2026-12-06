@@ -24,6 +24,8 @@ import type { Mission } from "./Mission";
 import type { MissionKind } from "./MissionKind";
 import type { ModeInfo } from "./ModeInfo";
 import type { ParamSet } from "./ParamSet";
+import type { PluginCommand } from "./PluginCommand";
+import type { PluginCommandResult } from "./PluginCommandResult";
 import type { PluginInfo } from "./PluginInfo";
 import type { PluginParamValue } from "./PluginParamValue";
 import type { PluginPermission } from "./PluginPermission";
@@ -84,6 +86,7 @@ export interface Commands {
   plugin_add: { args: { dir: string }; result: PluginInfo };
   plugin_cancel: { args: { id: string }; result: void };
   plugin_marker_moved: { args: { id: string; marker: string; lat: number; lon: number }; result: void };
+  plugin_page_command: { args: { id: string; command: PluginCommand }; result: PluginCommandResult };
   plugin_page_to_service: { args: { id: string; data: unknown }; result: void };
   plugin_remove: { args: { dir: string }; result: void };
   plugin_run: { args: { id: string; mission?: Mission | null }; result: PluginRunResult };
@@ -93,6 +96,7 @@ export interface Commands {
   plugin_set_autostart: { args: { dir: string; autostart: boolean }; result: void };
   plugin_set_enabled: { args: { dir: string; enabled: boolean }; result: void };
   plugin_set_granted: { args: { dir: string; granted: Array<PluginPermission> }; result: void };
+  plugin_set_send_without_asking: { args: { dir: string; on: boolean }; result: void };
   plugin_set_values: { args: { dir: string; values: Record<string, PluginParamValue> }; result: void };
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };

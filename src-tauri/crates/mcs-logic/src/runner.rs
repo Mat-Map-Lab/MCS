@@ -61,13 +61,40 @@ pub struct ActionOutcome {
 pub struct Ask {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub id: u64,
-    /// The function's name.
+    /// Who asks: a logic function or a plugin.
+    pub from: AskFrom,
+    /// The function's (or plugin's) name.
     pub rule: String,
     /// What it wants to do ("set servo 9 to 1900 µs").
     pub what: String,
     /// Seconds until it counts as "don't send" (when this was sent).
     pub seconds_left: u32,
 }
+
+/// Who is asking to send a vehicle command.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum AskFrom {
+    Function,
+    Plugin,
+}
+
+/// A vehicle action asked for from outside the functions (a plugin): see [`Logic::request`].
+pub struct Request {
+    /// Who asks (shown in the question and the Messages tab).
+    pub from: String,
+    pub action: Action,
+    /// The vehicle; None = the one selected in the UI, else the first.
+    pub sysid: Option<u8>,
+    /// Ask the user first (arm / disarm always ask, reading never does).
+    pub ask: bool,
+    /// For "write the mission": this mission instead of the PLAN screen's.
+    pub mission: Option<Mission>,
+}
+
+/// What became of a [`Request`], and the mission it read (`readMission`).
+pub type RequestDone = Box<dyn FnOnce(ActionOutcome, Option<Mission>) + Send>;
 
 /// Everything the UI shows of the running functions.
 #[derive(Debug, Clone, PartialEq, Serialize, Default)]
@@ -128,10 +155,11 @@ pub enum LogicEvent {
         #[cfg_attr(feature = "ts", ts(type = "number"))]
         request: u64,
     },
-    /// A function read the vehicle's mission: show it in PLAN.
-    MissionRead { sysid: u8, mission: Mission },
-    /// A function wrote the planned mission to the vehicle.
-    MissionWritten { sysid: u8, mission: Mission },
+    /// A function read the vehicle's mission: the vehicle's mission now; `plan`: show it in PLAN
+    /// too (not when a plugin read it).
+    MissionRead { sysid: u8, mission: Mission, plan: bool },
+    /// The vehicle now has this mission; `plan`: it was PLAN's (a plugin's isn't).
+    MissionWritten { sysid: u8, mission: Mission, plan: bool },
     /// A function changed a parameter: the vehicle now has this value.
     ParamWritten { sysid: u8, name: String, value: f64 },
 }
@@ -158,6 +186,8 @@ struct PendingAsk {
     rule_name: String,
     action: Action,
     sysid: u8,
+    /// A plugin's request (None: a function's action).
+    request: Option<(RequestDone, Option<Mission>)>,
 }
 
 struct St {
@@ -309,6 +339,14 @@ impl Logic {
     /// The user answered a question.
     pub fn answer(&self, id: u64, send: bool) {
         self.inner.close_ask(id, if send { Answer::Send } else { Answer::DontSend });
+    }
+
+    /// A vehicle action from outside the functions (a plugin's): asks the user first when
+    /// `request.ask` (or always, for arm / disarm), then sends it and waits for the vehicle's answer
+    /// on a thread of its own. Returns at once; `done` gets the outcome (also logged on the
+    /// Messages tab). Only vehicle actions are taken.
+    pub fn request(&self, request: Request, done: impl FnOnce(ActionOutcome, Option<Mission>) + Send + 'static) {
+        self.inner.request(request, Box::new(done));
     }
 
     /// The UI's answer to [`LogicEvent::NeedPlan`]: the planned mission.
@@ -586,13 +624,14 @@ impl Inner {
             st.engine.begin_ask(&run.action.id);
             let id = st.next_id;
             st.next_id += 1;
-            let ask = Ask { id, rule: run.rule_name.clone(), what: what.clone(), seconds_left: ASK_TIMEOUT.as_secs() as u32 };
+            let ask = Ask { id, from: AskFrom::Function, rule: run.rule_name.clone(), what: what.clone(), seconds_left: ASK_TIMEOUT.as_secs() as u32 };
             st.asks.push(PendingAsk {
                 ask: ask.clone(),
                 deadline: Instant::now() + ASK_TIMEOUT,
                 rule_name: run.rule_name,
                 action: run.action,
                 sysid: v.sysid,
+                request: None,
             });
             ask
         };
@@ -604,12 +643,25 @@ impl Inner {
             let mut st = self.lock();
             let Some(i) = st.asks.iter().position(|a| a.ask.id == id) else { return };
             let p = st.asks.remove(i);
-            st.engine.end_ask(&p.action.id, Instant::now()); // the repeat guard counts from the answer
-            self.wake(&mut st);
+            if p.request.is_none() {
+                st.engine.end_ask(&p.action.id, Instant::now()); // the repeat guard counts from the answer
+                self.wake(&mut st);
+            }
             p
         };
         (self.ui)(LogicEvent::AskClosed { id });
         let what = pending.ask.what.clone();
+        if let Some((done, mission)) = pending.request {
+            match answer {
+                Answer::Send => self.send_request(pending.rule_name, pending.action, pending.sysid, what, mission, done),
+                Answer::DontSend | Answer::TimedOut => {
+                    let detail = if answer == Answer::TimedOut { "not sent (no answer)" } else { "not sent (the user said no)" };
+                    (self.ui)(message(format!("Plugin \"{}\": {detail}: {what}", pending.rule_name), 4));
+                    done(ActionOutcome { what, ok: false, detail: detail.into() }, None);
+                }
+            }
+            return;
+        }
         match answer {
             Answer::Send => self.send(pending.rule_name, pending.action, pending.sysid, what),
             Answer::DontSend | Answer::TimedOut => {
@@ -635,12 +687,21 @@ impl Inner {
     /// Do a vehicle action. `ack`: wait for the vehicle's COMMAND_ACK (a button press) rather
     /// than only send (a logic function). Ok = what happened ("accepted", "sent", "done").
     fn execute(&self, a: &Action, sysid: u8, ack: bool) -> Result<String, String> {
+        self.execute_full(a, sysid, ack, None).map(|(done, _)| done)
+    }
+
+    /// [`Self::execute`], for a function (`request` None) or a plugin's request (`Some(mission)`:
+    /// the mission it gives "write the mission", if any; PLAN is left alone). Also returns the
+    /// mission read.
+    fn execute_full(&self, a: &Action, sysid: u8, ack: bool, request: Option<Option<&Mission>>) -> Result<(String, Option<Mission>), String> {
         let hub = &self.hub;
+        let plan = request.is_none();
         let int = |k: &str| a.number(k).round();
         let command = |(cmd, p): (MavCmd, [f32; 7])| {
             if ack { hub.command_long_ack(sysid, cmd, p, ACK_TIMEOUT) } else { hub.command_long(sysid, cmd, p).map(|()| "sent".into()) }
         };
-        match a.kind {
+        let mut read = None;
+        let done = match a.kind {
             ActionKind::SetMode => {
                 let name = a.text("mode");
                 let fw = hub.firmware_of(sysid);
@@ -677,23 +738,91 @@ impl Inner {
             ActionKind::Disarm => command(Hub::arm_command(false, false)),
             ActionKind::ReadMission => {
                 let m = self.transfer(|| mission::download(hub, sysid, MissionKind::Mission, &|_, _| {}))?;
-                (self.ui)(LogicEvent::MissionRead { sysid, mission: m });
+                (self.ui)(LogicEvent::MissionRead { sysid, mission: m.clone(), plan });
+                read = Some(m);
                 Ok("read".into())
             }
             ActionKind::WriteMission => {
-                let m = self.planned_mission()?;
-                // An empty plan would erase the vehicle's mission: never from a logic function.
+                let m = match request {
+                    Some(Some(m)) => m.clone(),
+                    _ => self.planned_mission()?,
+                };
+                // An empty mission would erase the vehicle's: never from a function or a plugin.
                 if m.items.is_empty() {
-                    return Err("the planned mission is empty".into());
+                    return Err(if plan { "the planned mission is empty" } else { "the mission is empty" }.into());
                 }
                 self.transfer(|| mission::upload(hub, sysid, MissionKind::Mission, &m, &|_, _| {}))?;
-                (self.ui)(LogicEvent::MissionWritten { sysid, mission: m });
+                (self.ui)(LogicEvent::MissionWritten { sysid, mission: m, plan });
                 Ok("written".into())
             }
             ActionKind::HudText | ActionKind::Message | ActionKind::Say | ActionKind::Sound | ActionKind::SetSwitch | ActionKind::Screen => {
                 Ok("done".into())
             }
+        };
+        done.map(|d| (d, read))
+    }
+
+    /// A plugin's request (`Logic::request`).
+    fn request(self: &Arc<Self>, r: Request, done: RequestDone) {
+        let controls = self.lock().engine.controls().to_vec();
+        let what = match (&r.mission, r.action.kind) {
+            (Some(m), ActionKind::WriteMission) => format!("write a mission of {} items to the vehicle", m.items.len()),
+            _ => catalogue::describe(&r.action, &controls),
+        };
+        let refuse = |done: RequestDone, detail: String| {
+            (self.ui)(message(format!("Plugin \"{}\": not sent ({detail}): {what}", r.from), 4));
+            done(ActionOutcome { what: what.clone(), ok: false, detail }, None);
+        };
+        if !catalogue::action(r.action.kind).vehicle {
+            return refuse(done, "not a vehicle command".into());
         }
+        let ids = self.hub.vehicle_ids();
+        let sysid = match r.sysid {
+            Some(s) if ids.contains(&s) => Some(s),
+            Some(s) => return refuse(done, format!("no vehicle {s}")),
+            None => {
+                let selected = self.lock().selected;
+                selected.filter(|s| ids.contains(s)).or_else(|| ids.first().copied())
+            }
+        };
+        let Some(v) = sysid.and_then(|s| self.hub.vehicle_snapshot(s)).filter(|v| v.connected) else {
+            return refuse(done, "no vehicle connected".into());
+        };
+        if !catalogue::asks_first(r.ask, r.action.kind) {
+            return self.send_request(r.from, r.action, v.sysid, what, r.mission, done);
+        }
+        let ask = {
+            let mut st = self.lock();
+            let id = st.next_id;
+            st.next_id += 1;
+            let ask = Ask { id, from: AskFrom::Plugin, rule: r.from.clone(), what: what.clone(), seconds_left: ASK_TIMEOUT.as_secs() as u32 };
+            st.asks.push(PendingAsk {
+                ask: ask.clone(),
+                deadline: Instant::now() + ASK_TIMEOUT,
+                rule_name: r.from,
+                action: r.action,
+                sysid: v.sysid,
+                request: Some((done, r.mission)),
+            });
+            ask
+        };
+        (self.ui)(LogicEvent::Ask(ask));
+    }
+
+    /// Send a plugin's request on a thread of its own, waiting for the vehicle's answer.
+    fn send_request(self: &Arc<Self>, from: String, action: Action, sysid: u8, what: String, mission: Option<Mission>, done: RequestDone) {
+        let me = self.clone();
+        std::thread::spawn(move || {
+            let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute_full(&action, sysid, true, Some(mission.as_ref()))))
+                .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
+            let (outcome, read) = match r {
+                Ok((detail, read)) => (ActionOutcome { what: what.clone(), ok: true, detail }, read),
+                Err(detail) => (ActionOutcome { what: what.clone(), ok: false, detail }, None),
+            };
+            let severity = if outcome.ok { 6 } else { 4 };
+            (me.ui)(message(format!("Plugin \"{from}\": {what}: {}", outcome.detail), severity));
+            done(outcome, read);
+        });
     }
 
     /// One mission transfer at a time, shared with the PLAN screen's.

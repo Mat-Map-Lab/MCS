@@ -99,10 +99,14 @@ pub enum PluginPermission {
     Mission,
     /// Draw on the maps: shapes (GeoJSON) and markers the user can drag.
     Map,
+    /// Send vehicle commands (mode, RTL, waypoint, servo / relay, parameter, arm / disarm, read or
+    /// write the mission, any COMMAND_LONG). Each asks the user first unless they let this plugin
+    /// send without asking; arm / disarm always ask.
+    Command,
 }
 
 impl PluginPermission {
-    pub const ALL: [PluginPermission; 3] = [PluginPermission::Telemetry, PluginPermission::Mission, PluginPermission::Map];
+    pub const ALL: [PluginPermission; 4] = [PluginPermission::Telemetry, PluginPermission::Mission, PluginPermission::Map, PluginPermission::Command];
 }
 
 fn default_margin() -> f64 {

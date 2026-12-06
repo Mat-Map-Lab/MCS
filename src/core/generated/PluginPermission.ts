@@ -4,4 +4,4 @@
  * Something a plugin may get from or do in MCS, granted by the user. A plugin asking for what it
  * wasn't granted is refused (and told so).
  */
-export type PluginPermission = "telemetry" | "mission" | "map";
+export type PluginPermission = "telemetry" | "mission" | "map" | "command";

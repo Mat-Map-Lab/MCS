@@ -32,6 +32,8 @@ pub struct PluginInfo {
     pub granted: Vec<PluginPermission>,
     /// Its service starts with MCS (after the first frame), not only when the user starts it.
     pub autostart: bool,
+    /// Its vehicle commands go without asking the user each time (arm / disarm still ask).
+    pub send_without_asking: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -54,6 +56,8 @@ struct StoredPlugin {
     granted: Vec<PluginPermission>,
     #[serde(default)]
     autostart: bool,
+    #[serde(default)]
+    send_without_asking: bool,
 }
 
 pub struct Registry {
@@ -118,6 +122,7 @@ impl Registry {
                     values: BTreeMap::new(),
                     granted: Vec::new(),
                     autostart: s.autostart,
+                    send_without_asking: s.send_without_asking,
                 };
                 match manifest::read(&s.dir) {
                     Ok(m) => {
@@ -221,6 +226,10 @@ impl Registry {
 
     pub fn set_autostart(&self, dir: &Path, autostart: bool) -> Result<(), String> {
         self.change(dir, |s| s.autostart = autostart)
+    }
+
+    pub fn set_send_without_asking(&self, dir: &Path, on: bool) -> Result<(), String> {
+        self.change(dir, |s| s.send_without_asking = on)
     }
 
     /// Change a listed plugin's stored entry (an installed one gets an entry the first time).
