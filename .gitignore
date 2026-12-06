@@ -9,6 +9,10 @@ dist-ssr
 # Reference material (Mission Planner source, other tools) - kept locally, not part of MCS
 /reference-code/
 
+# Python bytecode (the example plugins, run by the plugin tests)
+__pycache__/
+*.pyc
+
 # Logs
 logs
 *.log

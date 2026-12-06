@@ -1,13 +1,12 @@
 // LAYOUT screen: customise how things look. A list of customisable items on the left (the HUD
 // today; other panels and screens can be added here as entries) and its editor on the right.
-import { Suspense, lazy, useEffect } from "react";
-import { setSetting, useSetting } from "../core/settings";
-import { logMessage } from "../core/telemetry";
+// Loaded with import() the first time LAYOUT is shown (App.tsx), not at startup.
+// The note after a profile was applied is shown from App.tsx (this isn't loaded at startup).
+import { Suspense, lazy } from "react";
+import { useSetting } from "../core/settings";
 import { HudLayoutEditor } from "../layout/HudLayoutEditor";
 import { ActionsLayoutEditor } from "../layout/ActionsLayoutEditor";
 import { ConfirmationsEditor } from "../layout/ConfirmationsEditor";
-import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
-import { screenStore } from "./navigation";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 // Not needed at startup: loaded when the page is first opened.
@@ -31,15 +30,6 @@ const ITEMS: LayoutItem[] = [
 
 export function LayoutView() {
   const [current, setCurrent] = useSetting<string>("layout.item", "hud");
-  // Back on Profiles after the reload that applied one, with what came in and what didn't.
-  useEffect(() => {
-    const note = takeAppliedNote();
-    if (!note) return;
-    appliedNoteStore.set(note);
-    setSetting("layout.item", "profiles");
-    screenStore.set("layout");
-    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
-  }, []);
   const item = ITEMS.find((i) => i.id === current) ?? ITEMS[0];
   const Editor = item.editor;
   return (
