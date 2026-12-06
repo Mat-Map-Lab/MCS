@@ -13,7 +13,7 @@ interface Invoked {
 
 function info(granted: PluginPermission[]): PluginInfo {
   return {
-    dir: "C:/plugins/los", installed: false, enabled: true, error: null, exe: "C:/plugins/los/los.exe", values: {}, granted, autostart: false, sendWithoutAsking: false,
+    dir: "C:/plugins/los", installed: false, enabled: true, error: null, exe: "C:/plugins/los/los.exe", values: {}, granted, autostart: false, sendWithoutAsking: false, sendWithoutAskingArmed: false,
     manifest: {
       protocol: 1, id: "los", name: "Antenna LOS", version: "1", description: "", exe: "los.exe", args: [], inputs: [],
       terrainMarginM: 0, timeoutS: 60, page: "index.html", params: [], service: { args: [] }, permissions: ["telemetry", "mission", "map"],

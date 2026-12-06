@@ -36,6 +36,10 @@ granted: Array<PluginPermission>,
  */
 autostart: boolean, 
 /**
- * Its vehicle commands go without asking the user each time (arm / disarm still ask).
+ * Its vehicle commands go without asking the user each time (arm / disarm still ask)...
  */
-sendWithoutAsking: boolean, };
+sendWithoutAsking: boolean, 
+/**
+ * ...also while the vehicle is armed (else they ask again while armed).
+ */
+sendWithoutAskingArmed: boolean, };

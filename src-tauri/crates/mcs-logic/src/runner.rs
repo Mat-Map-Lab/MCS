@@ -89,6 +89,8 @@ pub struct Request {
     pub sysid: Option<u8>,
     /// Ask the user first (arm / disarm always ask, reading never does).
     pub ask: bool,
+    /// Ask the user first while the vehicle is armed, even when `ask` is false.
+    pub ask_when_armed: bool,
     /// For "write the mission": this mission instead of the PLAN screen's.
     pub mission: Option<Mission>,
 }
@@ -788,7 +790,7 @@ impl Inner {
         let Some(v) = sysid.and_then(|s| self.hub.vehicle_snapshot(s)).filter(|v| v.connected) else {
             return refuse(done, "no vehicle connected".into());
         };
-        if !catalogue::asks_first(r.ask, r.action.kind) {
+        if !catalogue::asks_first(r.ask || (r.ask_when_armed && v.armed), r.action.kind) {
             return self.send_request(r.from, r.action, v.sysid, what, r.mission, done);
         }
         let ask = {

@@ -97,6 +97,7 @@ export interface Commands {
   plugin_set_enabled: { args: { dir: string; enabled: boolean }; result: void };
   plugin_set_granted: { args: { dir: string; granted: Array<PluginPermission> }; result: void };
   plugin_set_send_without_asking: { args: { dir: string; on: boolean }; result: void };
+  plugin_set_send_without_asking_armed: { args: { dir: string; on: boolean }; result: void };
   plugin_set_values: { args: { dir: string; values: Record<string, PluginParamValue> }; result: void };
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };

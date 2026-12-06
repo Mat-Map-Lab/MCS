@@ -177,6 +177,12 @@ pub async fn plugin_set_send_without_asking(host: State<'_, PluginHost>, dir: St
     host.registry.set_send_without_asking(Path::new(&dir), on)
 }
 
+/// "Send without asking" also while the vehicle is armed.
+#[tauri::command]
+pub async fn plugin_set_send_without_asking_armed(host: State<'_, PluginHost>, dir: String, on: bool) -> Result<(), String> {
+    host.registry.set_send_without_asking_armed(Path::new(&dir), on)
+}
+
 /// The user's param values (SI); a param left out goes back to its default.
 #[tauri::command]
 pub async fn plugin_set_values(

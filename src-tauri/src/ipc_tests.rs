@@ -68,6 +68,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plugins::plugin_run,
             super::plugins::plugin_set_granted,
             super::plugins::plugin_set_send_without_asking,
+            super::plugins::plugin_set_send_without_asking_armed,
             super::plugin_commands::plugin_page_command,
             super::plugin_services::plugin_services,
             super::plugin_services::plugin_service_start,

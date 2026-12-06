@@ -145,6 +145,7 @@ export const api = {
   pluginSetAutostart: (dir: string, autostart: boolean) => call("plugin_set_autostart", { dir, autostart }),
   /** Its vehicle commands go without asking each time (arm / disarm still ask). */
   pluginSetSendWithoutAsking: (dir: string, on: boolean) => call("plugin_set_send_without_asking", { dir, on }),
+  pluginSetSendWithoutAskingArmed: (dir: string, on: boolean) => call("plugin_set_send_without_asking_armed", { dir, on }),
   /** A plugin page's vehicle command; resolves with what became of it (after the user's answer when asked). */
   pluginPageCommand: (id: string, command: PluginCommand) => call("plugin_page_command", { id, command }),
   /** The running services (later changes come as `plugin-service` events). */

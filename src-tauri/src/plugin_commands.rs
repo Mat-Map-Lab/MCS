@@ -152,10 +152,14 @@ pub(crate) fn run<R: Runtime>(app: &AppHandle<R>, plugin: &str, cmd: PluginComma
         when: When::Start,
         params: cmd.params,
     };
-    log::info!("plugin {plugin}: command {:?} ({})", cmd.kind, if info.send_without_asking { "sent without asking" } else { "asks first" });
+    log::info!("plugin {plugin}: command {:?} ({})", cmd.kind, match (info.send_without_asking, info.send_without_asking_armed) {
+            (false, _) => "asks first",
+            (true, false) => "sent without asking unless armed",
+            (true, true) => "sent without asking",
+        });
     let (app2, plugin2, id) = (app.clone(), plugin.to_string(), cmd.id);
     app.state::<LogicApp>().0.request(
-        Request { from: name, action, sysid: cmd.sysid, ask: !info.send_without_asking, mission: cmd.mission },
+        Request { from: name, action, sysid: cmd.sysid, ask: !info.send_without_asking, ask_when_armed: !info.send_without_asking_armed, mission: cmd.mission },
         move |o, mission| {
             if let Some(c) = app2.state::<InFlight>().0.lock().unwrap().get_mut(&plugin2) {
                 *c = c.saturating_sub(1);

@@ -837,6 +837,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .plugins-params + .plugins-params { margin-top: 14px; }
 .plugins-permission { display: grid; grid-template-columns: 20px 200px 1fr; align-items: center; gap: 4px 12px; padding: 3px 0; cursor: pointer; }
 .plugins-permission.plugins-sub { padding-left: 32px; }
+.plugins-permission.plugins-sub2 { padding-left: 64px; }
 .plugins-run { margin-top: 18px; }
 .plugins-run + .plugins-permission { margin-top: 4px; }
 .plugins-log { margin-top: 6px; height: 220px; overflow: auto; padding: 6px; font: 11px/1.4 Consolas, monospace; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; user-select: text; }

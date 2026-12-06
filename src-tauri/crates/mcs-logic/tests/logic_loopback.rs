@@ -543,9 +543,13 @@ fn each_function_watches_and_commands_its_own_vehicle() {
 
 /// A plugin's request, and a place for its outcome.
 fn request(l: &Logic, action: Action, ask: bool, mission: Option<Mission>) -> Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> {
+    request_armed(l, action, ask, false, mission)
+}
+
+fn request_armed(l: &Logic, action: Action, ask: bool, ask_when_armed: bool, mission: Option<Mission>) -> Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> {
     let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
     let o = out.clone();
-    l.request(Request { from: "Tracker".into(), action, sysid: None, ask, mission }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    l.request(Request { from: "Tracker".into(), action, sysid: None, ask, ask_when_armed, mission }, move |r, m| *o.lock().unwrap() = Some((r, m)));
     out
 }
 
@@ -595,8 +599,35 @@ fn a_plugin_request_reports_the_vehicles_answer_and_asks_when_told() {
     assert_eq!(outcome(&out).unwrap().detail, "not a vehicle command");
     let out: Arc<Mutex<Option<(ActionOutcome, Option<Mission>)>>> = Arc::default();
     let o = out.clone();
-    l.request(Request { from: "Tracker".into(), action: servo(1100.0), sysid: Some(42), ask: false, mission: None }, move |r, m| *o.lock().unwrap() = Some((r, m)));
+    l.request(Request { from: "Tracker".into(), action: servo(1100.0), sysid: Some(42), ask: false, ask_when_armed: false, mission: None }, move |r, m| *o.lock().unwrap() = Some((r, m)));
     assert_eq!(outcome(&out).unwrap().detail, "no vehicle 42");
+}
+
+#[test]
+fn a_plugin_sent_without_asking_on_the_ground_asks_again_while_armed_unless_allowed() {
+    let r = rig();
+    let (l, _ev) = logic(&r, None);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.connected)));
+
+    // Disarmed: "ask while armed" doesn't ask.
+    let out = request_armed(&l, servo(1500.0), false, true, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    assert!(l.snapshot().state.asks.is_empty());
+
+    r.knobs.armed.store(true, Ordering::Relaxed);
+    assert!(wait_for(Duration::from_secs(2), || r.hub.vehicle_snapshot(SYSID).is_some_and(|v| v.armed)));
+    // Armed: it asks; nothing sent until Send.
+    let out = request_armed(&l, servo(1600.0), false, true, None);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.asks.len() == 1));
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(servo_cmds(&r), [1500.0]);
+    l.answer(l.snapshot().state.asks[0].id, true);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    // Allowed while armed too: straight to the vehicle.
+    let out = request_armed(&l, servo(1700.0), false, false, None);
+    assert!(wait_for(Duration::from_secs(3), || outcome(&out).is_some_and(|o| o.ok)));
+    assert!(l.snapshot().state.asks.is_empty());
+    assert_eq!(servo_cmds(&r), [1500.0, 1600.0, 1700.0]);
 }
 
 #[test]

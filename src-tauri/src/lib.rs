@@ -758,6 +758,7 @@ pub fn run() {
             plugins::plugin_set_granted,
             plugins::plugin_set_autostart,
             plugins::plugin_set_send_without_asking,
+            plugins::plugin_set_send_without_asking_armed,
             plugin_commands::plugin_page_command,
             plugin_services::plugin_services,
             plugin_services::plugin_service_start,

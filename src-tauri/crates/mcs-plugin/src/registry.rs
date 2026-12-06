@@ -32,8 +32,10 @@ pub struct PluginInfo {
     pub granted: Vec<PluginPermission>,
     /// Its service starts with MCS (after the first frame), not only when the user starts it.
     pub autostart: bool,
-    /// Its vehicle commands go without asking the user each time (arm / disarm still ask).
+    /// Its vehicle commands go without asking the user each time (arm / disarm still ask)...
     pub send_without_asking: bool,
+    /// ...also while the vehicle is armed (else they ask again while armed).
+    pub send_without_asking_armed: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -58,6 +60,8 @@ struct StoredPlugin {
     autostart: bool,
     #[serde(default)]
     send_without_asking: bool,
+    #[serde(default)]
+    send_without_asking_armed: bool,
 }
 
 pub struct Registry {
@@ -123,6 +127,7 @@ impl Registry {
                     granted: Vec::new(),
                     autostart: s.autostart,
                     send_without_asking: s.send_without_asking,
+                    send_without_asking_armed: s.send_without_asking && s.send_without_asking_armed,
                 };
                 match manifest::read(&s.dir) {
                     Ok(m) => {
@@ -228,8 +233,17 @@ impl Registry {
         self.change(dir, |s| s.autostart = autostart)
     }
 
+    /// Turning it off also turns off "while armed", so turning it on again never brings that back.
     pub fn set_send_without_asking(&self, dir: &Path, on: bool) -> Result<(), String> {
-        self.change(dir, |s| s.send_without_asking = on)
+        self.change(dir, |s| {
+            s.send_without_asking = on;
+            s.send_without_asking_armed &= on;
+        })
+    }
+
+    /// "Send without asking" also while armed (only with "send without asking" on).
+    pub fn set_send_without_asking_armed(&self, dir: &Path, on: bool) -> Result<(), String> {
+        self.change(dir, |s| s.send_without_asking_armed = on && s.send_without_asking)
     }
 
     /// Change a listed plugin's stored entry (an installed one gets an entry the first time).
@@ -328,5 +342,25 @@ mod tests {
         assert!(l[0].error.is_none());
         assert!(l[1].error.as_deref().unwrap().contains("another plugin has the id"));
         assert!(l[2].error.as_deref().unwrap().contains("program is missing"));
+    }
+
+    #[test]
+    fn sending_without_asking_while_armed_needs_sending_without_asking() {
+        let t = tmp("armed");
+        let (file, installed) = (t.0.join("plugins.json"), t.0.join("plugins"));
+        plugin(&installed.join("one"), "one");
+        let (r, dir) = (Registry::open(file.clone(), installed.clone()), installed.join("one"));
+        r.set_enabled(&dir, true).unwrap();
+        let get = |r: &Registry| r.find("one").map(|p| (p.send_without_asking, p.send_without_asking_armed)).unwrap();
+
+        r.set_send_without_asking_armed(&dir, true).unwrap();
+        assert_eq!(get(&r), (false, false), "not on its own");
+        r.set_send_without_asking(&dir, true).unwrap();
+        assert_eq!(get(&r), (true, false), "the ground only until ticked");
+        r.set_send_without_asking_armed(&dir, true).unwrap();
+        assert_eq!(get(&Registry::open(file.clone(), installed.clone())), (true, true), "kept");
+        r.set_send_without_asking(&dir, false).unwrap();
+        r.set_send_without_asking(&dir, true).unwrap();
+        assert_eq!(get(&r), (true, false), "turning it off and on doesn't bring 'while armed' back");
     }
 }

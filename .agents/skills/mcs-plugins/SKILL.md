@@ -38,7 +38,8 @@ can't stall the UI or the link.
   Rust refuses a service's message, `pageBridge` a page's, and tells it `refused`. Granting stops
   the service. Nothing a plugin sends may make MCS wait (no blocking write, bounded queues).
 - Vehicle commands (`plugin_commands.rs`) only via mcs-logic `Logic::request`: it asks Send /
-  Don't send unless Send without asking (arm / disarm always ask), logs the ACK; max 4 waiting.
+  Don't send unless Send without asking (disarmed only, unless also ticked for armed; arm /
+  disarm always ask), logs the ACK; max 4 waiting.
 
 ## Pages
 - Served from the run folder by `mcsplugin://` with a CSP sandbox, into an iframe with
