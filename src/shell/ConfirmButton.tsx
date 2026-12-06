@@ -8,19 +8,19 @@
 //   none:   runs on the first click
 // No blocking dialogs in any style.
 //
-// "Disallow while armed" (the style's `blockArmed`): while the vehicle is armed the button is
-// greyed out, and it never runs, even when the vehicle arms between the first click and the
-// confirmation. "The vehicle" is `armed` when given (the button acts on one vehicle), else any
-// vehicle on the link.
+// "Allow while armed" (the style's `allowArmed`, on by default): when off, the button works only
+// while the vehicle is disarmed. While armed it is greyed out and does nothing, even when the
+// vehicle arms between the first click and the confirmation. "The vehicle" is `armed` when given
+// (the button acts on one vehicle), else any vehicle on the link.
 //
 // The button keeps its size while it asks (the labels share one grid cell, the hidden ones
 // invisible), so it never grows, wraps to the next row and moves away from the cursor before
 // the second click / the hold (user requirement).
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { logMessage, snapshotStore } from "../core/telemetry";
-import { type ConfirmStyle, useConfirmStyle } from "./confirmStyles";
+import { type ConfirmStyle, allowsArmed, useConfirmStyle } from "./confirmStyles";
 
-const BLOCKED_TITLE = "Disallowed while the vehicle is armed (LAYOUT › Confirmations)";
+const DISARMED_ONLY = "Works only while the vehicle is disarmed (LAYOUT › Confirmations)";
 const plainText = (n: ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
 
 /** How long the button waits for the second click / the hold after the first click. */
@@ -44,22 +44,22 @@ export function ConfirmButton(props: {
   confirmId?: string;
   /** Force a style (the "Try it" buttons on LAYOUT, the user's own buttons / switches). */
   styleOverride?: ConfirmStyle;
-  /** Whether the vehicle this button acts on is armed (for "Disallow while armed"); not given:
+  /** Whether the vehicle this button acts on is armed (for "Allow while armed"); not given:
    *  any vehicle on the link. */
   armed?: boolean;
 }) {
   const saved = useConfirmStyle(props.confirmId);
   const style = props.styleOverride ?? saved;
   const mode = (props.needsConfirm ?? true) ? style.mode : "none";
-  const blockArmed = !!style.blockArmed;
+  const disarmedOnly = !allowsArmed(style);
   const anyArmed = useSyncExternalStore(
     snapshotStore.subscribe,
-    () => blockArmed && props.armed === undefined && snapshotStore.get().vehicles.some((v) => v.armed),
+    () => disarmedOnly && props.armed === undefined && snapshotStore.get().vehicles.some((v) => v.armed),
   );
-  const blocked = blockArmed && (props.armed ?? anyArmed);
+  const off = disarmedOnly && (props.armed ?? anyArmed);
   /** Checked again when it is about to run (the vehicle may have armed since the first click). */
-  const blockedNow = useRef(blocked);
-  blockedNow.current = blocked;
+  const offNow = useRef(off);
+  offNow.current = off;
   const [asking, setAsking] = useState(false);
   const [holding, setHolding] = useState(false);
   const askTimer = useRef<number>(undefined);
@@ -75,8 +75,8 @@ export function ConfirmButton(props: {
   );
   // Armed while it was asking: stop asking.
   useEffect(() => {
-    if (blocked) reset();
-  }, [blocked]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (off) reset();
+  }, [off]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const confirmText = props.confirmLabel ?? (typeof props.label === "string" ? `Confirm ${props.label}?` : "Confirm?");
   const holdSecs = Math.round((style.holdMs / 1000) * 10) / 10;
@@ -92,11 +92,11 @@ export function ConfirmButton(props: {
     setAsking(false);
     setHolding(false);
   };
-  /** Run it, unless it is disallowed now. */
+  /** Run it, if it may run now. */
   const run = () => {
-    if (!blockedNow.current) return props.onConfirm();
+    if (!offNow.current) return props.onConfirm();
     const name = plainText(props.label) || plainText(props.confirmLabel) || "Button";
-    logMessage(`${name}: not done, disallowed while the vehicle is armed (LAYOUT › Confirmations)`, 4);
+    logMessage(`${name}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, 4);
   };
   const fire = () => {
     reset();
@@ -113,7 +113,7 @@ export function ConfirmButton(props: {
       justFired.current = false;
       return;
     }
-    if (blockedNow.current) return;
+    if (offNow.current) return;
     if (mode === "none") return fire();
     if (mode === "dialog") {
       askInWindow(e.currentTarget.ownerDocument, confirmText, props.label).then((ok) => ok && run());
@@ -147,8 +147,8 @@ export function ConfirmButton(props: {
 
   return (
     <button
-      disabled={props.disabled || blocked}
-      title={blocked ? BLOCKED_TITLE : mode === "hold" && asking ? `Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
+      disabled={props.disabled || off}
+      title={off ? DISARMED_ONLY : mode === "hold" && asking ? `Press and hold for ${holdSecs} s (letting go cancels)` : props.title}
       style={props.style}
       className={`${props.className ?? ""} ${asking ? "confirm" : ""} ${mode === "hold" ? "confirm-holdable" : ""}`}
       onClick={onClick}

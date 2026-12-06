@@ -29,7 +29,7 @@ holdMs: number,
  */
 revertOnRefusal: boolean, 
 /**
- * The UI won't press it while the vehicle is armed (LAYOUT > Confirmations, "Disallow while
- * armed"). The user's choice.
+ * "Allow while armed" (LAYOUT > Confirmations, the user's choice): when false, the UI won't
+ * press it while the vehicle is armed. Missing = true.
  */
-blockArmed: boolean, };
+allowArmed: boolean, };

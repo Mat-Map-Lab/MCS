@@ -18,9 +18,9 @@ User requirements that apply to every panel.
   can't trigger it; default for safing the servos, 3 s), "Confirm window" (plain-DOM modal, works in
   pop-outs; Confirm enabled after 400 ms) and "No confirmation". LAYOUT > Confirmations lists them
   all with a "Try it" button. A new risky button: add a `CONFIRMABLE` entry and pass its id.
-  Each row (but Arm / Disarm, `noBlockArmed`) also has "Disallow while armed" (`blockArmed`,
-  saved with the style; the user's buttons keep it in Rust `LogicControl.block_armed`):
-  `ConfirmButton` is disabled while armed and re-checks just before it runs. A button that acts
+  Each row also has "Allow while armed" (`allowArmed`, checked by default; none for Arm / Disarm,
+  `alwaysAllowArmed`; the user's buttons keep it in Rust `LogicControl.allow_armed`). Unchecked,
+  `ConfirmButton` works only while disarmed, checked again just before it runs. A button that acts
   on one vehicle passes `armed={v.armed}`; otherwise any vehicle on the link counts.
 - **Units (user requirement):** everything internal is SI (telemetry, plan documents, files, and
   everything sent to the vehicle). Convert only where a value is shown or typed in, via

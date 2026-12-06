@@ -37,7 +37,7 @@ export const act = (kind: ActionKind, params: Action["params"], when: Action["wh
 
 /** A button / switch (no actions of its own unless given). */
 export const control = (id: string, name: string, type: LogicControl["type"], over: Partial<LogicControl> = {}): LogicControl => ({
-  id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false, blockArmed: false, ...over,
+  id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false, allowArmed: true, ...over,
 });
 
 export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {

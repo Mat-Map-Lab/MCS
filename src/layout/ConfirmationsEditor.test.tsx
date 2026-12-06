@@ -41,7 +41,7 @@ describe("LAYOUT > Confirmations: your buttons and switches", () => {
     expect(controlsStore.get()[0].confirm).toBe("none");
   });
 
-  it("Disallow while armed: greys the button out while armed; saved with yours", async () => {
+  it("Allow while armed: unchecked, the button works only while disarmed; saved with yours", async () => {
     localStorage.clear();
     const app = await startApp({ logic: { controls: [control("rb", "Reboot", "button", { actions: [relay] })] } });
     const { ConfirmationsEditor } = await import("./ConfirmationsEditor");
@@ -56,10 +56,12 @@ describe("LAYOUT > Confirmations: your buttons and switches", () => {
     );
     const rowOf = (label: string) => screen.getAllByText(label, { selector: ".confirm-row-label" })[0].closest(".confirm-row") as HTMLElement;
     // Not offered for Arm and Disarm.
-    expect(within(rowOf("Arm")).queryByLabelText("Disallow while armed")).toBeNull();
-    expect(within(rowOf("Disarm")).queryByLabelText("Disallow while armed")).toBeNull();
+    expect(within(rowOf("Arm")).queryByLabelText("Allow while armed")).toBeNull();
+    expect(within(rowOf("Disarm")).queryByLabelText("Allow while armed")).toBeNull();
 
-    fireEvent.click(within(rowOf("RTL mode button")).getByLabelText("Disallow while armed"));
+    // Checked by default: works while armed.
+    expect(within(rowOf("RTL mode button")).getByLabelText("Allow while armed")).toBeChecked();
+    fireEvent.click(within(rowOf("RTL mode button")).getByLabelText("Allow while armed"));
     const rtl = screen.getByRole("button", { name: "RTL now" });
     await reactAct(() => app.sendTelemetry(vehicle({ armed: true })));
     expect(rtl).toBeDisabled();
@@ -77,13 +79,13 @@ describe("LAYOUT > Confirmations: your buttons and switches", () => {
 
     // "Default" clears it.
     fireEvent.click(within(rowOf("RTL mode button")).getByRole("button", { name: "Default" }));
-    expect(within(rowOf("RTL mode button")).getByLabelText("Disallow while armed")).not.toBeChecked();
+    expect(within(rowOf("RTL mode button")).getByLabelText("Allow while armed")).toBeChecked();
 
     // Your own button: saved with it.
     const group = screen.getByText("Your buttons & switches").closest(".confirm-group") as HTMLElement;
-    fireEvent.click(within(group).getByLabelText("Disallow while armed"));
+    fireEvent.click(within(group).getByLabelText("Allow while armed"));
     await settle();
-    expect(controlsStore.get()[0].blockArmed).toBe(true);
+    expect(controlsStore.get()[0].allowArmed).toBe(false);
   });
 
   it("the Actions tab page lists only the ones on the Actions tab", async () => {
