@@ -1276,20 +1276,22 @@ button.fav.on { color: #ffd040; }
 .wp-table .lock-btn:hover { opacity: 1; color: var(--text); }
 .wp-table .lock-btn.on { opacity: 1; color: var(--accent); }
 .wp-table .lock-cell.is-locked input.num { color: var(--accent); }
-/* Leg columns, split level as on a VFR nav log: a row's leg (from the previous waypoint) sits
-   half a row up, between the two waypoints, and the column's lines run through the waypoint
-   rows' middles. Rows with no position lie inside a leg: no line across them. */
-.wp-table td.leg { position: relative; overflow: visible; border-bottom-color: transparent; }
-.wp-table tr td.leg {
-  background-image: linear-gradient(var(--row-line), var(--row-line));
-  background-size: 100% 1px; background-position: 0 50%; background-repeat: no-repeat;
-}
-.wp-table tr td.leg.leg-through { background-image: none; }
+/* Leg columns, split level as on a VFR nav log: a row's leg (from the previous waypoint) is a
+   box half a row up, on the line between the two waypoints. The leg columns take no row
+   highlight (it would cover half of two legs); a leg under the mouse lights itself and both its
+   waypoints' rows (.leg-end). */
+.wp-table td.leg { position: relative; overflow: visible; }
+.wp-table tr td.leg { background-color: transparent; }
 .wp-table td.leg .leg-val {
-  position: absolute; inset: 0 3px; transform: translateY(-50%);
-  display: flex; align-items: center; justify-content: flex-end; padding-right: 5px;
+  position: absolute; inset: 2px 3px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 4px;
+  background: var(--bg-input); border: 1px solid var(--chip); border-radius: 3px;
 }
+.wp-table td.leg .leg-val.lit { border-color: var(--accent); }
 .wp-table td.leg .leg-val .lock-cell { flex: 1 1 auto; min-width: 0; }
+.wp-table td.leg .leg-val:hover .lock-btn { opacity: 0.6; }
+.wp-table td.leg .leg-val:hover .lock-btn:hover, .wp-table td.leg .leg-val .lock-btn.on { opacity: 1; }
+.wp-table tr.leg-end td:not(.leg) { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
 .constraint-note {
   padding: 3px 8px; font-size: 12px; color: var(--text);
   background: color-mix(in srgb, var(--warn) 22%, var(--bg-panel)); border-bottom: 1px solid var(--warn);

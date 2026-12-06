@@ -508,17 +508,29 @@ function ListTable() {
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
-  /** For each item, the bearing and climb angle of the leg to it from the previous waypoint. */
-  const arriving = useMemo(() => {
+  /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
+   *  that waypoint's row. */
+  const { arriving, legFrom } = useMemo(() => {
     const ahead = nextLegs(isMission ? plan.home : null, isMission ? plan.items : []);
     let prev = ahead.home;
-    return plan.items.map((it, i) => {
+    let prevKey: RowKey | null = isMission && ahead.home ? "home" : null;
+    const legFrom: (RowKey | null)[] = [];
+    const arriving = plan.items.map((it, i) => {
+      legFrom.push(null);
       if (!isMission || !isPositional(it)) return null;
       const leg = prev;
+      legFrom[i] = prevKey;
       prev = ahead.items[i];
+      prevKey = it.uid;
       return leg;
     });
+    return { arriving, legFrom };
   }, [plan.home, plan.items, isMission]);
+  /** The leg under the mouse (its row's index): it and both its waypoints' rows are lit. */
+  const [legHover, setLegHover] = useState<number | null>(null);
+  const legEnds = new Set<RowKey>(
+    legHover !== null && plan.items[legHover] && legFrom[legHover] !== null ? [plan.items[legHover].uid, legFrom[legHover]!] : [],
+  );
   /** Fence polygons numbered in list order, with their corner counts (for the Polygon column). */
   const polygons = useMemo(() => {
     const out = new Map<number, { n: number; corners: number }>();
@@ -579,7 +591,12 @@ function ListTable() {
     const leg = i === "home" ? null : arriving[i];
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
-    const at = (node: React.ReactNode) => <div className="leg-val">{node}</div>;
+    const at = (node: React.ReactNode) => (
+      <div className={`leg-val ${legHover === i ? "lit" : ""}`}
+        onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}>
+        {node}
+      </div>
+    );
     return (
       <>
         {show("dist") && (
@@ -776,7 +793,7 @@ function ListTable() {
             </tr>
           </thead>
           <tbody>
-            {isMission && <tr className="home-row">
+            {isMission && <tr className={`home-row ${legEnds.has("home") ? "leg-end" : ""}`}>
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
@@ -823,7 +840,7 @@ function ListTable() {
                     if (el) rowRefs.current.set(it.uid, el);
                     else rowRefs.current.delete(it.uid);
                   }}
-                  className={`${selection.has(it.uid) ? "selected" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
+                  className={`${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
                   title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
                   onMouseDown={(e) => rowMouseDown(e, it.uid)}
                 >
