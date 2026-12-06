@@ -6,6 +6,7 @@
 //! tested, reused by other tools, and a UI crash can never corrupt link state.
 
 pub mod adsb;
+pub mod calibration;
 pub mod hub;
 pub mod kml;
 pub mod link;

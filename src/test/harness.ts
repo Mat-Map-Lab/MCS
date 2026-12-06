@@ -22,6 +22,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     packetsReceived: 0, packetsLost: 0, linkQuality: 100,
     prearmOk: true, outputsActive: true, ekf: null, vibration: null, radio: null, wind: null, aoa: null, ssa: null,
     rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null,
+    batteries: [], magField: [], accelCal: null, magCal: [],
     ...over,
   } as VehicleState;
   return over.readouts ? v : { ...v, readouts: referenceReadouts(v) };

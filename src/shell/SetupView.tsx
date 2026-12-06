@@ -2,10 +2,18 @@
 // pages on the left and the chosen page on the right, like CONFIG; pages are entries in PAGES.
 import { Suspense, lazy } from "react";
 import { useSetting } from "../core/settings";
+import { useThrottledStore } from "../core/store";
+import { vehicleStore } from "../core/telemetry";
+import { fromAutopilot, paramStore } from "../config/paramStore";
+import { type PageStatus, pageStatus } from "../setup/setupStatus";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 // Not needed at startup: loaded when the page is first opened.
 const ServoOutput = lazy(() => import("../setup/ServoOutput").then((m) => ({ default: m.ServoOutput })));
+const AccelCalibration = lazy(() => import("../setup/AccelCalibration").then((m) => ({ default: m.AccelCalibration })));
+const CompassCalibration = lazy(() => import("../setup/CompassCalibration").then((m) => ({ default: m.CompassCalibration })));
+const RadioCalibration = lazy(() => import("../setup/RadioCalibration").then((m) => ({ default: m.RadioCalibration })));
+const BatteryMonitor = lazy(() => import("../setup/BatteryMonitor").then((m) => ({ default: m.BatteryMonitor })));
 
 interface SetupPage {
   id: string;
@@ -14,14 +22,24 @@ interface SetupPage {
   page: () => React.ReactElement;
 }
 
+// Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware).
 const PAGES: SetupPage[] = [
+  { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration /> },
+  { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration /> },
+  { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration /> },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
+  { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
 ];
 
 export function SetupView() {
-  const [current, setCurrent] = useSetting<string>("setup.page", "servo");
+  const [current, setCurrent] = useSetting<string>("setup.page", "accel");
   const page = PAGES.find((p) => p.id === current) ?? PAGES[0];
   const Page = page.page;
+  // Each page's calibration status from the autopilot's parameters.
+  const params = useThrottledStore(paramStore, 500);
+  const vehicle = useThrottledStore(vehicleStore, 500);
+  const ours = fromAutopilot(params, vehicle) || (!vehicle?.connected && params.component === null && params.params.length > 0);
+  const get = (name: string) => params.byName.get(name)?.value;
   return (
     <div className="layout-screen">
       <nav className="layout-nav">
@@ -30,6 +48,7 @@ export function SetupView() {
           <button key={p.id} className={`layout-nav-item ${p.id === page.id ? "active" : ""}`} onClick={() => setCurrent(p.id)}>
             <span className="layout-nav-label">{p.label}</span>
             <span className="layout-nav-desc">{p.description}</span>
+            {ours && <NavStatus status={pageStatus(p.id, get)} />}
           </button>
         ))}
       </nav>
@@ -42,4 +61,9 @@ export function SetupView() {
       </section>
     </div>
   );
+}
+
+function NavStatus({ status }: { status: PageStatus | null }) {
+  if (!status) return null;
+  return <span className={`setup-nav-status ${status.level}`}>{status.level === "ok" ? "✓ " : status.level === "warn" ? "⚠ " : ""}{status.text}</span>;
 }

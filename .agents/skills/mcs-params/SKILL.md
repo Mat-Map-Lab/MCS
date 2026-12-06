@@ -1,6 +1,6 @@
 ---
 name: mcs-params
-description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, CONFIG > Full Parameter Tree, parameter groups or SETUP > Servo Output."
+description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, CONFIG > Full Parameter Tree, parameter groups or the SETUP pages."
 ---
 
 # Parameters
@@ -42,9 +42,9 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   profile file can carry every docs file (part `paramDocs`, unticked by default;
   `param_docs_export` / `param_docs_import`: adds missing releases, replaces the latest only with
   a newer one).
-- **SETUP > Servo Output** (`src/setup/`, ArduPilot only): one row per `SERVO<n>_FUNCTION` the
-  vehicle has (1-32). Unlike the parameter tree, each change is written straight away
-  (`writeServoParam`, queued per parameter), asking first while armed or outside the documented
-  range; an unwritten tree edit of that parameter is dropped. ▲▼, wheel (focused box) and Up /
-  Down steps × the user-editable multipliers (`setup.servoSteps.v1`) are written once, 0.5 s
-  after the last. Live position: `servoOutputs` (SERVO_OUTPUT_RAW ports 0-1).
+- **SETUP pages** (`src/setup/`, ArduPilot only) write each change straight away
+  (`writeSetupParam`: asks while armed or out of range; drops the tree's unwritten edit; notes
+  reboot-needing ones for the banner). Calibrations: `setup_command` (module docs of
+  `mcs-vehicle/src/calibration.rs`; live check `sitl_live.rs`). Servo Output: one row per
+  `SERVO<n>_FUNCTION` (1-32); ▲▼, wheel and Up / Down steps × the multipliers
+  (`setup.servoSteps.v1`) are written once, 0.5 s after the last. Live position: `servoOutputs`.

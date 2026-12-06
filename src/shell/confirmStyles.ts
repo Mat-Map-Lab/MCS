@@ -19,7 +19,7 @@ export interface ConfirmableDef {
   id: string;
   label: string;
   /** Where the button is, for grouping in the editor. */
-  where: "Actions tab" | "Flight map" | "Planning" | "Screens and settings" | "Editing";
+  where: "Actions tab" | "Flight map" | "Planning" | "Setup" | "Screens and settings" | "Editing";
   hint?: string;
   def: ConfirmStyle;
   /** The button as it looks in MCS (for the "Try it" sample on LAYOUT > Confirmations). */
@@ -62,6 +62,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "⇧ Write", confirmLabel: "ARMED: write?", className: "primary" },
   },
   { id: "missionClear", label: "Clear the plan", where: "Planning", def: DOUBLE, sample: { label: "Clear", className: "danger" } },
+  {
+    id: "reboot", label: "Reboot autopilot (SETUP pages)", where: "Setup",
+    hint: "After changes that need a restart; the autopilot refuses while armed", def: DOUBLE,
+    sample: { label: "⟳ Reboot autopilot", confirmLabel: "Reboot now?", className: "danger" },
+  },
   { id: "resetScreens", label: "RESET SCREENS", where: "Screens and settings", def: DOUBLE, sample: { label: "⟲ RESET SCREENS", confirmLabel: "⟲ CONFIRM" } },
   {
     id: "resetAllUi", label: "Reset all UI (⚙ menu)", where: "Screens and settings", def: DOUBLE,

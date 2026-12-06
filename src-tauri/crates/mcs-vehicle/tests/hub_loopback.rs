@@ -287,3 +287,120 @@ fn command_long_ack_reports_the_vehicles_answer() {
     // A vehicle that isn't on the link.
     assert!(hub.command_long_ack(42, cmd, p, t).is_err());
 }
+
+/// SETUP calibrations against a fake ArduCopter: the six-position accelerometer calibration it
+/// drives (ACCELCAL_VEHICLE_POS both ways), a compass calibration's progress and report, battery
+/// and compass readings, and commands refused while armed.
+#[test]
+fn setup_calibrations() {
+    use mcs_vehicle::calibration::{AccelCalStep, AccelPosition, MagCalStatus, SetupCommand};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let hub = Arc::new(Hub::new(|_| {}));
+    let port = listen(&hub);
+    let vehicle = Arc::new(fake_vehicle(port));
+    let h = MavHeader { system_id: 3, component_id: 1, sequence: 0 };
+    let armed = Arc::new(AtomicBool::new(false));
+    // Positions the GCS confirmed, in order.
+    let confirmed: Arc<Mutex<Vec<f32>>> = Arc::default();
+    {
+        let (vehicle, armed) = (vehicle.clone(), armed.clone());
+        std::thread::spawn(move || loop {
+            let base_mode = if armed.load(Ordering::Relaxed) { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() };
+            let _ = vehicle.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                base_mode,
+                mavlink_version: 3,
+                ..Default::default()
+            }));
+            std::thread::sleep(Duration::from_millis(100));
+        });
+    }
+    {
+        let (vehicle, confirmed) = (vehicle.clone(), confirmed.clone());
+        std::thread::spawn(move || {
+            let pos = |p: f32| MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA { command: MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS, param1: p, ..Default::default() });
+            loop {
+                let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
+                let _ = vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result: apm::MavResult::MAV_RESULT_ACCEPTED, ..Default::default() }));
+                match c.command {
+                    MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION if c.param5 == 1.0 => {
+                        let _ = vehicle.send(&h, &pos(1.0));
+                    }
+                    MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS => {
+                        confirmed.lock().unwrap().push(c.param1);
+                        std::thread::sleep(Duration::from_millis(50)); // sampling
+                        let _ = vehicle.send(&h, &pos(if c.param1 >= 6.0 { 16_777_215.0 } else { c.param1 + 1.0 }));
+                    }
+                    MavCmd::MAV_CMD_DO_START_MAG_CAL => {
+                        for id in [0, 1] {
+                            let _ = vehicle.send(&h, &MavMessage::MAG_CAL_PROGRESS(apm::MAG_CAL_PROGRESS_DATA {
+                                compass_id: id,
+                                cal_status: apm::MagCalStatus::MAG_CAL_RUNNING_STEP_ONE,
+                                completion_pct: 30,
+                                ..Default::default()
+                            }));
+                        }
+                        let _ = vehicle.send(&h, &MavMessage::MAG_CAL_REPORT(apm::MAG_CAL_REPORT_DATA {
+                            compass_id: 1,
+                            cal_status: apm::MagCalStatus::MAG_CAL_SUCCESS,
+                            fitness: 4.0,
+                            ..Default::default()
+                        }));
+                    }
+                    _ => {}
+                }
+            }
+        });
+    }
+    assert!(wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == 3)), "hub never saw the vehicle");
+    let state = || hub.vehicle_snapshot(3).unwrap();
+
+    // Six positions, each confirmed by the GCS once the autopilot asked for it.
+    assert_eq!(hub.setup_command(3, SetupCommand::AccelFull), Ok("accepted".into()));
+    for p in AccelPosition::ALL {
+        assert!(
+            wait_for(Duration::from_secs(2), || state().accel_cal == Some(AccelCalStep::Place { position: p })),
+            "never asked for {p:?}: {:?}",
+            state().accel_cal
+        );
+        assert_eq!(hub.setup_command(3, SetupCommand::AccelPosition { position: p }), Ok("accepted".into()));
+    }
+    assert!(wait_for(Duration::from_secs(2), || state().accel_cal == Some(AccelCalStep::Success)));
+    assert_eq!(*confirmed.lock().unwrap(), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
+
+    // Compass: progress for both, the result for the second.
+    assert_eq!(hub.setup_command(3, SetupCommand::CompassStart { autosave: true, retry: true, delay: 0 }), Ok("accepted".into()));
+    assert!(wait_for(Duration::from_secs(2), || {
+        let m = state().mag_cal;
+        m.len() == 2 && m[0].status == MagCalStatus::RunningStepOne && m[1].status == MagCalStatus::Success
+    }));
+    assert_eq!(state().mag_cal[1].report.unwrap().fitness, 4.0);
+    // Cancelling forgets the calibration shown.
+    assert_eq!(hub.setup_command(3, SetupCommand::CompassCancel), Ok("accepted".into()));
+    assert!(state().mag_cal.is_empty());
+
+    // Battery and compass readings.
+    let mut voltages = [u16::MAX; 10];
+    voltages[0] = 16_800;
+    let _ = vehicle.send(&h, &MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { id: 1, voltages, current_battery: 550, current_consumed: 10, ..Default::default() }));
+    let _ = vehicle.send(&h, &MavMessage::RAW_IMU(apm::RAW_IMU_DATA { xmag: 300, ymag: 0, zmag: 400, ..Default::default() }));
+    assert!(wait_for(Duration::from_secs(2), || {
+        let v = state();
+        v.batteries.len() == 1 && !v.mag_field.is_empty()
+    }));
+    let v = state();
+    assert_eq!((v.batteries[0].id, v.batteries[0].current), (1, Some(5.5)));
+    assert!((v.batteries[0].voltage - 16.8).abs() < 1e-4);
+    assert!((v.mag_field[0] - 500e-7).abs() < 1e-9, "{}", v.mag_field[0]); // 500 mG
+
+    // Armed: calibrations and reboot are refused before anything is sent.
+    armed.store(true, Ordering::Relaxed);
+    assert!(wait_for(Duration::from_secs(2), || state().armed));
+    let sent_before = confirmed.lock().unwrap().len();
+    assert!(hub.setup_command(3, SetupCommand::Reboot).unwrap_err().contains("armed"));
+    assert!(hub.setup_command(3, SetupCommand::AccelPosition { position: AccelPosition::Level }).unwrap_err().contains("armed"));
+    assert_eq!(confirmed.lock().unwrap().len(), sent_before);
+    assert_eq!(hub.setup_command(3, SetupCommand::RcFast { fast: true }), Ok("accepted".into()));
+}

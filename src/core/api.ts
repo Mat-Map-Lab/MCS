@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -37,6 +37,9 @@ export const api = {
   modesFor: (firmware: Firmware) => call("modes_for", { firmware }),
   /** Any MAVLink command (COMMAND_LONG) by number, params P1-P7. */
   sendCommand: (sysid: number, command: number, params: CommandParams) => call("send_command", { sysid, command, params }),
+  /** A SETUP command (calibrations, reboot, fast RC for radio calibration): resolves with the
+   *  vehicle's answer when it accepted, rejects with its refusal. Gyro / level answer when done. */
+  setupCommand: (sysid: number, command: SetupCommand) => call("setup_command", { sysid, command }),
   textFileRead: (path: string) => call("text_file_read", { path }),
   textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => call("set_map_online", { online }),

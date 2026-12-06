@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parame
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **SETUP** has one page so far, Servo Output (ArduPilot). Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **SETUP** (ArduPilot): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -66,6 +66,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         every component heard but ground stations (`Snapshot.components`: the
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
+  src/calibration.rs    SETUP commands (accel / gyro / level / baro / compass calibration, reboot, fast
+                        RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
@@ -181,7 +183,11 @@ src/                    web UI (TypeScript/React)
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
   setup/                SETUP pages: ServoOutput (SERVOn_ function / reverse / min / trim / max, written
-                        straight away; live SERVO_OUTPUT_RAW position), servoParams (rows, writes)
+                        straight away; live SERVO_OUTPUT_RAW position), servoParams (rows, writes);
+                        AccelCalibration, CompassCalibration, RadioCalibration, BatteryMonitor (their
+                        logic in accelCal / compass / radioCal / battery .ts); setupKit (shared: param
+                        writes, toolbar, reboot banner, `setup_command` runner), setupParams (write one
+                        param now, `rebootStore`), setupStatus (each page's status in the page list)
   config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
