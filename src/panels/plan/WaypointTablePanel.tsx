@@ -2,6 +2,8 @@
 // Unlike Mission Planner, a column never changes its name/meaning with the selected command:
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
+// Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
+// number to move it (with every other selected row); Reverse / Swap in the toolbar.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { MissionButtons } from "./MissionButtons";
@@ -33,11 +35,17 @@ import {
   hasAltitude,
   isVertex,
   moveItem,
+  moveItems,
   removeItem,
+  reverseItems,
   select,
+  selectRange,
+  selectedUids,
   setAllFrames,
   setFenceType,
   setHome,
+  swapItems,
+  toggleSelect,
   updateItem,
   useDefaultAlt,
   useDefaultFenceRadius,
@@ -321,6 +329,71 @@ function ListTable() {
   const commonFrame = frames.size === 1 ? [...frames][0] : null;
   const [chooser, setChooser] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const selection = useMemo(() => new Set(selectedUids(plan)), [plan]);
+  const selCount = selection.size;
+  /** Rows being dragged by their number, and the list position they would drop before. */
+  const [drag, setDrag] = useState<{ uids: Set<number>; to: number } | null>(null);
+  const dragStart = useRef<{ y: number; uid: number; uids: number[]; moved: boolean } | null>(null);
+  const itemsRef = useRef(plan.items);
+  itemsRef.current = plan.items;
+  /** List position a drop at `clientY` puts the rows before (items.length: the end). */
+  const dropIndex = (clientY: number) => {
+    const items = itemsRef.current;
+    for (let i = 0; i < items.length; i++) {
+      const r = rowRefs.current.get(items[i].uid)?.getBoundingClientRect();
+      if (r && clientY < r.top + r.height / 2) return i;
+    }
+    return items.length;
+  };
+  /** The # cell is the drag handle. Ctrl / Shift clicks on it select, like anywhere on the row. */
+  const dragHandle = (uid: number) => ({
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); // no text selection while dragging (and no row mousedown: handled here)
+      (e.currentTarget.ownerDocument.activeElement as HTMLElement | null)?.blur?.(); // commit a cell being edited
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const sel = selectedUids(activePlanStore.get());
+      // A selected row takes the whole selection along; another row goes alone (and is selected).
+      if (!sel.includes(uid)) select(uid);
+      dragStart.current = { y: e.clientY, uid, uids: sel.includes(uid) ? sel : [uid], moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      const d = dragStart.current;
+      if (!d || (!d.moved && Math.abs(e.clientY - d.y) < 4)) return;
+      d.moved = true;
+      // Scroll when dragging near the top or bottom of the table.
+      const sc = scrollRef.current;
+      if (sc) {
+        const r = sc.getBoundingClientRect();
+        if (e.clientY < r.top + 40) sc.scrollTop -= 12;
+        else if (e.clientY > r.bottom - 20) sc.scrollTop += 12;
+      }
+      setDrag({ uids: new Set(d.uids), to: dropIndex(e.clientY) });
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+      const d = dragStart.current;
+      dragStart.current = null;
+      setDrag(null);
+      if (!d) return;
+      if (d.moved) moveItems(d.uids, dropIndex(e.clientY));
+      else select(d.uid); // a click on a selected row's number: just that row
+    },
+    onPointerCancel: () => {
+      dragStart.current = null;
+      setDrag(null);
+    },
+  });
+  /** Row mousedown: plain click selects the row, Ctrl adds / removes it, Shift selects a range. */
+  const rowMouseDown = (e: React.MouseEvent, uid: number) => {
+    if (e.button !== 0) {
+      if (!selection.has(uid)) select(uid); // right-click on a row outside the selection
+    } else if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      e.preventDefault(); // don't start editing the cell clicked, or select text
+      if (e.shiftKey) selectRange(uid, e.ctrlKey || e.metaKey);
+      else toggleSelect(uid);
+    } else select(uid);
+  };
 
   useEffect(() => {
     loadCatalogue().catch(() => {});
@@ -449,6 +522,14 @@ function ListTable() {
         </label>
         <span className="muted">{plan.items.length} {isMission ? "items" : "points"}</span>
         </div>
+        <div className="tb-group">
+        <button disabled={selCount < 2} onClick={() => reverseItems()}
+          title="Reverse the order of the selected rows (select 2 or more; Ctrl+A selects them all)">
+          Reverse
+        </button>
+        <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows (Ctrl+click to select two)">Swap</button>
+        <span className="muted sel-count">{selCount > 1 ? `${selCount} selected` : ""}</span>
+        </div>
         {(isMission || isFence || altCols) && (
         <div className="tb-group">
         {isMission && (
@@ -487,11 +568,11 @@ function ListTable() {
         <MissionButtons compact show="file" />
         </div>
       </div>
-      <div className="wp-table-scroll">
+      <div className="wp-table-scroll" ref={scrollRef}>
         <table className="wp-table" ref={tableRef}>
           <thead onContextMenu={openColMenu} title="Right-click to choose columns">
             <tr>
-              {show("idx") && th("idx", "#", "num idx")}
+              {show("idx") && th("idx", "#", "num idx", "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Drag a row's number to move it (with the other selected rows).")}
               {th("command", isMission ? "Command" : "Type", "")}
               {isFence && th("polygon", "Polygon", "num", "Which fence polygon this corner belongs to")}
               {(raw
@@ -565,6 +646,7 @@ function ListTable() {
                   : edit((x) => withCreationDefaults(changeCommand(x, command)));
               const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
               const tooSmall = poly !== undefined && poly.corners < 3;
+              const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
               return (
                 <tr
                   key={it.uid}
@@ -572,12 +654,12 @@ function ListTable() {
                     if (el) rowRefs.current.set(it.uid, el);
                     else rowRefs.current.delete(it.uid);
                   }}
-                  className={`${it.uid === plan.selected ? "selected" : ""} ${tooSmall ? "warn-row" : ""}`}
+                  className={`${selection.has(it.uid) ? "selected" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
                   title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
-                  onMouseDown={() => select(it.uid)}
+                  onMouseDown={(e) => rowMouseDown(e, it.uid)}
                 >
                   {show("idx") && (
-                    <td {...cell("idx", "idx")}>
+                    <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)}>
                       {i + 1}
                       {hidden.length > 0 && (
                         <span className="hidden-badge" title={"Values not shown in the current columns:\n" + hidden.join("\n")}>

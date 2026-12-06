@@ -27,7 +27,8 @@ export interface MissionOverlayOptions {
   editable: boolean;
   showHome: boolean;
   lineColor?: string;
-  onSelect?: (index: number) => void;
+  /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out). */
+  onSelect?: (index: number, add: boolean) => void;
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
@@ -124,7 +125,8 @@ export class MissionOverlay {
     if (this.ready) this.map.setPaintProperty(`${this.opts.id}-path`, "line-opacity", editable ? 0.9 : 0.45);
   }
 
-  update(home: MissionItem | null, items: MissionItem[], selected: number | null, current: number | null = null) {
+  /** `selected`: indexes of the selected items. */
+  update(home: MissionItem | null, items: MissionItem[], selected: ReadonlySet<number> | null, current: number | null = null) {
     if (!this.ready) {
       this.pending = () => this.update(home, items, selected, current);
       return;
@@ -157,7 +159,7 @@ export class MissionOverlay {
       }
       slot.el.dataset.index = String(index);
       slot.el.textContent = String(index + 1); // item number as in the table (home = H)
-      slot.el.classList.toggle("selected", index === selected);
+      slot.el.classList.toggle("selected", selected?.has(index) ?? false);
       // `current` is an item index (callers convert MISSION_CURRENT's seq per autopilot).
       slot.el.classList.toggle("current", current === index);
       slot.marker.setLngLat([it.y, it.x]);
@@ -312,7 +314,7 @@ export class MissionOverlay {
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      this.opts.onSelect?.(idx());
+      this.opts.onSelect?.(idx(), e.ctrlKey || e.metaKey);
     });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();

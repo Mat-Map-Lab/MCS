@@ -3,13 +3,15 @@
 // through them). Mission: click adds a waypoint. Fence: pick a shape in the toolbar, then click
 // (a polygon gets a corner per click until Finish / Esc); drag corners, circle centres and radius
 // handles; ⊕ on an edge inserts a corner. Rally: click adds a rally point. Right-click for menus.
+// Selecting (shared with the Waypoints table): click a marker, Ctrl+click adds / removes one, and
+// the Box / Lasso tools (or Shift+drag for a box) select every point inside what is drawn.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { getSetting, useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
-import type { MissionKind } from "../../core/types";
+import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalogue";
 import { fenceShapes } from "../../mission/fence";
 import { missionPath } from "../../mission/geo";
@@ -36,12 +38,16 @@ import {
   planStore,
   rallyStore,
   removeItem,
+  removeItems,
   removePolygon,
   select,
+  selectMany,
+  selectedUids,
   setFenceType,
   setHome,
   setPolygonInclusion,
   setReturnPoint,
+  toggleSelect,
   updateItem,
   usePlanMode,
 } from "../../mission/planStore";
@@ -57,6 +63,7 @@ import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { vehicleSvg } from "../map/vehicleIcon";
 import { type CursorPos, CursorReadout } from "../map/CursorReadout";
+import { type AreaTool, AreaSelect, type Pt, pointInPolygon } from "../map/areaSelect";
 
 interface Menu {
   x: number;
@@ -91,9 +98,12 @@ export function PlanMapPanel() {
   const [drawing, setDrawing] = useState<number | null>(null);
   const fence = useStore(fenceStore);
   const drawingCorners = drawing === null ? 0 : fence.items.filter((i) => i.poly === drawing).length;
+  /** Box / Lasso select tool (not remembered: with one picked, a click on the map adds nothing). */
+  const [areaTool, setAreaTool] = useState<AreaTool | null>(null);
+  const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
-  const live = useRef({ clickAdds, fenceTool, drawing });
-  live.current = { clickAdds, fenceTool, drawing };
+  const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
+  live.current = { clickAdds, fenceTool, drawing, areaTool };
   const [menu, setMenu] = useState<Menu | null>(null);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
   // Measure distance (right-click menu); its state decides the menu items.
@@ -107,6 +117,21 @@ export function PlanMapPanel() {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
   }, [drawing, drawingCorners]);
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
+
+  // The select tools: crosshair cursor while one is picked; off in Overlay mode; Esc puts it down.
+  useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);
+  useEffect(() => {
+    if (mode === "overlay") setAreaTool(null);
+  }, [mode]);
+  useEffect(() => {
+    if (areaTool === null) return;
+    const win = containerRef.current?.ownerDocument.defaultView ?? window;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAreaTool(null);
+    };
+    win.addEventListener("keydown", onKey);
+    return () => win.removeEventListener("keydown", onKey);
+  }, [areaTool]);
 
   // Esc / Enter finish the polygon.
   useEffect(() => {
@@ -130,15 +155,20 @@ export function PlanMapPanel() {
     const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
     const editing = (k: MissionKind) => planModeStore.get() === k;
     const uidIn = (k: MissionKind, index: number) => docStore(k).get().items[index]?.uid;
+    /** A marker clicked: select it, or with Ctrl add it to the selection (or take it out). */
+    const pick = (k: MissionKind, index: number, add: boolean) => {
+      const uid = uidIn(k, index);
+      if (uid === undefined) return;
+      if (add) toggleSelect(uid, k);
+      else select(uid, k);
+    };
 
     // ---- mission
     const overlay = new MissionOverlay(m, {
       id: "plan",
       editable: editing("mission"),
       showHome: true,
-      onSelect: (index) => {
-        if (index >= 0) select(uidIn("mission", index) ?? null, "mission");
-      },
+      onSelect: (index, add) => pick("mission", index, add),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") {
           checkpoint("mission"); // one undo step per drag
@@ -174,7 +204,7 @@ export function PlanMapPanel() {
     const fenceOverlay = new FenceOverlay(m, {
       id: "planfence",
       editable: editing("fence"),
-      onSelect: (index) => select(uidIn("fence", index) ?? null, "fence"),
+      onSelect: (index, add) => pick("fence", index, add),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") return checkpoint("fence");
         const uid = uidIn("fence", index);
@@ -200,7 +230,7 @@ export function PlanMapPanel() {
     // ---- rally
     const rallyOverlay = new RallyOverlay(m, {
       editable: editing("rally"),
-      onSelect: (index) => select(uidIn("rally", index) ?? null, "rally"),
+      onSelect: (index, add) => pick("rally", index, add),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") return checkpoint("rally");
         const uid = uidIn("rally", index);
@@ -215,14 +245,40 @@ export function PlanMapPanel() {
     // What plugins draw (CONFIG > Plugins, the "map" permission).
     const pluginOverlay = new PluginOverlay(m);
 
-    const selIndex = (k: MissionKind) => {
+    /** List positions of the selected items, for highlighting their markers. */
+    const selIndexes = (k: MissionKind) => {
       const s = docStore(k).get();
-      const i = s.items.findIndex((x) => x.uid === s.selected);
-      return i >= 0 ? i : null;
+      const sel = new Set(s.selection);
+      return new Set(s.items.flatMap((x, i) => (sel.has(x.uid) ? [i] : [])));
     };
-    const redrawMission = () => overlay.update(planStore.get().home, planStore.get().items, selIndex("mission"));
-    const redrawFence = () => fenceOverlay.update(fenceStore.get().items, selIndex("fence"));
-    const redrawRally = () => rallyOverlay.update(rallyStore.get().items, selIndex("rally"));
+    const redrawMission = () => overlay.update(planStore.get().home, planStore.get().items, selIndexes("mission"));
+    const redrawFence = () => fenceOverlay.update(fenceStore.get().items, selIndexes("fence"));
+    const redrawRally = () => rallyOverlay.update(rallyStore.get().items, selIndexes("rally"));
+
+    // ---- box / lasso select: the points of the list being edited inside the outline drawn.
+    const area = new AreaSelect(m, {
+      tool: () => live.current.areaTool,
+      enabled: () => planModeStore.get() !== "overlay" && !measure.measuring,
+      onSelect: (outline, add) => {
+        const kind = planModeStore.get();
+        if (kind === "overlay") return;
+        if (!outline.length) {
+          if (!add) select(null, kind); // a click with the tool: clear the selection
+          return;
+        }
+        // Each point's copies one world left and right too, as the map repeats.
+        const inside = (lat: number, lon: number) =>
+          [-360, 0, 360].some((w) => {
+            const p = m.project([lon + w, lat]);
+            return pointInPolygon([p.x, p.y] as Pt, outline);
+          });
+        // As the markers are drawn: mission items with a place, fence / rally points not at 0,0.
+        const shown = (it: MissionItem) => (kind === "mission" ? isPositional(it) : it.x !== 0 || it.y !== 0);
+        const uids = docStore(kind).get().items.filter((it) => shown(it) && inside(it.x, it.y)).map((it) => it.uid);
+        selectMany(uids, add, kind);
+      },
+    });
+    areaRef.current = area;
     const onMode = () => {
       overlay.setEditable(editing("mission"));
       fenceOverlay.setEditable(editing("fence"));
@@ -309,6 +365,8 @@ export function PlanMapPanel() {
       measureRef.current = null;
       rallyOverlay.remove();
       pluginOverlay.remove();
+      area.remove();
+      areaRef.current = null;
       m.remove();
       mapRef.current = null;
     };
@@ -363,6 +421,8 @@ export function PlanMapPanel() {
     setMenu(null);
   };
   const menuItem = menu && menu.kind && menu.index !== null && menu.index >= 0 ? docStore(menu.kind).get().items[menu.index] : undefined;
+  /** The selected items of the list the menu is for (offered for deletion when 2 or more). */
+  const menuSel = menu?.kind ? selectedUids(docStore(menu.kind).get()) : [];
   const otherCircle = (c: number) => (c === CMD.CIRCLE_IN ? CMD.CIRCLE_OUT : CMD.CIRCLE_IN);
 
   return (
@@ -390,6 +450,18 @@ export function PlanMapPanel() {
             {drawingCorners < 3 && " (needs 3+)"}
             <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">Finish</button>
           </span>
+        )}
+        {mode !== "overlay" && (
+          <div className="area-tools" role="group" aria-label="Select on the map">
+            <button className={areaTool === "box" ? "active" : ""} onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
+              title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.">
+              ▭ Box
+            </button>
+            <button className={areaTool === "lasso" ? "active" : ""} onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
+              title="Lasso select: draw a loop around the points to select (hold Ctrl to add to the selection). Esc puts the tool down.">
+              ➰ Lasso
+            </button>
+          </div>
         )}
         <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
       </div>
@@ -469,6 +541,9 @@ export function PlanMapPanel() {
             <button onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</button>
           )}
 
+          {menu.kind && menuSel.length > 1 && (
+            <button onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</button>
+          )}
           {menu.kind && (
             <>
               <hr />

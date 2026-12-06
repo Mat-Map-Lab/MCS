@@ -711,6 +711,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 /* Fence drawing tools in the PLAN map toolbar. */
 .fence-tools { display: flex; gap: 2px; }
+/* PLAN map Box / Lasso select tools, and the outline drawn while selecting. */
+.area-tools { display: flex; gap: 2px; }
+.area-tools button { padding: 2px 6px; }
+.area-selecting .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
+.area-select { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.area-select polygon { fill: color-mix(in srgb, var(--accent) 15%, transparent); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
 .fence-tools button { padding: 2px 6px; }
 .fence-tools button.incl.active { background: #1f5133; border-color: #3ddc84; color: #d7ffe6; }
 .fence-tools button.excl.active { background: #5a1f1c; border-color: #ff453a; color: #ffdcd9; }
@@ -1237,6 +1243,12 @@ button.fav.on { color: #ffd040; }
 .wp-table td.na.frame { text-align: left; padding-left: 8px; }
 /* Row number column: right-aligned, clear of the table's left edge. */
 .wp-table th.idx, .wp-table td.idx { text-align: right; padding-left: 10px; padding-right: 8px; min-width: 22px; }
+/* Rows: drag a row's number to move it; a line shows where the rows would go. */
+.wp-table td.drag-handle { cursor: grab; user-select: none; touch-action: none; }
+.wp-table tr.dragging td { opacity: 0.5; }
+.wp-table tr.drop-before td { box-shadow: inset 0 2px 0 var(--accent); }
+.wp-table tr.drop-after td { box-shadow: inset 0 -2px 0 var(--accent); }
+.wp-toolbar .sel-count { display: inline-block; min-width: 72px; }
 /* Resizable parameter columns: drag handle on the header's right edge; sized cells' inputs fill them. */
 .wp-table th.resizable { position: sticky; }
 .wp-table th .col-resizer {

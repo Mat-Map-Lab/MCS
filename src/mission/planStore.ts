@@ -21,7 +21,11 @@ export interface PlanState {
   /** Home: only the mission document has one. */
   home: MissionItem | null;
   items: PlanItem[];
+  /** The row last clicked: new items go after it, and Shift+click selects the range from it. */
   selected: number | null;
+  /** Every selected row (uids; includes `selected`). May name rows an undo took away: read it
+   *  through `selectedUids`, which drops them and gives list order. */
+  selection: number[];
   /** Changed since last load/save/upload. */
   dirty: boolean;
 }
@@ -51,6 +55,8 @@ function normalise<T extends MissionItem>(it: T): T {
 }
 
 // ---------------------------------------------------------------- documents
+/** Selection of just `uid` (or nothing). */
+const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => ({ selected: uid, selection: uid === null ? [] : [uid] });
 interface Snapshot {
   home: MissionItem | null;
   items: PlanItem[];
@@ -61,7 +67,7 @@ interface Doc {
   future: Snapshot[];
 }
 const makeDoc = (): Doc => ({
-  store: createStore<PlanState>({ home: null, items: [], selected: null, dirty: false }),
+  store: createStore<PlanState>({ home: null, items: [], ...one(null), dirty: false }),
   past: [],
   future: [],
 });
@@ -219,7 +225,7 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   store.set({
     home: kind === "mission" ? m.home && normalise(m.home) : null,
     items: kind === "fence" ? normaliseFence(assignPolygons(items)) : items,
-    selected: null,
+    ...one(null),
     dirty,
   });
 }
@@ -358,7 +364,7 @@ export function addVertex(lat: number, lon: number, poly: number, inclusion: boo
     const first = items.find((i) => i.poly === poly);
     if (first) v.command = first.command;
     items.splice(at < 0 ? items.length : at + 1, 0, v);
-    return { items, selected: v.uid };
+    return { items, ...one(v.uid) };
   });
 }
 
@@ -402,7 +408,7 @@ export function setPolygonInclusion(uid: number, inclusion: boolean) {
 export function removePolygon(uid: number) {
   const row = fenceStore.get().items.find((i) => i.uid === uid);
   if (!row || row.poly === undefined) return removeItem(uid, "fence");
-  apply("fence", (s) => ({ items: s.items.filter((i) => i.poly !== row.poly), selected: null }));
+  apply("fence", (s) => ({ items: s.items.filter((i) => i.poly !== row.poly), ...one(null) }));
 }
 
 // ---------------------------------------------------------------- edits
@@ -419,7 +425,7 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
   applyStructural(kind, (s) => {
     const items = [...s.items];
     items.splice(Math.max(0, Math.min(index, items.length)), 0, added);
-    return { items, selected: added.uid };
+    return { items, ...one(added.uid) };
   });
 }
 
@@ -428,7 +434,58 @@ export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, re
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
-  applyStructural(kind, (s) => ({ items: s.items.filter((i) => i.uid !== uid), selected: s.selected === uid ? null : s.selected }));
+  removeItems([uid], kind);
+}
+
+/** Delete several items (one undo step). */
+export function removeItems(uids: number[], kind: MissionKind = active()) {
+  const gone = new Set(uids);
+  if (!docs[kind].store.get().items.some((i) => gone.has(i.uid))) return;
+  applyStructural(kind, (s) => ({
+    items: s.items.filter((i) => !gone.has(i.uid)),
+    selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
+    selection: s.selection.filter((u) => !gone.has(u)),
+  }));
+}
+
+/** Move `uids` (kept in their list order, together) so they sit before the item that is at list
+ *  position `to` now (`to` = items.length: to the end). One undo step. */
+export function moveItems(uids: number[], to: number, kind: MissionKind = active()) {
+  const moving = new Set(uids);
+  const items = docs[kind].store.get().items;
+  const moved = items.filter((i) => moving.has(i.uid));
+  if (!moved.length) return;
+  const rest = items.filter((i) => !moving.has(i.uid));
+  // Items before `to` that stay put: that many come before the moved block.
+  const at = items.slice(0, Math.max(0, Math.min(to, items.length))).filter((i) => !moving.has(i.uid)).length;
+  const next = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+  if (next.every((it, i) => it === items[i])) return;
+  applyStructural(kind, () => ({ items: next }));
+}
+
+/** Reverse the order of the selected items, in the places they hold now (nothing with fewer
+ *  than two selected: the whole list only when the user selected all of it). One undo step. */
+export function reverseItems(kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const sel = new Set(selectedUids(s));
+  if (sel.size < 2) return;
+  const pick = (it: PlanItem) => sel.has(it.uid);
+  const reversed = s.items.filter(pick).reverse();
+  let k = 0;
+  applyStructural(kind, (st) => ({ items: st.items.map((it) => (pick(it) ? reversed[k++] : it)) }));
+}
+
+/** Swap the two selected items. */
+export function swapItems(kind: MissionKind = active()) {
+  const sel = selectedUids(docs[kind].store.get());
+  if (sel.length !== 2) return;
+  applyStructural(kind, (s) => {
+    const i = s.items.findIndex((x) => x.uid === sel[0]);
+    const j = s.items.findIndex((x) => x.uid === sel[1]);
+    const items = [...s.items];
+    [items[i], items[j]] = [items[j], items[i]];
+    return { items };
+  });
 }
 
 export function moveItem(uid: number, delta: number, kind: MissionKind = active()) {
@@ -452,7 +509,7 @@ export function setAllFrames(frame: number, kind: MissionKind = active()) {
 }
 
 export function clearMission(kind: MissionKind = active()) {
-  apply(kind, () => ({ items: [], selected: null }));
+  apply(kind, () => ({ items: [], ...one(null) }));
 }
 
 /** Home belongs to the mission document. */
@@ -463,13 +520,53 @@ export function setHome(lat: number, lon: number, alt?: number, record = true) {
   }, record);
 }
 
-export function select(uid: number | null, kind: MissionKind = active()) {
+// ---------------------------------------------------------------- selection
+/** The selected items' uids, in list order (rows an undo removed are left out). */
+export function selectedUids(s: PlanState): number[] {
+  const sel = new Set(s.selection);
+  return s.items.filter((i) => sel.has(i.uid)).map((i) => i.uid);
+}
+
+const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "selection">) => {
   const store = docs[kind].store;
-  store.set({ ...store.get(), selected: uid });
+  store.set({ ...store.get(), ...sel });
+};
+
+/** Select just `uid` (null: nothing). */
+export function select(uid: number | null, kind: MissionKind = active()) {
+  setSelection(kind, one(uid));
+}
+
+/** Ctrl+click: add `uid` to the selection, or take it out. */
+export function toggleSelect(uid: number, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const sel = selectedUids(s);
+  if (!sel.includes(uid)) return setSelection(kind, { selected: uid, selection: [...sel, uid] });
+  const left = sel.filter((u) => u !== uid);
+  setSelection(kind, { selected: s.selected === uid ? left[left.length - 1] ?? null : s.selected, selection: left });
+}
+
+/** Shift+click: select the rows from the last clicked one to `uid` (Ctrl too: add them). */
+export function selectRange(uid: number, add = false, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const a = s.items.findIndex((i) => i.uid === s.selected);
+  const b = s.items.findIndex((i) => i.uid === uid);
+  if (a < 0 || b < 0) return select(uid, kind);
+  const range = s.items.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.uid);
+  const selection = add ? [...new Set([...selectedUids(s), ...range])] : range;
+  setSelection(kind, { selected: s.selected, selection });
+}
+
+/** Select these items (map box / lasso, Ctrl+A); `add` keeps what was selected already. */
+export function selectMany(uids: number[], add = false, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const selection = add ? [...new Set([...selectedUids(s), ...uids])] : uids;
+  const selected = s.selected !== null && selection.includes(s.selected) ? s.selected : selection[selection.length - 1] ?? null;
+  setSelection(kind, { selected, selection });
 }
 
 /** Append several items as one undo step (imports). Vertices keep their `poly` ids. */
 export function appendItems(items: (MissionItem & { poly?: number })[], kind: MissionKind = active()) {
   const added = items.map((it) => ({ ...withUid(it), poly: it.poly }));
-  apply(kind, (s) => ({ items: [...s.items, ...added], selected: null }));
+  apply(kind, (s) => ({ items: [...s.items, ...added], ...one(null) }));
 }

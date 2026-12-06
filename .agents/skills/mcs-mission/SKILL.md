@@ -13,6 +13,12 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
   the UI reads/writes params only via `mission/catalogue.ts` (`getField`/`setField`), which
   touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
   the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+- **Selection** (per list, shared by the table and the PLAN map): `selected` is the row last
+  clicked (new items go after it; Shift+click ranges start from it), `selection` all selected
+  uids; read it with `selectedUids` (drops rows an undo removed). Table: Ctrl / Shift+click, drag
+  a row's # to move the selection, Reverse / Swap; map: Ctrl+click, Box / Lasso tools or
+  Shift+drag (`panels/map/areaSelect.ts`). Every reorder goes through `applyStructural`, so
+  DO_JUMP targets follow their item and fence polygons stay whole; each is one undo step.
 - **Fence and rally points** are separate vehicle lists moved by the same protocol
   (`MissionKind`; no home item; fence points always uploaded with frame GLOBAL). Fence
   commands 5000-5004 and rally 5100 are in the catalogue with `kind`; a polygon is a run of
