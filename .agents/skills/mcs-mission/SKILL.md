@@ -16,7 +16,8 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Waypoint
 - **Selection** (per list, shared by the table and the PLAN map): `selected` is the row last
   clicked (new items go after it; Shift+click ranges start from it), `selection` all selected
   uids; read it with `selectedUids` (drops rows an undo removed). Table: Ctrl / Shift+click, drag
-  a row's # to move the selection, Reverse / Swap; map: Ctrl+click, Box / Lasso tools or
+  a row's # to move the selection, Reverse / Swap, Shortest (3+ waypoints in a row: shortest
+  path between their neighbours, `mission/route.ts`); map: Ctrl+click, Box / Lasso tools or
   Shift+drag (`panels/map/areaSelect.ts`). Every reorder goes through `applyStructural`, so
   DO_JUMP targets follow their item and fence polygons stay whole; each is one undo step.
 - **Constraints (mission, `mission/constraints.ts`):** position (lat + lon together), Alt,

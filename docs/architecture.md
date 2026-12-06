@@ -142,6 +142,7 @@ src/                    web UI (TypeScript/React)
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / AoC; minimal-perturbation solver for edits and drags),
+                        route (shortest order through selected waypoints),
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's

@@ -9,6 +9,7 @@ import type { Mission, MissionItem, MissionKind } from "../core/types";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalogue";
 import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, solve } from "./constraints";
 import { wrapLon } from "./greatCircle";
+import { type LatLon, pathLength, shortestOrder } from "./route";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -497,6 +498,45 @@ export function swapItems(kind: MissionKind = active()) {
     [items[i], items[j]] = [items[j], items[i]];
     return { items };
   });
+}
+
+/** The selected rows as one run of 3 or more waypoints in a row (none without a position), with
+ *  the fixed points the vehicle comes from and goes to next; null if the selection isn't one. */
+export function routeRun(s: PlanState): { from: number; uids: number[]; start: LatLon | null; end: LatLon | null } | null {
+  const sel = new Set(s.selection);
+  const idx = s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []));
+  if (idx.length < 3 || idx[idx.length - 1] - idx[0] !== idx.length - 1) return null;
+  if (!idx.every((i) => isPositional(s.items[i]))) return null;
+  const at = (it: MissionItem): LatLon => ({ lat: it.x, lon: it.y });
+  const before = s.items.slice(0, idx[0]).filter(isPositional).pop();
+  const after = s.items.slice(idx[idx.length - 1] + 1).find(isPositional);
+  const home = s.home && (s.home.x !== 0 || s.home.y !== 0) ? s.home : null;
+  return {
+    from: idx[0],
+    uids: idx.map((i) => s.items[i].uid),
+    start: before ? at(before) : home ? at(home) : null,
+    end: after ? at(after) : null,
+  };
+}
+
+/** Reorder the selected run of waypoints (see routeRun) into the shortest path from the point
+ *  before it to the point after it. One undo step; a note says how much shorter (no units). */
+export function shortestRoute(kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const run = kind === "mission" ? routeRun(s) : null;
+  if (!run) return;
+  const items = s.items.slice(run.from, run.from + run.uids.length);
+  const pts = items.map((it) => ({ lat: it.x, lon: it.y }));
+  const order = shortestOrder(pts, run.start, run.end);
+  const was = pathLength(pts, pts.map((_, i) => i), run.start, run.end);
+  const now = pathLength(pts, order, run.start, run.end);
+  if (now >= was - 0.01) return note("Already the shortest order for these waypoints");
+  applyStructural(kind, (st) => {
+    const next = [...st.items];
+    order.forEach((k, i) => (next[run.from + i] = items[k]));
+    return { items: next };
+  });
+  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`);
 }
 
 export function moveItem(uid: number, delta: number, kind: MissionKind = active()) {

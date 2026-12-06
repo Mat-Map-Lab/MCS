@@ -83,6 +83,30 @@ describe("editing the selected rows", () => {
     expect(alts()).toEqual([1, 4, 3, 2, 5]);
   });
 
+  it("reorders a run of 3+ selected waypoints into the shortest path between its neighbours", () => {
+    // Along a line west to east; rows 2-5 are out of order (lon steps 0, 3, 1, 4, 2, 5).
+    const at = (k: number, z: number) => ({ ...wp(z), x: 40, y: -87 + k * 0.001 });
+    const [, b, c, d, e] = load([at(0, 1), at(3, 2), at(1, 3), at(4, 4), at(2, 5), at(5, 6)]);
+    ps.selectMany([b, c], false, "mission");
+    expect(ps.routeRun(ps.planStore.get())).toBeNull(); // only two
+    ps.selectMany([b, d], false, "mission");
+    ps.toggleSelect(e, "mission");
+    expect(ps.routeRun(ps.planStore.get())).toBeNull(); // not in a row
+    ps.selectMany([b, c, d, e], false, "mission");
+    ps.shortestRoute("mission");
+    expect(alts()).toEqual([1, 3, 5, 2, 4, 6]); // first and last rows stay
+    expect(ps.constraintNoteStore.get()).toMatch(/shorter/);
+    ps.shortestRoute("mission"); // already shortest: nothing to undo
+    ps.undo("mission");
+    expect(alts()).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("no shortest order across a row without a position", () => {
+    const [a, b, c] = load([wp(1), { ...wp(2), command: 178, x: 0, y: 0 }, wp(3), wp(4)]);
+    ps.selectMany([a, b, c], false, "mission");
+    expect(ps.routeRun(ps.planStore.get())).toBeNull();
+  });
+
   it("swaps exactly two selected rows", () => {
     const [a, b, , d] = load([1, 2, 3, 4].map(wp));
     ps.selectMany([b, d], false, "mission");

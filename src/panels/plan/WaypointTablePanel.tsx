@@ -3,7 +3,7 @@
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
 // mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
 // Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
-// number to move it (with every other selected row); Reverse / Swap in the toolbar.
+// number to move it (with every other selected row); Reverse / Swap / Shortest in the toolbar.
 // Mission constraints: Dist, Bearing and AoC can be typed in (solved: mission/constraints.ts), and
 // every Lat / Lon / Alt / Dist / Bearing / AoC cell has a lock (on a selected row: the whole
 // selection's); locked values hold while anything else is edited or dragged on the map.
@@ -49,6 +49,8 @@ import {
   moveItems,
   removeItem,
   reverseItems,
+  routeRun,
+  shortestRoute,
   select,
   selectRange,
   selectedUids,
@@ -651,6 +653,12 @@ function ListTable() {
           Reverse
         </button>
         <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows (Ctrl+click to select two)">Swap</button>
+        {isMission && (
+          <button disabled={!routeRun(plan)} onClick={() => shortestRoute()}
+            title="Reorder the selected waypoints into the shortest path from the waypoint before them to the one after (select 3 or more rows in a row, all with a position)">
+            Shortest
+          </button>
+        )}
         <span className="muted sel-count">{selCount > 1 ? `${selCount} selected` : ""}</span>
         {isMission && (
           <button disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
