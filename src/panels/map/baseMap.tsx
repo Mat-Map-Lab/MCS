@@ -163,7 +163,9 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     const v: View = { center: [c.lng, c.lat], zoom: map.getZoom() };
     if (isValidView(v)) setSetting<View>(viewKey, v);
   });
-  const ro = new ResizeObserver(() => map.resize());
+  // resize() clears the canvas and draws on the next frame, which flashes black on every resize
+  // step; redraw() draws now, before the browser paints.
+  const ro = new ResizeObserver(() => map.resize().redraw());
   ro.observe(container);
   // Another data folder (CONFIG > System): reload every tile layer from it.
   const unsubDataDir = dataDirStore.subscribe(() => {
