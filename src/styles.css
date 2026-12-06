@@ -1280,7 +1280,7 @@ button.fav.on { color: #ffd040; }
    box half a row up, on the line between the two waypoints. The leg columns take no row
    highlight (it would cover half of two legs). Linked: a waypoint row hovered or selected lights
    its two legs (.lit); a leg hovered or being edited outlines its two waypoints' rows (.leg-end). */
-.wp-table td.leg { position: relative; overflow: visible; }
+.wp-table td.leg { position: relative; overflow: visible; border-bottom-color: transparent; }
 .wp-table tr td.leg { background-color: transparent; }
 .wp-table td.leg .leg-val {
   position: absolute; inset: 2px 3px; transform: translateY(-50%);

@@ -823,10 +823,10 @@ function ListTable() {
                 </>,
                 "frame-head",
               )}
+              <th></th>
               {show("dist") && th("dist", `Dist (${distUnit})`, "num", "Distance from the previous waypoint")}
               {show("bearing") && th("bearing", "Bearing (°)", "num", "Bearing from the previous waypoint (° true)")}
               {show("aoc") && th("aoc", "AoC (°)", "num", "Angle of climb from the previous waypoint (negative = descending)")}
-              <th></th>
             </tr>
           </thead>
           <tbody>
@@ -851,8 +851,8 @@ function ListTable() {
                   onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
-              {legCells("home", "home", locksOf(plan.home))}
               <td />
+              {legCells("home", "home", locksOf(plan.home))}
             </tr>}
             {plan.items.map((it, i) => {
               const def = commandDef(it.command);
@@ -972,12 +972,15 @@ function ListTable() {
                       ) : "–"}
                     </td>
                   )}
-                  {legCells(i, it.uid, locks)}
-                  <td className="row-actions">
-                    <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
-                    <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
-                    <button title="Delete" onClick={() => removeItem(it.uid)}>✕</button>
+                  {/* Before the leg columns: those belong between rows, these to this row. */}
+                  <td>
+                    <div className="row-actions">
+                      <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
+                      <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
+                      <button title="Delete" onClick={() => removeItem(it.uid)}>✕</button>
+                    </div>
                   </td>
+                  {legCells(i, it.uid, locks)}
                 </tr>
               );
             })}
