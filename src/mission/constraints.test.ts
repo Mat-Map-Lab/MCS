@@ -46,7 +46,7 @@ describe("constraint solver", () => {
   });
 
   it("a locked distance and bearing make the leg rigid: both ends move together", () => {
-    const pts = line(3, { 1: ["bearing"], 2: ["dist"] }); // leg 1 → 2: bearing (on 1), dist (on 2)
+    const pts = line(3, { 2: ["bearing", "dist"] }); // leg 1 → 2
     const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.002, lon: -86.97 });
     expect(r.ok).toBe(true);
     expect(dist(r.points[1], r.points[2])).toBeCloseTo(dist(pts[1], pts[2]), 2);
@@ -81,10 +81,10 @@ describe("constraint solver", () => {
     expect(r.moved).toEqual([2]);
   });
 
-  it("a typed bearing turns the leg to the next waypoint, keeping its length", () => {
+  it("a typed bearing turns the leg to this waypoint round the previous one, keeping its length", () => {
     const pts = line(3);
     const d0 = dist(pts[1], pts[2]);
-    const r = solve(pts, 0, { kind: "leg", point: 1, attr: "bearing", value: 180 });
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "bearing", value: 180 });
     expect(r.ok).toBe(true);
     expect(brg(r.points[1], r.points[2])).toBeCloseTo(180, 3);
     expect(dist(r.points[1], r.points[2])).toBeCloseTo(d0, 2);
@@ -93,15 +93,15 @@ describe("constraint solver", () => {
 
   it("a typed bearing moves the start of the leg when its end is pinned", () => {
     const pts = line(3, { 2: ["pos"] });
-    const r = solve(pts, 0, { kind: "leg", point: 1, attr: "bearing", value: 45 });
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "bearing", value: 45 });
     expect(r.ok).toBe(true);
     expect(same(r.points[2], pts[2])).toBe(true);
     expect(brg(r.points[1], r.points[2])).toBeCloseTo(45, 3);
   });
 
-  it("a typed climb angle changes the next waypoint's altitude", () => {
+  it("a typed climb angle changes this waypoint's altitude", () => {
     const pts = line(3);
-    const r = solve(pts, 0, { kind: "leg", point: 0, attr: "aoc", value: 5 });
+    const r = solve(pts, 0, { kind: "leg", point: 1, attr: "aoc", value: 5 });
     expect(r.ok).toBe(true);
     const d = dist(pts[0], pts[1]);
     expect(r.points[1].alt).toBeCloseTo(100 + d * Math.tan((5 * Math.PI) / 180), 2);
@@ -109,7 +109,7 @@ describe("constraint solver", () => {
   });
 
   it("a locked climb angle keeps it when the leg is stretched", () => {
-    const pts = line(2, { 0: ["aoc", "pos", "alt"] });
+    const pts = line(2, { 0: ["pos", "alt"], 1: ["aoc"] });
     pts[1].alt = 150;
     const tan = 50 / dist(pts[0], pts[1]);
     const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40, lon: -86.97 });
@@ -118,7 +118,7 @@ describe("constraint solver", () => {
   });
 
   it("a locked altitude and climb angle are kept, even when the other end has to move", () => {
-    const pts = line(2, { 0: ["aoc", "pos", "alt"], 1: ["alt"] });
+    const pts = line(2, { 0: ["pos", "alt"], 1: ["alt", "aoc"] });
     pts[1].alt = 150;
     const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40, lon: -86.97 });
     expect(r.ok).toBe(true);
@@ -133,7 +133,7 @@ describe("constraint solver", () => {
   });
 
   it("home (fixed) is never moved by the solver, but moving it carries locked legs along", () => {
-    const pts = line(3, { 1: ["dist"], 0: ["bearing"] });
+    const pts = line(3, { 1: ["dist", "bearing"] });
     pts[0].fixed = true;
     const pulled = solve(pts, 0, { kind: "drag", point: 1, lat: 40.003, lon: -86.99 });
     expect(same(pulled.points[0], pts[0])).toBe(true);
@@ -157,7 +157,7 @@ describe("constraint solver", () => {
       const n = pts.length;
       const legs = (q: SolvePoint[]) => q.map((p, i) => ({
         d: i > 0 ? dist(q[i - 1], p) : 0,
-        b: i + 1 < n ? brg(p, q[i + 1]) : 0,
+        b: i > 0 ? brg(q[i - 1], p) : 0,
         z: p.alt,
       }));
       const before = legs(pts);
@@ -179,7 +179,7 @@ describe("constraint solver", () => {
       const after = legs(pts);
       pts.forEach((p, i) => {
         if (p.locks?.includes("dist") && i > 0) expect(after[i].d).toBeCloseTo(before[i].d, 1);
-        if (p.locks?.includes("bearing") && i + 1 < n && before[i + 1].d > 1) expect(Math.abs(((after[i].b - before[i].b + 540) % 360) - 180)).toBeLessThan(0.01);
+        if (p.locks?.includes("bearing") && i > 0 && before[i].d > 1) expect(Math.abs(((after[i].b - before[i].b + 540) % 360) - 180)).toBeLessThan(0.01);
         if (p.locks?.includes("alt")) expect(after[i].z).toBe(before[i].z);
       });
     }

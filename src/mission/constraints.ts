@@ -15,9 +15,8 @@ import { distanceM } from "../core/fields";
 import { bearingDeg } from "./geo";
 
 /** What can be locked. `pos` (the position: latitude and longitude together, however it is shown)
- *  and `alt` belong to the waypoint; the others to a leg, with the table's column meanings:
- *  `dist` is the leg *to* this waypoint (from the previous one), `bearing` and `aoc` the leg
- *  *from* it to the next one. */
+ *  and `alt` belong to the waypoint; `dist`, `bearing` and `aoc` to the leg *to* this waypoint
+ *  from the previous one (the table shows them between the two rows, as a nav log does). */
 export type LockAttr = "pos" | "alt" | "dist" | "bearing" | "aoc";
 export type LegAttr = "dist" | "bearing" | "aoc";
 export const LOCK_ATTRS: readonly LockAttr[] = ["pos", "alt", "dist", "bearing", "aoc"];
@@ -68,10 +67,10 @@ const MIN_LEG_M = 0.1;
 /** Regularisation of the constraint rows (keeps redundant locks solvable; misses by EPS·λ). */
 const EPS = 1e-12;
 
-/** The two points of the leg that `attr` on row `point` means, or null (first / last point). */
-export function legOf(point: number, attr: LegAttr, count: number): [number, number] | null {
-  const [a, b] = attr === "dist" ? [point - 1, point] : [point, point + 1];
-  return a >= 0 && b < count ? [a, b] : null;
+/** The two points of the leg a leg value on row `point` means (from the previous point), or
+ *  null for the first point. */
+export function legOf(point: number, count: number): [number, number] | null {
+  return point > 0 && point < count ? [point - 1, point] : null;
 }
 
 /** Offsets that make two points' altitudes comparable (same frame: none; Rel vs Abs: home's
@@ -187,15 +186,14 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     }
     return true;
   };
-  const edited = edit.kind === "leg" ? legOf(edit.point, edit.attr, n) : null;
+  const edited = edit.kind === "leg" ? legOf(edit.point, n) : null;
   if (edit.kind === "leg") {
     if (!edited) return unchanged(false, Infinity);
     if (!addLeg(edited[0], edited[1], edit.attr, edit.value)) return unchanged(false, Infinity);
     // A new bearing turns the leg: its length stays (the nearest point on the new bearing would
     // otherwise be near its start, shrinking the leg).
     if (edit.attr === "bearing" && !has(edited[1], "dist")) addLeg(edited[0], edited[1], "dist", null);
-    // What the edit should move: the far end of the leg (the waypoint the dist is to; the next
-    // waypoint for a bearing or climb angle).
+    // What the edit should move: the far end of the leg (the waypoint on whose row it is).
     const far = 3 * edited[1];
     if (edit.attr === "aoc") w[far + 2] = W_CHEAP;
     else w[far] = w[far + 1] = W_CHEAP;
@@ -203,7 +201,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
   for (let p = 0; p < n; p++) {
     for (const attr of ["dist", "bearing", "aoc"] as LegAttr[]) {
       if (!has(p, attr)) continue;
-      const leg = legOf(p, attr, n);
+      const leg = legOf(p, n);
       if (!leg) continue;
       if (edit.kind === "leg" && edit.attr === attr && edited && leg[0] === edited[0] && leg[1] === edited[1]) continue;
       addLeg(leg[0], leg[1], attr, null);

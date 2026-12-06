@@ -28,11 +28,12 @@ import {
   fieldToDisplay,
   fieldsUsedBy,
   getField,
+  isPositional,
   loadCatalogue,
   mapping,
   setField,
 } from "../../mission/catalogue";
-import { type NextLeg, legDistances, nextLegs } from "../../mission/geo";
+import { legDistances, nextLegs } from "../../mission/geo";
 import {
   type LegAttr,
   type LockAttr,
@@ -507,7 +508,17 @@ function ListTable() {
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
-  const ahead = useMemo(() => nextLegs(isMission ? plan.home : null, isMission ? plan.items : []), [plan.home, plan.items, isMission]);
+  /** For each item, the bearing and climb angle of the leg to it from the previous waypoint. */
+  const arriving = useMemo(() => {
+    const ahead = nextLegs(isMission ? plan.home : null, isMission ? plan.items : []);
+    let prev = ahead.home;
+    return plan.items.map((it, i) => {
+      if (!isMission || !isPositional(it)) return null;
+      const leg = prev;
+      prev = ahead.items[i];
+      return leg;
+    });
+  }, [plan.home, plan.items, isMission]);
   /** Fence polygons numbered in list order, with their corner counts (for the Polygon column). */
   const polygons = useMemo(() => {
     const out = new Map<number, { n: number; corners: number }>();
@@ -560,34 +571,55 @@ function ListTable() {
   );
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
-  /** Bearing and AoC cells for the leg to the next waypoint: editable, lockable. */
-  const legCells = (leg: NextLeg | null, key: RowKey, locks: readonly LockAttr[]) => (
-    <>
-      {show("bearing") && (
-        <td {...cell("bearing", "dist")}>
-          {leg && locked(
-            <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
-              wheelStep={1} wrap={360}
-              title="Bearing to the next waypoint (° true)"
-              onCommit={typeLeg(key, "bearing")} />,
-            key, "bearing", locks, "the bearing to the next waypoint",
-          )}
-        </td>
-      )}
-      {show("aoc") && (
-        <td {...cell("aoc", "dist")} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : undefined}>
-          {!leg ? "" : leg.aoc === null ? "–" : locked(
-            <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
-              wheelStep={0.1}
-              validate={(v) => Math.abs(v) < 89}
-              title="Climb angle to the next waypoint (negative = descending)"
-              onCommit={typeLeg(key, "aoc")} />,
-            key, "aoc", locks, "the climb angle to the next waypoint",
-          )}
-        </td>
-      )}
-    </>
-  );
+  /** Leg columns (Dist, Bearing, AoC) for the leg *to* row `i` from the previous waypoint, drawn
+   *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
+  const legCells = (i: number | "home", key: RowKey, locks: readonly LockAttr[]) => {
+    const it = i === "home" ? null : plan.items[i];
+    const dist = i === "home" ? null : legs[i];
+    const leg = i === "home" ? null : arriving[i];
+    // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
+    const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
+    const at = (node: React.ReactNode) => <div className="leg-val">{node}</div>;
+    return (
+      <>
+        {show("dist") && (
+          <td {...cell("dist", cls)}>
+            {dist !== null && at(locked(
+              <NumCell value={convert("dist", dist, units)} decimals={decimalsFor("dist", 2, units)}
+                wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
+                format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
+                title="Distance from the previous waypoint"
+                onCommit={(v, continuing) => editLeg(key, "dist", toSI("dist", v, units), !continuing)} />,
+              key, "dist", locks, "the distance from the previous waypoint",
+            ))}
+          </td>
+        )}
+        {show("bearing") && (
+          <td {...cell("bearing", cls)}>
+            {leg && at(locked(
+              <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
+                wheelStep={1} wrap={360}
+                title="Bearing from the previous waypoint (° true)"
+                onCommit={typeLeg(key, "bearing")} />,
+              key, "bearing", locks, "the bearing from the previous waypoint",
+            ))}
+          </td>
+        )}
+        {show("aoc") && (
+          <td {...cell("aoc", cls)} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : undefined}>
+            {!leg ? "" : at(leg.aoc === null ? "–" : locked(
+              <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
+                wheelStep={0.1}
+                validate={(v) => Math.abs(v) < 89}
+                title="Climb angle from the previous waypoint (negative = descending)"
+                onCommit={typeLeg(key, "aoc")} />,
+              key, "aoc", locks, "the climb angle from the previous waypoint",
+            ))}
+          </td>
+        )}
+      </>
+    );
+  };
   const commands = catalogue ? commandsFor(family, mode) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
@@ -737,9 +769,9 @@ function ListTable() {
                 </>,
                 "frame-head",
               )}
-              {show("dist") && th("dist", `Dist (${distUnit})`)}
-              {show("bearing") && th("bearing", "Bearing (°)", "num", "Bearing to the next waypoint (degrees true)")}
-              {show("aoc") && th("aoc", "AoC (°)", "num", "Angle of climb to the next waypoint (negative = descending)")}
+              {show("dist") && th("dist", `Dist (${distUnit})`, "num", "Distance from the previous waypoint")}
+              {show("bearing") && th("bearing", "Bearing (°)", "num", "Bearing from the previous waypoint (° true)")}
+              {show("aoc") && th("aoc", "AoC (°)", "num", "Angle of climb from the previous waypoint (negative = descending)")}
               <th></th>
             </tr>
           </thead>
@@ -765,8 +797,7 @@ function ListTable() {
                   onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
-              {show("dist") && <td {...cell("dist")} />}
-              {legCells(ahead.home, "home", locksOf(plan.home))}
+              {legCells("home", "home", locksOf(plan.home))}
               <td />
             </tr>}
             {plan.items.map((it, i) => {
@@ -886,19 +917,7 @@ function ListTable() {
                       ) : "–"}
                     </td>
                   )}
-                  {show("dist") && (
-                    <td {...cell("dist", "dist")}>
-                      {legs[i] !== null && locked(
-                        <NumCell value={convert("dist", legs[i]!, units)} decimals={decimalsFor("dist", 2, units)}
-                          wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
-                          format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
-                          title="Distance from the previous waypoint"
-                          onCommit={(v, continuing) => editLeg(it.uid, "dist", toSI("dist", v, units), !continuing)} />,
-                        it.uid, "dist", locks, "the distance from the previous waypoint",
-                      )}
-                    </td>
-                  )}
-                  {legCells(ahead.items[i], it.uid, locks)}
+                  {legCells(i, it.uid, locks)}
                   <td className="row-actions">
                     <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
                     <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>

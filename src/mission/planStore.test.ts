@@ -193,11 +193,11 @@ describe("constraints (locks)", () => {
   });
 
   it("a burst of edits (mouse-wheel ticks) is one undo step", () => {
-    const [a] = east(3);
+    const [, b] = east(3);
     const start = pos();
-    ps.editLeg(a, "bearing", 91);
-    ps.editLeg(a, "bearing", 92, false);
-    ps.editLeg(a, "bearing", 93, false);
+    ps.editLeg(b, "bearing", 91);
+    ps.editLeg(b, "bearing", 92, false);
+    ps.editLeg(b, "bearing", 93, false);
     expect(pos()[1]).not.toEqual(start[1]);
     ps.undo("mission");
     expect(pos()).toEqual(start);

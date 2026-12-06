@@ -1276,6 +1276,20 @@ button.fav.on { color: #ffd040; }
 .wp-table .lock-btn:hover { opacity: 1; color: var(--text); }
 .wp-table .lock-btn.on { opacity: 1; color: var(--accent); }
 .wp-table .lock-cell.is-locked input.num { color: var(--accent); }
+/* Leg columns, split level as on a VFR nav log: a row's leg (from the previous waypoint) sits
+   half a row up, between the two waypoints, and the column's lines run through the waypoint
+   rows' middles. Rows with no position lie inside a leg: no line across them. */
+.wp-table td.leg { position: relative; overflow: visible; border-bottom-color: transparent; }
+.wp-table tr td.leg {
+  background-image: linear-gradient(var(--row-line), var(--row-line));
+  background-size: 100% 1px; background-position: 0 50%; background-repeat: no-repeat;
+}
+.wp-table tr td.leg.leg-through { background-image: none; }
+.wp-table td.leg .leg-val {
+  position: absolute; inset: 0 3px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 5px;
+}
+.wp-table td.leg .leg-val .lock-cell { flex: 1 1 auto; min-width: 0; }
 .constraint-note {
   padding: 3px 8px; font-size: 12px; color: var(--text);
   background: color-mix(in srgb, var(--warn) 22%, var(--bg-panel)); border-bottom: 1px solid var(--warn);

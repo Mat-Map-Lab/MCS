@@ -705,8 +705,8 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
   return r;
 }
 
-/** A leg value typed into a mission row (`dist`: from the previous waypoint to this one;
- *  `bearing`, `aoc`: from this one to the next). Solved: the waypoint at the leg's far end moves
+/** A leg value typed into a mission row (the leg from the previous waypoint to this one).
+ *  Solved: the waypoint at the leg's far end moves
  *  (or, if it is locked, whatever the locks leave free). False, with a note, when it can't be. */
 export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true): boolean {
   if (attr === "dist" && !(value > 0)) return false;
