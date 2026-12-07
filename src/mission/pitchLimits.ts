@@ -1,0 +1,78 @@
+// Climb and descent limits of a plane, for the mission table's leg Angle column: a leg steeper
+// than the vehicle can fly is marked until it is fixed. From the autopilot's parameters only
+// (they must have been read); none for other vehicles (a copter climbs vertically).
+import type { MissionItem } from "../core/types";
+import { type Family, PLANE } from "./catalog";
+
+/** The steepest angle one way (degrees from level; positive) and the parameter that sets it. */
+export interface AngleLimit {
+  deg: number;
+  /** "PTCH_LIM_MAX_DEG", or how it was derived ("TECS_CLMB_MAX at AIRSPEED_CRUISE"). */
+  source: string;
+}
+
+export interface ClimbLimits {
+  climb: AngleLimit | null;
+  descend: AngleLimit | null;
+}
+
+/** Commands whose leg isn't flown as a straight climb or descent: takeoffs climb on their own
+ *  pitch, VTOL legs climb or descend vertically, LOITER_TO_ALT changes altitude in its circle. */
+const NOT_A_SLOPE = new Set([22, 31, 84, 85]);
+
+/** Whether the leg *to* this item is flown as a slope its Angle can be checked against. */
+export const legIsSloped = (to: MissionItem) => !NOT_A_SLOPE.has(to.command);
+
+const finite = (v: number | undefined): v is number => v !== undefined && Number.isFinite(v);
+
+/** The first of `names` present (degrees), or the centidegree fallback converted. */
+function pitch(param: (name: string) => number | undefined, deg: string, cdeg: string): AngleLimit | null {
+  const d = param(deg);
+  if (finite(d) && d !== 0) return { deg: Math.abs(d), source: deg };
+  const c = param(cdeg);
+  if (finite(c) && c !== 0) return { deg: Math.abs(c) / 100, source: cdeg };
+  return null;
+}
+
+/** The angle a vertical rate gives at the cruise airspeed (the path in still air). */
+function rateAngle(param: (name: string) => number | undefined, rateName: string): AngleLimit | null {
+  const rate = param(rateName);
+  let speed = param("AIRSPEED_CRUISE");
+  let speedName = "AIRSPEED_CRUISE";
+  if (!finite(speed) || speed <= 0) {
+    const cm = param("TRIM_ARSPD_CM");
+    speed = finite(cm) ? cm / 100 : undefined;
+    speedName = "TRIM_ARSPD_CM";
+  }
+  if (!finite(rate) || rate <= 0 || !finite(speed) || speed <= 0) return null;
+  return { deg: (Math.asin(Math.min(1, rate / speed)) * 180) / Math.PI, source: `${rateName} at ${speedName}` };
+}
+
+const tightest = (...limits: (AngleLimit | null)[]): AngleLimit | null =>
+  limits.reduce<AngleLimit | null>((a, b) => (b && (!a || b.deg < a.deg) ? b : a), null);
+
+/** A plane's limits from its parameters (ArduPlane names; the older centidegree ones too). Null
+ *  for other vehicles, or when none of the parameters are known. */
+export function climbLimits(family: Family, param: (name: string) => number | undefined): ClimbLimits | null {
+  if (family !== PLANE) return null;
+  const climb = tightest(
+    pitch(param, "PTCH_LIM_MAX_DEG", "LIM_PITCH_MAX"),
+    pitch(param, "TECS_PITCH_MAX", "TECS_PITCH_MAX_CD"),
+    rateAngle(param, "TECS_CLMB_MAX"),
+  );
+  const descend = tightest(
+    pitch(param, "PTCH_LIM_MIN_DEG", "LIM_PITCH_MIN"),
+    pitch(param, "TECS_PITCH_MIN", "TECS_PITCH_MIN_CD"),
+    rateAngle(param, "TECS_SINK_MAX"),
+  );
+  return climb || descend ? { climb, descend } : null;
+}
+
+/** Why a leg of `aoc` degrees (negative = descending) is too steep, or null when it isn't. */
+export function steepLeg(aoc: number | null, limits: ClimbLimits | null): string | null {
+  if (aoc === null || !limits) return null;
+  const lim = aoc >= 0 ? limits.climb : limits.descend;
+  if (!lim || Math.abs(aoc) <= lim.deg + 1e-6) return null;
+  const what = aoc >= 0 ? "climb" : "descent";
+  return `Steeper than this vehicle can fly: a ${Math.abs(aoc).toFixed(1)}° ${what}, limit ${lim.deg.toFixed(1)}° (${lim.source}). Move the waypoints apart or change the altitudes.`;
+}
