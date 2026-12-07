@@ -2,7 +2,7 @@
   "name": "mcs",
   "private": true,
   "license": "GPL-3.0-or-later",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -17,6 +17,7 @@
     "check:agents": "node scripts/check-agents.mjs",
     "check:contract": "node scripts/contract.mjs",
     "check:rust": "cd src-tauri && cargo test --workspace",
+    "set-version": "node scripts/set-version.mjs",
     "test:watch": "vitest",
     "test:dev": "node scripts/dev-stress/run.mjs"
   },

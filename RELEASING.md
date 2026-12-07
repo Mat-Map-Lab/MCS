@@ -5,9 +5,10 @@ pushed: the Windows installer (with the ArduPilot SITL simulators), the Linux `.
 and the source of the GPL / LGPL binaries the installer ships. It ends as a **draft** GitHub
 Release that you read and publish.
 
-1. **Version:** set the same version in `package.json`, `src-tauri/Cargo.toml` and
-   `src-tauri/tauri.conf.json` (and `Cargo.lock`, which any cargo command updates), in a pull
-   request like any other change. The release fails if the tag doesn't match all three.
+1. **Version:** `npm run set-version -- <version>` (e.g. `0.2.0`) sets it in `package.json`
+   (which `src-tauri/tauri.conf.json` reads: the About dialog, the installer's name),
+   `package-lock.json`, `src-tauri/Cargo.toml` and `Cargo.lock`. Merge it in a pull request like
+   any other change. The release fails if the tag doesn't match them.
 2. **Startup time (optional):** `npm run check:startup` on a release build, on your own PC:
    CI runners are too noisy to time startup.
 3. **Tag:** on the merged commit of main, `git tag v<version>` and `git push origin v<version>`,
@@ -20,11 +21,13 @@ Release that you read and publish.
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
      SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them. The
-     build fails if it warns "the Cygwin source packages of these DLLs are not recorded";
+     build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
+     `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
+     licenses and `sitl\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
-   - drafts the GitHub Release for the tag with the installer, the Linux packages **and the
-     Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
+   - drafts the GitHub Release for the tag with the installer, the portable zip, the Linux
+     packages **and the Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
      simulators, followed by the merged pull requests.
 5. **Publish:** open the draft (Releases), read the notes, add what users should know, and
    publish it. Screenshots in release notes: only open map sources (Sentinel-2, USGS,
