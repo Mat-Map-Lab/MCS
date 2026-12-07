@@ -661,6 +661,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
 .wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
 .wp-marker.current { background: #30d158; border-color: #30d158; color: #000; }
+/* Locks (PLAN constraints): a small badge; a locked position stays put when dragged. */
+.wp-marker.locked::after {
+  content: ""; position: absolute; top: -4px; right: -4px; width: 7px; height: 7px;
+  border-radius: 2px; background: #c084fc; border: 1px solid #1d1f22;
+}
+.wp-marker.pinned { border-style: double; border-width: 3px; line-height: 16px; }
 .jump-label { pointer-events: none; padding: 1px 6px; border-radius: 3px; border: 1px solid #ff9f43; background: rgba(20,22,26,0.8); color: #ffb870; font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
 .jump-arrow { pointer-events: none; color: #ff9f43; font-size: 13px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .wp-insert {
@@ -711,6 +717,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 /* Fence drawing tools in the PLAN map toolbar. */
 .fence-tools { display: flex; gap: 2px; }
+/* PLAN map Box / Lasso select tools, and the outline drawn while selecting. */
+.area-tools { display: flex; gap: 2px; }
+.area-tools button { padding: 2px 6px; }
+.area-selecting .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
+.area-select { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.area-select polygon { fill: color-mix(in srgb, var(--accent) 15%, transparent); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
 .fence-tools button { padding: 2px 6px; }
 .fence-tools button.incl.active { background: #1f5133; border-color: #3ddc84; color: #d7ffe6; }
 .fence-tools button.excl.active { background: #5a1f1c; border-color: #ff453a; color: #ffdcd9; }
@@ -728,10 +740,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .mode-switch .dirty-dot {
   position: absolute; top: 2px; right: 2px; width: 5px; height: 5px; border-radius: 50%; background: #ff9f43;
 }
-.wp-table tr.warn-row td { background: rgba(255,69,58,0.12); }
+.wp-table tr.warn-row td:not(.leg):not(.leg-gap) { background: rgba(255,69,58,0.12); }
 .wp-table td.auto { color: var(--text-muted); text-align: right; padding-right: 8px; }
 .warn-text { color: #ff8a80; }
-.fence-note { margin-top: 6px; line-height: 1.4; }
 .context-menu {
   position: fixed; z-index: 200; min-width: 200px; padding: 4px;
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px;
@@ -744,6 +755,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 /* ---------- waypoint table ---------- */
 .wp-table-panel { display: flex; flex-direction: column; height: 100%; }
+/* The Mission panel's summary line, under the table. */
+.wp-summary {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; row-gap: 2px;
+  padding: 3px 8px; border-top: 1px solid var(--row-line); font-size: 12px; color: var(--text-muted);
+}
+.wp-summary b { color: var(--text); font-weight: 600; }
 .wp-table-scroll { flex: 1; overflow: auto; }
 .wp-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .wp-table th {
@@ -751,9 +768,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   font-weight: 600; text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border);
 }
 .wp-table td { padding: 1px 3px; border-bottom: 1px solid var(--row-line); }
-.wp-table tr.selected td { background: rgba(140,198,63,0.16); }
-.wp-table tr:hover td { background: var(--hover); }
-.wp-table tr.home-row td { color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel), var(--bg-bar)); }
+.wp-table tr.selected td:not(.leg):not(.leg-gap) { background: rgba(140,198,63,0.16); }
+.wp-table tr:hover:not(:has(.leg-val:hover)) td:not(.leg):not(.leg-gap) { background: var(--hover); }
+.wp-table tr.home-row td { color: var(--text-muted); }
+.wp-table tr.home-row td:not(.leg):not(.leg-gap) { background: color-mix(in srgb, var(--bg-panel), var(--bg-bar)); }
 .wp-table td.na { color: #555b62; text-align: center; }
 .wp-table td.dist { text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .wp-table input.num { width: 92px; padding: 2px 4px; text-align: right; font-variant-numeric: tabular-nums; background: transparent; border-color: transparent; }
@@ -780,11 +798,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .col-chooser-menu button { margin-top: 6px; width: 100%; }
 
 /* ---------- plan tools ---------- */
-.plan-tools { padding: 8px 10px; overflow: auto; height: 100%; }
-.plan-tools section { margin-bottom: 14px; }
-.plan-tools h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); }
-.plan-tools .row, .sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
-.summary { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+.sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .mono { font-family: Consolas, monospace; font-size: 12px; }
 .progress { position: relative; height: 20px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; margin: 6px 0; }
 .progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--accent-dim); transition: width 0.15s; }
@@ -1237,6 +1251,12 @@ button.fav.on { color: #ffd040; }
 .wp-table td.na.frame { text-align: left; padding-left: 8px; }
 /* Row number column: right-aligned, clear of the table's left edge. */
 .wp-table th.idx, .wp-table td.idx { text-align: right; padding-left: 10px; padding-right: 8px; min-width: 22px; }
+/* Rows: drag a row's number to move it; a line shows where the rows would go. */
+.wp-table td.drag-handle { cursor: grab; user-select: none; touch-action: none; }
+.wp-table tr.dragging td { opacity: 0.5; }
+.wp-table tr.drop-before td:not(.leg):not(.leg-gap) { box-shadow: inset 0 2px 0 var(--accent); }
+.wp-table tr.drop-after td:not(.leg):not(.leg-gap) { box-shadow: inset 0 -2px 0 var(--accent); }
+.wp-toolbar .sel-count { display: inline-block; min-width: 72px; }
 /* Resizable parameter columns: drag handle on the header's right edge; sized cells' inputs fill them. */
 .wp-table th.resizable { position: sticky; }
 .wp-table th .col-resizer {
@@ -1245,6 +1265,55 @@ button.fav.on { color: #ffd040; }
 .wp-table th .col-resizer:hover, .wp-table th .col-resizer:active { background: var(--accent); opacity: 0.6; }
 .wp-table th[style], .wp-table td[style] { overflow: hidden; text-overflow: ellipsis; }
 .wp-table td.sized input.num, .wp-table td.sized select { width: 100%; min-width: 0; }
+/* Mission constraints: a number with its lock button on its left (numbers stay right-aligned
+   under their header). The button keeps its size locked or not; unlocked it shows only on the
+   row under the mouse. */
+.wp-table .lock-cell { display: flex; align-items: center; gap: 1px; }
+.wp-table .lock-cell input.num { flex: 1 1 auto; min-width: 0; }
+.wp-table .lock-btn {
+  flex: 0 0 15px; width: 15px; height: 18px; padding: 0; margin: 0; border: none; background: transparent;
+  color: var(--text-muted); opacity: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.wp-table tr:hover:not(:has(.leg-val:hover)) td:not(.leg) .lock-btn, .wp-table .lock-btn:focus-visible { opacity: 0.6; }
+.wp-table .lock-btn:hover { opacity: 1; color: var(--text); }
+.wp-table .lock-btn.on { opacity: 1; color: var(--accent); }
+.wp-table .lock-cell.is-locked input.num { color: var(--accent); }
+/* Leg columns, split level as on a VFR nav log: a row's leg (from the previous waypoint) is a
+   box half a row up, on the line between the two waypoints. The leg columns take no row
+   highlight (it would cover half of two legs). Linked: the selection's legs are green (.lit);
+   under the mouse, grey: a waypoint row's legs (.hov), a leg's two waypoints' rows (.leg-end). */
+.wp-table td.leg { position: relative; overflow: visible; border-bottom-color: transparent; }
+.wp-table tr td.leg { background-color: transparent; }
+.wp-table td.leg .leg-val {
+  position: absolute; inset: 2px 3px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 4px;
+  border: 1px solid var(--row-line); border-radius: 3px;
+}
+.wp-table td.leg .leg-val.lit { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.wp-table td.leg .leg-val.hov { border-color: var(--text-muted); background: var(--hover); }
+/* Editing a leg value: the leg box is the edit box (no second box inside it). */
+.wp-table td.leg .leg-val input.num, .wp-table td.leg .leg-val input.num:hover, .wp-table td.leg .leg-val input.num:focus {
+  border-color: transparent; background: transparent;
+}
+.wp-table td.leg .leg-val:focus-within { border-color: var(--accent); background: var(--bg-input); }
+.wp-table td.leg .leg-val:has(input.num.bad) { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 18%, var(--bg-input)); }
+.wp-table td.leg .leg-val .lock-cell { flex: 1 1 auto; min-width: 0; }
+/* The gap between the waypoint and leg sections: a solid strip in the header colour, top to
+   bottom, so the leg columns read as a table of their own. No lines, no row highlight. */
+.wp-table tr .leg-gap {
+  width: 18px; min-width: 18px; padding: 0; border-top: none; border-bottom: none;
+  background: var(--bg-bar); box-shadow: none;
+}
+.wp-table th.leg-name { text-align: center; }
+.wp-table th.leg-name, .wp-table td.leg-name { min-width: 64px; }
+.wp-table td.leg-name .leg-val { justify-content: center; padding-right: 0; color: var(--text-muted); }
+.wp-table td.leg .leg-val:hover .lock-btn { opacity: 0.6; }
+.wp-table td.leg .leg-val:hover .lock-btn:hover, .wp-table td.leg .leg-val .lock-btn.on { opacity: 1; }
+.wp-table tr.leg-end td:not(.leg):not(.leg-gap) { box-shadow: inset 0 1px 0 var(--text-muted), inset 0 -1px 0 var(--text-muted); }
+.constraint-note {
+  padding: 3px 8px; font-size: 12px; color: var(--text);
+  background: color-mix(in srgb, var(--warn) 22%, var(--bg-panel)); border-bottom: 1px solid var(--warn);
+}
 /* Frame header: "Frame [Rel ▾]" sets every item's frame. */
 .wp-table th.frame-head { text-align: left; }
 .wp-table th .frame-all { padding: 0 2px; font-size: 11px; height: 18px; margin-left: 2px; }

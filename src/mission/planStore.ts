@@ -7,7 +7,9 @@ import { createStore, useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalogue";
+import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, solve } from "./constraints";
 import { wrapLon } from "./greatCircle";
+import { type LatLon, pathLength, shortestOrder } from "./route";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -15,13 +17,23 @@ export interface PlanItem extends MissionItem {
   /** Fence polygons: the polygon this vertex belongs to (UI only; on the vehicle a polygon is
    *  a run of vertices whose P1 is the vertex count, which `normaliseFence` keeps right). */
   poly?: number;
+  /** Mission: what is locked on this row (UI only, like `poly`: not sent or saved). See
+   *  mission/constraints.ts for what each means. */
+  locks?: LockAttr[];
 }
+
+/** Home, with the locks of its row (its bearing and climb angle to the first waypoint). */
+export type PlanHome = MissionItem & { locks?: LockAttr[] };
 
 export interface PlanState {
   /** Home: only the mission document has one. */
-  home: MissionItem | null;
+  home: PlanHome | null;
   items: PlanItem[];
+  /** The row last clicked: new items go after it, and Shift+click selects the range from it. */
   selected: number | null;
+  /** Every selected row (uids; includes `selected`). May name rows an undo took away: read it
+   *  through `selectedUids`, which drops them and gives list order. */
+  selection: number[];
   /** Changed since last load/save/upload. */
   dirty: boolean;
 }
@@ -51,8 +63,10 @@ function normalise<T extends MissionItem>(it: T): T {
 }
 
 // ---------------------------------------------------------------- documents
+/** Selection of just `uid` (or nothing). */
+const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => ({ selected: uid, selection: uid === null ? [] : [uid] });
 interface Snapshot {
-  home: MissionItem | null;
+  home: PlanHome | null;
   items: PlanItem[];
 }
 interface Doc {
@@ -61,7 +75,7 @@ interface Doc {
   future: Snapshot[];
 }
 const makeDoc = (): Doc => ({
-  store: createStore<PlanState>({ home: null, items: [], selected: null, dirty: false }),
+  store: createStore<PlanState>({ home: null, items: [], ...one(null), dirty: false }),
   past: [],
   future: [],
 });
@@ -219,7 +233,7 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   store.set({
     home: kind === "mission" ? m.home && normalise(m.home) : null,
     items: kind === "fence" ? normaliseFence(assignPolygons(items)) : items,
-    selected: null,
+    ...one(null),
     dirty,
   });
 }
@@ -230,7 +244,11 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
 export function toMission(kind: MissionKind = active()): Mission {
   const s = docs[kind].store.get();
   const items = kind === "fence" ? normaliseFence(s.items) : s.items;
-  return { home: docs.mission.store.get().home, items: items.map(({ uid: _uid, poly: _poly, ...it }) => it) };
+  const home = docs.mission.store.get().home;
+  return {
+    home: home && (({ locks: _locks, ...h }) => h)(home),
+    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, ...it }) => it),
+  };
 }
 
 export function markSaved(kind: MissionKind = active()) {
@@ -264,7 +282,7 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
     for (let k = oldIdx - 1; k >= 0 && ni === undefined; k--) ni = newIndex.get(before[k].uid);
     if (ni === undefined || ni + off === target) return it;
     changed = true;
-    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly };
+    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly, locks: it.locks };
   });
   return changed ? out : after;
 }
@@ -358,7 +376,7 @@ export function addVertex(lat: number, lon: number, poly: number, inclusion: boo
     const first = items.find((i) => i.poly === poly);
     if (first) v.command = first.command;
     items.splice(at < 0 ? items.length : at + 1, 0, v);
-    return { items, selected: v.uid };
+    return { items, ...one(v.uid) };
   });
 }
 
@@ -402,7 +420,7 @@ export function setPolygonInclusion(uid: number, inclusion: boolean) {
 export function removePolygon(uid: number) {
   const row = fenceStore.get().items.find((i) => i.uid === uid);
   if (!row || row.poly === undefined) return removeItem(uid, "fence");
-  apply("fence", (s) => ({ items: s.items.filter((i) => i.poly !== row.poly), selected: null }));
+  apply("fence", (s) => ({ items: s.items.filter((i) => i.poly !== row.poly), ...one(null) }));
 }
 
 // ---------------------------------------------------------------- edits
@@ -419,16 +437,106 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
   applyStructural(kind, (s) => {
     const items = [...s.items];
     items.splice(Math.max(0, Math.min(index, items.length)), 0, added);
-    return { items, selected: added.uid };
+    return { items, ...one(added.uid) };
   });
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid, poly: it.poly } : it)) }), record);
+  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalise(fn(it)), uid, poly: it.poly, locks: it.locks } : it)) }), record);
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
-  applyStructural(kind, (s) => ({ items: s.items.filter((i) => i.uid !== uid), selected: s.selected === uid ? null : s.selected }));
+  removeItems([uid], kind);
+}
+
+/** Delete several items (one undo step). */
+export function removeItems(uids: number[], kind: MissionKind = active()) {
+  const gone = new Set(uids);
+  if (!docs[kind].store.get().items.some((i) => gone.has(i.uid))) return;
+  applyStructural(kind, (s) => ({
+    items: s.items.filter((i) => !gone.has(i.uid)),
+    selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
+    selection: s.selection.filter((u) => !gone.has(u)),
+  }));
+}
+
+/** Move `uids` (kept in their list order, together) so they sit before the item that is at list
+ *  position `to` now (`to` = items.length: to the end). One undo step. */
+export function moveItems(uids: number[], to: number, kind: MissionKind = active()) {
+  const moving = new Set(uids);
+  const items = docs[kind].store.get().items;
+  const moved = items.filter((i) => moving.has(i.uid));
+  if (!moved.length) return;
+  const rest = items.filter((i) => !moving.has(i.uid));
+  // Items before `to` that stay put: that many come before the moved block.
+  const at = items.slice(0, Math.max(0, Math.min(to, items.length))).filter((i) => !moving.has(i.uid)).length;
+  const next = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+  if (next.every((it, i) => it === items[i])) return;
+  applyStructural(kind, () => ({ items: next }));
+}
+
+/** Reverse the order of the selected items, in the places they hold now (nothing with fewer
+ *  than two selected: the whole list only when the user selected all of it). One undo step. */
+export function reverseItems(kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const sel = new Set(selectedUids(s));
+  if (sel.size < 2) return;
+  const pick = (it: PlanItem) => sel.has(it.uid);
+  const reversed = s.items.filter(pick).reverse();
+  let k = 0;
+  applyStructural(kind, (st) => ({ items: st.items.map((it) => (pick(it) ? reversed[k++] : it)) }));
+}
+
+/** Swap the two selected items. */
+export function swapItems(kind: MissionKind = active()) {
+  const sel = selectedUids(docs[kind].store.get());
+  if (sel.length !== 2) return;
+  applyStructural(kind, (s) => {
+    const i = s.items.findIndex((x) => x.uid === sel[0]);
+    const j = s.items.findIndex((x) => x.uid === sel[1]);
+    const items = [...s.items];
+    [items[i], items[j]] = [items[j], items[i]];
+    return { items };
+  });
+}
+
+/** The selected rows as one run of 3 or more waypoints in a row (none without a position), with
+ *  the fixed points the vehicle comes from and goes to next; null if the selection isn't one. */
+export function routeRun(s: PlanState): { from: number; uids: number[]; start: LatLon | null; end: LatLon | null } | null {
+  const sel = new Set(s.selection);
+  const idx = s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []));
+  if (idx.length < 3 || idx[idx.length - 1] - idx[0] !== idx.length - 1) return null;
+  if (!idx.every((i) => isPositional(s.items[i]))) return null;
+  const at = (it: MissionItem): LatLon => ({ lat: it.x, lon: it.y });
+  const before = s.items.slice(0, idx[0]).filter(isPositional).pop();
+  const after = s.items.slice(idx[idx.length - 1] + 1).find(isPositional);
+  const home = s.home && (s.home.x !== 0 || s.home.y !== 0) ? s.home : null;
+  return {
+    from: idx[0],
+    uids: idx.map((i) => s.items[i].uid),
+    start: before ? at(before) : home ? at(home) : null,
+    end: after ? at(after) : null,
+  };
+}
+
+/** Reorder the selected run of waypoints (see routeRun) into the shortest path from the point
+ *  before it to the point after it. One undo step; a note says how much shorter (no units). */
+export function shortestRoute(kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const run = kind === "mission" ? routeRun(s) : null;
+  if (!run) return;
+  const items = s.items.slice(run.from, run.from + run.uids.length);
+  const pts = items.map((it) => ({ lat: it.x, lon: it.y }));
+  const order = shortestOrder(pts, run.start, run.end);
+  const was = pathLength(pts, pts.map((_, i) => i), run.start, run.end);
+  const now = pathLength(pts, order, run.start, run.end);
+  if (now >= was - 0.01) return note("Already the shortest order for these waypoints");
+  applyStructural(kind, (st) => {
+    const next = [...st.items];
+    order.forEach((k, i) => (next[run.from + i] = items[k]));
+    return { items: next };
+  });
+  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`);
 }
 
 export function moveItem(uid: number, delta: number, kind: MissionKind = active()) {
@@ -452,7 +560,7 @@ export function setAllFrames(frame: number, kind: MissionKind = active()) {
 }
 
 export function clearMission(kind: MissionKind = active()) {
-  apply(kind, () => ({ items: [], selected: null }));
+  apply(kind, () => ({ items: [], ...one(null) }));
 }
 
 /** Home belongs to the mission document. */
@@ -463,13 +571,207 @@ export function setHome(lat: number, lon: number, alt?: number, record = true) {
   }, record);
 }
 
-export function select(uid: number | null, kind: MissionKind = active()) {
+// ---------------------------------------------------------------- selection
+/** The selected items' uids, in list order (rows an undo removed are left out). */
+export function selectedUids(s: PlanState): number[] {
+  const sel = new Set(s.selection);
+  return s.items.filter((i) => sel.has(i.uid)).map((i) => i.uid);
+}
+
+const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "selection">) => {
   const store = docs[kind].store;
-  store.set({ ...store.get(), selected: uid });
+  store.set({ ...store.get(), ...sel });
+};
+
+/** Select just `uid` (null: nothing). */
+export function select(uid: number | null, kind: MissionKind = active()) {
+  setSelection(kind, one(uid));
+}
+
+/** Ctrl+click: add `uid` to the selection, or take it out. */
+export function toggleSelect(uid: number, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const sel = selectedUids(s);
+  if (!sel.includes(uid)) return setSelection(kind, { selected: uid, selection: [...sel, uid] });
+  const left = sel.filter((u) => u !== uid);
+  setSelection(kind, { selected: s.selected === uid ? left[left.length - 1] ?? null : s.selected, selection: left });
+}
+
+/** Shift+click: select the rows from the last clicked one to `uid` (Ctrl too: add them). */
+export function selectRange(uid: number, add = false, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const a = s.items.findIndex((i) => i.uid === s.selected);
+  const b = s.items.findIndex((i) => i.uid === uid);
+  if (a < 0 || b < 0) return select(uid, kind);
+  const range = s.items.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.uid);
+  const selection = add ? [...new Set([...selectedUids(s), ...range])] : range;
+  setSelection(kind, { selected: s.selected, selection });
+}
+
+/** Select these items (map box / lasso, Ctrl+A); `add` keeps what was selected already. */
+export function selectMany(uids: number[], add = false, kind: MissionKind = active()) {
+  const s = docs[kind].store.get();
+  const selection = add ? [...new Set([...selectedUids(s), ...uids])] : uids;
+  const selected = s.selected !== null && selection.includes(s.selected) ? s.selected : selection[selection.length - 1] ?? null;
+  setSelection(kind, { selected, selection });
 }
 
 /** Append several items as one undo step (imports). Vertices keep their `poly` ids. */
 export function appendItems(items: (MissionItem & { poly?: number })[], kind: MissionKind = active()) {
   const added = items.map((it) => ({ ...withUid(it), poly: it.poly }));
-  apply(kind, (s) => ({ items: [...s.items, ...added], selected: null }));
+  apply(kind, (s) => ({ items: [...s.items, ...added], ...one(null) }));
+}
+
+// ---------------------------------------------------------------- constraints (mission)
+// Lock a waypoint's lat / lon / alt or a leg's distance / bearing / climb angle (the table's
+// lock buttons); typed values and map drags are then solved (mission/constraints.ts) so every
+// lock still holds and the rest moves as little as it can. Home is never moved by the solver,
+// only by the user. Locks are editor state: not uploaded, not in .waypoints files.
+export type { LegAttr, LockAttr } from "./constraints";
+/** A row of the mission table: an item (uid) or home. */
+export type RowKey = number | "home";
+const NO_LOCKS: readonly LockAttr[] = [];
+export const locksOf = (it: { locks?: readonly LockAttr[] } | null | undefined): readonly LockAttr[] => it?.locks ?? NO_LOCKS;
+/** Position locked: the point stays where it is when dragged. */
+export const isPinned = (it: { locks?: readonly LockAttr[] } | null | undefined) => locksOf(it).includes("pos");
+
+/** Why the last typed value was refused ("" = none). Shown in the Waypoints toolbar a while. */
+export const constraintNoteStore = createStore("");
+/** Mission legs lit in the waypoint table, for the map to light too: those of the selection and
+ *  those under the mouse, each by the index of the item the leg goes to. */
+export const litLegsStore = createStore<{ selected: number[]; hovered: number[] }>({ selected: [], hovered: [] });
+let noteTimer: ReturnType<typeof setTimeout> | undefined;
+function note(text: string) {
+  constraintNoteStore.set(text);
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(() => constraintNoteStore.set(""), 6000);
+}
+
+const homeOnMap = (h: MissionItem | null): h is PlanHome => !!h && (h.x !== 0 || h.y !== 0);
+
+/** The mission as the solver's points: home (fixed), then every positional item, as geo.ts
+ *  draws the path. `keys[i]` is the row of point i. */
+function solverPoints(s: PlanState) {
+  const points: SolvePoint[] = [];
+  const keys: RowKey[] = [];
+  if (homeOnMap(s.home)) {
+    points.push({ lat: s.home.x, lon: s.home.y, alt: s.home.z, frame: 0, locks: locksOf(s.home), fixed: true });
+    keys.push("home");
+  }
+  for (const it of s.items) {
+    if (!isPositional(it)) continue;
+    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks });
+    keys.push(it.uid);
+  }
+  return { points, keys, homeAlt: homeOnMap(s.home) ? s.home.z : null };
+}
+
+/** Solve one edit on the mission and apply it (one undo step unless `record` is false).
+ *  False when the row isn't on the path or the locks don't allow the edit (nothing changes). */
+function solveMission(key: RowKey, edit: (point: number) => SolveEdit, record: boolean): boolean | "off-path" {
+  const { points, keys, homeAlt } = solverPoints(docs.mission.store.get());
+  const point = keys.indexOf(key);
+  if (point < 0) return "off-path";
+  const res = solve(points, homeAlt, edit(point));
+  if (!res.ok) return false;
+  const moved = new Map(res.moved.map((i) => [keys[i], res.points[i]]));
+  if (!moved.size) return true;
+  if (!record) dragUndoStep();
+  apply("mission", (s) => {
+    const h = moved.get("home");
+    return {
+      // Home's altitude is its ground height: never solved.
+      home: h && s.home ? normalise({ ...s.home, x: h.lat, y: h.lon }) : s.home,
+      items: s.items.map((it) => {
+        const p = moved.get(it.uid);
+        return p ? normalise({ ...it, x: p.lat, y: p.lon, z: p.alt }) : it;
+      }),
+    };
+  }, record);
+  return true;
+}
+
+const REFUSED = "That conflicts with the locked values: unlock one of them first.";
+
+/** (`record` false: part of the same undo step as the edit before, e.g. mouse-wheel ticks.)
+ *  A latitude, longitude or altitude typed into a mission row: set exactly (even over its own
+ *  lock), the other waypoints follow their locks. False, with a note, when the locks don't
+ *  allow it. Home's altitude is not a waypoint's: use setHome. */
+export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt?: number }, record = true): boolean {
+  const r = solveMission(key, (point) => ({ kind: "set", point, ...values }), record);
+  if (r === "off-path") {
+    if (key === "home") setHome(values.lat ?? planStore.get().home?.x ?? 0, values.lon ?? planStore.get().home?.y ?? 0, values.alt);
+    else updateItem(key, (it) => ({ ...it, x: values.lat ?? it.x, y: values.lon ?? it.y, z: values.alt ?? it.z }), record, "mission");
+    return true;
+  }
+  if (!r) note(REFUSED);
+  return r;
+}
+
+/** A leg value typed into a mission row (the leg from the previous waypoint to this one).
+ *  Solved: the waypoint at the leg's far end moves
+ *  (or, if it is locked, whatever the locks leave free). False, with a note, when it can't be. */
+export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true): boolean {
+  if (attr === "dist" && !(value > 0)) return false;
+  if (attr === "aoc" && !(Math.abs(value) < 89)) return false;
+  const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
+  const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
+  if (r === true) return true;
+  note(r === false ? REFUSED : "This row has no leg there.");
+  return false;
+}
+
+/** Map drags of mission markers: one undo step per drag that moved something (call at its
+ *  start; the step is saved at the first change, so pressing on a locked waypoint leaves none). */
+let dragUndoPending = false;
+export function beginPointDrag() {
+  dragUndoPending = true;
+}
+/** The drag ended (an undo step not taken by then is not taken). */
+export function endPointDrag() {
+  dragUndoPending = false;
+}
+function dragUndoStep() {
+  if (!dragUndoPending) return;
+  dragUndoPending = false;
+  checkpoint("mission");
+}
+
+/** A mission marker (or home) dragged to lat/lon. Like a rope: each move is solved from where
+ *  the points are now, so locked legs pull their neighbours along. Where the locks stop it, the
+ *  point stays at the last place it could be. */
+export function dragPoint(key: RowKey, lat: number, lon: number) {
+  const r = solveMission(key, (point) => ({ kind: "drag", point, lat, lon }), false);
+  if (r !== "off-path") return;
+  dragUndoStep();
+  if (key === "home") setHome(lat, lon, undefined, false);
+  else updateItem(key, (it) => ({ ...it, x: lat, y: lon }), false, "mission");
+}
+
+/** Lock or unlock `attr` on these mission rows (one undo step). Locks are not part of what is
+ *  saved, so this doesn't mark the mission changed. */
+export function setLock(keys: RowKey[], attr: LockAttr, on: boolean) {
+  setLocks(keys, (locks) => (on ? (locks.includes(attr) ? locks : [...locks, attr]) : locks.filter((a) => a !== attr)));
+}
+
+/** Unlock everything on these mission rows (one undo step). */
+export function clearLocks(keys: RowKey[]) {
+  setLocks(keys, () => []);
+}
+
+function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly LockAttr[]) {
+  const pick = new Set(keys);
+  const store = docs.mission.store;
+  const s = store.get();
+  const change = <T extends { locks?: LockAttr[] }>(it: T): T => {
+    const before = locksOf(it);
+    const after = fn(before);
+    if (after.length === before.length && after.every((a) => before.includes(a))) return it;
+    return { ...it, locks: after.length ? [...after] : undefined };
+  };
+  const home = pick.has("home") && s.home ? change(s.home) : s.home;
+  const items = s.items.map((it) => (pick.has(it.uid) ? change(it) : it));
+  if (home === s.home && items.every((it, i) => it === s.items[i])) return;
+  checkpoint("mission");
+  store.set({ ...s, home, items });
 }

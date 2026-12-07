@@ -31,7 +31,7 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   registry. `resizePriority` (high: maps, low: HUD) drives window-resize behaviour.
 - **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
   *adds* a module as a tab in that group. `multi: true` modules (Quick, Status, Messages, Flight
-  Map, Waypoints) get another copy; others are one per screen and are moved there instead. A panel's
+  Map, Mission) get another copy; others are one per screen and are moved there instead. A panel's
   dockview id is its instance id: the first copy's is the module id (plain settings keys, shared
   across screens as before), extra copies are `<module>~<unique>` with settings under
   `<key>@<instance id>` (starting from the first copy's). Always use `moduleOf(panel.id)` /

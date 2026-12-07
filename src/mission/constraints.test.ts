@@ -1,0 +1,196 @@
+// The waypoint constraint solver: locks hold, everything else moves as little as possible.
+import { describe, expect, it } from "vitest";
+import { distanceM } from "../core/fields";
+import { type LockAttr, type SolvePoint, solve } from "./constraints";
+import { bearingDeg } from "./geo";
+
+/** Points on a line east along 40°N, ~850 m apart, 100 m up (Rel). */
+const line = (n: number, locks: Record<number, LockAttr[]> = {}): SolvePoint[] =>
+  Array.from({ length: n }, (_, i) => ({ lat: 40, lon: -87 + i * 0.01, alt: 100, frame: 3, locks: locks[i] }));
+const dist = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => distanceM(a.lat, a.lon, b.lat, b.lon);
+const brg = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => bearingDeg(a.lat, a.lon, b.lat, b.lon);
+const same = (a: { lat: number; lon: number }, b: { lat: number; lon: number }, tol = 1e-3) => dist(a, b) < tol;
+/** On the cursor (to the centimetre). */
+const atCursor = (a: { lat: number; lon: number }, lat: number, lon: number) => same(a, { lat, lon }, 0.01);
+
+describe("constraint solver", () => {
+  it("without locks a drag moves only the dragged point", () => {
+    const pts = line(4);
+    const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.005, lon: -86.98 });
+    expect(r.ok).toBe(true);
+    expect(r.moved).toEqual([2]);
+    expect(atCursor(r.points[2], 40.005, -86.98)).toBe(true);
+  });
+
+  it("a locked distance pulls the previous waypoint along, and stops there", () => {
+    const pts = line(4, { 2: ["dist"] }); // leg 1 → 2
+    const d0 = dist(pts[1], pts[2]);
+    const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.004, lon: -86.975 });
+    expect(r.ok).toBe(true);
+    expect(dist(r.points[1], r.points[2])).toBeCloseTo(d0, 2);
+    expect(atCursor(r.points[2], 40.004, -86.975)).toBe(true);
+    expect(r.moved).toEqual([1, 2]); // 0 and 3 have no locked leg to 1 or 2
+  });
+
+  it("a pinned neighbour keeps a dragged point on its circle, as near the cursor as it can be", () => {
+    const pts = line(3, { 1: ["pos"], 2: ["dist"] });
+    const d0 = dist(pts[1], pts[2]);
+    const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.01, lon: -86.98 }); // straight north of 2
+    expect(r.ok).toBe(true);
+    expect(same(r.points[1], pts[1])).toBe(true);
+    expect(dist(r.points[1], r.points[2])).toBeCloseTo(d0, 2);
+    // On the circle, towards the cursor: north-east of 1.
+    const b = brg(r.points[1], r.points[2]);
+    expect(b).toBeGreaterThan(20);
+    expect(b).toBeLessThan(70);
+  });
+
+  it("a locked distance and bearing make the leg rigid: both ends move together", () => {
+    const pts = line(3, { 2: ["bearing", "dist"] }); // leg 1 → 2
+    const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.002, lon: -86.97 });
+    expect(r.ok).toBe(true);
+    expect(dist(r.points[1], r.points[2])).toBeCloseTo(dist(pts[1], pts[2]), 2);
+    expect(brg(r.points[1], r.points[2])).toBeCloseTo(brg(pts[1], pts[2]), 3);
+    expect(same(r.points[0], pts[0])).toBe(true);
+  });
+
+  it("a waypoint with a locked position stays put when dragged, and so do its neighbours", () => {
+    const pts = line(3, { 1: ["pos"], 2: ["dist"] });
+    const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40.01, lon: -86.995 });
+    expect(r.ok).toBe(true);
+    expect(r.moved).toEqual([]);
+  });
+
+  it("a waypoint its locks hold in place stays put when dragged", () => {
+    // 1 is between two locked positions, its distance to each locked (+ altitude, so the
+    // climb angle can't make way): it can only stay, or flip to the mirror point far away.
+    const pts = line(3, { 0: ["pos"], 1: ["dist"], 2: ["pos", "dist"] });
+    pts[1].lat = 40.002;
+    const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40.0025, lon: -86.99 });
+    expect(r.ok).toBe(true);
+    expect(dist(r.points[1], pts[1])).toBeLessThan(0.01);
+  });
+
+  it("a typed distance moves the waypoint along its leg; the others stay", () => {
+    const pts = line(4);
+    const b0 = brg(pts[1], pts[2]);
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "dist", value: 500 });
+    expect(r.ok).toBe(true);
+    expect(dist(r.points[1], r.points[2])).toBeCloseTo(500, 2);
+    expect(brg(r.points[1], r.points[2])).toBeCloseTo(b0, 2);
+    expect(r.moved).toEqual([2]);
+  });
+
+  it("a typed bearing turns the leg to this waypoint round the previous one, keeping its length", () => {
+    const pts = line(3);
+    const d0 = dist(pts[1], pts[2]);
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "bearing", value: 180 });
+    expect(r.ok).toBe(true);
+    expect(brg(r.points[1], r.points[2])).toBeCloseTo(180, 3);
+    expect(dist(r.points[1], r.points[2])).toBeCloseTo(d0, 2);
+    expect(r.moved).toEqual([2]);
+  });
+
+  it("a typed bearing moves the start of the leg when its end is pinned", () => {
+    const pts = line(3, { 2: ["pos"] });
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "bearing", value: 45 });
+    expect(r.ok).toBe(true);
+    expect(same(r.points[2], pts[2])).toBe(true);
+    expect(brg(r.points[1], r.points[2])).toBeCloseTo(45, 3);
+  });
+
+  it("a typed climb angle changes this waypoint's altitude", () => {
+    const pts = line(3);
+    const r = solve(pts, 0, { kind: "leg", point: 1, attr: "aoc", value: 5 });
+    expect(r.ok).toBe(true);
+    const d = dist(pts[0], pts[1]);
+    expect(r.points[1].alt).toBeCloseTo(100 + d * Math.tan((5 * Math.PI) / 180), 2);
+    expect(same(r.points[1], pts[1])).toBe(true);
+  });
+
+  it("a locked climb angle keeps it when the leg is stretched", () => {
+    const pts = line(2, { 0: ["pos", "alt"], 1: ["aoc"] });
+    pts[1].alt = 150;
+    const tan = 50 / dist(pts[0], pts[1]);
+    const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40, lon: -86.97 });
+    expect(r.ok).toBe(true);
+    expect(r.points[1].alt - 100).toBeCloseTo(dist(r.points[0], r.points[1]) * tan, 2);
+  });
+
+  it("a locked altitude and climb angle are kept, even when the other end has to move", () => {
+    const pts = line(2, { 0: ["pos", "alt"], 1: ["alt", "aoc"] });
+    pts[1].alt = 150;
+    const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40, lon: -86.97 });
+    expect(r.ok).toBe(true);
+    expect(r.points[1].alt).toBe(150);
+    expect(dist(r.points[0], r.points[1])).toBeCloseTo(dist(pts[0], pts[1]), 2); // can't stretch
+  });
+
+  it("refuses a typed value the locks can't allow", () => {
+    const pts = line(3, { 1: ["pos"], 2: ["pos"] });
+    const r = solve(pts, 0, { kind: "leg", point: 2, attr: "dist", value: 300 });
+    expect(r.ok).toBe(false);
+  });
+
+  it("home (fixed) is never moved by the solver, but moving it carries locked legs along", () => {
+    const pts = line(3, { 1: ["dist", "bearing"] });
+    pts[0].fixed = true;
+    const pulled = solve(pts, 0, { kind: "drag", point: 1, lat: 40.003, lon: -86.99 });
+    expect(same(pulled.points[0], pts[0])).toBe(true);
+    const moved = solve(pts, 0, { kind: "drag", point: 0, lat: 40.002, lon: -87 });
+    expect(moved.ok).toBe(true);
+    expect(same(moved.points[0], { lat: 40.002, lon: -87 })).toBe(true);
+    expect(dist(moved.points[1], { lat: 40.002, lon: -86.99 })).toBeLessThan(0.05); // translated
+  });
+
+  it("random missions and locks: drags solve, or stop where they can't go on; locks always hold (rope drags)", () => {
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+    const ALL: LockAttr[] = ["pos", "alt", "dist", "bearing", "aoc"];
+    let frames = 0;
+    let stopped = 0;
+    for (let trial = 0; trial < 40; trial++) {
+      let pts: SolvePoint[] = Array.from({ length: 6 + Math.floor(rnd() * 6) }, () => ({
+        lat: 40 + rnd() * 0.05, lon: -87 + rnd() * 0.05, alt: 50 + rnd() * 100, frame: 3,
+        locks: ALL.filter(() => rnd() < 0.25),
+      }));
+      const n = pts.length;
+      const legs = (q: SolvePoint[]) => q.map((p, i) => ({
+        d: i > 0 ? dist(q[i - 1], p) : 0,
+        b: i > 0 ? brg(q[i - 1], p) : 0,
+        z: p.alt,
+      }));
+      const before = legs(pts);
+      const k = Math.floor(rnd() * n);
+      let cur = { lat: pts[k].lat, lon: pts[k].lon };
+      for (let step = 0; step < 25; step++) {
+        // A rope: each move solves from where the points are now.
+        cur = { lat: cur.lat + (rnd() - 0.5) * 0.004, lon: cur.lon + (rnd() - 0.5) * 0.004 };
+        const r = solve(pts, 0, { kind: "drag", point: k, ...cur });
+        frames++;
+        // No answer (e.g. dragged past a pinned point its locked bearing points at): the rope
+        // stops for this move; planStore then keeps the last good position.
+        if (!r.ok) {
+          stopped++;
+          continue;
+        }
+        pts = pts.map((p, i) => ({ ...p, ...r.points[i] }));
+      }
+      const after = legs(pts);
+      pts.forEach((p, i) => {
+        if (p.locks?.includes("dist") && i > 0) expect(after[i].d).toBeCloseTo(before[i].d, 1);
+        if (p.locks?.includes("bearing") && i > 0 && before[i].d > 1) expect(Math.abs(((after[i].b - before[i].b + 540) % 360) - 180)).toBeLessThan(0.01);
+        if (p.locks?.includes("alt")) expect(after[i].z).toBe(before[i].z);
+      });
+    }
+    expect(stopped / frames).toBeLessThan(0.05);
+  });
+
+  it("solves a long locked chain quickly enough to drag", () => {
+    const pts = line(300, Object.fromEntries(Array.from({ length: 300 }, (_, i) => [i, ["dist"] as LockAttr[]])));
+    const t = performance.now();
+    const r = solve(pts, 0, { kind: "drag", point: 150, lat: 40.01, lon: pts[150].lon });
+    expect(r.ok).toBe(true);
+    expect(performance.now() - t).toBeLessThan(2000); // loose: any PC, debug or not
+  });
+});
