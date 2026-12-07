@@ -46,8 +46,6 @@ can't stall the UI or the link. Authors' guide `docs/plugins.md`, examples `exam
   no network, storage or reach into MCS; media only `data:` / `blob:`. Own WebView2 renderer
   process; never relax the sandbox or the CSP to make a page work.
 - The only channel is `pageBridge.ts` (`{ mcs: 1, type }`): the message list is at its top. Only messages from that iframe's window are read; data ≤ 256 kB.
-  MCS's messages must come from the iframe's parent (pages check `e.source === parent`), also in
-  a pop-out: they're sent with `senderIn(win)`, never `contentWindow.postMessage` directly.
 - New messages are a protocol change: document them in pageBridge.ts and keep old ones working.
 
 ## Tests
