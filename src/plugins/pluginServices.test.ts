@@ -101,6 +101,25 @@ describe("a plugin page", () => {
   });
 });
 
+describe("a page in a pop-out window", () => {
+  it("is sent messages by a function of that window's own, so they come from its parent", async () => {
+    const { senderIn } = await import("./pageBridge");
+    const made: string[] = [];
+    const popout = {
+      Function: function (...args: string[]) {
+        made.push(args.join(" | "));
+        return new Function(...args);
+      },
+    } as unknown as Window;
+    const send = senderIn(popout);
+    expect(senderIn(popout)).toBe(send);
+    expect(made).toEqual(['target | msg | target.postMessage(msg, "*");']);
+    const page = { postMessage: vi.fn() } as unknown as Window;
+    send(page, { mcs: 1, type: "init" });
+    expect(page.postMessage).toHaveBeenCalledWith({ mcs: 1, type: "init" }, "*");
+  });
+});
+
 describe("a page's vehicle command", () => {
   it("goes to Rust (which checks and asks) and its result comes back to the page", async () => {
     const t = await setup(["command"]);

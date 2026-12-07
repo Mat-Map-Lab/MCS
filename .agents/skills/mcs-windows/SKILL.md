@@ -15,7 +15,9 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   titled from `document.title`, set in `GroupActions`; `styles.css` hides a lone tab bar there; the main window is built there, `"create": false`
   in tauri.conf.json). A popped-out panel still runs in the main window's JS, so stores are shared.
   Rules for panel code: use the panel's own window (`el.ownerDocument.defaultView`) for
-  `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. `PanelHost` (Workspace)
+  `requestAnimationFrame` / `devicePixelRatio`, not the global `window`. A `postMessage` called
+  from MCS's JS comes from the main window even in a pop-out (`event.source` is the calling
+  script's window): post through a function of the pop-out's own (`senderIn`, plugins/pageBridge.ts). `PanelHost` (Workspace)
   re-creates a panel when it moves to another window, so MapLibre etc. bind to the right one.
   Saved layouts store pop-outs back in their grid spot (`tiledLayout`; they can't reopen without a click).
   Pop-out windows get the tab-bar right-click menu and planning shortcuts through `onPopoutWindow`
