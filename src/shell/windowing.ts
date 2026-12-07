@@ -8,6 +8,7 @@ import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPane
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
 import { moduleDef } from "../panels/registry";
+import { trackToastWindow } from "./toast";
 
 export type GroupLocation = "grid" | "popout";
 
@@ -117,6 +118,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
     popoutUrl: "/popout.html",
     onDidOpen: ({ window: win }) => {
       themeWindow(win); // the color theme, kept up to date while the window is open
+      trackToastWindow(win); // toasts show in the window the user is working in
       refuseFileDrops(win);
       popoutHooks.get(api)?.(win);
     },

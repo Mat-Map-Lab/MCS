@@ -42,6 +42,14 @@ User requirements that apply to every panel.
   `color-mix` of them), not fixed hex, unless the element sets both its background and its text
   (badges, map markers, toasts). Adding a variable: add it to `:root`, `ThemeVar` / `THEME_VARS`
   and both built-ins (saved themes missing it take it from their built-in / scheme: `cleanTheme`).
+- **Messages about what the user just did are toasts (user requirement):** done, refused or
+  failed (export / import results, "that conflicts with the locks", a write that failed) go
+  through `toast(text, { severity, doc })` (`shell/toast.ts`: info / warn / bad, stacked over the
+  bottom of the window, fade on their own, hover holds, click closes, a repeat restarts the
+  time). Never a line or bar that appears in the layout and pushes things around, or a
+  hand-made `.toast` div. `doc`: the clicked element's `ownerDocument` (pop-outs); without it the
+  window the user last worked in. A message about a field being filled in (a form's validation)
+  stays next to that field; a state that lasts (offline, locked by policy) stays inline.
 - `getSetting(key, fallback)` caches the first fallback it is given as the value; to know whether
   the user really saved a setting use `isSettingSaved(key)`.
 - **A new setting must be placed in UI profiles:** in a `CATEGORIES` entry, `PANEL_SETTING_KEYS`

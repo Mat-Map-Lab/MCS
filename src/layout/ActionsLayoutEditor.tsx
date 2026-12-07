@@ -20,6 +20,7 @@ import {
 } from "../panels/actions/actionsGrid";
 import { QUICK_MODES, QUICK_SLOTS, TILE_BY_TYPE, tileName, useModes } from "../panels/actions/actionTiles";
 import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
 import { BANK_GROUPS, type BankItem, bankItems, tileFor, tilesOf } from "./actionsBank";
 import { loadModes } from "../config/LogicFunctions";
 import { ConfirmTable } from "./ConfirmationsEditor";
@@ -98,7 +99,6 @@ export function ActionsLayoutEditor() {
   const modes = useModes(v);
   const allModes = useAllModes();
   const [selected, setSelected] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
   const [incoming, setIncoming] = useState<BankDrag | null>(null);
   const [toBank, setToBank] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -108,19 +108,17 @@ export function ActionsLayoutEditor() {
 
   const save = (g: ActionsGrid) => {
     setPresetGrid(editing, g);
-    setNote(null);
   };
   const choose = (id: string) => {
     setChosen(id);
     setSelected(null);
-    setNote(null);
   };
   const changed = JSON.stringify({ ...grid, locked: false }) !== JSON.stringify({ ...DEFAULT_GRID, locked: false });
 
   const resize = (cols: number, rows: number) => {
     const out = grid.tiles.find((t) => t.x + t.w > cols || t.y + t.h > rows);
     if (out) {
-      setNote(`"${tileName(out)}" is in the way: move or remove it first.`);
+      toast(`"${tileName(out)}" is in the way: move or remove it first.`, { severity: "warn" });
       return;
     }
     save({ ...grid, cols, rows });
@@ -140,7 +138,7 @@ export function ActionsLayoutEditor() {
     const one = spot ? null : freeSpot(grid, 1, 1);
     if (spot) place(item, { ...spot, w, h });
     else if (one) place(item, { ...one, w: 1, h: 1 });
-    else setNote("No free cell: add a row or a column, or remove a tile.");
+    else toast("No free cell: add a row or a column, or remove a tile.", { severity: "warn" });
   };
 
   /** Where a bank button held at this point would go (null = not over the grid). */
@@ -158,7 +156,7 @@ export function ActionsLayoutEditor() {
       const target = targetAt(item, cx, cy);
       if (!target) return;
       if (target.ok) place(item, { x: target.x, y: target.y, w: target.w, h: target.h });
-      else setNote("Those cells are taken: a tile can only go on free cells.");
+      else toast("Those cells are taken: a tile can only go on free cells.", { severity: "warn" });
     },
     cancel: () => setIncoming(null),
   };
@@ -211,7 +209,6 @@ export function ActionsLayoutEditor() {
           {locked ? "🔒 Grid locked" : "Lock grid"}
         </label>
       </div>
-      {note && <div className="small act-note">{note}</div>}
 
       <div className="act-editor">
         <ButtonBank
@@ -239,7 +236,7 @@ export function ActionsLayoutEditor() {
             onChange={save}
             onRemove={remove}
             onOverBank={setToBank}
-            onRefused={setNote}
+            onRefused={(text) => toast(text, { severity: "warn" })}
           />
           <aside className="act-detail">
             {sel ? (

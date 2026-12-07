@@ -8,6 +8,7 @@ import { useStore, useThrottledStore } from "../core/store";
 import { autopilotOf, vehicleStore } from "../core/telemetry";
 import type { Param, ParamMeta } from "../core/types";
 import { ValueInput, fmt, stepValue } from "../config/FullParamTree";
+import { toast } from "../shell/toast";
 import { fromAutopilot, listMeta, loadMeta, metaStore, paramStore, refreshParams } from "../config/paramStore";
 import { DEFAULT_STEPS, MAX_STEP, STEP_INDEX_KEY, STEPS_KEY, type ServoRow, barFraction, parseStep, servoRows, validSteps, writeServoParam } from "./servoParams";
 
@@ -23,7 +24,6 @@ export function ServoOutput() {
   const vehicle = useThrottledStore(vehicleStore, 100);
   /** Writes in progress: parameter name → the value being written (shown meanwhile). */
   const [writing, setWriting] = useState<Map<string, number>>(new Map());
-  const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
   const [savedSteps, setSteps] = useSetting<number[]>(STEPS_KEY, DEFAULT_STEPS);
   const [savedIdx, setStepIdx] = useSetting<number>(STEP_INDEX_KEY, 0);
@@ -44,7 +44,6 @@ export function ServoOutput() {
    *  parameter at a time: two at once could each see the other's echo. */
   const queue = useRef(new Map<string, number | null>());
   const write = async (name: string, value: number) => {
-    setError(null);
     setWriting((w) => new Map(w).set(name, value));
     if (queue.current.has(name)) {
       queue.current.set(name, value); // only the newest waiting value matters
@@ -63,7 +62,7 @@ export function ServoOutput() {
       }
     } catch (e) {
       failed = true;
-      setError(`${name}: ${e}`);
+      toast(`${name}: ${e}`);
     } finally {
       queue.current.delete(name);
       const done = () =>
@@ -82,11 +81,10 @@ export function ServoOutput() {
   const onRefresh = async () => {
     if (vehicle?.armed && !(await ask("The vehicle is ARMED. Read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
     setReading(true);
-    setError(null);
     try {
       await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
     } catch (e) {
-      setError(String(e));
+      toast(`Refresh Params failed: ${e}`);
     } finally {
       setReading(false);
     }
@@ -119,7 +117,6 @@ export function ServoOutput() {
         <StepSelector steps={steps} index={stepIdx} onPick={setStepIdx} onSave={setSteps} />
         <span className="sep" />
         {note}
-        {error && <span className="bad-text">{error}</span>}
       </div>
       {s.params.length > 0 && rows.length === 0 && (
         <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>

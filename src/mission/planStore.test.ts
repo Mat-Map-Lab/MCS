@@ -18,6 +18,8 @@ function load(items: MissionItem[]) {
   return ps.planStore.get().items.map((i) => i.uid);
 }
 const alts = () => ps.planStore.get().items.map((i) => i.z);
+/** The newest toast's text (planStore says what a command did, or why it refused, in a toast). */
+const lastToast = () => [...document.querySelectorAll(".toast")].at(-1)?.textContent ?? "";
 const selected = () => ps.selectedUids(ps.planStore.get());
 
 beforeEach(async () => {
@@ -95,7 +97,7 @@ describe("editing the selected rows", () => {
     ps.selectMany([b, c, d, e], false, "mission");
     ps.shortestRoute("mission");
     expect(alts()).toEqual([1, 3, 5, 2, 4, 6]); // first and last rows stay
-    expect(ps.constraintNoteStore.get()).toMatch(/shorter/);
+    expect(lastToast()).toMatch(/shorter/);
     ps.shortestRoute("mission"); // already shortest: nothing to undo
     ps.undo("mission");
     expect(alts()).toEqual([1, 2, 3, 4, 5, 6]);
@@ -238,7 +240,7 @@ describe("constraints (locks)", () => {
     const before = pos();
     expect(ps.editLeg(c, "dist", 100)).toBe(false);
     expect(pos()).toEqual(before);
-    expect(ps.constraintNoteStore.get()).not.toBe("");
+    expect(lastToast()).toMatch(/locked values/);
   });
 
   it("locks stay on their waypoint when rows are reordered, and undo brings them back", () => {

@@ -64,7 +64,7 @@ export function CompassCalibration() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} error={w.error} what="compasses">
+      <SetupToolbar st={st} what="compasses">
         <CommandResult cmd={cmd} />
       </SetupToolbar>
       <div className="setup-scroll">

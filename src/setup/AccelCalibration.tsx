@@ -33,7 +33,7 @@ export function AccelCalibration() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} error={w.error} what="accelerometers">
+      <SetupToolbar st={st} what="accelerometers">
         <CommandResult cmd={cmd} />
       </SetupToolbar>
       <div className="setup-scroll">

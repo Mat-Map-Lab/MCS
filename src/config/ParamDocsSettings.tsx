@@ -9,6 +9,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import type { DocsCatalog, DocsFile, Firmware } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
 import { DICT_NAMES as NAMES, ParamDictDialog } from "./ParamDictDialog";
 import { DICT_EXT, dictToText, parseDictText } from "./paramDictFile";
 
@@ -20,12 +21,11 @@ const plural = (n: number) => `${n} ${n === 1 ? "dictionary" : "dictionaries"}`;
 
 export function ParamDocsSettings() {
   const [catalog, setCatalog] = useState<DocsCatalog[] | null>(null);
+  /** Why the list couldn't be read (what the user did goes in a toast). */
   const [error, setError] = useState<string | null>(null);
   /** "<firmware>|<version or empty for the latest>" being downloaded. */
   const [busy, setBusy] = useState<string | null>(null);
   const [picked, setPicked] = useState<Partial<Record<Firmware, string>>>({});
-  /** Result of the last export / import. */
-  const [note, setNote] = useState<string | null>(null);
   /** The window choosing what goes into the file / comes in from it. */
   const [dialog, setDialog] = useState<{ kind: "export" | "import"; files: DocsFile[]; source?: string } | null>(null);
 
@@ -44,40 +44,34 @@ export function ParamDocsSettings() {
   const name = (firmware: Firmware, version: string | null) => `${NAMES[firmware] ?? firmware} ${version ?? "latest"}`;
   const download = (firmware: Firmware, version: string | null) => {
     setBusy(`${firmware}|${version ?? ""}`);
-    setError(null);
     api
       .paramDocsDownload(firmware, version)
       .then(refresh)
-      .catch((e) => setError(`${name(firmware, version)}: ${e}`))
+      .catch((e) => toast(`${name(firmware, version)}: ${e}`))
       .finally(() => setBusy(null));
   };
   const remove = (firmware: Firmware, version: string | null) => {
-    setError(null);
     api
       .paramDocsRemove(firmware, version)
       .then(refresh)
-      .catch((e) => setError(`Could not remove ${name(firmware, version)}: ${e}`));
+      .catch((e) => toast(`Could not remove ${name(firmware, version)}: ${e}`));
   };
 
   /** Export…: the dictionaries on this PC, to choose from. */
   const startExport = async () => {
-    setError(null);
-    setNote(null);
     const files = await api.paramDocsExport();
-    if (!files.length) return setNote("There are no dictionaries on this PC to export.");
+    if (!files.length) return toast("There are no dictionaries on this PC to export.", { severity: "info" });
     setDialog({ kind: "export", files });
   };
   /** Import…: the dictionaries in a dictionary file (or a UI profile that has them), to choose from. */
   const startImport = async () => {
-    setError(null);
-    setNote(null);
     const path = await open({ filters: FILTERS, multiple: false, directory: false });
     if (typeof path !== "string") return;
     const files = parseDictText(await api.textFileRead(path));
-    if (!files.length) return setNote("That file has no dictionaries.");
+    if (!files.length) return toast("That file has no dictionaries.", { severity: "warn" });
     setDialog({ kind: "import", files, source: path.split(/[\\/]/).pop() ?? path });
   };
-  /** The chosen ones: into a file, or onto this PC. Errors show under the table. */
+  /** The chosen ones: into a file, or onto this PC. The outcome is a toast. */
   const finish = async (files: DocsFile[]) => {
     const kind = dialog?.kind;
     try {
@@ -85,22 +79,22 @@ export function ParamDocsSettings() {
         const path = await save({ filters: FILTERS.slice(0, 1), defaultPath: `parameter-dictionary.${DICT_EXT}` });
         if (!path) return; // back to the window
         await api.textFileWrite(path, dictToText(files));
-        setNote(`Exported ${plural(files.length)} to ${path}`);
+        toast(`Exported ${plural(files.length)} to ${path}`, { severity: "info" });
       } else {
         const added = await api.paramDocsImport(files);
         await refresh();
-        setNote(`Imported ${plural(added)}.`);
+        toast(`Imported ${plural(added)}.`, { severity: "info" });
       }
       setDialog(null);
     } catch (e) {
       setDialog(null);
-      setError(`${kind === "export" ? "Export" : "Import"} failed: ${e instanceof Error ? e.message : e}`);
+      toast(`${kind === "export" ? "Export" : "Import"} failed: ${e instanceof Error ? e.message : e}`);
     }
   };
   const run = (what: string, f: () => Promise<void>) => () => {
     setBusy(what);
     f()
-      .catch((e) => setError(`${what} failed: ${e instanceof Error ? e.message : e}`))
+      .catch((e) => toast(`${what} failed: ${e instanceof Error ? e.message : e}`))
       .finally(() => setBusy(null));
   };
 
@@ -178,7 +172,6 @@ export function ParamDocsSettings() {
         <button disabled={!!busy} onClick={run("Import", startImport)} title="Add dictionaries from a file (or a UI profile that has them) that this PC lacks: choose which">
           Import…
         </button>
-        {note && <span className="muted small">{note}</span>}
       </div>
       {dialog && (
         <ParamDictDialog kind={dialog.kind} files={dialog.files} here={catalog} source={dialog.source} onConfirm={finish} onClose={() => setDialog(null)} />

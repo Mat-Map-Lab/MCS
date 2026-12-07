@@ -7,6 +7,7 @@ import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
 import type { LogLevel } from "../../core/types";
+import { toast } from "../../shell/toast";
 import { LEVELS, atLeast, lineText, logLinesStore, timeText, useSystemLogPolling } from "./logStore";
 
 const LEVEL_LABEL: Record<LogLevel, string> = { error: "Error", warn: "Warning", info: "Info", debug: "Debug", trace: "Trace" };
@@ -20,7 +21,6 @@ export function SystemLogPanel() {
   const [clearedAt, setClearedAt] = useState(0);
   const [follow, setFollow] = useState(true);
   const [logFile, setLogFile] = useState<string | null>(null);
-  const [note, setNote] = useState("");
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,10 +41,11 @@ export function SystemLogPanel() {
     if (el) setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < 24);
   };
 
-  const copy = () => {
+  /** `doc`: the panel's window (it may be popped out), for the toast. */
+  const copy = (doc: Document) => {
     navigator.clipboard?.writeText(shown.map(lineText).join("\n")).then(
-      () => setNote(`Copied ${shown.length} line${shown.length === 1 ? "" : "s"}`),
-      () => setNote("Could not copy"),
+      () => toast(`Copied ${shown.length} line${shown.length === 1 ? "" : "s"}`, { severity: "info", doc }),
+      () => toast("Could not copy", { doc }),
     );
   };
 
@@ -59,18 +60,23 @@ export function SystemLogPanel() {
           ))}
         </select>
         <input className="system-log-filter" placeholder="Filter…" value={filter} onChange={(e) => setFilter(e.target.value)} />
-        <button onClick={copy} disabled={!shown.length}>
+        <button onClick={(e) => copy(e.currentTarget.ownerDocument)} disabled={!shown.length}>
           Copy
         </button>
         <button onClick={() => setClearedAt(lines.length ? lines[lines.length - 1].seq : 0)} title="Hide the lines shown now (they stay in the log file)">
           Clear
         </button>
         {logFile && (
-          <button onClick={() => revealItemInDir(logFile).catch(() => setNote("Could not open the folder"))} title={logFile}>
+          <button
+            onClick={(e) => {
+              const doc = e.currentTarget.ownerDocument;
+              revealItemInDir(logFile).catch(() => toast("Could not open the folder", { doc }));
+            }}
+            title={logFile}
+          >
             Show file
           </button>
         )}
-        <span className="muted small">{note}</span>
         <span className="system-log-count muted small" title="Lines shown / kept (the last 2000; MCS_LOG=debug for more detail)">
           {shown.length} / {lines.length}
         </span>

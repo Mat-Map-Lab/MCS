@@ -24,7 +24,7 @@ export function BatteryMonitor() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} error={w.error} what="battery monitors">
+      <SetupToolbar st={st} what="battery monitors">
         {hidden.length > 0 && (
           <select
             aria-label="Set up another battery monitor"
