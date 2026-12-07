@@ -125,8 +125,50 @@ export async function writeParamNow(sysid: number, name: string, value: number):
   return got;
 }
 
+/** Parameters of the shown vehicle's autopilot read one by one by name (`readParamsByName`), for
+ *  when its full list wasn't read: never the full list (MCS reads that only when asked). */
+export interface SingleParams {
+  sysid: number | null;
+  values: ReadonlyMap<string, number>;
+}
+export const singleParamStore = createStore<SingleParams>({ sysid: null, values: new Map() });
+
+/** Read `names` from `sysid`'s autopilot one at a time, into `singleParamStore` (starting it over
+ *  for a different vehicle). A name the vehicle doesn't have is left out. */
+export async function readParamsByName(sysid: number, names: string[]): Promise<void> {
+  if (singleParamStore.get().sysid !== sysid) singleParamStore.set({ sysid, values: new Map() });
+  for (const name of names) {
+    let value: number;
+    try {
+      value = await api.paramRead(sysid, name);
+    } catch {
+      continue; // not on this vehicle, or no answer: the value just isn't known
+    }
+    const cur = singleParamStore.get();
+    if (cur.sysid !== sysid) return; // another vehicle, or disconnected, meanwhile
+    singleParamStore.set({ sysid, values: new Map(cur.values).set(name, value) });
+  }
+}
+
+/** A parameter of the shown vehicle's autopilot: from its full list when that was read, else
+ *  from `readParamsByName`. With no vehicle, the list on CONFIG (from a file or a vehicle no
+ *  longer connected), as before. Undefined when not known. */
+export function autopilotParamValue(name: string): number | undefined {
+  const s = paramStore.get();
+  const v = vehicleStore.get();
+  if (!v?.connected) return s.component === null ? s.byName.get(name)?.value : undefined;
+  if (s.sysid === v.sysid && s.component === null) {
+    const p = s.byName.get(name);
+    if (p) return p.value;
+  }
+  const one = singleParamStore.get();
+  return one.sysid === v.sysid ? one.values.get(name) : undefined;
+}
+
 /** Something else (a logic function, in Rust) set a parameter: show the vehicle's new value. */
 export function noteParamWritten(sysid: number, name: string, value: number) {
+  const one = singleParamStore.get();
+  if (one.sysid === sysid && one.values.has(name)) singleParamStore.set({ sysid, values: new Map(one.values).set(name, value) });
   const cur = paramStore.get();
   if (cur.sysid !== sysid || cur.component !== null || !cur.params.some((x) => x.name === name)) return;
   setParams(cur.params.map((x) => (x.name === name ? { ...x, value } : x)), {});
@@ -458,6 +500,7 @@ export async function startParams() {
   linkStore.subscribe(() => {
     if (!linkStore.get().connected) {
       fetched.clear();
+      if (singleParamStore.get().sysid !== null) singleParamStore.set({ sysid: null, values: new Map() });
       if (paramStore.get().waitingForDisarm !== null) update({ waitingForDisarm: null });
     }
   });

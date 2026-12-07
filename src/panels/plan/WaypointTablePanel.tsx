@@ -36,6 +36,7 @@ import {
   mapping,
   setField,
 } from "../../mission/catalog";
+import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
 import { legDistances, nextLegs } from "../../mission/geo";
 import { climbLimits, legIsSloped, steepLeg } from "../../mission/pitchLimits";
 import { paramStore } from "../../config/paramStore";
@@ -391,6 +392,7 @@ function ListTable() {
   const catalog = useStore(catalogStore);
   const { family } = usePlanFamily();
   const units = useUnits();
+  const fallbacks = useFallbackValues(family);
   /** DMS / UTM / MGRS: one "pos" column instead of Lat and Lon. */
   const coords = useCoordFormat();
   const grid = coords !== "dd";
@@ -1101,14 +1103,26 @@ function ListTable() {
                         // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
                         const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
                         const commitField = (v: number) => edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family));
+                        // 0 = the firmware decides: show what it will use (faint) when known.
+                        const fb = value === 0 && isMission ? fieldFallback(plan.items, i, plan.home, f.id, family, (n) => fallbacks.get(n)) : undefined;
+                        const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
+                        // A value the firmware never reads (Plane LOITER_TIME radius: only its sign): yellow, like a steep leg.
+                        const loiterRad = fallbacks.get("WP_LOITER_RAD");
+                        const ignored = radiusIgnored(it.command, f.id, family) && loiterTimeRadiusMisleads(getField(it, f.id, family)!, loiterRad);
+                        const ignoredWhy = `ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD${loiterRad === undefined ? "" : ` (${loiterRad})`}. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction${loiterRad !== undefined && loiterRad < 0 ? " (counter-clockwise: it is negative)" : ""}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.`;
                         return (
-                          <td key={f.id} {...cell(f.id, AUTO_FIELDS.has(f.id) ? "auto" : "")}>
+                          <td key={f.id} {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}`)}>
                             {AUTO_FIELDS.has(f.id) ? (
                               <span title={f.hint}>{value}</span>
                             ) : m.choices.length ? (
                               <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
                             ) : (
-                              <NumCell value={value} decimals={3} onCommit={commitField} title={`${f.hint} (P${m.slot})`} />
+                              <NumCell value={value} decimals={3} onCommit={commitField}
+                                {...(ignored
+                                  ? { title: ignoredWhy }
+                                  : fbShown === undefined
+                                  ? { title: `${f.hint} (P${m.slot})` }
+                                  : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })} />
                             )}
                           </td>
                         );

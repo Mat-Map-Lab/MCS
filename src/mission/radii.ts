@@ -1,10 +1,12 @@
 // Radius circles for mission items, for the maps: loiter radius (LOITER_UNLIM / TURNS / TIME /
 // TO_ALT…) and waypoint acceptance radius. Values come ONLY through the fixed-column mapping
 // (`getField`), so a circle always shows the same parameter the table's column shows.
-// A radius of 0 means "use the autopilot's parameter"; when the vehicle's parameters are loaded
-// (CONFIG) that value is drawn instead, marked `fromParam` (drawn fainter).
+// Where the firmware flies its parameter instead of the item's radius (`fallbacks.ts`: a radius of
+// 0, a Plane loiter radius of 1 m or less, every Plane LOITER_TIME), that parameter's value is
+// drawn when known, marked `fromParam` (drawn fainter).
 import type { MissionItem } from "../core/types";
-import { type Family, PLANE, ROVER, getField, isPositional } from "./catalog";
+import { type Family, ROVER, getField, isPositional } from "./catalog";
+import { paramRadius, radiusIgnored } from "./fallbacks";
 
 export type RadiusKind = "loiter" | "accept";
 
@@ -27,12 +29,6 @@ export interface RadiusCircle {
   direction?: LoiterDirection;
 }
 
-/** Autopilot parameters used when an item's radius is 0 (ArduPlane). */
-const PARAM_FALLBACK: Record<RadiusKind, Partial<Record<Family, string>>> = {
-  loiter: { [PLANE]: "WP_LOITER_RAD" },
-  accept: { [PLANE]: "WP_RADIUS" },
-};
-
 /** The vehicle's own loiter radius, in meters (Plane WP_LOITER_RAD, Rover LOIT_RADIUS; negative
  *  = anticlockwise): the Actions tab sets it, the DATA map draws it around a guided target. */
 export const LOITER_RADIUS_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
@@ -50,15 +46,11 @@ export function missionRadii(
     for (const kind of ["loiter", "accept"] as const) {
       const value = getField(it, FIELD[kind], family);
       if (value === undefined) continue; // this command has no such column for this vehicle
-      let signed = value;
-      let fromParam = false;
-      if (signed === 0) {
-        const name = PARAM_FALLBACK[kind][family];
-        const p = name ? param(name) : undefined;
-        if (p === undefined) continue;
-        signed = p;
-        fromParam = true;
-      }
+      // The vehicle's parameter where the firmware flies it instead (fallbacks.ts).
+      const flown = paramRadius(it.command, FIELD[kind], family, value, param);
+      const fromParam = flown !== undefined;
+      if (!fromParam && (value === 0 || radiusIgnored(it.command, FIELD[kind], family))) continue; // parameter not known
+      const signed = flown ?? value;
       const radius = Math.abs(signed);
       if (!(radius > 0 && Number.isFinite(radius))) continue;
       const c: RadiusCircle = { index, lat: it.x, lon: it.y, radius, kind, fromParam };

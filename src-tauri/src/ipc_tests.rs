@@ -61,6 +61,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
             super::plan::terrain_range,
+            super::config::param_read,
             super::plugins::plugins_list,
             super::plugins::plugin_add,
             super::plugins::plugin_set_enabled,
@@ -192,6 +193,34 @@ fn send_command_reaches_the_vehicle_as_command_long() {
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!((got.param1, got.param2), (9.0, 1900.0));
     assert_eq!((got.target_system, got.target_component), (1, 1));
+}
+
+/// One parameter read by name (the maps' fallback values): PARAM_REQUEST_READ for that name, the
+/// vehicle's answer back as a number, and a readable error for a name the vehicle doesn't have.
+#[test]
+fn param_read_asks_for_one_parameter_by_name() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let vc = v.clone();
+    std::thread::spawn(move || {
+        for (m, _) in rx {
+            if let MavMessage::PARAM_REQUEST_READ(r) = m {
+                if r.param_id.to_str().unwrap_or("") == "WP_LOITER_RAD" && r.param_index == -1 {
+                    let _ = vc.send(&H, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                        param_value: -80.0,
+                        param_count: 1,
+                        param_index: 0,
+                        param_id: "WP_LOITER_RAD".into(),
+                        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT16,
+                    }));
+                }
+            }
+        }
+    });
+    assert_eq!(invoke(&webview, "param_read", json!({ "sysid": 1, "name": "WP_LOITER_RAD" })), Ok(json!(-80.0)));
+    let r = invoke(&webview, "param_read", json!({ "sysid": 1, "name": "NOT_A_PARAM" }));
+    assert!(matches!(&r, Err(Value::String(s)) if s.contains("NOT_A_PARAM")), "{r:?}");
 }
 
 #[test]

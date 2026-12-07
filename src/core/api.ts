@@ -87,6 +87,8 @@ export const api = {
   paramSet: (sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
     call("param_set", { sysid, compid, name, value, ptype }),
   paramsCommit: (sysid: number, compid: number | null) => call("params_commit", { sysid, compid }),
+  /** One parameter of `sysid`'s autopilot by name (not the full list; mission/fallbacks.ts). */
+  paramRead: (sysid: number, name: string) => call("param_read", { sysid, name }),
   /** Parameter descriptions for this firmware, matched to vehicle `sysid`'s version when given
    *  (the release it runs, else the closest, else the latest; see mcs_vehicle::param_meta). */
   paramMeta: (firmware: Firmware, sysid?: number) => call("param_meta", { firmware, sysid: sysid ?? null }),
