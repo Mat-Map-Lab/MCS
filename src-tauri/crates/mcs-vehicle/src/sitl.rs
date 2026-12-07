@@ -481,6 +481,7 @@ mod tests {
     /// parameters) instead of downloaded. The "binary" here is a dummy, so starting it fails
     /// after the copy, without touching the network.
     #[test]
+    #[cfg(windows)] // the bundled simulators are Windows (Cygwin) builds
     fn bundled_stable_simulator_is_copied_not_downloaded() {
         let base = std::env::temp_dir().join(format!("mcs-sitl-bundle-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
@@ -539,6 +540,7 @@ mod tests {
     /// A custom `.elf` is copied to `custom\<name>.exe` and run with the extra arguments last;
     /// the stable runtime DLLs are still prepared (from the bundle here, so no network).
     #[test]
+    #[cfg(windows)] // as above
     fn custom_binary_and_extra_arguments() {
         let base = std::env::temp_dir().join(format!("mcs-sitl-custom-{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);

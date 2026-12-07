@@ -1,45 +1,53 @@
 # Releasing MCS
 
-Steps for publishing an installer. The license notices are generated; the release must still
-meet the obligations of the GPL for the programs it ships, which these steps cover.
+A release is built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is
+pushed: the Windows installer (with the ArduPilot SITL simulators), the Linux `.deb` and `.rpm`,
+and the source of the GPL / LGPL binaries the installer ships. It ends as a **draft** GitHub
+Release that you read and publish.
 
 1. **Version:** set the same version in `package.json`, `src-tauri/Cargo.toml` and
-   `src-tauri/tauri.conf.json`.
-2. **Simulators:** `node scripts/fetch-sitl.mjs --update` fetches ArduPilot's current stable
-   SITL builds and the Cygwin DLLs they load, and rewrites `src-tauri/sitl-bundle/NOTICE.txt`
-   (ArduPilot commit, Cygwin version, links to the source). Read the notice: it is what ships.
-3. **Cygwin source:** `node scripts/fetch-cygwin-sources.mjs` finds, on a Cygwin mirror, the
-   package versions whose DLLs are the bundled ones (compared byte for byte, Cygwin's rebase
-   undone) and downloads their source packages (checked against the mirror's SHA-512) to
-   `src-tauri/target/release/bundle/third-party-source/`. It records them in
-   `sitl-bundle/cygwin-sources.json`, from which the build names them in `NOTICE.txt`. Run it
-   again after every `--update`. If a DLL matches no version on the mirror (mirrors drop old
-   versions), get that source package from the
-   [Cygwin Time Machine](http://www.crouchingtiger.com/cygwin-time-machine/) instead.
-4. **Checks:** `npm run check` (includes the third-party notices check), and on a release build
-   `npm run check:startup`.
-5. **Build:** `npm run tauri build`. It must not warn "the Cygwin source packages of these DLLs
-   are not recorded". The installer is in `src-tauri/target/release/bundle/nsis/` and installs
-   `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` and `sitl\NOTICE.txt` with the program. **It contains
-   binaries only, no source code:** the source of the GPL / LGPL programs it ships (the ArduPilot
-   simulators, the Cygwin and GCC runtime libraries) is available as in step 6, and `NOTICE.txt`
-   and the About dialog link to it.
-6. **Publish:** tag the release commit and publish the tag (`git tag v<version>`,
-   `git push origin v<version>`), so MCS's own source is the tagged code. Then create the GitHub
-   Release for that tag with the installer **and the Cygwin source packages as separate assets**:
+   `src-tauri/tauri.conf.json` (and `Cargo.lock`, which any cargo command updates), in a pull
+   request like any other change. The release fails if the tag doesn't match all three.
+2. **Startup time (optional):** `npm run check:startup` on a release build, on your own PC:
+   CI runners are too noisy to time startup.
+3. **Tag:** on the merged commit of main, `git tag v<version>` and `git push origin v<version>`,
+   so MCS's own source is the tagged code. The tag must be `v<version>`: `NOTICE.txt` and the
+   About dialog link to `https://github.com/Mat-Map-Lab/MCS/releases/tag/v<version>`.
+4. **What the workflow does** (Actions tab, "release"):
+   - runs every check of `check.yml`;
+   - **Windows:** `node scripts/fetch-sitl.mjs` fetches ArduPilot's current stable SITL builds
+     and the Cygwin DLLs they load; `node scripts/fetch-cygwin-sources.mjs` finds, on a Cygwin
+     mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
+     Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
+     SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them. The
+     build fails if it warns "the Cygwin source packages of these DLLs are not recorded";
+   - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
+     `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
+   - drafts the GitHub Release for the tag with the installer, the Linux packages **and the
+     Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
+     simulators, followed by the merged pull requests.
+5. **Publish:** open the draft (Releases), read the notes, add what users should know, and
+   publish it. Screenshots in release notes: only open map sources (Sentinel-2, USGS,
+   OpenStreetMap, FAA), never Google or Bing imagery.
 
-   ```sh
-   # Git Bash (PowerShell would pass the * through unexpanded)
-   gh release create v<version> --verify-tag --title "MCS <version>" --notes-file <notes> \
-     src-tauri/target/release/bundle/nsis/MCS_<version>_x64-setup.exe \
-     src-tauri/target/release/bundle/third-party-source/*
-   ```
+The installer contains binaries only, no source code: the source of the GPL / LGPL programs it
+ships (the ArduPilot simulators, the Cygwin and GCC runtime libraries) is the ArduPilot commit
+the notes and `NOTICE.txt` link (ArduPilot's own repository; we don't archive it) and the
+attached Cygwin source packages. **Never delete a release or its source assets** while its
+installer may still be passed on: the GPL keeps us responsible for that source.
 
-   The tag must be `v<version>` (the version in step 1): `NOTICE.txt` and the About dialog link
-   to `https://github.com/Mat-Map-Lab/MCS/releases/tag/v<version>`. In the release notes, say
-   where the source of the bundled simulators is: the ArduPilot commit URL from `NOTICE.txt`
-   (ArduPilot's own repository; we don't archive it) and the attached Cygwin source packages.
-   **Never delete a release or its source assets** while its installer may still be passed on:
-   the GPL keeps us responsible for that source.
-7. **Screenshots** in release notes: only open map sources (Sentinel-2, USGS, OpenStreetMap,
-   FAA), never Google or Bing imagery.
+## When the workflow fails
+- **A Cygwin DLL matches no version on the mirrors** (mirrors drop old versions): get that source
+  package from the [Cygwin Time Machine](http://www.crouchingtiger.com/cygwin-time-machine/),
+  build on your own PC (below) and attach it by hand.
+- **Fix and retry:** fix it on main, delete the tag (`git push --delete origin v<version>`,
+  `git tag -d v<version>`; never once its release is published) and the draft, then tag again.
+
+## Building on your own PC
+`npm run tauri build`. On Windows: first `node scripts/fetch-sitl.mjs --update` (read the
+`src-tauri/sitl-bundle/NOTICE.txt` it writes: it is what ships) and
+`node scripts/fetch-cygwin-sources.mjs` (run it again after every `--update`); the installer is in
+`src-tauri/target/release/bundle/nsis/`, the source packages in
+`src-tauri/target/release/bundle/third-party-source/`. On Linux, install the packages in
+`.github/actions/linux-deps/action.yml` first; the packages are in
+`src-tauri/target/release/bundle/deb/` and `rpm/`.

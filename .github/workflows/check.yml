@@ -1,36 +1,49 @@
-# Runs the same checks as `npm run check` (contract, third-party notices, bundle budget, UI and
-# Rust tests) on every pull request and on pushes to main. Windows only: MCS is a Windows app.
-# Contributors and agents don't run them before opening a PR: this is where they run. Each check
-# is its own step and every one runs even after another fails, so the PR shows all failures by
-# name at once. Keep the steps in step with the "check" script in package.json.
+# Runs the checks of `npm run check` (router and skills, contract, third-party notices, bundle
+# budget, UI and Rust tests) on every pull request and on pushes to main, and before every release
+# (release.yml calls it). Contributors and agents don't run them before opening a PR: this is
+# where they run.
+#
+# Fast PRs: the checks run as parallel jobs, so the slowest one (a Rust build) sets the time, not
+# their sum. Within a job every step runs even after another fails, so the PR shows all failures
+# by name at once. The last job, `check`, passes only when every other one did: it is the one to
+# require in branch protection. Keep the jobs in step with the "check" script in package.json.
+#
+# Where each runs: the UI checks on Linux (same results, a fraction of the setup time); the
+# contract and the Rust tests on Windows, the platform MCS ships for first; the Rust tests on
+# Linux too, so the Linux build of release.yml can't break unnoticed.
 name: check
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a PR replaces its running checks; runs on main and releases always finish.
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  # Line numbers in backtraces without full debug info: much faster linking on Windows, smaller
+  # caches.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
-  check:
-    runs-on: windows-latest
-    timeout-minutes: 60
+  ui:
+    name: UI (skills, types, bundle, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
       - id: install
         run: npm ci
       - name: Router and skills
@@ -38,18 +51,81 @@ jobs:
       - name: Type-check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx tsc --noEmit && npx tsc --noEmit -p tsconfig.test.json
-      - name: UI / Rust contract
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run check:contract
-      - name: Third-party notices
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run check:notices
       - name: Startup bundle budget
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:bundle
       - name: UI tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
-      - name: Rust tests
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run check:rust
+
+  notices:
+    name: Third-party notices
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      # Only the crate sources (the license files are read from them), no build.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-targets: false
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: npm run check:notices
+
+  contract:
+    name: UI / Rust contract
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      # Caches are written by main only (PRs read them): PR caches would push main's out of the
+      # repository's cache quota.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
+      - run: npm run check:contract
+
+  rust:
+    name: Rust tests (${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo test --workspace --locked
+        working-directory: src-tauri
+
+  check:
+    name: check
+    if: ${{ always() }}
+    needs: [ui, notices, contract, rust]
+    runs-on: ubuntu-latest
+    steps:
+      - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "Failed: see the jobs above (ui=${{ needs.ui.result }}, notices=${{ needs.notices.result }}, contract=${{ needs.contract.result }}, rust=${{ needs.rust.result }})"
+          exit 1
+      - run: echo "All checks passed"
