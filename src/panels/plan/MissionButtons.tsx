@@ -1,6 +1,6 @@
 // Read / Write (vehicle) and Load / Save (.waypoints file) for whichever list is being edited
-// (mission, fence or rally points), plus KML import in Fence mode. Used by the PLAN Mission
-// panel and the Waypoints panel's toolbar (so they also work from the DATA screen).
+// (mission, fence or rally points), plus KML import. Used by the Mission panel's toolbar (so
+// they also work from the DATA screen).
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
 import { useStore, useThrottledStore } from "../../core/store";

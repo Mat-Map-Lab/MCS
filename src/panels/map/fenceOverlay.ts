@@ -17,7 +17,8 @@ const MIN_EDGE_PX = 40;
 export interface FenceOverlayOptions {
   id: string;
   editable: boolean;
-  onSelect?: (index: number) => void;
+  /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out). */
+  onSelect?: (index: number, add: boolean) => void;
   /** Drag of a corner, a circle center or the return point. */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   /** Drag of a circle's radius handle (meters). */
@@ -86,7 +87,8 @@ export class FenceOverlay {
     this.map.setPaintProperty(`${src}-line`, "line-opacity", this.opts.editable ? 0.95 : 0.6);
   }
 
-  update(items: FenceItem[], selected: number | null) {
+  /** `selected`: indexes of the selected items. */
+  update(items: FenceItem[], selected: ReadonlySet<number> | null) {
     if (!this.ready) {
       this.pending = () => this.update(items, selected);
       return;
@@ -135,7 +137,7 @@ export class FenceOverlay {
     for (const place of this.placers) place(shapes);
     for (const m of this.markers) {
       const el = m.getElement();
-      el.classList.toggle("selected", el.dataset.index !== undefined && Number(el.dataset.index) === selected);
+      el.classList.toggle("selected", el.dataset.index !== undefined && (selected?.has(Number(el.dataset.index)) ?? false));
     }
     this.updateEdgeVisibility();
   }
@@ -269,7 +271,7 @@ export class FenceOverlay {
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      this.opts.onSelect?.(idx());
+      this.opts.onSelect?.(idx(), e.ctrlKey || e.metaKey);
     });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -306,7 +308,8 @@ export class FenceOverlay {
 
 export interface RallyOverlayOptions {
   editable: boolean;
-  onSelect?: (index: number) => void;
+  /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out). */
+  onSelect?: (index: number, add: boolean) => void;
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
 }
@@ -326,7 +329,7 @@ export class RallyOverlay {
     });
   }
 
-  update(items: MissionItem[], selected: number | null) {
+  update(items: MissionItem[], selected: ReadonlySet<number> | null) {
     const points = items.map((it, index) => ({ it, index })).filter(({ it }) => it.x !== 0 || it.y !== 0);
     while (this.markers.length > points.length) this.markers.pop()!.remove();
     points.forEach(({ it, index }, k) => {
@@ -336,7 +339,7 @@ export class RallyOverlay {
       el.dataset.index = String(index);
       el.textContent = `R${index + 1}`;
       el.title = `Rally point ${index + 1}`;
-      el.classList.toggle("selected", index === selected);
+      el.classList.toggle("selected", selected?.has(index) ?? false);
       m.setLngLat([it.y, it.x]);
     });
   }
@@ -348,7 +351,7 @@ export class RallyOverlay {
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      this.opts.onSelect?.(idx());
+      this.opts.onSelect?.(idx(), e.ctrlKey || e.metaKey);
     });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();

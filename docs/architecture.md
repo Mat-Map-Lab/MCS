@@ -140,7 +140,9 @@ src/                    web UI (TypeScript/React)
                         dataDir (map + terrain data folder, applied before the UI renders)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
-                        kmlImport, radii, jumps, geo,
+                        kmlImport, radii, jumps, geo, constraints (locked position / alt /
+                        leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
+                        route (shortest order through selected waypoints),
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's
@@ -174,7 +176,7 @@ src/                    web UI (TypeScript/React)
                         setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
                         Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
-    plan/               PlanMapPanel, WaypointTablePanel, PlanToolsPanel, PlanModeSwitch, MissionButtons
+    plan/               PlanMapPanel, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)

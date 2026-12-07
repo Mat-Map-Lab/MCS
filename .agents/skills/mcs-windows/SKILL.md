@@ -22,7 +22,7 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   (Workspace), and a ▾ menu (pop-out → "Return to MCS"). A single-panel pop-out hides its tab bar;
   its ⇲ ▾ buttons appear in the top-right corner on hover (styles.css). Pop-out titles carry the
   screen name. Planning shortcuts (`shell/planShortcuts.ts`: Ctrl+Z/Y, Delete) work on any screen
-  whose grid holds the Planner Map or a Waypoints table, and in pop-outs holding one.
+  whose grid holds the Planner Map or a Mission panel, and in pop-outs holding one.
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); dock layouts are
   saved under `layout.<workspace id>.v<n>` — bump a built-in's version if panel ids change incompatibly.
 

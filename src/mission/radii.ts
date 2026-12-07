@@ -4,9 +4,12 @@
 // A radius of 0 means "use the autopilot's parameter"; when the vehicle's parameters are loaded
 // (CONFIG) that value is drawn instead, marked `fromParam` (drawn fainter).
 import type { MissionItem } from "../core/types";
-import { type Family, PLANE, getField, isPositional } from "./catalog";
+import { type Family, PLANE, ROVER, getField, isPositional } from "./catalog";
 
 export type RadiusKind = "loiter" | "accept";
+
+/** Which way a loiter circle is flown (a negative radius = counter-clockwise). */
+export type LoiterDirection = "cw" | "ccw";
 
 export interface RadiusCircle {
   /** Item index in the mission list. */
@@ -18,6 +21,10 @@ export interface RadiusCircle {
   kind: RadiusKind;
   /** True when the item's radius is 0 and the vehicle parameter's value is shown. */
   fromParam: boolean;
+  /** Loiter circles a plane or copter flies around: which way (the sign of the item's radius,
+   *  or of the parameter's when it is 0). Absent for acceptance radii and rovers (which hold
+   *  inside the circle rather than fly around it). */
+  direction?: LoiterDirection;
 }
 
 /** Autopilot parameters used when an item's radius is 0 (ArduPlane). */
@@ -43,16 +50,20 @@ export function missionRadii(
     for (const kind of ["loiter", "accept"] as const) {
       const value = getField(it, FIELD[kind], family);
       if (value === undefined) continue; // this command has no such column for this vehicle
-      let radius = Math.abs(value);
+      let signed = value;
       let fromParam = false;
-      if (radius === 0) {
+      if (signed === 0) {
         const name = PARAM_FALLBACK[kind][family];
         const p = name ? param(name) : undefined;
         if (p === undefined) continue;
-        radius = Math.abs(p);
+        signed = p;
         fromParam = true;
       }
-      if (radius > 0 && Number.isFinite(radius)) out.push({ index, lat: it.x, lon: it.y, radius, kind, fromParam });
+      const radius = Math.abs(signed);
+      if (!(radius > 0 && Number.isFinite(radius))) continue;
+      const c: RadiusCircle = { index, lat: it.x, lon: it.y, radius, kind, fromParam };
+      if (kind === "loiter" && family !== ROVER) c.direction = signed < 0 ? "ccw" : "cw";
+      out.push(c);
     }
   });
   return out;
@@ -60,18 +71,22 @@ export function missionRadii(
 
 const R_EARTH = 6371008.8;
 
-/** A closed ring of [lon, lat] points `radius` meters from the center (great-circle distance). */
-export function circleRing(lat: number, lon: number, radius: number, segments = 72): [number, number][] {
+/** The point `radius` meters from the center on `bearing` (radians clockwise from north), as
+ *  [lon, lat], its longitude kept continuous with the center's (no tear at the antimeridian). */
+export function destination(lat: number, lon: number, radius: number, bearing: number): [number, number] {
   const φ1 = (lat * Math.PI) / 180;
   const λ1 = (lon * Math.PI) / 180;
   const δ = radius / R_EARTH;
+  const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(bearing));
+  const λ2 = λ1 + Math.atan2(Math.sin(bearing) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
+  return [lon + ((λ2 - λ1) * 180) / Math.PI, (φ2 * 180) / Math.PI];
+}
+
+/** A closed ring of [lon, lat] points `radius` meters from the center (great-circle distance),
+ *  running clockwise (north, east, south, west), or counter-clockwise when `direction` says so:
+ *  the maps place direction chevrons along the line in the order of its points. */
+export function circleRing(lat: number, lon: number, radius: number, direction: LoiterDirection = "cw", segments = 72): [number, number][] {
   const ring: [number, number][] = [];
-  for (let i = 0; i <= segments; i++) {
-    const θ = (i / segments) * 2 * Math.PI;
-    const φ2 = Math.asin(Math.sin(φ1) * Math.cos(δ) + Math.cos(φ1) * Math.sin(δ) * Math.cos(θ));
-    const λ2 = λ1 + Math.atan2(Math.sin(θ) * Math.sin(δ) * Math.cos(φ1), Math.cos(δ) - Math.sin(φ1) * Math.sin(φ2));
-    // Keep longitudes continuous with the center so a circle on the antimeridian isn't torn.
-    ring.push([lon + (((λ2 - λ1) * 180) / Math.PI), (φ2 * 180) / Math.PI]);
-  }
-  return ring;
+  for (let i = 0; i <= segments; i++) ring.push(destination(lat, lon, radius, (i / segments) * 2 * Math.PI));
+  return direction === "ccw" ? ring.reverse() : ring;
 }

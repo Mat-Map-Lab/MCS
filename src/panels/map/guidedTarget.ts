@@ -3,7 +3,7 @@
 // leaves Guided (a new mode means a new target), disconnects or is gone. A new point replaces it.
 import { findParam } from "../../config/paramStore";
 import { createStore } from "../../core/store";
-import { LOITER_RADIUS_PARAMS } from "../../mission/radii";
+import { LOITER_RADIUS_PARAMS, type LoiterDirection } from "../../mission/radii";
 import { snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 
@@ -54,6 +54,13 @@ export function guidedLoiterRadius(sysid: number): number | null {
   const p = findParam(sysid, LOITER_RADIUS_PARAMS);
   const r = p ? Math.abs(p.value) : 0;
   return r > 0 && Number.isFinite(r) ? r : null;
+}
+
+/** Which way a plane circles its guided target (the sign of WP_LOITER_RAD). Null for rovers
+ *  (LOIT_RADIUS: they hold inside the circle rather than fly around it) and when not known. */
+export function guidedLoiterDirection(sysid: number): LoiterDirection | null {
+  const p = findParam(sysid, ["WP_LOITER_RAD"]);
+  return p && p.value !== 0 && Number.isFinite(p.value) ? (p.value < 0 ? "ccw" : "cw") : null;
 }
 
 let unsubSnapshot: (() => void) | null = null;

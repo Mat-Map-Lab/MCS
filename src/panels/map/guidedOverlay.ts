@@ -1,13 +1,15 @@
 // DATA map: a green pin where each vehicle was sent with "Fly To Here" (its guided target) and,
 // when the vehicle's loiter radius is known (WP_LOITER_RAD on planes, LOIT_RADIUS on rovers,
-// from its parameter list), a dashed green circle of that radius around it: where it will circle.
+// from its parameter list), a dashed green circle of that radius around it: where it will circle,
+// with chevrons showing which way a plane flies it.
 // Shown while the vehicle stays in Guided (guidedTarget.ts).
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature } from "geojson";
 import { paramStore } from "../../config/paramStore";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { circleRing } from "../../mission/radii";
-import { type GuidedTarget, guidedLoiterRadius, guidedTargetStore } from "./guidedTarget";
+import { type GuidedTarget, guidedLoiterDirection, guidedLoiterRadius, guidedTargetStore } from "./guidedTarget";
+import { addLoiterChevrons } from "./loiterChevrons";
 import { onStyleReady } from "./styleReady";
 
 /** Same green as the mission's current waypoint. */
@@ -45,6 +47,7 @@ export class GuidedTargetOverlay {
             paint: { "line-color": GUIDED_COLOR, "line-width": 2, "line-dasharray": [3, 2], "line-opacity": 0.95 },
           });
         }
+        addLoiterChevrons(map, { id: `${SOURCE}-dir`, source: SOURCE, color: GUIDED_COLOR, filter: ["has", "direction"] });
         this.ready = true;
         this.draw();
       }),
@@ -75,10 +78,11 @@ export class GuidedTargetOverlay {
       pin.setLngLat([t.lon, t.lat]);
       pin.getElement().title = pinTitle(t, radius);
       if (radius !== null) {
+        const direction = guidedLoiterDirection(t.sysid);
         circles.push({
           type: "Feature",
-          properties: { sysid: t.sysid },
-          geometry: { type: "LineString", coordinates: circleRing(t.lat, t.lon, radius) },
+          properties: { sysid: t.sysid, ...(direction ? { direction } : {}) },
+          geometry: { type: "LineString", coordinates: circleRing(t.lat, t.lon, radius, direction ?? "cw") },
         });
       }
     }
@@ -89,6 +93,7 @@ export class GuidedTargetOverlay {
     this.unsubs.forEach((u) => u());
     this.pins.forEach((p) => p.remove());
     this.pins.clear();
+    if (this.map.getLayer(`${SOURCE}-dir`)) this.map.removeLayer(`${SOURCE}-dir`);
     if (this.map.getLayer(SOURCE)) this.map.removeLayer(SOURCE);
     if (this.map.getSource(SOURCE)) this.map.removeSource(SOURCE);
   }

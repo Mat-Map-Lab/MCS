@@ -30,7 +30,7 @@ Commands the operator sends in flight, laid out as a grid of tiles.
   Rust waits up to 3 s for the heartbeat to show it, else sends nothing), then MISSION_ITEM_INT
   `current = 2` (guided target) at the clicked point. Fly To Here = current altitude, relative
   frame, click twice by default; Alt… = a popup asking altitude + frame, frame starting as
-  `plan.defaultFrame` (Waypoints tab), its Fly button unconfirmed by default (both on LAYOUT >
+  `plan.defaultFrame` (Mission tab), its Fly button unconfirmed by default (both on LAYOUT >
   Confirmations, "Flight map"). The menu closes only on the user's own drag / zoom (`movestart`
   with `originalEvent`): Follow re-centers on every position update. Accepted point → green pin
   + dashed green loiter circle (`guidedOverlay.ts`; radius = `LOITER_RADIUS_PARAMS` from the
