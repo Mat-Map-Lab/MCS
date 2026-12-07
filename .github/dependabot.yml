@@ -22,6 +22,18 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  # The website (site/, pages.yml): its own package.json, not part of the app or its notices.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    groups:
+      site:
+        patterns: ["*"]
+
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:

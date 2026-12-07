@@ -73,6 +73,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # attest-build-provenance: its signing certificate, and storing the attestation.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -98,12 +101,25 @@ jobs:
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
             echo
+            echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
+            echo
             echo "## Source of the bundled simulators (Windows)"
             echo "The installer contains binaries only. Their source:"
             sed -E 's|^(.*) \(([0-9a-f]+)\)$|- \1: https://github.com/ArduPilot/ardupilot/tree/\2|' sitl.txt
             echo "- The Cygwin and GCC runtime libraries: the source packages attached to this release (\`.tar.*\`)."
           } > notes.md
           cat notes.md
+      # Build provenance: a signed record that each package was built by this workflow from this
+      # commit (`gh attestation verify <file> --repo <owner>/MCS`; the website's Download page).
+      # MCS's own packages only: the Cygwin source packages are downloaded, not built here.
+      - name: Attest the packages
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            assets/nsis/*-setup.exe
+            assets/portable/*.zip
+            assets/deb/*.deb
+            assets/rpm/*.rpm
       - name: Move the tag, upload the new files, remove the old ones
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,4 @@
+# VitePress output and cache; the logo is copied from ../app-icon.svg by `npm run logo`.
+docs/.vitepress/dist
+docs/.vitepress/cache
+docs/public/logo.svg

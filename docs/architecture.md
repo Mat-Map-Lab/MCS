@@ -44,6 +44,8 @@ npm commands run from the repo root; cargo commands run from `src-tauri/`.
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
+site/                   the website (VitePress, own package.json; GitHub Pages via .github/workflows/pages.yml):
+                        landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files)
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
   Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log

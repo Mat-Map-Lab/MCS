@@ -1,0 +1,16 @@
+{
+  "name": "mcs-site",
+  "private": true,
+  "description": "The MCS website (GitHub Pages): landing page, guide, downloads. Built by .github/workflows/pages.yml.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "logo": "node -e \"const fs=require('fs');fs.mkdirSync('docs/public',{recursive:true});fs.copyFileSync('../app-icon.svg','docs/public/logo.svg')\"",
+    "dev": "npm run logo && vitepress dev docs",
+    "build": "npm run logo && vitepress build docs",
+    "preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}
