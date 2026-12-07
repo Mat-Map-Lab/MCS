@@ -734,7 +734,7 @@ function ListTable() {
       const win = e.currentTarget.ownerDocument.defaultView ?? window;
       setPosMenu({
         x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
-        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 190)),
+        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 240)),
         key, lat, lon,
       });
     };
