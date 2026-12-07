@@ -112,6 +112,11 @@ export function setPlanMode(mode: PlanMode) {
   syncHistory();
 }
 
+/** "Fit the plan map to what is being edited" requests (e.g. after a file is loaded): the PLAN
+ *  map subscribes and zooms as its Fit button does. */
+export const planFitStore = createStore(0);
+export const requestPlanFit = () => planFitStore.set(planFitStore.get() + 1);
+
 /** Mirror of the active document, for views that show whichever one is being edited. */
 export const activePlanStore = createStore<PlanState>(docs[active()].store.get());
 const syncActive = () => activePlanStore.set(docs[active()].store.get());
