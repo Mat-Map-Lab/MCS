@@ -1,0 +1,60 @@
+# The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/.
+# Pull requests that touch it build it (so a broken page fails the PR); pushes to main build and
+# publish it. Needs Settings > Pages > Source: "GitHub Actions".
+#
+# The Download page reads the releases from GitHub's API in the browser, so a new release or
+# nightly shows there without rebuilding the site. The site hosts no downloads.
+name: pages
+
+on:
+  pull_request:
+    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
+  push:
+    branches: [main]
+    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One publish at a time; a newer push replaces a waiting one, never a running one.
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/docs/.vitepress/dist
+
+  deploy:
+    name: Publish
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
