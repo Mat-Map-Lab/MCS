@@ -65,7 +65,7 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
 | `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
 | `mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, CONFIG > Plugins, the Plugin panel, a page's bridge |
-| `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases |
+| `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
 | `mcs-tests/SKILL.md` | writing, placing or running tests; stress tests; the latency benchmark |
 | `mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |
 | `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |

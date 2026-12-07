@@ -1,6 +1,7 @@
 // About MCS (⚙ menu > About MCS…): version (app version + the git commit the build was made from,
 // stamped by vite.config.ts), the GitHub repository, the source of the bundled SITL simulators
-// (ArduPilot commit; Cygwin source packages on this version's GitHub Release, RELEASING.md), and
+// (ArduPilot commit; Cygwin source packages on this version's GitHub Release, or the rolling
+// `nightly` one for a nightly build, as in scripts/fetch-sitl.mjs; RELEASING.md), and
 // its authors. Links open in the system browser. Closes on the backdrop, Close or Escape.
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
@@ -83,7 +84,13 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
                 ))}
                 <br />
                 Cygwin runtime source:{" "}
-                {version ? <Link href={`${REPO_URL}/releases/tag/v${version}`}>MCS v{version} release</Link> : "MCS release page"}
+                {version?.includes("-nightly.") ? (
+                  <Link href={`${REPO_URL}/releases/tag/nightly`}>MCS nightly release</Link>
+                ) : version ? (
+                  <Link href={`${REPO_URL}/releases/tag/v${version}`}>MCS v{version} release</Link>
+                ) : (
+                  "MCS release page"
+                )}
                 <div className="muted">Licenses: sitl\NOTICE.txt in the program folder</div>
               </td>
             </tr>

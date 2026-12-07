@@ -39,6 +39,17 @@ the notes and `NOTICE.txt` link (ArduPilot's own repository; we don't archive it
 attached Cygwin source packages. **Never delete a release or its source assets** while its
 installer may still be passed on: the GPL keeps us responsible for that source.
 
+## Nightly builds
+`.github/workflows/nightly.yml` runs at 06:00 UTC (or by hand: Actions, "nightly", Run workflow;
+"force" builds even when nothing changed). When main has commits since the `nightly` tag, it
+runs every check, builds the same packages as a release (`.github/workflows/build.yml`, which
+`release.yml` uses too) as version `<next patch>-nightly.<YYYYMMDD>` (e.g.
+`0.1.2-nightly.20261207`; nothing is committed), moves the `nightly` tag to that commit and
+replaces the binaries of the **`nightly` prerelease** (one, rolling). A nightly's `NOTICE.txt`
+and About dialog link to `releases/tag/nightly`, so the Cygwin source packages go there too and
+are never removed: only the old binaries are. **Never delete the `nightly` release or its
+`.tar.*` assets.** Nothing to do by hand; a failed night leaves the previous nightly in place.
+
 ## When the workflow fails
 - **A Cygwin DLL matches no version on the mirrors** (mirrors drop old versions): get that source
   package from the [Cygwin Time Machine](http://www.crouchingtiger.com/cygwin-time-machine/),
