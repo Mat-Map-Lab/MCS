@@ -25,7 +25,7 @@ function chevronImage(map: MlMap, color: string): string {
   };
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  // Dark outline under the colour so it reads on light imagery too.
+  // Dark outline under the color so it reads on light imagery too.
   path();
   ctx.strokeStyle = "rgba(0, 0, 0, 0.65)";
   ctx.lineWidth = 4.5 * ratio;

@@ -28,7 +28,7 @@ export function KeepAwakeSetting() {
               Keeps the screen on and the PC awake, so it doesn't sleep or lock for inactivity during a flight (a
               simulator counts as a vehicle too). Windows goes back to its usual sleep and lock times when the last
               vehicle disconnects or MCS closes. Locking it yourself (Windows+L) still works, and a lock time set by
-              your organisation's policy still applies.
+              your organization's policy still applies.
             </span>
           </span>
         </label>

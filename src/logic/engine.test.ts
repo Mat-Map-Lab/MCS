@@ -82,7 +82,7 @@ describe("edits and controls go to Rust, in order", () => {
 });
 
 describe("what Rust says", () => {
-  it("state: active functions, HUD texts in their colours, live values", async () => {
+  it("state: active functions, HUD texts in their colors, live values", async () => {
     await app.sendLogic({
       type: "state",
       ...logicState({

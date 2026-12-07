@@ -32,7 +32,7 @@ struct File<'a> {
 
 /// The file's text for these functions and controls.
 pub fn to_text(rules: &[LogicRule], controls: &[LogicControl]) -> String {
-    serde_json::to_string_pretty(&File { format: FORMAT, version: 1, rules, controls }).expect("plain data serialises")
+    serde_json::to_string_pretty(&File { format: FORMAT, version: 1, rules, controls }).expect("plain data serializes")
 }
 
 /// Functions and controls from a file's text.
@@ -106,6 +106,52 @@ mod tests {
         assert_eq!(s.skipped.len(), 2, "{:?}", s.skipped);
         assert!(parse(r#"{"rules": []}"#).is_err());
         assert!(parse("not json").is_err());
+    }
+
+    /// A file as MCS wrote it (format version 1), using every action with every option of its
+    /// choices, every input, comparison, button / switch and rule setting. Frozen: never edit or
+    /// regenerate it. A rename (even a respelling) of anything stored fails these tests, because
+    /// users' files would lose it.
+    const V1_EVERYTHING: &str = include_str!("../testdata/logic-v1.json");
+
+    #[test]
+    fn a_version_1_file_reads_whole_and_writes_back_the_same() {
+        let s = parse(V1_EVERYTHING).unwrap();
+        assert!(s.skipped.is_empty(), "{:?}", s.skipped);
+        let back: Value = serde_json::from_str(&to_text(&s.rules, &s.controls)).unwrap();
+        assert_eq!(back, serde_json::from_str::<Value>(V1_EVERYTHING).unwrap());
+    }
+
+    #[test]
+    fn every_input_parameter_and_option_a_version_1_file_uses_is_still_known() {
+        use crate::catalog;
+        let s = parse(V1_EVERYTHING).unwrap();
+        let mut unknown = Vec::new();
+        for c in s.rules.iter().flat_map(|r| &r.conditions) {
+            if !c.input.starts_with("rule:") && !c.input.starts_with("ctrl:") && catalog::input(&c.input).is_none() {
+                unknown.push(format!("input {}", c.input));
+            }
+        }
+        let rule_actions = s.rules.iter().flat_map(|r| &r.actions);
+        let control_actions = s.controls.iter().flat_map(|c| c.actions.iter().chain(&c.off_actions));
+        for a in rule_actions.chain(control_actions) {
+            let def = catalog::action(a.kind);
+            for (key, value) in &a.params {
+                match def.params.iter().find(|p| &p.key == key) {
+                    None => unknown.push(format!("{:?} parameter {key}", a.kind)),
+                    Some(p) => {
+                        if let Some(options) = &p.options {
+                            if !options.iter().any(|o| o.value == value.text()) {
+                                unknown.push(format!("{:?} {key} option {}", a.kind, value.text()));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        unknown.sort();
+        unknown.dedup();
+        assert!(unknown.is_empty(), "{unknown:#?}");
     }
 
     #[test]

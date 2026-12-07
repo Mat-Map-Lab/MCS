@@ -9,7 +9,7 @@
 // No blocking dialogs in any style.
 //
 // "Allow while armed" (the style's `allowArmed`, on by default): when off, the button works only
-// while the vehicle is disarmed. While armed it is greyed out and does nothing, even when the
+// while the vehicle is disarmed. While armed it is grayed out and does nothing, even when the
 // vehicle arms between the first click and the confirmation. "The vehicle" is `armed` when given
 // (the button acts on one vehicle), else any vehicle on the link.
 //

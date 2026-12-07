@@ -1,6 +1,6 @@
 ---
 name: mcs-ui-controls
-description: "Use when adding or changing a button (especially a risky one), a confirmation, a colour or theme variable, a typed-in or displayed quantity (speed, altitude, distance), or a UI setting."
+description: "Use when adding or changing a button (especially a risky one), a confirmation, a color or theme variable, a typed-in or displayed quantity (speed, altitude, distance), or a UI setting."
 ---
 
 # Buttons, confirmations, units and themes
@@ -27,14 +27,14 @@ User requirements that apply to every panel.
   `core/units.ts` (`useUnits`/`getUnits`, `convert`/`toSI`, `formatQ`, `decimalsFor`; per-quantity
   choice on CONFIG > System, setting `units.v2`). Quantities: speed, alt, dist (ground distances),
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
-  `FIELD_QUANTITY` (catalogue.ts; negative speed = "no change" flag, never converted); Raw P1-P4
+  `FIELD_QUANTITY` (catalog.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
 - **Themes (CONFIG > System > Theme, `core/theme.ts`, `config/ThemeSettings.tsx`):** a theme = values
   for the CSS variables in `styles.css` :root (+ light / dark `color-scheme`, base text size),
   written as a `<style id="mcs-theme">` in the main window and in every pop-out (`themeWindow`,
   kept updated). Built-ins: "MCS Default" (= the stylesheet's own values) and "High Contrast
   (Sunlight)"; user presets `theme.presets.v1`, current `theme.current.v1`; export / import
-  `.mcstheme` (`{ format: "mcs-theme" }`). **New UI colours must use the theme variables** (or
+  `.mcstheme` (`{ format: "mcs-theme" }`). **New UI colors must use the theme variables** (or
   `color-mix` of them), not fixed hex, unless the element sets both its background and its text
   (badges, map markers, toasts). Adding a variable: add it to `:root`, `ThemeVar` / `THEME_VARS`
   and both built-ins (saved themes missing it take it from their built-in / scheme: `cleanTheme`).

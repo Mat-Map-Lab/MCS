@@ -1,4 +1,4 @@
-// LAYOUT > AHRS / HUD > Horizon: the artificial horizon's colours, or an image to use as its
+// LAYOUT > AHRS / HUD > Horizon: the artificial horizon's colors, or an image to use as its
 // background (sky above its middle, ground below). Changes show live on every HUD.
 import { useRef, useState } from "react";
 import { useSetting } from "../core/settings";
@@ -8,11 +8,11 @@ import {
   type HorizonStyle,
   getHorizonStyle,
   imageFileToDataUrl,
-  resetHorizonColours,
+  resetHorizonColors,
   setHorizonStyle,
 } from "../panels/hud/horizonStyle";
 
-const COLOURS: { key: keyof HorizonStyle; label: string }[] = [
+const COLORS: { key: keyof HorizonStyle; label: string }[] = [
   { key: "skyTop", label: "Sky (top)" },
   { key: "skyBottom", label: "Sky (horizon)" },
   { key: "groundTop", label: "Ground (horizon)" },
@@ -24,7 +24,7 @@ export function HorizonEditor() {
   const s = getHorizonStyle();
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const changed = COLOURS.some((c) => s[c.key] !== DEFAULT_HORIZON[c.key]) || s.horizonLine !== DEFAULT_HORIZON.horizonLine || !s.showHorizonLine;
+  const changed = COLORS.some((c) => s[c.key] !== DEFAULT_HORIZON[c.key]) || s.horizonLine !== DEFAULT_HORIZON.horizonLine || !s.showHorizonLine;
 
   const onFile = async (file: File | undefined) => {
     setError(null);
@@ -45,22 +45,22 @@ export function HorizonEditor() {
     <details className="horizon-section" open>
       <summary>Horizon (AHI)</summary>
       <div className="horizon-body">
-        {COLOURS.map((c) => (
-          <label key={c.key} className="colour-row">
+        {COLORS.map((c) => (
+          <label key={c.key} className="color-row">
             <input type="color" value={s[c.key] as string} onChange={(e) => setHorizonStyle({ [c.key]: e.target.value })} />
             {c.label}
           </label>
         ))}
-        <label className="colour-row">
+        <label className="color-row">
           <input type="color" value={s.horizonLine} disabled={!s.showHorizonLine} onChange={(e) => setHorizonStyle({ horizonLine: e.target.value })} />
           <input type="checkbox" checked={s.showHorizonLine} onChange={(e) => setHorizonStyle({ showHorizonLine: e.target.checked })} />
           Horizon line
         </label>
-        <button onClick={() => resetHorizonColours()} disabled={!changed} title="Back to the default colours">Default colours</button>
+        <button onClick={() => resetHorizonColors()} disabled={!changed} title="Back to the default colors">Default colors</button>
 
         <div className="detail-title">Background image</div>
         <div className="muted small">
-          A .png or .jpg used instead of the colours: its middle is the horizon (sky above, ground below). It rolls and
+          A .png or .jpg used instead of the colors: its middle is the horizon (sky above, ground below). It rolls and
           pitches with the vehicle; the pitch ladder and all HUD elements are drawn on top.
         </div>
         {s.image && <img className="horizon-thumb" src={s.image} alt="Horizon background" />}

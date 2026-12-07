@@ -45,7 +45,7 @@ export type OverlayDef =
       radar: boolean;
       defaultOpacity: number;
     }
-  /** The ground coloured by elevation from the SRTM terrain folder (terrainOverlay.ts). */
+  /** The ground colored by elevation from the SRTM terrain folder (terrainOverlay.ts). */
   | { id: OverlayId; label: string; title: string; kind: "terrain"; defaultOpacity: number };
 
 const RADAR_NOTE = "For situational awareness only, not a weather briefing.";
@@ -97,7 +97,7 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
     id: "terrain",
     label: "Terrain",
     title:
-      "The ground coloured from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
+      "The ground colored from the lowest (purple) to the highest (red) point in view, with hill shading, from the SRTM terrain data (zoom level 9 and closer; missing terrain downloads while Online). Not for terrain clearance.",
     kind: "terrain",
     defaultOpacity: 0.6,
   },

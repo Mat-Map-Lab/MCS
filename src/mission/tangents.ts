@@ -4,7 +4,7 @@
 // flown. Values come ONLY through the fixed-column mapping (`getField`).
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { type Family, getField, isPositional } from "./catalogue";
+import { type Family, getField, isPositional } from "./catalog";
 import { bearingDeg } from "./geo";
 import { type RadiusCircle, destination } from "./radii";
 
@@ -28,7 +28,7 @@ export function missionTangents(items: MissionItem[], family: Family, circles: R
     if (!next) continue;
     const d = distanceM(c.lat, c.lon, next.x, next.y);
     if (!(d > c.radius)) continue; // next waypoint inside the circle: no tangent
-    // Angle at the centre between the next waypoint and the tangent point; a clockwise circle
+    // Angle at the center between the next waypoint and the tangent point; a clockwise circle
     // leaves on the side counter-clockwise of the line to the waypoint, and vice versa.
     const α = Math.acos(c.radius / d);
     const toNext = (bearingDeg(c.lat, c.lon, next.x, next.y) * Math.PI) / 180;

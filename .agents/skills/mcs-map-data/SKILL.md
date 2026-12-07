@@ -34,7 +34,7 @@ anchor 3 Sep 2026 (`tiles::chart_edition_start`); a cached chart tile from an ol
 week old is fetched again when online (else the cached one is shown). The advisory under the
 map-type list (`ChartAdvisory` in baseMap.tsx, from `chart_status`) shows the edition shown or
 "Caution: VFR chart is N days out of date". The service's edition comes from its ArcGIS
-catalogue item snippet (the MapServer description is NOT kept up to date). Ticking Online
+catalog item snippet (the MapServer description is NOT kept up to date). Ticking Online
 reloads the chart (`chartReloadStore`, new URL so no cache reuses stale tiles). No bulk
 download: the service forbids tile export, so only viewed tiles are cached.
 

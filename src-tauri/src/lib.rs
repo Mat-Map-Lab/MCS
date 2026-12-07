@@ -518,7 +518,7 @@ fn background_window() -> bool {
     std::env::var_os("MCS_BACKGROUND").is_some_and(|v| v == "1")
 }
 
-/// Show the main window the first time only (a dev reload must not re-maximise it).
+/// Show the main window the first time only (a dev reload must not re-maximize it).
 fn reveal_main_window(window: &WebviewWindow, maximized: bool) {
     static SHOWN: AtomicBool = AtomicBool::new(false);
     if SHOWN.swap(true, Ordering::SeqCst) {
@@ -730,7 +730,7 @@ pub fn run() {
             config::param_docs_remove,
             config::params_load_file,
             config::params_save_file,
-            plan::mission_catalogue,
+            plan::mission_catalog,
             plan::mission_download,
             plan::mission_upload,
             plan::kml_load_file,

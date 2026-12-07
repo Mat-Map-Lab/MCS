@@ -29,7 +29,7 @@ import { AdsbOverlay } from "./adsbOverlay";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Point `distM` metres from (lat, lon) along `bearingDeg`. */
+/** Point `distM` meters from (lat, lon) along `bearingDeg`. */
 function project(lat: number, lon: number, bearingDeg: number, distM: number): [number, number] {
   const b = (bearingDeg * Math.PI) / 180;
   const dLat = (distM * Math.cos(b)) / 111320;
@@ -73,7 +73,7 @@ export function MapPanel() {
       if ((e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker")) return;
       setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng) });
     });
-    // Only the user's own drag / zoom closes the menu: Follow re-centres the map on every
+    // Only the user's own drag / zoom closes the menu: Follow re-centers the map on every
     // position update (no originalEvent), which would close it at once in flight. The menu keeps
     // the point that was right-clicked.
     map.on("movestart", (e) => {
@@ -284,10 +284,10 @@ export function MapPanel() {
       <div ref={containerRef} className="map-canvas" />
       <div className="map-toolbar">
         <MapTypeControls typeKey={typeKey} />
-        <label title="Keep the selected vehicle centred">
+        <label title="Keep the selected vehicle centered">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
         </label>
-        <button onClick={centerOnVehicle} title="Centre on the selected vehicle">Centre</button>
+        <button onClick={centerOnVehicle} title="Center on the selected vehicle">Center</button>
         <button onClick={() => trackStore.clear()} title="Clear the flight track">Clear track</button>
       </div>
       <div className="map-legend">

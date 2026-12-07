@@ -18,7 +18,7 @@ export interface FieldDef {
   get: (v: VehicleState) => number | string | null;
 }
 
-/** Great-circle distance in metres. */
+/** Great-circle distance in meters. */
 export function distanceM(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
   const toRad = Math.PI / 180;

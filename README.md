@@ -65,13 +65,13 @@ The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on PLAN
 screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
 - **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
   point) and click the map. A polygon gets a corner per click until **Finish** (or Esc); drag
-  corners, circle centres and the radius handle; **+** on an edge inserts a corner; right-click
+  corners, circle centers and the radius handle; **+** on an edge inserts a corner; right-click
   for delete / convert inclusion ↔ exclusion. Corner counts are filled in automatically.
 - **Rally:** click the map to add rally points.
 - **Load KML** (any mode) opens a Google Earth `.kml` / `.kmz` file and asks what it becomes:
   **inclusion zone** or **exclusion zone** (its polygons join the fence), or **overlay**: drawn on
   both maps as fixed lines for reference, never sent to the vehicle and never in the way of
-  editing. **Overlay** mode (next to Rally) lists them: show / hide, line colour, name, zoom, remove.
+  editing. **Overlay** mode (next to Rally) lists them: show / hide, line color, name, zoom, remove.
 - **Read / Write / Load / Save** act on the list being edited. Files use Mission Planner's
   `.waypoints` format; a fence or rally file loaded in another mode goes to its own list.
 - The vehicle's fence and rally points are read on connect and drawn on the DATA map. The vehicle
@@ -127,7 +127,7 @@ starts beside itself. A plugin can:
 Each permission is yours to grant. To write one, see [docs/plugins.md](docs/plugins.md) and the
 examples in [examples/plugins/](examples/plugins/).
 
-## Customising
+## Customizing
 
 - Drag panel tabs to rearrange the DATA screen, as in VS Code: drop in the middle of a panel to add
   a tab, near an edge to split it. **⇱** pops a panel out into its own window. The layout is saved
@@ -153,7 +153,7 @@ map shows its attribution. Google and Bing tiles already in the folder are shown
 downloads new ones only if you turn that on in **CONFIG > System** after reading why (their
 tile servers aren't offered to other programs; an administrator can lock it off for a PC with
 the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). **CONFIG > System** also adds your
-own tile servers (your organisation's imagery, a server on a closed network).
+own tile servers (your organization's imagery, a server on a closed network).
 
 The overlay menu next to **Online** lays the FAA VFR sectional, a weather radar or one of your own
 overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD

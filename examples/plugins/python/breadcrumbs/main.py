@@ -53,7 +53,7 @@ def service():
         if state["base"] is None:
             state["base"] = {"lat": v["lat"], "lon": v["lon"]}
             mcs.send({"type": "marker", "id": "base", **state["base"], "label": "Base", "draggable": True})
-        distance_m = metres(v, state["base"])
+        distance_m = meters(v, state["base"])
         mcs.status(f"{v['modeName']}, {round(distance_m)} m from base")
         mcs.send({"type": "page", "data": {"sysid": v["sysid"], "mode": v["modeName"], "distanceM": distance_m}})
 
@@ -85,7 +85,7 @@ def service():
     mcs.run()
 
 
-def metres(a, b):
+def meters(a, b):
     """Great-circle distance, m."""
     rad = math.pi / 180
     d_lat = (b["lat"] - a["lat"]) * rad

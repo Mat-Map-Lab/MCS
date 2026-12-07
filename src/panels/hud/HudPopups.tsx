@@ -88,7 +88,7 @@ export function PrearmPanel() {
   );
 }
 
-/** Horizontal bar 0..max with caution/bad colouring. */
+/** Horizontal bar 0..max with caution/bad coloring. */
 function LevelBar(props: { label: string; value: number; max: number; caution: number; bad: number; fmt?: (n: number) => string }) {
   const { label, value, max, caution, bad } = props;
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -139,7 +139,7 @@ export function EkfPanel() {
           <LevelBar label="Terrain alt" value={e.terrain} max={1.2} caution={0.5} bad={0.8} />
           {!px4 && (
             <div className="ekf-flags">
-              {(e.flags & EKF_UNINITIALIZED) !== 0 && <div className="bad-text">EKF not initialised</div>}
+              {(e.flags & EKF_UNINITIALIZED) !== 0 && <div className="bad-text">EKF not initialized</div>}
               {(e.flags & EKF_GPS_GLITCHING) !== 0 && <div className="bad-text">GPS glitching</div>}
               {EKF_FLAGS.map(([bit, name]) => (
                 <div key={bit} className={(e.flags & bit) !== 0 ? "flag-on" : "flag-off"}>

@@ -1,4 +1,4 @@
-// Mission command catalogue (from crates/mcs-vehicle/src/mission_commands.rs) and the ONLY code
+// Mission command catalog (from crates/mcs-vehicle/src/mission_commands.rs) and the ONLY code
 // that maps the editor's fixed columns onto raw P1-P4 slots.
 //
 // Rules (mirroring the Rust side, which is unit-tested):
@@ -8,7 +8,7 @@
 //  * Changing a row's command resets P1-P4 (their meaning changes with the command).
 import { api } from "../core/api";
 import { createStore } from "../core/store";
-import type { Catalogue, CommandDef, FieldDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
+import type { Catalog, CommandDef, FieldDef, Firmware, MissionItem, MissionKind, ParamMap } from "../core/types";
 import { type Quantity, type Units, convert, toSI, unit } from "../core/units";
 
 export const PLANE = 1;
@@ -36,15 +36,15 @@ export function familyOf(fw: Firmware): Family | null {
   }
 }
 
-export const catalogueStore = createStore<Catalogue | null>(null);
+export const catalogStore = createStore<Catalog | null>(null);
 
-export async function loadCatalogue() {
-  if (catalogueStore.get()) return;
-  catalogueStore.set(await api.missionCatalogue());
+export async function loadCatalog() {
+  if (catalogStore.get()) return;
+  catalogStore.set(await api.missionCatalog());
 }
 
 export function commandDef(id: number): CommandDef | undefined {
-  return catalogueStore.get()?.commands.find((c) => c.id === id);
+  return catalogStore.get()?.commands.find((c) => c.id === id);
 }
 
 export function commandName(id: number): string {
@@ -53,7 +53,7 @@ export function commandName(id: number): string {
 
 /** Commands offered for a vehicle family in one list (unknown commands stay editable as raw). */
 export function commandsFor(family: Family, kind: MissionKind = "mission"): CommandDef[] {
-  return (catalogueStore.get()?.commands ?? []).filter((c) => c.vehicles & family && c.kind === kind);
+  return (catalogStore.get()?.commands ?? []).filter((c) => c.vehicles & family && c.kind === kind);
 }
 
 /** Which list a command belongs in (unknown commands count as mission commands). */
@@ -62,7 +62,7 @@ export const kindOf = (command: number): MissionKind => commandDef(command)?.kin
 /** Ids of the columns any of a list's commands use, so each mode shows only its own columns. */
 export function fieldsUsedBy(kind: MissionKind): Set<string> {
   const out = new Set<string>();
-  for (const c of catalogueStore.get()?.commands ?? []) if (c.kind === kind) for (const p of c.params) out.add(p.field);
+  for (const c of catalogStore.get()?.commands ?? []) if (c.kind === kind) for (const p of c.params) out.add(p.field);
   return out;
 }
 

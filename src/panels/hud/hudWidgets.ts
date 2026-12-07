@@ -1,5 +1,5 @@
 // HUD widgets: every element on the HUD except the horizon background is a widget that can be
-// shown/hidden, moved and resized (LAYOUT screen). A widget's placement is its CENTRE as a
+// shown/hidden, moved and resized (LAYOUT screen). A widget's placement is its CENTER as a
 // fraction of the HUD's width/height plus a size factor, so a layout fits any panel size.
 // Drawing is plain canvas (no React); each widget draws into its own box at (0,0)-(w,h).
 import { getSetting, setSetting } from "../../core/settings";
@@ -9,9 +9,9 @@ import type { VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
 
 export interface WidgetPlacement {
-  /** Centre, as a fraction of the HUD width (0 = left edge, 1 = right edge). */
+  /** Center, as a fraction of the HUD width (0 = left edge, 1 = right edge). */
   x: number;
-  /** Centre, as a fraction of the HUD height (0 = top, 1 = bottom). */
+  /** Center, as a fraction of the HUD height (0 = top, 1 = bottom). */
   y: number;
   /** Size factor (1 = default size). */
   scale: number;
@@ -30,11 +30,11 @@ export interface HudData {
   armedBanner?: boolean;
   /** Texts from active logic functions (CONFIG > Logic Functions), top to bottom. */
   logicTexts?: { text: string; color: string; large: boolean }[];
-  /** Colour zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
+  /** Color zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
   aoaZones?: AoaZones;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
   editing: boolean;
-  /** Sky / ground colours, horizon line and optional background image (LAYOUT > Horizon). */
+  /** Sky / ground colors, horizon line and optional background image (LAYOUT > Horizon). */
   horizon?: HorizonStyle;
   /** The decoded background image, when there is one and it has loaded. */
   horizonImage?: HTMLImageElement | null;
@@ -59,7 +59,7 @@ const TAPE_BG = "rgba(0,0,0,0.38)";
 const GREEN = "#27a33a";
 const YELLOW = "#d9a400";
 const RED = "#c8221a";
-const GREY = "#5d6168";
+const GRAY = "#5d6168";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
 const deg = Math.PI / 180;
 
@@ -104,7 +104,7 @@ function pill(ctx: CanvasRenderingContext2D, w: number, h: number, k: number, la
   ctx.fillText(label, w / 2, h / 2 + 0.5);
 }
 
-/** Traffic-light colour: < caution green, < bad yellow, else red. */
+/** Traffic-light color: < caution green, < bad yellow, else red. */
 const level = (value: number, caution: number, bad: number) => (value < caution ? GREEN : value < bad ? YELLOW : RED);
 
 // ---------------------------------------------------------------------------------------------
@@ -159,7 +159,7 @@ const headingTape: WidgetDef = {
   },
 };
 
-/** Roll indicator: a labelled arc that turns with the horizon under a fixed pointer. */
+/** Roll indicator: a labeled arc that turns with the horizon under a fixed pointer. */
 const rollArc: WidgetDef = {
   id: "roll",
   label: "Roll indicator",
@@ -172,7 +172,7 @@ const rollArc: WidgetDef = {
   draw(ctx, w, _h, k, d) {
     const r = (w - 36 * k) / 2 / Math.sin(60 * deg);
     const cx = w / 2;
-    const cy = 24 * k + r; // arc centre (below the box)
+    const cy = 24 * k + r; // arc center (below the box)
     const roll = d.v?.roll ?? 0;
     ctx.save();
     ctx.translate(cx, cy);
@@ -455,7 +455,7 @@ const ekf: WidgetDef = {
   size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
   draw(ctx, w, h, k, d) {
     const e = d.v?.ekf;
-    if (!e) return pill(ctx, w, h, k, "EKF", GREY, "#cfd3d8");
+    if (!e) return pill(ctx, w, h, k, "EKF", GRAY, "#cfd3d8");
     pill(ctx, w, h, k, "EKF", level(Math.max(e.velocity, e.posHoriz, e.posVert, e.compass, e.terrain), 0.5, 0.8));
   },
 };
@@ -469,7 +469,7 @@ const vibe: WidgetDef = {
   size: (_W, _H, k) => ({ w: 64 * k, h: 20 * k }),
   draw(ctx, w, h, k, d) {
     const vb = d.v?.vibration;
-    if (!vb) return pill(ctx, w, h, k, "VIBE", GREY, "#cfd3d8");
+    if (!vb) return pill(ctx, w, h, k, "VIBE", GRAY, "#cfd3d8");
     pill(ctx, w, h, k, "VIBE", level(Math.max(vb.x, vb.y, vb.z), 30, 60));
   },
 };
@@ -673,7 +673,7 @@ export interface WidgetBox {
 export function widgetBox(def: WidgetDef, p: WidgetPlacement, W: number, H: number): WidgetBox {
   const u = hudUnit(W, H);
   const { w, h } = def.size(W, H, u * p.scale, p.scale);
-  // Keep the whole box on the HUD (not just its centre), so an element placed near an edge is
+  // Keep the whole box on the HUD (not just its center), so an element placed near an edge is
   // never clipped, whatever the HUD's size or shape.
   const inside = (c: number, size: number, span: number) => (size >= span ? (span - size) / 2 : Math.min(span - size, Math.max(0, c - size / 2)));
   return { id: def.id, x: inside(p.x * W, w, W), y: inside(p.y * H, h, H), w, h };

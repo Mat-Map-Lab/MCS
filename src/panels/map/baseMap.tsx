@@ -101,7 +101,7 @@ class ZoomLevelControl implements IControl {
 export const MAP_TYPE_KEY = "map.type";
 export const MAP_ONLINE_KEY = "map.online";
 
-/** Fresh install: over the former Meigs Field, Chicago (lon, lat; the user's chosen centre). */
+/** Fresh install: over the former Meigs Field, Chicago (lon, lat; the user's chosen center). */
 const MEIGS_VIEW: View = { center: [-87.6084718, 41.8593747], zoom: 14 };
 
 /** A usable map position: finite, on the map, and not "Null Island" (0,0 is what an autopilot
@@ -126,7 +126,7 @@ export function defaultView(): View {
   return MEIGS_VIEW;
 }
 
-/** Create a map in `container`. `viewKey` names the setting its centre/zoom is saved under
+/** Create a map in `container`. `viewKey` names the setting its center/zoom is saved under
  *  (`startViewKey`: where it starts if that has none, e.g. a new copy of a map starts where the
  *  first one is); `typeKey` the setting for its map type (default: shared by all maps). */
 export function createBaseMap(container: HTMLElement, viewKey: string, opts: { typeKey?: string; startViewKey?: string } = {}): MlMap {
@@ -388,7 +388,7 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           value={def?.id ?? "none"}
           onChange={(e) => setOverlay({ ...setting, id: e.target.value })}
           aria-label="Map overlay"
-          title={def ? `Overlay: ${def.title}` : "Lay terrain colours, a chart, weather radar or one of your overlay servers over this map"}
+          title={def ? `Overlay: ${def.title}` : "Lay terrain colors, a chart, weather radar or one of your overlay servers over this map"}
         >
           <option value="none">No overlay</option>
           {builtIn.map((d) => (

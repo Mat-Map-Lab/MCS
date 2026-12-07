@@ -4,12 +4,12 @@
 //! state, readouts, missions, parameters); nothing in mcs-vehicle depends on it.
 //!
 //! - [`model`]: what a function is (stored, edited, exported).
-//! - [`catalogue`]: the inputs and actions (labels for the editor, values for the engine).
+//! - [`catalog`]: the inputs and actions (labels for the editor, values for the engine).
 //! - [`engine`]: pure evaluation: which functions are active, which actions to run.
 //! - [`runner`]: the thread that feeds the engine telemetry and carries out its actions.
 //! - [`store`]: the functions' file.
 
-pub mod catalogue;
+pub mod catalog;
 pub mod engine;
 pub mod model;
 pub mod runner;

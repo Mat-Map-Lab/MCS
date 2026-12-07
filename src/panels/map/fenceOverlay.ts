@@ -1,5 +1,5 @@
 // Draws a geofence (inclusion/exclusion polygons and circles, return point) and rally points on
-// a MapLibre map. Editable on the PLAN map in Fence / Rally mode (drag corners, centres, the
+// a MapLibre map. Editable on the PLAN map in Fence / Rally mode (drag corners, centers, the
 // circle radius handle; ⊕ on each polygon edge inserts a corner); read-only elsewhere (DATA map,
 // and PLAN in other modes, where clicks pass through to the map).
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
@@ -19,9 +19,9 @@ export interface FenceOverlayOptions {
   editable: boolean;
   /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out). */
   onSelect?: (index: number, add: boolean) => void;
-  /** Drag of a corner, a circle centre or the return point. */
+  /** Drag of a corner, a circle center or the return point. */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
-  /** Drag of a circle's radius handle (metres). */
+  /** Drag of a circle's radius handle (meters). */
   onRadius?: (index: number, radius: number, phase: "start" | "move" | "end") => void;
   /** Insert a corner after corner `afterIndex` (an edge's ⊕ clicked or dragged). */
   onInsert?: (afterIndex: number, lat: number, lon: number) => void;
@@ -30,7 +30,7 @@ export interface FenceOverlayOptions {
 
 type FenceItem = MissionItem & { uid?: number; poly?: number };
 
-/** A point `m` metres east of (lat, lon). */
+/** A point `m` meters east of (lat, lon). */
 const east = (lat: number, lon: number, m: number): [number, number] => [lon + m / (111320 * Math.cos((lat * Math.PI) / 180)), lat];
 
 export class FenceOverlay {

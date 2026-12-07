@@ -24,7 +24,7 @@
         const m = e.data;
         if (e.source !== parent || !m || m.mcs !== 1) return;
         if (m.type === "init" || m.type === "theme") {
-          // MCS's colours, so the page matches the user's theme.
+          // MCS's colors, so the page matches the user's theme.
           document.body.style.setProperty("--bg", m.theme.colors.bg);
           document.body.style.setProperty("--text", m.theme.colors.text);
         } else if (m.type === "service") {

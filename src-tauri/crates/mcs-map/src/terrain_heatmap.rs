@@ -1,7 +1,7 @@
 //! The maps' "Terrain" overlay: elevation tiles made from the SRTM `.hgt` files in the terrain
 //! folder ([`crate::srtm`]), served to MapLibre as Terrarium-encoded PNG (a `raster-dem`
-//! source). MapLibre colours and shades them on the GPU (`color-relief` and `hillshade` layers),
-//! so the colour scale is a paint property: changing it (the view's lowest to highest ground,
+//! source). MapLibre colors and shades them on the GPU (`color-relief` and `hillshade` layers),
+//! so the color scale is a paint property: changing it (the view's lowest to highest ground,
 //! [`TerrainHeatmap::range`]) never draws a tile again here.
 //!
 //! The `.hgt` files are read here, into a cache of thinned grids capped at [`CACHE_BYTES`] (a
@@ -29,7 +29,7 @@ pub const MIN_LEVEL: u32 = 9;
 /// The closest level drawn (SRTM1 samples are ~30 m; MapLibre enlarges beyond).
 pub const MAX_LEVEL: u32 = 14;
 /// The elevation written where nothing is known (a square still downloading, a void): far
-/// below any ground, so the UI's colour ramp makes it transparent.
+/// below any ground, so the UI's color ramp makes it transparent.
 pub const NO_DATA: f64 = -12000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
@@ -40,7 +40,7 @@ const VOID: i16 = -32768;
 
 type Square = (i32, i32);
 
-/// The lowest and highest ground in a map view, for the overlay's colour scale.
+/// The lowest and highest ground in a map view, for the overlay's color scale.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -329,7 +329,7 @@ fn thin(bytes: &[u8], k: u32) -> Option<Grid> {
 
 /// Whether a square repeats its samples along the rows: coarser data (~2" east-west) stretched
 /// to a 1" file by repeating samples, mostly in pairs. Seen in terrain.ardupilot.org's SRTM1
-/// N33W106: 54 % of east neighbours equal against 17 % of north ones (real 1" data: about the
+/// N33W106: 54 % of east neighbors equal against 17 % of north ones (real 1" data: about the
 /// same both ways). Every pair makes a step that the hill shading draws as a vertical stripe.
 fn doubled_columns(data: &[i16], size: usize) -> bool {
     let (mut east, mut north) = (0usize, 0usize);
@@ -347,7 +347,7 @@ fn doubled_columns(data: &[i16], size: usize) -> bool {
 impl Grid {
     /// The sample at (r, c), m; `None` for a void. In a square with doubled columns, smoothed
     /// along the row ([1, 2, 1] / 4), which turns each pair's step into a ramp; never on the
-    /// square's east and west edges, which the neighbouring squares share.
+    /// square's east and west edges, which the neighboring squares share.
     fn value(&self, r: usize, c: usize) -> Option<f64> {
         let at = |c: usize| self.data[r * self.size + c];
         let v = at(c);
@@ -367,8 +367,8 @@ impl Grid {
     /// Height at a point given as its fraction of the square (0..1 north and east of its
     /// south-west corner). `None` next to a void.
     ///
-    /// A cubic B-spline of the samples: heights are whole metres, so on gentle slopes
-    /// neighbouring samples are often equal, and bilinear heights make flat runs and kinks that
+    /// A cubic B-spline of the samples: heights are whole meters, so on gentle slopes
+    /// neighboring samples are often equal, and bilinear heights make flat runs and kinks that
     /// the hill shading draws as stripes when zoomed in. Within 2 samples of the square's edge it
     /// blends to bilinear, which the next square matches exactly (they share edge samples).
     fn sample(&self, f_lat: f64, f_lon: f64) -> Option<f64> {
@@ -607,18 +607,18 @@ mod tests {
     }
 
     #[test]
-    fn smooths_whole_metre_steps_and_keeps_square_edges() {
-        // Steps of 1 m every 4 samples east (a gentle slope stored in whole metres).
+    fn smooths_whole_meter_steps_and_keeps_square_edges() {
+        // Steps of 1 m every 4 samples east (a gentle slope stored in whole meters).
         let size = 101;
         let data: Vec<i16> = (0..size * size).map(|i| ((i % size) / 4) as i16).collect();
         let g = Grid { size, data, doubled: false };
         let n = (size - 1) as f64;
         let at = |col: f64| g.sample(0.5, col / n).unwrap();
         // Samples 40-43 are all 10 m, 44 is 11 m: bilinear is flat from 42 to 43, the spline
-        // already rises towards the step.
+        // already rises toward the step.
         assert_eq!(g.bilinear(50.0, 42.5), g.bilinear(50.0, 43.0));
         assert!(at(42.5) > 10.01 && at(43.0) > at(42.5) + 0.1, "{} {}", at(42.5), at(43.0));
-        // On the edge: exactly the samples, as the neighbouring square has them.
+        // On the edge: exactly the samples, as the neighboring square has them.
         assert_eq!(g.sample(0.5, 0.0), Some(0.0));
         assert_eq!(g.sample(0.5, 1.0), Some(25.0));
     }
@@ -641,7 +641,7 @@ mod tests {
         assert_eq!(g.value(0, 0), Some(0.0));
         assert_eq!(g.value(0, 3600), Some(18000.0));
         // As N33W106: stretched 1.9 times (pairs, now and then a single), 1 in 6 north
-        // neighbours equal. Flat both ways (whole-metre steps) is not stretched.
+        // neighbors equal. Flat both ways (whole-meter steps) is not stretched.
         let grid = |f: &dyn Fn(usize, usize) -> usize| (0..400 * 400).map(|i| f(i / 400, i % 400) as i16).collect::<Vec<_>>();
         assert!(doubled_columns(&grid(&|r, c| c * 10 / 19 * 7 + r * 5 / 6), 400));
         assert!(!doubled_columns(&grid(&|r, c| c / 2 + r / 2), 400));

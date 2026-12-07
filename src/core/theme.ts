@@ -1,7 +1,7 @@
-// MCS colour themes (CONFIG > System > Theme). A theme is a set of values for the CSS variables in
+// MCS color themes (CONFIG > System > Theme). A theme is a set of values for the CSS variables in
 // styles.css (:root), plus the light / dark scheme of native controls and the base text size.
-// Built-in themes: "MCS Default" (the original colours) and "High Contrast (Sunlight)". The user
-// can edit the colours live, save presets, and export / import a theme as a file.
+// Built-in themes: "MCS Default" (the original colors) and "High Contrast (Sunlight)". The user
+// can edit the colors live, save presets, and export / import a theme as a file.
 //
 // The theme is a <style> element setting the variables on :root, in the main window and in every
 // pop-out window (dockview copies styles into a pop-out only when it opens, so open pop-outs are
@@ -48,7 +48,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "disconnect-bg", label: "Disconnect button", group: "Highlights", hint: "The DISCONNECT button (connected)" },
 ];
 
-/** The original MCS colours (the stylesheet's own defaults). */
+/** The original MCS colors (the stylesheet's own defaults). */
 export const DEFAULT_THEME: Theme = {
   name: "MCS Default",
   scheme: "dark",
@@ -78,7 +78,7 @@ export const DEFAULT_THEME: Theme = {
 };
 
 /** For a laptop outdoors in bright sun: black on white (a dark screen mostly shows reflections),
- *  strong borders, darker accent colours that stay readable on white, slightly larger text. */
+ *  strong borders, darker accent colors that stay readable on white, slightly larger text. */
 export const SUNLIGHT_THEME: Theme = {
   name: "High Contrast (Sunlight)",
   scheme: "light",
@@ -114,7 +114,7 @@ const PRESETS_KEY = "theme.presets.v1";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** A complete, valid theme from anything. Missing / bad colours (e.g. a colour added to MCS after
+/** A complete, valid theme from anything. Missing / bad colors (e.g. a color added to MCS after
  *  the theme was saved) come from the built-in theme of the same name, else from the built-in of
  *  the same light / dark scheme, so a saved light theme never gets dark gaps. */
 export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
@@ -157,7 +157,7 @@ export function allPresets(): Theme[] {
 
 export const isBuiltin = (name: string) => BUILTIN_THEMES.some((b) => b.name.toLowerCase() === name.trim().toLowerCase());
 
-/** Save the current colours as a preset called `name` (replaces a saved preset of that name). */
+/** Save the current colors as a preset called `name` (replaces a saved preset of that name). */
 export function savePreset(name: string): Theme {
   const n = name.trim();
   if (!n) throw new Error("Give the preset a name.");

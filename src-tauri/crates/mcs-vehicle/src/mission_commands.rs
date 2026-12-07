@@ -1,4 +1,4 @@
-//! Mission command catalogue for the PLAN editor, with **fixed-meaning columns**.
+//! Mission command catalog for the PLAN editor, with **fixed-meaning columns**.
 //!
 //! Mission Planner relabels its P1..P4 columns depending on the selected command, so the same
 //! column means "Delay" on one row and "Turns" on the next. MCS instead has a fixed set of
@@ -85,7 +85,7 @@ const RALLY: MissionKind = MissionKind::Rally;
 
 pub const FIELDS: &[FieldDef] = &[
     FieldDef { id: "hold", label: "Hold (s)", hint: "Time to wait/loiter at this item, seconds", default_visible: true },
-    FieldDef { id: "radius", label: "Radius (m)", hint: "Circle radius in metres: loiter circle (negative = counter-clockwise) or fence circle", default_visible: true },
+    FieldDef { id: "radius", label: "Radius (m)", hint: "Circle radius in meters: loiter circle (negative = counter-clockwise) or fence circle", default_visible: true },
     // Fence polygons: every vertex carries its polygon's vertex count (MCS keeps it right).
     FieldDef { id: "vertices", label: "Vertices", hint: "Number of corners in this fence polygon (set automatically)", default_visible: true },
     FieldDef { id: "group", label: "Inclusion group", hint: "Fence inclusion group (vehicle must be inside every inclusion zone of at least one group; most firmware ignores it)", default_visible: false },
@@ -105,7 +105,7 @@ pub const FIELDS: &[FieldDef] = &[
     FieldDef { id: "channel", label: "Channel #", hint: "Servo / relay / gripper number", default_visible: false },
     FieldDef { id: "value", label: "Value / PWM", hint: "Servo PWM (µs) or relay state", default_visible: false },
     FieldDef { id: "cycle", label: "Cycle (s)", hint: "Time between repeats, seconds", default_visible: false },
-    FieldDef { id: "distance", label: "Distance (m)", hint: "Distance in metres", default_visible: false },
+    FieldDef { id: "distance", label: "Distance (m)", hint: "Distance in meters", default_visible: false },
     FieldDef { id: "yawRate", label: "Yaw rate (°/s)", hint: "Turn rate, degrees per second", default_visible: false },
     FieldDef { id: "direction", label: "Direction", hint: "Turn direction", default_visible: false },
     FieldDef { id: "relative", label: "Relative", hint: "Absolute heading or relative to current", default_visible: false },
@@ -254,7 +254,7 @@ pub const COMMANDS: &[CommandDef] = &[
         params: &[pm("channel", 1, ALL), pm("value", 2, ALL), pm("repeat", 3, ALL), pm("cycle", 4, ALL)],
     },
     CommandDef {
-        id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "Trigger the camera every N metres (0 = stop)",
+        id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "Trigger the camera every N meters (0 = stop)",
         kind: MISSION, vehicles: ALL, has_location: false, has_alt: false,
         params: &[pm("distance", 1, ALL)],
     },
@@ -310,12 +310,12 @@ pub const COMMANDS: &[CommandDef] = &[
         params: &[pm("vertices", 1, ALL)],
     },
     CommandDef {
-        id: 5003, name: "INCLUSION_CIRCLE", description: "Circle the vehicle must stay inside (centre + radius)",
+        id: 5003, name: "INCLUSION_CIRCLE", description: "Circle the vehicle must stay inside (center + radius)",
         kind: FENCE, vehicles: ALL, has_location: true, has_alt: false,
         params: &[pm("radius", 1, ALL), pm("group", 2, ALL)],
     },
     CommandDef {
-        id: 5004, name: "EXCLUSION_CIRCLE", description: "Circle the vehicle must stay out of (centre + radius)",
+        id: 5004, name: "EXCLUSION_CIRCLE", description: "Circle the vehicle must stay out of (center + radius)",
         kind: FENCE, vehicles: ALL, has_location: true, has_alt: false,
         params: &[pm("radius", 1, ALL)],
     },
@@ -334,17 +334,17 @@ pub fn command(id: u16) -> Option<&'static CommandDef> {
     COMMANDS.iter().find(|c| c.id == id)
 }
 
-/// The full catalogue, for the UI.
+/// The full catalog, for the UI.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
-pub struct Catalogue {
+pub struct Catalog {
     pub fields: &'static [FieldDef],
     pub commands: &'static [CommandDef],
 }
 
-pub fn catalogue() -> Catalogue {
-    Catalogue { fields: FIELDS, commands: COMMANDS }
+pub fn catalog() -> Catalog {
+    Catalog { fields: FIELDS, commands: COMMANDS }
 }
 
 #[cfg(test)]

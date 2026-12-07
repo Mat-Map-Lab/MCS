@@ -1,22 +1,22 @@
-// The Terrain overlay's colour scale: the ramp MapLibre colours the elevation tiles with, and
+// The Terrain overlay's color scale: the ramp MapLibre colors the elevation tiles with, and
 // the legend's text.
 import { describe, expect, it } from "vitest";
 import { setUnit } from "../../core/units";
-import { TERRAIN_COLOURS, legendText, reliefRamp } from "./terrainOverlay";
+import { TERRAIN_COLORS, legendText, reliefRamp } from "./terrainOverlay";
 
-/** [elevation, colour] pairs of an interpolate expression. */
+/** [elevation, color] pairs of an interpolate expression. */
 function stops(ramp: unknown[]): [number, string][] {
   const rest = ramp.slice(3);
   return Array.from({ length: rest.length / 2 }, (_, i) => [rest[2 * i] as number, rest[2 * i + 1] as string]);
 }
 
-describe("terrain colour ramp", () => {
-  it("spreads the colours from the lowest to the highest ground in view", () => {
+describe("terrain color ramp", () => {
+  it("spreads the colors from the lowest to the highest ground in view", () => {
     const s = stops(reliefRamp({ min: 200, max: 800 }));
-    // Rust's NO_DATA (-12000 m) is transparent; anything real below the view's lowest is its colour.
+    // Rust's NO_DATA (-12000 m) is transparent; anything real below the view's lowest is its color.
     expect(s[0]).toEqual([-11999, "rgba(0,0,0,0)"]);
-    expect(s[1]).toEqual([-11998, TERRAIN_COLOURS[0]]);
-    expect(s.slice(2)).toEqual(TERRAIN_COLOURS.map((c, i) => [200 + i * 100, c]));
+    expect(s[1]).toEqual([-11998, TERRAIN_COLORS[0]]);
+    expect(s.slice(2)).toEqual(TERRAIN_COLORS.map((c, i) => [200 + i * 100, c]));
   });
 
   it("keeps its stops strictly ascending however flat the view is", () => {

@@ -6,7 +6,7 @@ import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { paramStore } from "../../config/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { isPositional } from "../../mission/catalogue";
+import { isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { missionJumps } from "../../mission/jumps";
@@ -15,7 +15,7 @@ import { circleRing, missionRadii } from "../../mission/radii";
 import { missionTangents } from "../../mission/tangents";
 import { addLoiterChevrons } from "./loiterChevrons";
 
-/** Acceptance-radius circles; loiter circles use the path colour. */
+/** Acceptance-radius circles; loiter circles use the path color. */
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
@@ -98,8 +98,8 @@ export class MissionOverlay {
         filter: ["has", "direction"],
         opacity: ["case", ["get", "fromParam"], 0.55, 0.95],
       });
-      // Legs lit from the waypoint table (PLAN): a wide band, in the accent colour for the
-      // selection's legs and the muted text colour for those under the mouse.
+      // Legs lit from the waypoint table (PLAN): a wide band, in the accent color for the
+      // selection's legs and the muted text color for those under the mouse.
       const lit = `${opts.id}-lit`;
       if (!map.getSource(lit)) {
         map.addSource(lit, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -232,7 +232,7 @@ export class MissionOverlay {
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
-   *  each DO_JUMP runs to its target, labelled with the target and repeat count. Only rebuilt
+   *  each DO_JUMP runs to its target, labeled with the target and repeat count. Only rebuilt
    *  when they change (the DATA map calls update on every telemetry snapshot). */
   private updateExtras(home: MissionItem | null, items: MissionItem[]) {
     this.lastHome = home;
@@ -297,7 +297,7 @@ export class MissionOverlay {
   }
 
   /** Light the legs that go to these items (indices), from the previous point on the path: the
-   *  selection's in the accent colour, those under the mouse muted. */
+   *  selection's in the accent color, those under the mouse muted. */
   lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
     const items = this.lastItems;
     const home = this.lastHome;

@@ -1,7 +1,7 @@
 // Waypoint table with FIXED column meanings (see crates/mcs-vehicle/src/mission_commands.rs).
 // Unlike Mission Planner, a column never changes its name/meaning with the selected command:
 // columns that don't apply to a row show "–" and can't be edited. All writes go through
-// mission/catalogue.ts (setField), which changes only the one mapped P1-P4 slot.
+// mission/catalog.ts (setField), which changes only the one mapped P1-P4 slot.
 // Rows: click selects, Ctrl+click adds / removes, Shift+click selects a range; drag a row's
 // number to move it (with every other selected row); Reverse / Swap / Shortest in the toolbar.
 // Mission constraints: Dist, Bearing and Angle can be typed in (solved: mission/constraints.ts), and
@@ -19,7 +19,7 @@ import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
 import {
   ALT_FRAMES,
   type Family,
-  catalogueStore,
+  catalogStore,
   changeCommand,
   commandDef,
   commandName,
@@ -30,10 +30,10 @@ import {
   fieldsUsedBy,
   getField,
   isPositional,
-  loadCatalogue,
+  loadCatalog,
   mapping,
   setField,
-} from "../../mission/catalogue";
+} from "../../mission/catalog";
 import { legDistances, nextLegs } from "../../mission/geo";
 import {
   type LegAttr,
@@ -191,7 +191,7 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
-/** Padlock (closed when locked); drawn in the text colour, so themes apply. */
+/** Padlock (closed when locked); drawn in the text color, so themes apply. */
 function LockIcon({ locked }: { locked: boolean }) {
   return (
     <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
@@ -322,7 +322,7 @@ function ListTable() {
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
   const altCols = !isFence;
-  const catalogue = useStore(catalogueStore);
+  const catalog = useStore(catalogStore);
   const { family } = usePlanFamily();
   const units = useUnits();
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
@@ -375,7 +375,7 @@ function ListTable() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalogue, family, mode]);
+  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalog, family, mode]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -501,7 +501,7 @@ function ListTable() {
   };
 
   useEffect(() => {
-    loadCatalogue().catch(() => {});
+    loadCatalog().catch(() => {});
   }, []);
 
   // Scroll the selected row into view (e.g. after clicking a marker on the map).
@@ -512,8 +512,8 @@ function ListTable() {
   // Only the columns this list's commands use (the fence has Vertices, the mission has Turns…).
   const fields = useMemo(() => {
     const used = fieldsUsedBy(mode);
-    return (catalogue?.fields ?? []).filter((f) => used.has(f.id));
-  }, [catalogue, mode]);
+    return (catalog?.fields ?? []).filter((f) => used.has(f.id));
+  }, [catalog, mode]);
   const visibleIds = chosenCols ?? fields.filter((f) => f.defaultVisible).map((f) => f.id);
   const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
   const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
@@ -546,14 +546,14 @@ function ListTable() {
   // Linked highlights between the two halves of the table, driven by the selection: clicking a
   // leg selects its two waypoints; one waypoint selected lights its two legs (in and out), several
   // light the legs between them; these are green and stay while the mouse moves. Hovering
-  // previews in grey: a waypoint row lights its legs, a leg outlines its two waypoints. Legs are
+  // previews in gray: a waypoint row lights its legs, a leg outlines its two waypoints. Legs are
   // named by the index of the row they go to.
   const [legHover, setLegHover] = useState<number | null>(null);
   const [legFocus, setLegFocus] = useState<number | null>(null);
   const [rowHover, setRowHover] = useState<RowKey | null>(null);
   const legEnds = new Set<RowKey>();
   if (legHover !== null && plan.items[legHover] && legFrom[legHover] != null) legEnds.add(plan.items[legHover].uid).add(legFrom[legHover]!);
-  /** Legs lit green (selected) and grey (hovered, not selected). */
+  /** Legs lit green (selected) and gray (hovered, not selected). */
   const selLegs = new Set<number>();
   const hovLegs = new Set<number>();
   const legsOf = (key: RowKey, into: Set<number>) => {
@@ -700,14 +700,14 @@ function ListTable() {
       </>
     );
   };
-  const commands = catalogue ? commandsFor(family, mode) : [];
+  const commands = catalog ? commandsFor(family, mode) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   const distUnit = unit("dist", units).label;
   const shortUnit = unit("short", units).label;
   const shortFactor = convert("short", 1, units);
 
-  if (!catalogue) return <div className="panel-empty">Loading command list…</div>;
+  if (!catalog) return <div className="panel-empty">Loading command list…</div>;
 
   const toggleCol = (id: string) =>
     setChosenCols(visibleIds.includes(id) ? visibleIds.filter((x) => x !== id) : [...visibleIds, id]);

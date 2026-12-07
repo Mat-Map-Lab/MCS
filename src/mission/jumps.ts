@@ -3,7 +3,7 @@
 // first positional item after it if the target is itself a command like DO_CHANGE_SPEED).
 // Target and repeat count are read ONLY through the fixed-column mapping ("jumpTo", "repeat").
 import type { MissionItem } from "../core/types";
-import { type Family, getField, isPositional } from "./catalogue";
+import { type Family, getField, isPositional } from "./catalog";
 
 export interface JumpLine {
   /** Index of the DO_JUMP item in the list. */

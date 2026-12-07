@@ -244,7 +244,7 @@ const cases = {
   },
 
   /** Two `npm run dev` at the same moment (two terminals, a double launch): one serves, and once
-   *  its `tauri dev` is killed the next run still recognises it as our leftover. */
+   *  its `tauri dev` is killed the next run still recognizes it as our leftover. */
   async "two starts at once"() {
     // A race: which one wins varies, so a few rounds.
     for (let round = 1; round <= 5; round++) {

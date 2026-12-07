@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::MavCmd;
 use serde::{Deserialize, Serialize};
 
-use crate::catalogue::{self, Context, MESSAGE_WINDOW_MS};
+use crate::catalog::{self, Context, MESSAGE_WINDOW_MS};
 use crate::engine::{ConditionLive, Engine, HudText, Run, Vehicles};
 use crate::model::{Action, ActionKind, ControlType, LogicControl, LogicRule};
 use crate::store;
@@ -567,12 +567,12 @@ impl Inner {
     /// outcome also goes to the Messages tab.
     fn run_control(&self, c: &LogicControl, actions: &[Action]) -> Vec<ActionOutcome> {
         let controls = self.lock().engine.controls().to_vec();
-        let v = actions.iter().any(|a| catalogue::action(a.kind).vehicle).then(|| self.control_vehicle()).flatten();
+        let v = actions.iter().any(|a| catalog::action(a.kind).vehicle).then(|| self.control_vehicle()).flatten();
         let kind = if c.kind == ControlType::Button { "Button" } else { "Switch" };
         actions
             .iter()
             .map(|a| {
-                let what = catalogue::describe(a, &controls);
+                let what = catalog::describe(a, &controls);
                 let r = std::panic::catch_unwind(AssertUnwindSafe(|| self.run_control_action(a, v.as_ref())))
                     .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
                 let (ok, detail) = match r {
@@ -612,12 +612,12 @@ impl Inner {
     }
 
     fn vehicle_action(self: &Arc<Self>, run: Run, controls: &[LogicControl], v: Option<&VehicleState>) {
-        let what = catalogue::describe(&run.action, controls);
+        let what = catalog::describe(&run.action, controls);
         let Some(v) = v.filter(|v| v.connected) else {
             (self.ui)(message(format!("Logic \"{}\": not sent (no vehicle connected): {what}", run.rule_name), 4));
             return;
         };
-        if !catalogue::asks_first(run.confirm, run.action.kind) {
+        if !catalog::asks_first(run.confirm, run.action.kind) {
             self.send(run.rule_name, run.action, v.sysid, what);
             return;
         }
@@ -732,7 +732,7 @@ impl Inner {
                 let got = params::set(hub, sysid, None, &name, value, ptype)?;
                 (self.ui)(LogicEvent::ParamWritten { sysid, name: name.clone(), value: got });
                 if (got - value).abs() > 1e-4 * value.abs().max(1.0) {
-                    return Err(format!("the vehicle kept {name} = {}", catalogue::number_text(got)));
+                    return Err(format!("the vehicle kept {name} = {}", catalog::number_text(got)));
                 }
                 Ok("set".into())
             }
@@ -769,13 +769,13 @@ impl Inner {
         let controls = self.lock().engine.controls().to_vec();
         let what = match (&r.mission, r.action.kind) {
             (Some(m), ActionKind::WriteMission) => format!("write a mission of {} items to the vehicle", m.items.len()),
-            _ => catalogue::describe(&r.action, &controls),
+            _ => catalog::describe(&r.action, &controls),
         };
         let refuse = |done: RequestDone, detail: String| {
             (self.ui)(message(format!("Plugin \"{}\": not sent ({detail}): {what}", r.from), 4));
             done(ActionOutcome { what: what.clone(), ok: false, detail }, None);
         };
-        if !catalogue::action(r.action.kind).vehicle {
+        if !catalog::action(r.action.kind).vehicle {
             return refuse(done, "not a vehicle command".into());
         }
         let ids = self.hub.vehicle_ids();
@@ -790,7 +790,7 @@ impl Inner {
         let Some(v) = sysid.and_then(|s| self.hub.vehicle_snapshot(s)).filter(|v| v.connected) else {
             return refuse(done, "no vehicle connected".into());
         };
-        if !catalogue::asks_first(r.ask || (r.ask_when_armed && v.armed), r.action.kind) {
+        if !catalog::asks_first(r.ask || (r.ask_when_armed && v.armed), r.action.kind) {
             return self.send_request(r.from, r.action, v.sysid, what, r.mission, done);
         }
         let ask = {

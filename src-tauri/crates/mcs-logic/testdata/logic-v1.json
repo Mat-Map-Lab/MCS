@@ -1,0 +1,1220 @@
+{
+  "format": "mcs-logic-functions",
+  "version": 1,
+  "rules": [
+    {
+      "id": "r1",
+      "name": "Rule r1",
+      "enabled": true,
+      "confirm": false,
+      "match": "all",
+      "conditions": [
+        {
+          "id": "c0",
+          "input": "connected",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c1",
+          "input": "armed",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c2",
+          "input": "mode",
+          "op": "is",
+          "values": [
+            "AUTO"
+          ]
+        },
+        {
+          "id": "c3",
+          "input": "readyToArm",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c4",
+          "input": "ekfOk",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c5",
+          "input": "gpsFix",
+          "op": "is",
+          "values": [
+            1.0,
+            2.0,
+            3.0,
+            4.0,
+            5.0,
+            6.0
+          ]
+        },
+        {
+          "id": "c6",
+          "input": "hasHome",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c7",
+          "input": "linkLost",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c8",
+          "input": "vehicleType",
+          "op": "is",
+          "values": [
+            "plane",
+            "vtol",
+            "copter",
+            "heli",
+            "rover",
+            "boat",
+            "sub"
+          ]
+        },
+        {
+          "id": "c9",
+          "input": "armedFor",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c10",
+          "input": "flying",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c11",
+          "input": "landedState",
+          "op": "is",
+          "values": [
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ]
+        },
+        {
+          "id": "c12",
+          "input": "failsafe",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c13",
+          "input": "fenceBreached",
+          "op": "is",
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "c14",
+          "input": "message",
+          "op": "contains",
+          "values": [
+            "x"
+          ]
+        },
+        {
+          "id": "c15",
+          "input": "missionCommand",
+          "op": "is",
+          "values": [
+            "AUTO"
+          ]
+        },
+        {
+          "id": "c16",
+          "input": "lastWpReached",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c17",
+          "input": "distFromPoint",
+          "op": "gt",
+          "values": [
+            1.5
+          ],
+          "arg": "41.8, -87.6"
+        },
+        {
+          "id": "c18",
+          "input": "rc1",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c19",
+          "input": "rc2",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c20",
+          "input": "rc3",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c21",
+          "input": "rc4",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c22",
+          "input": "rc5",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c23",
+          "input": "rc6",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c24",
+          "input": "rc7",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c25",
+          "input": "rc8",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c26",
+          "input": "rc9",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c27",
+          "input": "rc10",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c28",
+          "input": "rc11",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c29",
+          "input": "rc12",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c30",
+          "input": "rc13",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c31",
+          "input": "rc14",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c32",
+          "input": "rc15",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c33",
+          "input": "rc16",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c34",
+          "input": "servo1",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c35",
+          "input": "servo2",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c36",
+          "input": "servo3",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c37",
+          "input": "servo4",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c38",
+          "input": "servo5",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c39",
+          "input": "servo6",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c40",
+          "input": "servo7",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c41",
+          "input": "servo8",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c42",
+          "input": "servo9",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c43",
+          "input": "servo10",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c44",
+          "input": "servo11",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c45",
+          "input": "servo12",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c46",
+          "input": "servo13",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c47",
+          "input": "servo14",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c48",
+          "input": "servo15",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c49",
+          "input": "servo16",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c50",
+          "input": "field:altRel",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c51",
+          "input": "field:altMsl",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c52",
+          "input": "field:groundspeed",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c53",
+          "input": "field:airspeed",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c54",
+          "input": "field:climb",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c55",
+          "input": "field:windSpeed",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c56",
+          "input": "field:windDir",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c57",
+          "input": "field:wpDist",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c58",
+          "input": "field:distHome",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c59",
+          "input": "field:yaw",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c60",
+          "input": "field:heading",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c61",
+          "input": "field:roll",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c62",
+          "input": "field:aoa",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c63",
+          "input": "field:ssa",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c64",
+          "input": "field:pitch",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c65",
+          "input": "field:throttle",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c66",
+          "input": "field:currentWp",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c67",
+          "input": "field:navBearing",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c68",
+          "input": "field:targetBearing",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c69",
+          "input": "field:xtrackError",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c70",
+          "input": "field:altError",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c71",
+          "input": "field:aspdError",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c72",
+          "input": "field:batteryVoltage",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c73",
+          "input": "field:batteryCurrent",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c74",
+          "input": "field:batteryRemaining",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c75",
+          "input": "field:gpsSats",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c76",
+          "input": "field:gpsHdop",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c77",
+          "input": "field:linkQuality",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        },
+        {
+          "id": "c78",
+          "input": "field:packetsLost",
+          "op": "gt",
+          "values": [
+            1.5
+          ]
+        }
+      ],
+      "holdSec": 2.5,
+      "actions": [
+        {
+          "id": "a1",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a2",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a3",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "white",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a4",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "yellow",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a5",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "red",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a6",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "cyan",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a7",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        },
+        {
+          "id": "a8",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "large",
+            "text": ""
+          }
+        },
+        {
+          "id": "a9",
+          "kind": "message",
+          "when": "end",
+          "params": {
+            "level": "info",
+            "popup": false,
+            "text": ""
+          }
+        },
+        {
+          "id": "a10",
+          "kind": "message",
+          "when": "end",
+          "params": {
+            "level": "info",
+            "popup": false,
+            "text": ""
+          }
+        },
+        {
+          "id": "a11",
+          "kind": "message",
+          "when": "end",
+          "params": {
+            "level": "warning",
+            "popup": false,
+            "text": ""
+          }
+        },
+        {
+          "id": "a12",
+          "kind": "message",
+          "when": "end",
+          "params": {
+            "level": "alert",
+            "popup": false,
+            "text": ""
+          }
+        },
+        {
+          "id": "a13",
+          "kind": "say",
+          "when": "start",
+          "params": {
+            "text": ""
+          }
+        },
+        {
+          "id": "a14",
+          "kind": "sound",
+          "when": "end",
+          "params": {
+            "sound": "chime"
+          }
+        },
+        {
+          "id": "a15",
+          "kind": "sound",
+          "when": "end",
+          "params": {
+            "sound": "chime"
+          }
+        },
+        {
+          "id": "a16",
+          "kind": "sound",
+          "when": "end",
+          "params": {
+            "sound": "alert"
+          }
+        },
+        {
+          "id": "a17",
+          "kind": "sound",
+          "when": "end",
+          "params": {
+            "sound": "alarm"
+          }
+        },
+        {
+          "id": "a18",
+          "kind": "setMode",
+          "when": "start",
+          "params": {
+            "mode": ""
+          }
+        },
+        {
+          "id": "a19",
+          "kind": "rtl",
+          "when": "end",
+          "params": {}
+        },
+        {
+          "id": "a20",
+          "kind": "gotoWp",
+          "when": "start",
+          "params": {
+            "seq": 1.0
+          }
+        },
+        {
+          "id": "a21",
+          "kind": "setServo",
+          "when": "end",
+          "params": {
+            "pwm": 1500.0,
+            "servo": 9.0
+          }
+        },
+        {
+          "id": "a22",
+          "kind": "setRelay",
+          "when": "start",
+          "params": {
+            "relay": 0.0,
+            "state": "on"
+          }
+        },
+        {
+          "id": "a23",
+          "kind": "setRelay",
+          "when": "start",
+          "params": {
+            "relay": 0.0,
+            "state": "on"
+          }
+        },
+        {
+          "id": "a24",
+          "kind": "setRelay",
+          "when": "start",
+          "params": {
+            "relay": 0.0,
+            "state": "off"
+          }
+        },
+        {
+          "id": "a25",
+          "kind": "setParam",
+          "when": "end",
+          "params": {
+            "name": "",
+            "value": 0.0
+          }
+        },
+        {
+          "id": "a26",
+          "kind": "arm",
+          "when": "start",
+          "params": {}
+        },
+        {
+          "id": "a27",
+          "kind": "disarm",
+          "when": "end",
+          "params": {}
+        },
+        {
+          "id": "a28",
+          "kind": "readMission",
+          "when": "start",
+          "params": {}
+        },
+        {
+          "id": "a29",
+          "kind": "writeMission",
+          "when": "end",
+          "params": {}
+        },
+        {
+          "id": "a30",
+          "kind": "command",
+          "when": "start",
+          "params": {
+            "command": 0.0,
+            "p1": 0.0,
+            "p2": 0.0,
+            "p3": 0.0,
+            "p4": 0.0,
+            "p5": 0.0,
+            "p6": 0.0,
+            "p7": 0.0
+          }
+        },
+        {
+          "id": "a31",
+          "kind": "setSwitch",
+          "when": "end",
+          "params": {
+            "control": "",
+            "state": "on"
+          }
+        },
+        {
+          "id": "a32",
+          "kind": "setSwitch",
+          "when": "end",
+          "params": {
+            "control": "",
+            "state": "on"
+          }
+        },
+        {
+          "id": "a33",
+          "kind": "setSwitch",
+          "when": "end",
+          "params": {
+            "control": "",
+            "state": "off"
+          }
+        },
+        {
+          "id": "a34",
+          "kind": "setSwitch",
+          "when": "end",
+          "params": {
+            "control": "",
+            "state": "toggle"
+          }
+        },
+        {
+          "id": "a35",
+          "kind": "screen",
+          "when": "start",
+          "params": {
+            "screen": "data"
+          }
+        }
+      ],
+      "vehicle": {
+        "kind": "selected"
+      },
+      "vehicleKind": "any"
+    },
+    {
+      "id": "r2",
+      "name": "Rule r2",
+      "enabled": false,
+      "confirm": true,
+      "match": "any",
+      "conditions": [
+        {
+          "id": "o0",
+          "input": "rule:r1",
+          "op": "is",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o1",
+          "input": "rule:r1",
+          "op": "isNot",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o2",
+          "input": "rule:r1",
+          "op": "atLeast",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o3",
+          "input": "rule:r1",
+          "op": "below",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o4",
+          "input": "rule:r1",
+          "op": "gt",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o5",
+          "input": "rule:r1",
+          "op": "lt",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o6",
+          "input": "rule:r1",
+          "op": "ge",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o7",
+          "input": "rule:r1",
+          "op": "le",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o8",
+          "input": "rule:r1",
+          "op": "between",
+          "values": [
+            1.0,
+            2.0
+          ]
+        },
+        {
+          "id": "o9",
+          "input": "rule:r1",
+          "op": "contains",
+          "values": [
+            1.0,
+            2.0
+          ]
+        }
+      ],
+      "holdSec": 2.5,
+      "actions": [],
+      "vehicle": {
+        "kind": "sysid",
+        "sysid": 2
+      },
+      "vehicleKind": "fixedWing"
+    },
+    {
+      "id": "r3",
+      "name": "Rule r3",
+      "enabled": false,
+      "confirm": true,
+      "match": "all",
+      "conditions": [
+        {
+          "id": "k1",
+          "input": "ctrl:b1",
+          "op": "is",
+          "values": [
+            true
+          ]
+        }
+      ],
+      "holdSec": 2.5,
+      "actions": [],
+      "vehicle": {
+        "kind": "selected"
+      },
+      "vehicleKind": "multirotor"
+    }
+  ],
+  "controls": [
+    {
+      "id": "b1",
+      "name": "Control b1",
+      "type": "button",
+      "actions": [
+        {
+          "id": "a1",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "offActions": [],
+      "confirm": "double",
+      "holdMs": 1500,
+      "revertOnRefusal": false,
+      "allowArmed": false
+    },
+    {
+      "id": "b2",
+      "name": "Control b2",
+      "type": "button",
+      "actions": [
+        {
+          "id": "a1",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "offActions": [],
+      "confirm": "hold",
+      "holdMs": 1500,
+      "revertOnRefusal": false,
+      "allowArmed": true
+    },
+    {
+      "id": "s1",
+      "name": "Control s1",
+      "type": "switch",
+      "actions": [
+        {
+          "id": "a1",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "offActions": [
+        {
+          "id": "a2",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "confirm": "dialog",
+      "holdMs": 1500,
+      "revertOnRefusal": true,
+      "allowArmed": true
+    },
+    {
+      "id": "s2",
+      "name": "Control s2",
+      "type": "switch",
+      "actions": [
+        {
+          "id": "a1",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "offActions": [
+        {
+          "id": "a2",
+          "kind": "hudText",
+          "when": "start",
+          "params": {
+            "color": "green",
+            "size": "normal",
+            "text": ""
+          }
+        }
+      ],
+      "confirm": "none",
+      "holdMs": 1500,
+      "revertOnRefusal": true,
+      "allowArmed": true
+    }
+  ]
+}

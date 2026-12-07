@@ -1,7 +1,7 @@
 // CONFIG > Full Parameter Tree, after Mission Planner's: a prefix tree on the left, the
 // parameters of the chosen group on the right (Name, Value, Default, Units, Options,
 // Description, Fav), edits held as pending (highlighted) until "Write Params". Search, Modified /
-// Non-default / Favourites filters, .param load/save, compare with a file, commit to flash.
+// Non-default / Favorites filters, .param load/save, compare with a file, commit to flash.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
@@ -117,7 +117,7 @@ export function FullParamTree() {
   const docName = docsName(meta);
 
   const groups = useParamGroups();
-  /** The tree's pick: a prefix ("" = All), favourites, or a user group. */
+  /** The tree's pick: a prefix ("" = All), favorites, or a user group. */
   const groupIdx = groupIndexOf(group);
   const groupList = groupIdx !== null ? groups[groupIdx]?.params ?? [] : null;
   // The group being shown was deleted: back to All.
@@ -148,7 +148,7 @@ export function FullParamTree() {
       const order = new Map(groupList.map((n, i) => [n, i]));
       return list.sort((a, b) => order.get(a.name)! - order.get(b.name)!);
     }
-    // Favourites first, like Mission Planner.
+    // Favorites first, like Mission Planner.
     return [...list.filter((p) => favSet.has(p.name)), ...list.filter((p) => !favSet.has(p.name))];
   }, [s.params, s.pending, group, groupList, onlyModified, onlyFavs, onlyNonDefault, search, favSet, m]);
 
@@ -234,7 +234,7 @@ export function FullParamTree() {
         <label title={s.hasDefaults ? "Only parameters that differ from the firmware default" : "Defaults are only known when read over MAVFTP (ArduPilot)"}>
           <input type="checkbox" disabled={!s.hasDefaults} checked={onlyNonDefault} onChange={(e) => setOnlyNonDefault(e.target.checked)} /> Non-default
         </label>
-        <label title="Only favourites (★)"><input type="checkbox" checked={onlyFavs} onChange={(e) => setOnlyFavs(e.target.checked)} /> ★</label>
+        <label title="Only favorites (★)"><input type="checkbox" checked={onlyFavs} onChange={(e) => setOnlyFavs(e.target.checked)} /> ★</label>
       </div>
 
       <div className="param-status">
@@ -283,11 +283,11 @@ export function FullParamTree() {
           className={`param-tree ${treeWidth === null ? "auto" : ""}`}
           style={treeWidth === null ? undefined : { width: treeWidth }}
         >
-          {/* Favourites and the user groups, above the prefix tree. */}
+          {/* Favorites and the user groups, above the prefix tree. */}
           <div className="tree-groups">
-            <div className={`tree-row ${group === FAV_KEY ? "active" : ""}`} onClick={() => setGroup(FAV_KEY)} title="Your favourite parameters (★)">
+            <div className={`tree-row ${group === FAV_KEY ? "active" : ""}`} onClick={() => setGroup(FAV_KEY)} title="Your favorite parameters (★)">
               <span className="tree-toggle">★</span>
-              <span className="tree-label">Favourites</span>
+              <span className="tree-label">Favorites</span>
               <span className="tree-count">{favs.length}</span>
             </div>
             {groups.map((g, i) => (
@@ -417,7 +417,7 @@ function TreeView(props: { node: TreeNode; group: string; onPick: (p: string) =>
   );
 }
 
-/** The parameter list (virtualised), with a right-click menu per row (favourite, groups). */
+/** The parameter list (virtualized), with a right-click menu per row (favorite, groups). */
 export function ParamGrid(props: {
   rows: Param[];
   meta: Record<string, ParamMeta> | undefined;
@@ -462,7 +462,7 @@ export function ParamGrid(props: {
   return (
     <div className={`param-grid ${hasDefaults ? "" : "no-defaults"}`}>
       <div className="param-row param-head">
-        <span>Name</span><span>Value</span><span className="col-default">Default</span><span>Units</span><span>Options</span><span>Description</span><span title="Favourite">★</span>
+        <span>Name</span><span>Value</span><span className="col-default">Default</span><span>Units</span><span>Options</span><span>Description</span><span title="Favorite">★</span>
       </div>
       <div className="param-scroll" ref={scrollRef} onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, height: e.currentTarget.clientHeight })}>
         <div style={{ height: rows.length * ROW_H, position: "relative" }}>
@@ -500,7 +500,7 @@ export function ParamGrid(props: {
   );
 }
 
-/** Right-click menu of a parameter: favourite, and add to / remove from each user group. */
+/** Right-click menu of a parameter: favorite, and add to / remove from each user group. */
 function ParamMenu(props: { x: number; y: number; name: string; fav: boolean; onToggleFav: () => void; close: () => void }) {
   const groups = useParamGroups();
   const act = (fn: () => void) => () => {
@@ -510,7 +510,7 @@ function ParamMenu(props: { x: number; y: number; name: string; fav: boolean; on
   return (
     <div className="context-menu param-menu" style={{ left: props.x, top: props.y }}>
       <div className="menu-coords">{props.name}</div>
-      <button onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favourites" : "☆ Add to favourites"}</button>
+      <button onClick={act(props.onToggleFav)}>{props.fav ? "★ Remove from favorites" : "☆ Add to favorites"}</button>
       <hr />
       {groups.length === 0 && <div className="menu-coords">No groups (Param Groups → ＋ New group)</div>}
       {groups.map((g, i) =>
@@ -562,7 +562,7 @@ function ParamRow(props: {
         <span className="col-desc" title={meta?.description}>{meta?.displayName ? `${meta.displayName}: ` : ""}{meta?.description}</span>
       )}
       <span>
-        <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? "Remove from favourites" : "Add to favourites"}>{props.fav ? "★" : "☆"}</button>
+        <button className={`fav ${props.fav ? "on" : ""}`} onClick={props.onToggleFav} title={props.fav ? "Remove from favorites" : "Add to favorites"}>{props.fav ? "★" : "☆"}</button>
       </span>
     </div>
   );

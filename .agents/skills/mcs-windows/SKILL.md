@@ -38,7 +38,7 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   sets each group's internal `_priority` (map groups high, HUD low) so the map absorbs resizes and the
   HUD keeps its size. Recheck when upgrading dockview.
 - dockview 8 evens out a row/column when a group leaves it; `keepSizesOnRemove` (windowing.ts) patches
-  its internal gridview so only the neighbour grows. Recheck it when upgrading dockview.
+  its internal gridview so only the neighbor grows. Recheck it when upgrading dockview.
 - dockview keeps `renderer: "always"` panels (maps, HUD) in a transformed overlay layer, so a
   `position: fixed` element inside a panel is positioned relative to that layer, not the window.
   Context menus / popups go through `createPortal(…, el.ownerDocument.body)` (also right for pop-outs).

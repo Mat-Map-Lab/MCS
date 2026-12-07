@@ -120,8 +120,8 @@ export function setScreenHidden(id: string, hidden: boolean) {
 }
 
 /** The screen to show instead of `id` (it is being hidden or deleted): its nearest shown
- *  neighbour, left first. */
-export function neighbourOf(id: string): string {
+ *  neighbor, left first. */
+export function neighborOf(id: string): string {
   const list = screensStore.get();
   const i = list.findIndex((s) => s.id === id);
   const shown = (s: ScreenEntry | undefined) => !!s && !s.hidden && s.id !== id;

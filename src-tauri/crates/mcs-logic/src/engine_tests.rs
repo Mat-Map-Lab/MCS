@@ -1,10 +1,10 @@
-//! Behaviour of the engine (ported from the UI engine's tests, plus what only a step-based
+//! Behavior of the engine (ported from the UI engine's tests, plus what only a step-based
 //! engine can promise: chains settle in one step, loops can't spin).
 
 use std::time::{Duration, Instant};
 
 use super::*;
-use crate::catalogue::{Context, asks_first};
+use crate::catalog::{Context, asks_first};
 use crate::model::*;
 use mcs_vehicle::vehicle::VehicleState;
 

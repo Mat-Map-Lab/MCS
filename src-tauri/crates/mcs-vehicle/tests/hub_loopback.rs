@@ -377,7 +377,7 @@ fn setup_calibrations() {
         m.len() == 2 && m[0].status == MagCalStatus::RunningStepOne && m[1].status == MagCalStatus::Success
     }));
     assert_eq!(state().mag_cal[1].report.unwrap().fitness, 4.0);
-    // Cancelling forgets the calibration shown.
+    // Canceling forgets the calibration shown.
     assert_eq!(hub.setup_command(3, SetupCommand::CompassCancel), Ok("accepted".into()));
     assert!(state().mag_cal.is_empty());
 

@@ -1,5 +1,5 @@
 // ADS-B traffic on the Flight Map: the saved choices made safe, which aircraft the filters let
-// through (range, altitude, type, age), the alert colour, and the hover box in the user's units.
+// through (range, altitude, type, age), the alert color, and the hover box in the user's units.
 import { describe, expect, it } from "vitest";
 import type { AdsbAircraft } from "../../core/types";
 import { setSetting } from "../../core/settings";

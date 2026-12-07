@@ -9,8 +9,8 @@ import { ACTIONS, ACTION_BY_KIND, EXAMPLES, INPUTS, asksFirst, defaultCondition,
 
 const env = { modes: [{ value: "Auto", label: "Auto" }], commands: [{ value: 22, label: "TAKEOFF" }] };
 
-describe("inputs from the Rust catalogue", () => {
-  it("choices come from the catalogue or from what the editor knows", () => {
+describe("inputs from the Rust catalog", () => {
+  it("choices come from the catalog or from what the editor knows", () => {
     expect(inputFor("mode", [])!.choices!(env)).toEqual(env.modes);
     expect(inputFor("missionCommand", [])!.choices!(env)).toEqual(env.commands);
     expect(inputFor("gpsFix", [])!.choices!(env)[0]).toEqual({ value: 1, label: "No fix" });

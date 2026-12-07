@@ -4,7 +4,7 @@ import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { MissionKind } from "../../core/types";
 import { type Units, formatQ, useUnits } from "../../core/units";
-import { FAMILIES, type Family } from "../../mission/catalogue";
+import { FAMILIES, type Family } from "../../mission/catalog";
 import { badPolygons, fenceShapes, fenceSummary } from "../../mission/fence";
 import { totalDistance } from "../../mission/geo";
 import {
@@ -20,7 +20,7 @@ import {
 } from "../../mission/planStore";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 
-/** Mission length: metres shown as km (a mission is usually kilometres long), feet as miles. */
+/** Mission length: meters shown as km (a mission is usually kilometers long), feet as miles. */
 function formatTotal(m: number, units: Units): string {
   if (units.dist === "m") return `${(m / 1000).toFixed(2)} km`;
   if (units.dist === "ft") return formatQ("dist", m, 0, { ...units, dist: "mi" });

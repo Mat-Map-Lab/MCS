@@ -18,7 +18,7 @@
 //! Requests say who they are ([`USER_AGENT`]), as OpenStreetMap's tile policy requires.
 //!
 //! Users can add their own tile servers ([`CustomTileServer`], CONFIG > System), e.g. their
-//! organisation's imagery or a server on an air-gapped network; each is cached in its own folder
+//! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
 use std::collections::HashMap;
@@ -31,7 +31,7 @@ use mcs_util::log_throttle::{LogThrottle, skipped_note};
 use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
 use crate::radar::{self, NoaaRaster};
 
-/// Sent with every download (tiles, the FAA catalogue, terrain): names MCS honestly, never a browser.
+/// Sent with every download (tiles, the FAA catalog, terrain): names MCS honestly, never a browser.
 pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/Mat-Map-Lab/MCS)");
 const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
 
@@ -87,7 +87,7 @@ pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
-/// The ArcGIS catalogue entry of the FAA's VFR sectional tile service (Aeronautical Information
+/// The ArcGIS catalog entry of the FAA's VFR sectional tile service (Aeronautical Information
 /// Services, "for public use"). Its snippet names the edition ("Updated with the latest charts on
 /// 10/29/2026"); the map service's own description is NOT kept up to date (it still said 09-03-2026
 /// when the tiles were the 29 Oct 2026 edition), so it isn't used.
@@ -369,7 +369,7 @@ fn fill_url(template: &str, lang: &str, z: u32, x: u32, y: u32, custom: bool) ->
     url
 }
 
-/// A tile's box in web mercator metres (EPSG:3857): west, south, east, north.
+/// A tile's box in web mercator meters (EPSG:3857): west, south, east, north.
 pub fn mercator_bbox(z: u32, x: u32, y: u32) -> [f64; 4] {
     const HALF: f64 = 20_037_508.342_789_244;
     let size = 2.0 * HALF / f64::from(1u32 << z);
@@ -973,7 +973,7 @@ mod tests {
 
     #[test]
     fn reads_the_faa_service_edition() {
-        // The catalogue item as it was on 2 Dec 2026 (snippet + modified 30 Oct 2026).
+        // The catalog item as it was on 2 Dec 2026 (snippet + modified 30 Oct 2026).
         let item = r#"{"title":"VFR_Sectional","snippet":"Updated with the latest charts on 10/29/2026","modified":1793369390000}"#;
         assert_eq!(parse_service_edition(item), Some(days_from_civil(2026, 10, 29)));
         assert_eq!(parse_service_edition(r#"{"snippet":"Updated with the latest charts on 09-03-2026."}"#), Some(days_from_civil(2026, 9, 3)));

@@ -1,7 +1,7 @@
 // PLAN map. Shows the mission, the geofence and the rally points together; only the list picked
 // with the Mission / Fence / Rally switch is editable (the others are drawn faded and clicks go
 // through them). Mission: click adds a waypoint. Fence: pick a shape in the toolbar, then click
-// (a polygon gets a corner per click until Finish / Esc); drag corners, circle centres and radius
+// (a polygon gets a corner per click until Finish / Esc); drag corners, circle centers and radius
 // handles; ⊕ on an edge inserts a corner. Rally: click adds a rally point. Right-click for menus.
 // Selecting (shared with the Mission panel's table): click a marker, Ctrl+click adds / removes one, and
 // the Box / Lasso tools (or Shift+drag for a box) select every point inside what is drawn.
@@ -12,7 +12,7 @@ import { getSetting, useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { MissionItem, MissionKind } from "../../core/types";
-import { isPositional, setField } from "../../mission/catalogue";
+import { isPositional, setField } from "../../mission/catalog";
 import { fenceShapes } from "../../mission/fence";
 import { missionPath } from "../../mission/geo";
 import { greatCirclePath, wrapLon } from "../../mission/greatCircle";
@@ -86,8 +86,8 @@ type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 const FENCE_TOOLS: { id: FenceTool; label: string; title: string }[] = [
   { id: "polyIn", label: "▱ Inclusion", title: "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)" },
   { id: "polyOut", label: "▱ Exclusion", title: "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)" },
-  { id: "circleIn", label: "◯ Inclusion", title: "Circle the vehicle must stay inside: click the centre (radius from the Circle radius default; drag its handle to change)" },
-  { id: "circleOut", label: "◯ Exclusion", title: "Circle the vehicle must stay out of: click the centre" },
+  { id: "circleIn", label: "◯ Inclusion", title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)" },
+  { id: "circleOut", label: "◯ Exclusion", title: "Circle the vehicle must stay out of: click the center" },
   { id: "return", label: "R Return", title: "Fence return point (ArduPlane flies here after a breach): click to place / move it" },
 ];
 

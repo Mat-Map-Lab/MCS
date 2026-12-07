@@ -32,22 +32,22 @@ const MAX_SCALE = 3;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 // ---------------------------------------------------------------------------------------------
-// Snapping. Smart guides, as in drawing programs: while dragging, an element's edges or centre
-// snap to the HUD centre lines (the horizon centre), the HUD edges, other elements' edges and
-// centres, and the mirror image of other elements about the centre line (so the speed and
+// Snapping. Smart guides, as in drawing programs: while dragging, an element's edges or center
+// snap to the HUD center lines (the horizon center), the HUD edges, other elements' edges and
+// centers, and the mirror image of other elements about the center line (so the speed and
 // altitude tapes sit symmetrically). It only snaps within a few pixels, so anywhere in between
 // stays free; hold Alt to drag without snapping. The optional grid is off by default.
 // ---------------------------------------------------------------------------------------------
 
-/** How close (screen px) an edge or centre must come to a guide before it snaps. */
+/** How close (screen px) an edge or center must come to a guide before it snaps. */
 const SNAP_PX = 6;
 const GRID_OPTIONS = [0, 4, 8, 12, 16, 24];
 
-type GuideKind = "centre" | "edge" | "element" | "mirror" | "grid";
+type GuideKind = "center" | "edge" | "element" | "mirror" | "grid";
 interface Target {
   pos: number;
   kind: GuideKind;
-  /** Mirror guides: the other element's matching edge/centre, on the other side of the centre. */
+  /** Mirror guides: the other element's matching edge/center, on the other side of the center. */
   from?: number;
 }
 interface Guide extends Target {
@@ -63,7 +63,7 @@ interface Box {
 /** Everything an element can snap to on one axis, from the other (fixed) elements. */
 function axisTargets(span: number, others: Box[], axis: "x" | "y", grid: number): Target[] {
   const t: Target[] = [
-    { pos: span / 2, kind: "centre" },
+    { pos: span / 2, kind: "center" },
     { pos: 0, kind: "edge" },
     { pos: span, kind: "edge" },
   ];
@@ -155,9 +155,9 @@ export function HudLayoutEditor() {
     return () => ro.disconnect();
   }, [aspect, dataHud]);
 
-  /** Where an element's box is actually drawn, as a centre fraction (it may be pushed in from
+  /** Where an element's box is actually drawn, as a center fraction (it may be pushed in from
    *  an edge), so dragging/nudging starts from what you see. */
-  const drawnCentre = (id: string) => {
+  const drawnCenter = (id: string) => {
     const b = widgetBox(WIDGET_BY_ID.get(id)!, getHudLayout()[id], frame.w, frame.h);
     return { x: (b.x + b.w / 2) / frame.w, y: (b.y + b.h / 2) / frame.h };
   };
@@ -173,7 +173,7 @@ export function HudLayoutEditor() {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setSelected(id);
     stageRef.current?.focus();
-    const c = drawnCentre(id);
+    const c = drawnCenter(id);
     // The other elements don't move during the drag, so their snap targets are fixed now.
     const cur = getHudLayout();
     const others = HUD_WIDGETS.filter((w) => w.id !== id && cur[w.id].visible).map((w) =>
@@ -222,7 +222,7 @@ export function HudLayoutEditor() {
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (!selected || !frame.w) return;
     const step = e.shiftKey ? 10 : 1;
-    const p = drawnCentre(selected);
+    const p = drawnCenter(selected);
     const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const m = moves[e.key];
     if (m) {
@@ -255,14 +255,14 @@ export function HudLayoutEditor() {
             ))}
           </select>
           <span className="sep" />
-          <label title="While dragging, line elements up with the HUD centre (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely.">
+          <label title="While dragging, line elements up with the HUD center (horizon), the edges, other elements, and the mirror image of other elements. Hold Alt to drag freely.">
             <input type="checkbox" checked={snapOn} onChange={(e) => setSnapOn(e.target.checked)} /> Snap
           </label>
           <span className="muted">Grid</span>
           <select
             value={grid}
             onChange={(e) => setGrid(Number(e.target.value))}
-            title="Show a grid that divides the HUD into equal parts (the centre lines are always on it). With Snap on, elements also snap to it."
+            title="Show a grid that divides the HUD into equal parts (the center lines are always on it). With Snap on, elements also snap to it."
           >
             {GRID_OPTIONS.map((n) => (
               <option key={n} value={n}>{n === 0 ? "Off" : `${n} × ${n}`}</option>
@@ -349,11 +349,11 @@ export function HudLayoutEditor() {
               <PercentInput label="Y" value={selP.y} onChange={(y) => update(sel.id, { y })} />
             </div>
             <div className="detail-actions">
-              <button onClick={() => update(sel.id, { x: 0.5 })} title="Centre on the HUD's vertical centre line (left-right)">
-                Centre ↔
+              <button onClick={() => update(sel.id, { x: 0.5 })} title="Center on the HUD's vertical center line (left-right)">
+                Center ↔
               </button>
-              <button onClick={() => update(sel.id, { y: 0.5 })} title="Centre on the horizon line (up-down)">
-                Centre ↕
+              <button onClick={() => update(sel.id, { y: 0.5 })} title="Center on the horizon line (up-down)">
+                Center ↕
               </button>
             </div>
             <div className="detail-actions">
@@ -369,15 +369,15 @@ export function HudLayoutEditor() {
   );
 }
 
-const GUIDE_COLOURS: Record<GuideKind, string> = {
-  centre: "#ff4fd8",
+const GUIDE_COLORS: Record<GuideKind, string> = {
+  center: "#ff4fd8",
   edge: "#33d6ff",
   element: "#33d6ff",
   mirror: "#ffb020",
   grid: "rgba(255,255,255,0.9)",
 };
 
-/** The optional grid (faint, centre lines a little brighter) and the guides the dragged element
+/** The optional grid (faint, center lines a little brighter) and the guides the dragged element
  *  is lined up with. Lines are 1 screen pixel whatever the preview zoom. */
 function GuideLayer({ w, h, zoom, grid, guides }: { w: number; h: number; zoom: number; grid: number; guides: Guide[] }) {
   const t = 1 / zoom;
@@ -396,11 +396,11 @@ function GuideLayer({ w, h, zoom, grid, guides }: { w: number; h: number; zoom: 
     lines.push(line("y", (h * i) / grid, { background: bg }, `gy${i}`));
   }
   guides.forEach((g, i) => {
-    const colour = GUIDE_COLOURS[g.kind];
-    lines.push(line(g.axis, g.pos, { background: colour }, `g${i}`));
+    const color = GUIDE_COLORS[g.kind];
+    lines.push(line(g.axis, g.pos, { background: color }, `g${i}`));
     if (g.kind === "mirror" && g.from !== undefined) {
-      // Show what it mirrors: the other element's line and the centre line between them.
-      const dashed = (dir: string) => `repeating-linear-gradient(${dir}, ${colour} 0 ${4 * t}px, transparent ${4 * t}px ${8 * t}px)`;
+      // Show what it mirrors: the other element's line and the center line between them.
+      const dashed = (dir: string) => `repeating-linear-gradient(${dir}, ${color} 0 ${4 * t}px, transparent ${4 * t}px ${8 * t}px)`;
       const dir = g.axis === "x" ? "to bottom" : "to right";
       lines.push(line(g.axis, g.from, { background: dashed(dir) }, `gm${i}`));
       lines.push(line(g.axis, (g.axis === "x" ? w : h) / 2, { background: dashed(dir), opacity: 0.6 }, `gc${i}`));
@@ -409,7 +409,7 @@ function GuideLayer({ w, h, zoom, grid, guides }: { w: number; h: number; zoom: 
   return <div className="hud-guides">{lines}</div>;
 }
 
-/** A centre position as a percentage of the HUD (one decimal); commits on Enter or leaving. */
+/** A center position as a percentage of the HUD (one decimal); commits on Enter or leaving. */
 function PercentInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   const shown = (value * 100).toFixed(1);
   const [draft, setDraft] = useState<string | null>(null);
@@ -420,7 +420,7 @@ function PercentInput({ label, value, onChange }: { label: string; value: number
     setDraft(null);
   };
   return (
-    <label title={`Centre ${label === "X" ? "left-right" : "up-down"}, as % of the HUD (50 = centre)`}>
+    <label title={`Center ${label === "X" ? "left-right" : "up-down"}, as % of the HUD (50 = center)`}>
       {label}
       <input
         value={draft ?? shown}

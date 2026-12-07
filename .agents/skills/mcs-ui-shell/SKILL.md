@@ -28,7 +28,7 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   `panels/registry.ts` with its `home` (data / plan / config / sim / debug: its add-panel menu column).
   Every workspace screen offers every module. Ids are global and saved in layouts: to rename one,
   add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()` so titles come from the
-  registry. `resizePriority` (high: maps, low: HUD) drives window-resize behaviour.
+  registry. `resizePriority` (high: maps, low: HUD) drives window-resize behavior.
 - **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
   *adds* a module as a tab in that group. `multi: true` modules (Quick, Status, Messages, Flight
   Map, Mission) get another copy; others are one per screen and are moved there instead. A panel's

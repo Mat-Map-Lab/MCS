@@ -13,7 +13,7 @@ import type { Vibration } from "./Vibration";
 import type { Wind } from "./Wind";
 
 /**
- * Everything the UI needs to draw one vehicle. All angles in degrees, distances in metres,
+ * Everything the UI needs to draw one vehicle. All angles in degrees, distances in meters,
  * speeds in m/s. Field names are camelCase on the TypeScript side.
  */
 export type VehicleState = { sysid: number, compid: number, firmware: Firmware, 
@@ -110,6 +110,6 @@ magField: Array<number>,
 accelCal: AccelCalStep | null, 
 /**
  * Onboard compass calibration per compass (MAG_CAL_PROGRESS / MAG_CAL_REPORT), in compass
- * order; empty until one runs, cleared when one is started or cancelled.
+ * order; empty until one runs, cleared when one is started or canceled.
  */
 magCal: Array<MagCal>, };

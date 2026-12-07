@@ -99,7 +99,7 @@ wrong.
 
 If the program can't be found, CONFIG > Plugins says so, for example "python isn't installed (not
 in the plugin's folder or on PATH)". On Windows, `python` can be the Microsoft Store's "install
-Python" shortcut. MCS recognises it and says Python isn't installed.
+Python" shortcut. MCS recognizes it and says Python isn't installed.
 
 **Scripts or a packaged program.** A script needs its interpreter installed on the user's PC.
 To ship one file the user can run without that, package the plugin, for example with
@@ -269,7 +269,7 @@ Use `theme.colors` (`bg`, `text`, `accent`, …) so the page matches MCS's theme
 
 - **Overlays:** GeoJSON shapes, styled by [simplestyle](https://github.com/mapbox/simplestyle-spec)
   properties: `stroke`, `stroke-width`, `stroke-opacity`, `fill`, `fill-opacity`,
-  `marker-color` and `title`. Without them, MCS uses its theme's accent colour.
+  `marker-color` and `title`. Without them, MCS uses its theme's accent color.
 - **Markers:** points with an optional label. A draggable marker reports where the user dropped
   it with `markerMoved`, to whoever placed it: the service or the page.
 - Everything a plugin draws shows **"Plugin: \<name\>"** in the maps' attribution.
@@ -336,7 +336,7 @@ the user what is missing, as the examples do.
 
 ## Units and numbers
 
-- Everything MCS gives a plugin, or takes from it, is in SI: metres, m/s and degrees for angles,
+- Everything MCS gives a plugin, or takes from it, is in SI: meters, m/s and degrees for angles,
   latitude and longitude. MCS converts only what it shows the user.
 - Vehicle parameters (`setParam`) are the exception: they are passed exactly as the autopilot
   defines them.

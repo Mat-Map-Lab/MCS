@@ -10,7 +10,7 @@ const HINTS: Record<PlanMode, string> = {
   mission: "Plan the mission (waypoints and commands)",
   fence: "Plan the geofence: inclusion / exclusion polygons and circles, return point",
   rally: "Plan rally points: alternative places to return to instead of home",
-  overlay: "Map overlays loaded from KML files (lines for reference only): show / hide, colour, remove",
+  overlay: "Map overlays loaded from KML files (lines for reference only): show / hide, color, remove",
 };
 
 export function PlanModeSwitch() {

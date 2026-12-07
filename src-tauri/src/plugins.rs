@@ -355,7 +355,7 @@ fn run<R: Runtime>(
             Err(format!("{name} failed: {why}"))
         }
         Ended::TimedOut => Err(format!("{name} took over {} s and was stopped", m.timeout_s)),
-        Ended::Cancelled => Err("Cancelled".into()),
+        Ended::Canceled => Err("Canceled".into()),
     }
 }
 
@@ -391,7 +391,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
             let mut said = false;
             loop {
                 if cancel.load(Ordering::SeqCst) {
-                    return Err("Cancelled".into());
+                    return Err("Canceled".into());
                 }
                 match srtm.lookup(la as f64 + 0.5, lo as f64 + 0.5, true) {
                     Terrain::Downloading if waited.elapsed() < TERRAIN_WAIT => {
@@ -410,7 +410,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
                         offline.push(name);
                         break;
                     }
-                    // Missing at the centre can be a void in a tile that is there: plugins fill those.
+                    // Missing at the center can be a void in a tile that is there: plugins fill those.
                     Terrain::Height(_) | Terrain::Missing => break,
                 }
             }

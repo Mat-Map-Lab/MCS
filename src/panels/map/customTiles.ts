@@ -1,5 +1,5 @@
 // Tile servers the user adds (CONFIG > System; setting `map.customServers.v1`): their
-// organisation's imagery, a server on an air-gapped network, any XYZ / quadkey service they may
+// organization's imagery, a server on an air-gapped network, any XYZ / quadkey service they may
 // use. Each becomes a source of the kind of map the user chose for it (satellite, street map…)
 // on every map, or an entry of the maps' overlay menu ("Overlay (static)", or "Overlay (loop)":
 // time-stamped frames looped like the radar, overlaySetting.ts / loopOverlay.ts). Rust fetches and

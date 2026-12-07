@@ -3,6 +3,6 @@ import type { CommandDef } from "./CommandDef";
 import type { FieldDef } from "./FieldDef";
 
 /**
- * The full catalogue, for the UI.
+ * The full catalog, for the UI.
  */
-export type Catalogue = { fields: Array<FieldDef>, commands: Array<CommandDef>, };
+export type Catalog = { fields: Array<FieldDef>, commands: Array<CommandDef>, };

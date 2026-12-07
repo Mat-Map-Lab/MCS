@@ -7,7 +7,7 @@ are in the skills that `AGENTS.md` routes to; this page is the map.
 
 **MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
 Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
-for its users: faster, less crash-prone, easier to customise, with a familiar layout
+for its users: faster, less crash-prone, easier to customize, with a familiar layout
 (DATA / PLAN / SETUP / CONFIG / SIMULATION top menu, HUD + tabs + map on the DATA screen).
 
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
@@ -72,7 +72,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
                         three lists (MissionKind: mission / fence / rally, by mission_type)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via mcs-util zip)
-  src/mission_commands.rs  command catalogue: FIXED columns → P1-P4 slot per vehicle (tested)
+  src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
@@ -105,7 +105,7 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
   src/frame_loop.rs     loop overlays: frame layer names (`<base>@<unix seconds>`), the memory-only
                         frame cache, a user loop server's frames (`LoopSpec`, `{time}` formats)
   src/radar.rs          IEM and NOAA radar for the maps' overlay menu: tile URLs, newest frame /
-                        raster catalogue, each frame's rasters
+                        raster catalog, each frame's rasters
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
                         `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
@@ -114,9 +114,9 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
   src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) read
                         from the SRTM folder through its own memory-capped cache of thinned grids
                         (not Srtm's), missing squares via `Srtm::lookup`; `range` = lowest / highest
-                        ground in a view for the colour scale, `generation` when terrain arrived
+                        ground in a view for the color scale, `generation` when terrain arrived
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
-                        on it): model (rules as stored / exported), catalogue (inputs + actions: editor
+                        on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
                         with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
                         sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
@@ -138,7 +138,7 @@ src/                    web UI (TypeScript/React)
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),
                         dataDir (map + terrain data folder, applied before the UI renders)
-  mission/              catalogue (column↔slot access), planStore (3 documents: mission / fence /
+  mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
@@ -154,7 +154,7 @@ src/                    web UI (TypeScript/React)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
                         presets (up to 10 on this PC), appliedNote (shown after the applying reload)
   logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
-                        (editor side of the generated catalogue, examples), engine (client of the Rust
+                        (editor side of the generated catalog, examples), engine (client of the Rust
                         engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)

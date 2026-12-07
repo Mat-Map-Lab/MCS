@@ -4,7 +4,7 @@
 // A radius of 0 means "use the autopilot's parameter"; when the vehicle's parameters are loaded
 // (CONFIG) that value is drawn instead, marked `fromParam` (drawn fainter).
 import type { MissionItem } from "../core/types";
-import { type Family, PLANE, ROVER, getField, isPositional } from "./catalogue";
+import { type Family, PLANE, ROVER, getField, isPositional } from "./catalog";
 
 export type RadiusKind = "loiter" | "accept";
 
@@ -16,7 +16,7 @@ export interface RadiusCircle {
   index: number;
   lat: number;
   lon: number;
-  /** Metres (always positive; a negative loiter radius only means counter-clockwise). */
+  /** Meters (always positive; a negative loiter radius only means counter-clockwise). */
   radius: number;
   kind: RadiusKind;
   /** True when the item's radius is 0 and the vehicle parameter's value is shown. */
@@ -33,7 +33,7 @@ const PARAM_FALLBACK: Record<RadiusKind, Partial<Record<Family, string>>> = {
   accept: { [PLANE]: "WP_RADIUS" },
 };
 
-/** The vehicle's own loiter radius, in metres (Plane WP_LOITER_RAD, Rover LOIT_RADIUS; negative
+/** The vehicle's own loiter radius, in meters (Plane WP_LOITER_RAD, Rover LOIT_RADIUS; negative
  *  = anticlockwise): the Actions tab sets it, the DATA map draws it around a guided target. */
 export const LOITER_RADIUS_PARAMS = ["WP_LOITER_RAD", "LOIT_RADIUS"];
 
@@ -71,8 +71,8 @@ export function missionRadii(
 
 const R_EARTH = 6371008.8;
 
-/** The point `radius` metres from the centre on `bearing` (radians clockwise from north), as
- *  [lon, lat], its longitude kept continuous with the centre's (no tear at the antimeridian). */
+/** The point `radius` meters from the center on `bearing` (radians clockwise from north), as
+ *  [lon, lat], its longitude kept continuous with the center's (no tear at the antimeridian). */
 export function destination(lat: number, lon: number, radius: number, bearing: number): [number, number] {
   const φ1 = (lat * Math.PI) / 180;
   const λ1 = (lon * Math.PI) / 180;
@@ -82,7 +82,7 @@ export function destination(lat: number, lon: number, radius: number, bearing: n
   return [lon + ((λ2 - λ1) * 180) / Math.PI, (φ2 * 180) / Math.PI];
 }
 
-/** A closed ring of [lon, lat] points `radius` metres from the centre (great-circle distance),
+/** A closed ring of [lon, lat] points `radius` meters from the center (great-circle distance),
  *  running clockwise (north, east, south, west), or counter-clockwise when `direction` says so:
  *  the maps place direction chevrons along the line in the order of its points. */
 export function circleRing(lat: number, lon: number, radius: number, direction: LoiterDirection = "cw", segments = 72): [number, number][] {

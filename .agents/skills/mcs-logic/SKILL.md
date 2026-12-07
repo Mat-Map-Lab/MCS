@@ -11,12 +11,12 @@ description: "Use when changing logic functions (CONFIG > Logic Functions, crate
   event in `src-tauri/src/logic.rs`), beside the link, so a UI reload, a busy JS thread or a crashed
   WebView doesn't stop them (measured: `scripts/logic-bench/README.md`). Saved by Rust in `%LOCALAPPDATA%\MCS\logic.json` (`MCS_LOGIC_FILE` overrides;
   the old `logic.rules.v1` / `logic.controls.v1` settings are migrated once when Rust has no file, then
-  left as a backup). Inputs and actions: `catalogue.rs` (every numeric readout is an input; numbers SI,
+  left as a backup). Inputs and actions: `catalog.rs` (every numeric readout is an input; numbers SI,
   edited in display units; `arg: "point"` inputs take a lat, lon), generated for the editor as
-  `core/generated/logicCatalogue.ts`; `logic/model.ts` adds the editor's side (choices from the
+  `core/generated/logicCatalog.ts`; `logic/model.ts` adds the editor's side (choices from the
   vehicle's modes / mission commands, operator words, defaults, examples). A new action: an
-  `ActionKind` + catalogue entry + a case in `runner.rs` (`carry_out` / `execute`) + its words in
-  `catalogue::describe` and `logic/engine.ts` `describeAction` (`logic-describe-samples.json` checks
+  `ActionKind` + catalog entry + a case in `runner.rs` (`carry_out` / `execute`) + its words in
+  `catalog::describe` and `logic/engine.ts` `describeAction` (`logic-describe-samples.json` checks
   both agree). The engine (`engine.rs`, pure, clock passed in) evaluates 20 Hz, chains settle in one
   step. **Each function watches one vehicle** (maintainer decision, PR #12): "Vehicle"
   (`LogicRule.vehicle`: the UI's selected one, `logic_select_vehicle`, else the first; or a system

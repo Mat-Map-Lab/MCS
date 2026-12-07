@@ -1,5 +1,5 @@
 //! Evaluates logic functions: which are active, and which one-off actions to run now. Pure (no
-//! I/O, the clock is passed in), so every rule of behaviour is unit tested here; `runner` feeds
+//! I/O, the clock is passed in), so every rule of behavior is unit tested here; `runner` feeds
 //! it telemetry and carries out what it decides.
 //!
 //! Safety rules kept from the first (UI) engine:
@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
-use crate::catalogue::{self, Context, InputType};
+use crate::catalog::{self, Context, InputType};
 use crate::model::{Action, ActionKind, Condition, ControlType, LogicControl, LogicRule, Match, Op, Scalar, VehicleKind, VehicleTarget, When};
 
 /// One-off actions don't repeat within this (a value hovering at a threshold).
@@ -333,7 +333,7 @@ impl Engine {
             }
             (InputType::Bool, Some(Scalar::Bool(self.control_on(id))))
         } else {
-            match (catalogue::input(&c.input), catalogue::input_value(&c.input, c.arg.as_deref(), ctx)) {
+            match (catalog::input(&c.input), catalog::input_value(&c.input, c.arg.as_deref(), ctx)) {
                 (Some(def), Some(value)) => (def.kind, value),
                 _ => return ConditionLive { ok: false, value: None },
             }
@@ -344,7 +344,7 @@ impl Engine {
 
     fn run_actions(&mut self, rule: &LogicRule, when: When, by_button: bool, sysid: Option<u8>, now: Instant, runs: &mut Vec<Run>) {
         for a in &rule.actions {
-            let def = catalogue::action(a.kind);
+            let def = catalog::action(a.kind);
             if def.while_active || a.when != when || self.asking.contains(&a.id) {
                 continue;
             }
@@ -363,7 +363,7 @@ impl Engine {
         }
     }
 
-    /// Texts the active functions put on the HUD, in list order: (text, colour, large).
+    /// Texts the active functions put on the HUD, in list order: (text, color, large).
     pub fn hud_texts(&self) -> Vec<HudText> {
         let mut out = Vec::new();
         for r in self.rules.iter().filter(|r| self.is_active(&r.id)) {
@@ -385,7 +385,7 @@ impl Engine {
 #[serde(rename_all = "camelCase")]
 pub struct HudText {
     pub text: String,
-    /// A HUD colour name (catalogue::HUD_COLORS); the UI picks the CSS colour.
+    /// A HUD color name (catalog::HUD_COLORS); the UI picks the CSS color.
     pub color: String,
     pub large: bool,
 }

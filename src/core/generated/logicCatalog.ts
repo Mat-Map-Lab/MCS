@@ -1,4 +1,4 @@
-// Generated from src-tauri/crates/mcs-logic/src/catalogue.rs by `npm run check:contract`. Do not edit.
+// Generated from src-tauri/crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.
 import type { ActionDef } from "./ActionDef";
 import type { InputDef } from "./InputDef";
 
@@ -709,7 +709,7 @@ export const ACTIONS: ActionDef[] = [
       },
       {
         "key": "color",
-        "label": "Colour",
+        "label": "Color",
         "type": "select",
         "options": [
           {

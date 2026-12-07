@@ -1,4 +1,4 @@
-// LAYOUT screen: customise how things look. A list of customisable items on the left (the HUD
+// LAYOUT screen: customize how things look. A list of customizable items on the left (the HUD
 // today; other panels and screens can be added here as entries) and its editor on the right.
 // Loaded with import() the first time LAYOUT is shown (App.tsx), not at startup.
 // The note after a profile was applied is shown from App.tsx (this isn't loaded at startup).
@@ -35,14 +35,14 @@ export function LayoutView() {
   return (
     <div className="layout-screen">
       <nav className="layout-nav">
-        <div className="layout-nav-title">Customise</div>
+        <div className="layout-nav-title">Customize</div>
         {ITEMS.map((i) => (
           <button key={i.id} className={`layout-nav-item ${i.id === item.id ? "active" : ""}`} onClick={() => setCurrent(i.id)}>
             <span className="layout-nav-label">{i.label}</span>
             <span className="layout-nav-desc">{i.description}</span>
           </button>
         ))}
-        <div className="layout-nav-note">More panels will be customisable here.</div>
+        <div className="layout-nav-note">More panels will be customizable here.</div>
       </nav>
       <section className="layout-body">
         {Editor ? (

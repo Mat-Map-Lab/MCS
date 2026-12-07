@@ -53,6 +53,33 @@ describe("every setting has a place", () => {
     // A new setting: add it to a category in profile.ts (or PANEL_SETTING_KEYS / NOT_IN_PROFILES).
     expect([...keys].filter((k) => !placed.has(k)).sort()).toEqual([]);
   });
+
+  it("stored setting names never change: users' settings and exported profiles keep working", () => {
+    // Every key MCS has stored a setting under (or a panel's setting, as "<key>@<panel>"), as
+    // spelled on users' computers and in their profile files. Never rename or respell one (not
+    // even to American English: `params.favourites` stays). A new setting: add its key here.
+    // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
+    const STORED = [
+      "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
+      "config.page", "confirm.styles.v1", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "conn.udpPort", "controls.selected", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "layout.hud.grid", "layout.hud.preview",
+      "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
+      "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
+      "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
+      "params.treeWidth", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
+      "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
+      "plan.family", "plan.fenceTool", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
+      "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
+      "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.page", "setup.radio.stickMode",
+      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "theme.current.v1",
+      "theme.presets.v1", "ui.locked", "units", "units.v2",
+    ];
+    const RETIRED: string[] = [];
+    const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
+    expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
+    expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);
+  });
 });
 
 describe("export and import", () => {
@@ -323,10 +350,10 @@ describe("profiles from another version", () => {
   });
 
   it("an older MCS's profile merges: settings and items newer than it keep their values here", async () => {
-    // This computer: a customised DATA screen, HUD, units and confirmations.
+    // This computer: a customized DATA screen, HUD, units and confirmations.
     put("layout.flightData.v2", layout("hud", "quick"));
     put("quick.fields", ["alt"]);
-    put("quick.colors", { alt: "red" }); // pretend Quick colours are newer than the profile
+    put("quick.colors", { alt: "red" }); // pretend Quick colors are newer than the profile
     put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 1 }, battery: { x: 0.9, y: 0.9, scale: 2 }, aoa: { x: 0.2, y: 0.2, scale: 1 } });
     put("hud.aoaZones.v1", { green: 0, yellow: 9, red: 13 }); // pretend newer than the profile
     put("units.v2", { speed: "kts", alt: "ft", vspeed: "ft/min" });
@@ -346,7 +373,7 @@ describe("profiles from another version", () => {
       { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "dialog", holdMs: 0 } } } },
     ] });
     expect(plan.warnings).toEqual([`Units: alt in "furlongs" isn't in this version; yours is kept.`]);
-    // DATA: the profile's layout and Quick fields; the Quick colours it didn't know stay.
+    // DATA: the profile's layout and Quick fields; the Quick colors it didn't know stay.
     expect(get("layout.flightData.v2")).toEqual(layout("hud", "quick", "messages"));
     expect(get("quick.fields")).toEqual(["speed"]);
     expect(get("quick.colors")).toEqual({ alt: "red" });

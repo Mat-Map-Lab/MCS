@@ -13,7 +13,7 @@ export interface FencePoint {
   lon: number;
 }
 export interface FencePolygon {
-  /** Polygon key (the `poly` id, or a negative id for polygons recognised from counts). */
+  /** Polygon key (the `poly` id, or a negative id for polygons recognized from counts). */
   key: number;
   inclusion: boolean;
   vertices: FencePoint[];

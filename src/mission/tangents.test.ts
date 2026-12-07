@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { PLANE, catalogueStore } from "./catalogue";
+import { PLANE, catalogStore } from "./catalog";
 import { bearingDeg } from "./geo";
 import { missionRadii } from "./radii";
 import { missionTangents } from "./tangents";
@@ -14,13 +14,13 @@ const item = (command: number, lat: number, lon: number, p: Partial<MissionItem>
 const LOITER_TURNS = 18;
 const WAYPOINT = 16;
 
-// The two commands used, as mission_commands.rs defines them (the catalogue comes from Rust).
+// The two commands used, as mission_commands.rs defines them (the catalog comes from Rust).
 beforeAll(() => {
   const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
   const cmd = (id: number, params: ReturnType<typeof pm>[]) => ({
     id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation: true, hasAlt: true, params,
   });
-  catalogueStore.set({
+  catalogStore.set({
     fields: [],
     commands: [cmd(WAYPOINT, []), cmd(LOITER_TURNS, [pm("turns", 1), pm("radius", 3), pm("exitTangent", 4)])],
   });

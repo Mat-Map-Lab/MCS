@@ -1,5 +1,5 @@
 // Display units, chosen per quantity on CONFIG > System. Everything inside MCS (telemetry, the
-// mission / fence / rally documents, files, what is sent to the vehicle) stays SI: metres, m/s.
+// mission / fence / rally documents, files, what is sent to the vehicle) stays SI: meters, m/s.
 // Conversion happens only where a value is shown or typed in. Parameters are never converted.
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 
@@ -27,27 +27,27 @@ const NM = 1852;
 
 export const UNIT_CHOICES: Record<Quantity, UnitDef[]> = {
   speed: [
-    { id: "m/s", label: "m/s", name: "Metres per second (m/s)", factor: 1 },
-    { id: "kph", label: "kph", name: "Kilometres per hour (kph)", factor: 3.6 },
+    { id: "m/s", label: "m/s", name: "Meters per second (m/s)", factor: 1 },
+    { id: "kph", label: "kph", name: "Kilometers per hour (kph)", factor: 3.6 },
     { id: "mph", label: "mph", name: "Miles per hour (mph)", factor: 3600 / MI },
     { id: "kts", label: "kts", name: "Knots (kts)", factor: 3600 / NM },
   ],
   alt: [
-    { id: "m", label: "m", name: "Metres (m)", factor: 1 },
+    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
     { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
   ],
   dist: [
-    { id: "m", label: "m", name: "Metres (m)", factor: 1 },
+    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
     { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
     { id: "mi", label: "mi", name: "Statute miles (mi, 5280 ft)", factor: 1 / MI, extraDecimals: 2 },
     { id: "nm", label: "nm", name: "Nautical miles (nm, 1852 m)", factor: 1 / NM, extraDecimals: 2 },
   ],
   short: [
-    { id: "m", label: "m", name: "Metres (m)", factor: 1 },
+    { id: "m", label: "m", name: "Meters (m)", factor: 1 },
     { id: "ft", label: "ft", name: "Feet (ft)", factor: FT },
   ],
   vspeed: [
-    { id: "m/s", label: "m/s", name: "Metres per second (m/s)", factor: 1 },
+    { id: "m/s", label: "m/s", name: "Meters per second (m/s)", factor: 1 },
     { id: "ft/min", label: "ft/min", name: "Feet per minute (ft/min)", factor: FT * 60, extraDecimals: -1 },
     { id: "ft/s", label: "ft/s", name: "Feet per second (ft/s)", factor: FT },
   ],

@@ -1,4 +1,4 @@
-// The HUD's artificial horizon look (LAYOUT > AHRS / HUD > Horizon): sky / ground colours, the
+// The HUD's artificial horizon look (LAYOUT > AHRS / HUD > Horizon): sky / ground colors, the
 // horizon line, and an optional user image used as the horizon background. The image's vertical
 // middle is the horizon; it rolls and pitches with the attitude and the pitch ladder, roll arc and
 // every widget are drawn on top. Saved in settings (the image as a data URL, scaled down first).
@@ -11,7 +11,7 @@ export interface HorizonStyle {
   groundBottom: string;
   horizonLine: string;
   showHorizonLine: boolean;
-  /** Background image (data URL), or null for the colours. */
+  /** Background image (data URL), or null for the colors. */
   image: string | null;
 }
 
@@ -36,8 +36,8 @@ export function setHorizonStyle(patch: Partial<HorizonStyle>) {
   setSetting(HORIZON_KEY, { ...cur, ...patch });
 }
 
-/** Back to the default colours (keeps the image unless `andImage`). */
-export function resetHorizonColours(andImage = false) {
+/** Back to the default colors (keeps the image unless `andImage`). */
+export function resetHorizonColors(andImage = false) {
   const cur = getSetting<Partial<HorizonStyle>>(HORIZON_KEY, {});
   setSetting(HORIZON_KEY, andImage ? {} : { image: cur.image ?? null });
 }

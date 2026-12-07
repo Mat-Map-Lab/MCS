@@ -105,7 +105,7 @@ describe("radio calibration", () => {
     expect(plan[7]).toMatchObject({ ch: 8, moved: false });
   });
 
-  it("warns about sticks that didn't move, narrow travel, uncentred trims and the throttle failsafe", () => {
+  it("warns about sticks that didn't move, narrow travel, uncentered trims and the throttle failsafe", () => {
     let c = emptyCapture();
     c = capture(c, [1400, 1500, 980, 1500]);
     c = capture(c, [1600, 1505, 1900, 1500]);
@@ -116,7 +116,7 @@ describe("radio calibration", () => {
     expect(all).toContain("Yaw (channel 4) didn't move");
     expect(all).toContain("Throttle trim 1500 isn't at the bottom (was the throttle down?)");
     expect(all.some((w) => w.startsWith("Throttle low 980 µs is not above the throttle failsafe 975"))).toBe(true);
-    expect(all.some((w) => w.startsWith("Roll: trim 1590 is far from the centre"))).toBe(true);
+    expect(all.some((w) => w.startsWith("Roll: trim 1590 is far from the center"))).toBe(true);
   });
 
   it("follows RCMAP, the mode switch bands and the failsafe settings", () => {

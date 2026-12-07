@@ -1,5 +1,5 @@
 //! Dev tool: print what is stored ON the vehicle (mission, fence, rally) exactly as it reports it:
-//! raw MAVLink values in the vehicle's units (metres, m/s), no MCS UI involved. Useful to check
+//! raw MAVLink values in the vehicle's units (meters, m/s), no MCS UI involved. Useful to check
 //! what MCS uploaded from a second connection while MCS stays connected.
 //!
 //!   cargo run -p mcs-vehicle --example vehicle_lists [host:port]

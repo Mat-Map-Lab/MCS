@@ -1,4 +1,4 @@
-// Shortest order to fly through a set of waypoints (an open travelling-salesman path), from a
+// Shortest order to fly through a set of waypoints (an open traveling-salesman path), from a
 // fixed point before them to a fixed point after them; either end may be left free.
 import { distanceM } from "../core/fields";
 
@@ -11,7 +11,7 @@ export interface LatLon {
 export const EXACT_MAX = 12;
 
 /** The order (indices into `pts`) with the shortest path start → pts… → end. `start` / `end`
- *  null: that end is free. Exact up to EXACT_MAX points, else nearest neighbour then 2-opt and
+ *  null: that end is free. Exact up to EXACT_MAX points, else nearest neighbor then 2-opt and
  *  Or-opt until nothing improves. */
 export function shortestOrder(pts: LatLon[], start: LatLon | null, end: LatLon | null): number[] {
   const n = pts.length;

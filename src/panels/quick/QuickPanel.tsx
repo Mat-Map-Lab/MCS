@@ -44,7 +44,7 @@ export function QuickPanel() {
   const [fieldIds, setFieldIds] = usePanelSetting<string[]>("quick.fields", DEFAULT_FIELDS);
   const [columns, setColumns] = usePanelSetting<number>("quick.columns", 2);
   const [rows, setRows] = usePanelSetting<number>("quick.rows", Math.max(1, Math.ceil(fieldIds.length / columns)));
-  /** Per-box colour overrides, by box index (null/missing = default colour). */
+  /** Per-box color overrides, by box index (null/missing = default color). */
   const [colors, setColors] = usePanelSetting<(string | null)[]>("quick.colors", []);
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -95,7 +95,7 @@ export function QuickPanel() {
       if (e instanceof MouseEvent && (e.target as HTMLElement).closest(".win-menu")) return;
       setMenu(null);
     };
-    // No close on window blur: the Custom colour input opens a native dialog, which blurs.
+    // No close on window blur: the Custom color input opens a native dialog, which blurs.
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", close);
     return () => {
@@ -207,7 +207,7 @@ function ColorPicker(props: { value: string; onPick: (c: string) => void; onDefa
         ))}
       </div>
       <div className="color-actions">
-        <label title="Any colour">
+        <label title="Any color">
           Custom <input type="color" value={value} onChange={(e) => onPick(e.target.value)} />
         </label>
         <button onClick={onDefault}>Default</button>

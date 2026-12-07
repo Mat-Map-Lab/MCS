@@ -1,9 +1,9 @@
 // Waypoint constraints: a waypoint's latitude, longitude or altitude, or a leg's distance, bearing
 // or climb angle (AoC), can be locked. Every edit (a marker dragged on the map, a value typed in the
 // table) is then solved so the locks still hold while everything else moves as little as possible
-// ("minimal perturbation": the weighted sum of squared movements, in metres, is the smallest).
+// ("minimal perturbation": the weighted sum of squared movements, in meters, is the smallest).
 //
-// Method: each point has three unknowns, east / north / up offsets in metres from where it is now.
+// Method: each point has three unknowns, east / north / up offsets in meters from where it is now.
 // Locked latitudes, longitudes and altitudes are unknowns held fixed; the leg locks are equations
 // on them (great-circle distance and bearing, the same functions the table shows). The problem
 //   min ½ Σ w·(x − x₀)²   subject to   c(x) = 0
@@ -45,7 +45,7 @@ export interface SolveResult {
   points: { lat: number; lon: number; alt: number }[];
   /** Every lock (and the edit) holds. When false, nothing should be applied. */
   ok: boolean;
-  /** Worst miss of a constraint, metres (a bearing as metres sideways at the leg's end). */
+  /** Worst miss of a constraint, meters (a bearing as meters sideways at the leg's end). */
   residual: number;
   /** Indexes of the points that moved. */
   moved: number[];
@@ -169,7 +169,7 @@ function solveWith(points: SolvePoint[], homeAlt: number | null, edit: SolveEdit
     } else if (attr === "bearing") {
       if (d0 < MIN_LEG_M) return false;
       const T = value ?? bearingDeg(A.lat, A.lon, B.lat, B.lon);
-      // Sideways miss in metres at the leg's end, so it weighs like the distances.
+      // Sideways miss in meters at the leg's end, so it weighs like the distances.
       constraints.push({ a, b, f: (q) => { const [la, lo] = q(a); const [lb, lob] = q(b); return wrap180(bearingDeg(la, lo, lb, lob) - T) * RAD * d0; } });
     } else {
       const off = altOffsets(A, B, homeAlt);

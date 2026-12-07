@@ -79,7 +79,7 @@ pub enum Op {
 #[serde(rename_all = "camelCase")]
 pub struct Condition {
     pub id: String,
-    /// An input id (catalogue), "rule:<id>" (another function is active) or "ctrl:<id>" (a button
+    /// An input id (catalog), "rule:<id>" (another function is active) or "ctrl:<id>" (a button
     /// is pressed / a switch is on).
     pub input: String,
     pub op: Op,
@@ -174,7 +174,7 @@ pub enum When {
     End,
 }
 
-/// Every kind of action (see `catalogue::ACTIONS` for labels, parameters and flags).
+/// Every kind of action (see `catalog::ACTIONS` for labels, parameters and flags).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]

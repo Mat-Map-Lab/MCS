@@ -53,8 +53,8 @@ pub enum Ended {
     Exited(Option<i32>),
     /// Over its time limit: killed.
     TimedOut,
-    /// Cancelled from MCS: killed.
-    Cancelled,
+    /// Canceled from MCS: killed.
+    Canceled,
 }
 
 /// The kill-on-close job object plugins are put in (one for all of them). `None` off Windows, or
@@ -99,7 +99,7 @@ impl Supervisor {
             }
             if cancel.load(Ordering::SeqCst) {
                 kill(&mut child);
-                break Ended::Cancelled;
+                break Ended::Canceled;
             }
             if started.elapsed() > spec.timeout {
                 kill(&mut child);

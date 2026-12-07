@@ -32,7 +32,7 @@ describe("constraint solver", () => {
     expect(r.moved).toEqual([1, 2]); // 0 and 3 have no locked leg to 1 or 2
   });
 
-  it("a pinned neighbour keeps a dragged point on its circle, as near the cursor as it can be", () => {
+  it("a pinned neighbor keeps a dragged point on its circle, as near the cursor as it can be", () => {
     const pts = line(3, { 1: ["pos"], 2: ["dist"] });
     const d0 = dist(pts[1], pts[2]);
     const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.01, lon: -86.98 }); // straight north of 2
@@ -54,7 +54,7 @@ describe("constraint solver", () => {
     expect(same(r.points[0], pts[0])).toBe(true);
   });
 
-  it("a waypoint with a locked position stays put when dragged, and so do its neighbours", () => {
+  it("a waypoint with a locked position stays put when dragged, and so do its neighbors", () => {
     const pts = line(3, { 1: ["pos"], 2: ["dist"] });
     const r = solve(pts, 0, { kind: "drag", point: 1, lat: 40.01, lon: -86.995 });
     expect(r.ok).toBe(true);

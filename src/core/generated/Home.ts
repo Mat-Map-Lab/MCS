@@ -2,6 +2,6 @@
 
 export type Home = { lat: number, lon: number, 
 /**
- * Metres above mean sea level.
+ * Meters above mean sea level.
  */
 alt: number, };

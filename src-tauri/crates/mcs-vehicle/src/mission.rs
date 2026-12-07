@@ -111,8 +111,8 @@ fn is_global(frame: u8) -> bool {
     matches!(frame, 0 | 3 | 5 | 6 | 10 | 11)
 }
 
-/// `*_INT` frame variants mean the same thing as the plain ones; normalise for the UI/files.
-fn normalise_frame(frame: u8) -> u8 {
+/// `*_INT` frame variants mean the same thing as the plain ones; normalize for the UI/files.
+fn normalize_frame(frame: u8) -> u8 {
     match frame {
         5 => 0,
         6 => 3,
@@ -122,7 +122,7 @@ fn normalise_frame(frame: u8) -> u8 {
 }
 
 fn item_from_int(m: &apm::MISSION_ITEM_INT_DATA) -> MissionItem {
-    let frame = normalise_frame(m.frame as u8);
+    let frame = normalize_frame(m.frame as u8);
     let (x, y) = if is_global(frame) {
         (m.x as f64 / 1e7, m.y as f64 / 1e7)
     } else {
@@ -145,7 +145,7 @@ fn item_from_int(m: &apm::MISSION_ITEM_INT_DATA) -> MissionItem {
 fn item_from_float(m: &apm::MISSION_ITEM_DATA) -> MissionItem {
     MissionItem {
         command: m.command as u16,
-        frame: normalise_frame(m.frame as u8),
+        frame: normalize_frame(m.frame as u8),
         param1: m.param1 as f64,
         param2: m.param2 as f64,
         param3: m.param3 as f64,
@@ -186,7 +186,7 @@ fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: Mission
     }))
 }
 
-/// Send `request`, then wait for a reply `accept` recognises; retry on timeout.
+/// Send `request`, then wait for a reply `accept` recognizes; retry on timeout.
 fn request<T>(
     hub: &Hub,
     sub: &Subscription,
@@ -225,7 +225,7 @@ fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 
 /// Change the altitude the vehicle is flying to, without changing where it goes (Mission Planner's
 /// "Change Alt"): ArduPilot reads a MISSION_ITEM with `current = 3` as "new target altitude
 /// only" (Plane: the current waypoint / loiter / guided target). `frame` is the altitude frame
-/// (3 relative to home, 0 above mean sea level, 10 above terrain); `alt` in metres. Waits for
+/// (3 relative to home, 0 above mean sea level, 10 above terrain); `alt` in meters. Waits for
 /// the vehicle's MISSION_ACK. Don't call it during a mission transfer (it answers with a
 /// MISSION_ACK too).
 pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
@@ -264,7 +264,7 @@ const MODE_SWITCH_TIMEOUT: Duration = Duration::from_secs(3);
 /// only takes a guided target in Guided mode, so the vehicle is switched to Guided first (if it
 /// isn't already) and MCS waits until its heartbeat reports it. Then the point goes as a
 /// MISSION_ITEM with `current = 2` ("guided mode target"). Plane circles the point (loiter
-/// radius), Copter hovers over it, Rover and Sub hold there. `alt` in metres in `frame` (3
+/// radius), Copter hovers over it, Rover and Sub hold there. `alt` in meters in `frame` (3
 /// relative to home, 0 above mean sea level, 10 above terrain). Waits for the vehicle's
 /// MISSION_ACK. Don't call it during a mission transfer (it answers with a MISSION_ACK too).
 /// Returns the Guided mode number (the DATA map shows the point while the vehicle stays in it).
@@ -511,7 +511,7 @@ mod tests {
     }
 
     #[test]
-    fn int_frames_are_normalised() {
+    fn int_frames_are_normalized() {
         let MavMessage::MISSION_ITEM_INT(mut m) =
             to_int_msg(&MissionItem::home(1.0, 2.0, 3.0), 0, 1, 1, MissionKind::Mission).unwrap()
         else {

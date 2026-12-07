@@ -1,5 +1,5 @@
 // LAYOUT > ADS-B traffic: whether the Flight Map shows the aircraft the vehicle's ADS-B receiver
-// hears, how they look (icon, size, colours, label) and which ones (distance, altitude, type).
+// hears, how they look (icon, size, colors, label) and which ones (distance, altitude, type).
 // Choices are saved as they change (setting `adsb.display.v1`, panels/map/adsb.ts), in SI.
 import { useThrottledStore } from "../core/store";
 import { trafficStore, vehicleStore } from "../core/telemetry";
@@ -87,7 +87,7 @@ export function AdsbEditor() {
             <span className="num adsb-size">{s.size.toFixed(1)}×</span>
           </label>
           <label className="adsb-row">
-            <span className="adsb-key">Colour</span>
+            <span className="adsb-key">Color</span>
             <input type="color" value={s.color} onChange={(e) => setAdsb({ color: e.target.value })} />
           </label>
           <label className="adsb-row">
@@ -113,11 +113,11 @@ export function AdsbEditor() {
         <fieldset className="adsb-section" disabled={!s.show}>
           <legend>Alerts</legend>
           <p className="muted small adsb-note">
-            Drawn in the alert colour: aircraft within both distances of the selected vehicle, and any aircraft squawking
+            Drawn in the alert color: aircraft within both distances of the selected vehicle, and any aircraft squawking
             7500, 7600 or 7700.
           </p>
           <label className="adsb-row">
-            <span className="adsb-key">Alert colour</span>
+            <span className="adsb-key">Alert color</span>
             <input type="color" value={s.alertColor} onChange={(e) => setAdsb({ alertColor: e.target.value })} />
           </label>
           <label className="adsb-row">

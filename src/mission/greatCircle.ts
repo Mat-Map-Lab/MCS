@@ -2,7 +2,7 @@
 export type LonLat = [number, number];
 
 const RAD = Math.PI / 180;
-const STEP_DEG = 0.1; // ~11 km: the chord is within a few metres of the arc
+const STEP_DEG = 0.1; // ~11 km: the chord is within a few meters of the arc
 const MAX_STEPS = 512;
 
 /** Longitude in -180..180. In-range values are returned unchanged (no rounding). */

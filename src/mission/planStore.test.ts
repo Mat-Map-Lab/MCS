@@ -83,7 +83,7 @@ describe("editing the selected rows", () => {
     expect(alts()).toEqual([1, 4, 3, 2, 5]);
   });
 
-  it("reorders a run of 3+ selected waypoints into the shortest path between its neighbours", () => {
+  it("reorders a run of 3+ selected waypoints into the shortest path between its neighbors", () => {
     // Along a line west to east; rows 2-5 are out of order (lon steps 0, 3, 1, 4, 2, 5).
     const at = (k: number, z: number) => ({ ...wp(z), x: 40, y: -87 + k * 0.001 });
     const [, b, c, d, e] = load([at(0, 1), at(3, 2), at(1, 3), at(4, 4), at(2, 5), at(5, 6)]);
@@ -128,10 +128,10 @@ describe("editing the selected rows", () => {
   });
 
   it("a DO_JUMP keeps pointing at the same waypoint when rows move or are reversed", async () => {
-    // What Rust's catalogue says about these two commands (DO_JUMP's target is P1).
-    const { catalogueStore } = await import("./catalogue");
+    // What Rust's catalog says about these two commands (DO_JUMP's target is P1).
+    const { catalogStore } = await import("./catalog");
     const ALL = 0xffff;
-    catalogueStore.set({
+    catalogStore.set({
       fields: [],
       commands: [
         { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },

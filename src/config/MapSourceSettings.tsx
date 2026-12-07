@@ -156,7 +156,7 @@ function CustomServersSection() {
         <h3>Custom tile servers</h3>
       </div>
       <p className="muted small">
-        Add map imagery from any tile server you may use: your organisation's, or one on your own network. Each becomes
+        Add map imagery from any tile server you may use: your organization's, or one on your own network. Each becomes
         a source of the kind of map you choose (on every map), and its tiles are cached for offline use like the others. The address holds{" "}
         <code>{"{z}"}</code>, <code>{"{x}"}</code> and <code>{"{y}"}</code> (or <code>{"{quadkey}"}</code>, or{" "}
         <code>{"{bbox}"}</code>: the tile's box in web mercator, for WMS-style servers); <code>{"{s}"}</code> becomes a, b or c.

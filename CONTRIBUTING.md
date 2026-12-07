@@ -6,7 +6,7 @@ guide.
 
 MCS (Mission Control System) is a ground control station for ArduPilot (Plane, QuadPlane / VTOL,
 Copter, Rover / Boat, Sub) and PX4 vehicles over MAVLink. It aims to replace Mission Planner for
-its users: faster, harder to crash, easier to customise, with a layout they already know. It is
+its users: faster, harder to crash, easier to customize, with a layout they already know. It is
 a Windows desktop app: a Rust core, a Tauri 2 shell and a React / TypeScript UI.
 
 Help is welcome, whether that's a one-line fix or owning a whole area. This page covers how to
@@ -25,6 +25,7 @@ npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust o
 npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
 npm run check                          # everything CI runs: contract, notices, bundle, tests
 npx tsc --noEmit                       # type-check the UI
+npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
 # from src-tauri/
 cargo test --workspace                 # every crate (what CI runs)
@@ -79,7 +80,7 @@ the link; commands go UI → Tauri command → `Hub` → link.
 ## Rules that aren't negotiable
 
 1. **Independent of Mission Planner.** Mission Planner is a reference for file formats and
-   vehicle behaviour only. Re-implement from the MAVLink specification and the behaviour you
+   vehicle behavior only. Re-implement from the MAVLink specification and the behavior you
    observe; never copy or port its code, and never copy code under a license that isn't
    compatible with `GPL-3.0-or-later`. Compatibility with its files and folders (`.waypoints`,
    the map cache, SRTM) is welcome.
@@ -100,12 +101,12 @@ the link; commands go UI → Tauri command → `Hub` → link.
 6. **The UI keeps its promises to operators.**
    - Everything internal is SI; values are converted only where they are shown or typed in.
      Parameters are never converted.
-   - Waypoint table columns always mean the same thing; they are never relabelled per command.
+   - Waypoint table columns always mean the same thing; they are never relabeled per command.
    - Panels are tiled or popped out into real windows; there are no floating windows.
    - Buttons never change size when clicked; every risky button asks for confirmation the way
      the user chose (LAYOUT > Confirmations).
    - The Actions tab is arranged only on LAYOUT, never on the tab itself.
-   - Anything that changes the layout respects the layout lock; colours come from the theme.
+   - Anything that changes the layout respects the layout lock; colors come from the theme.
 7. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
    on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads
    or writes ask first while the vehicle is armed. Logic functions ask before sending a command

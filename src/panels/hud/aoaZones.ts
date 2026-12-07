@@ -1,4 +1,4 @@
-// Colour zones of the HUD's angle-of-attack gauge (LAYOUT > AHRS / HUD > Angle of attack gauge):
+// Color zones of the HUD's angle-of-attack gauge (LAYOUT > AHRS / HUD > Angle of attack gauge):
 // the angles (degrees) where green, yellow and red start; blue is below green. The defaults give
 // Mission Planner's gauge exactly (0° at the top of the blue band, 25° at the bottom of the red,
 // yellow from 60 % of the bar).

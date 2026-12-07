@@ -11,7 +11,7 @@ export interface GuidedTarget {
   sysid: number;
   lat: number;
   lon: number;
-  /** Metres in `frame` (3 relative to home, 0 AMSL, 10 above terrain). */
+  /** Meters in `frame` (3 relative to home, 0 AMSL, 10 above terrain). */
   alt: number;
   frame: number;
   /** The vehicle's Guided mode number (from Rust's fly_to). */
@@ -47,7 +47,7 @@ export function pruneGuidedTargets(
   return out ?? targets;
 }
 
-/** The circle the vehicle flies around its guided target: its loiter radius parameter, in metres
+/** The circle the vehicle flies around its guided target: its loiter radius parameter, in meters
  *  (positive; a negative value only means anticlockwise). Null when not known (the parameters
  *  weren't read) or the vehicle has none (Copter hovers over the point). */
 export function guidedLoiterRadius(sysid: number): number | null {

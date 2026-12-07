@@ -1,6 +1,6 @@
 //! The vocabulary of logic functions: what a condition can look at ([`inputs`]) and what can
 //! happen ([`actions`]). The UI's editor shows these lists as generated
-//! (src/core/generated/logicCatalogue.ts); the engine reads the values here ([`input_value`]).
+//! (src/core/generated/logicCatalog.ts); the engine reads the values here ([`input_value`]).
 
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -282,7 +282,7 @@ fn class_name(c: VehicleClass) -> &'static str {
     }
 }
 
-/// What a catalogue input reads now: `None` = unknown input id; `Some(None)` = not known right
+/// What a catalog input reads now: `None` = unknown input id; `Some(None)` = not known right
 /// now (a condition on an unknown value is never true).
 pub fn input_value(id: &str, arg: Option<&str>, c: &Context) -> Option<Option<Scalar>> {
     use Scalar::{Bool, Number, Text};
@@ -444,7 +444,7 @@ fn defaults(d: &[(&str, Scalar)]) -> BTreeMap<String, Scalar> {
     d.iter().map(|(k, v)| ((*k).to_string(), v.clone())).collect()
 }
 
-/// HUD text colours (the UI maps them to CSS colours).
+/// HUD text colors (the UI maps them to CSS colors).
 pub const HUD_COLORS: [(&str, &str); 5] =
     [("green", "Green"), ("white", "White"), ("yellow", "Yellow"), ("red", "Red"), ("cyan", "Cyan")];
 pub const SOUNDS: [(&str, &str); 3] = [("chime", "Chime"), ("alert", "Alert (3 beeps)"), ("alarm", "Alarm")];
@@ -482,7 +482,7 @@ fn build_actions() -> Vec<ActionDef> {
                 ActionGroup::Show,
                 vec![
                     text_param("text", "Text", "Text", 180),
-                    select_param("color", "Colour", &HUD_COLORS),
+                    select_param("color", "Color", &HUD_COLORS),
                     select_param("size", "Size", &[("normal", "Normal"), ("large", "Large")]),
                 ],
                 &[("text", t("")), ("color", t("green")), ("size", t("normal"))],
@@ -551,7 +551,7 @@ pub fn actions() -> &'static [ActionDef] {
 }
 
 pub fn action(kind: ActionKind) -> &'static ActionDef {
-    actions().iter().find(|a| a.kind == kind).expect("every ActionKind is in the catalogue (tested)")
+    actions().iter().find(|a| a.kind == kind).expect("every ActionKind is in the catalog (tested)")
 }
 
 /// Does this action ask Send / Don't send before it runs (in a function with `confirm`)?
@@ -611,7 +611,7 @@ mod tests {
     use crate::model::Scalar;
 
     #[test]
-    fn every_action_kind_is_in_the_catalogue_once() {
+    fn every_action_kind_is_in_the_catalog_once() {
         use ActionKind as K;
         let all = [
             K::HudText, K::Message, K::Say, K::Sound, K::SetMode, K::Rtl, K::GotoWp, K::SetServo, K::SetRelay,
@@ -677,7 +677,7 @@ mod tests {
     }
 }
 
-/// `npm run check:contract`: the editor's lists (src/core/generated/logicCatalogue.ts) and Rust's
+/// `npm run check:contract`: the editor's lists (src/core/generated/logicCatalog.ts) and Rust's
 /// description of sample actions (logic-describe-samples.json; src/logic/describe.test.ts checks
 /// the editor words them the same).
 #[cfg(all(test, feature = "ts"))]
@@ -692,11 +692,11 @@ mod export {
     }
 
     #[test]
-    fn export_bindings_logic_catalogue() {
+    fn export_bindings_logic_catalog() {
         let inputs = serde_json::to_string_pretty(inputs()).unwrap();
         let actions = serde_json::to_string_pretty(actions()).unwrap();
         let text = format!(
-            "// Generated from src-tauri/crates/mcs-logic/src/catalogue.rs by `npm run check:contract`. Do not edit.\n\
+            "// Generated from src-tauri/crates/mcs-logic/src/catalog.rs by `npm run check:contract`. Do not edit.\n\
              import type {{ ActionDef }} from \"./ActionDef\";\n\
              import type {{ InputDef }} from \"./InputDef\";\n\n\
              /** What a condition can look at (besides other functions and the user's buttons / switches). */\n\
@@ -706,7 +706,7 @@ mod export {
              /** A vehicle message counts for this long after it arrives (ms). */\n\
              export const MESSAGE_WINDOW_MS = {MESSAGE_WINDOW_MS};\n"
         );
-        std::fs::write(dir().join("logicCatalogue.ts"), text).unwrap();
+        std::fs::write(dir().join("logicCatalog.ts"), text).unwrap();
     }
 
     #[derive(Serialize)]

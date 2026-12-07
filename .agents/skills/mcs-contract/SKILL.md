@@ -35,7 +35,7 @@ files in the same commit as the Rust change.
   `generated/commands.ts`. Never `invoke` anywhere else.
 - `[T; N]` becomes an N-tuple: build it with a helper (`commandParams` for `send_command`).
 - Errors are `Result<T, String>`: the text reaches the user, so make it readable.
-- Behaviour the UI relies on gets a `tauri::test` case in `src-tauri/src/ipc_tests.rs`.
+- Behavior the UI relies on gets a `tauri::test` case in `src-tauri/src/ipc_tests.rs`.
 
 ## An event
 - Declare it once in `ui_events!` (`src-tauri/src/lib.rs`: name => payload type) and send it with
@@ -50,5 +50,5 @@ localStorage, `.waypoints` / `.param` / `.mcstheme` files keep their own compati
 (`.agents/skills/mcs-mission/SKILL.md`, `.agents/skills/mcs-params/SKILL.md`, `.agents/skills/mcs-ui-controls/SKILL.md`).
 
 ## What the check cannot see
-Values and behaviour: ranges, SI units across the boundary (`.agents/skills/mcs-ui-controls/SKILL.md`), timing. Those are
+Values and behavior: ranges, SI units across the boundary (`.agents/skills/mcs-ui-controls/SKILL.md`), timing. Those are
 tests: `.agents/skills/mcs-tests/SKILL.md`.
