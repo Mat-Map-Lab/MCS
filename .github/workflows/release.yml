@@ -23,15 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # (npm run set-version writes them; tauri.conf.json reads package.json's.)
       - name: v<version> in package.json, Cargo.toml and tauri.conf.json
         run: |
           node -e '
             const fs = require("fs");
             const tag = process.env.GITHUB_REF_NAME;
+            const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+            const tauri = json("src-tauri/tauri.conf.json").version;
             const found = {
-              "package.json": JSON.parse(fs.readFileSync("package.json", "utf8")).version,
+              "package.json": json("package.json").version,
               "src-tauri/Cargo.toml": fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.+)"/m)[1],
-              "src-tauri/tauri.conf.json": JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version,
+              "src-tauri/tauri.conf.json": tauri.endsWith("package.json") ? json(`src-tauri/${tauri}`).version : tauri,
             };
             const wrong = Object.entries(found).filter(([, v]) => `v${v}` !== tag);
             for (const [f, v] of wrong) console.log(`::error file=${f}::version ${v} does not match the tag ${tag}`);

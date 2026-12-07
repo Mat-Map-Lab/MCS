@@ -5,9 +5,10 @@ pushed: the Windows installer (with the ArduPilot SITL simulators), the Linux `.
 and the source of the GPL / LGPL binaries the installer ships. It ends as a **draft** GitHub
 Release that you read and publish.
 
-1. **Version:** set the same version in `package.json`, `src-tauri/Cargo.toml` and
-   `src-tauri/tauri.conf.json` (and `Cargo.lock`, which any cargo command updates), in a pull
-   request like any other change. The release fails if the tag doesn't match all three.
+1. **Version:** `npm run set-version -- <version>` (e.g. `0.2.0`) sets it in `package.json`
+   (which `src-tauri/tauri.conf.json` reads: the About dialog, the installer's name),
+   `package-lock.json`, `src-tauri/Cargo.toml` and `Cargo.lock`. Merge it in a pull request like
+   any other change. The release fails if the tag doesn't match them.
 2. **Startup time (optional):** `npm run check:startup` on a release build, on your own PC:
    CI runners are too noisy to time startup.
 3. **Tag:** on the merged commit of main, `git tag v<version>` and `git push origin v<version>`,

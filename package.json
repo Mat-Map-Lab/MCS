@@ -17,6 +17,7 @@
     "check:agents": "node scripts/check-agents.mjs",
     "check:contract": "node scripts/contract.mjs",
     "check:rust": "cd src-tauri && cargo test --workspace",
+    "set-version": "node scripts/set-version.mjs",
     "test:watch": "vitest",
     "test:dev": "node scripts/dev-stress/run.mjs"
   },
