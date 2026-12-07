@@ -31,13 +31,8 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   or a leg, `MissionOverlay.legAt`); `litLegsStore` lights the same legs on both. Edits are
   solved with minimal perturbation; drags are a rope that stops where locks can't follow
   (markers stay draggable, no map pan); home never moves. `locks` are UI-only: kept by undo /
-  reorder, stripped by `toMission`. A leg with a Terrain end (Terrain to Terrain too) follows the
-  ground, so it takes no Angle: never set or locked (`altOffsets`; `planStore` drops such a lock
-  with a note); its Angle shows the flown slope over SRTM ground (`mission/terrainLegs.ts`, the
-  ArduPlane / AC_WPNav rule) and the steep check uses its steepest 200 m. A plane without terrain
-  data, or with TERRAIN_ENABLE 0 (read by name with the fallback parameters), flies Terrain
-  altitudes above home in a straight line: with TERRAIN_ENABLE 0 that is the Angle shown, and
-  either way a leg that would then pass within 30 m of the ground is marked.
+  reorder, stripped by `toMission`. A leg with a Terrain end follows the ground: no Angle lock
+  (`altOffsets`); its Angle and checks come from `mission/terrainLegs.ts` (firmware rules there).
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no
   home item; fence always frame GLOBAL). Commands 5000-5004 / 5100 carry `kind`; a polygon is a
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on
