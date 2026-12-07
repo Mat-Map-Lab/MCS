@@ -1,13 +1,14 @@
 # Nightly build of main (RELEASING.md, "Nightly builds"): every night that main has new commits,
 # runs every check of check.yml, builds the packages with build.yml as version
 # <next patch>-nightly.<YYYYMMDD> (e.g. 0.1.2-nightly.20261207: after 0.1.1, before 0.1.2), moves
-# the `nightly` tag to that commit, and replaces the binaries of the one rolling `nightly`
+# the `nightly` tag to that commit, and replaces the files of the one rolling `nightly`
 # prerelease. Run it by hand from the Actions tab ("nightly", Run workflow) to build now.
 #
 # Source of the GPL / LGPL binaries: a nightly's sitl\NOTICE.txt and About dialog link to
 # releases/tag/nightly (fetch-sitl.mjs, AboutDialog.tsx), so the Cygwin source packages are
-# uploaded there too, and never deleted: an older nightly still passed around may ship older
-# DLLs. Only the old binaries are removed. The tag doesn't match release.yml's `v*`.
+# uploaded there too. Only the current nightly is offered, so only its source is kept: the
+# previous night's binaries and source packages are removed together (user decision,
+# 2026-12-07). The tag doesn't match release.yml's `v*`.
 name: nightly
 
 on:
@@ -100,14 +101,13 @@ jobs:
             echo "## Source of the bundled simulators (Windows)"
             echo "The installer contains binaries only. Their source:"
             sed -E 's|^(.*) \(([0-9a-f]+)\)$|- \1: https://github.com/ArduPilot/ardupilot/tree/\2|' sitl.txt
-            echo "- The Cygwin and GCC runtime libraries: the source packages attached to this release (\`.tar.*\`; older nightlies' are kept)."
+            echo "- The Cygwin and GCC runtime libraries: the source packages attached to this release (\`.tar.*\`)."
           } > notes.md
           cat notes.md
-      - name: Move the tag, upload the new files, remove the old binaries
+      - name: Move the tag, upload the new files, remove the old ones
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null \
             || gh api "repos/$GH_REPO/git/refs" -f ref=refs/tags/nightly -f sha="$GITHUB_SHA" > /dev/null
@@ -121,8 +121,9 @@ jobs:
           # third-party-source/). Uploaded first, so the release is never without a build.
           mapfile -t files < <(find assets -type f)
           gh release upload nightly --clobber "${files[@]}"
-          # Binaries of earlier nightlies; the source packages (.tar.*) stay.
-          gh release view nightly --json assets --jq '.assets[].name' \
-            | { grep -E '(-setup\.exe|-portable\.zip|\.deb|\.rpm)$' || true; } \
-            | { grep -vF "$VERSION" || true; } \
+          # Everything else: the previous nightly's binaries, and the source packages of DLLs
+          # this build no longer ships.
+          find assets -type f -printf '%f\n' | sort > current.txt
+          gh release view nightly --json assets --jq '.assets[].name' | sort \
+            | comm -23 - current.txt \
             | while read -r name; do gh release delete-asset nightly "$name" --yes; done

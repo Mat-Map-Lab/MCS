@@ -53,5 +53,5 @@ a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_arg
 `RELEASING.md`: a tag `v<version>` runs `release.yml` (a draft GitHub Release); nightlies:
 `nightly.yml`, one rolling `nightly` prerelease (user decision, 2026-12-07). The source of the
 shipped GPL / LGPL binaries stays available: the Cygwin source packages are assets of the
-release the notice links to, never deleted; ArduPilot's is linked at its exact commit, not
-archived (user decision, 2026-12-04).
+release the notice links to, never deleted (nightly: with it); ArduPilot's: its
+commit, not archived (user decision, 2026-12-04).

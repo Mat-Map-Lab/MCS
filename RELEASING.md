@@ -45,10 +45,11 @@ installer may still be passed on: the GPL keeps us responsible for that source.
 runs every check, builds the same packages as a release (`.github/workflows/build.yml`, which
 `release.yml` uses too) as version `<next patch>-nightly.<YYYYMMDD>` (e.g.
 `0.1.2-nightly.20261207`; nothing is committed), moves the `nightly` tag to that commit and
-replaces the binaries of the **`nightly` prerelease** (one, rolling). A nightly's `NOTICE.txt`
-and About dialog link to `releases/tag/nightly`, so the Cygwin source packages go there too and
-are never removed: only the old binaries are. **Never delete the `nightly` release or its
-`.tar.*` assets.** Nothing to do by hand; a failed night leaves the previous nightly in place.
+replaces the files of the **`nightly` prerelease** (one, rolling). A nightly's `NOTICE.txt`
+and About dialog link to `releases/tag/nightly`, so its Cygwin source packages go there too.
+Only the current nightly is offered, so only its source is kept: the previous night's binaries
+and source packages are removed together. Nothing to do by hand (don't remove the current
+`.tar.*` assets); a failed night leaves the previous nightly, with its source, in place.
 
 ## When the workflow fails
 - **A Cygwin DLL matches no version on the mirrors** (mirrors drop old versions): get that source
