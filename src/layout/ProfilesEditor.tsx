@@ -9,6 +9,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useStore } from "../core/store";
 import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
 import { type AppliedNote, appliedNoteStore } from "../profiles/appliedNote";
 import {
   CATEGORIES, LOGIC_PART, PARAM_DOCS_PART, type PartChoice, type PartGroup, PROFILE_EXT, type Profile, applyImport, buildProfile,
@@ -40,10 +41,9 @@ export function ProfilesEditor() {
   const presets = useStore(presetsStore);
   const note = useStore(appliedNoteStore);
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [status, setStatus] = useState<{ text: string; bad?: boolean } | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
 
-  const fail = (what: string) => (e: unknown) => setStatus({ text: `${what} failed: ${e instanceof Error ? e.message : e}`, bad: true });
+  const fail = (what: string) => (e: unknown) => toast(`${what} failed: ${e instanceof Error ? e.message : e}`);
 
   const importFile = async () => {
     const path = await open({ filters: FILTERS, multiple: false, directory: false });
@@ -56,7 +56,7 @@ export function ProfilesEditor() {
     const path = await save({ filters: FILTERS, defaultPath: `${safeName(p.name)}.${PROFILE_EXT}` });
     if (!path) return;
     await api.textFileWrite(path, profileToText(p.profile));
-    setStatus({ text: `Preset "${p.name}" exported to ${path}` });
+    toast(`Preset "${p.name}" exported to ${path}`, { severity: "info" });
   };
 
   return (
@@ -72,7 +72,6 @@ export function ProfilesEditor() {
       </p>
 
       {note && <AppliedBanner note={note} onClose={() => appliedNoteStore.set(null)} />}
-      {status && <div className={`profiles-status ${status.bad ? "bad" : ""}`}>{status.text}</div>}
 
       <h3 className="layout-page-sub">Files</h3>
       <div className="profiles-buttons">
@@ -161,7 +160,7 @@ export function ProfilesEditor() {
           onClose={() => setDialog(null)}
           onDone={(text) => {
             setDialog(null);
-            setStatus({ text });
+            toast(text, { severity: "info" });
           }}
           onError={(e) => fail(dialog.kind === "import" ? "Import" : "Saving")(e)}
         />

@@ -109,7 +109,7 @@ export function RadioCalibration() {
 
   return (
     <div className="param-page setup-page">
-      <SetupToolbar st={st} error={w.error} what="radio channels">
+      <SetupToolbar st={st} what="radio channels">
         <span className="muted">Sticks</span>
         <div className="mode-switch radio-stick-mode" role="radiogroup" aria-label="Transmitter mode">
           {([1, 2] as const).map((m) => (

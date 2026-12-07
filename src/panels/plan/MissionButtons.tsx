@@ -11,6 +11,7 @@ import { loadKml } from "../../mission/kmlImport";
 import { docStore, kindNoun, loadMission, markSaved, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
+import { toast } from "../../shell/toast";
 
 const FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
 const DEFAULT_NAME: Record<MissionKind, string> = { mission: "mission.waypoints", fence: "fence.waypoints", rally: "rally.waypoints" };
@@ -21,11 +22,7 @@ export async function runMissionAction(what: string, fn: () => Promise<unknown>,
     await fn();
   } catch (e) {
     logMessage(`${what} failed: ${e}`, 3);
-    const el = doc.createElement("div");
-    el.className = "toast";
-    el.textContent = `${what} failed: ${e}`;
-    doc.body.appendChild(el);
-    setTimeout(() => el.remove(), 6000);
+    toast(`${what} failed: ${e}`, { doc });
   }
 }
 

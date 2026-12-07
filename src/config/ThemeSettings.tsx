@@ -9,6 +9,7 @@ import {
   sameColors, savePreset, setTheme, themeFromText, themePresetsStore, themeStore, themeToText,
 } from "../core/theme";
 import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
 
 const FILTERS = [{ name: "MCS theme", extensions: ["mcstheme", "json"] }];
 const GROUPS = [...new Set(THEME_VARS.map((v) => v.group))];
@@ -17,7 +18,6 @@ export function ThemeSection() {
   const theme = useStore(themeStore);
   const presets = useStore(themePresetsStore);
   const [naming, setNaming] = useState<string | null>(null);
-  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   const all = allPresets();
   const preset = all.find((p) => p.name === theme.name);
@@ -28,8 +28,8 @@ export function ThemeSection() {
   const run = (fn: () => Promise<string | null> | string | null) => {
     Promise.resolve()
       .then(fn)
-      .then((t) => t && setNote({ ok: true, text: t }))
-      .catch((e) => setNote({ ok: false, text: String(e instanceof Error ? e.message : e) }));
+      .then((t) => t && toast(t, { severity: "info" }))
+      .catch((e) => toast(String(e instanceof Error ? e.message : e)));
   };
 
   return (
@@ -48,10 +48,7 @@ export function ThemeSection() {
           value={preset ? theme.name : ""}
           onChange={(e) => {
             const p = all.find((x) => x.name === e.target.value);
-            if (p) {
-              setTheme(p);
-              setNote(null);
-            }
+            if (p) setTheme(p);
           }}
         >
           {!preset && <option value="">{theme.name}</option>}
@@ -82,10 +79,7 @@ export function ThemeSection() {
         {naming === null ? (
           <button
             className="primary"
-            onClick={() => {
-              setNaming(isBuiltin(theme.name) ? "" : theme.name);
-              setNote(null);
-            }}
+            onClick={() => setNaming(isBuiltin(theme.name) ? "" : theme.name)}
             title="Keep these colors under a name, to pick them again later"
           >
             Save as preset…
@@ -128,7 +122,7 @@ export function ThemeSection() {
             onConfirm={() => {
               const name = theme.name;
               deletePreset(name);
-              setNote({ ok: true, text: `Deleted the preset "${name}" (its colors stay in use until you pick another theme).` });
+              toast(`Deleted the preset "${name}" (its colors stay in use until you pick another theme).`, { severity: "info" });
             }}
           />
         )}
@@ -167,7 +161,6 @@ export function ThemeSection() {
           Export…
         </button>
       </div>
-      {note && <div className={`small theme-note ${note.ok ? "" : "bad"}`}>{note.text}</div>}
 
       <div className="theme-row">
         <span className="theme-label" title="How Windows draws drop-down lists, scroll bars and similar controls">

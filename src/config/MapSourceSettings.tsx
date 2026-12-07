@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../core/store";
 import type { TimeFormat } from "../core/types";
+import { toast } from "../shell/toast";
 import { useUiLocked } from "../shell/uiLock";
 import { type CustomServer, DEFAULT_LOOP, type ServerKind, customServersStore, isOverlayKind, newServerId, saveCustomServers } from "../panels/map/customTiles";
 import { MAP_KINDS } from "../panels/map/mapTypes";
@@ -38,16 +39,14 @@ export function MapSourceSettings() {
 function CommercialTilesSection() {
   const policy = useStore(tilePolicyStore);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!tilePolicyStore.get()) applyCommercialTiles().catch((e) => setError(String(e)));
+    if (!tilePolicyStore.get()) applyCommercialTiles().catch((e) => toast(String(e), { severity: "warn" }));
   }, []);
   const on = policy?.commercialDownloads ?? false;
   const locked = policy?.lockedOff ?? false;
   const choose = (enabled: boolean) => {
     setAsking(false);
-    setError(null);
-    setCommercialTiles(enabled).catch((e) => setError(String(e)));
+    setCommercialTiles(enabled).catch((e) => toast(String(e), { severity: "warn" }));
   };
   return (
     <section className="system-section">
@@ -94,7 +93,6 @@ function CommercialTilesSection() {
             <code>CommercialTileDownloads</code> = 0).
           </div>
         )}
-        {error && <div className="warn">⚠ {error}</div>}
       </div>
     </section>
   );

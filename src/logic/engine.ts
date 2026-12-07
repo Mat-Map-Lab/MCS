@@ -18,6 +18,7 @@ import { vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
 import { screenById } from "../shell/screens";
+import { toast } from "../shell/toast";
 import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
 
 /** Where the functions lived before they moved to Rust (migrated once, then left as a backup). */
@@ -127,7 +128,7 @@ function onLogic(e: LogicEvent) {
       break;
     case "message":
       logMessage(e.text, e.severity);
-      if (e.popup) toast(e.text, e.severity);
+      if (e.popup) toast(e.text, { severity: e.severity <= 3 ? "bad" : e.severity === 4 ? "warn" : "info" });
       break;
     case "say":
       speak(e.text);
@@ -443,14 +444,6 @@ function closeAsk(id: number) {
 }
 
 // ------------------------------------------------------------------ messages, speech, sound
-
-function toast(text: string, severity: number) {
-  const el = document.createElement("div");
-  el.className = `toast logic-toast ${severity <= 3 ? "bad" : severity === 4 ? "warn" : "info"}`;
-  el.textContent = text;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 6000);
-}
 
 function speak(text: string) {
   if (!text.trim() || !("speechSynthesis" in window)) return;

@@ -46,7 +46,6 @@ import {
   type RowKey,
   activePlanStore,
   clearLocks,
-  constraintNoteStore,
   litLegsStore,
   editLeg,
   editPoint,
@@ -720,7 +719,6 @@ function ListTable() {
     };
   }, [colMenu]);
 
-  const constraintNote = useStore(constraintNoteStore);
   /** Lock toggle for `attr` on row `key`; on a selected row it locks / unlocks every selected row. */
   const lockFor = (key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => {
     const on = locks.includes(attr);
@@ -985,7 +983,6 @@ function ListTable() {
         </div>
         )}
       </div>
-      {isMission && constraintNote && <div className="constraint-note">{constraintNote}</div>}
       <div className="wp-table-scroll" ref={scrollRef}>
         <table className="wp-table" ref={tableRef}>
           <thead onContextMenu={openColMenu} title="Right-click a column for its menu">
