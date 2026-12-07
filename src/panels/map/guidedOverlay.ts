@@ -6,6 +6,7 @@
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature } from "geojson";
 import { paramStore } from "../../config/paramStore";
+import { formatPosition, subscribeCoordFormat } from "../../core/coords";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { circleRing } from "../../mission/radii";
 import { type GuidedTarget, guidedLoiterDirection, guidedLoiterRadius, guidedTargetStore } from "./guidedTarget";
@@ -24,7 +25,7 @@ const PIN_SVG =
 function pinTitle(t: GuidedTarget, radius: number | null): string {
   const frame = ALT_FRAMES.find((f) => f.id === t.frame)?.label ?? `frame ${t.frame}`;
   return (
-    `Guided target (system ${t.sysid}): ${t.lat.toFixed(7)}, ${t.lon.toFixed(7)} at ${Math.round(t.alt)} m (${frame})` +
+    `Guided target (system ${t.sysid}): ${formatPosition(t.lat, t.lon)} at ${Math.round(t.alt)} m (${frame})` +
     (radius !== null ? `; loiter radius ${Math.round(radius)} m` : "")
   );
 }
@@ -35,7 +36,7 @@ export class GuidedTargetOverlay {
   private unsubs: (() => void)[];
 
   constructor(private map: MlMap) {
-    this.unsubs = [guidedTargetStore.subscribe(() => this.draw()), paramStore.subscribe(() => this.draw())];
+    this.unsubs = [guidedTargetStore.subscribe(() => this.draw()), paramStore.subscribe(() => this.draw()), subscribeCoordFormat(() => this.draw())];
     this.unsubs.push(
       onStyleReady(map, () => {
         if (!map.getSource(SOURCE)) {

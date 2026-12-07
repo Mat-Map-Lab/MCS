@@ -2,6 +2,7 @@
 //  - Display units, chosen per quantity. They change only what is shown and typed in: missions,
 //    fences, rally points and everything else sent to the vehicle stay in its units (meters,
 //    m/s), and parameters are never converted.
+//  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
@@ -12,6 +13,7 @@ import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDa
 import { useStore } from "../core/store";
 import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
+import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoordFormat } from "../core/coords";
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
@@ -28,6 +30,7 @@ const ROWS: { q: Quantity; label: string; hint: string; example: number; base: n
 
 export function SystemSettings() {
   const units = useUnits();
+  const coords = useCoordFormat();
   return (
     <div className="system-settings">
       <h2>System</h2>
@@ -56,6 +59,16 @@ export function SystemSettings() {
               </span>
             </label>
           ))}
+          <label className="system-unit-row" title="Map cursor readout and right-click menu, the mission table (UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATION start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees.">
+            <span className="system-unit-label">
+              Position
+              <span className="muted small">Maps, mission table, Fly To Here, SIM start (e.g. {formatPosition(41.8594, -87.6085, 4, coords)})</span>
+            </span>
+            <select value={coords} onChange={(e) => setCoordFormat(e.target.value as CoordFormat)}>
+              {COORD_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+            <span />
+          </label>
         </div>
       </section>
       <KeepAwakeSetting />

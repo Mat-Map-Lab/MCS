@@ -9,6 +9,7 @@
 // selection's); locked values hold while anything else is edited or dragged on the map.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
+import { useMenuDismiss } from "../map/useMenuDismiss";
 import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
@@ -16,6 +17,7 @@ import { OverlayListPanel } from "./OverlayListPanel";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
+import { type CoordFormat, formatPosition, parsePosition, positionTitle, useCoordFormat } from "../../core/coords";
 import {
   ALT_FRAMES,
   type Family,
@@ -191,6 +193,66 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
+/** A position as one text cell in `format`: the UTM / MGRS column (CONFIG > System > Position),
+ *  or a row being entered in a format picked from the position cells' right-click menu. Reads the
+ *  text in that format only; commits on Enter / blur only if the text was changed (so a position
+ *  isn't moved to the shown meter just by visiting the cell). `autoEdit`: focused when shown;
+ *  `onDone` when editing ends. */
+function PosCell(props: {
+  lat: number;
+  lon: number;
+  format: CoordFormat;
+  onCommit: (lat: number, lon: number) => boolean | void;
+  autoEdit?: boolean;
+  onDone?: () => void;
+}) {
+  const shown = formatPosition(props.lat, props.lon, 7, props.format);
+  const [text, setText] = useState<string | null>(null);
+  const [bad, setBad] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (props.autoEdit) ref.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const commit = () => {
+    if (text === null) return;
+    if (text.trim() !== shown) {
+      const p = parsePosition(text, props.format);
+      if (!p || props.onCommit(p.lat, p.lon) === false) {
+        setBad(true);
+        setTimeout(() => setBad(false), 1200);
+      }
+    }
+    setText(null);
+    props.onDone?.();
+  };
+  return (
+    <input
+      ref={ref}
+      className={`num ${bad ? "bad" : ""}`}
+      value={text ?? shown}
+      placeholder={POS_HINT[props.format]}
+      title={`${positionTitle(props.lat, props.lon)}\nRight-click to enter or copy it in another format.`}
+      onFocus={(e) => {
+        setText(shown);
+        e.target.select();
+      }}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") {
+          setText(null);
+          (e.target as HTMLInputElement).blur();
+        }
+      }}
+    />
+  );
+}
+
+const POS_HINT: Record<CoordFormat, string> = { dd: "lat, lon", utm: "16T 449494 4634344", mgrs: "16T DM 49494 34344" };
+const FORMAT_LABEL: Record<CoordFormat, string> = { dd: "Lat, Lon", utm: "UTM", mgrs: "MGRS" };
+
 /** Padlock (closed when locked); drawn in the text color, so themes apply. */
 function LockIcon({ locked }: { locked: boolean }) {
   return (
@@ -325,6 +387,13 @@ function ListTable() {
   const catalog = useStore(catalogStore);
   const { family } = usePlanFamily();
   const units = useUnits();
+  /** UTM / MGRS: one "pos" column instead of Lat and Lon. */
+  const coords = useCoordFormat();
+  const grid = coords !== "dd";
+  const posLabel = coords === "utm" ? "UTM" : "MGRS";
+  /** Right-click menu of a row's position cells, and a row being entered in a chosen format. */
+  const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number } | null>(null);
+  const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
   /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
   const [hiddenCols, setHiddenCols] = usePanelSetting<string[]>("plan.hiddenCols", []);
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
@@ -341,6 +410,7 @@ function ListTable() {
   const [colWidths, setColWidths] = usePanelSetting<Record<string, number>>("plan.colWidths", {});
   const [fitWidths, setFitWidths] = useState<Record<string, number>>({});
   const tableRef = useRef<HTMLTableElement>(null);
+  useMenuDismiss(posMenu !== null, () => setPosMenu(null), tableRef);
   const clampW = (w: number) => Math.round(Math.min(600, Math.max(28, w)));
   const setColWidth = (key: string, w: number) => setColWidths({ ...colWidths, [key]: clampW(w) });
   const widthOf = (key: string): number | undefined => colWidths[key] ?? fitWidths[key];
@@ -375,7 +445,7 @@ function ListTable() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, raw, chosenCols, hiddenCols, colWidths, catalog, family, mode]);
+  }, [plan.items, plan.home, units, coords, raw, chosenCols, hiddenCols, colWidths, catalog, family, mode]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -607,7 +677,12 @@ function ListTable() {
   /** Leg columns only mean something along a mission path. */
   const MISSION_ONLY = new Set(["dist", "bearing", "aoc"]);
   /** #, Command, Alt and Frame are always shown. */
-  const show = (key: string) => key === "idx" || (!hiddenCols.includes(key) && (isMission || !MISSION_ONLY.has(key)));
+  const show = (key: string) => {
+    if (key === "idx") return true;
+    if ((key === "lat" || key === "lon") && grid) return false;
+    if (key === "pos" && !grid) return false;
+    return !hiddenCols.includes(key) && (isMission || !MISSION_ONLY.has(key));
+  };
   const toggleHidden = (key: string) => setHiddenCols(show(key) ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key));
   const [colMenu, setColMenu] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -641,6 +716,50 @@ function ListTable() {
       {input}
     </div>
   );
+  /** The row's position cells: Lat and Lon (degrees) or one UTM / MGRS cell, or, while the row is
+   *  being entered in a format chosen from the right-click menu, one cell in that format. */
+  const posCells = (
+    key: RowKey,
+    lat: number,
+    lon: number,
+    hasLoc: boolean,
+    commit: (lat: number, lon: number) => boolean | void,
+    wrap: (input: React.ReactNode) => React.ReactNode = (x) => x,
+  ) => {
+    const cols = ["lat", "lon", "pos"].filter(show);
+    if (!cols.length) return null;
+    const onContextMenu = (e: React.MouseEvent) => {
+      if (!hasLoc) return;
+      e.preventDefault();
+      const win = e.currentTarget.ownerDocument.defaultView ?? window;
+      setPosMenu({
+        x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
+        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 190)),
+        key, lat, lon,
+      });
+    };
+    if (!hasLoc) return cols.map((c) => <td key={c} {...cell(c, "na")}>–</td>);
+    if (editAs?.key === key) {
+      return (
+        <td key="edit-as" colSpan={cols.length} onContextMenu={onContextMenu}>
+          {wrap(<PosCell lat={lat} lon={lon} format={editAs.format} autoEdit onCommit={commit} onDone={() => setEditAs(null)} />)}
+        </td>
+      );
+    }
+    return cols.map((c) => (
+      <td key={c} {...cell(c)} onContextMenu={onContextMenu}>
+        {wrap(c === "pos" ? (
+          <PosCell lat={lat} lon={lon} format={coords} onCommit={commit} />
+        ) : c === "lat" ? (
+          <NumCell value={lat} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => commit(v, lon)}
+            title="Right-click to enter or copy the position as UTM or MGRS" />
+        ) : (
+          <NumCell value={lon} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => commit(lat, v)}
+            title="Right-click to enter or copy the position as UTM or MGRS" />
+        ))}
+      </td>
+    ));
+  };
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
@@ -714,8 +833,7 @@ function ListTable() {
 
   /** Columns listed in the right-click menu (#, Command, Alt and Frame can't be hidden). */
   const OTHER_COLS: { key: string; label: string }[] = ([
-    { key: "lat", label: "Lat" },
-    { key: "lon", label: "Lon" },
+    ...(grid ? [{ key: "pos", label: posLabel }] : [{ key: "lat", label: "Lat" }, { key: "lon", label: "Lon" }]),
     { key: "dist", label: `Dist (${distUnit})` },
     { key: "bearing", label: "Bearing (°)" },
     { key: "aoc", label: "Angle (°)" },
@@ -833,6 +951,7 @@ function ListTable() {
               ).map((c) => th(c.key, c.label, "num", c.title))}
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
+              {show("pos") && th("pos", posLabel, "num", `Position as ${posLabel} (CONFIG > System > Position). Right-click a cell to enter or copy it in another format.`)}
               {altCols && th("alt", `Alt (${altUnit})`)}
               {altCols && th(
                 "frame",
@@ -865,18 +984,7 @@ function ListTable() {
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
-              {show("lat") && (
-                <td {...cell("lat")}>
-                  <NumCell value={plan.home?.x ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 90}
-                    onCommit={(v) => editPoint("home", { lat: v })} />
-                </td>
-              )}
-              {show("lon") && (
-                <td {...cell("lon")}>
-                  <NumCell value={plan.home?.y ?? 0} decimals={7} validate={(v) => Math.abs(v) <= 180}
-                    onCommit={(v) => editPoint("home", { lon: v })} />
-                </td>
-              )}
+              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon) => editPoint("home", { lat, lon }))}
               <td {...cell("alt")}>
                 <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} title="Home altitude above sea level"
                   onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
@@ -962,26 +1070,10 @@ function ListTable() {
                           </td>
                         );
                       })}
-                  {show("lat") && (
-                    <td {...cell("lat", hasLoc ? "" : "na")}>
-                      {!hasLoc ? "–" : isMission ? locked(
-                        <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => editPoint(it.uid, { lat: v })} />,
-                        it.uid, "pos", locks, "the position",
-                      ) : (
-                        <NumCell value={it.x} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => edit((x) => ({ ...x, x: v }))} />
-                      )}
-                    </td>
-                  )}
-                  {show("lon") && (
-                    <td {...cell("lon", hasLoc ? "" : "na")}>
-                      {!hasLoc ? "–" : isMission ? locked(
-                        <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => editPoint(it.uid, { lon: v })} />,
-                        it.uid, "pos", locks, "the position",
-                      ) : (
-                        <NumCell value={it.y} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => edit((x) => ({ ...x, y: v }))} />
-                      )}
-                    </td>
-                  )}
+                  {isMission
+                    ? posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => editPoint(it.uid, { lat, lon }),
+                        (input) => locked(input, it.uid, "pos", locks, "the position"))
+                    : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => edit((x) => ({ ...x, x: lat, y: lon })))}
                   {altCols && (
                     <td {...cell("alt", hasAlt ? "" : "na")}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(
@@ -1019,6 +1111,24 @@ function ListTable() {
             })}
           </tbody>
         </table>
+        {posMenu && (
+          <div className="context-menu panel-menu wp-pos-menu" style={{ left: posMenu.x, top: posMenu.y }}>
+            <div className="menu-coords">{posMenu.key === "home" ? "Home" : "Position"}</div>
+            {(["dd", "utm", "mgrs"] as CoordFormat[]).map((f) => (
+              <button key={`e${f}`} title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
+                onClick={() => { setEditAs({ key: posMenu.key, format: f }); setPosMenu(null); }}>
+                Enter as {FORMAT_LABEL[f]}…
+              </button>
+            ))}
+            <hr />
+            {(["dd", "utm", "mgrs"] as CoordFormat[]).map((f) => (
+              <button key={`c${f}`} title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
+                onClick={() => { void navigator.clipboard?.writeText(formatPosition(posMenu.lat, posMenu.lon, 7, f)); setPosMenu(null); }}>
+                Copy as {FORMAT_LABEL[f]}
+              </button>
+            ))}
+          </div>
+        )}
         {colMenu && (
           <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
             <div className="settings-title">Columns</div>

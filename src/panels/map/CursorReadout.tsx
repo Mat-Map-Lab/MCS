@@ -13,6 +13,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { useStore } from "../../core/store";
 import type { TerrainAt } from "../../core/types";
 import { formatQ, useUnits } from "../../core/units";
+import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { cursorSlotOf, tileZoom } from "./baseMap";
 
 export interface CursorPos {
@@ -30,6 +31,7 @@ const RETRY_MS = 1000;
 
 export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: CursorPos | null; decimals: number }) {
   const units = useUnits();
+  const coords = useCoordFormat();
   const dataDir = useStore(dataDirStore).info?.dir; // look again when the data folder changes
   const [ground, setGround] = useState<TerrainAt | null>(null);
   const busy = useRef(false);
@@ -80,7 +82,9 @@ export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: 
       <div className="map-cursor-box" title={pos ? groundTitle(ground, pos.zoom) : undefined}>
         Ground {pos ? groundText(ground, pos.zoom, units) : "—"}
       </div>
-      <div className="map-cursor-box">{pos ? `${pos.lat.toFixed(decimals)}, ${pos.lon.toFixed(decimals)}` : "—, —"}</div>
+      <div className="map-cursor-box" title={pos ? positionTitle(pos.lat, pos.lon, decimals) : undefined}>
+        {pos ? formatPosition(pos.lat, pos.lon, decimals, coords) : "—, —"}
+      </div>
     </>,
     slot,
   );

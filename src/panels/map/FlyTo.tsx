@@ -11,6 +11,7 @@ import { useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
+import { formatPosition } from "../../core/coords";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { setGuidedTarget } from "./guidedTarget";
@@ -22,7 +23,7 @@ export interface FlyToPoint {
 }
 
 const frameLabel = (frame: number) => ALT_FRAMES.find((f) => f.id === frame)?.label ?? `frame ${frame}`;
-const where = (p: FlyToPoint) => `${p.lat.toFixed(7)}, ${p.lon.toFixed(7)}`;
+const where = (p: FlyToPoint) => formatPosition(p.lat, p.lon);
 
 /** Why the selected vehicle can't be sent somewhere now; null = it can. */
 export function flyToBlocked(v: VehicleState | null): string | null {

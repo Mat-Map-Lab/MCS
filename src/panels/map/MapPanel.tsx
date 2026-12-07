@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
+import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
@@ -47,6 +48,7 @@ export function MapPanel() {
   const typeKey = usePanelKey(MAP_TYPE_KEY);
   const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
+  const coords = useCoordFormat();
   // Right-click menu (Fly To Here, measure distance) and the measuring tool's state for it.
   const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
   /** "Fly To Here Alt": the point the altitude window is asking about. */
@@ -301,7 +303,7 @@ export function MapPanel() {
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-          <div className="menu-coords">{menu.lat.toFixed(7)}, {menu.lon.toFixed(7)}</div>
+          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>{formatPosition(menu.lat, menu.lon, 7, coords)}</div>
           <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
         </div>,

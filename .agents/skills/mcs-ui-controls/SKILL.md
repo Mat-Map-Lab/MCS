@@ -29,6 +29,10 @@ User requirements that apply to every panel.
   short (radii / crosstrack), vspeed. Mission columns that hold lengths/speeds are listed in
   `FIELD_QUANTITY` (catalog.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
+  Positions are shown with `core/coords.ts` (`formatPosition`, `useCoordFormat`; decimal degrees,
+  UTM or MGRS, setting `coords.format.v1`, same System section; the mission table then has one
+  `pos` column for Lat / Lon; right-clicking a position cell enters or copies it in any format,
+  `parsePosition`); stored positions stay degrees.
 - **Themes (CONFIG > System > Theme, `core/theme.ts`, `config/ThemeSettings.tsx`):** a theme = values
   for the CSS variables in `styles.css` :root (+ light / dark `color-scheme`, base text size),
   written as a `<style id="mcs-theme">` in the main window and in every pop-out (`themeWindow`,
