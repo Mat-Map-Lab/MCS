@@ -144,7 +144,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, third-party-source/).
         run: |
+          mapfile -t files < <(find assets -type f)
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
             --title "MCS ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes \
-            assets/*
+            "${files[@]}"
