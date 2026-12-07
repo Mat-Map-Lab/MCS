@@ -59,7 +59,7 @@ export function SystemSettings() {
               </span>
             </label>
           ))}
-          <label className="system-unit-row" title="Map cursor readout and right-click menu, the mission table (UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATION start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees.">
+          <label className="system-unit-row" title="Map cursor readout and right-click menu, the mission table (DMS / UTM / MGRS: one position column instead of Lat and Lon), Fly To Here, guided target, SIMULATION start position. Right-click a position in the mission table to enter or copy it in another format. Plans, files and the vehicle always use degrees.">
             <span className="system-unit-label">
               Position
               <span className="muted small">Maps, mission table, Fly To Here, SIM start (e.g. {formatPosition(41.8594, -87.6085, 4, coords)})</span>
