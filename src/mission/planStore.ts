@@ -4,6 +4,7 @@
 // edit; every action works on the active document unless given a kind.
 import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
+import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
@@ -530,13 +531,13 @@ export function shortestRoute(kind: MissionKind = active()) {
   const order = shortestOrder(pts, run.start, run.end);
   const was = pathLength(pts, pts.map((_, i) => i), run.start, run.end);
   const now = pathLength(pts, order, run.start, run.end);
-  if (now >= was - 0.01) return note("Already the shortest order for these waypoints");
+  if (now >= was - 0.01) return note("Already the shortest order for these waypoints", "info");
   applyStructural(kind, (st) => {
     const next = [...st.items];
     order.forEach((k, i) => (next[run.from + i] = items[k]));
     return { items: next };
   });
-  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`);
+  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`, "info");
 }
 
 export function moveItem(uid: number, delta: number, kind: MissionKind = active()) {
@@ -635,17 +636,11 @@ export const locksOf = (it: { locks?: readonly LockAttr[] } | null | undefined):
 /** Position locked: the point stays where it is when dragged. */
 export const isPinned = (it: { locks?: readonly LockAttr[] } | null | undefined) => locksOf(it).includes("pos");
 
-/** Why the last typed value was refused ("" = none). Shown in the Waypoints toolbar a while. */
-export const constraintNoteStore = createStore("");
 /** Mission legs lit in the waypoint table, for the map to light too: those of the selection and
  *  those under the mouse, each by the index of the item the leg goes to. */
 export const litLegsStore = createStore<{ selected: number[]; hovered: number[] }>({ selected: [], hovered: [] });
-let noteTimer: ReturnType<typeof setTimeout> | undefined;
-function note(text: string) {
-  constraintNoteStore.set(text);
-  clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => constraintNoteStore.set(""), 6000);
-}
+/** Why a typed value was refused, or what a command did: a toast. */
+const note = (text: string, severity: ToastSeverity = "warn") => toast(text, { severity });
 
 const homeOnMap = (h: MissionItem | null): h is PlanHome => !!h && (h.x !== 0 || h.y !== 0);
 

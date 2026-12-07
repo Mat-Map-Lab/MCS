@@ -23,6 +23,7 @@ import type { VehicleKind } from "../core/types";
 import { catalogStore } from "../mission/catalog";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
+import { toast } from "../shell/toast";
 import { openConfigPage } from "../shell/navigation";
 import { COMMON_COMMANDS, commonCommandOf } from "../logic/commonCommands";
 
@@ -144,11 +145,10 @@ const FILE_FILTERS = [{ name: "MCS logic functions", extensions: ["mcslogic", "j
 
 /** Export all / the selected function, import from a file. */
 function FileButtons({ rule }: { rule: LogicRule | null }) {
-  const [note, setNote] = useState<string | null>(null);
   const run = (what: string, fn: () => Promise<string | null>) =>
     fn()
-      .then((n) => n && setNote(n))
-      .catch((e) => setNote(`${what} failed: ${e}`));
+      .then((n) => n && toast(n, { severity: "info" }))
+      .catch((e) => toast(`${what} failed: ${e}`));
   const exportTo = (rules: LogicRule[] | undefined, name: string) =>
     run("Export", async () => {
       const path = await save({ filters: FILE_FILTERS, defaultPath: `${name}.mcslogic` });
@@ -184,7 +184,6 @@ function FileButtons({ rule }: { rule: LogicRule | null }) {
           </button>
         )}
       </div>
-      {note && <div className="muted small logic-note">{note}</div>}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import type { Param, ParamMeta, SetupCommand, VehicleState } from "../core/types
 import { ValueInput, fmt } from "../config/FullParamTree";
 import { fromAutopilot, isIntegerParam, listMeta, loadMeta, metaStore, paramStore, refreshParams, type ParamState } from "../config/paramStore";
 import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
 import { clearReboot, rebootStore, writeSetupParam } from "./setupParams";
 import "./setup.css";
 
@@ -43,10 +44,8 @@ export function useSetupState(telemetryMs = PARAMS_REDRAW_MS): SetupState {
 export interface ParamWriter {
   /** Parameter name → the value being written (shown meanwhile). */
   writing: Map<string, number>;
-  error: string | null;
-  setError: (e: string | null) => void;
   /** Write now; a change while one is in flight is queued (only the newest counts). Resolves
-   *  true when written, false when the user said no or it failed (the error is shown). */
+   *  true when written, false when the user said no or it failed (the error is a toast). */
   write: (name: string, value: number) => Promise<boolean>;
   /** The value shown for a parameter: the one being written, else the vehicle's. */
   value: (p: Param | undefined) => number | undefined;
@@ -56,12 +55,10 @@ export interface ParamWriter {
  *  other's echo). `title`: the "are you sure?" window's title. */
 export function useParamWriter(title: string): ParamWriter {
   const [writing, setWriting] = useState<Map<string, number>>(new Map());
-  const [error, setError] = useState<string | null>(null);
   /** Parameters being written → the value to write next (null = none waiting). */
   const queue = useRef(new Map<string, number | null>());
   const confirm = (text: string) => ask(text, { title, kind: "warning" });
   const write = async (name: string, value: number): Promise<boolean> => {
-    setError(null);
     setWriting((w) => new Map(w).set(name, value));
     if (queue.current.has(name)) {
       queue.current.set(name, value);
@@ -80,7 +77,7 @@ export function useParamWriter(title: string): ParamWriter {
       }
     } catch (e) {
       ok = false;
-      setError(`${name}: ${e}`);
+      toast(`${name}: ${e}`);
     } finally {
       queue.current.delete(name);
       const done = () =>
@@ -96,22 +93,20 @@ export function useParamWriter(title: string): ParamWriter {
     }
     return ok;
   };
-  return { writing, error, setError, write, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
+  return { writing, write, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
 }
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
-export function SetupToolbar(props: { st: SetupState; error?: string | null; children?: ReactNode; what: string }) {
+export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string }) {
   const { s, vehicle } = props.st;
   const [reading, setReading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const onRefresh = async () => {
     if (vehicle?.armed && !(await ask("The vehicle is ARMED. Read all parameters anyway?", { title: "Refresh Params", kind: "warning" }))) return;
     setReading(true);
-    setError(null);
     try {
       await refreshParams(autopilotOf(vehicle?.sysid)); // the autopilot, whatever is picked in the vehicle list
     } catch (e) {
-      setError(String(e));
+      toast(`Refresh Params failed: ${e}`);
     } finally {
       setReading(false);
     }
@@ -130,7 +125,6 @@ export function SetupToolbar(props: { st: SetupState; error?: string | null; chi
       {props.children}
       <span className="sep" />
       {note}
-      {(error ?? props.error) && <span className="bad-text">{error ?? props.error}</span>}
     </div>
   );
 }

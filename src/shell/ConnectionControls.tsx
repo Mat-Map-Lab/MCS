@@ -6,6 +6,7 @@ import { useStore, useThrottledStore } from "../core/store";
 import { componentLabel, linkStore, logMessage, selectComponent, selectedComponentStore, snapshotStore } from "../core/telemetry";
 import { PULL_ON_CONNECT_KEY } from "../config/paramStore";
 import type { LinkConfig, PortInfo } from "../core/types";
+import { toast } from "./toast";
 
 const BAUDS = [9600, 19200, 38400, 57600, 111100, 115200, 230400, 460800, 500000, 921600, 1500000];
 const NET = ["UDP", "UDPCl", "TCP"];
@@ -129,11 +130,5 @@ export function ConnectionControls() {
 
 // Non-blocking error display: the message also lands in the Messages tab.
 function alertLater(msg: string) {
-  setTimeout(() => {
-    const el = document.createElement("div");
-    el.className = "toast";
-    el.textContent = msg;
-    document.body.appendChild(el);
-    setTimeout(() => el.remove(), 5000);
-  }, 0);
+  toast(msg);
 }
