@@ -1,10 +1,8 @@
 # Builds a release when a version tag is pushed (`git tag v<version>`, `git push origin v<version>`;
-# RELEASING.md): the Windows installer with the bundled SITL simulators, the Linux .deb and .rpm,
-# and the Cygwin source packages the GPL / LGPL requires beside the installer. It creates a
-# *draft* GitHub Release with all of them: read the notes, then publish it by hand.
-#
-# Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
-# bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
+# RELEASING.md): build.yml makes the Windows installer with the bundled SITL simulators, the Linux
+# .deb and .rpm, and the Cygwin source packages the GPL / LGPL requires beside the installer. It
+# creates a *draft* GitHub Release with all of them: read the notes, then publish it by hand.
+# (Nightly builds: nightly.yml, the `nightly` tag, which this trigger doesn't match.)
 name: release
 
 on:
@@ -44,77 +42,13 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
 
-  windows:
-    name: Windows installer
+  build:
     needs: [version, check]
-    runs-on: windows-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Simulators (ArduPilot's current stable SITL)
-        run: node scripts/fetch-sitl.mjs
-      - name: Cygwin source packages of the bundled DLLs
-        run: node scripts/fetch-cygwin-sources.mjs
-      - name: Build
-        shell: bash
-        run: |
-          npx tauri build 2>&1 | tee build.log
-          if grep -q "Cygwin source packages of these DLLs are not recorded" build.log; then
-            echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, step 3)"
-            exit 1
-          fi
-      # The program without the installer: mcs.exe with what the installer puts beside it (the
-      # licenses it must ship with, the simulators it looks for in its own folder).
-      - name: Portable zip
-        shell: pwsh
-        run: scripts/portable-zip.ps1
-      - uses: actions/upload-artifact@v7
-        with:
-          name: windows
-          if-no-files-found: error
-          path: |
-            src-tauri/target/release/bundle/nsis/*-setup.exe
-            src-tauri/target/release/bundle/portable/*.zip
-            src-tauri/target/release/bundle/third-party-source/*
-      - uses: actions/upload-artifact@v7
-        with:
-          name: sitl-version
-          path: src-tauri/sitl-bundle/VERSION.txt
-
-  linux:
-    name: Linux packages
-    needs: [version, check]
-    # The oldest Ubuntu GitHub still offers: the packages need its glibc / WebKitGTK or newer.
-    runs-on: ubuntu-22.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/linux-deps
-      - uses: actions/setup-node@v7
-        with:
-          node-version: lts/*
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - run: npm ci
-      - name: Build (.deb, .rpm; src-tauri/tauri.linux.conf.json)
-        run: npx tauri build
-      - uses: actions/upload-artifact@v7
-        with:
-          name: linux
-          if-no-files-found: error
-          path: |
-            src-tauri/target/release/bundle/deb/*.deb
-            src-tauri/target/release/bundle/rpm/*.rpm
+    uses: ./.github/workflows/build.yml
 
   publish:
     name: Draft the GitHub Release
-    needs: [windows, linux]
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write

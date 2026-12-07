@@ -1,0 +1,129 @@
+# Nightly build of main (RELEASING.md, "Nightly builds"): every night that main has new commits,
+# runs every check of check.yml, builds the packages with build.yml as version
+# <next patch>-nightly.<YYYYMMDD> (e.g. 0.1.2-nightly.20261207: after 0.1.1, before 0.1.2), moves
+# the `nightly` tag to that commit, and replaces the files of the one rolling `nightly`
+# prerelease. Run it by hand from the Actions tab ("nightly", Run workflow) to build now.
+#
+# Source of the GPL / LGPL binaries: a nightly's sitl\NOTICE.txt and About dialog link to
+# releases/tag/nightly (fetch-sitl.mjs, AboutDialog.tsx), so the Cygwin source packages are
+# uploaded there too. Only the current nightly is offered, so only its source is kept: the
+# previous night's binaries and source packages are removed together (user decision,
+# 2026-12-07). The tag doesn't match release.yml's `v*`.
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Build even if main hasn't changed since the last nightly"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time; a scheduled run never cancels a manual one, it waits.
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: New commits since the last nightly
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          last=$(git ls-remote origin refs/tags/nightly | cut -f1)
+          if [ "$last" = "$GITHUB_SHA" ] && [ "$FORCE" != "true" ]; then
+            echo "main is still at the last nightly ($last): nothing to build"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version=$(node -p '
+            const [major, minor, patch] = require("./package.json").version.split("-")[0].split(".").map(Number);
+            `${major}.${minor}.${patch + 1}`
+          ')-nightly.$(date -u +%Y%m%d)
+          echo "Nightly $version of $GITHUB_SHA"
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.build == 'true' }}
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: [plan, check]
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+
+  publish:
+    name: Update the nightly prerelease
+    needs: [plan, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: assets
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: assets
+      - uses: actions/download-artifact@v8
+        with:
+          name: sitl-version
+      - name: Release notes
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          # VERSION.txt: one line per simulator, "ArduPlane V4.7.3 (7881f752)".
+          tr -d '\r' < VERSION.txt > sitl.txt
+          {
+            echo "**Nightly build $VERSION** of main at ${GITHUB_SHA::8} ($(date -u +%Y-%m-%d)): untested, for trying what is coming. Replaced every night main changes; for flying, use a [release](https://github.com/${GITHUB_REPOSITORY}/releases/latest)."
+            echo
+            echo "## Downloads"
+            echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
+            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo
+            echo "## Source of the bundled simulators (Windows)"
+            echo "The installer contains binaries only. Their source:"
+            sed -E 's|^(.*) \(([0-9a-f]+)\)$|- \1: https://github.com/ArduPilot/ardupilot/tree/\2|' sitl.txt
+            echo "- The Cygwin and GCC runtime libraries: the source packages attached to this release (\`.tar.*\`)."
+          } > notes.md
+          cat notes.md
+      - name: Move the tag, upload the new files, remove the old ones
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true > /dev/null \
+            || gh api "repos/$GH_REPO/git/refs" -f ref=refs/tags/nightly -f sha="$GITHUB_SHA" > /dev/null
+          if gh release view nightly > /dev/null 2>&1; then
+            gh release edit nightly --prerelease --title "MCS nightly" --notes-file notes.md
+          else
+            gh release create nightly --prerelease --latest=false --verify-tag \
+              --title "MCS nightly" --notes-file notes.md
+          fi
+          # Every file (the artifacts keep their folders: nsis/, portable/, deb/, rpm/,
+          # third-party-source/). Uploaded first, so the release is never without a build.
+          mapfile -t files < <(find assets -type f)
+          gh release upload nightly --clobber "${files[@]}"
+          # Everything else: the previous nightly's binaries, and the source packages of DLLs
+          # this build no longer ships.
+          find assets -type f -printf '%f\n' | sort > current.txt
+          gh release view nightly --json assets --jq '.assets[].name' | sort \
+            | comm -23 - current.txt \
+            | while read -r name; do gh release delete-asset nightly "$name" --yes; done

@@ -24,10 +24,11 @@ const BINARIES = [
 // server's folders also hold 32-bit ones they never use.
 const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc++-6.dll", "cygwin1.dll"];
 // The source of the Cygwin DLLs is attached to this version's GitHub Release
-// (scripts/fetch-cygwin-sources.mjs, RELEASING.md); the notice links to it.
+// (scripts/fetch-cygwin-sources.mjs, RELEASING.md); the notice links to it. A nightly
+// (<version>-nightly.<date>, nightly.yml) links to the rolling `nightly` release instead.
 const REPO_URL = "https://github.com/Mat-Map-Lab/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
 const VERSION = JSON.parse(fs.readFileSync(path.join(OUT, "..", "..", "package.json"), "utf8")).version;
-const RELEASE_URL = `${REPO_URL}/releases/tag/v${VERSION}`;
+const RELEASE_URL = `${REPO_URL}/releases/tag/${VERSION.includes("-nightly.") ? "nightly" : `v${VERSION}`}`;
 // The stable builds share one set of DLLs: take them from the Plane folder.
 const FILES = [
   ...BINARIES.map(([from, to]) => [SITL + from, to]),

@@ -1,6 +1,6 @@
 ---
 name: mcs-packaging
-description: "Use when changing the installer, the Linux packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency's license, or the release workflow; also when SITL start / stop code changes."
+description: "Use when changing the installer, the Linux packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency's license, or the release / nightly workflows; also when SITL start / stop code changes."
 ---
 
 # Installer, simulators, licenses
@@ -50,7 +50,8 @@ a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_arg
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases
-`RELEASING.md`: a tag `v<version>` runs `.github/workflows/release.yml` (a draft GitHub Release);
-keeping the source of the shipped GPL / LGPL binaries available (the distributor stays responsible for it): the Cygwin source packages are
-separate assets on the GitHub Release (tag `v<version>`, which the notice links to); the
-ArduPilot source is linked at its exact commit, not archived (user decision, 2026-12-04).
+`RELEASING.md`: a tag `v<version>` runs `release.yml` (a draft GitHub Release). The Cygwin
+source packages are assets of the release the notice links to, never deleted; ArduPilot's
+source: its commit, not archived (user decision, 2026-12-04). Nightlies: `nightly.yml`, one
+rolling `nightly` prerelease with only the current build and its source packages
+(user decision, 2026-12-07).
