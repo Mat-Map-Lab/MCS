@@ -3,6 +3,8 @@
 // through them). Mission: click adds a waypoint. Fence: pick a shape in the toolbar, then click
 // (a polygon gets a corner per click until Finish / Esc); drag corners, circle centers and radius
 // handles; ⊕ on an edge inserts a corner. Rally: click adds a rally point. Right-click for menus.
+// Mission: click a leg to select its two waypoints (Ctrl: add them), as in the table; right-click
+// a waypoint or a leg to lock / unlock what the table's padlocks do.
 // Selecting (shared with the Mission panel's table): click a marker, Ctrl+click adds / removes one, and
 // the Box / Lasso tools (or Shift+drag for a box) select every point inside what is drawn.
 import { useEffect, useRef, useState } from "react";
@@ -14,11 +16,13 @@ import { vehicleStore } from "../../core/telemetry";
 import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalog";
 import { fenceShapes } from "../../mission/fence";
-import { missionPath } from "../../mission/geo";
+import { missionPath, nextLegs } from "../../mission/geo";
 import { greatCirclePath, wrapLon } from "../../mission/greatCircle";
 import {
   CMD,
+  type LockAttr,
   type PlanMode,
+  type RowKey,
   addCircle,
   addItem,
   addVertex,
@@ -29,10 +33,12 @@ import {
   currentFamily,
   docStore,
   fenceStore,
+  hasAltitude,
   insertItem,
   isCircle,
   isInclusion,
   isVertex,
+  locksOf,
   newPolygonId,
   newRallyPoint,
   newWaypoint,
@@ -48,6 +54,7 @@ import {
   selectedUids,
   setFenceType,
   setHome,
+  setLock,
   setPolygonInclusion,
   setReturnPoint,
   toggleSelect,
@@ -78,6 +85,9 @@ interface Menu {
   /** Which list the item under the cursor belongs to. */
   /** Which list the item under the cursor belongs to; null in Overlay mode (only measuring). */
   kind: MissionKind | null;
+  /** Mission: the leg under the cursor, as the index of the item it goes to (its locks are on
+   *  that item's row, as in the table). */
+  leg?: number;
 }
 
 /** What a click on the map adds in Fence mode. */
@@ -308,10 +318,24 @@ export function PlanMapPanel() {
     // Marker DOM events bubble into the map; clicks/drags on a marker must not add points.
     const onMarker = (e: MapMouseEvent) =>
       (e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker") != null;
+    /** The mission leg a click or hover is on (Mission mode, not measuring), or null. */
+    const legUnder = (e: MapMouseEvent) =>
+      planModeStore.get() === "mission" && !measure.measuring && !live.current.areaTool && !onMarker(e) ? overlay.legAt(e.point) : null;
     m.on("click", (e: MapMouseEvent) => {
       setMenu(null);
       // While measuring, clicks add measure points (MeasureTool), not waypoints.
-      if (onMarker(e) || !live.current.clickAdds || measure.measuring) return;
+      if (onMarker(e) || measure.measuring) return;
+      // A click on a leg selects its two waypoints (home isn't a row to select), as in the table.
+      const leg = legUnder(e);
+      if (leg !== null) {
+        const s = planStore.get();
+        const path = missionPath(s.home, s.items);
+        const k = path.findIndex((p) => p.index === leg);
+        const ends = path.slice(Math.max(0, k - 1), k + 1).filter((p) => p.index >= 0).map((p) => s.items[p.index].uid);
+        selectMany(ends, e.originalEvent.ctrlKey || e.originalEvent.metaKey, "mission");
+        return;
+      }
+      if (!live.current.clickAdds) return;
       const lat = e.lngLat.lat;
       const lon = wrapLon(e.lngLat.lng);
       const kind = planModeStore.get();
@@ -324,6 +348,7 @@ export function PlanMapPanel() {
       e.preventDefault();
       const kind = planModeStore.get();
       if (onMarker(e)) return;
+      const leg = kind === "mission" ? overlay.legAt(e.point) : null;
       setMenu({
         x: e.originalEvent.clientX,
         y: e.originalEvent.clientY,
@@ -331,9 +356,15 @@ export function PlanMapPanel() {
         lon: wrapLon(e.lngLat.lng),
         index: null,
         kind: kind === "overlay" ? null : kind,
+        ...(leg !== null ? { leg } : {}),
       });
     });
-    m.on("mousemove", (e: MapMouseEvent) => setCursor({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng), zoom: m.getZoom() }));
+    m.on("mousemove", (e: MapMouseEvent) => {
+      setCursor({ lat: e.lngLat.lat, lon: wrapLon(e.lngLat.lng), zoom: m.getZoom() });
+      // A leg is clickable: the pointer instead of the map's grab hand (see .over-leg).
+      m.getContainer().classList.toggle("over-leg", legUnder(e) !== null);
+    });
+    m.on("mouseout", () => m.getContainer().classList.remove("over-leg"));
     m.on("movestart", () => setMenu(null));
 
     // Live vehicle position, as on Mission Planner's plan screen.
@@ -431,6 +462,36 @@ export function PlanMapPanel() {
   const menuSel = menu?.kind ? selectedUids(docStore(menu.kind).get()) : [];
   const otherCircle = (c: number) => (c === CMD.CIRCLE_IN ? CMD.CIRCLE_OUT : CMD.CIRCLE_IN);
 
+  /** A lock toggle for the menu, as the table's padlock: on a selected row it locks / unlocks
+   *  every selected row. Shows ✓ when the clicked row has it locked. */
+  const lockToggle = (index: number, attr: LockAttr, label: string, disabled?: string) => {
+    const s = planStore.get();
+    const it = s.items[index];
+    if (!it) return null;
+    const on = locksOf(it).includes(attr);
+    const sel = selectedUids(s);
+    const rows: RowKey[] = sel.length > 1 && sel.includes(it.uid) ? sel : [it.uid];
+    return (
+      <button key={attr} disabled={!!disabled} title={disabled}
+        onClick={() => menuAction(() => setLock(rows, attr, !on))}>
+        <span className="menu-check">{on ? "✓" : ""}</span>
+        Lock {label}{rows.length > 1 ? ` (${rows.length} selected)` : ""}
+      </button>
+    );
+  };
+  /** The leg menu.leg's two ends ("3 → 4", H = home) and whether its climb angle can be worked
+   *  out (not across altitude frames that can't be compared). */
+  const menuLeg = (() => {
+    if (menu?.kind !== "mission" || menu.leg === undefined) return null;
+    const s = planStore.get();
+    const path = missionPath(s.home, s.items);
+    const k = path.findIndex((p) => p.index === menu.leg);
+    if (k < 1) return null;
+    const from = path[k - 1].index;
+    const legs = nextLegs(s.home, s.items);
+    const leg = from === -1 ? legs.home : legs.items[from];
+    return { name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`, end: menu.leg, aoc: leg?.aoc != null };
+  })();
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
@@ -511,7 +572,27 @@ export function PlanMapPanel() {
           {menu.index === null && <button onClick={() => menuAction(() => setHome(menu.lat, menu.lon))}>Set home here</button>}
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
 
+          {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
+          {menuLeg && (
+            <>
+              <hr />
+              <div className="menu-coords">Leg {menuLeg.name}</div>
+              {lockToggle(menuLeg.end, "dist", "distance")}
+              {lockToggle(menuLeg.end, "bearing", "bearing")}
+              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.aoc ? undefined : "Can't compare these altitude frames")}
+            </>
+          )}
+
           {/* ---- on an item */}
+          {menu.kind === "mission" && menuItem && (
+            <>
+              <hr />
+              <div className="menu-coords">Waypoint {menu.index! + 1}</div>
+              {lockToggle(menu.index!, "pos", "position")}
+              {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
+              <hr />
+            </>
+          )}
           {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
             <button onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</button>
           )}

@@ -132,7 +132,7 @@ export const PARAM_DOCS_PART = {
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
   map: ["map.view", "map.follow"],
-  waypoints: ["plan.columns", "plan.columns.fence", "plan.columns.rally", "plan.columns.overlay", "plan.colWidths", "plan.hiddenCols", "plan.rawParams"],
+  waypoints: ["plan.colWidths", "plan.rawParams"],
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],

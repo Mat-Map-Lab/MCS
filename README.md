@@ -49,10 +49,12 @@ cargo run -p mcs-vehicle --example sim_vehicle
 - **Click the map** to add a waypoint at the end; **drag** markers (or the **H**ome marker) to
   move them; **right-click** for add / insert / set home / delete / clear.
 - The table's columns **always mean the same thing**: Hold (s), Radius (m), Turns, Speed,
-  Jump to #, Repeat, Option… A column that doesn't apply to a row's command shows "–".
-  More columns (Yaw, Accept radius, Throttle, Servo channel…) are under **Columns ▾**.
-- A **+n** badge on a row means it holds values not shown in the current columns (hover to
-  see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
+  Jump to #, Repeat, Option… A column shows only while some row's command uses it (Yaw,
+  Accept radius, Throttle, Servo channel… appear with the commands that have them); one that
+  doesn't apply to a row's command shows "–". The padlock in the Lat / Lon, Alt, Dist,
+  Bearing and Angle headers locks or unlocks the whole column; right-click a header for widths.
+- A **+n** badge on a row means it holds values its command doesn't use on this vehicle (hover
+  to see them). Nothing is ever dropped. Tick **Raw P1–P4** to see exactly what is sent.
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
   armed). **Load file / Save file** use Mission Planner's `.waypoints` format.
 - **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.

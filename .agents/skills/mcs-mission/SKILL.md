@@ -13,7 +13,9 @@ Read / Write, files, undo, Clear, home, summary).
   `mission_commands.rs` (with tests that no slot/field is mapped twice per vehicle family);
   the UI reads/writes params only via `mission/catalog.ts` (`getField`/`setField`), which
   touches exactly one slot. Unmapped slots are preserved, surfaced via the row's "+n" badge and
-  the "Raw P1–P4" view. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+  the "Raw P1–P4" view. A parameter column shows only while some item in the list uses it, the
+  leg columns only when there is a leg: nothing to choose. A lockable column's header has a padlock
+  for the whole column; right-click a header for widths. Changing a row's command clears P1-P4. Add commands/columns there + tests.
 - **Selection** (per list, shared by the table and the PLAN map): `selected` is the row last
   clicked (new items go after it; Shift+click ranges start from it), `selection` all selected
   uids; read it with `selectedUids` (drops rows an undo removed). Table: Ctrl / Shift+click, drag
@@ -25,7 +27,10 @@ Read / Write, files, undo, Clear, home, summary).
   Dist, Bearing, Angle lock per row (padlock left of the value; the leg columns are the leg *to*
   the row, drawn between it and the row before, like a nav log; a waypoint hovered or selected
   lights its two legs, a leg hovered or edited outlines its two waypoints, and `litLegsStore`
-  lights the same legs on the map). Typed values and map drags are
+  lights the same legs on the map). On the PLAN map a leg shows the pointer and a click selects its two waypoints
+  (Ctrl adds), as in the table; right-click a waypoint (position, altitude)
+  or a leg (`MissionOverlay.legAt`; distance, bearing, angle) to toggle the same locks; a marker's
+  badge shows only its own locks, a leg's show as the band on the leg. Typed values and map drags are
   solved with minimal perturbation; drags are a rope and stop where locks can't follow; markers
   stay draggable when locked (no map pan). Home is never moved by the solver. `locks` on
   `PlanItem` / `PlanHome` are UI-only: kept by undo / reorder, stripped by `toMission`.
