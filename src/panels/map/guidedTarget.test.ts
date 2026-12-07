@@ -60,4 +60,21 @@ describe("guided target store", () => {
     expect(guidedLoiterRadius(1)).toBe(80);
     expect(guidedLoiterRadius(2)).toBeNull(); // another vehicle's list
   });
+
+  it("the chevrons follow the sign of WP_LOITER_RAD; none for a rover's LOIT_RADIUS", async () => {
+    await startApp();
+    const { paramStore } = await import("../../config/paramStore");
+    const { guidedLoiterDirection } = await import("./guidedTarget");
+    const set = (name: string, value: number) => {
+      const p = { name, value, ptype: 4, default: 80 };
+      paramStore.set({ ...paramStore.get(), sysid: 1, params: [p], byName: new Map([[p.name, p]]) });
+    };
+    expect(guidedLoiterDirection(1)).toBeNull();
+    set("WP_LOITER_RAD", -80);
+    expect(guidedLoiterDirection(1)).toBe("ccw");
+    set("WP_LOITER_RAD", 80);
+    expect(guidedLoiterDirection(1)).toBe("cw");
+    set("LOIT_RADIUS", 5);
+    expect(guidedLoiterDirection(1)).toBeNull();
+  });
 });

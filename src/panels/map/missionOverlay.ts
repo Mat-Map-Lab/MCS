@@ -12,6 +12,8 @@ import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/g
 import { missionJumps } from "../../mission/jumps";
 import { currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
+import { missionTangents } from "../../mission/tangents";
+import { addLoiterChevrons } from "./loiterChevrons";
 
 /** Acceptance-radius circles; loiter circles use the path colour. */
 const ACCEPT_COLOR = "#7fd0ff";
@@ -88,6 +90,14 @@ export class MissionOverlay {
           },
         });
       }
+      // Chevrons on loiter circles: which way they are flown.
+      addLoiterChevrons(map, {
+        id: `${radii}-dir`,
+        source: radii,
+        color: opts.lineColor ?? "#ffe14d",
+        filter: ["has", "direction"],
+        opacity: ["case", ["get", "fromParam"], 0.55, 0.95],
+      });
       // Legs lit from the waypoint table (PLAN): a wide band, in the accent colour for the
       // selection's legs and the muted text colour for those under the mouse.
       const lit = `${opts.id}-lit`;
@@ -127,7 +137,7 @@ export class MissionOverlay {
           layout: { "line-join": "round", "line-cap": "round" },
         });
       }
-      // DO_JUMP lines (dashed), above the path so they show where they run along it.
+      // DO_JUMP and loiter exit-tangent lines (dashed), above the path so they show where they run along it.
       const jumps = `${opts.id}-jumps`;
       if (!map.getSource(jumps)) {
         map.addSource(jumps, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -232,25 +242,30 @@ export class MissionOverlay {
     const circles = missionRadii(items, family, paramValue);
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
-    const key = JSON.stringify([circles, jumps, seq0]);
+    const tangents = missionTangents(items, family, circles);
+    const key = JSON.stringify([circles, jumps, tangents, seq0]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     (this.map.getSource(`${this.opts.id}-radii`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: circles.map((c) => ({
         type: "Feature",
-        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index },
-        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius) },
+        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
+        geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius, c.direction) },
       })),
     });
 
-    const lines = jumps.map((j) => splitAntimeridian(greatCirclePath([[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]])));
+    // DO_JUMP lines and loiter exit-tangent lines share the dashed orange layer.
+    const lines = [
+      ...jumps.map((j) => ({ index: j.index, a: [j.from.lon, j.from.lat] as LonLat, b: [j.to.lon, j.to.lat] as LonLat })),
+      ...tangents.map((t) => ({ index: t.index, a: t.from, b: t.to })),
+    ];
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: jumps.map((j, k) => ({
+      features: lines.map((l) => ({
         type: "Feature",
-        properties: { index: j.index },
-        geometry: { type: "MultiLineString", coordinates: lines[k] },
+        properties: { index: l.index },
+        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([l.a, l.b])) },
       })),
     });
 
@@ -443,6 +458,7 @@ export class MissionOverlay {
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
+    if (this.map.getLayer(`${this.opts.id}-radii-dir`)) this.map.removeLayer(`${this.opts.id}-radii-dir`);
     for (const id of [`${this.opts.id}-path`, `${this.opts.id}-locked`, `${this.opts.id}-lit`, `${this.opts.id}-radii`, `${this.opts.id}-jumps`]) {
       if (this.map.getLayer(id)) this.map.removeLayer(id);
       if (this.map.getSource(id)) this.map.removeSource(id);

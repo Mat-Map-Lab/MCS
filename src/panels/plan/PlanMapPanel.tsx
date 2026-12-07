@@ -410,7 +410,7 @@ export function PlanMapPanel() {
       } else if (k === "fence") {
         const f = fenceShapes(fenceStore.get().items);
         f.polygons.forEach((p) => p.vertices.forEach((v) => add(v.lon, v.lat)));
-        f.circles.forEach((c) => circleRing(c.lat, c.lon, c.radius, 16).forEach(([lon, lat]) => add(lon, lat)));
+        f.circles.forEach((c) => circleRing(c.lat, c.lon, c.radius, "cw", 16).forEach(([lon, lat]) => add(lon, lat)));
         if (f.returnPoint) add(f.returnPoint.lon, f.returnPoint.lat);
       } else rallyStore.get().items.forEach((it) => add(it.y, it.x));
     };
