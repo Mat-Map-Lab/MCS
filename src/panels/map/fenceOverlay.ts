@@ -162,7 +162,7 @@ export class FenceOverlay {
       if (!editable || !this.opts.onInsert) return;
       // ⊕ on every edge, including the closing one.
       poly.vertices.forEach((_, vi) => {
-        const el = this.el("wp-insert fence-insert", "+");
+        const el = this.el(`wp-insert fence-insert ${poly.inclusion ? "incl" : "excl"}`, "+");
         el.title = "Insert a corner here (click, or drag to place)";
         const at = (s: FenceShapes) => {
           const vs = s.polygons[pi]?.vertices;
