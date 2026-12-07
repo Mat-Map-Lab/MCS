@@ -18,6 +18,8 @@ on:
   push:
     branches: [main]
   workflow_call:
+  # dependabot-notices.yml, after it commits the regenerated notices to a Dependabot PR.
+  workflow_dispatch:
 
 permissions:
   contents: read

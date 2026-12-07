@@ -1,0 +1,48 @@
+# Weekly dependency updates, grouped so they come as a few PRs, not dozens. Security updates
+# (repository settings) come as soon as an advisory is published, cooldown or not.
+#
+# On every Dependabot PR, dependabot-notices.yml regenerates THIRD-PARTY-NOTICES.txt (a changed
+# dependency changes it) and reruns the checks. Read that diff: a dependency whose license
+# changed must still be compatible with GPL-3.0-or-later (.agents/skills/mcs-packaging/SKILL.md).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Let a release settle a week first: most compromised packages are caught within days.
+    cooldown:
+      default-days: 7
+    groups:
+      # Tauri's JS packages move together. A new @tauri-apps/cli: recheck
+      # src-tauri/installer-hooks.nsh against its installer.nsi (mcs-packaging skill).
+      tauri:
+        patterns: ["@tauri-apps/*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /src-tauri
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    ignore:
+      # Must be the version tauri / wry use (its types cross our API): updated by hand with them.
+      - dependency-name: webview2-com
+    groups:
+      tauri:
+        patterns: ["tauri", "tauri-*"]
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
