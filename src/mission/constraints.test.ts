@@ -1,7 +1,7 @@
 // The waypoint constraint solver: locks hold, everything else moves as little as possible.
 import { describe, expect, it } from "vitest";
 import { distanceM } from "../core/fields";
-import { type LockAttr, type SolvePoint, solve } from "./constraints";
+import { type LockAttr, type SolvePoint, bearingJet, crossTrackJet, distanceJet, solve } from "./constraints";
 import { bearingDeg } from "./geo";
 
 /** Points on a line east along 40°N, ~850 m apart, 100 m up (Rel). */
@@ -191,6 +191,93 @@ describe("constraint solver", () => {
     const t = performance.now();
     const r = solve(pts, 0, { kind: "drag", point: 150, lat: 40.01, lon: pts[150].lon });
     expect(r.ok).toBe(true);
-    expect(performance.now() - t).toBeLessThan(2000); // loose: any PC, debug or not
+    expect(performance.now() - t).toBeLessThan(500); // ~10 ms here: loose, for any PC, debug or not
+  });
+
+  it("exact derivatives of distance, bearing and cross-track distance match finite differences", () => {
+    const g = new Float64Array(4), h = new Float64Array(16), gp = new Float64Array(4), gm = new Float64Array(4);
+    // Long and short legs, either hemisphere, across a meridian.
+    const legs = [[0.7, -1.4, 0.72, -1.38], [0.5, 0.1, 0.49, 0.1001], [-0.3, 2, 0.4, 2.5], [0.1, -0.001, 0.1002, 0.001]];
+    const crossTrack = (p1: number, l1: number, p2: number, l2: number, g: Float64Array, h: Float64Array | null) => crossTrackJet(p1, l1, p2, l2, 0.7, g, h);
+    for (const fn of [distanceJet, bearingJet, crossTrack]) for (const v of legs) {
+      fn(v[0], v[1], v[2], v[3], g, h);
+      const e = 1e-7;
+      for (let i = 0; i < 4; i++) {
+        const p = [...v], m = [...v];
+        p[i] += e;
+        m[i] -= e;
+        const slope = (fn(p[0], p[1], p[2], p[3], gp, null) - fn(m[0], m[1], m[2], m[3], gm, null)) / (2 * e);
+        expect(Math.abs(slope - g[i])).toBeLessThan(1e-6 * (Math.abs(g[i]) + 1));
+        for (let j = 0; j < 4; j++) expect(Math.abs((gp[j] - gm[j]) / (2 * e) - h[i * 4 + j])).toBeLessThan(1e-5 * (Math.abs(h[i * 4 + j]) + 1));
+      }
+    }
+  });
+
+  it("a drag pulled far past a lock's limit is still solved (the locks hold exactly, however hard it pulls)", () => {
+    const pts = line(4, { 1: ["pos"], 2: ["dist"] });
+    const d0 = dist(pts[1], pts[2]);
+    for (const far of [0.01, 1, 4]) {
+      const r = solve(pts, 0, { kind: "drag", point: 2, lat: 40.2, lon: pts[2].lon + far });
+      expect(r.ok).toBe(true);
+      expect(r.residual).toBeLessThan(1e-6);
+      expect(dist(r.points[1], r.points[2])).toBeCloseTo(d0, 4);
+    }
+  });
+
+  it("a drag that would pull a bearing-locked leg down to nothing slides along that limit instead of stopping", () => {
+    // Bearings locked all along a zigzag from home: the dragged point follows the cursor (the
+    // chain can reach it), though on the way legs reach zero length.
+    let pts: SolvePoint[] = Array.from({ length: 31 }, (_, i) => ({
+      lat: 41 + Math.sin(i) * 0.5, lon: -82 + i * 0.4, alt: 100, frame: 3, fixed: i === 0, locks: i ? ["bearing"] as LockAttr[] : undefined,
+    }));
+    const brg0 = pts.map((p, i) => (i ? brg(pts[i - 1], p) : 0));
+    const start = { lat: pts[15].lat, lon: pts[15].lon };
+    let target = start;
+    for (let f = 1; f <= 40; f++) {
+      target = { lat: start.lat + f * 0.01, lon: start.lon + f * 0.012 };
+      const r = solve(pts, 0, { kind: "drag", point: 15, ...target });
+      expect(r.ok).toBe(true);
+      pts = pts.map((p, i) => ({ ...p, ...r.points[i] }));
+    }
+    expect(atCursor(pts[15], target.lat, target.lon)).toBe(true);
+    pts.forEach((p, i) => {
+      if (i && dist(pts[i - 1], p) > 1) expect(Math.abs(((brg(pts[i - 1], p) - brg0[i] + 540) % 360) - 180)).toBeLessThan(0.01);
+    });
+  });
+
+  it("long missions, local or regional, any mix of locks: drags follow the cursor or stop, and locks always hold", () => {
+    const ALL: LockAttr[] = ["pos", "alt", "dist", "bearing", "aoc"];
+    let frames = 0;
+    let refused = 0;
+    for (let trial = 0; trial < 16; trial++) {
+      let seed = trial + 7;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const n = 20 + Math.floor(rnd() * 40);
+      const scale = trial % 2 ? 0.01 : 0.4; // ~1 km or ~40 km legs
+      const share = 0.2 + rnd() * 0.7;
+      let pts: SolvePoint[] = Array.from({ length: n }, (_, i) => ({
+        lat: 41 + rnd() * scale * 3, lon: -82 + i * scale + (rnd() * scale) / 2, alt: 50 + rnd() * 200, frame: 3,
+        locks: ALL.filter((a) => rnd() < (a === "pos" ? 0.03 : share)), fixed: i === 0,
+      }));
+      const before = pts.map((p, i) => ({ d: i ? dist(pts[i - 1], p) : 0, b: i ? brg(pts[i - 1], p) : 0, z: p.alt }));
+      const k = 1 + Math.floor(rnd() * (n - 1));
+      const step = { lat: (rnd() - 0.5) * scale * 0.2, lon: (rnd() - 0.5) * scale * 0.2 };
+      let cur = { lat: pts[k].lat, lon: pts[k].lon };
+      for (let f = 0; f < 25; f++) {
+        cur = { lat: cur.lat + step.lat, lon: cur.lon + step.lon };
+        const r = solve(pts, 0, { kind: "drag", point: k, ...cur });
+        frames++;
+        if (!r.ok) refused++;
+        else pts = pts.map((p, i) => ({ ...p, ...r.points[i] }));
+      }
+      pts.forEach((p, i) => {
+        if (!i) return;
+        if (p.locks?.includes("dist")) expect(Math.abs(dist(pts[i - 1], p) - before[i].d)).toBeLessThan(0.05);
+        if (p.locks?.includes("bearing") && before[i].d > 1) expect(Math.abs(((brg(pts[i - 1], p) - before[i].b + 540) % 360) - 180)).toBeLessThan(0.01);
+        if (p.locks?.includes("alt")) expect(p.alt).toBe(before[i].z);
+      });
+    }
+    // Refused only where the locks leave nothing to move (a rigid chain to home or a pinned point).
+    expect(refused / frames).toBeLessThan(0.05);
   });
 });

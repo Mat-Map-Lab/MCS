@@ -1,7 +1,7 @@
 // Draws a mission on a MapLibre map: numbered markers + path line. Used read-only on the DATA
 // map and editable (draggable markers) on the PLAN map. Markers are reused between updates so
 // dragging and redrawing stay smooth with hundreds of waypoints.
-import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
+import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { paramStore } from "../../config/paramStore";
@@ -475,21 +475,42 @@ export class MissionOverlay {
     });
     // Drag handlers are always attached; they only fire while the marker is draggable.
     {
-      const report = (phase: "start" | "move" | "end") => {
-        const p = marker.getLngLat();
-        this.opts.onDrag?.(idx(), p.lat, p.lng, phase);
-        // The marker shows where the point is, not the cursor: the PLAN map solves drags, so a
-        // locked waypoint (or one its locks hold in place) stays put, and one that reached the
-        // limit of its locks waits there. Every marker stays draggable, so pressing on a locked
-        // one never pans the map. (The redraw above already ran: stores notify synchronously.)
-        if (phase === "start") return;
+      // The marker shows where the point is, not the cursor: the PLAN map solves drags, so a
+      // locked waypoint (or one its locks hold in place) stays put, and one that reached the
+      // limit of its locks waits there. Every marker stays draggable, so pressing on a locked
+      // one never pans the map.
+      const showPoint = () => {
         const i = idx();
         const it = i === -1 ? this.lastHome : this.lastItems[i];
         if (it) marker.setLngLat([it.y, it.x]);
       };
-      marker.on("dragstart", () => report("start"));
-      marker.on("drag", () => report("move"));
-      marker.on("dragend", () => report("end"));
+      const report = (p: LngLat, phase: "start" | "move" | "end") => {
+        this.opts.onDrag?.(idx(), p.lat, p.lng, phase);
+        // (The redraw already ran: stores notify synchronously.)
+        if (phase !== "start") showPoint();
+      };
+      // One solve per frame, however fast the mouse reports (the solver can take a few ms on a
+      // long locked chain): the latest cursor position wins.
+      let frame = 0;
+      let target: LngLat | null = null;
+      marker.on("dragstart", () => report(marker.getLngLat(), "start"));
+      marker.on("drag", () => {
+        target = marker.getLngLat(); // where MapLibre just put it: the cursor
+        showPoint();
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (target) report(target, "move");
+          target = null;
+        });
+      });
+      marker.on("dragend", () => {
+        // Solves where it was let go, including a move still waiting for its frame.
+        cancelAnimationFrame(frame);
+        frame = 0;
+        const p = target ?? marker.getLngLat();
+        target = null;
+        report(p, "end");
+      });
     }
     return { marker, el };
   }
