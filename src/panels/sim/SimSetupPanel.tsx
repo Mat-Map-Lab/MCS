@@ -10,6 +10,7 @@ import { useStore } from "../../core/store";
 import { logMessage } from "../../core/telemetry";
 import type { SitlChannel } from "../../core/types";
 import { convert, unit, useUnits } from "../../core/units";
+import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { UnitInput } from "../../shell/UnitInput";
 import { sitlLog, sitlStore } from "../../sim/sitlStore";
 import { vehicleSvg } from "../map/vehicleIcon";
@@ -18,6 +19,7 @@ import { CHANNELS, VEHICLES, useSimOptions } from "./simOptions";
 export function SimSetupPanel() {
   const [opts, set] = useSimOptions();
   const units = useUnits();
+  const coords = useCoordFormat();
   const altUnit = unit("alt", units).label;
   const [update, setUpdate] = useState(false);
   const [ground, setGround] = useState<number | null | undefined>(undefined);
@@ -94,7 +96,7 @@ export function SimSetupPanel() {
 
       <div className="field">
         Start position <span className="muted">(click the Start Position map)</span>
-        <div className="mono">{opts.homeLat.toFixed(6)}, {opts.homeLon.toFixed(6)}</div>
+        <div className="mono" title={positionTitle(opts.homeLat, opts.homeLon, 6)}>{formatPosition(opts.homeLat, opts.homeLon, 6, coords)}</div>
       </div>
       <label className="field">
         Ground altitude ({altUnit} AMSL)

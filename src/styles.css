@@ -1321,6 +1321,7 @@ button.fav.on { color: #ffd040; }
 .wp-col-menu { width: 240px; max-height: 80vh; overflow: auto; }
 .wp-col-menu .settings-title { padding: 6px 8px 4px; }
 .wp-col-menu label.locked { color: var(--text-muted); cursor: default; }
+.wp-pos-menu { min-width: 200px; }
 /* Waypoint table toolbar: defaults for new waypoints (WP Radius, Default Alt). */
 .toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
 .new-defaults { display: flex; align-items: center; gap: 4px; }

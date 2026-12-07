@@ -98,7 +98,7 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
   { id: "adsb", label: "ADS-B traffic", hint: "Whether the Flight Map shows ADS-B aircraft; their icons, alerts, range, altitude and types", group: "Layout and look", keys: ["adsb.display.v1"], defaultOn: true },
   { id: "theme", label: "Theme", hint: "Colors in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
-  { id: "units", label: "Units", hint: "Metric / imperial choice per quantity", group: "Settings", keys: ["units.v2"], defaultOn: true },
+  { id: "units", label: "Units", hint: "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)", group: "Settings", keys: ["units.v2", "coords.format.v1"], defaultOn: true },
   {
     id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers", group: "Settings", defaultOn: true,
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
