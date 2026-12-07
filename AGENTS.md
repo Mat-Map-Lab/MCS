@@ -33,6 +33,8 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 - No floating windows; buttons never change size when clicked; risky buttons are a
   `ConfirmButton` in `CONFIRMABLE`; layout-changing UI checks the layout lock; colors use theme
   variables: `.agents/skills/mcs-ui-controls/SKILL.md`, `.agents/skills/mcs-windows/SKILL.md`.
+- A feature shown or edited on several pages offers the same settings on each (one shared
+  editor), every page done in one change: `.agents/skills/mcs-features/SKILL.md`.
 - Maps: open sources by default; Google / Bing download only after the user opts in, never
   when locked by policy; every layer shows its attribution; never bundle tiles or terrain; no
   Google / Bing imagery in screenshots: `src/panels/map/mapTypes.test.ts`, tiles.rs tests.
@@ -40,31 +42,31 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   holds: `.agents/skills/mcs-tests/SKILL.md`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
-- A pull request with a visible UI change has screenshots of it (before / after), open map
-  sources only, attached to the PR with `gh … --attach`; media never goes in the repo or on a
-  media branch: `.agents/skills/drive-mcs/SKILL.md`.
-- CI runs `npm run check` on every PR: don't run it before committing or opening a PR, and
-  don't wait for CI unless asked; fix failures when the user reports them. Generated files are
+- A PR with a visible UI change has before / after screenshots (open map sources only) attached
+  with `gh … --attach`, never in the repo or on a media branch: `.agents/skills/drive-mcs/SKILL.md`.
+- CI runs `npm run check` on every PR: don't run it before committing or opening a PR, or
+  wait for CI unless asked; fix failures the user reports. Generated files are
   still yours to update: `.agents/skills/mcs-tests/SKILL.md`.
 
 ## Skills: read the one for your task
-| Skill | When |
+| Skill (in `.agents/skills/`) | When |
 |---|---|
-| `.agents/skills/mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |
-| `.agents/skills/mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate |
-| `.agents/skills/mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
-| `.agents/skills/mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch, Fly To Here |
-| `.agents/skills/mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP pages (servo output, calibrations, battery) |
-| `.agents/skills/mcs-logic/SKILL.md` | logic functions, a new readout |
-| `.agents/skills/mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
-| `.agents/skills/mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, map overlays (sectional, IEM / NOAA radar, loop overlays), SRTM terrain |
-| `.agents/skills/mcs-ui-shell/SKILL.md` | screens, panel modules and copies, tabs, layout lock, resets |
-| `.agents/skills/mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
-| `.agents/skills/mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
-| `.agents/skills/mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
-| `.agents/skills/mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, CONFIG > Plugins, the Plugin panel, a page's bridge |
-| `.agents/skills/mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases |
-| `.agents/skills/mcs-tests/SKILL.md` | writing, placing or running tests; stress tests; the latency benchmark |
-| `.agents/skills/mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |
-| `.agents/skills/mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
-| `.agents/skills/drive-mcs/SKILL.md` | running MCS and driving it from a script, screenshots |
+| `mcs-features/SKILL.md` | first, for anything shown, used or edited on more than one page |
+| `mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |
+| `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate |
+| `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
+| `mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch, Fly To Here |
+| `mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP pages (servo output, calibrations, battery) |
+| `mcs-logic/SKILL.md` | logic functions, a new readout |
+| `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
+| `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, map overlays (sectional, IEM / NOAA radar, loop overlays), SRTM terrain |
+| `mcs-ui-shell/SKILL.md` | screens, panel modules and copies, tabs, layout lock, resets |
+| `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
+| `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
+| `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
+| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, CONFIG > Plugins, the Plugin panel, a page's bridge |
+| `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases |
+| `mcs-tests/SKILL.md` | writing, placing or running tests; stress tests; the latency benchmark |
+| `mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |
+| `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
+| `drive-mcs/SKILL.md` | running MCS and driving it from a script, screenshots |
