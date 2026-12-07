@@ -8,7 +8,8 @@ import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
-import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, solve } from "./constraints";
+import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffsets, solve } from "./constraints";
+import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
 import { type LatLon, pathLength, shortestOrder } from "./route";
 
@@ -147,7 +148,29 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
   const s = store.get();
   const next = { ...s, ...change(s), dirty: true };
   if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
+  if (kind === "mission" && (next.items !== s.items || next.home !== s.home)) next.items = dropTerrainAngleLocks(next.home, next.items);
   store.set(next);
+}
+
+const TERRAIN_ANGLE = "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked";
+
+/** A climb-angle lock on a leg with a Terrain end can't be held (constraints.ts `altOffsets`): when
+ *  an edit makes one (a frame changed, rows reordered), it is removed, with a note. */
+function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): PlanItem[] {
+  let prevFrame: number | null = homeOnMap(home) ? 0 : null;
+  const dropped: number[] = [];
+  const out = items.map((it, i) => {
+    if (!isPositional(it)) return it;
+    const terrain = prevFrame !== null && (prevFrame === FRAME_TERRAIN || it.frame === FRAME_TERRAIN);
+    prevFrame = it.frame;
+    if (!terrain || !locksOf(it).includes("aoc")) return it;
+    dropped.push(i + 1);
+    const locks = locksOf(it).filter((a) => a !== "aoc");
+    return { ...it, locks: locks.length ? locks : undefined };
+  });
+  if (!dropped.length) return items;
+  note(`${TERRAIN_ANGLE}: unlocked the climb angle on ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  return out;
 }
 
 export function undo(kind: MissionKind = active()) {
@@ -709,6 +732,16 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
 export function editLeg(key: RowKey, attr: LegAttr, value: number, record = true): boolean {
   if (attr === "dist" && !(value > 0)) return false;
   if (attr === "aoc" && !(Math.abs(value) < 89)) return false;
+  if (attr === "aoc") {
+    // Say why an angle can't be had here, rather than blaming the locks.
+    const { points, keys, homeAlt } = solverPoints(docs.mission.store.get());
+    const p = keys.indexOf(key);
+    if (p > 0 && !altOffsets(points[p - 1], points[p], homeAlt)) {
+      const terrain = points[p - 1].frame === FRAME_TERRAIN || points[p].frame === FRAME_TERRAIN;
+      note(terrain ? `${TERRAIN_ANGLE}.` : "Can't compare these altitude frames without home: set home first.");
+      return false;
+    }
+  }
   const v = attr === "bearing" ? ((value % 360) + 360) % 360 : value;
   const r = solveMission(key, (point) => ({ kind: "leg", point, attr, value: v }), record);
   if (r === true) return true;

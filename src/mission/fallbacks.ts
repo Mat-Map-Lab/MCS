@@ -123,9 +123,13 @@ export function fieldFallback(items: MissionItem[], index: number, home: Mission
   return value === undefined ? undefined : { value, source: `the vehicle's ${f.param} (${param(f.param!)})` };
 }
 
-/** The parameters a vehicle family's fallbacks use. */
+/** Other parameters the mission table reads the same way: TERRAIN_ENABLE 0 makes a plane fly
+ *  Terrain altitudes above home (mission/terrainLegs.ts). */
+const ALSO_READ: { family: Family; param: string }[] = [{ family: PLANE, param: "TERRAIN_ENABLE" }];
+
+/** The parameters a vehicle family's fallbacks (and ALSO_READ) use. */
 export function fallbackParams(family: Family): string[] {
-  return [...new Set(FALLBACKS.filter((f) => f.family === family && f.param).map((f) => f.param!))];
+  return [...new Set([...FALLBACKS, ...ALSO_READ].filter((f) => f.family === family && f.param).map((f) => f.param!))];
 }
 
 /** The fallback parameters' known values, re-rendering when they arrive or change. */

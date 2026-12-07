@@ -42,7 +42,7 @@ describe("fallbackParam", () => {
     expect(fallbackParam(WAYPOINT, "acceptRadius", PLANE)).toBe("WP_RADIUS");
     expect(fallbackParam(EXCLUSION_CIRCLE, "radius", PLANE)).toBeUndefined(); // a fence circle's 0 is just 0
     expect(fallbackParam(LOITER_TURNS, "radius", COPTER)).toBeUndefined();
-    expect(fallbackParams(PLANE).sort()).toEqual(["WP_LOITER_RAD", "WP_RADIUS"]);
+    expect(fallbackParams(PLANE).sort()).toEqual(["TERRAIN_ENABLE", "WP_LOITER_RAD", "WP_RADIUS"]);
   });
 });
 

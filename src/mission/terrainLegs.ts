@@ -1,0 +1,289 @@
+// Legs with a Terrain end: the slope the autopilot flies, from the ground under the leg.
+//
+// The autopilot follows the ground on such a leg; it doesn't fly a straight line between the two
+// ends. ArduPlane (ArduPlane/altitude.cpp) keeps a Terrain target as a height above the ground and
+// compares it with the terrain under the aircraft on every update, blending the height above
+// ground from the start of the leg to the waypoint's (set_offset_altitude_location,
+// set_target_altitude_proportion*). Copter (AC_WPNav advance_wp_target_along_track) re-reads the
+// ground every control tick. A leg *to* an Absolute or Relative waypoint is flown straight, from
+// where the aircraft is (a Terrain start: its height above the ground there) to the waypoint.
+// The model ignores ALT_SLOPE_MIN / CLIMB_SLOPE_HGT and the terrain lookahead: it is for showing
+// the slope and warning about a steep one, not a flight simulation.
+//
+// Pure, except `useTerrainLegs` at the end, which looks the ground up (SRTM, as the Ground readout).
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../core/api";
+import { distanceM } from "../core/fields";
+import type { MissionItem } from "../core/types";
+import { isPositional } from "./catalog";
+import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
+
+/** One end of a leg, as the mission stores it. */
+export interface LegEnd {
+  lat: number;
+  lon: number;
+  alt: number;
+  frame: number;
+}
+
+/** Ground samples along a leg: SRTM1 is ~30 m; long legs get at most MAX_SAMPLES. */
+const SAMPLE_M = 30;
+const MAX_SAMPLES = 200;
+/** The steepest climb / descent is taken over this length (or the whole leg if shorter), so one
+ *  steep SRTM cell (a cliff, a building) doesn't stand for the leg. ~10 s at a plane's cruise. */
+export const SLOPE_WINDOW_M = 200;
+/** Sample positions are rounded to this (degrees, ~11 m) so a small move reuses the ground already
+ *  looked up. */
+const GRID_DEG = 1e-4;
+const snap = (v: number) => Math.round(v / GRID_DEG) * GRID_DEG;
+
+export interface Sample {
+  lat: number;
+  lon: number;
+  /** Meters from the start of the leg. */
+  s: number;
+}
+
+/** Points along the leg from a to b (both ends included), on the straight line in latitude /
+ *  longitude (close to the great circle on any leg a mission flies over terrain). */
+export function legSamples(a: { lat: number; lon: number }, b: { lat: number; lon: number }): Sample[] {
+  const d = distanceM(a.lat, a.lon, b.lat, b.lon);
+  const n = Math.max(1, Math.min(MAX_SAMPLES, Math.ceil(d / SAMPLE_M)));
+  // Across the antimeridian: the short way round.
+  const dLon = b.lon - a.lon + 360 * Math.round((a.lon - b.lon) / 360);
+  const out: Sample[] = [];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    let lon = snap(a.lon + dLon * t);
+    if (lon > 180) lon -= 360;
+    else if (lon < -180) lon += 360;
+    out.push({ lat: snap(a.lat + (b.lat - a.lat) * t), lon, s: d * t });
+  }
+  return out;
+}
+
+/** The altitude (m AMSL) the autopilot aims for at each sample, given the ground there (m AMSL,
+ *  one per sample), or null when an end can't be placed (Relative without home). */
+export function flownProfile(a: LegEnd, b: LegEnd, samples: readonly Sample[], ground: readonly number[], homeAlt: number | null): number[] | null {
+  const n = samples.length - 1;
+  const d = samples[n].s;
+  const amsl = (p: LegEnd, g: number) =>
+    p.frame === FRAME_ABS ? p.alt : p.frame === FRAME_REL ? (homeAlt === null ? null : p.alt + homeAlt) : p.frame === FRAME_TERRAIN ? p.alt + g : null;
+  const za = amsl(a, ground[0]);
+  if (za === null) return null;
+  const t = (k: number) => (d > 0 ? samples[k].s / d : 1);
+  if (b.frame === FRAME_TERRAIN) {
+    // Following the ground: the height above it blends from the start's to the waypoint's.
+    const aglA = za - ground[0];
+    return samples.map((_, k) => ground[k] + aglA + (b.alt - aglA) * t(k));
+  }
+  const zb = amsl(b, ground[n]);
+  if (zb === null) return null;
+  return samples.map((_, k) => za + (zb - za) * t(k));
+}
+
+export interface TerrainLeg {
+  /** From the start of the leg to the waypoint (degrees, + climbing), as the Angle column shows. */
+  aoc: number;
+  /** The steepest climb and descent along the leg over SLOPE_WINDOW_M (degrees, both ≥ 0). */
+  climb: number;
+  descent: number;
+}
+
+const DEG = 180 / Math.PI;
+
+/** The leg's slopes from its flown profile (`flownProfile`). */
+export function legSlopes(samples: readonly Sample[], z: readonly number[]): TerrainLeg {
+  const n = samples.length - 1;
+  const d = samples[n].s;
+  const aoc = Math.atan2(z[n] - z[0], d) * DEG;
+  if (d <= SLOPE_WINDOW_M) return { aoc, climb: Math.max(0, aoc), descent: Math.max(0, -aoc) };
+  let climb = 0;
+  let descent = 0;
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    while (j < n && samples[j].s - samples[i].s < SLOPE_WINDOW_M) j++;
+    if (samples[j].s - samples[i].s < SLOPE_WINDOW_M) break; // the rest is shorter than the window
+    const g = Math.atan2(z[j] - z[i], samples[j].s - samples[i].s) * DEG;
+    climb = Math.max(climb, g);
+    descent = Math.max(descent, -g);
+  }
+  return { aoc, climb, descent };
+}
+
+// ---------------------------------------------------------------- without terrain data
+
+/** A plane with no terrain data, or TERRAIN_ENABLE = 0, flies a Terrain altitude as one above
+ *  home, in a straight line: ArduPlane's set_target_altitude_location adds home.alt (a Terrain
+ *  Location is also relative_alt, AP_Common/Location.cpp) before it checks for terrain, and
+ *  follows the ground only when height_above_terrain() answers. (Copter instead calls its terrain
+ *  failsafe: not modelled.) */
+const aboveHome = (p: LegEnd): LegEnd => (p.frame === FRAME_TERRAIN ? { ...p, frame: FRAME_REL } : p);
+
+/** Closer to the ground than this, flying Terrain altitudes above home, is marked. ArduPlane has no
+ *  parameter for it: ~100 ft. */
+export const CLEARANCE_M = 30;
+
+export interface AboveHomeLeg {
+  /** The straight leg's climb angle (degrees, + climbing). */
+  aoc: number;
+  /** Its lowest height above the ground (m; negative = into it) and where (m from the start of
+   *  the leg); null while the ground isn't known. */
+  clearance: { m: number; at: number } | null;
+}
+
+/** The leg as a plane flies it with Terrain altitudes taken above home, or null without home.
+ *  `ground` as flownProfile, or null when not known (no clearance then). */
+export function aboveHomeLeg(a: LegEnd, b: LegEnd, samples: readonly Sample[], ground: readonly number[] | null, homeAlt: number | null): AboveHomeLeg | null {
+  const z = flownProfile(aboveHome(a), aboveHome(b), samples, ground ?? samples.map(() => 0), homeAlt);
+  if (!z) return null;
+  const n = samples.length - 1;
+  const aoc = samples[n].s > 0 ? Math.atan2(z[n] - z[0], samples[n].s) * DEG : 0;
+  if (!ground) return { aoc, clearance: null };
+  let k = 0;
+  for (let j = 1; j <= n; j++) if (z[j] - ground[j] < z[k] - ground[k]) k = j;
+  return { aoc, clearance: { m: z[k] - ground[k], at: samples[k].s } };
+}
+
+// ---------------------------------------------------------------- the ground, looked up
+
+/** What the table shows for a leg with a Terrain end. */
+export interface TerrainLegState {
+  /** "loading": asking (a 1° square may be downloading); "missing": no ground known here
+   *  (offline, or no SRTM data). */
+  status: "ok" | "loading" | "missing";
+  /** Following the ground: null until it is known (while loading: the last answer, as the leg
+   *  moves). */
+  follow: TerrainLeg | null;
+  /** As flown with Terrain altitudes above home (no terrain data on board, or TERRAIN_ENABLE 0);
+   *  null without home. Its clearance needs the ground. */
+  aboveHome: AboveHomeLeg | null;
+}
+
+const keyOf = (lat: number, lon: number) => `${lat.toFixed(4)},${lon.toFixed(4)}`;
+const squareOf = (lat: number, lon: number) => `${Math.floor(lat)},${Math.floor(lon)}`;
+/** Ground heights looked up, for the whole session (a few bytes a point). */
+const ground = new Map<string, number>();
+/** 1° squares with no data (offline, none on the server): until this time, then asked again. */
+const noData = new Map<string, number>();
+const NO_DATA_MS = 30_000;
+/** While a square downloads, ask again this often (as the Ground readout). */
+const RETRY_MS = 1500;
+
+interface Want {
+  /** Index of the item the leg goes to. */
+  to: number;
+  a: LegEnd;
+  b: LegEnd;
+  samples: Sample[];
+}
+
+/** The legs with a Terrain end (by the index of the item each goes to), as nextLegs in geo.ts. */
+function terrainLegsOf(home: MissionItem | null, items: MissionItem[]): Want[] {
+  const out: Want[] = [];
+  let prev: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  items.forEach((it, i) => {
+    if (!isPositional(it)) return;
+    const cur: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
+    if (prev && (prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN)) out.push({ to: i, a: prev, b: cur, samples: legSamples(prev, cur) });
+    prev = cur;
+  });
+  return out;
+}
+
+/** The flown slopes of every leg with a Terrain end, by the index of the item it goes to. Looks
+ *  the ground up as needed (downloading SRTM squares when the maps are online); one request at a
+ *  time. `enabled` false: none (not the mission list). */
+export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], enabled: boolean): Map<number, TerrainLegState> {
+  const wants = useMemo(() => (enabled ? terrainLegsOf(home, items) : []), [home, items, enabled]);
+  const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
+  /** Bumped when an answer arrives, to work the legs out again. */
+  const [version, setVersion] = useState(0);
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  const last = useRef(new Map<number, TerrainLeg>());
+  /** Asks again in RETRY_MS (a square is downloading); cancelled when the table closes. */
+  const retryLater = useRef<() => void>(() => {});
+  useEffect(() => {
+    mounted.current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    retryLater.current = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => mounted.current && setVersion((v) => v + 1), RETRY_MS);
+    };
+    return () => {
+      mounted.current = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // One request at a time: when it ends, the legs (as they are then) are looked at again.
+  useEffect(() => {
+    if (busy.current || !wants.length) return;
+    const now = Date.now();
+    const missing = new Map<string, [number, number]>();
+    for (const w of wants) for (const p of w.samples) {
+      const k = keyOf(p.lat, p.lon);
+      if (!ground.has(k) && !((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now)) missing.set(k, [p.lat, p.lon]);
+    }
+    if (!missing.size) return;
+    busy.current = true;
+    const points = [...missing.values()];
+    (async () => {
+      let retry = false;
+      try {
+        const heights = await api.terrainElevations(points);
+        const unknown = new Map<string, [number, number]>();
+        points.forEach(([lat, lon], k) => {
+          const h = heights[k];
+          if (h !== null && h !== undefined) ground.set(keyOf(lat, lon), h);
+          else unknown.set(squareOf(lat, lon), [lat, lon]);
+        });
+        // Why a square has no answer: still downloading (ask again soon) or no data at all.
+        for (const [sq, [lat, lon]] of unknown) {
+          const t = await api.terrainAt(lat, lon, true);
+          if (t.status === "downloading") retry = true;
+          else if (t.elevation === null) noData.set(sq, Date.now() + NO_DATA_MS);
+          else ground.set(keyOf(lat, lon), t.elevation);
+        }
+      } catch {
+        // Not running in the app (tests) or the lookup failed: treat as no data for a while.
+        for (const [lat, lon] of points) noData.set(squareOf(lat, lon), Date.now() + NO_DATA_MS);
+      }
+      busy.current = false;
+      if (!mounted.current) return;
+      if (retry) retryLater.current();
+      else setVersion((v) => v + 1);
+    })();
+  }, [wants, version]);
+
+  return useMemo(() => {
+    const out = new Map<number, TerrainLegState>();
+    const now = Date.now();
+    for (const w of wants) {
+      const g: number[] = [];
+      let noGround = false;
+      for (const p of w.samples) {
+        const h = ground.get(keyOf(p.lat, p.lon));
+        if (h === undefined) {
+          if ((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now) noGround = true;
+          break;
+        }
+        g.push(h);
+      }
+      const known = g.length === w.samples.length;
+      const above = aboveHomeLeg(w.a, w.b, w.samples, known ? g : null, homeAlt);
+      const z = known ? flownProfile(w.a, w.b, w.samples, g, homeAlt) : null;
+      if (z) {
+        const leg = legSlopes(w.samples, z);
+        last.current.set(w.to, leg);
+        out.set(w.to, { status: "ok", follow: leg, aboveHome: above });
+      } else if (known) out.set(w.to, { status: "ok", follow: null, aboveHome: above }); // Relative without home
+      else if (noGround) out.set(w.to, { status: "missing", follow: null, aboveHome: above });
+      else out.set(w.to, { status: "loading", follow: last.current.get(w.to) ?? null, aboveHome: above });
+    }
+    return out;
+    // `version` (an answer arrived) changes what `ground` holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wants, homeAlt, version]);
+}

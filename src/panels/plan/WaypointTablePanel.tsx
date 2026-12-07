@@ -34,11 +34,13 @@ import {
   isPositional,
   loadCatalog,
   mapping,
+  PLANE,
   setField,
 } from "../../mission/catalog";
 import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
 import { legDistances, nextLegs } from "../../mission/geo";
-import { climbLimits, legIsSloped, steepLeg } from "../../mission/pitchLimits";
+import { climbLimits, legIsSloped, steepLeg, steepTerrainLeg } from "../../mission/pitchLimits";
+import { CLEARANCE_M, SLOPE_WINDOW_M, type TerrainLegState, useTerrainLegs } from "../../mission/terrainLegs";
 import { paramStore } from "../../config/paramStore";
 import {
   type LegAttr,
@@ -605,6 +607,8 @@ function ListTable() {
     [params, family],
   );
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
+  /** Legs with a Terrain end: the slope flown over the ground (looked up), by the row they go to. */
+  const terrainLegs = useTerrainLegs(plan.home, plan.items, isMission);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
   const { arriving, legFrom, departing, legName } = useMemo(() => {
@@ -740,7 +744,7 @@ function ListTable() {
   // and Frame always; the position as Lat + Lon or one DMS / UTM / MGRS column; the leg columns
   // only along a mission path with a leg (Angle: one whose climb angle can be worked out).
   const anyLeg = isMission && arriving.some((l) => l !== null);
-  const anyAoc = isMission && arriving.some((l) => l?.aoc != null);
+  const anyAoc = isMission && arriving.some((l) => l?.aoc != null || l?.terrain);
   const show = (key: string) => {
     if (key === "lat" || key === "lon") return !grid;
     if (key === "pos") return grid;
@@ -825,6 +829,50 @@ function ListTable() {
     ));
   };
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
+  /** TERRAIN_ENABLE 0 on the plane: Terrain altitudes are flown above home (mission/terrainLegs.ts). */
+  const terrainOff = family === PLANE && fallbacks.get("TERRAIN_ENABLE") === 0;
+  const fmtLen = (q: "dist" | "alt", m: number) => `${convert(q, m, units).toFixed(0)} ${unit(q, units).label}`;
+  /** The Angle of a leg with a Terrain end, read-only (it can't be set or locked): the slope flown
+   *  over the ground, or with TERRAIN_ENABLE 0 the straight leg above home. Marked when steeper
+   *  than the plane can fly, or when flying it above home (a plane without terrain data does)
+   *  comes within CLEARANCE_M of the ground. */
+  const terrainAngle = (ter: TerrainLegState | undefined, sloped: boolean): { node: React.ReactNode; warn: boolean } => {
+    const above = ter?.aboveHome ?? null;
+    const c = family === PLANE ? above?.clearance : null;
+    const low = c && c.m < CLEARANCE_M
+      ? `${c.m < 0 ? `${fmtLen("alt", -c.m)} into the ground` : `only ${fmtLen("alt", c.m)} above the ground`} ${fmtLen("dist", c.at)} along the leg`
+      : null;
+    let value: number | null;
+    let faint: boolean;
+    let lines: string[];
+    let warns: string[];
+    if (terrainOff) {
+      value = above?.aoc ?? null;
+      faint = false;
+      lines = ["Terrain following is off (TERRAIN_ENABLE = 0): ArduPilot won't arm with Terrain waypoints (\"terrain disabled\") unless its PARAMETERS arming check is off, and then flies their altitudes above home, in a straight line."];
+      if (!above) lines.push("Set home to work out its slope.");
+      const steep = sloped && above ? steepLeg(above.aoc, limits) : null;
+      warns = [steep, low && `It passes ${low}: raise the waypoints, or give them Absolute altitudes.`].filter((w): w is string => !!w);
+    } else {
+      const f = ter?.follow ?? null;
+      value = f?.aoc ?? null;
+      faint = ter?.status !== "ok";
+      lines = [ter?.status === "missing" ? "Follows the ground: no terrain data here (offline, or none for this area), so its slope is unknown."
+        : !f ? "Follows the ground: looking up the terrain…"
+        : `Follows the ground: ${f.aoc >= 0 ? "climbs" : "descends"} ${Math.abs(f.aoc).toFixed(1)}° from the previous waypoint; steepest over ${fmtLen("dist", SLOPE_WINDOW_M)}: ${f.climb.toFixed(1)}° up, ${f.descent.toFixed(1)}° down. Can't be set or locked.`];
+      const steep = sloped && ter?.status === "ok" && f ? steepTerrainLeg(f.climb, f.descent, fmtLen("dist", SLOPE_WINDOW_M), limits) : null;
+      warns = [steep, low && `Without terrain data on board the plane flies Terrain altitudes above home, and this leg would pass ${low}. ArduPilot won't arm until its terrain data is loaded ("waiting for terrain data") unless its PARAMETERS arming check is off; make sure it has the data, or give these waypoints Absolute altitudes.`]
+        .filter((w): w is string => !!w);
+    }
+    return {
+      node: (
+        <span className={`terrain-angle${faint ? " faint" : ""}`} title={[...warns, ...lines].join(" ")}>
+          {value === null ? "–" : (Math.abs(value) < 0.05 ? 0 : value).toFixed(1)}
+        </span>
+      ),
+      warn: warns.length > 0,
+    };
+  };
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
    *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
@@ -842,8 +890,9 @@ function ListTable() {
       </div>
     );
     const name = i === "home" ? null : legName[i];
+    const ter = it && leg?.terrain ? terrainAngle(terrainLegs.get(i as number), legIsSloped(it)) : null;
     /** Why this leg is steeper than the vehicle can fly (its Angle is marked), or null. */
-    const steep = it && leg && legIsSloped(it) ? steepLeg(leg.aoc, limits) : null;
+    const steep = !it || !leg || leg.terrain || !legIsSloped(it) ? null : steepLeg(leg.aoc, limits);
     return (
       <>
         {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
@@ -871,8 +920,8 @@ function ListTable() {
           </td>
         )}
         {show("aoc") && (
-          <td {...cell("aoc", cls)} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : undefined}>
-            {!leg ? "" : at(leg.aoc === null ? "–" : locked(
+          <td {...cell("aoc", cls)} title={leg && leg.aoc === null && !leg.terrain ? "Can't compare these altitude frames" : undefined}>
+            {!leg ? "" : ter ? at(ter.node, ter.warn) : at(leg.aoc === null ? "–" : locked(
               <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
                 wheelStep={0.1}
                 validate={(v) => Math.abs(v) < 89}

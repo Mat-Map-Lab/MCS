@@ -12,7 +12,7 @@
 // Only the points an edit can reach through locks are solved, so an edit far from any lock is a
 // plain move. Pure (no stores): planStore turns the plan into points and applies the result.
 import { distanceM } from "../core/fields";
-import { bearingDeg } from "./geo";
+import { bearingDeg, FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
 
 /** What can be locked. `pos` (the position: latitude and longitude together, however it is shown)
  *  and `alt` belong to the waypoint; `dist`, `bearing` and `aoc` to the leg *to* this waypoint
@@ -54,8 +54,6 @@ export interface SolveResult {
 const R = 6371000; // as distanceM
 const RAD = Math.PI / 180;
 const M_PER_DEG = R * RAD;
-const FRAME_ABS = 0;
-const FRAME_REL = 3;
 /** Movement weights: what an edit prefers to move costs little, a drag target a lot. */
 const W_NORMAL = 1;
 const W_CHEAP = 1e-6;
@@ -85,10 +83,13 @@ export function legOf(point: number, count: number): [number, number] | null {
 }
 
 /** Offsets that make two points' altitudes comparable (same frame: none; Rel vs Abs: home's
- *  altitude), or null when they can't be compared (terrain frames). As nextLegs in geo.ts. */
-function altOffsets(a: SolvePoint, b: SolvePoint, homeAlt: number | null): [number, number] | null {
+ *  altitude), or null when a climb angle can't be held between them: Rel vs Abs without home, or
+ *  a Terrain end, Terrain to Terrain too (the autopilot follows the ground along that leg, so the
+ *  angle between the ends isn't the slope flown). As nextLegs in geo.ts. */
+export function altOffsets(a: Pick<SolvePoint, "frame">, b: Pick<SolvePoint, "frame">, homeAlt: number | null): [number, number] | null {
+  if (a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN) return null;
   if (a.frame === b.frame) return [0, 0];
-  const off = (p: SolvePoint) => (p.frame === FRAME_ABS ? 0 : p.frame === FRAME_REL && homeAlt !== null ? homeAlt : null);
+  const off = (p: Pick<SolvePoint, "frame">) => (p.frame === FRAME_ABS ? 0 : p.frame === FRAME_REL && homeAlt !== null ? homeAlt : null);
   const oa = off(a);
   const ob = off(b);
   return oa === null || ob === null ? null : [oa, ob];
