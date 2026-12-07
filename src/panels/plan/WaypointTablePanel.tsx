@@ -566,6 +566,7 @@ function ListTable() {
       if (e.button === 0) selectLeg(Number(legBox.dataset.leg), e.ctrlKey || e.metaKey || e.shiftKey);
       return;
     }
+    setHomeLeg(null);
     if (e.button !== 0) {
       if (!selection.has(uid)) select(uid); // right-click on a row outside the selection
     } else if (e.ctrlKey || e.metaKey || e.shiftKey) {
@@ -637,6 +638,8 @@ function ListTable() {
   const [legHover, setLegHover] = useState<number | null>(null);
   const [legFocus, setLegFocus] = useState<number | null>(null);
   const [rowHover, setRowHover] = useState<RowKey | null>(null);
+  /** The home leg's box last clicked (its index), until a row is clicked. */
+  const [homeLeg, setHomeLeg] = useState<number | null>(null);
   const legEnds = new Set<RowKey>();
   if (legHover !== null && plan.items[legHover] && legFrom[legHover] != null) legEnds.add(plan.items[legHover].uid).add(legFrom[legHover]!);
   /** Legs lit green (selected) and gray (hovered, not selected). */
@@ -648,7 +651,11 @@ function ListTable() {
     const out = departing.get(key);
     if (out !== undefined) into.add(out);
   };
+  // The home leg clicked: home isn't selectable, so its one waypoint is selected, but the leg is
+  // what was picked, not that waypoint's two legs.
+  const homePicked = homeLeg !== null && selection.size === 1 && legFrom[homeLeg] === "home" && selection.has(plan.items[homeLeg]?.uid);
   if (legFocus !== null) selLegs.add(legFocus); // the leg being edited (its waypoints are selected)
+  else if (homePicked) selLegs.add(homeLeg);
   else if (selection.size === 1) legsOf([...selection][0], selLegs);
   else if (selection.size > 1) {
     legFrom.forEach((from, i) => {
@@ -657,10 +664,51 @@ function ListTable() {
   }
   if (legHover !== null) hovLegs.add(legHover);
   else if (rowHover !== null) legsOf(rowHover, hovLegs);
+  /** Hovered legs, selected ones too: their gray lines show under the green (the arm the
+   *  selection doesn't draw, e.g. from a hovered row to a leg lit from the selected row). */
+  const hovLines = [...hovLegs];
   for (const l of selLegs) hovLegs.delete(l);
+  /** Connector lines in the gap between the halves, from a lit leg's two waypoint rows to its box
+   *  (drawn on the line above row `t`), per row (-1 = home). Each cell is 18 × 100 units,
+   *  stretched to the row. Rows between the two (DO_ commands) carry the upper arm down. Lit
+   *  from one waypoint (`anchor`: one row selected or hovered), only that row's arms, unless it is
+   *  the lower end of a leg round DO_ rows; a leg, both. */
+  const gapLines = new Map<number, { d: string; lit: boolean }[]>();
+  const addGap = (r: number, d: string, lit: boolean) => gapLines.set(r, [...(gapLines.get(r) ?? []), { d, lit }]);
+  const drawLeg = (t: number, lit: boolean, anchor: RowKey | null) => {
+    const from = legFrom[t];
+    const f = from === "home" ? -1 : from == null ? -2 : plan.items.findIndex((it) => it.uid === from);
+    if (f < -1 || f >= t) return;
+    // A leg round DO_ rows lit from its lower end is drawn whole: that end's arm alone is a stub
+    // (the box sits right above it). From its upper end, that end's arm already runs to the box.
+    if (f !== t - 1 && anchor === plan.items[t].uid) anchor = null;
+    if (anchor === null || anchor === plan.items[t].uid) addGap(t, "M0 50 L18 0", lit);
+    if (anchor !== null && anchor !== from) return;
+    if (f === t - 1) return addGap(f, "M0 50 L18 100", lit);
+    addGap(f, "M0 50 L9 100", lit);
+    for (let r = f + 1; r < t - 1; r++) addGap(r, "M9 0 L9 100", lit);
+    addGap(t - 1, "M9 0 L9 50 L18 100", lit);
+  };
+  const selAnchor = legFocus === null && !homePicked && selection.size === 1 ? [...selection][0] : null;
+  const hovAnchor = legHover === null ? rowHover : null;
+  for (const l of hovLines) drawLeg(l, false, hovAnchor);
+  for (const l of selLegs) drawLeg(l, true, selAnchor); // on top of the gray ones
+  const legGap = (r: number) => {
+    const lines = gapLines.get(r);
+    return (
+      <td className="leg-gap">
+        {lines && (
+          <svg className="leg-links" viewBox="0 0 18 100" preserveAspectRatio="none" aria-hidden>
+            {lines.map((l, k) => <path key={k} d={l.d} className={l.lit ? "lit" : "hov"} vectorEffect="non-scaling-stroke" />)}
+          </svg>
+        )}
+      </td>
+    );
+  };
   /** Clicking a leg selects its two waypoints (Ctrl / Shift: added to the selection). */
   const selectLeg = (i: number, add: boolean) => {
     const from = legFrom[i];
+    setHomeLeg(from === "home" && !add ? i : null);
     const ends = [...(from !== null && from !== "home" ? [from] : []), plan.items[i].uid];
     selectMany(ends, add);
   };
@@ -1036,7 +1084,7 @@ function ListTable() {
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
               <td />
-              <td className="leg-gap" />
+              {legGap(-1)}
               {legCells("home", "home", locksOf(plan.home))}
             </tr>}
             {plan.items.map((it, i) => {
@@ -1161,7 +1209,7 @@ function ListTable() {
                       <button title="Delete" onClick={() => removeItem(it.uid)}>✕</button>
                     </div>
                   </td>
-                  {isMission && <td className="leg-gap" />}
+                  {isMission && legGap(i)}
                   {legCells(i, it.uid, locks)}
                 </tr>
               );

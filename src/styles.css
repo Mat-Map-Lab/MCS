@@ -1317,6 +1317,16 @@ button.fav.on { color: #ffd040; }
   width: 18px; min-width: 18px; padding: 0; border-top: none; border-bottom: none;
   background: var(--bg-bar); box-shadow: none;
 }
+/* Lines from a lit leg's box to its two waypoint rows, drawn in the gap (legGap in
+   WaypointTablePanel). 3 px past the gap so they reach the box (inset 3px in its cell). */
+.wp-table td.leg-gap { position: relative; overflow: visible; }
+.wp-table .leg-links {
+  position: absolute; left: 0; top: 0; width: calc(100% + 3px); height: 100%;
+  overflow: visible; pointer-events: none; /* no z-index: under the sticky header */
+}
+.wp-table .leg-links path { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.wp-table .leg-links path.lit { stroke: var(--accent); }
+.wp-table .leg-links path.hov { stroke: var(--text-muted); }
 .wp-table th.leg-name { text-align: center; }
 .wp-table th.leg-name, .wp-table td.leg-name { min-width: 64px; }
 .wp-table td.leg-name .leg-val { justify-content: center; padding-right: 0; color: var(--text-muted); }
