@@ -397,11 +397,7 @@ function ListTable() {
   /** Right-click menu of a row's position cells, and a row being entered in a chosen format. */
   const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number } | null>(null);
   const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
-  /** Columns hidden with the header's right-click menu (besides the command-parameter choice). */
-  const [hiddenCols, setHiddenCols] = usePanelSetting<string[]>("plan.hiddenCols", []);
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
-  // Column choice per list (each list has its own commands and so its own columns).
-  const [chosenCols, setChosenCols] = usePanelSetting<string[] | null>(isMission ? "plan.columns" : `plan.columns.${mode}`, null);
   // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt); existing
   // items are never changed by them.
   const [defaultAlt, setDefaultAlt] = useDefaultAlt();
@@ -448,7 +444,7 @@ function ListTable() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, coords, raw, chosenCols, hiddenCols, colWidths, catalog, family, mode]);
+  }, [plan.items, plan.home, units, coords, raw, colWidths, catalog, family, mode]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -460,7 +456,10 @@ function ListTable() {
       // "Frame [Rel ▾]": the text before the drop-down plus the drop-down itself.
       const text = label.firstChild?.textContent ?? "";
       need = textWidth(label, text) + textWidth(headSelect, headSelect.selectedOptions[0]?.text ?? "") + 30 + 6 + 8 + 6;
-    } else if (label) need = textWidth(label, label.textContent ?? "") + 6 + 8 + 6; // th padding + handle
+    } else if (label) {
+      // th padding + handle, and the whole-column padlock before the name (15 px + 2 px margin)
+      need = textWidth(label, label.textContent ?? "") + 6 + 8 + 6 + (label.querySelector(".head-lock") ? 17 : 0);
+    }
     for (const td of table.querySelectorAll<HTMLElement>(`td[data-col="${key}"]`)) {
       const input = td.querySelector("input");
       const select = td.querySelector("select");
@@ -483,10 +482,11 @@ function ListTable() {
     }
     return need > 0 ? Math.ceil(need) + 2 : null;
   };
-  /** A column header with a resize handle (drag) and fit-to-content (double-click). */
+  /** A column header with a resize handle (drag) and fit-to-content (double-click); a lockable
+   *  mission column has its whole-column padlock before the name. */
   const th = (key: string, label: React.ReactNode, cls = "num", title?: string) => (
     <th key={key} className={`${cls} resizable`} title={title} data-col={key} style={sized(key)}>
-      <span className="th-label">{label}</span>
+      <span className="th-label">{headLock(key)}{label}</span>
       <ColResizer onResize={(w) => setColWidth(key, w)} onAutoFit={() => autoFit(key)} />
     </th>
   );
@@ -499,7 +499,6 @@ function ListTable() {
   /** The frame every altitude-bearing item uses, or null when they differ ("Mixed"). */
   const frames = new Set(plan.items.filter(hasAltitude).map((it) => it.frame));
   const commonFrame = frames.size === 1 ? [...frames][0] : null;
-  const [chooser, setChooser] = useState(false);
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
   const selection = useMemo(() => new Set(selectedUids(plan)), [plan]);
@@ -587,9 +586,13 @@ function ListTable() {
     const used = fieldsUsedBy(mode);
     return (catalog?.fields ?? []).filter((f) => used.has(f.id));
   }, [catalog, mode]);
-  const visibleIds = chosenCols ?? fields.filter((f) => f.defaultVisible).map((f) => f.id);
-  const visibleFields = fields.filter((f) => visibleIds.includes(f.id));
-  const visibleSet = useMemo(() => new Set(visibleIds), [visibleIds]);
+  // A parameter column shows only while some item in the list uses it (its command maps a slot to
+  // it on this vehicle type), so there is nothing to choose.
+  const visibleFields = useMemo(
+    () => fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family))),
+    [fields, plan.items, family],
+  );
+  const visibleSet = useMemo(() => new Set(visibleFields.map((f) => f.id)), [visibleFields]);
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
@@ -675,19 +678,20 @@ function ListTable() {
     return out;
   }, [plan.items, isFence]);
 
-  // Other columns that can be hidden (right-click the header). Command, Alt and Frame always show;
-  // command parameter columns use the column choice above ("plan.columns").
-  /** Leg columns only mean something along a mission path. */
-  const MISSION_ONLY = new Set(["dist", "bearing", "aoc"]);
-  /** #, Command, Alt and Frame are always shown. */
+  // Columns besides the parameter ones: shown when something in them is needed. #, Command, Alt
+  // and Frame always; the position as Lat + Lon or one DMS / UTM / MGRS column; the leg columns
+  // only along a mission path with a leg (Angle: one whose climb angle can be worked out).
+  const anyLeg = isMission && arriving.some((l) => l !== null);
+  const anyAoc = isMission && arriving.some((l) => l?.aoc != null);
   const show = (key: string) => {
-    if (key === "idx") return true;
-    if ((key === "lat" || key === "lon") && grid) return false;
-    if (key === "pos" && !grid) return false;
-    return !hiddenCols.includes(key) && (isMission || !MISSION_ONLY.has(key));
+    if (key === "lat" || key === "lon") return !grid;
+    if (key === "pos") return grid;
+    if (key === "dist" || key === "bearing") return anyLeg;
+    if (key === "aoc") return anyAoc;
+    return true;
   };
-  const toggleHidden = (key: string) => setHiddenCols(show(key) ? [...hiddenCols, key] : hiddenCols.filter((k) => k !== key));
-  const [colMenu, setColMenu] = useState<{ x: number; y: number } | null>(null);
+  /** A column header's right-click menu (`key`: the column's data-col). */
+  const [colMenu, setColMenu] = useState<{ x: number; y: number; key: string } | null>(null);
   useEffect(() => {
     if (!colMenu) return;
     // The table may be in a popped-out window: listen on the window it is in.
@@ -831,23 +835,65 @@ function ListTable() {
 
   if (!catalog) return <div className="panel-empty">Loading command list…</div>;
 
-  const toggleCol = (id: string) =>
-    setChosenCols(visibleIds.includes(id) ? visibleIds.filter((x) => x !== id) : [...visibleIds, id]);
-
-  /** Columns listed in the right-click menu (#, Command, Alt and Frame can't be hidden). */
-  const OTHER_COLS: { key: string; label: string }[] = ([
-    ...(grid ? [{ key: "pos", label: posLabel }] : [{ key: "lat", label: "Lat" }, { key: "lon", label: "Lon" }]),
-    { key: "dist", label: `Dist (${distUnit})` },
-    { key: "bearing", label: "Bearing (°)" },
-    { key: "aoc", label: "Angle (°)" },
-  ] as { key: string; label: string }[]).filter((c) => isMission || !MISSION_ONLY.has(c.key));
+  /** A column's name in its menu. */
+  const colLabel = (key: string): string => {
+    const named: Record<string, string> = {
+      idx: "#", command: isMission ? "Command" : "Type", polygon: "Polygon", lat: "Latitude", lon: "Longitude", pos: posLabel,
+      alt: `Alt (${altUnit})`, frame: "Frame", dist: `Dist (${distUnit})`, bearing: "Bearing (°)", aoc: "Angle (°)",
+    };
+    const f = fields.find((x) => x.id === key);
+    return named[key] ?? (f ? fieldLabel(f, units) : key);
+  };
+  /** The lock a mission column's padlocks set (Lat and Lon lock the position together). */
+  const colLock = (key: string): LockAttr | null => {
+    if (!isMission) return null;
+    if (key === "lat" || key === "lon" || key === "pos") return "pos";
+    return key === "alt" || key === "dist" || key === "bearing" || key === "aoc" ? key : null;
+  };
+  /** The rows that have a padlock in this column (as the table draws them): home has none. */
+  const lockableRows = (attr: LockAttr): typeof plan.items =>
+    plan.items.filter((it, i) => {
+      const def = commandDef(it.command);
+      const hasLoc = def?.hasLocation ?? true;
+      if (attr === "pos") return hasLoc;
+      if (attr === "alt") return hasLoc && (def?.hasAlt ?? true);
+      if (attr === "dist") return legs[i] != null;
+      if (attr === "bearing") return arriving[i] != null;
+      return arriving[i]?.aoc != null;
+    });
+  /** The padlock in a lockable column's header: closed when every row is locked, closed and faint
+   *  when some are, open when none. A click locks the rest, or unlocks all when all are locked
+   *  (one undo step). */
+  const headLock = (key: string) => {
+    const attr = colLock(key);
+    if (!attr) return null;
+    const rows = lockableRows(attr);
+    if (!rows.length) return null;
+    const n = rows.filter((it) => locksOf(it).includes(attr)).length;
+    const all = n === rows.length;
+    const name = { pos: "position", alt: "altitude", dist: "distance", bearing: "bearing", aoc: "climb angle" }[attr];
+    return (
+      <button
+        type="button"
+        className={`lock-btn head-lock ${all ? "on" : n ? "some" : ""}`}
+        title={all ? `Every ${name} is locked: click to unlock them all` : `Lock every ${name}${n ? ` (${n} of ${rows.length} locked)` : ""}`}
+        onMouseDown={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => setLock(rows.map((it) => it.uid), attr, !all)}
+      >
+        <LockIcon locked={n > 0} />
+      </button>
+    );
+  };
   const openColMenu = (e: React.MouseEvent) => {
+    const key = (e.target as HTMLElement).closest<HTMLElement>("th[data-col]")?.dataset.col;
     e.preventDefault();
+    if (!key) return setColMenu(null);
     const win = e.currentTarget.ownerDocument.defaultView ?? window;
-    const h = 120 + (OTHER_COLS.length + fields.length) * 24;
     setColMenu({
       x: Math.max(0, Math.min(e.clientX, win.innerWidth - 250)),
-      y: Math.max(0, Math.min(e.clientY, win.innerHeight - Math.min(h, win.innerHeight * 0.8))),
+      y: Math.max(0, Math.min(e.clientY, win.innerHeight - 160)),
+      key,
     });
   };
 
@@ -870,20 +916,6 @@ function ListTable() {
         <EditButtons mode={mode} />
         </div>
         <div className="tb-group">
-        <div className="col-chooser">
-          <button onClick={() => setChooser(!chooser)} className={chooser ? "active" : ""}>Columns ▾</button>
-          {chooser && (
-            <div className="col-chooser-menu" onMouseLeave={() => setChooser(false)}>
-              {fields.map((f) => (
-                <label key={f.id} title={f.hint}>
-                  <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {fieldLabel(f, units)}
-                </label>
-              ))}
-              <button onClick={() => setChosenCols(null)}>Default columns</button>
-              <button onClick={() => setColWidths({})} title="Back to automatic column widths">Reset column widths</button>
-            </div>
-          )}
-        </div>
         <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
@@ -943,7 +975,7 @@ function ListTable() {
       {isMission && constraintNote && <div className="constraint-note">{constraintNote}</div>}
       <div className="wp-table-scroll" ref={scrollRef}>
         <table className="wp-table" ref={tableRef}>
-          <thead onContextMenu={openColMenu} title="Right-click to choose columns">
+          <thead onContextMenu={openColMenu} title="Right-click a column for its menu">
             <tr>
               {show("idx") && th("idx", "#", "num idx", "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Drag a row's number to move it (with the other selected rows).")}
               {th("command", isMission ? "Command" : "Type", "")}
@@ -1132,26 +1164,19 @@ function ListTable() {
             ))}
           </div>
         )}
-        {colMenu && (
-          <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
-            <div className="settings-title">Columns</div>
-            <label className="locked" title="Always shown"><input type="checkbox" checked disabled /> {isFence ? "#, Type, Polygon" : `#, ${isMission ? "Command" : "Type"}, Alt, Frame`}</label>
-            {OTHER_COLS.map((c) => (
-              <label key={c.key}>
-                <input type="checkbox" checked={show(c.key)} onChange={() => toggleHidden(c.key)} /> {c.label}
-              </label>
-            ))}
-            <div className="settings-title">Command parameters{raw ? " (Raw P1–P4 shown instead)" : ""}</div>
-            {fields.map((f) => (
-              <label key={f.id} title={f.hint}>
-                <input type="checkbox" checked={visibleIds.includes(f.id)} onChange={() => toggleCol(f.id)} /> {fieldLabel(f, units)}
-              </label>
-            ))}
-            <hr />
-            <button onClick={() => { setChosenCols(null); setHiddenCols([]); }}>Default columns</button>
-            <button onClick={() => setColWidths({})} title="Every column fits its content again">Reset column widths</button>
-          </div>
-        )}
+        {colMenu && (() => {
+          const close = (fn: () => void) => () => { fn(); setColMenu(null); };
+          return (
+            <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
+              <div className="settings-title">{colLabel(colMenu.key)}</div>
+              <button disabled={colWidths[colMenu.key] === undefined} onClick={close(() => autoFit(colMenu.key))}
+                title="This column fits its content again (or double-click its edge)">
+                Fit to content
+              </button>
+              <button onClick={close(() => setColWidths({}))} title="Every column fits its content again">Reset column widths</button>
+            </div>
+          );
+        })()}
         {plan.items.length === 0 && (
           <div className="panel-empty">
             {isMission && <>Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b>.</>}

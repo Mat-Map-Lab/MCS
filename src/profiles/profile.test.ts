@@ -75,7 +75,8 @@ describe("every setting has a place", () => {
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "theme.current.v1",
       "theme.presets.v1", "ui.locked", "units", "units.v2",
     ];
-    const RETIRED: string[] = [];
+    // The Mission table's column choice: columns now show when some item uses them.
+    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
     expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);

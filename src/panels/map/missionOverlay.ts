@@ -10,7 +10,7 @@ import { isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { missionJumps } from "../../mission/jumps";
-import { currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
+import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
 import { missionTangents } from "../../mission/tangents";
 import { addLoiterChevrons } from "./loiterChevrons";
@@ -19,8 +19,9 @@ import { addLoiterChevrons } from "./loiterChevrons";
 const ACCEPT_COLOR = "#7fd0ff";
 /** DO_JUMP lines and their labels. */
 const JUMP_COLOR = "#ff9f43";
-/** Names of the locks, for a marker's hover text. */
-const LOCK_NAMES: Record<string, string> = { pos: "position", alt: "altitude", dist: "distance from previous", bearing: "bearing to next", aoc: "climb angle to next" };
+/** A waypoint's own locks, for its marker's badge and hover text. A leg's locks (distance,
+ *  bearing, climb angle) are shown on the leg: the locked-leg band, and its right-click menu. */
+const POINT_LOCKS: Partial<Record<LockAttr, string>> = { pos: "position", alt: "altitude" };
 /** Legs with a locked distance, bearing or climb angle (PLAN: mission/constraints.ts). */
 const LOCK_COLOR = "#c084fc";
 
@@ -51,6 +52,8 @@ interface Slot {
 
 /** ⊕ markers are hidden on legs shorter than this on screen (they'd sit on the waypoints). */
 const MIN_LEG_PX = 48;
+/** How near (px) to a leg's line a right-click counts as on the leg. */
+const LEG_HIT_PX = 6;
 
 export class MissionOverlay {
   private slots: Slot[] = [];
@@ -175,18 +178,20 @@ export class MissionOverlay {
       return;
     }
     // Path line: great circles, as a straight Mercator line is not the shortest way on long legs.
-    // Only rebuilt when the path changes (the DATA map calls this on every telemetry snapshot).
+    // One feature per leg, tagged with the item it goes to (`end`), so legAt can tell which leg
+    // is under the mouse. Only rebuilt when the path changes (the DATA map calls this on every
+    // telemetry snapshot).
     const path = missionPath(home, items);
-    const points = path.map((p): LonLat => [p.lon, p.lat]);
-    const pathKey = points.join(";");
+    const pathKey = path.map((p) => `${p.index}:${p.lon},${p.lat}`).join(";");
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
-      const coordinates = splitAntimeridian(greatCirclePath(points));
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
-        features: coordinates.length
-          ? [{ type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates } }]
-          : [],
+        features: path.slice(1).map((b, k) => ({
+          type: "Feature",
+          properties: { end: b.index },
+          geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([[path[k].lon, path[k].lat], [b.lon, b.lat]])) },
+        })),
       });
     }
     this.updateExtras(home, items);
@@ -206,12 +211,13 @@ export class MissionOverlay {
       slot.el.classList.toggle("selected", selected?.has(index) ?? false);
       // `current` is an item index (callers convert MISSION_CURRENT's seq per autopilot).
       slot.el.classList.toggle("current", current === index);
-      // Locks (PLAN): a badge; a locked position stays put when dragged (see makeMarker).
-      const locks = locksOf(it as { locks?: [] });
+      // The waypoint's own locks (PLAN): a badge; a locked position stays put when dragged (see
+      // makeMarker).
+      const locks = locksOf(it as { locks?: [] }).filter((l) => l in POINT_LOCKS);
       const pinned = isPinned(it as { locks?: [] });
       slot.el.classList.toggle("locked", locks.length > 0);
       slot.el.classList.toggle("pinned", pinned);
-      slot.el.title = locks.length ? `Locked: ${locks.map((l) => LOCK_NAMES[l]).join(", ")}` : "";
+      slot.el.title = locks.length ? `Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}` : "";
       slot.marker.setLngLat([it.y, it.x]);
     });
 
@@ -294,6 +300,48 @@ export class MissionOverlay {
           .addTo(this.map),
       );
     }
+  }
+
+  /** The leg under screen point `at` (map container pixels), as the index of the item it goes
+   *  to; null if none is within a few pixels (the nearest one when several are). */
+  legAt(at: { x: number; y: number }): number | null {
+    if (!this.ready) return null;
+    const layer = `${this.opts.id}-path`;
+    const hits = this.map.queryRenderedFeatures(
+      [[at.x - LEG_HIT_PX, at.y - LEG_HIT_PX], [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX]],
+      { layers: [layer] },
+    );
+    let best: number | null = null;
+    let bestD = Infinity;
+    for (const f of hits) {
+      const end = Number(f.properties?.end);
+      if (!Number.isInteger(end)) continue;
+      const d = this.pxToLeg(at, end);
+      if (d < bestD) {
+        bestD = d;
+        best = end;
+      }
+    }
+    return best;
+  }
+
+  /** Screen distance (px) from `at` to the drawn leg that goes to item `end`. */
+  private pxToLeg(at: { x: number; y: number }, end: number): number {
+    const path = missionPath(this.lastHome, this.lastItems);
+    const k = path.findIndex((p) => p.index === end);
+    if (k < 1) return Infinity;
+    const line = greatCirclePath([[path[k - 1].lon, path[k - 1].lat], [path[k].lon, path[k].lat]]).map((c) => this.map.project(c));
+    let d = Infinity;
+    for (let i = 0; i + 1 < line.length; i++) {
+      const a = line[i];
+      const b = line[i + 1];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 ? Math.max(0, Math.min(1, ((at.x - a.x) * dx + (at.y - a.y) * dy) / len2)) : 0;
+      d = Math.min(d, Math.hypot(at.x - (a.x + t * dx), at.y - (a.y + t * dy)));
+    }
+    return d;
   }
 
   /** Light the legs that go to these items (indices), from the previous point on the path: the

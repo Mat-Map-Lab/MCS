@@ -722,6 +722,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* PLAN map Box / Lasso select tools, and the outline drawn while selecting. */
 .area-tools { display: flex; gap: 2px; }
 .area-tools button { padding: 2px 6px; }
+/* PLAN: a mission leg under the mouse can be clicked (selects its waypoints); dragging still pans. */
+.over-leg .maplibregl-canvas-container.maplibregl-interactive:not(:active) { cursor: pointer; }
 .area-selecting .maplibregl-canvas-container.maplibregl-interactive { cursor: crosshair; }
 .area-select { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .area-select polygon { fill: color-mix(in srgb, var(--accent) 15%, transparent); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 3; }
@@ -790,14 +792,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   margin-left: 4px; padding: 0 4px; border-radius: 6px; background: #5a4a1a; color: #ffd26a;
   font-size: 10px; font-weight: 700; cursor: help;
 }
-.col-chooser { position: relative; }
-.col-chooser-menu {
-  position: absolute; z-index: 20; top: 26px; left: 0; width: 220px; max-height: 360px; overflow: auto;
-  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; padding: 6px;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-}
-.col-chooser-menu label { display: block; padding: 2px 0; }
-.col-chooser-menu button { margin-top: 6px; width: 100%; }
 
 /* ---------- plan tools ---------- */
 .sim-options .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
@@ -1280,6 +1274,10 @@ button.fav.on { color: #ffd040; }
 .wp-table .lock-btn:hover { opacity: 1; color: var(--text); }
 .wp-table .lock-btn.on { opacity: 1; color: var(--accent); }
 .wp-table .lock-cell.is-locked input.num { color: var(--accent); }
+/* The whole-column padlock in a header: always shown; faint accent when only some rows are locked. */
+.wp-table th .head-lock { opacity: 0.6; margin-right: 2px; vertical-align: -2px; }
+.wp-table th .head-lock.some { opacity: 0.6; color: var(--accent); }
+.wp-table th .head-lock.on { opacity: 1; }
 /* Leg columns, split level as on a VFR nav log: a row's leg (from the previous waypoint) is a
    box half a row up, on the line between the two waypoints. The leg columns take no row
    highlight (it would cover half of two legs). Linked: the selection's legs are green (.lit);
@@ -1322,7 +1320,6 @@ button.fav.on { color: #ffd040; }
 /* Waypoint table column menu (right-click the header). */
 .wp-col-menu { width: 240px; max-height: 80vh; overflow: auto; }
 .wp-col-menu .settings-title { padding: 6px 8px 4px; }
-.wp-col-menu label.locked { color: var(--text-muted); cursor: default; }
 .wp-pos-menu { min-width: 200px; }
 /* Waypoint table toolbar: defaults for new waypoints (WP Radius, Default Alt). */
 .toolbar-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
@@ -1397,6 +1394,7 @@ button.fav.on { color: #ffd040; }
 }
 .measure-label.total { font-size: 12px; background: rgba(20,20,20,0.9); border-color: #fff; }
 .menu-coords { padding: 3px 8px; font: 11px monospace; color: var(--text-muted); }
+.context-menu .menu-check { display: inline-block; width: 1.2em; color: var(--accent); }
 
 /* Parameter groups: section above the prefix tree, tabs in the Param Groups panel. */
 .tree-groups { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 4px; }
