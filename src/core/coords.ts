@@ -1,4 +1,4 @@
-// How positions are shown: decimal degrees, UTM or MGRS (CONFIG > System, setting
+// How positions are shown: decimal degrees, degrees-minutes-seconds, UTM or MGRS (CONFIG > System, setting
 // `coords.format.v1`). Like the other units, this changes only what is shown: positions inside
 // MCS (telemetry, plans, files, what is sent to the vehicle) stay latitude / longitude in degrees.
 //
@@ -7,10 +7,11 @@
 // zone. UTM covers 80°S to 84°N; nearer the poles (UPS) positions are shown in degrees.
 import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
 
-export type CoordFormat = "dd" | "utm" | "mgrs";
+export type CoordFormat = "dd" | "dms" | "utm" | "mgrs";
 
 export const COORD_FORMATS: { id: CoordFormat; name: string }[] = [
   { id: "dd", name: "Decimal degrees (latitude, longitude)" },
+  { id: "dms", name: "Degrees, minutes, seconds (latitude, longitude)" },
   { id: "utm", name: "UTM (zone and band, easting, northing)" },
   { id: "mgrs", name: "MGRS (grid zone, 100 km square, 1 m)" },
 ];
@@ -184,16 +185,71 @@ export function parseUtm(text: string): { lat: number; lon: number } | null {
   return fromUtm(zone, m[2].toUpperCase() >= "N", e, n);
 }
 
-/** A typed position: "lat, lon" in degrees, UTM or MGRS; only `format` when one is given. Null
- *  when it is none of them. */
+/** Degrees from degrees / minutes / seconds text: `41°51'33.8"N 87°36'30.6"W`, `N41 51 33.8,
+ *  W87 36 30.6`, `41 51.564 N 87 36.51 W` (degrees and minutes), or signed without letters
+ *  (`41 51 33.8, -87 36 30.6`, latitude first). With N / S / E / W letters either order works.
+ *  Only the last number of each half may have a fraction. Null when it isn't one. */
+export function parseDms(text: string): { lat: number; lon: number } | null {
+  const clean = text.toUpperCase().replace(/[°º˚′″'",;]/g, " ");
+  const tokens = clean.match(/[NSEW]|[-+]?\d+(?:\.\d+)?/g) ?? [];
+  if (clean.replace(/[NSEW]|[-+]?\d+(?:\.\d+)?/g, "").trim() !== "") return null;
+  const isLetter = (t: string) => /^[NSEW]$/.test(t);
+  const letters = tokens.filter(isLetter).length;
+  let groups: { hemi?: string; nums: string[] }[];
+  if (letters === 2) {
+    groups = [];
+    const prefix = isLetter(tokens[0]!);
+    if (!prefix && !isLetter(tokens[tokens.length - 1]!)) return null;
+    let cur: string[] = [];
+    let hemi: string | undefined;
+    for (const t of tokens) {
+      if (!isLetter(t)) cur.push(t);
+      else if (prefix) {
+        if (hemi !== undefined) groups.push({ hemi, nums: cur });
+        hemi = t;
+        cur = [];
+      } else {
+        groups.push({ hemi: t, nums: cur });
+        cur = [];
+      }
+    }
+    if (prefix) groups.push({ hemi, nums: cur });
+  } else if (letters === 0) {
+    if (tokens.length % 2) return null;
+    const half = tokens.length / 2;
+    groups = [{ nums: tokens.slice(0, half) }, { nums: tokens.slice(half) }];
+  } else return null;
+  if (groups.length !== 2) return null;
+  const value = ({ hemi, nums }: { hemi?: string; nums: string[] }): number | null => {
+    if (nums.length < 1 || nums.length > 3) return null;
+    // Only the degrees may carry a sign (and not with a letter); only the last number a fraction.
+    if (nums.slice(1).some((n) => /[-+]/.test(n)) || (hemi && /[-+]/.test(nums[0]))) return null;
+    if (nums.slice(0, -1).some((n) => n.includes("."))) return null;
+    const [d, m = 0, s = 0] = nums.map(Number);
+    if (m >= 60 || s >= 60) return null;
+    const v = Math.abs(d) + m / 60 + s / 3600;
+    const neg = nums[0].startsWith("-") || hemi === "S" || hemi === "W";
+    return neg ? -v : v;
+  };
+  const a = value(groups[0]), b = value(groups[1]);
+  if (a === null || b === null) return null;
+  const latFirst = (h?: string) => h === undefined || h === "N" || h === "S";
+  const [h0, h1] = [groups[0].hemi, groups[1].hemi];
+  if (h0 !== undefined && latFirst(h0) === latFirst(h1)) return null; // N and S, or E and W
+  return latFirst(h0) ? { lat: a, lon: b } : { lat: b, lon: a };
+}
+
+/** A typed position: "lat, lon" in degrees, degrees-minutes-seconds, UTM or MGRS; only `format`
+ *  when one is given. Null when it is none of them. */
 export function parsePosition(text: string, format?: CoordFormat): { lat: number; lon: number } | null {
   const degrees = () => {
     const d = /^\s*([-+]?\d+(?:\.\d+)?)\s*[,\s]\s*([-+]?\d+(?:\.\d+)?)\s*$/.exec(text);
     return d ? { lat: Number(d[1]), lon: Number(d[2]) } : null;
   };
   const p =
-    format === "dd" ? degrees() : format === "utm" ? parseUtm(text) : format === "mgrs" ? parseMgrs(text)
-    : (degrees() ?? parseUtm(text) ?? parseMgrs(text));
+    format === "dd" ? degrees() : format === "dms" ? parseDms(text)
+    : format === "utm" ? parseUtm(text) : format === "mgrs" ? parseMgrs(text)
+    : (degrees() ?? parseUtm(text) ?? parseMgrs(text) ?? parseDms(text));
   return p && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 ? p : null;
 }
 
@@ -201,10 +257,31 @@ export function parsePosition(text: string, format?: CoordFormat): { lat: number
 
 const dd = (lat: number, lon: number, decimals: number) => `${lat.toFixed(decimals)}, ${lon.toFixed(decimals)}`;
 
+/** One angle as 41°51'33.840"N; `secDecimals` places on the seconds (rounding carries into the
+ *  minutes and degrees, never 60"). */
+function dmsPart(v: number, pos: string, neg: string, secDecimals: number): string {
+  const scale = 10 ** secDecimals;
+  const total = Math.round(Math.abs(v) * 3600 * scale); // in 1/scale seconds
+  const d = Math.floor(total / (3600 * scale));
+  const m = Math.floor((total % (3600 * scale)) / (60 * scale));
+  const s = (total % (60 * scale)) / scale;
+  const sec = s.toFixed(secDecimals).padStart(secDecimals ? 3 + secDecimals : 2, "0");
+  return `${d}°${String(m).padStart(2, "0")}'${sec}"${v < 0 && total > 0 ? neg : pos}`;
+}
+
+/** Degrees / minutes / seconds. `decimals` is the decimal-degree precision asked for: the seconds
+ *  get 4 fewer places (7 → 0.001", about 3 cm), 0 to 3. */
+export function toDms(lat: number, lon: number, decimals = 7): string {
+  const sd = Math.min(3, Math.max(0, decimals - 4));
+  return `${dmsPart(lat, "N", "S", sd)} ${dmsPart(lon, "E", "W", sd)}`;
+}
+
 /** A position as the user chose to see it. `decimals` is for decimal degrees (also used where UTM
- *  doesn't reach, past 84°N / 80°S); UTM and MGRS are to the meter. */
+ *  doesn't reach, past 84°N / 80°S) and sets the seconds' places; UTM and MGRS are to the meter. */
 export function formatPosition(lat: number, lon: number, decimals = 7, format: CoordFormat = getCoordFormat()): string {
-  if (format === "utm") {
+  if (format === "dms") {
+    if (Number.isFinite(lat) && Number.isFinite(lon)) return toDms(lat, lon, decimals);
+  } else if (format === "utm") {
     const u = toUtm(lat, lon);
     if (u) return `${u.zone}${u.band} ${Math.floor(u.easting)} ${Math.floor(u.northing)}`;
   } else if (format === "mgrs") {

@@ -30,7 +30,7 @@ User requirements that apply to every panel.
   `FIELD_QUANTITY` (catalog.ts; negative speed = "no change" flag, never converted); Raw P1-P4
   and **parameters are never converted**. Typed-in values: `shell/UnitInput`.
   Positions are shown with `core/coords.ts` (`formatPosition`, `useCoordFormat`; decimal degrees,
-  UTM or MGRS, setting `coords.format.v1`, same System section; the mission table then has one
+  degrees-minutes-seconds, UTM or MGRS, setting `coords.format.v1`, same System section; the mission table then has one
   `pos` column for Lat / Lon; right-clicking a position cell enters or copies it in any format,
   `parsePosition`); stored positions stay degrees.
 - **Themes (CONFIG > System > Theme, `core/theme.ts`, `config/ThemeSettings.tsx`):** a theme = values

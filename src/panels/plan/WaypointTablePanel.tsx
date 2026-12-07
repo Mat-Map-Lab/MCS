@@ -250,8 +250,11 @@ function PosCell(props: {
   );
 }
 
-const POS_HINT: Record<CoordFormat, string> = { dd: "lat, lon", utm: "16T 449494 4634344", mgrs: "16T DM 49494 34344" };
-const FORMAT_LABEL: Record<CoordFormat, string> = { dd: "Lat, Lon", utm: "UTM", mgrs: "MGRS" };
+const POS_HINT: Record<CoordFormat, string> = {
+  dd: "lat, lon", dms: `41°51'33.8"N 87°36'30.6"W`, utm: "16T 449494 4634344", mgrs: "16T DM 49494 34344",
+};
+const FORMAT_LABEL: Record<CoordFormat, string> = { dd: "Lat, Lon", dms: "DMS", utm: "UTM", mgrs: "MGRS" };
+const POS_FORMATS: CoordFormat[] = ["dd", "dms", "utm", "mgrs"];
 
 /** Padlock (closed when locked); drawn in the text color, so themes apply. */
 function LockIcon({ locked }: { locked: boolean }) {
@@ -387,10 +390,10 @@ function ListTable() {
   const catalog = useStore(catalogStore);
   const { family } = usePlanFamily();
   const units = useUnits();
-  /** UTM / MGRS: one "pos" column instead of Lat and Lon. */
+  /** DMS / UTM / MGRS: one "pos" column instead of Lat and Lon. */
   const coords = useCoordFormat();
   const grid = coords !== "dd";
-  const posLabel = coords === "utm" ? "UTM" : "MGRS";
+  const posLabel = FORMAT_LABEL[coords];
   /** Right-click menu of a row's position cells, and a row being entered in a chosen format. */
   const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number } | null>(null);
   const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
@@ -734,7 +737,7 @@ function ListTable() {
       const win = e.currentTarget.ownerDocument.defaultView ?? window;
       setPosMenu({
         x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
-        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 240)),
+        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 300)),
         key, lat, lon,
       });
     };
@@ -752,10 +755,10 @@ function ListTable() {
           <PosCell lat={lat} lon={lon} format={coords} onCommit={commit} />
         ) : c === "lat" ? (
           <NumCell value={lat} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => commit(v, lon)}
-            title="Right-click to enter or copy the position as UTM or MGRS" />
+            title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ) : (
           <NumCell value={lon} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => commit(lat, v)}
-            title="Right-click to enter or copy the position as UTM or MGRS" />
+            title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ))}
       </td>
     ));
@@ -1114,14 +1117,14 @@ function ListTable() {
         {posMenu && (
           <div className="context-menu panel-menu wp-pos-menu" style={{ left: posMenu.x, top: posMenu.y }}>
             <div className="menu-coords">{posMenu.key === "home" ? "Home" : "Position"}</div>
-            {(["dd", "utm", "mgrs"] as CoordFormat[]).map((f) => (
-              <button key={`e${f}`} title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
+            {POS_FORMATS.map((f) => (
+              <button key={`e${f}`} title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : f === "dms" ? "degrees, minutes, seconds" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
                 onClick={() => { setEditAs({ key: posMenu.key, format: f }); setPosMenu(null); }}>
                 Enter as {FORMAT_LABEL[f]}…
               </button>
             ))}
             <hr />
-            {(["dd", "utm", "mgrs"] as CoordFormat[]).map((f) => (
+            {POS_FORMATS.map((f) => (
               <button key={`c${f}`} title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
                 onClick={() => { void navigator.clipboard?.writeText(formatPosition(posMenu.lat, posMenu.lon, 7, f)); setPosMenu(null); }}>
                 Copy as {FORMAT_LABEL[f]}

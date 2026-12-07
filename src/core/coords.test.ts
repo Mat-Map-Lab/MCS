@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPosition, fromUtm, parseMgrs, parsePosition, toMgrs, toUtm } from "./coords";
+import { formatPosition, fromUtm, parseDms, parseMgrs, parsePosition, toDms, toMgrs, toUtm } from "./coords";
 
 const distM = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
   const dLat = (a.lat - b.lat) * 111320;
@@ -69,5 +69,46 @@ describe("UTM / MGRS", () => {
     expect(parseMgrs("18T WL 8562 113")).toBeNull();
     expect(parseMgrs("61T WL")).toBeNull();
     expect(parseMgrs("18TWI1234")).toBeNull();
+  });
+});
+
+describe("degrees, minutes, seconds", () => {
+  it("formats with the hemisphere letters and carries rounding", () => {
+    expect(toDms(41.8594, -87.6085)).toBe(`41°51'33.840"N 87°36'30.600"W`);
+    expect(toDms(-33.8568, 151.2153, 4)).toBe(`33°51'24"S 151°12'55"E`);
+    expect(toDms(0, 0)).toBe(`0°00'00.000"N 0°00'00.000"E`);
+    expect(toDms(-0.0000001, 10, 4)).toBe(`0°00'00"N 10°00'00"E`); // rounds to zero: no "S"
+    expect(toDms(10.9999999, 20, 5)).toBe(`11°00'00.0"N 20°00'00.0"E`); // 59.99964" → next degree
+    expect(formatPosition(41.8594, -87.6085, 6, "dms")).toBe(`41°51'33.84"N 87°36'30.60"W`);
+    expect(formatPosition(85, 10, 4, "dms")).toBe(`85°00'00"N 10°00'00"E`); // no UTM limit
+  });
+
+  it("round-trips", () => {
+    for (const lat of [-89.9, -33.8568, -0.0001, 0, 41.8594, 89.9999]) {
+      for (const lon of [-179.99, -87.6085, 0, 0.00005, 151.2153, 180]) {
+        const back = parseDms(toDms(lat, lon))!;
+        expect(distM(back, { lat, lon }), `${lat}, ${lon}`).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  it("reads the usual ways of typing it", () => {
+    const here = { lat: 41.8594, lon: -87.6085 };
+    for (const text of [
+      `41°51'33.84"N 87°36'30.6"W`, `41°51′33.84″N, 87°36′30.6″W`, `N41 51 33.84 W87 36 30.6`,
+      `87°36'30.6"W 41°51'33.84"N`, `41 51 33.84 n 87 36 30.6 w`, `41 51.564 N 87 36.51 W`,
+      `41 51 33.84, -87 36 30.6`, `41°51.564', -87°36.51'`,
+    ]) {
+      expect(distM(parseDms(text)!, here), text).toBeLessThan(0.05);
+      expect(distM(parsePosition(text, "dms")!, here), text).toBeLessThan(0.05);
+      expect(distM(parsePosition(text)!, here), text).toBeLessThan(0.05);
+    }
+    for (const bad of [
+      "", "hello", `41°51'33"N 41°51'33"N`, `41°51'33"E 87°36'30"W`, `41°61'33"N 87°36'30"W`,
+      `41°51'60"N 87°36'30"W`, `41.5°51'33"N 87°36'30"W`, `-41°51'33"N 87°36'30"W`, `41°51'33"N 87°36'30"`,
+      "41 51 33 87 36", "1 2 3 4 5 6 7 8", "16T 449494 4634344",
+    ]) expect(parseDms(bad), bad).toBeNull();
+    expect(parsePosition(`91°00'00"N 10°00'00"E`, "dms")).toBeNull();
+    expect(parsePosition(`41°51'33.84"N 87°36'30.6"W`, "utm")).toBeNull();
   });
 });
