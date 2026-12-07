@@ -66,8 +66,8 @@ mod tests {
     #[test]
     fn resolves_files_inside_the_root_only() {
         let root = Path::new(r"C:\runs");
-        assert_eq!(resolve(root, "/antenna-los/out.html"), Some(PathBuf::from(r"C:\runs\antenna-los\out.html")));
-        assert_eq!(resolve(root, "/antenna-los/vendor/plotly.js"), Some(PathBuf::from(r"C:\runs\antenna-los\vendor\plotly.js")));
+        assert_eq!(resolve(root, "/antenna-los/out.html"), Some(root.join("antenna-los").join("out.html")));
+        assert_eq!(resolve(root, "/antenna-los/vendor/plotly.js"), Some(root.join("antenna-los").join("vendor").join("plotly.js")));
         for bad in [
             "/antenna-los/../secret.txt",
             "/../x/y",

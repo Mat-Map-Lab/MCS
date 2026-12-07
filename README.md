@@ -3,7 +3,8 @@
 A fast, crash-resistant ground control station for ArduPilot and PX4 vehicles, laid out like
 Mission Planner so it feels familiar.
 
-**Status:** early development, Windows only. Working screens:
+**Status:** early development, made for Windows; Linux packages are built too, untested and
+without the simulator. Working screens:
 - **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
   serial / UDP / TCP connections, multiple vehicles.
 - **PLAN:** mission, fence and rally editor with read/write to the vehicle and `.waypoints` files.

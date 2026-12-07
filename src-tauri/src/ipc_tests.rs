@@ -99,7 +99,8 @@ fn invoke(webview: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Resul
             cmd: cmd.into(),
             callback: CallbackFn(0),
             error: CallbackFn(1),
-            url: "http://tauri.localhost".parse().unwrap(),
+            // The app's own origin (where the UI is served from), which the IPC allows.
+            url: if cfg!(windows) { "http://tauri.localhost" } else { "tauri://localhost" }.parse().unwrap(),
             body: InvokeBody::Json(args),
             headers: Default::default(),
             invoke_key: INVOKE_KEY.to_string(),
@@ -580,7 +581,7 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
     discovered(&hub, &v);
     let dir = plugin_home(port).join("dev-cmd");
     std::fs::create_dir_all(&dir).unwrap();
-    let cmd = std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into());
+    let cmd = if cfg!(windows) { std::env::var("ComSpec").unwrap_or_else(|_| r"C:\Windows\System32\cmd.exe".into()) } else { "/bin/sh".into() };
     let manifest = json!({ "protocol": 1, "id": "dev-cmd", "name": "Dev cmd", "exe": cmd, "args": [], "permissions": ["command"] });
     std::fs::write(dir.join("mcs-plugin.json"), manifest.to_string()).unwrap();
     let dir_s = dir.display().to_string();

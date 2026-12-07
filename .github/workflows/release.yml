@@ -1,0 +1,147 @@
+# Builds a release when a version tag is pushed (`git tag v<version>`, `git push origin v<version>`;
+# RELEASING.md): the Windows installer with the bundled SITL simulators, the Linux .deb and .rpm,
+# and the Cygwin source packages the GPL / LGPL requires beside the installer. It creates a
+# *draft* GitHub Release with all of them: read the notes, then publish it by hand.
+#
+# Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
+# bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    name: Tag matches the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: v<version> in package.json, Cargo.toml and tauri.conf.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const tag = process.env.GITHUB_REF_NAME;
+            const found = {
+              "package.json": JSON.parse(fs.readFileSync("package.json", "utf8")).version,
+              "src-tauri/Cargo.toml": fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.+)"/m)[1],
+              "src-tauri/tauri.conf.json": JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8")).version,
+            };
+            const wrong = Object.entries(found).filter(([, v]) => `v${v}` !== tag);
+            for (const [f, v] of wrong) console.log(`::error file=${f}::version ${v} does not match the tag ${tag}`);
+            process.exit(wrong.length ? 1 : 0);
+          '
+
+  check:
+    uses: ./.github/workflows/check.yml
+
+  windows:
+    name: Windows installer
+    needs: [version, check]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Simulators (ArduPilot's current stable SITL)
+        run: node scripts/fetch-sitl.mjs
+      - name: Cygwin source packages of the bundled DLLs
+        run: node scripts/fetch-cygwin-sources.mjs
+      - name: Build
+        shell: bash
+        run: |
+          npx tauri build 2>&1 | tee build.log
+          if grep -q "Cygwin source packages of these DLLs are not recorded" build.log; then
+            echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, step 3)"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/third-party-source/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sitl-version
+          path: src-tauri/sitl-bundle/VERSION.txt
+
+  linux:
+    name: Linux packages
+    needs: [version, check]
+    # The oldest Ubuntu GitHub still offers: the packages need its glibc / WebKitGTK or newer.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/linux-deps
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build (.deb, .rpm; src-tauri/tauri.linux.conf.json)
+        run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+
+  publish:
+    name: Draft the GitHub Release
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: sitl-version
+      - name: Release notes
+        run: |
+          # VERSION.txt: one line per simulator, "ArduPlane V4.7.3 (7881f752)".
+          tr -d '\r' < VERSION.txt > sitl.txt
+          {
+            echo "## Downloads"
+            echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\`, with the ArduPilot SITL simulators."
+            echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo
+            echo "## Source of the bundled simulators (Windows installer)"
+            echo "The installer contains binaries only. Their source:"
+            sed -E 's|^(.*) \(([0-9a-f]+)\)$|- \1: https://github.com/ArduPilot/ardupilot/tree/\2|' sitl.txt
+            echo "- The Cygwin and GCC runtime libraries: the source packages attached to this release (\`.tar.*\`)."
+            echo
+          } > notes.md
+          cat notes.md
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "MCS ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes \
+            assets/*

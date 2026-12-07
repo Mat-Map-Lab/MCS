@@ -632,6 +632,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)] // the Microsoft Store shortcut is Windows only
     fn the_store_python_shortcut_is_explained() {
         let store = Path::new(r"C:\Users\u\AppData\Local\Microsoft\WindowsApps\python.exe");
         assert_eq!(explain_exit(store, Some(9009)).unwrap(), "python isn't installed: only the Microsoft Store shortcut to install it was found");

@@ -44,9 +44,8 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 - A test that asserts a bug fixed fails without the fix: run it once without it.
 
 ## Running everything: CI does it
-CI (`.github/workflows/check.yml`) runs `npm run check` on every PR, one named step per check:
-the router and skills (`npm run check:agents`), the contract (`npm run check:contract`, includes
-tsc), the notices, the bundle budget, the UI tests and the Rust tests.
+CI (`.github/workflows/check.yml`) runs the checks of `npm run check` on every PR as parallel
+jobs, each check a named step (Rust tests on Windows and Linux). A new check goes in both.
 
 - Don't run `npm run check` before committing or opening a PR, and don't wait for CI to finish
   unless the user asks. When the user reports a failure, the step's name says which check.

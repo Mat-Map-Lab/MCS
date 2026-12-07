@@ -136,8 +136,9 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
   request itself (drag them into the description, or `gh pr create` / `gh pr edit --attach`
   with gh 2.103+), never in the repository or on a separate branch. Logs go in a gist that the
   pull request links.
-- CI runs `npm run check` on Windows for every pull request, each check as its own step; you
-  don't need to run it before pushing (handy locally when a check fails).
+- CI runs the checks of `npm run check` for every pull request, as parallel jobs (the Rust tests
+  on Windows and Linux); you don't need to run it before pushing (handy locally when a check
+  fails).
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
 ### Signing off (optional)
