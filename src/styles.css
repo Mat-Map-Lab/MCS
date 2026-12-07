@@ -702,6 +702,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .fence-radius.excl { background: #ff453a; }
 .fence-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: #3ddc84; border-color: #3ddc84; }
 .fence-insert:hover { background: #3ddc84; color: #000; }
+.fence-insert.excl { color: #ff453a; border-color: #ff453a; }
+.fence-insert.excl:hover { background: #ff453a; color: #000; }
 .fence-return {
   min-width: 20px; height: 20px; border-radius: 3px; text-align: center; cursor: move;
   font: 700 11px/16px var(--font); color: #fff; background: #b45309; border: 2px solid #fbbf24;
