@@ -26,7 +26,6 @@ import {
   checkpoint,
   dragPoint,
   endPointDrag,
-  clearMission,
   currentFamily,
   docStore,
   fenceStore,
@@ -547,14 +546,6 @@ export function PlanMapPanel() {
 
           {menu.kind && menuSel.length > 1 && (
             <button onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</button>
-          )}
-          {menu.kind && (
-            <>
-              <hr />
-              <button className="danger-text" onClick={() => menuAction(() => menu.kind && clearMission(menu.kind))}>
-                Clear {menu.kind === "mission" ? "mission" : menu.kind === "fence" ? "fence" : "rally points"}
-              </button>
-            </>
           )}
         </div>,
         containerRef.current?.ownerDocument.body ?? document.body,
