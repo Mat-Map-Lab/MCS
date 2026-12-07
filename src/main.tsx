@@ -7,6 +7,7 @@ import { loadCatalog } from "./mission/catalog";
 import { startVehicleMission } from "./mission/vehicleMission";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./config/paramStore";
+import { startFallbackReads } from "./mission/fallbacks";
 import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
@@ -26,6 +27,7 @@ startTelemetry().catch((e) => console.error("telemetry listener failed", e));
 startVehicleMission().catch((e) => console.error("mission listener failed", e));
 startSitlEvents().catch((e) => console.error("sitl listener failed", e));
 startParams().catch((e) => console.error("parameter listener failed", e));
+startFallbackReads();
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
 startLogic();
 // Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).

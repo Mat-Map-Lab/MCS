@@ -721,6 +721,7 @@ pub fn run() {
             move_cursor_by,
             config::params_download,
             config::param_set,
+            config::param_read,
             config::params_commit,
             config::param_meta,
             config::param_docs_catalog,

@@ -49,6 +49,16 @@ pub async fn param_set(state: State<'_, AppState>, sysid: u8, compid: Option<u8>
         .map_err(|e| e.to_string())?
 }
 
+/// Read one parameter of vehicle `sysid`'s autopilot by name (not the full list): the few values
+/// the maps and the waypoint table use where a mission item leaves a field to the autopilot.
+#[tauri::command]
+pub async fn param_read(state: State<'_, AppState>, sysid: u8, name: String) -> Result<f64, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || params::read_one(&hub, sysid, &name).map(|(value, _)| value))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 #[tauri::command]
 pub async fn params_commit(state: State<'_, AppState>, sysid: u8, compid: Option<u8>) -> Result<(), String> {
     params::commit(&state.hub, sysid, compid)

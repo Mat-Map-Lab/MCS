@@ -16,6 +16,14 @@ Read / Write, files, undo, Clear, home, summary).
   the "Raw P1–P4" view. A parameter column shows only while some item in the list uses it, the
   leg columns only when there is a leg: nothing to choose. A lockable column's header has a padlock
   for the whole column; right-click a header for widths. Changing a row's command clears P1-P4. Add commands/columns there + tests.
+- **Fallbacks** (`mission/fallbacks.ts`): a field whose 0 means "the firmware decides" shows,
+  faint in the table (and drawn on the maps for radii), what the firmware will use: a parameter
+  (Plane loiter radius → WP_LOITER_RAD, acceptance radius → WP_RADIUS; from the full list or,
+  when it wasn't read, read by name on connect with `param_read`, never the full list), a
+  firmware constant (takeoff pitch 4°) or a value from the mission (land abort altitude = the
+  takeoff before it, else 30 m). Add one only where the firmware's code really does it. Plane
+  loiters follow `update_loiter`: radius ≤ 1 m flies WP_LOITER_RAD, LOITER_TIME always does
+  (`radiusIgnored`: a typed radius > 1 m is marked yellow, like a steep leg).
 - **Selection** (per list, shared by the table and the PLAN map): `selected` is the row last
   clicked (new items go after it; Shift+click ranges start from it), `selection` all selected
   uids; read it with `selectedUids` (drops rows an undo removed). Table: Ctrl / Shift+click, drag

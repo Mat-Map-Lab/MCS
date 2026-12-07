@@ -4,7 +4,7 @@
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
-import { paramStore } from "../../config/paramStore";
+import { autopilotParamValue, paramStore, singleParamStore } from "../../config/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";
@@ -25,8 +25,8 @@ const POINT_LOCKS: Partial<Record<LockAttr, string>> = { pos: "position", alt: "
 /** Legs with a locked distance, bearing or climb angle (PLAN: mission/constraints.ts). */
 const LOCK_COLOR = "#c084fc";
 
-/** A loaded parameter's value (CONFIG), used where an item's radius is 0. */
-const paramValue = (name: string) => paramStore.get().byName.get(name)?.value;
+/** The vehicle's parameter value, used where an item's radius is 0 (mission/fallbacks.ts). */
+const paramValue = autopilotParamValue;
 
 export interface MissionOverlayOptions {
   /** Unique prefix for this overlay's map sources/layers. */
@@ -70,6 +70,8 @@ export class MissionOverlay {
   private onZoom = () => this.updateInsertVisibility();
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
+  /** ...also when read one by one (a vehicle whose full list wasn't read). */
+  private unsubSingles = singleParamStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
   /** ...and when the plan's vehicle type changes (which columns a command has depends on it). */
   private unsubFamily = subscribeSetting("plan.family", () => this.updateExtras(this.lastHome, this.lastItems));
 
@@ -524,6 +526,7 @@ export class MissionOverlay {
     this.inserts = [];
     this.map.off("zoom", this.onZoom);
     this.unsubParams();
+    this.unsubSingles();
     this.unsubFamily();
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
