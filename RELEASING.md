@@ -21,11 +21,13 @@ Release that you read and publish.
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
      SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them. The
-     build fails if it warns "the Cygwin source packages of these DLLs are not recorded";
+     build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
+     `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
+     licenses and `sitl\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
-   - drafts the GitHub Release for the tag with the installer, the Linux packages **and the
-     Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
+   - drafts the GitHub Release for the tag with the installer, the portable zip, the Linux
+     packages **and the Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
      simulators, followed by the merged pull requests.
 5. **Publish:** open the draft (Releases), read the notes, add what users should know, and
    publish it. Screenshots in release notes: only open map sources (Sentinel-2, USGS,

@@ -69,12 +69,18 @@ jobs:
             echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, step 3)"
             exit 1
           fi
+      # The program without the installer: mcs.exe with what the installer puts beside it (the
+      # licenses it must ship with, the simulators it looks for in its own folder).
+      - name: Portable zip
+        shell: pwsh
+        run: scripts/portable-zip.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           if-no-files-found: error
           path: |
             src-tauri/target/release/bundle/nsis/*-setup.exe
+            src-tauri/target/release/bundle/portable/*.zip
             src-tauri/target/release/bundle/third-party-source/*
       - uses: actions/upload-artifact@v4
         with:
@@ -130,7 +136,7 @@ jobs:
           tr -d '\r' < VERSION.txt > sitl.txt
           {
             echo "## Downloads"
-            echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\`, with the ArduPilot SITL simulators."
+            echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\` (installer), or \`MCS_${GITHUB_REF_NAME#v}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
             echo
             echo "## Source of the bundled simulators (Windows installer)"
