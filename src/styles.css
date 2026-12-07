@@ -1291,6 +1291,9 @@ button.fav.on { color: #ffd040; }
 }
 .wp-table td.leg .leg-val.lit { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .wp-table td.leg .leg-val.hov { border-color: var(--text-muted); background: var(--hover); }
+/* A leg steeper than the vehicle's pitch / climb limits (mission/pitchLimits.ts): yellow until fixed. */
+.wp-table td.leg .leg-val.warn { background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.wp-table td.leg .leg-val.warn:not(.lit):not(.hov) { border-color: var(--warn); }
 /* Editing a leg value: the leg box is the edit box (no second box inside it). */
 .wp-table td.leg .leg-val input.num, .wp-table td.leg .leg-val input.num:hover, .wp-table td.leg .leg-val input.num:focus {
   border-color: transparent; background: transparent;

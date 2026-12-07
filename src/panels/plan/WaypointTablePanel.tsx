@@ -37,6 +37,8 @@ import {
   setField,
 } from "../../mission/catalog";
 import { legDistances, nextLegs } from "../../mission/geo";
+import { climbLimits, legIsSloped, steepLeg } from "../../mission/pitchLimits";
+import { paramStore } from "../../config/paramStore";
 import {
   type LegAttr,
   type LockAttr,
@@ -593,6 +595,13 @@ function ListTable() {
     [fields, plan.items, family],
   );
   const visibleSet = useMemo(() => new Set(visibleFields.map((f) => f.id)), [visibleFields]);
+  // The plane's climb / descent limits (the autopilot's parameters, once read): a steeper leg's
+  // Angle is marked until it is fixed.
+  const params = useStore(paramStore);
+  const limits = useMemo(
+    () => (params.component === null ? climbLimits(family, (n) => params.byName.get(n)?.value) : null),
+    [params, family],
+  );
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
@@ -777,14 +786,16 @@ function ListTable() {
     const leg = i === "home" ? null : arriving[i];
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
-    const at = (node: React.ReactNode) => (
-      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}`} data-leg={i}
+    const at = (node: React.ReactNode, warn = false) => (
+      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}${warn ? " warn" : ""}`} data-leg={i}
         onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}
         onFocus={() => typeof i === "number" && setLegFocus(i)} onBlur={() => setLegFocus(null)}>
         {node}
       </div>
     );
     const name = i === "home" ? null : legName[i];
+    /** Why this leg is steeper than the vehicle can fly (its Angle is marked), or null. */
+    const steep = it && leg && legIsSloped(it) ? steepLeg(leg.aoc, limits) : null;
     return (
       <>
         {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
@@ -817,10 +828,10 @@ function ListTable() {
               <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
                 wheelStep={0.1}
                 validate={(v) => Math.abs(v) < 89}
-                title="Climb angle from the previous waypoint (negative = descending)"
+                title={steep ?? "Climb angle from the previous waypoint (negative = descending)"}
                 onCommit={typeLeg(key, "aoc")} />,
               key, "aoc", locks, "the climb angle from the previous waypoint",
-            ))}
+            ), steep !== null)}
           </td>
         )}
       </>
