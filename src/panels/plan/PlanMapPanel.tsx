@@ -379,10 +379,13 @@ export function PlanMapPanel() {
   /** A click in Fence mode, with the current tool. */
   function fenceClick(lat: number, lon: number, tool: FenceTool = live.current.fenceTool) {
     if (tool === "polyIn" || tool === "polyOut") {
-      const inclusion = tool === "polyIn";
+      // While a polygon is being drawn, a click adds a corner to it and keeps its kind: one
+      // started (or reopened) from the right-click menu may differ from the toolbar tool. The
+      // tool only decides the kind of a new polygon.
       let poly = live.current.drawing;
       const current = poly === null ? undefined : fenceStore.get().items.find((i) => i.poly === poly);
-      if (poly === null || !current || isInclusion(current) !== inclusion) {
+      const inclusion = current ? isInclusion(current) : tool === "polyIn";
+      if (poly === null || !current) {
         poly = newPolygonId();
         setDrawing(poly);
         live.current.drawing = poly;
