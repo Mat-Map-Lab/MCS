@@ -1,0 +1,48 @@
+# On a Dependabot PR: regenerate THIRD-PARTY-NOTICES.txt for the updated dependencies, commit it
+# to the PR, and run check.yml again on that commit (a push with this workflow's token starts no
+# workflow by itself; a dispatch does). Without it every update would fail the notices check.
+#
+# Safety: the token can push, so nothing from the updated packages runs here: npm install
+# scripts are off, and the notices script only reads manifests and license files
+# (`cargo metadata` / `cargo tree` build nothing). Only Dependabot's own PRs run it.
+name: dependabot notices
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  notices:
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci --ignore-scripts
+      - run: node scripts/third-party-notices.mjs
+      - name: Commit the notices and run the checks on that commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet THIRD-PARTY-NOTICES.txt; then
+            echo "THIRD-PARTY-NOTICES.txt is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Regenerate the third-party notices" THIRD-PARTY-NOTICES.txt
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${BRANCH}"
+          gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
