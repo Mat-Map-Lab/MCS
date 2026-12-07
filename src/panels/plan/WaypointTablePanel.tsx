@@ -456,7 +456,10 @@ function ListTable() {
       // "Frame [Rel ▾]": the text before the drop-down plus the drop-down itself.
       const text = label.firstChild?.textContent ?? "";
       need = textWidth(label, text) + textWidth(headSelect, headSelect.selectedOptions[0]?.text ?? "") + 30 + 6 + 8 + 6;
-    } else if (label) need = textWidth(label, label.textContent ?? "") + 6 + 8 + 6; // th padding + handle
+    } else if (label) {
+      // th padding + handle, and the whole-column padlock before the name (15 px + 2 px margin)
+      need = textWidth(label, label.textContent ?? "") + 6 + 8 + 6 + (label.querySelector(".head-lock") ? 17 : 0);
+    }
     for (const td of table.querySelectorAll<HTMLElement>(`td[data-col="${key}"]`)) {
       const input = td.querySelector("input");
       const select = td.querySelector("select");
