@@ -25,6 +25,7 @@ npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust o
 npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
 npm run check                          # everything CI runs: contract, notices, bundle, tests
 npx tsc --noEmit                       # type-check the UI
+npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
 # from src-tauri/
 cargo test --workspace                 # every crate (what CI runs)
