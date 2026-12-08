@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "THIRD-PARTY-NOTICES.txt");
 const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense|copyright)([-._].*)?$/i;
-const OWN = new Set(["mcs", "mcs-util", "mcs-vehicle", "mcs-map", "mcs-logic", "mcs-plugin"]);
+const OWN = new Set(["mcs", "mcs-util", "mcs-mission", "mcs-web", "mcs-serve", "mcs-vehicle", "mcs-map", "mcs-logic", "mcs-plugin"]);
 
 const opts = (cwd) => ({ cwd, encoding: "utf8", maxBuffer: 1 << 28 });
 // npm is a .cmd on Windows: run it through the shell (fixed arguments only).

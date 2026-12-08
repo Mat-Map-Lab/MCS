@@ -11,12 +11,12 @@ import { createPortal } from "react-dom";
 import { removeSettings } from "../core/settings";
 import { useStore } from "../core/store";
 import { ConfirmButton } from "./ConfirmButton";
-import { screenStore } from "./navigation";
+import { HOME_SCREEN, screenStore } from "./navigation";
 import { useUiLocked } from "./uiLock";
 import {
   SCREEN_ICONS,
   type ScreenEntry,
-  TEMPLATES,
+  NEW_SCREEN_TEMPLATES,
   type TemplateId,
   insertScreen,
   moveScreenTo,
@@ -59,7 +59,7 @@ export function resetAllUi() {
   for (const s of screensStore.get()) if (!s.builtIn) forgetLayout(workspaceIdOf(s.id));
   // Copies on the built-in screens go with their layouts.
   removeSettings((k) => /@[^@]+~[^@]+$/.test(k));
-  screenStore.set("data");
+  screenStore.set(HOME_SCREEN);
   screensStore.set(screensStore.get().filter((s) => s.builtIn));
   resetBuiltInScreens();
   resetLayouts(screensStore.get().filter((s) => s.kind === "workspace").map((s) => workspaceIdOf(s.id)));
@@ -307,7 +307,7 @@ export function ScreenMenu() {
           {currentScreen?.kind === "workspace" && (
             <button onClick={() => add({ copyOf: currentScreen })}>Copy of {currentScreen.label}</button>
           )}
-          {TEMPLATES.map((t) => (
+          {NEW_SCREEN_TEMPLATES.map((t) => (
             <button key={t.id} onClick={() => add({ template: t.id })}>
               {t.id === "empty" ? "Empty" : `From the ${t.label}`}
             </button>

@@ -19,13 +19,13 @@ pub enum Shape {
     Point { name: String, lat: f64, lon: f64, alt: f64 },
 }
 
-/// Read every polygon, line and point in a `.kml` or `.kmz` file.
-pub fn read_file(path: &str) -> Result<Vec<Shape>, String> {
-    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+/// Every polygon, line and point in the contents of a `.kml` or `.kmz` file (the caller reads
+/// the file: this crate does no I/O).
+pub fn parse_bytes(bytes: &[u8]) -> Result<Vec<Shape>, String> {
     let text = if bytes.starts_with(b"PK\x03\x04") {
-        kml_from_zip(&bytes)?
+        kml_from_zip(bytes)?
     } else {
-        String::from_utf8_lossy(&bytes).into_owned()
+        String::from_utf8_lossy(bytes).into_owned()
     };
     parse(&text)
 }
@@ -142,6 +142,7 @@ mod tests {
     #[test]
     fn reads_kml_inside_kmz() {
         let zip = mcs_util::zip::build("doc.kml", SAMPLE.as_bytes());
-        assert_eq!(parse(&kml_from_zip(&zip).unwrap()).unwrap(), parse(SAMPLE).unwrap());
+        assert_eq!(parse_bytes(&zip).unwrap(), parse(SAMPLE).unwrap());
+        assert_eq!(parse_bytes(SAMPLE.as_bytes()).unwrap(), parse(SAMPLE).unwrap());
     }
 }

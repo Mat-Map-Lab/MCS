@@ -14,6 +14,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
+import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
@@ -1247,16 +1248,17 @@ function ListTable() {
             </div>
           );
         })()}
+        {/* The web planner has no Read (no vehicle). */}
         {plan.items.length === 0 && (
           <div className="panel-empty">
-            {isMission && <>Click on the map to add waypoints, or use <b>Read</b> / <b>Load file</b>.</>}
+            {isMission && <>Click on the map to add waypoints, or use {!WEB && <><b>Read</b> / </>}<b>Load file</b>.</>}
             {isFence && (
               <>
                 No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click),
-                or use <b>Read</b> / <b>Load</b> / <b>Load KML</b>.
+                or use {!WEB && <><b>Read</b> / </>}<b>Load</b> / <b>Load KML</b>.
               </>
             )}
-            {mode === "rally" && <>No rally points. Click on the PLAN map to add one, or use <b>Read</b> / <b>Load</b>.</>}
+            {mode === "rally" && <>No rally points. Click on the PLAN map to add one, or use {!WEB && <><b>Read</b> / </>}<b>Load</b>.</>}
           </div>
         )}
       </div>

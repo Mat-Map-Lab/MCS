@@ -17,22 +17,26 @@ import { applyKeepAwake } from "./core/keepAwake";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
+import { WEB } from "./core/platform";
 
 startupMark("ui:modules-loaded");
 
 // The saved color theme, before anything is drawn (no flash of the default colors).
 startTheme();
 
-startTelemetry().catch((e) => console.error("telemetry listener failed", e));
-startVehicleMission().catch((e) => console.error("mission listener failed", e));
-startSitlEvents().catch((e) => console.error("sitl listener failed", e));
-startParams().catch((e) => console.error("parameter listener failed", e));
-startFallbackReads();
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
-startLogic();
-// Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).
-startPluginServices();
-applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
+// The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins.
+if (!WEB) {
+  startTelemetry().catch((e) => console.error("telemetry listener failed", e));
+  startVehicleMission().catch((e) => console.error("mission listener failed", e));
+  startSitlEvents().catch((e) => console.error("sitl listener failed", e));
+  startParams().catch((e) => console.error("parameter listener failed", e));
+  startFallbackReads();
+  startLogic();
+  // Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).
+  startPluginServices();
+  applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
+}
 
 // Last-resort logging so an unexpected error is visible instead of silently breaking a panel.
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));

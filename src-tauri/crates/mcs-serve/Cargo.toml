@@ -1,0 +1,11 @@
+[package]
+name = "mcs-serve"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "The web planner's container web server: serves a folder of static files over HTTP; std only, so the image holds no third-party program"
+
+# No dependencies on purpose: the container image (docker/planner.Dockerfile) is this binary, the
+# planner's files and their license texts, and nothing else.
+[dependencies]

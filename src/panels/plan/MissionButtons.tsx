@@ -3,6 +3,7 @@
 // they also work from the DATA screen).
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
+import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { Mission, MissionKind } from "../../core/types";
@@ -58,7 +59,8 @@ export function MissionButtons(props: {
   const overlay = planMode === "overlay";
   const mode: MissionKind = overlay ? "mission" : planMode;
   const busy = transfer !== null;
-  const show = props.show ?? "both";
+  // The web planner has no vehicle: files only.
+  const show = WEB ? (props.show === "vehicle" ? "none" : "file") : (props.show ?? "both");
   const c = props.compact;
   const noun = kindNoun(mode);
   const empty = useStore(docStore(mode)).items.length === 0;
@@ -94,6 +96,7 @@ export function MissionButtons(props: {
       markSaved(mode);
       logMessage(`Saved ${noun} to ${path}`);
     }, e.currentTarget.ownerDocument);
+  if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
   return (

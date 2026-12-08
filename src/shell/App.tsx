@@ -9,7 +9,9 @@ import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
-import { screenStore } from "./navigation";
+import { HOME_SCREEN, screenStore } from "./navigation";
+import { WEB } from "../core/platform";
+import { WebPlannerBar } from "../web/WebPlannerBar";
 import { ConnectionControls } from "./ConnectionControls";
 import { DATA_WORKSPACE } from "./FlightDataView";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -105,9 +107,9 @@ export function App() {
   useEffect(() => {
     if (!visited.has(screen)) setVisited(new Set(visited).add(screen));
   }, [screen, visited]);
-  // A deleted (or unknown) screen: back to DATA.
+  // A deleted (or unknown) screen: back to DATA (PLAN in the web planner).
   useEffect(() => {
-    if (!screens.some((s) => s.id === screen)) screenStore.set("data");
+    if (!screens.some((s) => s.id === screen)) screenStore.set(HOME_SCREEN);
   }, [screens, screen]);
   // Startup timeline (src/core/startup.ts): a page that never lays out a screen (CONFIG first)
   // still reports.
@@ -136,7 +138,7 @@ export function App() {
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
           <LockButton />
         </div>
-        <ConnectionControls />
+        {WEB ? <WebPlannerBar /> : <ConnectionControls />}
       </header>
       <main className="screens">
         {screens

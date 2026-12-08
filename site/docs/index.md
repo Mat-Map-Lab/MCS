@@ -13,6 +13,10 @@ hero:
       text: Download
       link: /download
     - theme: alt
+      text: Plan in your browser
+      link: /plan/
+      target: _self
+    - theme: alt
       text: Get started
       link: /guide/getting-started
     - theme: alt
@@ -23,7 +27,8 @@ features:
   - title: DATA
     details: HUD, map with the vehicle's mission, Quick / Actions / Messages / Status tabs, multiple vehicles over serial, UDP or TCP.
   - title: PLAN
-    details: Mission, fence and rally editor with read and write to the vehicle and .waypoints files. Open map sources by default.
+    details: Mission, fence and rally editor with read and write to the vehicle and .waypoints files. Open map sources by default. Also in your browser, no install.
+    link: /guide/web-planner
   - title: CONFIG
     details: The full parameter tree, parameter groups, logic functions and MCS's own settings.
   - title: SIMULATION

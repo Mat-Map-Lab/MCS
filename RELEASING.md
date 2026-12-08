@@ -45,6 +45,14 @@ installer may still be passed on: the GPL keeps us responsible for that source.
 The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download) finds a
 published release or nightly by itself: nothing to update there.
 
+Publishing a release (not a nightly) also, by itself:
+- puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml`);
+- publishes its **container image**, `ghcr.io/mat-map-lab/mcs-planner:<version>` and `:latest`
+  (`planner-image.yml`, attested like the packages; `docker/planner.Dockerfile`). The image holds
+  only MCS's own `mcs-serve`, the planner and the license texts (`FROM scratch`), so it has no
+  third-party source to keep. The first time, make the package public: GitHub, the
+  organization's Packages, `mcs-planner`, Package settings, Change visibility.
+
 ## Nightly builds
 `.github/workflows/nightly.yml` runs at 06:00 UTC (or by hand: Actions, "nightly", Run workflow;
 "force" builds even when nothing changed). When main has commits since the `nightly` tag, it

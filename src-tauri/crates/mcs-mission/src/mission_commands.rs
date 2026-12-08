@@ -17,7 +17,7 @@
 
 use serde::Serialize;
 
-pub use crate::mission::MissionKind;
+pub use crate::MissionKind;
 
 /// Vehicle families a mapping applies to (bit flags).
 pub const PLANE: u8 = 1;
@@ -350,16 +350,15 @@ pub fn catalog() -> Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mavlink::dialects::ardupilotmega::MavCmd;
-    use num_traits::FromPrimitive;
     use std::collections::HashSet;
 
+    /// That each id is a MAVLink command is checked in mcs-vehicle (`mission.rs`), which has the
+    /// MAVLink dialect.
     #[test]
-    fn command_ids_are_unique_and_valid_mavlink() {
+    fn command_ids_are_unique() {
         let mut seen = HashSet::new();
         for c in COMMANDS {
             assert!(seen.insert(c.id), "duplicate command id {}", c.id);
-            assert!(MavCmd::from_u16(c.id).is_some(), "{} ({}) is not a MAVLink command", c.name, c.id);
         }
     }
 

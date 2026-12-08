@@ -8,10 +8,8 @@
 pub mod adsb;
 pub mod calibration;
 pub mod hub;
-pub mod kml;
 pub mod link;
 pub mod mission;
-pub mod mission_commands;
 pub mod firmware_version;
 pub mod ftp;
 pub mod inspector;
@@ -21,7 +19,9 @@ pub mod params;
 pub mod readouts;
 pub mod sitl;
 pub mod vehicle;
-pub mod wpfile;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.
 pub use mavlink;
+/// The mission data model, catalog and files live in mcs-mission (no I/O, also built for the
+/// web planner); re-exported here under their old paths.
+pub use mcs_mission::{kml, mission_commands, wpfile};

@@ -1,0 +1,17 @@
+[package]
+name = "mcs-mission"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS mission data: the mission model, the command catalog, .waypoints and KML files; no I/O, so the web planner runs it as WebAssembly"
+
+[dependencies]
+mcs-util = { path = "../mcs-util" }
+roxmltree = "0.21.2"
+serde = { version = "1.0.229", features = ["derive"] }
+# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+ts = ["dep:ts-rs"]
