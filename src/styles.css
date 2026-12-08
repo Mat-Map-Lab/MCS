@@ -1522,3 +1522,15 @@ button.fav.on { color: #ffd040; }
 .setup-nav-status.warn { color: var(--warn); }
 .setup-nav-status.off { color: var(--text-muted); font-weight: 400; }
 .good-text { color: var(--accent); }
+
+/* ---------- DATA > Telemetry Logs (panels/tlog) ---------- */
+.tlog-panel { padding: 8px; display: flex; flex-direction: column; gap: 8px; height: 100%; overflow: auto; }
+.tlog-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tlog-recording { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tlog-rec-dot { color: var(--danger); }
+.tlog-player { display: flex; flex-direction: column; gap: 8px; }
+.tlog-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tlog-speed { display: inline-flex; align-items: center; gap: 4px; }
+.tlog-time { font-variant-numeric: tabular-nums; min-width: 9em; text-align: center; }
+.tlog-seek { width: 100%; accent-color: var(--accent); }
+.tlog-logic { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

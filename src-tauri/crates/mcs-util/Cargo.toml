@@ -9,5 +9,5 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 flate2 = "1"
 
 [target."cfg(windows)".dependencies]
-# job.rs: kill-on-close job object for the simulator and plugins.
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
+# job.rs: kill-on-close job object for the simulator and plugins; local_time.rs: GetLocalTime.
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation", "Win32_System_Threading"] }

@@ -50,7 +50,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 |---|---|
 | `mcs-features/SKILL.md` | first, for anything shown, used or edited on more than one page |
 | `mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |
-| `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate |
+| `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate, telemetry logs (.tlog) |
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch, Fly To Here |
 | `mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP pages (servo output, calibrations, battery) |

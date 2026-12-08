@@ -7,6 +7,7 @@
 //! Multiple vehicles on one link are tracked by system id.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, mpsc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -21,7 +22,9 @@ use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
+use crate::playback::Player;
 use crate::terrain::{TerrainServer, TerrainSource};
+use crate::tlog::Recorder;
 use crate::vehicle::{self, VehicleState};
 
 #[derive(Debug, Clone, Serialize)]
@@ -55,6 +58,8 @@ pub struct LinkStatus {
     pub description: String,
     /// Set when the link dropped by itself.
     pub error: Option<String>,
+    /// The link is a telemetry log played back: nothing is sent, the vehicles are recorded ones.
+    pub playback: bool,
 }
 
 /// Events pushed to the UI as they happen.
@@ -197,11 +202,28 @@ fn emit_link(shared: &Shared, status: LinkStatus) {
     (shared.sink)(HubEvent::Link(status));
 }
 
+/// Forget everything learned from the link (it closed, or a log played jumped elsewhere).
+fn clear_state(shared: &Shared) {
+    shared.vehicles.write().unwrap().clear();
+    shared.streams_requested.lock().unwrap().clear();
+    shared.version_requested.lock().unwrap().clear();
+    shared.missions.lock().unwrap().clear();
+    shared.recent_texts.lock().unwrap().clear();
+    shared.traffic.lock().unwrap().clear();
+    shared.components.lock().unwrap().clear();
+    shared.terrain.reset();
+    shared.version.fetch_add(1, Ordering::Relaxed);
+}
+
 pub struct Hub {
     shared: Arc<Shared>,
     link: LinkSlot,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
+    /// Where telemetry logs are recorded (None: not recorded).
+    log_dir: Mutex<Option<PathBuf>>,
+    /// The telemetry log of the open link, while one is recorded.
+    recorder: Mutex<Option<Arc<Recorder>>>,
 }
 
 impl Hub {
@@ -217,6 +239,7 @@ impl Hub {
                     connected: false,
                     description: String::new(),
                     error: None,
+                    playback: false,
                 }),
                 subscribers: Mutex::new(Vec::new()),
                 next_sub_id: AtomicU64::new(1),
@@ -228,6 +251,63 @@ impl Hub {
             }),
             link: Arc::new(Mutex::new(None)),
             inspector: Arc::new(Inspector::new()),
+            log_dir: Mutex::new(None),
+            recorder: Mutex::new(None),
+        }
+    }
+
+    /// Record a telemetry log of every link opened from now on into `dir` (None: don't). A log
+    /// being recorded goes on until its link closes.
+    pub fn set_log_dir(&self, dir: Option<PathBuf>) {
+        *self.log_dir.lock().unwrap() = dir;
+    }
+
+    /// The telemetry log being recorded now.
+    pub fn recording(&self) -> Option<PathBuf> {
+        self.recorder.lock().unwrap().as_ref().map(|r| r.path())
+    }
+
+    /// The log being played back, when the link is one.
+    pub fn playback(&self) -> Option<Arc<Player>> {
+        self.link.lock().unwrap().as_ref().and_then(|l| l.player().cloned())
+    }
+
+    /// Start a telemetry log for a link that is opening, if logs are recorded.
+    fn start_recording(&self) -> Option<Arc<Recorder>> {
+        let dir = self.log_dir.lock().unwrap().clone()?;
+        match Recorder::create(&dir, &mcs_util::local_time::now().file_stamp()) {
+            Ok(r) => {
+                log::info!("recording a telemetry log");
+                Some(Arc::new(r))
+            }
+            Err(e) => {
+                log::warn!("telemetry log not recorded: {e}");
+                (self.shared.sink)(HubEvent::GcsMessage(StatusText {
+                    sysid: 0,
+                    severity: 4,
+                    text: format!("Telemetry log not recorded: {e} ({})", dir.display()),
+                    time: now_ms(),
+                }));
+                None
+            }
+        }
+    }
+
+    /// Close the telemetry log being recorded, filed under the vehicle it recorded.
+    fn finish_recording(&self) {
+        let Some(rec) = self.recorder.lock().unwrap().take() else { return };
+        let vehicle = self
+            .shared
+            .vehicles
+            .read()
+            .unwrap()
+            .values()
+            .next()
+            .map(|v| (component_name(v.compid, num_traits::FromPrimitive::from_u8(v.mav_type)), v.sysid));
+        let messages = rec.count();
+        match rec.finish(vehicle.as_ref().map(|(kind, sysid)| (kind.as_str(), *sysid))) {
+            Some(_) => log::info!("telemetry log saved ({messages} messages)"),
+            None => log::info!("telemetry log deleted: no vehicle was heard"),
         }
     }
 
@@ -252,11 +332,18 @@ impl Hub {
         let (inspector, sent_to) = (self.inspector.clone(), self.inspector.clone());
         // A new link starts with an empty inspector (the old one's messages stay until then).
         self.inspector.clear();
+        let playback = config.is_playback();
+        // A log isn't recorded while one plays.
+        let recorder = if playback { None } else { self.start_recording() };
+        let (rec_in, rec_out) = (recorder.clone(), recorder.clone());
 
         let link = Link::open(
             config,
             move |ev| match ev {
                 LinkEvent::Message(h, m) => {
+                    if let Some(r) = &rec_in {
+                        r.record(&h, &m);
+                    }
                     inspector.record(&h, &m);
                     handle_message(&shared, &slot, &h, &m)
                 }
@@ -264,12 +351,22 @@ impl Hub {
                     connected: false,
                     description: desc_for_cb.clone(),
                     error: Some(err),
+                    playback,
                 }),
+                LinkEvent::Restart => clear_state(&shared),
             },
-            Arc::new(move |h, m| sent_to.record(h, m)),
+            Arc::new(move |h, m| {
+                if let Some(r) = &rec_out {
+                    r.record(h, m);
+                }
+                sent_to.record(h, m)
+            }),
         )
         .map_err(|e| {
             log::warn!("could not open {description}: {e}");
+            if let Some(r) = &recorder {
+                r.finish(None);
+            }
             if e.kind() == std::io::ErrorKind::AddrInUse {
                 format!(
                     "{description}: that port is already in use by another program \
@@ -281,7 +378,8 @@ impl Hub {
         })?;
 
         *self.link.lock().unwrap() = Some(link);
-        emit_link(&self.shared, LinkStatus { connected: true, description, error: None });
+        *self.recorder.lock().unwrap() = recorder;
+        emit_link(&self.shared, LinkStatus { connected: true, description, error: None, playback });
         Ok(())
     }
 
@@ -296,18 +394,13 @@ impl Hub {
         let old = self.link.lock().unwrap().take();
         if let Some(link) = old {
             let description = link.config.describe();
+            let playback = link.config.is_playback();
             link.close();
-            emit_link(&self.shared, LinkStatus { connected: false, description, error: None });
+            emit_link(&self.shared, LinkStatus { connected: false, description, error: None, playback });
         }
-        self.shared.vehicles.write().unwrap().clear();
-        self.shared.streams_requested.lock().unwrap().clear();
-        self.shared.version_requested.lock().unwrap().clear();
-        self.shared.missions.lock().unwrap().clear();
-        self.shared.recent_texts.lock().unwrap().clear();
-        self.shared.traffic.lock().unwrap().clear();
-        self.shared.components.lock().unwrap().clear();
-        self.shared.terrain.reset();
-        self.shared.version.fetch_add(1, Ordering::Relaxed);
+        // After the link's threads stopped (nothing more to record), before the vehicles go.
+        self.finish_recording();
+        clear_state(&self.shared);
     }
 
     pub fn is_connected(&self) -> bool {
@@ -315,6 +408,7 @@ impl Hub {
     }
 
     pub fn snapshot(&self) -> Snapshot {
+        let player = self.playback(); // before the vehicles' lock: one lock at a time
         let vehicles = self.shared.vehicles.read().unwrap();
         let components = self
             .shared
@@ -332,13 +426,19 @@ impl Hub {
             .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
-            vehicles: vehicles.values().map(|v| self.with_terrain_supply(v.snapshot())).collect(),
+            vehicles: vehicles.values().map(|v| self.finish_snapshot(v.snapshot(), player.as_deref())).collect(),
             components,
         }
     }
 
-    fn with_terrain_supply(&self, mut v: VehicleState) -> VehicleState {
+    /// What `VehicleState::snapshot` can't know: terrain supply, and while a log plays, how old
+    /// the heartbeat is in the log's time (paused or slowed down, the vehicle stays connected).
+    fn finish_snapshot(&self, mut v: VehicleState, player: Option<&Player>) -> VehicleState {
         v.terrain_supply = self.shared.terrain.supply(v.sysid);
+        if let Some(age) = player.and_then(|p| p.heartbeat_age_ms(v.sysid)) {
+            v.ms_since_heartbeat = age;
+            v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
+        }
         v
     }
 
@@ -354,8 +454,9 @@ impl Hub {
 
     /// One vehicle's state as a snapshot would carry it.
     pub fn vehicle_snapshot(&self, sysid: u8) -> Option<VehicleState> {
+        let player = self.playback();
         let v = self.shared.vehicles.read().unwrap().get(&sysid).map(VehicleState::snapshot);
-        v.map(|v| self.with_terrain_supply(v))
+        v.map(|v| self.finish_snapshot(v, player.as_deref()))
     }
 
     /// Text messages (STATUSTEXT) from a vehicle that arrived within `within`, newest first.

@@ -54,6 +54,8 @@ pub enum ParamSource {
     Ftp,
     /// PARAM_REQUEST_LIST.
     List,
+    /// A telemetry log being played back: what the log shows the vehicle had (`crate::playback`).
+    Log,
 }
 
 const LIST_IDLE: Duration = Duration::from_millis(1500);
@@ -204,10 +206,14 @@ pub fn unpack_pck(data: &[u8]) -> Result<ParamSet, String> {
 
 /// Read every parameter from a component of system `sysid` (None: its autopilot; another
 /// component, e.g. an ADS-B receiver or an mLRS radio, gets the list protocol only).
-/// `progress(done, total)`.
+/// `progress(done, total)`. While a telemetry log plays: the values the log shows the component
+/// had at the moment shown (none when the log has none).
 pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) -> Result<ParamSet, String> {
     let autopilot = hub.is_autopilot(sysid, compid);
     let (compid, fw) = hub.component_target(sysid, compid)?;
+    if let Some(player) = hub.playback() {
+        return Ok(player.params(sysid, compid));
+    }
     if autopilot && fw != Firmware::Px4 {
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
@@ -314,6 +320,11 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     if !valid_name(name) {
         return Err(format!("invalid parameter name {name:?}"));
+    }
+    if let Some(player) = hub.playback() {
+        let set = player.params(sysid, compid);
+        let p = set.params.into_iter().find(|p| p.name == name);
+        return p.map(|p| (p.value, p.ptype)).ok_or_else(|| format!("{name} isn't in the telemetry log"));
     }
     let wanted = name.to_string();
     let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {

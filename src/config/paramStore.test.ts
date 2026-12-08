@@ -1,7 +1,7 @@
 // The parameter dictionary follows the vehicle's firmware version: asked for again (with the vehicle)
 // when its version arrives after it connected, never twice for the same version, and an older
 // request answering late doesn't replace a newer one.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { MetaSet } from "../core/types";
 import { startApp, vehicle } from "../test/harness";
 
@@ -77,5 +77,28 @@ describe("parameter dictionary", () => {
     const mp = docs(null, { source: "Mission Planner", docsMatch: "missionPlanner" });
     expect([ps.describeMeta(mp).warn, ps.docsName(mp)]).toEqual([true, "Mission Planner"]);
     expect(ps.docsName(docs(null))).toBe("latest ArduPilot");
+  });
+});
+
+describe("a telemetry log playing", () => {
+  it("reads the parameters from the log even when the vehicle was armed and Pull params is off", async () => {
+    vi.useFakeTimers();
+    try {
+      const app = await startApp({
+        playback: true,
+        reply: (cmd) => (cmd === "params_download" ? { params: [{ name: "RTL_ALT", value: 1500, ptype: 9, default: null }], hasDefaults: false, via: "log" } : undefined),
+      });
+      const { setSetting } = await import("../core/settings");
+      setSetting("conn.pullParams", false);
+      const ps = await import("./paramStore");
+      await ps.startParams();
+      await app.sendTelemetry(vehicle({ armed: true }));
+      await vi.advanceTimersByTimeAsync(3500);
+      expect(app.commands().filter((c) => c.cmd === "params_download").map((c) => c.args)).toEqual([{ sysid: 1, compid: 1 }]);
+      expect(ps.paramStore.get()).toMatchObject({ source: ps.LOG_SOURCE, waitingForDisarm: null });
+      expect(ps.paramStore.get().byName.get("RTL_ALT")?.value).toBe(1500);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

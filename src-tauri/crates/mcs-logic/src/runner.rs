@@ -205,6 +205,11 @@ struct St {
     wake: bool,
     stop: bool,
     panicked: bool,
+    /// Don't evaluate the functions while a telemetry log plays (the user's choice, DATA >
+    /// Telemetry Logs; on by default).
+    hold_in_playback: bool,
+    /// Held now (a log plays and `hold_in_playback`).
+    held: bool,
 }
 
 struct Inner {
@@ -243,6 +248,8 @@ impl Logic {
                 wake: false,
                 stop: false,
                 panicked: false,
+                hold_in_playback: true,
+                held: false,
             }),
             cv: Condvar::new(),
         });
@@ -349,6 +356,16 @@ impl Logic {
     /// Messages tab). Only vehicle actions are taken.
     pub fn request(&self, request: Request, done: impl FnOnce(ActionOutcome, Option<Mission>) + Send + 'static) {
         self.inner.request(request, Box::new(done));
+    }
+
+    /// Pause the functions while a telemetry log plays (true, the default) or let them run on
+    /// the recorded telemetry (false). Buttons and switches pressed by the user still work.
+    pub fn set_hold_in_playback(&self, hold: bool) {
+        let mut st = self.inner.lock();
+        if st.hold_in_playback != hold {
+            st.hold_in_playback = hold;
+            self.inner.wake(&mut st);
+        }
     }
 
     /// The UI's answer to [`LogicEvent::NeedPlan`]: the planned mission.
@@ -472,7 +489,32 @@ impl Inner {
     }
 
     fn evaluate(self: &Arc<Self>) {
-        let selected = self.lock().selected;
+        // Before our own lock: the Hub's lock is never taken while holding it.
+        let playing = self.hub.playback().is_some();
+        let (selected, held, changed) = {
+            let mut st = self.lock();
+            let held = playing && st.hold_in_playback;
+            let changed = std::mem::replace(&mut st.held, held) != held;
+            (st.selected, held, changed)
+        };
+        if changed {
+            let text = if held {
+                "Logic functions paused while a telemetry log plays"
+            } else {
+                "Logic functions running again"
+            };
+            (self.ui)(message(text.into(), 6));
+        }
+        if held {
+            // Nothing evaluated, so nothing new is asked or done; open questions still expire.
+            let now = Instant::now();
+            let timed_out: Vec<u64> = self.lock().asks.iter().filter(|a| a.deadline <= now).map(|a| a.ask.id).collect();
+            for id in timed_out {
+                self.close_ask(id, Answer::TimedOut);
+            }
+            self.send_state(now);
+            return;
+        }
         let vs = self.vehicles(selected);
         let now = Instant::now();
         let (runs, controls, timed_out) = {

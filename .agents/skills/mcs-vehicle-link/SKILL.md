@@ -1,6 +1,6 @@
 ---
 name: mcs-vehicle-link
-description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle state and telemetry, flight modes, vehicle commands, or MAVLink message handling; also when upgrading the mavlink crate or comparing with Mission Planner's behavior."
+description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle state and telemetry, flight modes, vehicle commands, MAVLink message handling, or telemetry logs (.tlog recording and playback); also when upgrading the mavlink crate or comparing with Mission Planner's behavior."
 ---
 
 # The vehicle link
@@ -34,6 +34,17 @@ map: `docs/architecture.md`.
 - Answers come from a sender thread (never the reader), paced at `SEND_GAP`; a block that isn't
   available yet is skipped (the vehicle asks again every 2 s) and its area shown
   (`VehicleState.terrain_supply`, one `gcs-message` per area, the pre-arm popup).
+
+## Telemetry logs (`tlog.rs`, `playback.rs`)
+- Recorded by default for every live link into Documents\MCS\logs (CONFIG > System), Mission
+  Planner's format. Link threads only encode; a writer thread writes. On close the file moves
+  to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
+- Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub
+  path, so panels work unchanged. Sends fail (`PLAYBACK_SENDS_NOTHING`); mission / param reads
+  answer from the log at the moment shown. `LinkStatus.playback` tells the UI. Logic functions
+  pause meanwhile unless unticked (`Logic::set_hold_in_playback`).
+- Anything time-based on the Hub side must use the log's time during playback, not `Instant`
+  (heartbeat age: `Player::heartbeat_age_ms`; paused, the vehicle stays connected).
 
 ## mavlink crate notes (versions that bit us)
 - `mavlink` 0.21: dialect path is `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is

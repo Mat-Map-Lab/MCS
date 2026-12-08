@@ -638,7 +638,7 @@ pub fn is_vehicle_heartbeat(hb: &apm::HEARTBEAT_DATA) -> bool {
     )
 }
 
-fn firmware_of(ap: MavAutopilot, t: MavType) -> Firmware {
+pub(crate) fn firmware_of(ap: MavAutopilot, t: MavType) -> Firmware {
     use MavType::*;
     match ap {
         MavAutopilot::MAV_AUTOPILOT_PX4 => Firmware::Px4,

@@ -12,6 +12,7 @@ import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
+import { TlogPanel } from "./tlog/TlogPanel";
 import { LogicControlsPanel } from "./logic/LogicControlsPanel";
 import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
@@ -81,6 +82,8 @@ export const MODULES: PanelDef[] = [
   { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
   { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
+  // Play back a telemetry log; what is being recorded.
+  { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data" },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel, home: "data" },
   { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },

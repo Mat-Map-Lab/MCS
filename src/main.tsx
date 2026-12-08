@@ -15,6 +15,7 @@ import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyKeepAwake } from "./core/keepAwake";
+import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
@@ -38,6 +39,10 @@ if (!WEB) {
   // Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).
   startPluginServices();
   applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
+  // Telemetry logs: what is recorded / played (events), and whether and where to record.
+  startTlog().catch((e) => console.error("telemetry log listener failed", e));
+  applyTlogRecording().catch((e) => console.error("telemetry log setting failed", e));
+  applyLogicPause().catch((e) => console.error("logic pause setting failed", e));
 }
 
 // Last-resort logging so an unexpected error is visible instead of silently breaking a panel.

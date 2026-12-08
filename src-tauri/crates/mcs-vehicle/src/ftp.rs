@@ -20,9 +20,9 @@ const MAX_DATA: usize = 239;
 // Opcodes.
 const TERMINATE_SESSION: u8 = 1;
 const RESET_SESSIONS: u8 = 2;
-const OPEN_FILE_RO: u8 = 4;
-const READ_FILE: u8 = 5;
-const ACK: u8 = 128;
+pub(crate) const OPEN_FILE_RO: u8 = 4;
+pub(crate) const READ_FILE: u8 = 5;
+pub(crate) const ACK: u8 = 128;
 const NAK: u8 = 129;
 // NAK error codes (first data byte).
 const ERR_EOF: u8 = 6;

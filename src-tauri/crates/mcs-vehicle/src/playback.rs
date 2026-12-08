@@ -1,0 +1,833 @@
+//! Playing back a telemetry log (`.tlog`, see [`crate::tlog`]): its messages go to the Hub as if
+//! they came from a link, at the pace they were recorded (or faster / slower), so every panel
+//! shows the flight as it looked live. Nothing is ever sent while a log plays.
+//!
+//! [`LogFile::read`] goes through the log once: an index of its messages, plus what the ground
+//! station read from or wrote to the vehicle during the session (mission, fence and rally lists
+//! moved with the mission protocol; parameters from PARAM_VALUE and from MAVFTP `param.pck`),
+//! so the UI's usual reads on connect are answered from the log ([`Player::mission`],
+//! [`Player::params`]) with what applied at the moment being shown.
+//!
+//! [`Player`] runs the log on a thread of its own: play / pause, speed, seek. A seek forgets the
+//! vehicles' state, then gives the Hub the latest message of each kind before the new position
+//! (attitude, position, home, mode…), so the panels are right straight away.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use mavlink::MavHeader;
+use mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionType};
+use serde::Serialize;
+
+use crate::ftp;
+use crate::link::LinkEvent;
+use crate::mission::{self, Mission, MissionItem, MissionKind};
+use crate::modes::Firmware;
+use crate::params::{self, Param, ParamSet, ParamSource};
+use crate::tlog;
+
+/// What the user sees while a log plays.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct PlaybackStatus {
+    /// The log file.
+    pub path: String,
+    /// Unix time in ms of the log's first message.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub start_time: u64,
+    /// Seconds from the log's start to the moment shown.
+    pub position: f64,
+    /// Seconds from the log's first message to its last.
+    pub duration: f64,
+    pub playing: bool,
+    /// 1 = as recorded.
+    pub speed: f64,
+    /// Played to the end (Play starts it over).
+    pub ended: bool,
+    /// Goes up at every seek: what was drawn so far (the flight track) no longer follows on.
+    pub epoch: u32,
+    /// Goes up when the mission lists or parameters that apply change (a transfer in the log was
+    /// passed, or a seek): read them again.
+    pub generation: u32,
+    /// Messages in the log.
+    pub messages: u32,
+}
+
+/// The slowest and fastest playback.
+pub const MIN_SPEED: f64 = 0.1;
+pub const MAX_SPEED: f64 = 100.0;
+
+/// Messages fed in one go before the thread checks for pause / seek again.
+const MAX_BATCH: usize = 2000;
+/// A silence longer than this (e.g. the GCS was paused, or two sessions in one file) is skipped.
+const MAX_GAP_US: u64 = 10_000_000;
+/// Longest sleep between checks (pause / seek / speed answer within this).
+const MAX_WAIT: Duration = Duration::from_millis(50);
+
+/// Messages that are events, not state: not replayed when catching up after a seek (they'd show
+/// old texts and acks again, or look like a transfer).
+const EVENT_IDS: &[u32] = &[
+    22,  // PARAM_VALUE
+    39,  // MISSION_ITEM
+    40,  // MISSION_REQUEST
+    44,  // MISSION_COUNT
+    46,  // MISSION_ITEM_REACHED
+    47,  // MISSION_ACK
+    51,  // MISSION_REQUEST_INT
+    73,  // MISSION_ITEM_INT
+    77,  // COMMAND_ACK
+    110, // FILE_TRANSFER_PROTOCOL
+    133, // TERRAIN_REQUEST
+    134, // TERRAIN_DATA
+    191, // MAG_CAL_PROGRESS
+    192, // MAG_CAL_REPORT
+    253, // STATUSTEXT
+];
+
+/// MAVFTP BurstReadFile: replies like ReadFile's.
+const FTP_BURST_READ: u8 = 15;
+
+#[derive(Debug, Clone, Copy)]
+struct Entry {
+    time_us: u64,
+    offset: usize,
+    sysid: u8,
+    compid: u8,
+    msg_id: u32,
+    /// Sent by a ground station (this MCS or another), not a vehicle.
+    from_gcs: bool,
+}
+
+#[derive(Debug, Clone)]
+struct LoggedList {
+    time_us: u64,
+    sysid: u8,
+    kind: MissionKind,
+    mission: Mission,
+}
+
+#[derive(Debug, Clone)]
+struct ParamUpdate {
+    time_us: u64,
+    param: Param,
+}
+
+/// A telemetry log, read and indexed.
+pub struct LogFile {
+    path: PathBuf,
+    data: Vec<u8>,
+    entries: Vec<Entry>,
+    lists: Vec<LoggedList>,
+    /// Per (system, component), in time order.
+    params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
+    /// When a list or a parameter list was complete, in order.
+    changes: Vec<u64>,
+}
+
+impl LogFile {
+    pub fn read(path: &Path) -> io::Result<LogFile> {
+        let data = std::fs::read(path)?;
+        let log = LogFile::from_bytes(path, data);
+        if log.entries.is_empty() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog?)"));
+        }
+        Ok(log)
+    }
+
+    pub fn from_bytes(path: &Path, data: Vec<u8>) -> LogFile {
+        let mut scan = Scan::default();
+        let mut entries = Vec::new();
+        let mut last_time = 0;
+        for f in tlog::frames(&data) {
+            let Some(msg) = &f.msg else { continue };
+            let (Ok(sysid), compid) = (u8::try_from(f.header.system_id), f.header.component_id) else { continue };
+            // Clocks can step back (time sync); the log's order is the truth.
+            let time_us = f.time_us.max(last_time);
+            last_time = time_us;
+            let from_gcs = scan.note_sender(sysid, compid, msg);
+            scan.take(time_us, sysid, compid, from_gcs, msg);
+            entries.push(Entry { time_us, offset: f.offset, sysid, compid, msg_id: f.msg_id, from_gcs });
+        }
+        scan.changes.sort_unstable();
+        LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes }
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    fn start_us(&self) -> u64 {
+        self.entries.first().map_or(0, |e| e.time_us)
+    }
+
+    fn end_us(&self) -> u64 {
+        self.entries.last().map_or(0, |e| e.time_us)
+    }
+
+    /// First message at or after `t`.
+    fn index_at(&self, t: u64) -> usize {
+        self.entries.partition_point(|e| e.time_us < t)
+    }
+
+    fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
+        let f = tlog::frame_at(&self.data, self.entries[i].offset)?;
+        Some((f.header, f.msg?))
+    }
+
+    /// Before message `idx`: the latest message of each kind from each vehicle component, in log
+    /// order (the state the vehicles were in), events left out.
+    fn catch_up(&self, idx: usize) -> Vec<usize> {
+        let mut seen = HashSet::new();
+        let mut out: Vec<usize> = (0..idx)
+            .rev()
+            .filter(|&i| {
+                let e = &self.entries[i];
+                !e.from_gcs && !EVENT_IDS.contains(&e.msg_id) && seen.insert((e.sysid, e.compid, e.msg_id))
+            })
+            .collect();
+        out.reverse();
+        out
+    }
+
+    /// Vehicle `sysid`'s `kind` list as of `t`: the last one moved before it, else the first one
+    /// moved after it (the vehicle had it already); None when the log has none.
+    pub fn mission_at(&self, sysid: u8, kind: MissionKind, t: u64) -> Option<Mission> {
+        let mut of = self.lists.iter().filter(|l| l.sysid == sysid && l.kind == kind);
+        let first = of.clone().next()?;
+        Some(of.rfind(|l| l.time_us <= t).unwrap_or(first).mission.clone())
+    }
+
+    /// The parameters of (sysid, compid) as of `t`: each one's last value before it, else its first
+    /// one after (the vehicle had the parameter all along). None when the log has none.
+    pub fn params_at(&self, sysid: u8, compid: u8, t: u64) -> Option<ParamSet> {
+        let updates = self.params.get(&(sysid, compid))?;
+        // Updates are in time order: those up to `t` overwrite, later ones only fill in.
+        let mut by_name: BTreeMap<&str, &Param> = BTreeMap::new();
+        for u in updates {
+            if u.time_us <= t || !by_name.contains_key(u.param.name.as_str()) {
+                by_name.insert(&u.param.name, &u.param);
+            }
+        }
+        // Defaults come only with a param.pck; a later PARAM_VALUE doesn't change them.
+        let defaults: HashMap<&str, f64> = updates.iter().filter_map(|u| Some((u.param.name.as_str(), u.param.default?))).collect();
+        let params: Vec<Param> = by_name
+            .into_values()
+            .map(|p| Param { default: defaults.get(p.name.as_str()).copied(), ..p.clone() })
+            .collect();
+        let has_defaults = params.iter().any(|p| p.default.is_some());
+        Some(ParamSet { params, has_defaults, via: ParamSource::Log })
+    }
+}
+
+/// What the scan keeps between messages.
+#[derive(Default)]
+struct Scan {
+    /// Systems whose heartbeat says they are ground stations.
+    gcs: HashSet<u8>,
+    firmware: HashMap<u8, Firmware>,
+    /// Mission transfers under way: (vehicle, mission_type) → sender, items.
+    transfers: HashMap<(u8, u8), Transfer>,
+    /// FTP opens asked for: (vehicle, reply seq) → path.
+    ftp_opens: HashMap<(u8, u16), String>,
+    /// FTP files being read: (vehicle, session).
+    ftp_files: HashMap<(u8, u8), FtpFile>,
+    lists: Vec<LoggedList>,
+    params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
+    changes: Vec<u64>,
+}
+
+struct Transfer {
+    sender: u8,
+    items: Vec<Option<MissionItem>>,
+}
+
+struct FtpFile {
+    path: String,
+    bytes: Vec<u8>,
+    have: Vec<bool>,
+    got: usize,
+}
+
+impl Scan {
+    /// Remember what a sender is; true for a ground station.
+    fn note_sender(&mut self, sysid: u8, compid: u8, msg: &MavMessage) -> bool {
+        if let MavMessage::HEARTBEAT(hb) = msg {
+            if hb.mavtype == apm::MavType::MAV_TYPE_GCS {
+                self.gcs.insert(sysid);
+            } else if crate::vehicle::is_vehicle_heartbeat(hb) {
+                self.firmware.insert(sysid, crate::vehicle::firmware_of(hb.autopilot, hb.mavtype));
+            }
+        }
+        // 255 / 190: Mission Planner's (and MCS's) identity.
+        sysid == 255 || compid == 190 || self.gcs.contains(&sysid)
+    }
+
+    fn firmware(&self, sysid: u8) -> Firmware {
+        self.firmware.get(&sysid).copied().unwrap_or(Firmware::Unknown)
+    }
+
+    fn take(&mut self, t: u64, sysid: u8, compid: u8, from_gcs: bool, msg: &MavMessage) {
+        // The vehicle a protocol message is about: its target when a GCS sent it.
+        let vehicle = |target: u8| if from_gcs { target } else { sysid };
+        match msg {
+            MavMessage::MISSION_COUNT(c) => {
+                let v = vehicle(c.target_system);
+                let mut tr = Transfer { sender: sysid, items: vec![None; c.count as usize] };
+                if c.count == 0 {
+                    self.finish_list(t, v, c.mission_type, &mut tr);
+                } else {
+                    self.transfers.insert((v, c.mission_type as u8), tr);
+                }
+            }
+            #[allow(deprecated)]
+            MavMessage::MISSION_ITEM(i) => {
+                self.take_item(t, sysid, vehicle(i.target_system), i.mission_type, i.seq, mission::item_from_float(i))
+            }
+            MavMessage::MISSION_ITEM_INT(i) => {
+                self.take_item(t, sysid, vehicle(i.target_system), i.mission_type, i.seq, mission::item_from_int(i))
+            }
+            MavMessage::PARAM_VALUE(p) if !from_gcs => {
+                let ptype = p.param_type;
+                let param = Param {
+                    name: p.param_id.to_str().unwrap_or("").trim_end_matches('\0').to_string(),
+                    value: params::decode_value(self.firmware(sysid), p.param_value, ptype),
+                    ptype: ptype as u8,
+                    default: None,
+                };
+                if param.name.is_empty() {
+                    return;
+                }
+                self.params.entry((sysid, compid)).or_default().push(ParamUpdate { time_us: t, param });
+                // The last of a full list.
+                if p.param_count > 0 && p.param_index == p.param_count - 1 {
+                    self.changes.push(t);
+                }
+            }
+            MavMessage::FILE_TRANSFER_PROTOCOL(f) => self.take_ftp(t, sysid, compid, from_gcs, f),
+            _ => {}
+        }
+    }
+
+    fn take_item(&mut self, t: u64, sender: u8, vehicle: u8, mt: MavMissionType, seq: u16, item: MissionItem) {
+        let key = (vehicle, mt as u8);
+        let Some(tr) = self.transfers.get_mut(&key) else { return };
+        if tr.sender != sender {
+            return;
+        }
+        if let Some(slot) = tr.items.get_mut(seq as usize) {
+            *slot = Some(item);
+        }
+        if tr.items.iter().all(Option::is_some) {
+            let mut tr = self.transfers.remove(&key).unwrap();
+            self.finish_list(t, vehicle, mt, &mut tr);
+        }
+    }
+
+    fn finish_list(&mut self, t: u64, vehicle: u8, mt: MavMissionType, tr: &mut Transfer) {
+        let kind = match mt {
+            MavMissionType::MAV_MISSION_TYPE_MISSION => MissionKind::Mission,
+            MavMissionType::MAV_MISSION_TYPE_FENCE => MissionKind::Fence,
+            MavMissionType::MAV_MISSION_TYPE_RALLY => MissionKind::Rally,
+            _ => return,
+        };
+        let mut items: Vec<MissionItem> = tr.items.drain(..).flatten().collect();
+        // As a download from the vehicle gives it: ArduPilot's mission has home as item 0.
+        let home = if kind == MissionKind::Mission && self.firmware(vehicle) != Firmware::Px4 && !items.is_empty() {
+            Some(items.remove(0))
+        } else {
+            None
+        };
+        self.lists.push(LoggedList { time_us: t, sysid: vehicle, kind, mission: Mission { home, items } });
+        self.changes.push(t);
+    }
+
+    /// MAVFTP: the parameter file (`@PARAM/param.pck`) a ground station read, put together from
+    /// the vehicle's replies.
+    fn take_ftp(&mut self, t: u64, sysid: u8, compid: u8, from_gcs: bool, f: &apm::FILE_TRANSFER_PROTOCOL_DATA) {
+        let p = ftp::Packet::decode(&f.payload);
+        if from_gcs {
+            if p.opcode == ftp::OPEN_FILE_RO {
+                let path = String::from_utf8_lossy(&p.data).trim_end_matches('\0').to_string();
+                self.ftp_opens.insert((f.target_system, p.seq.wrapping_add(1)), path);
+            }
+            return;
+        }
+        if p.opcode != ftp::ACK {
+            return;
+        }
+        if p.req_opcode == ftp::OPEN_FILE_RO {
+            let Some(path) = self.ftp_opens.remove(&(sysid, p.seq)) else { return };
+            let size = match p.data.get(..4) {
+                Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize,
+                None => return,
+            };
+            if path.starts_with("@PARAM/param.pck") && size > 0 && size < 16 * 1024 * 1024 {
+                self.ftp_files.insert((sysid, p.session), FtpFile { path, bytes: vec![0; size], have: vec![false; size], got: 0 });
+            }
+        } else if p.req_opcode == ftp::READ_FILE || p.req_opcode == FTP_BURST_READ {
+            let key = (sysid, p.session);
+            let Some(file) = self.ftp_files.get_mut(&key) else { return };
+            let at = p.offset as usize;
+            for (i, &b) in p.data.iter().enumerate() {
+                let Some(have) = file.have.get_mut(at + i) else { break };
+                if !*have {
+                    *have = true;
+                    file.got += 1;
+                }
+                file.bytes[at + i] = b;
+            }
+            if file.got == file.bytes.len() {
+                let file = self.ftp_files.remove(&key).unwrap();
+                match params::unpack_pck(&file.bytes) {
+                    Ok(set) => {
+                        let list = self.params.entry((sysid, compid)).or_default();
+                        list.extend(set.params.into_iter().map(|param| ParamUpdate { time_us: t, param }));
+                        self.changes.push(t);
+                    }
+                    Err(e) => log::debug!("telemetry log: {} unreadable: {e}", file.path),
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// The player
+// ---------------------------------------------------------------------------------------------
+
+struct Ctl {
+    playing: bool,
+    speed: f64,
+    /// Next message to feed.
+    next: usize,
+    /// The log time shown (µs).
+    now_us: u64,
+    /// Wall clock ↔ log time while playing.
+    anchor: Option<(Instant, u64)>,
+    seek: Option<u64>,
+    ended: bool,
+    epoch: u32,
+    generation: u32,
+    /// Next entry of `LogFile::changes` not passed yet.
+    next_change: usize,
+}
+
+/// Plays one log (the link's stand-in while it is open). Dropping the [`crate::link::Link`] stops it.
+pub struct Player {
+    log: LogFile,
+    ctl: Mutex<Ctl>,
+    wake: Condvar,
+    stop: AtomicBool,
+    /// Log time of each system's last heartbeat fed (how old it is in log time, for the snapshot).
+    heartbeats: Mutex<BTreeMap<u8, u64>>,
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Player {
+    /// Start playing `log` from its beginning, at the recorded pace; `on_event` gets its messages
+    /// (and [`LinkEvent::Restart`] at each seek) on the player's thread.
+    pub fn start<F>(log: LogFile, on_event: F) -> io::Result<Arc<Player>>
+    where
+        F: FnMut(LinkEvent) + Send + 'static,
+    {
+        let start = log.start_us();
+        let player = Arc::new(Player {
+            log,
+            ctl: Mutex::new(Ctl {
+                playing: true,
+                speed: 1.0,
+                next: 0,
+                now_us: start,
+                anchor: None,
+                seek: None,
+                ended: false,
+                epoch: 0,
+                generation: 0,
+                next_change: 0,
+            }),
+            wake: Condvar::new(),
+            stop: AtomicBool::new(false),
+            heartbeats: Mutex::new(BTreeMap::new()),
+            thread: Mutex::new(None),
+        });
+        let runner = player.clone();
+        let handle = std::thread::Builder::new().name("tlog-player".into()).spawn(move || runner.run(on_event))?;
+        *player.thread.lock().unwrap() = Some(handle);
+        Ok(player)
+    }
+
+    pub fn stop(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+        self.wake.notify_all();
+        let handle = self.thread.lock().unwrap().take();
+        // Never join from the player's own thread (a handler that closed the link).
+        if let Some(h) = handle
+            && h.thread().id() != std::thread::current().id()
+        {
+            let _ = h.join();
+        }
+    }
+
+    pub fn path(&self) -> &Path {
+        self.log.path()
+    }
+
+    pub fn status(&self) -> PlaybackStatus {
+        let c = self.ctl.lock().unwrap();
+        let start = self.log.start_us();
+        PlaybackStatus {
+            path: self.log.path.display().to_string(),
+            start_time: start / 1000,
+            position: c.now_us.saturating_sub(start) as f64 / 1e6,
+            duration: self.log.end_us().saturating_sub(start) as f64 / 1e6,
+            playing: c.playing,
+            speed: c.speed,
+            ended: c.ended,
+            epoch: c.epoch,
+            generation: c.generation,
+            messages: self.log.len().min(u32::MAX as usize) as u32,
+        }
+    }
+
+    pub fn set_playing(&self, playing: bool) {
+        let mut c = self.ctl.lock().unwrap();
+        if playing && c.ended {
+            c.seek = Some(self.log.start_us());
+            c.ended = false;
+        }
+        c.playing = playing;
+        c.anchor = None; // re-anchored from the time shown
+        drop(c);
+        self.wake.notify_all();
+    }
+
+    pub fn set_speed(&self, speed: f64) {
+        let mut c = self.ctl.lock().unwrap();
+        c.speed = if speed.is_finite() { speed.clamp(MIN_SPEED, MAX_SPEED) } else { 1.0 };
+        c.anchor = None;
+        drop(c);
+        self.wake.notify_all();
+    }
+
+    /// Show the log from `position` seconds after its start.
+    pub fn seek(&self, position: f64) {
+        let start = self.log.start_us();
+        let offset = if position.is_finite() { (position.max(0.0) * 1e6) as u64 } else { 0 };
+        let mut c = self.ctl.lock().unwrap();
+        c.seek = Some((start + offset).min(self.log.end_us()));
+        c.ended = false;
+        drop(c);
+        self.wake.notify_all();
+    }
+
+    /// How long ago, in log time, system `sysid`'s last heartbeat was.
+    pub fn heartbeat_age_ms(&self, sysid: u8) -> Option<u64> {
+        let hb = *self.heartbeats.lock().unwrap().get(&sysid)?;
+        Some(self.ctl.lock().unwrap().now_us.saturating_sub(hb) / 1000)
+    }
+
+    fn now_us(&self) -> u64 {
+        self.ctl.lock().unwrap().now_us
+    }
+
+    /// Vehicle `sysid`'s `kind` list as of the moment shown (empty when the log has none).
+    pub fn mission(&self, sysid: u8, kind: MissionKind) -> Mission {
+        self.log.mission_at(sysid, kind, self.now_us()).unwrap_or(Mission { home: None, items: Vec::new() })
+    }
+
+    /// The parameters of (sysid, compid) as of the moment shown (none when the log has none).
+    pub fn params(&self, sysid: u8, compid: u8) -> ParamSet {
+        self.log
+            .params_at(sysid, compid, self.now_us())
+            .unwrap_or(ParamSet { params: Vec::new(), has_defaults: false, via: ParamSource::Log })
+    }
+
+    fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
+        let Some((h, m)) = self.log.message(i) else { return };
+        if matches!(m, MavMessage::HEARTBEAT(_)) {
+            self.heartbeats.lock().unwrap().insert(self.log.entries[i].sysid, self.log.entries[i].time_us);
+        }
+        // Like the link's reader: a panic in a handler skips the message, not the log.
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Message(h, m))));
+    }
+
+    fn run<F: FnMut(LinkEvent)>(&self, mut on_event: F) {
+        let entries = &self.log.entries;
+        let changes = &self.log.changes;
+        while !self.stop.load(Ordering::Relaxed) {
+            let mut c = self.ctl.lock().unwrap();
+            if let Some(t) = c.seek.take() {
+                drop(c);
+                let idx = self.log.index_at(t);
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
+                self.heartbeats.lock().unwrap().clear();
+                for i in self.log.catch_up(idx) {
+                    self.feed(i, &mut on_event);
+                }
+                let mut c = self.ctl.lock().unwrap();
+                c.next = idx;
+                c.now_us = t;
+                c.anchor = None;
+                c.epoch = c.epoch.wrapping_add(1);
+                c.generation = c.generation.wrapping_add(1);
+                c.next_change = changes.partition_point(|&x| x <= t);
+                continue;
+            }
+            if !c.playing {
+                let _ = self.wake.wait_timeout(c, Duration::from_millis(250)).unwrap();
+                continue;
+            }
+            let shown = c.now_us;
+            let (wall, log_t) = *c.anchor.get_or_insert((Instant::now(), shown));
+            let target = log_t + (wall.elapsed().as_secs_f64() * c.speed * 1e6) as u64;
+            let start = c.next;
+            let mut end = start;
+            while end < entries.len() && end - start < MAX_BATCH && entries[end].time_us <= target {
+                end += 1;
+            }
+            drop(c);
+            for i in start..end {
+                self.feed(i, &mut on_event);
+            }
+            let mut c = self.ctl.lock().unwrap();
+            if c.seek.is_some() || !c.playing || c.anchor.is_none() {
+                // Seek, pause or speed change meanwhile: what was fed stays, re-plan from it.
+                c.next = end;
+                if end > start {
+                    c.now_us = c.now_us.max(entries[end - 1].time_us);
+                }
+                continue;
+            }
+            c.next = end;
+            c.now_us = if end == entries.len() {
+                self.log.end_us()
+            } else if end - start == MAX_BATCH {
+                entries[end - 1].time_us
+            } else {
+                target.min(self.log.end_us())
+            };
+            let passed = changes[c.next_change..].partition_point(|&x| x <= c.now_us);
+            if passed > 0 {
+                c.next_change += passed;
+                c.generation = c.generation.wrapping_add(1);
+            }
+            if end == entries.len() {
+                c.playing = false;
+                c.ended = true;
+                c.anchor = None;
+                continue;
+            }
+            if end - start == MAX_BATCH {
+                continue; // more is due already
+            }
+            let next_t = entries[end].time_us;
+            if next_t > c.now_us + MAX_GAP_US {
+                // A long silence: go straight to the next message.
+                c.anchor = Some((Instant::now(), next_t));
+                c.now_us = next_t;
+                continue;
+            }
+            let wait_us = (next_t.saturating_sub(target) as f64 / c.speed) as u64;
+            let wait = Duration::from_micros(wait_us).clamp(Duration::from_millis(1), MAX_WAIT);
+            let _ = self.wake.wait_timeout(c, wait).unwrap();
+        }
+    }
+}
+
+impl Drop for Player {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        self.wake.notify_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tlog::encode;
+
+    const T0: u64 = 1_765_000_000_000_000;
+    const VEHICLE: MavHeader = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    const GCS: MavHeader = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+
+    fn hb(mode: u32) -> MavMessage {
+        MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            custom_mode: mode,
+            mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            base_mode: apm::MavModeFlag::empty(),
+            system_status: apm::MavState::MAV_STATE_STANDBY,
+            mavlink_version: 3,
+        })
+    }
+
+    fn item(seq: u16, target: u8, lat: f64) -> MavMessage {
+        MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+            seq,
+            target_system: target,
+            target_component: if target == 255 { 190 } else { 1 },
+            command: apm::MavCmd::MAV_CMD_NAV_WAYPOINT,
+            frame: apm::MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT,
+            x: (lat * 1e7) as i32,
+            y: (-87.6 * 1e7) as i32,
+            z: 100.0,
+            autocontinue: 1,
+            ..Default::default()
+        })
+    }
+
+    fn count(n: u16, target: u8) -> MavMessage {
+        MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: n, target_system: target, ..Default::default() })
+    }
+
+    fn param(name: &str, value: f32, index: u16, total: u16) -> MavMessage {
+        MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+            param_id: name.into(),
+            param_value: value,
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32,
+            param_count: total,
+            param_index: index,
+        })
+    }
+
+    fn log(records: &[(u64, MavHeader, MavMessage)]) -> LogFile {
+        let bytes: Vec<u8> = records.iter().flat_map(|(t, h, m)| encode(T0 + t * 1000, h, m)).collect();
+        LogFile::from_bytes(Path::new("test.tlog"), bytes)
+    }
+
+    #[test]
+    fn missions_downloaded_and_uploaded_in_the_log_are_found() {
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            // A download: the vehicle sends the count and the items (home first).
+            (100, VEHICLE, count(2, 255)),
+            (110, VEHICLE, item(0, 255, 41.0)),
+            (120, VEHICLE, item(1, 255, 41.5)),
+            // Later the GCS uploads a new one: it sends the count and the items.
+            (5000, GCS, count(3, 1)),
+            (5010, GCS, item(0, 1, 41.0)),
+            (5020, GCS, item(2, 1, 42.2)),
+            (5030, GCS, item(1, 1, 42.1)),
+        ]);
+        let at = |ms: u64| l.mission_at(1, MissionKind::Mission, T0 + ms * 1000).unwrap();
+        // Before the download: the vehicle already had that mission.
+        let first = at(50);
+        assert_eq!(first.home.as_ref().map(|h| h.x), Some(41.0));
+        assert_eq!(first.items.len(), 1);
+        assert_eq!(at(1000).items[0].x, 41.5);
+        let second = at(6000);
+        assert_eq!(second.items.iter().map(|i| i.x).collect::<Vec<_>>(), vec![42.1, 42.2]);
+        assert!(l.mission_at(1, MissionKind::Fence, T0).is_none());
+        assert_eq!(l.changes.len(), 2);
+    }
+
+    #[test]
+    fn parameters_follow_the_moment_shown() {
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            (10, VEHICLE, param("RTL_ALT", 1500.0, 0, 2)),
+            (20, VEHICLE, param("WPNAV_SPEED", 500.0, 1, 2)),
+            // Changed in flight (an unsolicited PARAM_VALUE).
+            (9000, VEHICLE, param("RTL_ALT", 3000.0, u16::MAX, 2)),
+        ]);
+        let value = |ms: u64, name: &str| {
+            let set = l.params_at(1, 1, T0 + ms * 1000).unwrap();
+            assert_eq!(set.via, ParamSource::Log);
+            set.params.iter().find(|p| p.name == name).map(|p| p.value)
+        };
+        // Not read yet at 5 ms: the values it had are the first ones in the log.
+        assert_eq!(value(5, "WPNAV_SPEED"), Some(500.0));
+        assert_eq!(value(5000, "RTL_ALT"), Some(1500.0));
+        assert_eq!(value(9500, "RTL_ALT"), Some(3000.0));
+        assert!(l.params_at(2, 1, T0).is_none());
+    }
+
+    #[test]
+    fn param_pck_read_over_ftp_is_found() {
+        // param.pck: magic 0x671b, 1 parameter, 1 total; float RTL_ALT = 1500.
+        let mut pck = vec![0x1b, 0x67, 1, 0, 1, 0];
+        pck.push(4); // type float, no flags
+        pck.push((("RTL_ALT".len() - 1) as u8) << 4); // no common prefix
+        pck.extend(b"RTL_ALT");
+        pck.extend(1500f32.to_le_bytes());
+        let ftp_msg = |target: u8, p: ftp::Packet| {
+            MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
+                target_network: 0,
+                target_system: target,
+                target_component: 0,
+                payload: p.encode(),
+            })
+        };
+        let packet = |seq, opcode, req_opcode, offset, data: Vec<u8>| ftp::Packet { seq, session: 2, opcode, req_opcode, size: 0, offset, data };
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            (10, GCS, ftp_msg(1, packet(7, ftp::OPEN_FILE_RO, 0, 0, b"@PARAM/param.pck?withdefaults=1".to_vec()))),
+            (20, VEHICLE, ftp_msg(255, packet(8, ftp::ACK, ftp::OPEN_FILE_RO, 0, (pck.len() as u32).to_le_bytes().to_vec()))),
+            (30, VEHICLE, ftp_msg(255, packet(10, ftp::ACK, ftp::READ_FILE, 10, pck[10..].to_vec()))),
+            (40, VEHICLE, ftp_msg(255, packet(9, ftp::ACK, ftp::READ_FILE, 0, pck[..10].to_vec()))),
+        ]);
+        let set = l.params_at(1, 1, T0).unwrap();
+        assert_eq!(set.params.len(), 1);
+        assert_eq!((set.params[0].name.as_str(), set.params[0].value), ("RTL_ALT", 1500.0));
+    }
+
+    #[test]
+    fn catching_up_after_a_seek_keeps_the_latest_state_and_no_events() {
+        let text = MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { text: "old".into(), ..Default::default() });
+        let l = log(&[(0, VEHICLE, hb(1)), (10, VEHICLE, text), (20, VEHICLE, hb(2)), (30, GCS, hb(0)), (40, VEHICLE, hb(3))]);
+        // Before message 4: heartbeat mode 2 only (the text is an event, the GCS isn't a vehicle).
+        let got: Vec<u32> = l
+            .catch_up(4)
+            .into_iter()
+            .map(|i| match l.message(i) {
+                Some((_, MavMessage::HEARTBEAT(h))) => h.custom_mode,
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(got, vec![2]);
+    }
+
+    #[test]
+    fn the_player_feeds_the_log_and_seeks() {
+        let l = log(&[(0, VEHICLE, hb(1)), (1, VEHICLE, hb(2)), (2, VEHICLE, hb(3))]);
+        let (tx, rx) = std::sync::mpsc::channel();
+        let player = Player::start(l, move |e| {
+            let _ = tx.send(match e {
+                LinkEvent::Message(_, MavMessage::HEARTBEAT(h)) => h.custom_mode as i32,
+                LinkEvent::Restart => -1,
+                _ => -2,
+            });
+        })
+        .unwrap();
+        player.set_speed(MAX_SPEED);
+        let next = || rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!((next(), next(), next()), (1, 2, 3));
+        // Played to the end: stopped there.
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !player.status().ended {
+            assert!(Instant::now() < deadline, "never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(!player.status().playing);
+        assert_eq!(player.status().duration, 0.002);
+        // Seek to the last message: a restart, then the state before it, then it (playing again).
+        player.seek(0.002);
+        player.set_playing(true);
+        assert_eq!((next(), next(), next()), (-1, 2, 3));
+        player.stop();
+    }
+}

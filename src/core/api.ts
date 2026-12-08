@@ -68,6 +68,8 @@ export const api = {
   logicSelectVehicle: (sysid: number | null) => call("logic_select_vehicle", { sysid }),
   logicAnswer: (id: number, send: boolean) => call("logic_answer", { id, send }),
   logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
+  /** Pause logic functions while a telemetry log plays (true) or let them run on it. */
+  logicSetHoldInPlayback: (hold: boolean) => call("logic_set_hold_in_playback", { hold }),
 
   // PLAN
   missionCatalog: () => call("mission_catalog"),
@@ -114,6 +116,19 @@ export const api = {
     call("terrain_range", { west, south, east, north, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
+
+  // Telemetry logs (src-tauri/src/tlog.rs). A log is played with `connect({ kind: "tlog", path })`
+  // and stopped with `disconnect`, like any link.
+  /** Record a telemetry log of each connection (or not) into `dir` (null: Documents\MCS\logs);
+   *  applies from the next connection. */
+  setTlogRecording: (enabled: boolean, dir: string | null) => call("set_tlog_recording", { enabled, dir }),
+  /** The log being recorded and the one being played (later changes come as `tlog` events). */
+  tlogState: () => call("tlog_state"),
+  tlogSetPlaying: (playing: boolean) => call("tlog_set_playing", { playing }),
+  /** Show the log from `position` seconds after its start. */
+  tlogSeek: (position: number) => call("tlog_seek", { position }),
+  /** 1 = as recorded (0.1 to 100). */
+  tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
 
   // SIMULATION
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),

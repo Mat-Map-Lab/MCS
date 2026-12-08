@@ -4,5 +4,6 @@
 //! what a vehicle, a tile or a panel is goes in that crate instead (`docs/architecture.md`).
 
 pub mod job;
+pub mod local_time;
 pub mod log_throttle;
 pub mod zip;

@@ -7,6 +7,7 @@ import { api } from "../core/api";
 import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { type ComponentId, autopilotOf, componentLabel, linkStore, logMessage, selectedComponentStore, snapshotStore, vehicleStore } from "../core/telemetry";
+import { tlogStore } from "../core/tlog";
 import type { Firmware, FirmwareVersion, MetaSet, Param, ParamMeta, Snapshot, VehicleState } from "../core/types";
 
 export interface ParamState {
@@ -21,7 +22,7 @@ export interface ParamState {
   params: Param[];
   byName: Map<string, Param>;
   hasDefaults: boolean;
-  /** "MAVFTP", "parameter list", or "file <name>". */
+  /** "MAVFTP", "parameter list", "telemetry log" (LOG_SOURCE) or "file <name>". */
   source: string;
   /** Edits not yet written to the vehicle, by name. */
   pending: Map<string, number>;
@@ -50,6 +51,9 @@ const empty: ParamState = {
 };
 
 export const paramStore = createStore<ParamState>(empty);
+
+/** `ParamState.source` of a list read from a telemetry log being played back. */
+export const LOG_SOURCE = "telemetry log";
 
 /** Documentation for the vehicle shown (null while loading / unavailable): for its firmware and,
  *  when the vehicle reported it, the release it runs (mcs_vehicle::param_meta picks the file). */
@@ -205,7 +209,7 @@ export async function refreshParams(target: ComponentId | null = selectedCompone
       component,
       firmware,
       hasDefaults: set.hasDefaults,
-      source: set.via === "ftp" ? "MAVFTP" : "parameter list",
+      source: set.via === "ftp" ? "MAVFTP" : set.via === "log" ? LOG_SOURCE : "parameter list",
       pending: keepPending,
       loading: null,
     });
@@ -461,18 +465,21 @@ export async function startParams() {
     if (meta && shown?.connected && shown.firmware === meta.firmware && meta.key !== metaKey(shown.firmware, shown.firmwareVersion)) {
       loadMeta(shown.firmware, shown.sysid);
     }
+    // A telemetry log playing: its parameters are read from the log (quick, nothing sent), so
+    // neither the box nor an armed vehicle holds the read back.
+    const fromLog = linkStore.get().playback;
     for (const v of snapshotStore.get().vehicles) {
       if (fetched.has(v.sysid) || !v.connected) continue;
       // Not wanted: treat this connection as handled (ticking the box later doesn't start a read;
       // it applies from the next connect).
-      if (!getSetting(PULL_ON_CONNECT_KEY, true)) {
+      if (!fromLog && !getSetting(PULL_ON_CONNECT_KEY, true)) {
         fetched.add(v.sysid);
         if (paramStore.get().waitingForDisarm === v.sysid) update({ waitingForDisarm: null });
         loadMeta(v.firmware, v.sysid);
         continue;
       }
       // Armed (likely flying): don't pull every parameter now; read once it disarms.
-      if (v.armed) {
+      if (v.armed && !fromLog) {
         if (paramStore.get().waitingForDisarm !== v.sysid && vehicleStore.get()?.sysid === v.sysid) {
           update({ waitingForDisarm: v.sysid });
           loadMeta(v.firmware, v.sysid);
@@ -486,7 +493,7 @@ export async function startParams() {
       // After the mission read (1.5 s) so the two transfers don't share a slow radio link.
       setTimeout(() => {
         if (vehicleStore.get()?.sysid !== v.sysid) return; // only the vehicle being shown
-        if (vehicleStore.get()?.armed) {
+        if (vehicleStore.get()?.armed && !linkStore.get().playback) {
           fetched.delete(v.sysid); // armed meanwhile: wait for it to disarm (above)
           return;
         }
@@ -503,5 +510,17 @@ export async function startParams() {
       if (singleParamStore.get().sysid !== null) singleParamStore.set({ sysid: null, values: new Map() });
       if (paramStore.get().waitingForDisarm !== null) update({ waitingForDisarm: null });
     }
+  });
+
+  // A telemetry log playing passed a parameter read, or jumped elsewhere: show the values that
+  // apply now (a read in progress already gets nearly the same).
+  let generation = tlogStore.get().playback?.generation ?? null;
+  tlogStore.subscribe(() => {
+    const g = tlogStore.get().playback?.generation ?? null;
+    if (g === generation) return;
+    generation = g;
+    const s = paramStore.get();
+    if (g === null || !linkStore.get().playback || s.loading || s.sysid === null || s.compid === null || s.source !== LOG_SOURCE) return;
+    refreshParams({ sysid: s.sysid, compid: s.compid }).catch((err) => logMessage(`Could not read parameters from the log: ${err}`, 4));
   });
 }
