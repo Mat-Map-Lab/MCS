@@ -10,7 +10,7 @@ const RUST = path.join(ROOT, "src-tauri");
 const TARGET = "wasm32-unknown-unknown";
 
 try {
-  execFileSync("cargo", ["build", "-q", "-p", "mcs-web", "--release", "--target", TARGET], { cwd: RUST, stdio: "inherit" });
+  execFileSync("cargo", ["build", "-p", "mcs-web", "--release", "--target", TARGET], { cwd: RUST, stdio: "inherit" });
 } catch {
   console.error(`build-wasm: cargo failed (see above). Missing target? rustup target add ${TARGET}`);
   process.exit(1);
