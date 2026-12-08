@@ -200,6 +200,9 @@ impl LogFile {
             })
             .collect();
         out.reverse();
+        // Heartbeats first: the Hub creates a vehicle from its heartbeat and drops its telemetry
+        // until then, so a position logged before the last heartbeat would be lost.
+        out.sort_by_key(|&i| self.entries[i].msg_id != 0);
         out
     }
 
@@ -799,6 +802,14 @@ mod tests {
             })
             .collect();
         assert_eq!(got, vec![2]);
+    }
+
+    #[test]
+    fn catching_up_sends_the_heartbeat_before_the_telemetry_logged_before_it() {
+        let pos = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat: 418_594_300, ..Default::default() });
+        let l = log(&[(0, VEHICLE, hb(1)), (10, VEHICLE, pos), (20, VEHICLE, hb(2)), (30, VEHICLE, hb(3))]);
+        let ids: Vec<u32> = l.catch_up(3).into_iter().map(|i| l.entries[i].msg_id).collect();
+        assert_eq!(ids, vec![0, 33]);
     }
 
     #[test]
