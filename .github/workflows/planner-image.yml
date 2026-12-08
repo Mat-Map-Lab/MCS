@@ -5,6 +5,10 @@
 # release's image again. Pull requests that change the image build and test it, unpublished.
 #
 # The image is attested like the release packages (actions/attest-build-provenance).
+#
+# Two jobs, so a pull request never holds a token that can write: `image` builds and tests with
+# read access only; `publish` (releases and runs by hand) pushes the image `image` tested and has
+# the registry and attestation permissions.
 name: planner-image
 
 on:
@@ -27,15 +31,16 @@ concurrency:
 
 jobs:
   image:
-    name: Build, test and publish the image
+    name: Build and test the image
     if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
-      id-token: write
-      attestations: write
+    outputs:
+      image: ${{ steps.release.outputs.image }}
+      version: ${{ steps.release.outputs.version }}
+      latest: ${{ steps.release.outputs.latest }}
     steps:
       - name: Which release
         id: release
@@ -82,14 +87,39 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is http://127.0.0.1:8080/../etc/passwd)" = "404"
           curl -sf http://127.0.0.1:8080/THIRD-PARTY-NOTICES.txt > /dev/null
           docker rm -f planner
+      - name: Save the image for publishing
+        if: ${{ github.event_name != 'pull_request' }}
+        run: docker save mcs-planner:ci | gzip > mcs-planner.tar.gz
+      - if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: mcs-planner.tar.gz
+          retention-days: 1
+
+  publish:
+    name: Publish the image
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: [image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
       - name: Publish
         id: push
-        if: ${{ github.event_name != 'pull_request' }}
         env:
-          IMAGE: ${{ steps.release.outputs.image }}
-          VERSION: ${{ steps.release.outputs.version }}
-          LATEST: ${{ steps.release.outputs.latest }}
+          IMAGE: ${{ needs.image.outputs.image }}
+          VERSION: ${{ needs.image.outputs.version }}
+          LATEST: ${{ needs.image.outputs.latest }}
         run: |
+          gunzip -c mcs-planner.tar.gz | docker load
           echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag mcs-planner:ci "$IMAGE:$VERSION"
           docker push "$IMAGE:$VERSION"
@@ -98,9 +128,8 @@ jobs:
             docker push "$IMAGE:latest"
           fi
           echo "digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION" | cut -d@ -f2)" >> "$GITHUB_OUTPUT"
-      - if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/attest-build-provenance@v4
+      - uses: actions/attest-build-provenance@v4
         with:
-          subject-name: ${{ steps.release.outputs.image }}
+          subject-name: ${{ needs.image.outputs.image }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
