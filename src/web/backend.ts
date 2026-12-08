@@ -1,14 +1,12 @@
 // The web planner's stand-in for the Rust process: every Tauri command the UI sends
 // (src/core/api.ts → tauri/core.ts) arrives here. Mission data goes to crates/mcs-web (the same
 // Rust code as the desktop app, as WebAssembly), files to the browser (files.ts), terrain to
-// terrain.ts, place search to places.ts. A command that needs a vehicle or the PC is refused
-// with a readable message, the way the desktop app refuses one that can't run, and the UI shows
-// that as it would there.
+// terrain.ts. A command that needs a vehicle or the PC is refused with a readable message, the
+// way the desktop app refuses one that can't run, and the UI shows that as it would there.
 import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
 import type { Catalog, Mission, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
-import { placeSearch } from "./places";
 import { terrainAt } from "./terrain";
 import { wasmCall } from "./wasm";
 
@@ -33,8 +31,6 @@ const handlers: Handlers = {
 
   // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl); nothing to set up.
   set_map_online: () => undefined,
-  // The maps' "Jump to…" place search (places.ts).
-  place_search: ({ query }) => placeSearch(query),
   tile_policy: () => NO_COMMERCIAL,
   set_commercial_tiles: () => NO_COMMERCIAL,
   set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly("Your own tile servers")) : undefined),

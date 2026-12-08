@@ -46,8 +46,6 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
-            // Never the real service in a test: nothing listens on port 9 of 127.0.0.1.
-            places: Arc::new(mcs_map::places::Places::new("http://127.0.0.1:9")),
         })
         .invoke_handler(tauri::generate_handler![
             super::send_command,
@@ -60,8 +58,6 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::logic::logic_press,
             super::logic::logic_answer,
             super::tile_policy,
-            super::set_map_online,
-            super::place_search,
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
             super::plan::terrain_range,
@@ -629,17 +625,4 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
     invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": false })).unwrap();
     let r = call.join().unwrap();
     assert_eq!(r["detail"], json!("not sent (the user said no)"), "{r}");
-}
-
-#[test]
-fn place_search_follows_the_maps_online_box() {
-    let (_app, webview, _hub, _port) = app();
-    assert_eq!(invoke(&webview, "place_search", json!({ "query": "  " })), Ok(json!([])));
-    invoke(&webview, "set_map_online", json!({ "online": false })).unwrap();
-    let refused = invoke(&webview, "place_search", json!({ "query": "Chicago" })).unwrap_err();
-    assert!(refused.to_string().contains("Online"), "{refused}");
-    // Online, a service that can't be reached is said so.
-    invoke(&webview, "set_map_online", json!({ "online": true })).unwrap();
-    let failed = invoke(&webview, "place_search", json!({ "query": "Chicago" })).unwrap_err();
-    assert!(failed.to_string().contains("couldn't be reached"), "{failed}");
 }

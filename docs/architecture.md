@@ -123,8 +123,6 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         frame cache, a user loop server's frames (`LoopSpec`, `{time}` formats)
   src/radar.rs          IEM and NOAA radar for the maps' overlay menu: tile URLs, newest frame /
                         raster catalog, each frame's rasters
-  src/places.rs         place search for the maps' "Jump to…" (OpenStreetMap's Nominatim: one request
-                        a second, cached; off with the maps' Online box)
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
                         `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
@@ -157,8 +155,7 @@ src/                    web UI (TypeScript/React)
                         tauri/ (stand-ins for the @tauri-apps modules, aliased in vite.config.ts), backend
                         (answers commands: mcs-web for mission data, files, terrain; others refused as
                         "needs the MCS desktop app"), files (picked / saved files by name), terrain (AWS
-                        Terrain Tiles: ArduPilot's SRTM server has no CORS), places (Nominatim
-                        place search), WebPlannerBar. `core/platform.ts`
+                        Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
                         `WEB` hides what a browser can't do (vehicle, DATA / SETUP / SIM, data folder,
                         Google / Bing, radar, Terrain overlay); everything else is the same code
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),

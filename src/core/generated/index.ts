@@ -76,7 +76,6 @@ export type { ParamProgress } from "./ParamProgress";
 export type { ParamSet } from "./ParamSet";
 export type { ParamSource } from "./ParamSource";
 export type { ParamType } from "./ParamType";
-export type { Place } from "./Place";
 export type { PluginChoice } from "./PluginChoice";
 export type { PluginCommand } from "./PluginCommand";
 export type { PluginCommandKind } from "./PluginCommandKind";
