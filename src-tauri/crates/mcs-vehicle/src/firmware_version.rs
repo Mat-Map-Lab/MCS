@@ -1,6 +1,7 @@
 //! The autopilot's firmware version: from AUTOPILOT_VERSION (asked for on connect, see `hub`),
 //! else from the text ArduPilot sends when a GCS connects ("ArduPlane V4.5.7 (8d4c3e5e)").
-//! Used to pick parameter documentation that matches the vehicle (`param_meta`).
+//! Used to pick parameter documentation that matches the vehicle (`param_meta`). Also the
+//! board the firmware runs on, from the banner's board line (shown in the top bar).
 
 use serde::Serialize;
 
@@ -104,6 +105,16 @@ impl FirmwareVersion {
     }
 }
 
+/// The board line of ArduPilot's banner: the board name and its unique id in 8-digit hex groups
+/// ("CubeOrange 0035003B 34395106 35333839"). Other text gives `None`.
+pub fn board_from_banner(text: &str) -> Option<String> {
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let (name, id) = words.split_first()?;
+    let name_ok = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') && name.chars().any(|c| c.is_ascii_alphabetic());
+    let id_ok = !id.is_empty() && id.iter().all(|w| w.len() == 8 && w.chars().all(|c| c.is_ascii_hexdigit()));
+    (name_ok && id_ok).then(|| words.join(" "))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,5 +141,17 @@ mod tests {
         assert!(FirmwareVersion::from_banner("ChibiOS: 123abc").is_none());
         assert!(FirmwareVersion::from_banner("PreArm: Battery 1 low voltage").is_none());
         assert!(FirmwareVersion::from_banner("ArduPlane Vx").is_none());
+    }
+
+    #[test]
+    fn reads_board_line() {
+        assert_eq!(board_from_banner("CubeOrange 0035003B 34395106 35333839").as_deref(), Some("CubeOrange 0035003B 34395106 35333839"));
+        assert_eq!(board_from_banner("MatekH743 00450031  3131510B 33363530").as_deref(), Some("MatekH743 00450031 3131510B 33363530"));
+        assert!(board_from_banner("ArduPlane V4.5.7 (0358a9c2)").is_none());
+        assert!(board_from_banner("ChibiOS: 6a85082c").is_none());
+        assert!(board_from_banner("RCOut: PWM:1-14").is_none());
+        assert!(board_from_banner("IOMCU: 410 2001 411FC231").is_none());
+        assert!(board_from_banner("CubeOrange").is_none());
+        assert!(board_from_banner("12345678 0035003B").is_none());
     }
 }

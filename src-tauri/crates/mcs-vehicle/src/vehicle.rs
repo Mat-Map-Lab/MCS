@@ -13,7 +13,7 @@ use mavlink::dialects::ardupilotmega::{
 use serde::Serialize;
 
 use crate::calibration::{AccelCalStep, Battery, MagCal};
-use crate::firmware_version::FirmwareVersion;
+use crate::firmware_version::{board_from_banner, FirmwareVersion};
 use crate::modes::{self, Firmware};
 use crate::readouts::{self, ReadoutValue};
 use crate::terrain::{TerrainReport, TerrainSupply};
@@ -138,6 +138,9 @@ pub struct VehicleState {
     /// Firmware version (AUTOPILOT_VERSION, else ArduPilot's "ArduPlane V4.5.7 (…)" banner);
     /// None until the autopilot reports it.
     pub firmware_version: Option<FirmwareVersion>,
+    /// The board and its unique id, from ArduPilot's banner ("CubeOrange 0035003B 34395106
+    /// 35333839"); None until it arrives (PX4 and SITL don't send one).
+    pub board: Option<String>,
 
     // --- status ---
     pub armed: bool,
@@ -270,6 +273,7 @@ impl VehicleState {
             mav_type: 0,
             vehicle_class: VehicleClass::Other,
             firmware_version: None,
+            board: None,
             armed: false,
             mode_num: 0,
             mode_name: String::new(),
@@ -428,10 +432,14 @@ impl VehicleState {
                     self.firmware_version = Some(v);
                 }
             }
-            MavMessage::STATUSTEXT(st) if self.firmware_version.is_none() => {
+            MavMessage::STATUSTEXT(st) => {
                 let text = String::from_utf8_lossy(&st.text[..]);
-                if let Some(v) = FirmwareVersion::from_banner(text.trim_end_matches(' ')) {
-                    self.firmware_version = Some(v);
+                let text = text.trim_end_matches('\0');
+                if let Some(board) = board_from_banner(text) {
+                    self.board = Some(board);
+                }
+                if self.firmware_version.is_none() {
+                    self.firmware_version = FirmwareVersion::from_banner(text);
                 }
             }
             MavMessage::ATTITUDE(a) => {

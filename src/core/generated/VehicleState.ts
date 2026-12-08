@@ -31,7 +31,12 @@ vehicleClass: VehicleClass,
  * Firmware version (AUTOPILOT_VERSION, else ArduPilot's "ArduPlane V4.5.7 (…)" banner);
  * None until the autopilot reports it.
  */
-firmwareVersion: FirmwareVersion | null, armed: boolean, modeNum: number, modeName: string, systemStatus: number, 
+firmwareVersion: FirmwareVersion | null, 
+/**
+ * The board and its unique id, from ArduPilot's banner ("CubeOrange 0035003B 34395106
+ * 35333839"); None until it arrives (PX4 and SITL don't send one).
+ */
+board: string | null, armed: boolean, modeNum: number, modeName: string, systemStatus: number, 
 /**
  * True while heartbeats arrive (set at snapshot time).
  */
