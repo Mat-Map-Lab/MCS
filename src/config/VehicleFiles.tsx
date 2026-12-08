@@ -13,6 +13,7 @@ import type { FtpEntry } from "../core/types";
 import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
+import "./vehicleFiles.css";
 import {
   type BatchResult,
   PLACES,
