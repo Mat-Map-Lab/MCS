@@ -34,8 +34,8 @@ export interface MissionOverlayOptions {
   editable: boolean;
   showHome: boolean;
   lineColor?: string;
-  /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out). */
-  onSelect?: (index: number, add: boolean) => void;
+  /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out), `range`: Shift was held (select the run from the last clicked one). */
+  onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of item `index` (-1 = home). */
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
   onContextMenu?: (index: number, x: number, y: number) => void;
@@ -468,7 +468,7 @@ export class MissionOverlay {
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
       e.stopPropagation();
-      this.opts.onSelect?.(idx(), e.ctrlKey || e.metaKey);
+      this.opts.onSelect?.(idx(), e.ctrlKey || e.metaKey, e.shiftKey);
     });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
