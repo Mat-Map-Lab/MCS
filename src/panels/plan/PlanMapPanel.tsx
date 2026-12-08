@@ -51,6 +51,7 @@ import {
   removeItems,
   removePolygon,
   select,
+  selectRange,
   selectMany,
   selectedUids,
   setFenceType,
@@ -169,11 +170,13 @@ export function PlanMapPanel() {
     const unsubMeasure = measure.state.subscribe(() => setMeasuring(measure.state.get()));
     const editing = (k: MissionKind) => planModeStore.get() === k;
     const uidIn = (k: MissionKind, index: number) => docStore(k).get().items[index]?.uid;
-    /** A marker clicked: select it, or with Ctrl add it to the selection (or take it out). */
-    const pick = (k: MissionKind, index: number, add: boolean) => {
+    /** A marker clicked: select it, with Ctrl add it to the selection (or take it out), with
+     *  Shift select the run from the last clicked one (Ctrl+Shift: add the run), like the table. */
+    const pick = (k: MissionKind, index: number, add: boolean, range: boolean) => {
       const uid = uidIn(k, index);
       if (uid === undefined) return;
-      if (add) toggleSelect(uid, k);
+      if (range) selectRange(uid, add, k);
+      else if (add) toggleSelect(uid, k);
       else select(uid, k);
     };
 
@@ -182,7 +185,7 @@ export function PlanMapPanel() {
       id: "plan",
       editable: editing("mission"),
       showHome: true,
-      onSelect: (index, add) => pick("mission", index, add),
+      onSelect: (index, add, range) => pick("mission", index, add, range),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") return beginPointDrag(); // one undo step per drag
         // Solved: waypoints joined to this one by locked legs follow it (mission/constraints.ts).
@@ -214,7 +217,7 @@ export function PlanMapPanel() {
     const fenceOverlay = new FenceOverlay(m, {
       id: "planfence",
       editable: editing("fence"),
-      onSelect: (index, add) => pick("fence", index, add),
+      onSelect: (index, add, range) => pick("fence", index, add, range),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") return checkpoint("fence");
         const uid = uidIn("fence", index);
@@ -240,7 +243,7 @@ export function PlanMapPanel() {
     // ---- rally
     const rallyOverlay = new RallyOverlay(m, {
       editable: editing("rally"),
-      onSelect: (index, add) => pick("rally", index, add),
+      onSelect: (index, add, range) => pick("rally", index, add, range),
       onDrag: (index, lat, lon, phase) => {
         if (phase === "start") return checkpoint("rally");
         const uid = uidIn("rally", index);
