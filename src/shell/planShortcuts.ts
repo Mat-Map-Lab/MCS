@@ -1,5 +1,5 @@
 // Planning keyboard shortcuts: Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo/redo, Ctrl+A selects every
-// item, Delete removes the selected items (when not typing in a cell). Active wherever a planning panel is: in the main
+// item, Delete removes the selected items (when not typing in a cell, nor in an open window). Active wherever a planning panel is: in the main
 // window when the shown screen has the Planner Map or a Mission panel in its grid (App), in a
 // pop-out window when it holds one (Workspace).
 import { activePlanStore, planModeStore, redo, removeItems, selectMany, selectedUids, undo } from "../mission/planStore";
@@ -11,9 +11,13 @@ export const isPlanPanel = (panelId: string) => PLAN_MODULES.has(moduleOf(panelI
 
 export function handlePlanKey(e: KeyboardEvent, active: boolean) {
   if (!active || e.defaultPrevented) return;
-  const typing = (e.target as HTMLElement | null)?.closest?.("input, select, textarea");
+  const target = e.target as HTMLElement | null;
+  const typing = target?.closest?.("input, select, textarea");
+  // A window open over the app (Jump to, KML import…): its keys are its own, wherever the focus
+  // is in it (a button) or behind it (the page body after a click on the window's background).
+  const modal = (target?.ownerDocument ?? document).querySelector(".modal-backdrop");
   // Overlay mode edits no list: undo / delete would act on one that isn't shown.
-  if (typing || planModeStore.get() === "overlay") return;
+  if (typing || modal || planModeStore.get() === "overlay") return;
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   if (ctrl && key === "z" && !e.shiftKey) {

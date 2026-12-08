@@ -1239,6 +1239,13 @@ button.fav.on { color: #ffd040; }
 .fly-to-row { display: flex; align-items: center; gap: 8px; }
 .fly-to-row input { width: 90px; text-align: right; font-variant-numeric: tabular-nums; }
 .fly-to-note { font-size: 12px; line-height: 1.4; }
+.jump-to-modal { width: 420px; max-width: 92vw; }
+.jump-to-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.jump-to-body > input { width: 100%; box-sizing: border-box; }
+.jump-to-note { font-size: 12px; line-height: 1.4; }
+.jump-to-example { white-space: nowrap; }
+/* Room for the message reserved, so the window doesn't grow when it appears. */
+.jump-to-message { min-height: 20px; }
 .compare-table { overflow: auto; font-size: 12px; }
 .compare-row { display: grid; grid-template-columns: 28px 1fr 120px 120px; align-items: center; padding: 3px 10px; border-bottom: 1px solid var(--row-line); cursor: pointer; }
 .compare-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
