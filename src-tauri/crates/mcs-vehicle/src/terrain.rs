@@ -175,7 +175,8 @@ pub fn block_heights(source: &dyn Fn(f64, f64) -> GroundHeight, lat_e7: i32, lon
             let (lat, lon) = grid_point(lat_e7, lon_e7, spacing, bx * side + x as u32, by * side + y as u32);
             data[x * BLOCK_SIDE + y] = match source(lat, lon) {
                 GroundHeight::Height(h) if h.is_finite() => h.round().clamp(i16::MIN as f64, i16::MAX as f64) as i16,
-                GroundHeight::Height(_) => return Err(TerrainArea { name: format!("{lat:.3}, {lon:.3}"), gap: TerrainGap::NoData }),
+                // Named by its 1° square only: the name is logged, and a point would be a location.
+                GroundHeight::Height(_) => return Err(TerrainArea { name: format!("{}°, {}°", lat.floor(), lon.floor()), gap: TerrainGap::NoData }),
                 GroundHeight::Unavailable { area, gap } => return Err(TerrainArea { name: area, gap }),
             };
         }
@@ -403,11 +404,11 @@ mod tests {
     fn grid_points_on_the_equator() {
         // 1 km north is 1000 / 0.011131884502145034 = 89832.0495 1e-7 degrees; east the same at 0°.
         let (lat, lon) = grid_point(0, 0, 100, 10, 0);
-        assert!((lat - 0.008_983_204_95).abs() < 1e-9, "{lat}");
+        assert!((lat - 0.008_983_204_95).abs() < 1e-9);
         assert_eq!(lon, 0.0);
         let (lat, lon) = grid_point(0, 0, 100, 0, 10);
         assert_eq!(lat, 0.0);
-        assert!((lon - 0.008_983_204_95).abs() < 1e-9, "{lon}");
+        assert!((lon - 0.008_983_204_95).abs() < 1e-9);
     }
 
     /// The grid corner as the vehicle works it out: its 1° square's corner moved `north`, `east`
@@ -442,7 +443,7 @@ mod tests {
                         let (plat, plon) = grid_point(lat, lon, spacing, x, y);
                         let (n, e) = vehicle_index(plat, plon, f64::from(spacing));
                         let want = (f64::from(n0 + x), f64::from(e0 + y));
-                        assert!((n - want.0).abs() < 1e-3 && (e - want.1).abs() < 1e-3, "square {ref_lat},{ref_lon} grid {gx},{gy} point {x},{y}: {n},{e} not {want:?}");
+                        assert!((n - want.0).abs() < 1e-3 && (e - want.1).abs() < 1e-3, "square {ref_lat},{ref_lon} grid {gx},{gy} point {x},{y} is off its index");
                     }
                 }
             }
@@ -483,6 +484,9 @@ mod tests {
         assert_eq!(block_heights(&src, 418_000_000, -876_000_000, 100, 0), Ok([5; 16]));
         // Block 48 (6 north) is 2.4 km north: past 41.81.
         assert_eq!(block_heights(&src, 418_000_000, -876_000_000, 100, 48), Err(TerrainArea { name: "N41W088".into(), gap: TerrainGap::Offline }));
+        // A height the source has but can't give (not a number): named by its 1° square, not the point.
+        let nan = |_: f64, _: f64| GroundHeight::Height(f64::NAN);
+        assert_eq!(block_heights(&nan, 418_000_000, -876_000_000, 100, 0), Err(TerrainArea { name: "41°, -88°".into(), gap: TerrainGap::NoData }));
     }
 
     fn request(mask: u64) -> apm::TERRAIN_REQUEST_DATA {
