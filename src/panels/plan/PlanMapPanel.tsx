@@ -75,6 +75,7 @@ import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import { vehicleSvg } from "../map/vehicleIcon";
 import { type CursorPos, CursorReadout } from "../map/CursorReadout";
+import { JumpToDialog, JumpToMenuItem, jumpMap } from "../map/JumpTo";
 import { type AreaTool, AreaSelect, type Pt, pointInPolygon } from "../map/areaSelect";
 
 interface Menu {
@@ -120,6 +121,8 @@ export function PlanMapPanel() {
   const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
   live.current = { clickAdds, fenceTool, drawing, areaTool };
   const [menu, setMenu] = useState<Menu | null>(null);
+  /** The "Jump to" window is open (right-click menu). */
+  const [jumpOpen, setJumpOpen] = useState(false);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
   // Measure distance (right-click menu); its state decides the menu items.
   const measureRef = useRef<MeasureTool | null>(null);
@@ -580,6 +583,7 @@ export function PlanMapPanel() {
             <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
           )}
           {menu.index === null && <button onClick={() => menuAction(() => setHome(menu.lat, menu.lon))}>Set home here</button>}
+          {menu.index === null && <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />}
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
 
           {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
@@ -643,6 +647,13 @@ export function PlanMapPanel() {
           )}
         </div>,
         containerRef.current?.ownerDocument.body ?? document.body,
+      )}
+      {jumpOpen && (
+        <JumpToDialog
+          doc={containerRef.current?.ownerDocument ?? document}
+          onJump={(t) => mapRef.current && jumpMap(mapRef.current, t)}
+          onClose={() => setJumpOpen(false)}
+        />
       )}
     </div>
   );

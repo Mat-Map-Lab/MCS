@@ -43,6 +43,8 @@ export const api = {
   textFileRead: (path: string) => call("text_file_read", { path }),
   textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
+  /** Places matching a name or address, best first (the maps' "Jump to…"); rejects while offline. */
+  placeSearch: (query: string) => call("place_search", { query }),
   /** Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),

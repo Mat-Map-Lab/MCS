@@ -26,6 +26,7 @@ import { WindIndicator } from "./WindIndicator";
 import { type CursorPos, CursorReadout } from "./CursorReadout";
 import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
 import { GuidedTargetOverlay } from "./guidedOverlay";
+import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
 import { AdsbOverlay } from "./adsbOverlay";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -49,10 +50,12 @@ export function MapPanel() {
   const [follow, setFollow] = useSetting(followKey, true);
   const [cursor, setCursor] = useState<CursorPos | null>(null);
   const coords = useCoordFormat();
-  // Right-click menu (Fly To Here, measure distance) and the measuring tool's state for it.
+  // Right-click menu (Jump to, Fly To Here, measure distance) and the measuring tool's state for it.
   const [menu, setMenu] = useState<{ x: number; y: number; lat: number; lon: number } | null>(null);
   /** "Fly To Here Alt": the point the altitude window is asking about. */
   const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
+  /** The "Jump to" window is open. */
+  const [jumpOpen, setJumpOpen] = useState(false);
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
@@ -304,10 +307,21 @@ export function MapPanel() {
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
           <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>{formatPosition(menu.lat, menu.lon, 7, coords)}</div>
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
           <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
         </div>,
         containerRef.current?.ownerDocument.body ?? document.body,
+      )}
+      {jumpOpen && (
+        <JumpToDialog
+          doc={containerRef.current?.ownerDocument ?? document}
+          onJump={(t) => {
+            setSetting(followKey, false); // or following the vehicle would move the map back
+            if (mapRef.current) jumpMap(mapRef.current, t);
+          }}
+          onClose={() => setJumpOpen(false)}
+        />
       )}
       {askAlt && <FlyToAltDialog point={askAlt} doc={containerRef.current?.ownerDocument ?? document} onClose={() => setAskAlt(null)} />}
     </div>

@@ -58,6 +58,8 @@ pub(crate) struct AppState {
     pub param_busy: Arc<AtomicBool>,
     /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
     pub keep_awake: Arc<KeepAwake>,
+    /// The maps' "Jump to…" place search.
+    pub places: Arc<mcs_map::places::Places>,
 }
 
 // ------------------------------------------------------------------ commands
@@ -178,7 +180,16 @@ async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(),
 async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
     state.tiles.set_online(online);
     state.srtm.set_online(online); // terrain downloads follow the maps' "Online" box
+    state.places.set_online(online); // and so does place search
     Ok(())
+}
+
+/// Places matching what the user typed in the maps' "Jump to…" (OpenStreetMap's Nominatim),
+/// best first. Refused while the maps are offline (searches made before are still answered).
+#[tauri::command]
+async fn place_search(state: State<'_, AppState>, query: String) -> Result<Vec<mcs_map::places::Place>, String> {
+    let places = state.places.clone();
+    tauri::async_runtime::spawn_blocking(move || places.search(&query)).await.map_err(|e| e.to_string())?
 }
 
 /// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
@@ -717,6 +728,7 @@ pub fn run() {
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
                 keep_awake,
+                places: Arc::new(mcs_map::places::Places::default()),
             });
             sim::autostart_from_env(app.handle());
             startup::mark("rust:setup-done");
@@ -742,6 +754,7 @@ pub fn run() {
             text_file_read,
             text_file_write,
             set_map_online,
+            place_search,
             set_keep_awake,
             map_cache_dir,
             chart_status,

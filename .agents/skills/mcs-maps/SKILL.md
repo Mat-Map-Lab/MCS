@@ -33,6 +33,8 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   attribution is escaped (plain text). The
   data folder, custom servers and the Google / Bing choice reach Rust before the first map renders
   (main.tsx).
+- **Jump to…** (`panels/map/JumpTo.tsx`): place names only while Online, Nominatim's usage
+  policy (`places.rs`, `web/places.ts`).
 - Maps start at their saved view (`map.view` / `plan.view` / `sim.view`), else `defaultView()` in
   `panels/map/baseMap.tsx`: the last SITL start location (`sim.options`), else Meigs Field. Views at
   0,0 are never used or saved; `VehicleState.has_position` is false within 0.001° of 0,0 (what an
