@@ -1,6 +1,16 @@
-# The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/.
-# Pull requests that touch it build it (so a broken page fails the PR); pushes to main build and
-# publish it. Needs Settings > Pages > Source: "GitHub Actions".
+# The website (GitHub Pages, https://mat-map-lab.github.io/MCS/): the VitePress site in site/, and
+# the web planner at /MCS/plan/ (MCS's own UI built with `npm run build:web`: the PLAN screen in a
+# browser, its Rust side as WebAssembly, crates/mcs-web). Needs Settings > Pages > Source:
+# "GitHub Actions".
+#
+# Every publish replaces the whole site, so each one holds both, from different sources:
+#   - the site from main: published on every push to main that changes it;
+#   - the web planner from the latest release (not nightlies, not main): the release's
+#     mcs-web-planner-<version>.zip (build.yml `web`), unpacked, published again when a release is
+#     published (release.yml makes a draft; publishing it by hand fires `release`). This workflow
+#     never checks out or runs a release's code. Until a release has the zip, main's is built.
+# Pull requests that touch either build both from the PR, unpublished, so a broken page or a
+# planner that no longer builds fails the PR before it reaches a release.
 #
 # The Download page reads the releases from GitHub's API in the browser, so a new release or
 # nightly shows there without rebuilding the site. The site hosts no downloads.
@@ -8,37 +18,76 @@ name: pages
 
 on:
   pull_request:
-    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
+    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml", "src/**", "src-tauri/crates/**", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "index.html", "public/**", "vite.config.ts", "tsconfig*.json", "package.json", "package-lock.json", "scripts/build-wasm.mjs"]
   push:
     branches: [main]
     paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One publish at a time; a newer push replaces a waiting one, never a running one.
+# One publish at a time (whatever started it); a newer one replaces a waiting one, never a running
+# one. Pull requests build on their own.
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Build the site
+    name: Build the site and the web planner
+    # A prerelease (the nightly) is not a release for the planner.
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: site
+    timeout-minutes: 20
     steps:
+      # The site: main (or the pull request). On a release event this is still main.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
+      # The latest release's planner zip, if it has one: files to serve, nothing is run.
+      - name: The web planner of the latest release
+        id: planner
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          mkdir -p "$RUNNER_TEMP/planner"
+          if [ -n "$tag" ] && gh release download "$tag" -p 'mcs-web-planner-*.zip' -D "$RUNNER_TEMP/planner" 2>/dev/null; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "web planner: the latest release, $tag"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The latest release (${tag:-none}) has no web planner zip yet: building main's until one does"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci
-      - run: npm run build
+      - if: ${{ steps.planner.outputs.found != 'true' }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Build the site
+        working-directory: site
+        run: |
+          npm ci
+          npm run build
+      - name: Put the web planner into the site, at /MCS/plan/
+        run: |
+          dest=site/docs/.vitepress/dist/plan
+          if [ "${{ steps.planner.outputs.found }}" = "true" ]; then
+            mkdir -p "$dest"
+            unzip -q "$RUNNER_TEMP"/planner/mcs-web-planner-*.zip -d "$dest"
+          else
+            npm ci
+            npm run build:web
+            cp -r dist-web "$dest"
+          fi
+          test -f "$dest/index.html"
       - if: ${{ github.event_name != 'pull_request' }}
         uses: actions/upload-pages-artifact@v5
         with:

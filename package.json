@@ -19,7 +19,9 @@
     "check:rust": "cd src-tauri && cargo test --workspace",
     "set-version": "node scripts/set-version.mjs",
     "test:watch": "vitest",
-    "test:dev": "node scripts/dev-stress/run.mjs"
+    "test:dev": "node scripts/dev-stress/run.mjs",
+    "build:web": "node scripts/build-wasm.mjs && tsc && vite build --mode web && node -e \"for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('fs').copyFileSync(f, 'dist-web/' + f)\"",
+    "dev:web": "node scripts/build-wasm.mjs && vite --mode web --port 1430"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

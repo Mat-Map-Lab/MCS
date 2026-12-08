@@ -3,6 +3,7 @@
 // a page screen (CONFIG, LAYOUT, SETUP) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
+import { WEB } from "../core/platform";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
@@ -29,7 +30,7 @@ export interface ScreenEntry {
   hidden?: boolean;
 }
 
-const BUILT_IN: ScreenEntry[] = [
+const ALL_BUILT_IN: ScreenEntry[] = [
   { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
   { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
   { id: "setup", label: "SETUP", icon: "⚒", kind: "page", builtIn: true },
@@ -37,6 +38,13 @@ const BUILT_IN: ScreenEntry[] = [
   { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
   { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
 ];
+
+/** The web planner has PLAN and CONFIG (its System page) only: the others need a vehicle or the
+ *  PC. */
+const BUILT_IN = WEB ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "config") : ALL_BUILT_IN;
+
+/** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
+export const NEW_SCREEN_TEMPLATES = WEB ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
 
 /** Icons offered for workspace screens. */
 export const SCREEN_ICONS = ["✈", "⌖", "◫", "▣", "◉", "★", "⚑", "⬡", "◆", "☀", "⚙", "⌂"];
@@ -129,7 +137,7 @@ export function neighborOf(id: string): string {
     if (shown(list[i - d])) return list[i - d].id;
     if (shown(list[i + d])) return list[i + d].id;
   }
-  return "data";
+  return BUILT_IN[0].id;
 }
 
 /** Remove a user screen from the list (its layout is forgotten by the caller). */

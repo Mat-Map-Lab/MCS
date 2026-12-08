@@ -952,6 +952,28 @@ pub fn quadkey(x: u32, y: u32, z: u32) -> String {
 mod tests {
     use super::*;
 
+    /// The open layers' tile servers for the web planner (src/web/, the GitHub Pages site), which
+    /// fetches tiles from them directly instead of through this cache. Google / Bing are left out:
+    /// the web planner never offers them.
+    #[test]
+    fn export_bindings_tile_layers() {
+        let Ok(dir) = std::env::var("TS_RS_EXPORT_DIR") else { return };
+        let layers: Vec<String> = LAYERS
+            .iter()
+            .filter(|l| !l.commercial)
+            .map(|l| {
+                format!("  {{ name: {:?}, url: {:?}, minZoom: {}, maxZoom: {} }},\n", l.name, l.url, l.min_zoom, l.max_zoom)
+            })
+            .collect();
+        let text = format!(
+            "// Generated from src-tauri/crates/mcs-map/src/tiles.rs (LAYERS) by `npm run check:contract`. Do not edit.\n\n\
+             /** The open map layers' tile servers (the web planner fetches tiles from them directly). */\n\
+             export const OPEN_TILE_LAYERS: {{ name: string; url: string; minZoom: number; maxZoom: number }}[] = [\n{}];\n",
+            layers.concat()
+        );
+        std::fs::write(std::path::Path::new(&dir).join("tileLayers.ts"), text).unwrap();
+    }
+
     #[test]
     fn chart_cycle_dates_and_refresh() {
         let d = |y, m, dd| days_from_civil(y, m, dd);

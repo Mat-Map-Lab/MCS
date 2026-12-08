@@ -1,5 +1,5 @@
-//! Missions: the data model, and download/upload over the MAVLink mission protocol
-//! (https://mavlink.io/en/services/mission.html).
+//! Missions: download/upload over the MAVLink mission protocol
+//! (https://mavlink.io/en/services/mission.html). The data model is `mcs_mission`'s.
 //!
 //! ArduPilot stores **home as item 0** of the mission; PX4 doesn't. [`Mission`] keeps home
 //! separate so the UI and `.waypoints` files see the same thing for both stacks.
@@ -21,83 +21,19 @@ use mavlink::dialects::ardupilotmega::{
     self as apm, MavCmd, MavFrame, MavMessage, MavMissionResult, MavMissionType,
 };
 use num_traits::FromPrimitive;
-use serde::{Deserialize, Serialize};
 
 use crate::hub::{Hub, Subscription};
 use crate::modes::Firmware;
 
-/// Which of the vehicle's three lists a transfer is for. ArduPilot and PX4 store the mission,
-/// the geofence and the rally points as separate lists, all moved with the same protocol.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
-#[serde(rename_all = "lowercase")]
-pub enum MissionKind {
-    Mission,
-    Fence,
-    Rally,
-}
+pub use mcs_mission::{Mission, MissionItem, MissionKind};
 
-impl MissionKind {
-    pub fn mav_type(self) -> MavMissionType {
-        match self {
-            MissionKind::Mission => MavMissionType::MAV_MISSION_TYPE_MISSION,
-            MissionKind::Fence => MavMissionType::MAV_MISSION_TYPE_FENCE,
-            MissionKind::Rally => MavMissionType::MAV_MISSION_TYPE_RALLY,
-        }
+/// The MAVLink `mission_type` of a list.
+pub fn mav_type(kind: MissionKind) -> MavMissionType {
+    match kind {
+        MissionKind::Mission => MavMissionType::MAV_MISSION_TYPE_MISSION,
+        MissionKind::Fence => MavMissionType::MAV_MISSION_TYPE_FENCE,
+        MissionKind::Rally => MavMissionType::MAV_MISSION_TYPE_RALLY,
     }
-
-    /// For messages: "mission", "fence", "rally points".
-    pub fn noun(self) -> &'static str {
-        match self {
-            MissionKind::Mission => "mission",
-            MissionKind::Fence => "fence",
-            MissionKind::Rally => "rally points",
-        }
-    }
-}
-
-/// One mission item as the UI sees it. `x`/`y` are latitude/longitude in degrees for global
-/// frames, or the raw param5/param6 for non-positional commands. `z` is altitude (m) / param7.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
-#[serde(rename_all = "camelCase")]
-pub struct MissionItem {
-    pub command: u16,
-    pub frame: u8,
-    pub param1: f64,
-    pub param2: f64,
-    pub param3: f64,
-    pub param4: f64,
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
-    pub autocontinue: bool,
-}
-
-impl MissionItem {
-    /// A plain waypoint (absolute frame) — used for home.
-    pub fn home(lat: f64, lon: f64, alt_msl: f64) -> Self {
-        MissionItem {
-            command: MavCmd::MAV_CMD_NAV_WAYPOINT as u16,
-            frame: MavFrame::MAV_FRAME_GLOBAL as u8,
-            param1: 0.0,
-            param2: 0.0,
-            param3: 0.0,
-            param4: 0.0,
-            x: lat,
-            y: lon,
-            z: alt_msl,
-            autocontinue: true,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
-#[serde(rename_all = "camelCase")]
-pub struct Mission {
-    pub home: Option<MissionItem>,
-    pub items: Vec<MissionItem>,
 }
 
 /// Progress callback: (done, total).
@@ -182,7 +118,7 @@ fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: Mission
         frame,
         current: 0,
         autocontinue: item.autocontinue as u8,
-        mission_type: kind.mav_type(),
+        mission_type: mav_type(kind),
     }))
 }
 
@@ -320,7 +256,7 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let sub = hub.subscribe(from_vehicle(sysid));
-    let mt = kind.mav_type();
+    let mt = mav_type(kind);
     let is_kind = |t: MavMissionType| t == mt;
 
     let list = MavMessage::MISSION_REQUEST_LIST(apm::MISSION_REQUEST_LIST_DATA {
@@ -394,7 +330,7 @@ pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progre
 
 fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
-    let mt = kind.mav_type();
+    let mt = mav_type(kind);
     let is_kind = |t: MavMissionType| t == mt;
 
     let mut list: Vec<MissionItem> = Vec::with_capacity(mission.items.len() + 1);
@@ -519,6 +455,14 @@ mod tests {
         };
         m.frame = MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
         assert_eq!(item_from_int(&m).frame, 3);
+    }
+
+    /// The catalog (mcs-mission, which has no MAVLink dialect) offers only real MAVLink commands.
+    #[test]
+    fn catalog_commands_are_mavlink_commands() {
+        for c in mcs_mission::mission_commands::catalog().commands {
+            assert!(MavCmd::from_u16(c.id).is_some(), "{} ({}) is not a MAVLink command", c.name, c.id);
+        }
     }
 
     #[test]

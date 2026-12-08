@@ -4,6 +4,7 @@
 // customTiles.ts). One at a time, each see-through by its own amount. Static overlays are a tile
 // layer of the map style; loop overlays are frames looped by loopOverlay.ts; the terrain is
 // terrainOverlay.ts.
+import { WEB } from "../../core/platform";
 import { getSetting, isSettingSaved } from "../../core/settings";
 import type { LoopSource } from "../../core/types";
 import { type CustomServer, customLayerName, escapeHtml } from "./customTiles";
@@ -103,8 +104,10 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
   },
 ];
 
-/** Every entry of the overlay menu: the built-in ones, then the user's overlay servers. */
+/** Every entry of the overlay menu: the built-in ones, then the user's overlay servers. The web
+ *  planner offers the chart only: the radar loops and the Terrain overlay are made by Rust. */
 export function overlayDefs(custom: CustomServer[]): OverlayDef[] {
+  if (WEB) return BUILT_IN_OVERLAYS.filter((d) => d.kind === "static");
   const mine = custom.flatMap((c): OverlayDef[] => {
     const common = { id: `custom:${c.id}`, label: c.name, title: `Your tile server: ${c.url}`, defaultOpacity: 0.7 };
     if (c.kind === "overlay") return [{ ...common, kind: "static", layer: customLayerName(c) }];

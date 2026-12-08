@@ -25,8 +25,8 @@ and terrain data" folder page (after the files are installed: hooks can only add
 tauri-cli 2.13's installer.nsi, recheck on upgrade. It ships `LICENSE.txt` and
 `THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`). **No map tiles or terrain** (user
 decision; providers' terms). **WebView2 is NOT included** (`webviewInstallMode:
-embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). An offline installer (`offlineInstaller`, ~130 MB more) for air-gapped PCs: the user
-decided against it for now.
+embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). An offline installer (`offlineInstaller`, +130 MB, air-gapped PCs): user decided against it
+for now.
 
 ## Linux packages
 `.deb` / `.rpm` (`src-tauri/tauri.linux.conf.json`), built on Ubuntu 22.04. **No simulators**,
@@ -38,13 +38,13 @@ The stable ArduPlane / ArduCopter / ArduRover SITL ship as resources (`src-tauri
 ArduPilot publishes Windows SITL only for current stable / beta / master). Only the five 64-bit
 Cygwin DLLs the simulators load are taken (`DLLS` in the script and in `sitl.rs`; the server's
 32-bit ones are never used). The script also writes `VERSION.txt` (version and ArduPilot commit
-per program; `vite.config.ts` reads the commit for the About dialog) and `sitl\NOTICE.txt`
+per program, for the About dialog) and `sitl\NOTICE.txt`
 (each file's license, and where its source is: the ArduPilot commit URL, and this version's
 GitHub Release for the Cygwin source packages, named from `cygwin-sources.json`), and copies the
 texts in `licenses/` beside it. **No source code goes in the installer.**
 `scripts/fetch-cygwin-sources.mjs` (release step) finds the Cygwin packages whose DLLs match the
 bundled ones and downloads their source to attach to the release.
-`src-tauri/crates/mcs-vehicle/src/sitl.rs` copies the bundled binaries first (`with_bundled`), takes
+`sitl.rs` copies the bundled binaries first (`with_bundled`), takes
 a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_args`).
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
@@ -53,5 +53,5 @@ a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_arg
 source packages are assets of the release the notice links to, never deleted; ArduPilot's
 source: its commit, not archived (user decision, 2026-12-04). Nightlies: `nightly.yml`, one
 rolling `nightly` prerelease with only the current build and its source packages
-(user decision, 2026-12-07). Both attest the packages; the
-website (`site/`) only links them.
+(user decision, 2026-12-07). Both attest the packages; `site/` only
+links them. Planner image: `FROM scratch`, ours only (user decision; RELEASING.md).

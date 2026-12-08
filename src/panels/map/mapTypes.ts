@@ -8,6 +8,8 @@
 import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl";
 import { TILE_BASE } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { OPEN_TILE_LAYERS } from "../../core/generated/tileLayers";
+import { WEB } from "../../core/platform";
 import { type CustomServer, customLayerName, customServersStore, escapeHtml, isOverlayKind } from "./customTiles";
 import { tilePolicyStore } from "./tilePolicy";
 
@@ -132,13 +134,14 @@ export function mapTypes(custom: CustomServer[] = customServersStore.get()): Map
 /** The map types the menus offer: all of them, except a Google / Bing source with nothing in the
  *  cache while downloading it is off (it would only show an empty map). For Hybrid that means
  *  imagery and labels both. `cached`: layers with tiles in the data folder (Rust
- *  `layers_present`, in dataDirStore). */
+ *  `layers_present`, in dataDirStore). The web planner never offers Google / Bing (it has no
+ *  cache, and they are not for other programs). */
 export function shownMapTypes(
   custom: CustomServer[] = customServersStore.get(),
   downloads: boolean = tilePolicyStore.get()?.commercialDownloads ?? false,
   cached: string[] = dataDirStore.get().info?.mapLayers ?? [],
 ): MapType[] {
-  return mapTypes(custom).filter((t) => !t.commercial || downloads || t.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)));
+  return mapTypes(custom).filter((t) => !t.commercial || (!WEB && (downloads || t.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)))));
 }
 
 /** The map type with this id among `shown`, else the default: a deleted custom server, or a
@@ -177,6 +180,8 @@ export function layerSource(name: string, tileKey: string, reload = 0, custom: C
  *  `reload` > 0 makes a new URL so tiles are asked for again (the chart going online, Google /
  *  Bing downloads turned on). */
 export function tileUrl(name: string, tileKey: string, reload = 0): string {
+  // The web planner has no tile cache: tiles come straight from the open sources (Rust's list).
+  if (WEB) return OPEN_TILE_LAYERS.find((l) => l.name === name)?.url ?? "";
   const q = [tileKey && `d=${tileKey}`, reload > 0 && `r=${reload}`].filter(Boolean);
   return `${TILE_BASE}/${name}/{z}/{x}/{y}${q.length ? `?${q.join("&")}` : ""}`;
 }

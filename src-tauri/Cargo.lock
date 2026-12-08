@@ -2143,6 +2143,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-mission"
+version = "0.1.0"
+dependencies = [
+ "mcs-util",
+ "roxmltree",
+ "serde",
+ "ts-rs",
+]
+
+[[package]]
 name = "mcs-plugin"
 version = "0.1.0"
 dependencies = [
@@ -2152,6 +2162,10 @@ dependencies = [
  "serde_json",
  "ts-rs",
 ]
+
+[[package]]
+name = "mcs-serve"
+version = "0.1.0"
 
 [[package]]
 name = "mcs-util"
@@ -2168,6 +2182,7 @@ dependencies = [
  "flate2",
  "log",
  "mavlink",
+ "mcs-mission",
  "mcs-util",
  "num-traits",
  "roxmltree",
@@ -2176,6 +2191,15 @@ dependencies = [
  "serialport",
  "ts-rs",
  "ureq",
+]
+
+[[package]]
+name = "mcs-web"
+version = "0.1.0"
+dependencies = [
+ "mcs-mission",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

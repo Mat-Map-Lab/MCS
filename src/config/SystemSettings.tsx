@@ -9,6 +9,7 @@
 //  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { WEB } from "../core/platform";
 import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
 import { useStore } from "../core/store";
 import type { DataDirInfo } from "../core/types";
@@ -71,10 +72,15 @@ export function SystemSettings() {
           </label>
         </div>
       </section>
-      <KeepAwakeSetting />
-      <DataFolderSection />
-      <MapSourceSettings />
-      <ParamDocsSettings />
+      {/* The web planner: no PC to keep awake, no data folder, no Google / Bing, no vehicle. */}
+      {!WEB && (
+        <>
+          <KeepAwakeSetting />
+          <DataFolderSection />
+          <MapSourceSettings />
+          <ParamDocsSettings />
+        </>
+      )}
       <ThemeSection />
     </div>
   );

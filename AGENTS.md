@@ -12,7 +12,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 - Rust is the source of truth for everything that crosses to the UI; `src/core/generated/` is
   never edited by hand. The UI calls Rust only through `src/core/api.ts`, listens only through
   `src/core/events.ts`; Rust emits only with `emit_ui` after `ui_events!`: `npm run check:contract`.
-- Each Rust crate has one job (`mcs-util`, `mcs-vehicle`, `mcs-map`, `mcs-logic`, `mcs-plugin`, the app): a new
+- Each Rust crate has one job (the `mcs-*` crates, the app): a new
   module goes in the crate whose name it fits, else ask; `mcs-vehicle` and `mcs-map` never
   depend on each other: `docs/architecture.md` ("Which crate a module goes in").
 - A closed set of values that crosses the boundary is a Rust enum, not a string:

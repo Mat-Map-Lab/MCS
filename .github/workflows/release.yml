@@ -66,6 +66,10 @@ jobs:
           path: assets
       - uses: actions/download-artifact@v8
         with:
+          name: web
+          path: assets/web
+      - uses: actions/download-artifact@v8
+        with:
           name: sitl-version
       - name: Release notes
         run: |
@@ -75,6 +79,7 @@ jobs:
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\` (installer), or \`MCS_${GITHUB_REF_NAME#v}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo "- **Web planner**: \`mcs-web-planner-${GITHUB_REF_NAME#v}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo
@@ -96,11 +101,12 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
+            assets/web/*.zip
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, web/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \

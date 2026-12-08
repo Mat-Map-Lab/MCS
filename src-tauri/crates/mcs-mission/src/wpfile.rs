@@ -8,7 +8,7 @@
 //! (`GCSViews/FlightPlanner.cs`): same column order, decimal places and CRLF line endings, so
 //! files move freely between MCS, Mission Planner and the user's other tools.
 
-use crate::mission::{Mission, MissionItem};
+use crate::{Mission, MissionItem};
 
 const HEADER: &str = "QGC WPL 110";
 
