@@ -9,6 +9,8 @@
 #     mcs-web-planner-<version>.zip (build.yml `web`), unpacked, published again when a release is
 #     published (release.yml makes a draft; publishing it by hand fires `release`). This workflow
 #     never checks out or runs a release's code. Until a release has the zip, main's is built.
+#     The `github-pages` environment deploys from main only, and a `release` run is on the tag,
+#     so that run only starts this workflow again on main (job `on-main`), which publishes.
 # Pull requests that touch either build both from the PR, unpublished, so a broken page or a
 # planner that no longer builds fails the PR before it reaches a release.
 #
@@ -30,23 +32,35 @@ permissions:
   contents: read
 
 # One publish at a time (whatever started it); a newer one replaces a waiting one, never a running
-# one. Pull requests build on their own.
+# one. Pull requests build on their own, and so does a release's run (it only starts another).
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || github.event_name == 'release' && 'release' || 'publish' }}
   cancel-in-progress: false
 
 jobs:
+  # A release (not a prerelease: the nightly) publishes from main: see the top of this file.
+  on-main:
+    name: Publish again from main
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: gh workflow run pages.yml --ref "$MAIN"
+
   build:
     name: Build the site and the web planner
-    # A prerelease (the nightly) is not a release for the planner.
-    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
+    if: ${{ github.event_name != 'release' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # The site: main (or the pull request). On a release event this is still main.
+      # The site: main (or the pull request).
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || '' }}
       # The latest release's planner zip, if it has one: files to serve, nothing is run.
       - name: The web planner of the latest release
         id: planner
