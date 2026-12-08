@@ -9,6 +9,9 @@ const BASE = "https://nominatim.openstreetmap.org";
 const MIN_INTERVAL_MS = 1000;
 const LIMIT = 8;
 const CACHE_SIZE = 64;
+/** A search that hasn't answered by then fails (the request and reading its answer), so a stalled
+ *  one can't hold up the searches queued behind it. */
+const TIMEOUT_MS = 10_000;
 
 const cache = new Map<string, Place[]>();
 /** The last request: the next one starts at least a second after it. */
@@ -50,15 +53,22 @@ export async function placeSearch(query: string): Promise<Place[]> {
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     lastAt = Date.now();
     const url = `${BASE}/search?${new URLSearchParams({ q, format: "jsonv2", limit: String(LIMIT) })}`;
+    const signal = AbortSignal.timeout(TIMEOUT_MS); // also ends reading the body
     let resp: Response;
     try {
-      resp = await fetch(url, { headers: { "Accept-Language": "en" } });
+      resp = await fetch(url, { headers: { "Accept-Language": "en" }, signal });
     } catch {
       throw "The place search service couldn't be reached (no internet?)";
     }
     if (resp.status === 403 || resp.status === 429) throw "The place search service refused (too many searches): try again in a minute";
     if (!resp.ok) throw `The place search service answered with an error (HTTP ${resp.status})`;
-    return parseResults(await resp.json().catch(() => null));
+    let body: unknown;
+    try {
+      body = await resp.json();
+    } catch {
+      throw signal.aborted ? "The place search service didn't answer in time" : "The place search answered something MCS can't read";
+    }
+    return parseResults(body);
   });
   last = run.catch(() => {});
   const found = await run;

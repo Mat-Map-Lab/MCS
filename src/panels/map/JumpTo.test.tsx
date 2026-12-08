@@ -84,6 +84,24 @@ describe("Jump to (map right-click menu)", () => {
     expect(failing.onJump).not.toHaveBeenCalled();
   });
 
+  it("drops a search's answer once the text is changed", async () => {
+    const { onJump, type, box } = await open({ places: [CHICAGO] });
+    type("Chicago");
+    fireEvent.change(box, { target: { value: "Paris" } }); // before Chicago's answer arrives
+    await new Promise((r) => setTimeout(r, 50));
+    expect(searches()).toEqual(["Chicago"]);
+    expect(onJump).not.toHaveBeenCalled();
+  });
+
+  it("ignores the Enter that confirms an input method's candidate", async () => {
+    const { onJump, box } = await open();
+    fireEvent.change(box, { target: { value: "41.858, -87.6085" } });
+    fireEvent.keyDown(box, { key: "Enter", isComposing: true });
+    expect(onJump).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Enter" });
+    expect(onJump).toHaveBeenCalled();
+  });
+
   it("offline, reads positions only and asks nobody", async () => {
     const { onJump, type } = await open({ online: false, places: [CHICAGO] });
     expect(screen.queryByText(/OpenStreetMap/)).toBeNull();

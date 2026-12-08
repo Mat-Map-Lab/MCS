@@ -132,10 +132,13 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
             value={text}
             onChange={(e) => {
               setText(e.target.value);
-              if (status.kind === "message") setStatus({ kind: "idle" });
+              // A search still running was for the old text: its answer is dropped.
+              if (status.kind === "searching") searchId.current++;
+              if (status.kind === "message" || status.kind === "searching") setStatus({ kind: "idle" });
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") go();
+              // Not the Enter that confirms an input method's candidate (IME).
+              if (e.key === "Enter" && !e.nativeEvent.isComposing) go();
             }}
           />
           <div className="muted jump-to-note">

@@ -117,12 +117,17 @@ impl Places {
         if let Some(hit) = self.cache.lock().unwrap().get(&key) {
             return Ok(hit.clone());
         }
+        const OFFLINE: &str = "Place search needs the internet: turn on the map's Online box";
         if !self.online.load(Ordering::Relaxed) {
-            return Err("Place search needs the internet: turn on the map's Online box".into());
+            return Err(OFFLINE.into());
         }
         let mut last = self.last.lock().unwrap();
         if let Some(wait) = last.map(|t| MIN_INTERVAL.saturating_sub(t.elapsed())) {
             std::thread::sleep(wait);
+        }
+        // The maps may have gone offline during the wait.
+        if !self.online.load(Ordering::Relaxed) {
+            return Err(OFFLINE.into());
         }
         *last = Some(Instant::now());
         let limit = LIMIT.to_string();
