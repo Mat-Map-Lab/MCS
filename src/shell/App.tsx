@@ -22,6 +22,7 @@ import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
 import { SetupView } from "./SetupView";
+import { VehicleTitle } from "./VehicleTitle";
 import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
@@ -133,6 +134,7 @@ export function App() {
     <div className="app">
       <header className="topbar">
         <ScreenMenu />
+        <VehicleTitle />
         <div className="brand">MCS</div>
         <div className="topbar-tools">
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />

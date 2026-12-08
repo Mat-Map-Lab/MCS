@@ -811,7 +811,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
                     need_streams = Some((v.compid, v.firmware));
                 }
                 if matches!(m, MavMessage::HEARTBEAT(_)) && v.firmware_version.is_none() && v.firmware != Firmware::Unknown {
-                    need_version = Some(v.compid);
+                    need_version = Some((v.compid, v.firmware));
                 }
             }
         }
@@ -835,24 +835,27 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
     if let Some((compid, fw)) = need_streams {
         maybe_request_streams(shared, slot, sysid, compid, fw);
     }
-    if let Some(compid) = need_version {
-        maybe_request_version(shared, slot, sysid, compid);
+    if let Some((compid, fw)) = need_version {
+        maybe_request_version(shared, slot, sysid, compid, fw);
     }
 }
 
 /// Ask for AUTOPILOT_VERSION (the exact firmware version, used to pick matching parameter
 /// documentation): REQUEST_MESSAGE, plus the older REQUEST_AUTOPILOT_CAPABILITIES for firmware
-/// from before it. Repeated on heartbeats until it arrives, a few times at most.
+/// from before it. Repeated on heartbeats until it arrives, a few times at most. On the first try
+/// an ArduPilot vehicle is also asked for its banner (version and board lines, shown in the top
+/// bar), once: it lands in the messages list, so it isn't repeated.
 #[allow(deprecated)] // REQUEST_AUTOPILOT_CAPABILITIES: still the only way for firmware before 2019
-fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8) {
-    {
+fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8, fw: Firmware) {
+    let first_try = {
         let mut req = shared.version_requested.lock().unwrap();
         let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
         if entry.1 >= VERSION_TRIES || entry.0.elapsed() < VERSION_RETRY {
             return;
         }
         *entry = (Instant::now(), entry.1 + 1);
-    }
+        entry.1 == 1
+    };
     let guard = slot.lock().unwrap();
     let Some(link) = guard.as_ref() else {
         // Link not stored yet (first packets of a connect): don't count this try.
@@ -864,6 +867,9 @@ fn maybe_request_version(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8
     let autopilot_version = 148.0; // AUTOPILOT_VERSION message id
     let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_REQUEST_MESSAGE, [autopilot_version, 0., 0., 0., 0., 0., 0.]));
     let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_REQUEST_AUTOPILOT_CAPABILITIES, [1., 0., 0., 0., 0., 0., 0.]));
+    if first_try && fw != Firmware::Px4 {
+        let _ = link.send(&command_long_msg(sysid, compid, MavCmd::MAV_CMD_DO_SEND_BANNER, [0.; 7]));
+    }
 }
 
 /// ArduPilot only streams telemetry on a link after a GCS asks for it (Mission Planner does the

@@ -486,6 +486,10 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         builder = builder.visible(true).focused(false).maximized(false).inner_size(1600.0, 900.0).always_on_bottom(true);
     }
     let main = builder
+        // Title from the page: "MCS - Mission Control System - <firmware> on <board>" (VehicleTitle.tsx).
+        .on_document_title_changed(|window, title| {
+            let _ = window.set_title(&title);
+        })
         .on_new_window(move |url, features| {
             if !is_app_url(&url) {
                 return NewWindowResponse::Deny;

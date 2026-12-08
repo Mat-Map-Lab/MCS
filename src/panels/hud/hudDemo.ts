@@ -9,6 +9,7 @@ export const DEMO_VEHICLE: VehicleState = {
   mavType: 1,
   vehicleClass: "plane",
   firmwareVersion: null,
+  board: null,
   armed: false,
   modeNum: 10,
   modeName: "AUTO",
