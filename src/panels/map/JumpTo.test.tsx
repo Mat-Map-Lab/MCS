@@ -52,6 +52,23 @@ describe("Jump to (map right-click menu)", () => {
     expect(onJump).toHaveBeenCalledWith({ lat: 41.858, lon: -87.6085 });
   });
 
+  it("keeps its keys from the map's own listeners (fence drawing, measuring)", async () => {
+    const { box, type } = await open();
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
+    try {
+      type("Chicago"); // Enter, not a position: the window stays open
+      fireEvent.keyDown(box, { key: "Escape" });
+      expect(heard).not.toHaveBeenCalled();
+      // A click on the window's background doesn't take the focus out of it (default prevented);
+      // a click in the box does.
+      expect(fireEvent.mouseDown(screen.getByText("Jump to"))).toBe(false);
+      expect(fireEvent.mouseDown(box)).toBe(true);
+    } finally {
+      window.removeEventListener("keydown", heard);
+    }
+  });
+
   it("ignores the Enter that confirms an input method's candidate", async () => {
     const { onJump, box } = await open();
     fireEvent.change(box, { target: { value: "41.858, -87.6085" } });

@@ -69,8 +69,16 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
         className="modal jump-to-modal"
         role="dialog"
         aria-label="Jump to"
-        onMouseDown={(e) => e.stopPropagation()}
+        onMouseDown={(e) => {
+          e.stopPropagation();
+          // A click on the window's background keeps the focus in the window (not the page body,
+          // where its keys would go past it).
+          if (!(e.target as HTMLElement).closest("input, button, select, textarea")) e.preventDefault();
+        }}
         onKeyDown={(e) => {
+          // The window's keys are its own: Enter / Esc must not also reach the map's listeners
+          // on the window (finish a fence polygon, finish or cancel measuring).
+          e.stopPropagation();
           if (e.key === "Escape") props.onClose();
         }}
       >
