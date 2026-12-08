@@ -307,9 +307,9 @@ export function MapPanel() {
       {menu && createPortal(
         <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
           <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>{formatPosition(menu.lat, menu.lon, 7, coords)}</div>
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
           <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
         </div>,
         containerRef.current?.ownerDocument.body ?? document.body,
       )}

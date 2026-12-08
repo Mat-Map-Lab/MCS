@@ -33,7 +33,8 @@ export function jumpMap(map: MlMap, t: JumpTarget) {
   }
 }
 
-/** The menu entry. `onOpen` opens the window; `done` closes the menu. */
+/** The menu entry, in the map tools' group (after Measure distance: neither changes the plan or
+ *  the vehicle). `onOpen` opens the window; `done` closes the menu. */
 export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) {
   return (
     <button

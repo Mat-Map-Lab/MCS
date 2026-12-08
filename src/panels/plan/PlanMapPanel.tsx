@@ -583,8 +583,8 @@ export function PlanMapPanel() {
             <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
           )}
           {menu.index === null && <button onClick={() => menuAction(() => setHome(menu.lat, menu.lon))}>Set home here</button>}
-          {menu.index === null && <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />}
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
 
           {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
           {menuLeg && (
