@@ -1,7 +1,10 @@
-// Legs with a Terrain end: the slope the autopilot flies, from the ground under the leg.
+// The mission's legs over the ground (SRTM): the slope flown on a leg with a Terrain end, and how
+// close a straight leg comes to the ground.
 //
-// The autopilot follows the ground on such a leg; it doesn't fly a straight line between the two
-// ends. ArduPlane (ArduPlane/altitude.cpp) keeps a Terrain target as a height above the ground and
+// Terrain legs assume the vehicle has terrain data on board (ArduPilot's pre-arm waits for it:
+// "waiting for terrain data"; it checks each waypoint and points ~1 km round it, not the whole
+// leg). The autopilot then follows the ground on such a leg; it doesn't fly a straight line
+// between the two ends. ArduPlane (ArduPlane/altitude.cpp) keeps a Terrain target as a height above the ground and
 // compares it with the terrain under the aircraft on every update, blending the height above
 // ground from the start of the leg to the waypoint's (set_offset_altitude_location,
 // set_target_altitude_proportion*). Copter (AC_WPNav advance_wp_target_along_track) re-reads the
@@ -111,25 +114,57 @@ export function legSlopes(samples: readonly Sample[], z: readonly number[]): Ter
   return { aoc, climb, descent };
 }
 
-// ---------------------------------------------------------------- without terrain data
+// ---------------------------------------------------------------- clearance over the ground
 
-/** A plane with no terrain data, or TERRAIN_ENABLE = 0, flies a Terrain altitude as one above
- *  home, in a straight line: ArduPlane's set_target_altitude_location adds home.alt (a Terrain
- *  Location is also relative_alt, AP_Common/Location.cpp) before it checks for terrain, and
- *  follows the ground only when height_above_terrain() answers. (Copter instead calls its terrain
- *  failsafe: not modelled.) */
-const aboveHome = (p: LegEnd): LegEnd => (p.frame === FRAME_TERRAIN ? { ...p, frame: FRAME_REL } : p);
-
-/** Closer to the ground than this, flying Terrain altitudes above home, is marked. ArduPlane has no
- *  parameter for it: ~100 ft. */
+/** Closer to the ground than this is marked (yellow; below it, red). ArduPilot has no parameter
+ *  for it: ~100 ft. */
 export const CLEARANCE_M = 30;
+
+/** The lowest height above the ground along a leg (m; negative = into it) and where (m from the
+ *  start of the leg). */
+export interface Clearance {
+  m: number;
+  at: number;
+}
+
+/** The lowest point of profile `z` over `ground`. */
+export function lowestClearance(samples: readonly Sample[], z: readonly number[], ground: readonly number[]): Clearance {
+  let k = 0;
+  for (let j = 1; j < z.length; j++) if (z[j] - ground[j] < z[k] - ground[k]) k = j;
+  return { m: z[k] - ground[k], at: samples[k].s };
+}
+
+/** ArduPlane's ALT_SLOPE_MIN default (m): a smaller altitude change isn't sloped. */
+export const ALT_SLOPE_MIN_DEFAULT = 15;
+
+/** The clearance of a leg the autopilot flies as a straight line: one *to* an Absolute or Relative
+ *  waypoint (whatever the vehicle's terrain data). Null without home for a Relative end.
+ *  `slopeMin`: a plane's ALT_SLOPE_MIN (null: not a plane). ArduPlane's set_offset_altitude_location
+ *  drops the slope when the change is under ALT_SLOPE_MIN (or it is ≤ 0) and goes to the new
+ *  altitude straight away, so a small descent is checked at the lower altitude the whole leg. */
+export function straightClearance(a: LegEnd, b: LegEnd, samples: readonly Sample[], ground: readonly number[], homeAlt: number | null, slopeMin: number | null): Clearance | null {
+  let z = flownProfile(a, b, samples, ground, homeAlt);
+  if (!z) return null;
+  const drop = z[0] - z[z.length - 1];
+  if (slopeMin !== null && drop > 0 && (slopeMin <= 0 || drop < slopeMin)) z = z.map(() => z![z!.length - 1]);
+  return lowestClearance(samples, z, ground);
+}
+
+// ---------------------------------------------------------------- TERRAIN_ENABLE = 0
+
+/** A plane with TERRAIN_ENABLE = 0 (or no terrain data on board) flies a Terrain altitude as one
+ *  above home, in a straight line: ArduPlane's set_target_altitude_location adds home.alt (a
+ *  Terrain Location is also relative_alt, AP_Common/Location.cpp) before it checks for terrain,
+ *  and follows the ground only when height_above_terrain() answers. MCS assumes the data is on
+ *  board (pre-arm waits for it), so this is shown only when TERRAIN_ENABLE is read as 0.
+ *  (Copter calls its terrain failsafe instead: mission/terrainOff.ts.) */
+const aboveHome = (p: LegEnd): LegEnd => (p.frame === FRAME_TERRAIN ? { ...p, frame: FRAME_REL } : p);
 
 export interface AboveHomeLeg {
   /** The straight leg's climb angle (degrees, + climbing). */
   aoc: number;
-  /** Its lowest height above the ground (m; negative = into it) and where (m from the start of
-   *  the leg); null while the ground isn't known. */
-  clearance: { m: number; at: number } | null;
+  /** Its lowest point over the ground; null while the ground isn't known. */
+  clearance: Clearance | null;
 }
 
 /** The leg as a plane flies it with Terrain altitudes taken above home, or null without home.
@@ -139,25 +174,33 @@ export function aboveHomeLeg(a: LegEnd, b: LegEnd, samples: readonly Sample[], g
   if (!z) return null;
   const n = samples.length - 1;
   const aoc = samples[n].s > 0 ? Math.atan2(z[n] - z[0], samples[n].s) * DEG : 0;
-  if (!ground) return { aoc, clearance: null };
-  let k = 0;
-  for (let j = 1; j <= n; j++) if (z[j] - ground[j] < z[k] - ground[k]) k = j;
-  return { aoc, clearance: { m: z[k] - ground[k], at: samples[k].s } };
+  return { aoc, clearance: ground ? lowestClearance(samples, z, ground) : null };
 }
 
 // ---------------------------------------------------------------- the ground, looked up
 
-/** What the table shows for a leg with a Terrain end. */
+/** What the table shows for a leg: one with a Terrain end (its slope over the ground), one checked
+ *  against the ground (a straight leg), or both. */
 export interface TerrainLegState {
-  /** "loading": asking (a 1° square may be downloading); "missing": no ground known here
-   *  (offline, or no SRTM data). */
+  /** "loading": asking (a 1° square may be downloading); "missing": no ground known somewhere
+   *  along the leg (offline, or no SRTM data), so it can't be checked. */
   status: "ok" | "loading" | "missing";
-  /** Following the ground: null until it is known (while loading: the last answer, as the leg
-   *  moves). */
+  /** An end is in the Terrain frame (the angle is worked out here, read-only). */
+  terrain: boolean;
+  /** The waypoint is in the Terrain frame: the leg follows the ground. Else, from a Terrain start,
+   *  it is flown straight from the height above the ground there. */
+  follows: boolean;
+  /** Terrain legs, following the ground: null until it is known (while loading: the last answer,
+   *  as the leg moves). */
   follow: TerrainLeg | null;
-  /** As flown with Terrain altitudes above home (no terrain data on board, or TERRAIN_ENABLE 0);
-   *  null without home. Its clearance needs the ground. */
+  /** Terrain legs, as a plane with TERRAIN_ENABLE 0 flies them (above home); null without home.
+   *  Its clearance needs the ground. */
   aboveHome: AboveHomeLeg | null;
+  /** Legs flown straight (to an Absolute or Relative waypoint, not from home, not to a takeoff or
+   *  land item): the lowest point over the ground, once known; null otherwise. */
+  clearance: Clearance | null;
+  /** Whether this leg gets the straight-line clearance check at all. */
+  checked: boolean;
 }
 
 const keyOf = (lat: number, lon: number) => `${lat.toFixed(4)},${lon.toFixed(4)}`;
@@ -176,26 +219,45 @@ interface Want {
   a: LegEnd;
   b: LegEnd;
   samples: Sample[];
+  terrain: boolean;
+  follows: boolean;
+  checked: boolean;
 }
 
-/** The legs with a Terrain end (by the index of the item each goes to), as nextLegs in geo.ts. */
-function terrainLegsOf(home: MissionItem | null, items: MissionItem[]): Want[] {
+/** Takeoff and land items: their legs leave or reach the ground on purpose (NAV_LAND,
+ *  NAV_TAKEOFF, NAV_VTOL_TAKEOFF, NAV_VTOL_LAND). */
+const GROUND_ENDS = new Set([21, 22, 84, 85]);
+
+/** The legs to look at (by the index of the item each goes to), as nextLegs in geo.ts: those with
+ *  a Terrain end, and with `check` the ones flown straight (not from home: the vehicle takes off
+ *  first). */
+function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean): Want[] {
   const out: Want[] = [];
   let prev: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  let fromHome = true;
+  let prevGround = false;
   items.forEach((it, i) => {
     if (!isPositional(it)) return;
     const cur: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
-    if (prev && (prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN)) out.push({ to: i, a: prev, b: cur, samples: legSamples(prev, cur) });
+    const ground = GROUND_ENDS.has(it.command);
+    if (prev) {
+      const terrain = prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN;
+      const checked = check && !fromHome && !ground && !prevGround && cur.frame !== FRAME_TERRAIN && (cur.frame === FRAME_ABS || cur.frame === FRAME_REL);
+      if (terrain || checked) out.push({ to: i, a: prev, b: cur, samples: legSamples(prev, cur), terrain, follows: cur.frame === FRAME_TERRAIN, checked });
+    }
     prev = cur;
+    fromHome = false;
+    prevGround = ground;
   });
   return out;
 }
 
-/** The flown slopes of every leg with a Terrain end, by the index of the item it goes to. Looks
- *  the ground up as needed (downloading SRTM squares when the maps are online); one request at a
- *  time. `enabled` false: none (not the mission list). */
-export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], enabled: boolean): Map<number, TerrainLegState> {
-  const wants = useMemo(() => (enabled ? terrainLegsOf(home, items) : []), [home, items, enabled]);
+/** Every leg's slope over the ground (a Terrain end) and clearance (flown straight), by the index
+ *  of the item it goes to. Looks the ground up as needed (downloading SRTM squares when the maps
+ *  are online); one request at a time. `enabled` false: none (not the mission list). `check`: run
+ *  the clearance check (aircraft only); `slopeMin` as straightClearance. */
+export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], enabled: boolean, check = false, slopeMin: number | null = null): Map<number, TerrainLegState> {
+  const wants = useMemo(() => (enabled ? legsOf(home, items, check) : []), [home, items, enabled, check]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
   /** Bumped when an answer arrives, to work the legs out again. */
   const [version, setVersion] = useState(0);
@@ -272,18 +334,20 @@ export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], e
         g.push(h);
       }
       const known = g.length === w.samples.length;
-      const above = aboveHomeLeg(w.a, w.b, w.samples, known ? g : null, homeAlt);
-      const z = known ? flownProfile(w.a, w.b, w.samples, g, homeAlt) : null;
-      if (z) {
-        const leg = legSlopes(w.samples, z);
-        last.current.set(w.to, leg);
-        out.set(w.to, { status: "ok", follow: leg, aboveHome: above });
-      } else if (known) out.set(w.to, { status: "ok", follow: null, aboveHome: above }); // Relative without home
-      else if (noGround) out.set(w.to, { status: "missing", follow: null, aboveHome: above });
-      else out.set(w.to, { status: "loading", follow: last.current.get(w.to) ?? null, aboveHome: above });
+      const base = { terrain: w.terrain, follows: w.follows, checked: w.checked };
+      const above = w.terrain ? aboveHomeLeg(w.a, w.b, w.samples, known ? g : null, homeAlt) : null;
+      const clearance = known && w.checked ? straightClearance(w.a, w.b, w.samples, g, homeAlt, slopeMin) : null;
+      const z = known && w.terrain ? flownProfile(w.a, w.b, w.samples, g, homeAlt) : null;
+      if (known) {
+        // Relative without home: follow null.
+        const leg = z ? legSlopes(w.samples, z) : null;
+        if (leg) last.current.set(w.to, leg);
+        out.set(w.to, { ...base, status: "ok", follow: leg, aboveHome: above, clearance });
+      } else if (noGround) out.set(w.to, { ...base, status: "missing", follow: null, aboveHome: above, clearance: null });
+      else out.set(w.to, { ...base, status: "loading", follow: w.terrain ? last.current.get(w.to) ?? null : null, aboveHome: above, clearance: null });
     }
     return out;
     // `version` (an answer arrived) changes what `ground` holds.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wants, homeAlt, version]);
+  }, [wants, homeAlt, slopeMin, version]);
 }

@@ -32,7 +32,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   solved with minimal perturbation; drags are a rope that stops where locks can't follow
   (markers stay draggable, no map pan); home never moves. `locks` are UI-only: kept by undo /
   reorder, stripped by `toMission`. A leg with a Terrain end follows the ground: no Angle lock
-  (`altOffsets`); its Angle and checks come from `mission/terrainLegs.ts` (firmware rules there).
+  (`altOffsets`); Angle, ground clearance: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no
   home item; fence always frame GLOBAL). Commands 5000-5004 / 5100 carry `kind`; a polygon is a
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on

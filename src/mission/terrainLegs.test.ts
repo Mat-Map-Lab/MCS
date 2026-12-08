@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { nextLegs } from "./geo";
-import { type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, flownProfile, legSamples, legSlopes } from "./terrainLegs";
+import { type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, flownProfile, legSamples, legSlopes, straightClearance } from "./terrainLegs";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -78,6 +78,46 @@ describe("aboveHomeLeg (no terrain data on board, or TERRAIN_ENABLE 0)", () => {
 
   it("needs home", () => {
     expect(aboveHomeLeg(A(100, 10), B(100, 10), s, ramp, null)).toBeNull();
+  });
+});
+
+describe("straightClearance (legs to an Absolute or Relative waypoint)", () => {
+  const s = legSamples(A(0, 0), B(0, 0));
+  const d = s.at(-1)!.s;
+  /** Flat 100 m with a 250 m hill in the middle. */
+  const hill = s.map((p) => (Math.abs(p.s - d / 2) < 100 ? 250 : 100));
+
+  it("finds where the straight line comes lowest over the ground, and into it", () => {
+    const c = straightClearance(A(300, 0), B(200, 0), s, hill, null, null)!; // 300 → 200 AMSL
+    expect(c.m).toBeLessThan(0); // ~250 AMSL line over the 250 m hill top: just into it
+    expect(Math.abs(c.at - d / 2)).toBeLessThan(130);
+    expect(straightClearance(A(400, 0), B(400, 0), s, hill, null, null)!.m).toBeCloseTo(150, 6);
+  });
+
+  it("Relative ends use home's altitude, and need it", () => {
+    // Home 0 m (field elevation 0), Rel 100 over the 250 m hill: 150 m into it.
+    expect(straightClearance(A(100, 3), B(100, 3), s, hill, 0, null)!.m).toBeCloseTo(-150, 6);
+    expect(straightClearance(A(100, 3), B(100, 3), s, hill, null, null)).toBeNull();
+  });
+
+  it("an Absolute altitude below a high field goes into the ground", () => {
+    const field = s.map(() => 1500); // field elevation 1500 m, Abs 1400 meant as above the field
+    expect(straightClearance(A(1600, 0), B(1400, 0), s, field, 1500, null)!.m).toBeCloseTo(-100, 6);
+  });
+
+  it("a Terrain start flies straight from its height above the ground there", () => {
+    // 100 m above the 100 m ground at the start (200 AMSL) to Abs 200: level at 200, into the hill.
+    expect(straightClearance(A(100, 10), B(200, 0), s, hill, null, null)!.m).toBeCloseTo(-50, 6);
+  });
+
+  it("a plane's descent under ALT_SLOPE_MIN is flown at the lower altitude the whole leg", () => {
+    const ground = s.map((p) => (p.s < 100 ? 190 : 100)); // a 190 m ridge at the start
+    // 210 → 200 AMSL: the line clears the ridge by ~20 m, but ArduPlane goes to 200 at once.
+    expect(straightClearance(A(210, 0), B(200, 0), s, ground, null, null)!.m).toBeGreaterThan(19);
+    expect(straightClearance(A(210, 0), B(200, 0), s, ground, null, 15)!.m).toBeCloseTo(10, 6);
+    expect(straightClearance(A(210, 0), B(200, 0), s, ground, null, 0)!.m).toBeCloseTo(10, 6); // 0: never sloped
+    expect(straightClearance(A(240, 0), B(200, 0), s, ground, null, 15)!.m).toBeGreaterThan(40); // 40 m: sloped
+    expect(straightClearance(A(200, 0), B(210, 0), s, ground, null, 15)!.m).toBeCloseTo(10, 6); // a climb: the line
   });
 });
 

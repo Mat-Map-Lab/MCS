@@ -12,7 +12,7 @@ import { autopilotParamValue, paramStore, readParamsByName, singleParamStore } f
 import { useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem } from "../core/types";
-import { type Family, PLANE, familyOf } from "./catalog";
+import { COPTER, type Family, PLANE, familyOf } from "./catalog";
 
 const WAYPOINT = 16;
 const LAND = 21;
@@ -123,9 +123,15 @@ export function fieldFallback(items: MissionItem[], index: number, home: Mission
   return value === undefined ? undefined : { value, source: `the vehicle's ${f.param} (${param(f.param!)})` };
 }
 
-/** Other parameters the mission table reads the same way: TERRAIN_ENABLE 0 makes a plane fly
- *  Terrain altitudes above home (mission/terrainLegs.ts). */
-const ALSO_READ: { family: Family; param: string }[] = [{ family: PLANE, param: "TERRAIN_ENABLE" }];
+/** Other parameters the mission table reads the same way: TERRAIN_ENABLE (and Copter's rangefinder
+ *  source) for Terrain waypoints (mission/terrainOff.ts), ALT_SLOPE_MIN for the clearance of a
+ *  plane's small descents (mission/terrainLegs.ts). */
+const ALSO_READ: { family: Family; param: string }[] = [
+  { family: PLANE, param: "TERRAIN_ENABLE" },
+  { family: PLANE, param: "ALT_SLOPE_MIN" },
+  { family: COPTER, param: "TERRAIN_ENABLE" },
+  { family: COPTER, param: "WPNAV_RFND_USE" },
+];
 
 /** The parameters a vehicle family's fallbacks (and ALSO_READ) use. */
 export function fallbackParams(family: Family): string[] {

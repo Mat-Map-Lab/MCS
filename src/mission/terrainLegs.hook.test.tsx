@@ -34,6 +34,28 @@ describe("useTerrainLegs", () => {
     expect(app.commands().filter((c) => c.cmd === "terrain_elevations")).toHaveLength(1);
   });
 
+  it("checks straight legs against the ground: not from home, not to or from takeoff / land", async () => {
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(([, lon]) => (lon > -86.985 && lon < -86.975 ? 350 : 200)) : undefined),
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const TAKEOFF = 22;
+    const LAND = 21;
+    // Home at 200 m; Rel 100 = 300 m AMSL, over a 350 m ridge between items 2 and 3.
+    const items = [{ ...wp(-87, 3), command: TAKEOFF }, wp(-86.99, 3), wp(-86.97, 3), { ...wp(-86.96, 3, 0), command: LAND }, wp(-86.95, 10)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true, true, 15));
+    await settle();
+    await settle();
+    // Not looked at: H → 1 (from home), 1 → 2 (from the takeoff), 3 → 4 (to the land).
+    expect([...result.current.keys()]).toEqual([2, 4]);
+    const ridge = result.current.get(2)!;
+    expect(ridge.checked).toBe(true);
+    expect(ridge.clearance!.m).toBeCloseTo(-50, 6);
+    const ter = result.current.get(4)!; // from the land to a Terrain waypoint: follows the ground
+    expect([ter.terrain, ter.checked]).toEqual([true, false]);
+  });
+
   it("asks again while a square downloads, and says when there is no data", async () => {
     let downloading = true;
     await startApp({
