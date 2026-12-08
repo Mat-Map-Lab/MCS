@@ -848,8 +848,11 @@ function ListTable() {
     if (!c || c.m >= CLEARANCE_M) return null;
     // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
     // forest reads higher than the bare ground (marked too: flying below the rooftops is the
-    // danger); towers and wires aren't in it.
-    const surface = "the SRTM surface (ground, buildings or trees)";
+    // danger); towers and wires aren't in it. The web planner's Mapzen Terrain Tiles (web/terrain.ts)
+    // mix SRTM with bare-ground models (USGS 3DEP in the US), which leave buildings and trees out.
+    const surface = WEB
+      ? "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
+      : "the SRTM surface (ground, buildings or trees)";
     const where = `${fmtLen("dist", c.at)} along it (towers and wires aren't checked)`;
     return c.m < 0
       ? { level: "danger", text: `${flown}, the leg to this waypoint passes ${fmtLen("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.` }
