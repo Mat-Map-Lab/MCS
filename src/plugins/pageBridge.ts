@@ -56,12 +56,33 @@ const granted = (pluginId: string): PluginPermission[] =>
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const sizeOf = (v: unknown) => JSON.stringify(v ?? null).length;
 
+type Send = (target: Window, msg: object) => void;
+const senders = new WeakMap<Window, Send>();
+
+/** A postMessage whose messages come from `win`. A message's `source` is the window whose
+ *  script called postMessage, not the window holding the iframe: from a pop-out (whose panels run
+ *  in the main window's JavaScript) a plain call would come from the main window, and a page
+ *  that checks `e.source === parent`, as docs/plugins.md tells it to, would drop it. A function
+ *  made by `win`'s own Function constructor runs as `win`'s script. */
+export function senderIn(win: Window): Send {
+  let send = senders.get(win);
+  if (!send) {
+    const make = (win as Window & typeof globalThis).Function;
+    send = new make("target", "msg", 'target.postMessage(msg, "*");') as Send;
+    senders.set(win, send);
+  }
+  return send;
+}
+
 /** Connect `frame` (showing plugin `pluginId`'s page) to MCS. Returns the disconnect. */
 export function connectPage(frame: HTMLIFrameElement, pluginId: string): () => void {
   const win = frame.ownerDocument.defaultView;
   if (!win) return () => {};
   // An opaque-origin (sandboxed) page can only be addressed as "*"; it is this iframe's window.
-  const post = (msg: object) => frame.contentWindow?.postMessage({ mcs: 1, ...msg }, "*");
+  const send = senderIn(win);
+  const post = (msg: object) => {
+    if (frame.contentWindow) send(frame.contentWindow, { mcs: 1, ...msg });
+  };
   const refuse = (what: string, why: string) => {
     void api.systemLogWrite("warn", `plugin ${pluginId}: page's ${what} refused: ${why}`);
     post({ type: "refused", what, why });
