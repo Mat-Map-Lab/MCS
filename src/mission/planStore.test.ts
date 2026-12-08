@@ -205,6 +205,20 @@ describe("constraints (locks)", () => {
     expect(pos()).toEqual(start);
   });
 
+  it("a climb-angle lock is removed, with a note, when its leg gets a Terrain end", () => {
+    const [, b, c] = east(3);
+    ps.setLock([b, c], "aoc", true);
+    ps.updateItem(b, (it) => ({ ...it, frame: 10 }), true, "mission"); // legs a → b and b → c
+    const items = ps.planStore.get().items;
+    expect(ps.locksOf(items[1])).toEqual([]);
+    expect(ps.locksOf(items[2])).toEqual([]);
+    expect(lastToast()).toContain("rows 2, 3");
+    expect(ps.editLeg(c, "aoc", 3)).toBe(false);
+    expect(lastToast()).toContain("follows the ground");
+    ps.undo("mission"); // back to Rel, locks and all
+    expect(ps.locksOf(ps.planStore.get().items[1])).toEqual(["aoc"]);
+  });
+
   it("are never sent to the vehicle or written to a file", () => {
     const [a] = east(2);
     ps.setHome(39.99, -87);

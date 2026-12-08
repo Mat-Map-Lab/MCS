@@ -482,8 +482,8 @@ export function PlanMapPanel() {
       </button>
     );
   };
-  /** The leg menu.leg's two ends ("3 → 4", H = home) and whether its climb angle can be worked
-   *  out (not across altitude frames that can't be compared). */
+  /** The leg menu.leg's two ends ("3 → 4", H = home) and why its climb angle can't be locked
+   *  (altitude frames that can't be compared, a leg that follows the ground), if it can't. */
   const menuLeg = (() => {
     if (menu?.kind !== "mission" || menu.leg === undefined) return null;
     const s = planStore.get();
@@ -493,7 +493,11 @@ export function PlanMapPanel() {
     const from = path[k - 1].index;
     const legs = nextLegs(s.home, s.items);
     const leg = from === -1 ? legs.home : legs.items[from];
-    return { name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`, end: menu.leg, aoc: leg?.aoc != null };
+    return {
+      name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`, end: menu.leg,
+      noAoc: leg?.terrain ? "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+        : leg?.aoc == null ? "Can't compare these altitude frames" : undefined,
+    };
   })();
   return (
     <div className="map-panel">
@@ -582,7 +586,7 @@ export function PlanMapPanel() {
               <div className="menu-coords">Leg {menuLeg.name}</div>
               {lockToggle(menuLeg.end, "dist", "distance")}
               {lockToggle(menuLeg.end, "bearing", "bearing")}
-              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.aoc ? undefined : "Can't compare these altitude frames")}
+              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
             </>
           )}
 

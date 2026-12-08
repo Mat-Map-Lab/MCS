@@ -8,6 +8,7 @@ import { startVehicleMission } from "./mission/vehicleMission";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./config/paramStore";
 import { startFallbackReads } from "./mission/fallbacks";
+import { startTerrainOffWatch } from "./mission/terrainOff";
 import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
@@ -32,6 +33,7 @@ if (!WEB) {
   startSitlEvents().catch((e) => console.error("sitl listener failed", e));
   startParams().catch((e) => console.error("parameter listener failed", e));
   startFallbackReads();
+  startTerrainOffWatch();
   startLogic();
   // Plugin services' state and drawings (listeners only; services start from Rust or CONFIG > Plugins).
   startPluginServices();

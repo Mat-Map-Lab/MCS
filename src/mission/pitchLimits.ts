@@ -76,3 +76,16 @@ export function steepLeg(aoc: number | null, limits: ClimbLimits | null): string
   const what = aoc >= 0 ? "climb" : "descent";
   return `Steeper than this vehicle can fly: a ${Math.abs(aoc).toFixed(1)}° ${what}, limit ${lim.deg.toFixed(1)}° (${lim.source}). Move the waypoints apart or change the altitudes.`;
 }
+
+/** As steepLeg, for a leg that follows the ground (mission/terrainLegs.ts): why its steepest climb
+ *  or descent (degrees, both ≥ 0, over `window`, a length as shown) is more than the vehicle can
+ *  fly, or null. */
+export function steepTerrainLeg(climb: number, descent: number, window: string, limits: ClimbLimits | null): string | null {
+  if (!limits) return null;
+  const over = (deg: number, lim: AngleLimit | null) => !!lim && deg > lim.deg + 1e-6;
+  const what = over(climb, limits.climb) ? "climb" : over(descent, limits.descend) ? "descent" : null;
+  if (!what) return null;
+  const deg = what === "climb" ? climb : descent;
+  const lim = (what === "climb" ? limits.climb : limits.descend)!;
+  return `Steeper than this vehicle can fly where it follows the ground: a ${deg.toFixed(1)}° ${what} over ${window}, limit ${lim.deg.toFixed(1)}° (${lim.source}). Route the leg around the slope, or give the waypoint an Absolute altitude that clears it.`;
+}

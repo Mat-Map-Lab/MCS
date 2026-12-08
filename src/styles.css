@@ -1306,9 +1306,17 @@ button.fav.on { color: #ffd040; }
 /* A leg steeper than the vehicle's pitch / climb limits (mission/pitchLimits.ts): yellow until fixed. */
 .wp-table td.leg .leg-val.warn { background: color-mix(in srgb, var(--warn) 30%, transparent); }
 .wp-table td.leg .leg-val.warn:not(.lit):not(.hov) { border-color: var(--warn); }
-/* A value the firmware never reads (Plane LOITER_TIME radius; mission/fallbacks.ts): the same yellow. */
+/* The Angle of a leg that follows the ground (mission/terrainLegs.ts): worked out, not editable;
+   italic like a fallback, faint while the terrain is looked up or unknown. */
+.wp-table td.leg .terrain-angle { font-style: italic; cursor: default; }
+.wp-table td.leg .terrain-angle.faint { color: var(--text-muted); }
+/* A value the firmware never reads (Plane LOITER_TIME radius; mission/fallbacks.ts): the same yellow.
+   Also a Terrain frame the connected vehicle won't follow (mission/terrainOff.ts). */
 .wp-table tr td.ignored-value { background: color-mix(in srgb, var(--warn) 30%, transparent); box-shadow: inset 0 0 0 1px var(--warn); }
-/* Editing a leg value: the leg box is the edit box (no second box inside it). */
+.wp-table tr td.ignored-value select { background: color-mix(in srgb, var(--warn) 30%, var(--bg-input)); }
+/* The Alt of a waypoint whose leg comes close to the ground (yellow, ignored-value above) or passes
+   into it (red; mission/terrainLegs.ts clearance). */
+.wp-table tr td.ground-danger { background: color-mix(in srgb, var(--danger) 35%, transparent); box-shadow: inset 0 0 0 1px var(--danger); }/* Editing a leg value: the leg box is the edit box (no second box inside it). */
 .wp-table td.leg .leg-val input.num, .wp-table td.leg .leg-val input.num:hover, .wp-table td.leg .leg-val input.num:focus {
   border-color: transparent; background: transparent;
 }

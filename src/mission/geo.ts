@@ -52,17 +52,23 @@ export interface NextLeg {
   /** Degrees true, 0-360. */
   bearing: number;
   /** Climb (+) / descent (-) angle in degrees; null when the two altitudes can't be compared
-   *  (e.g. terrain-relative vs another frame). */
+   *  (Rel vs Abs without home) or the leg follows the terrain (see `terrain`). */
   aoc: number | null;
+  /** An end is in the Terrain frame: the autopilot follows the ground along the leg (ArduPlane
+   *  re-reads the terrain under the aircraft every update; Copter every tick), so the angle
+   *  between the ends isn't the slope flown and can't be locked; mission/terrainLegs.ts works out
+   *  the flown profile from the ground. */
+  terrain: boolean;
 }
 
-const FRAME_ABS = 0;
-const FRAME_REL = 3;
+export const FRAME_ABS = 0;
+export const FRAME_REL = 3;
+export const FRAME_TERRAIN = 10;
 
 /**
  * For home and each item: bearing and climb angle to the next waypoint (non-positional items
  * like DO_JUMP are skipped; they and the last waypoint get null). Altitudes in the same frame are
- * compared directly; Rel vs Abs uses the home altitude.
+ * compared directly; Rel vs Abs uses the home altitude; a leg with a Terrain end has no angle here.
  */
 export function nextLegs(home: MissionItem | null, items: MissionItem[]): { home: NextLeg | null; items: (NextLeg | null)[] } {
   const hasHome = !!home && (home.x !== 0 || home.y !== 0);
@@ -80,8 +86,10 @@ export function nextLegs(home: MissionItem | null, items: MissionItem[]): { home
     const a = pts[k];
     const b = pts[k + 1];
     const dist = distanceM(a.lat, a.lon, b.lat, b.lon);
+    const terrain = a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN;
     let dz: number | null = null;
-    if (a.frame === b.frame) dz = b.alt - a.alt;
+    if (terrain) dz = null;
+    else if (a.frame === b.frame) dz = b.alt - a.alt;
     else {
       const za = amsl(a);
       const zb = amsl(b);
@@ -90,6 +98,7 @@ export function nextLegs(home: MissionItem | null, items: MissionItem[]): { home
     const leg: NextLeg = {
       bearing: bearingDeg(a.lat, a.lon, b.lat, b.lon),
       aoc: dz === null || dist < 0.1 ? null : (Math.atan2(dz, dist) * 180) / Math.PI,
+      terrain,
     };
     if (a.index === -1) out.home = leg;
     else out.items[a.index] = leg;

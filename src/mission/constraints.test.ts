@@ -126,6 +126,17 @@ describe("constraint solver", () => {
     expect(dist(r.points[0], r.points[1])).toBeCloseTo(dist(pts[0], pts[1]), 2); // can't stretch
   });
 
+  it("a leg with a Terrain end takes no climb angle, Terrain to Terrain too (it follows the ground)", () => {
+    const mixed = line(3);
+    mixed[1].frame = 10;
+    expect(solve(mixed, 0, { kind: "leg", point: 1, attr: "aoc", value: 5 }).ok).toBe(false);
+    expect(solve(mixed, 0, { kind: "leg", point: 2, attr: "aoc", value: 5 }).ok).toBe(false);
+    const ground = line(3).map((p) => ({ ...p, frame: 10 }));
+    expect(solve(ground, 0, { kind: "leg", point: 1, attr: "aoc", value: 5 }).ok).toBe(false);
+    // Same-frame Rel and Abs legs still do.
+    expect(solve(line(3), 0, { kind: "leg", point: 1, attr: "aoc", value: 5 }).ok).toBe(true);
+  });
+
   it("refuses a typed value the locks can't allow", () => {
     const pts = line(3, { 1: ["pos"], 2: ["pos"] });
     const r = solve(pts, 0, { kind: "leg", point: 2, attr: "dist", value: 300 });

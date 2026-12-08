@@ -35,11 +35,18 @@ import {
   isPositional,
   loadCatalog,
   mapping,
+  COPTER,
+  PLANE,
   setField,
 } from "../../mission/catalog";
 import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
-import { legDistances, nextLegs } from "../../mission/geo";
-import { climbLimits, legIsSloped, steepLeg } from "../../mission/pitchLimits";
+import { FRAME_TERRAIN, legDistances, nextLegs } from "../../mission/geo";
+import { climbLimits, legIsSloped, steepLeg, steepTerrainLeg } from "../../mission/pitchLimits";
+import { ALT_SLOPE_MIN_DEFAULT, CLEARANCE_M, type Clearance, SLOPE_WINDOW_M, type TerrainLegState, useTerrainLegs } from "../../mission/terrainLegs";
+import { terrainOffStore } from "../../mission/terrainOff";
+
+/** How a cell is marked: yellow (caution) or red (into the ground). */
+type Level = "warn" | "danger";
 import { paramStore } from "../../config/paramStore";
 import {
   type LegAttr,
@@ -606,6 +613,13 @@ function ListTable() {
     [params, family],
   );
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
+  /** Legs with a Terrain end: the slope flown over the ground (looked up), by the row they go to. */
+  // and every straight leg's clearance over the ground (aircraft only; a plane's small descents at
+  // the lower altitude, as ALT_SLOPE_MIN makes it fly them).
+  const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
+  const terrainLegs = useTerrainLegs(plan.home, plan.items, isMission, family === PLANE || family === COPTER, slopeMin);
+  /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */
+  const terrainOff = useStore(terrainOffStore);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
   const { arriving, legFrom, departing, legName } = useMemo(() => {
@@ -741,7 +755,7 @@ function ListTable() {
   // and Frame always; the position as Lat + Lon or one DMS / UTM / MGRS column; the leg columns
   // only along a mission path with a leg (Angle: one whose climb angle can be worked out).
   const anyLeg = isMission && arriving.some((l) => l !== null);
-  const anyAoc = isMission && arriving.some((l) => l?.aoc != null);
+  const anyAoc = isMission && arriving.some((l) => l?.aoc != null || l?.terrain);
   const show = (key: string) => {
     if (key === "lat" || key === "lon") return !grid;
     if (key === "pos") return grid;
@@ -825,6 +839,80 @@ function ListTable() {
       </td>
     ));
   };
+  const fmtLen = (q: "dist" | "alt", m: number) => `${convert(q, m, units).toFixed(0)} ${unit(q, units).label}`;
+  /** A cell marked yellow (caution) or red (into the ground), with why. */
+  type Mark = { level: Level; text: string };
+  const marksLevel = (marks: Mark[]): Level | null => (marks.some((m) => m.level === "danger") ? "danger" : marks.length ? "warn" : null);
+  /** Below the ground: red; within CLEARANCE_M of it: yellow. */
+  const clearanceMark = (c: Clearance | null, flown: string): Mark | null => {
+    if (!c || c.m >= CLEARANCE_M) return null;
+    // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
+    // forest reads higher than the bare ground (marked too: flying below the rooftops is the
+    // danger); towers and wires aren't in it.
+    const surface = "the SRTM surface (ground, buildings or trees)";
+    const where = `${fmtLen("dist", c.at)} along it (towers and wires aren't checked)`;
+    return c.m < 0
+      ? { level: "danger", text: `${flown}, the leg to this waypoint passes ${fmtLen("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.` }
+      : { level: "warn", text: `${flown}, the leg to this waypoint comes within ${fmtLen("alt", c.m)} of ${surface} ${where}.` };
+  };
+  /** The ground check of the leg *to* a waypoint, shown on that waypoint's Alt cell: how close a
+   *  straight leg (or, with the plane's TERRAIN_ENABLE 0, a Terrain leg flown above home) comes to
+   *  the ground, or that MCS has no terrain data to check it. */
+  const groundMarks = (ter: TerrainLegState | undefined): Mark[] => {
+    if (!ter) return [];
+    if (ter.status === "missing") {
+      return ter.terrain || ter.checked
+        ? [{ level: "warn", text: "MCS has no terrain data along the leg to this waypoint (offline, or none for this area), so it can't check it against the ground." }]
+        : [];
+    }
+    if (ter.status !== "ok") return [];
+    const m = ter.terrain && terrainOff?.plane
+      ? clearanceMark(ter.aboveHome?.clearance ?? null, "Flown above home")
+      : ter.checked ? clearanceMark(ter.clearance, "Flown straight") : null;
+    return m ? [m] : [];
+  };
+  /** The Angle of a leg with a Terrain end, read-only (it can't be set or locked): the slope flown
+   *  over the ground (MCS assumes terrain data on board), or with the plane's TERRAIN_ENABLE 0 the
+   *  straight leg above home. Marked when steeper than the vehicle can fly; its ground check is on
+   *  the waypoint's Alt (groundMarks). */
+  const terrainAngle = (ter: TerrainLegState | undefined, sloped: boolean): { node: React.ReactNode; level: Level | null } => {
+    const above = ter?.aboveHome ?? null;
+    let value: number | null;
+    let faint: boolean;
+    let lines: string[];
+    const marks: (Mark | null)[] = [];
+    if (terrainOff?.plane) {
+      value = above?.aoc ?? null;
+      faint = false;
+      lines = [terrainOff.text];
+      if (!above) lines.push("Set home to work out its slope.");
+      if (sloped && above) {
+        const steep = steepLeg(above.aoc, limits);
+        marks.push(steep ? { level: "warn", text: steep } : null);
+      }
+    } else {
+      const f = ter?.follow ?? null;
+      value = f?.aoc ?? null;
+      faint = ter?.status !== "ok";
+      // To a Terrain waypoint the leg follows the ground; to an Absolute / Relative one it is flown
+      // straight, from the height above the ground at the (Terrain) start.
+      const how = ter?.follows === false ? "Flown straight from the previous waypoint's height above the ground" : "Follows the ground (with terrain data on board)";
+      lines = [ter?.status === "missing" ? `${how}: no terrain data here, so its slope is unknown.`
+        : !f ? `${how}: looking up the terrain…`
+        : `${how}: ${f.aoc >= 0 ? "climbs" : "descends"} ${Math.abs(f.aoc).toFixed(1)}° from the previous waypoint${ter?.follows === false ? "" : `; steepest over ${fmtLen("dist", SLOPE_WINDOW_M)}: ${f.climb.toFixed(1)}° up, ${f.descent.toFixed(1)}° down`}. Can't be set or locked.`];
+      const steep = sloped && ter?.status === "ok" && f ? steepTerrainLeg(f.climb, f.descent, fmtLen("dist", SLOPE_WINDOW_M), limits) : null;
+      marks.push(steep ? { level: "warn", text: steep } : null);
+    }
+    const shown = marks.filter((m): m is Mark => !!m);
+    return {
+      node: (
+        <span className={`terrain-angle${faint ? " faint" : ""}`} title={[...shown.map((m) => m.text), ...lines].join(" ")}>
+          {value === null ? "–" : (Math.abs(value) < 0.05 ? 0 : value).toFixed(1)}
+        </span>
+      ),
+      level: marksLevel(shown),
+    };
+  };
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
@@ -835,16 +923,18 @@ function ListTable() {
     const leg = i === "home" ? null : arriving[i];
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
-    const at = (node: React.ReactNode, warn = false) => (
-      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}${warn ? " warn" : ""}`} data-leg={i}
+    const at = (node: React.ReactNode, level: Level | null = null) => (
+      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}${level ? ` ${level}` : ""}`} data-leg={i}
         onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}
         onFocus={() => typeof i === "number" && setLegFocus(i)} onBlur={() => setLegFocus(null)}>
         {node}
       </div>
     );
     const name = i === "home" ? null : legName[i];
-    /** Why this leg is steeper than the vehicle can fly (its Angle is marked), or null. */
-    const steep = it && leg && legIsSloped(it) ? steepLeg(leg.aoc, limits) : null;
+    const ter = it && leg?.terrain ? terrainAngle(terrainLegs.get(i as number), legIsSloped(it)) : null;
+    /** Why this leg's Angle is marked: steeper than the vehicle can fly. */
+    const steep = !it || !leg || leg.terrain || !legIsSloped(it) ? null : steepLeg(leg.aoc, limits);
+    const marks: Mark[] = steep ? [{ level: "warn", text: steep }] : [];
     return (
       <>
         {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
@@ -872,15 +962,15 @@ function ListTable() {
           </td>
         )}
         {show("aoc") && (
-          <td {...cell("aoc", cls)} title={leg && leg.aoc === null ? "Can't compare these altitude frames" : undefined}>
-            {!leg ? "" : at(leg.aoc === null ? "–" : locked(
+          <td {...cell("aoc", cls)} title={leg && leg.aoc === null && !leg.terrain ? "Can't compare these altitude frames" : undefined}>
+            {!leg ? "" : ter ? at(ter.node, ter.level) : at(leg.aoc === null ? "–" : locked(
               <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
                 wheelStep={0.1}
                 validate={(v) => Math.abs(v) < 89}
-                title={steep ?? "Climb angle from the previous waypoint (negative = descending)"}
+                title={marks.length ? marks.map((m) => m.text).join(" ") : "Climb angle from the previous waypoint (negative = descending)"}
                 onCommit={typeLeg(key, "aoc")} />,
               key, "aoc", locks, "the climb angle from the previous waypoint",
-            ), steep !== null)}
+            ), marksLevel(marks))}
           </td>
         )}
       </>
@@ -1103,6 +1193,11 @@ function ListTable() {
               const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
               const locks = locksOf(it);
               const tooSmall = poly !== undefined && poly.corners < 3;
+              /** A Terrain altitude the connected vehicle won't follow (its terrain system is off). */
+              const frameOff = isMission && !!terrainOff && hasAlt && it.frame === FRAME_TERRAIN;
+              /** The leg to this waypoint against the ground: its Alt is marked. */
+              const ground = isMission ? groundMarks(terrainLegs.get(i)) : [];
+              const groundLevel = marksLevel(ground);
               const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
               return (
                 <tr
@@ -1181,10 +1276,11 @@ function ListTable() {
                         (input) => locked(input, it.uid, "pos", locks, "the position"))
                     : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => edit((x) => ({ ...x, x: lat, y: lon })))}
                   {altCols && (
-                    <td {...cell("alt", hasAlt ? "" : "na")}>
+                    <td {...cell("alt", !hasAlt ? "na" : groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "")}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(
                         <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled
-                          title="Altitude" onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
+                          title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
+                          onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
                         it.uid, "alt", locks, "the altitude",
                       ) : (
                         <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled title="Altitude"
@@ -1193,9 +1289,10 @@ function ListTable() {
                     </td>
                   )}
                   {altCols && (
-                    <td {...cell("frame", hasAlt ? "" : "na")}>
+                    <td {...cell("frame", !hasAlt ? "na" : frameOff ? "ignored-value" : "")}>
                       {hasAlt ? (
-                        <select className="frame" value={it.frame} onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
+                        <select className="frame" value={it.frame} title={frameOff ? terrainOff!.text : undefined}
+                          onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
                           {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
                           {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
                         </select>
