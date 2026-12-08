@@ -21,6 +21,7 @@ use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
+use crate::terrain::{TerrainServer, TerrainSource};
 use crate::vehicle::{self, VehicleState};
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +65,8 @@ pub enum HubEvent {
     Link(LinkStatus),
     /// A new vehicle appeared on the link.
     VehicleFound { sysid: u8 },
+    /// A message from MCS itself about a vehicle (terrain it can't send), for the Messages panel.
+    GcsMessage(StatusText),
 }
 
 /// What the UI gets on every tick.
@@ -145,6 +148,8 @@ struct Shared {
     traffic: Mutex<Traffic>,
     /// Every component heard (ground stations included, marked by their MAV_TYPE).
     components: Mutex<ComponentTypes>,
+    /// The vehicles' terrain requests and what was sent for them.
+    terrain: TerrainServer,
 }
 
 /// How long [`Hub::recent_texts`] remembers a message.
@@ -219,10 +224,17 @@ impl Hub {
                 missions: Mutex::new(BTreeMap::new()),
                 traffic: Mutex::new(Traffic::new()),
                 components: Mutex::new(BTreeMap::new()),
+                terrain: TerrainServer::default(),
             }),
             link: Arc::new(Mutex::new(None)),
             inspector: Arc::new(Inspector::new()),
         }
+    }
+
+    /// Where ground heights come from to answer the vehicles' terrain requests (TERRAIN_REQUEST);
+    /// None: they go unanswered.
+    pub fn set_terrain_source(&self, source: Option<TerrainSource>) {
+        self.shared.terrain.set_source(source);
     }
 
     /// The messages seen on the link (since it opened), for the MAVLink Inspector.
@@ -294,6 +306,7 @@ impl Hub {
         self.shared.recent_texts.lock().unwrap().clear();
         self.shared.traffic.lock().unwrap().clear();
         self.shared.components.lock().unwrap().clear();
+        self.shared.terrain.reset();
         self.shared.version.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -319,9 +332,14 @@ impl Hub {
             .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
-            vehicles: vehicles.values().map(VehicleState::snapshot).collect(),
+            vehicles: vehicles.values().map(|v| self.with_terrain_supply(v.snapshot())).collect(),
             components,
         }
+    }
+
+    fn with_terrain_supply(&self, mut v: VehicleState) -> VehicleState {
+        v.terrain_supply = self.shared.terrain.supply(v.sysid);
+        v
     }
 
     /// ADS-B traffic heard in the last minute (aircraft not heard since are forgotten here).
@@ -336,7 +354,8 @@ impl Hub {
 
     /// One vehicle's state as a snapshot would carry it.
     pub fn vehicle_snapshot(&self, sysid: u8) -> Option<VehicleState> {
-        self.shared.vehicles.read().unwrap().get(&sysid).map(VehicleState::snapshot)
+        let v = self.shared.vehicles.read().unwrap().get(&sysid).map(VehicleState::snapshot);
+        v.map(|v| self.with_terrain_supply(v))
     }
 
     /// Text messages (STATUSTEXT) from a vehicle that arrived within `within`, newest first.
@@ -677,8 +696,32 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
+/// Answer the queued terrain requests on a thread of their own (lookups can read large files,
+/// and the answers are paced): never on the link's reader thread.
+fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
+    let (shared, slot) = (owner.clone(), slot.clone());
+    let spawned = std::thread::Builder::new().name("terrain-sender".into()).spawn(move || {
+        let send = |m: &MavMessage| slot.lock().unwrap().as_ref().is_some_and(|l| l.send(m).is_ok());
+        let changed = || {
+            shared.version.fetch_add(1, Ordering::Relaxed);
+        };
+        let notice = |n: crate::terrain::TerrainNotice| {
+            (shared.sink)(HubEvent::GcsMessage(StatusText { sysid: n.sysid, severity: n.severity, text: n.text, time: now_ms() }))
+        };
+        let run = std::panic::AssertUnwindSafe(|| shared.terrain.run(&send, &changed, &notice));
+        if std::panic::catch_unwind(run).is_err() {
+            log::error!("terrain sender panicked; requests dropped");
+            shared.terrain.stopped();
+        }
+    });
+    if let Err(e) = spawned {
+        log::warn!("could not start the terrain sender: {e}");
+        owner.terrain.stopped();
+    }
+}
+
 /// Runs on the link's reader thread for every incoming message.
-fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
+fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
 
@@ -779,6 +822,14 @@ fn handle_message(shared: &Shared, slot: &LinkSlot, h: &MavHeader, m: &MavMessag
     if found {
         log::info!("vehicle found: system id {sysid}, {:?}", found_firmware.unwrap_or(Firmware::Unknown));
         (shared.sink)(HubEvent::VehicleFound { sysid });
+    }
+
+    // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE).
+    if let MavMessage::TERRAIN_REQUEST(r) = m {
+        let autopilot = shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.compid == h.component_id);
+        if autopilot && shared.terrain.request(sysid, r) {
+            start_terrain_sender(shared, slot);
+        }
     }
 
     if let Some((compid, fw)) = need_streams {

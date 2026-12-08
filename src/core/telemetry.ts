@@ -99,6 +99,8 @@ export async function startTelemetry() {
   await onEvent("status-text", (s) => {
     logMessage(s.text, s.severity, s.sysid, "vehicle");
   });
+  // MCS's own messages about a vehicle (terrain it asked for that MCS can't send).
+  await onEvent("gcs-message", (m) => logMessage(m.text, m.severity, m.sysid, "gcs"));
   await onEvent("command-ack", (a) => {
     logMessage(`${a.command}: ${a.result}`, a.accepted ? 6 : 4, a.sysid, "gcs");
   });

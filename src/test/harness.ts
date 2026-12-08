@@ -21,7 +21,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     batteryVoltage: 12.6, batteryCurrent: 1.5, batteryRemaining: 80,
     packetsReceived: 0, packetsLost: 0, linkQuality: 100,
     prearmOk: true, outputsActive: true, ekf: null, vibration: null, radio: null, wind: null, aoa: null, ssa: null,
-    rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null,
+    rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null, terrain: null, terrainSupply: null,
     batteries: [], magField: [], accelCal: null, magCal: [],
     ...over,
   } as VehicleState;

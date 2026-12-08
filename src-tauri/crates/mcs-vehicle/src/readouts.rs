@@ -66,6 +66,8 @@ const DEG: Option<&str> = Some("°");
 pub const READOUTS: &[ReadoutDef] = &[
     num("altRel", "Altitude", Some(Alt), None, 1),
     num("altMsl", "Altitude (MSL)", Some(Alt), None, 1),
+    num("terrainHeight", "Terrain Height", Some(Alt), None, 0),
+    num("heightAboveTerrain", "Above Terrain", Some(Alt), None, 1),
     num("groundspeed", "Ground Speed", Some(Speed), None, 1),
     num("airspeed", "Air Speed", Some(Speed), None, 1),
     num("climb", "Vertical Speed", Some(Vspeed), None, 1),
@@ -98,6 +100,8 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("linkQuality", "Link Quality", None, Some("%"), 0),
     num("packetsLost", "Packets Lost", None, None, 0),
     num("sysid", "System ID", None, None, 0),
+    num("terrainPending", "Terrain Pending", None, None, 0),
+    num("terrainLoaded", "Terrain Loaded", None, None, 0),
 ];
 
 const GPS_FIX: [&str; 9] = ["No GPS", "No Fix", "2D", "3D", "DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
@@ -166,6 +170,12 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "linkQuality" => n(f(v.link_quality)),
         "packetsLost" => n(v.packets_lost as f64),
         "sysid" => n(v.sysid as f64),
+        // The vehicle's terrain database (TERRAIN_REPORT): ground under it (m AMSL), its height
+        // above that, and 4x4 blocks missing / held.
+        "terrainHeight" => v.terrain.and_then(|t| t.terrain_height).and_then(|x| n(f(x))),
+        "heightAboveTerrain" => v.terrain.and_then(|t| t.current_height).and_then(|x| n(f(x))),
+        "terrainPending" => v.terrain.and_then(|t| n(t.pending as f64)),
+        "terrainLoaded" => v.terrain.and_then(|t| n(t.loaded as f64)),
         _ => None,
     }
 }
@@ -203,6 +213,7 @@ mod tests {
         v.ssa = Some(1.0);
         v.battery_current = 1.0;
         v.battery_remaining = 50;
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56 });
         let mut ids = std::collections::HashSet::new();
         for r in READOUTS {
             assert!(ids.insert(r.id), "{} twice", r.id);
@@ -319,6 +330,7 @@ mod samples {
         v.gps_sats = 17;
         v.gps_hdop = 0.7;
         v.link_quality = 99.1;
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44 });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -329,6 +341,8 @@ mod samples {
         u.wind = Some(Wind { direction: 0.49, speed: 0.0, speed_z: 0.0 });
         u.aoa = None;
         u.yaw = 359.9;
+        // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
+        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0 });
         out.push(u);
         let mut w = v;
         w.sysid = 7;
@@ -336,6 +350,7 @@ mod samples {
         w.wind = None;
         w.yaw = 0.0;
         w.gps_fix = 0;
+        w.terrain = None;
         out.push(w);
         // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
         out.into_iter()

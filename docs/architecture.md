@@ -95,6 +95,9 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
   src/ftp.rs            minimal MAVLink FTP client (read one file)
+  src/terrain.rs        answers the autopilot's terrain requests (TERRAIN_REQUEST → TERRAIN_DATA) from
+                        the app's `TerrainSource` (SRTM) on a paced sender thread; the vehicle's
+                        TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
   src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
                         SI, forgotten after 60 s (at most 500); the telemetry pump sends it as the
                         "adsb" event every 0.5 s while there is any

@@ -12,6 +12,8 @@ type Formula = (v: VehicleState) => number | string | null;
 export const REFERENCE: Record<string, Formula> = {
   altRel: (v) => v.altRel,
   altMsl: (v) => v.altMsl,
+  terrainHeight: (v) => v.terrain?.terrainHeight ?? null,
+  heightAboveTerrain: (v) => v.terrain?.currentHeight ?? null,
   groundspeed: (v) => v.groundspeed,
   airspeed: (v) => v.airspeed,
   climb: (v) => v.climb,
@@ -44,6 +46,8 @@ export const REFERENCE: Record<string, Formula> = {
   linkQuality: (v) => v.linkQuality,
   packetsLost: (v) => v.packetsLost,
   sysid: (v) => v.sysid,
+  terrainPending: (v) => v.terrain?.pending ?? null,
+  terrainLoaded: (v) => v.terrain?.loaded ?? null,
 };
 
 /** The readouts Rust would send for this vehicle. */

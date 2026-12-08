@@ -59,6 +59,8 @@ export const DEMO_VEHICLE: VehicleState = {
   fenceBreached: null,
   lastWpReached: null,
   landedState: null,
+  terrain: null,
+  terrainSupply: null,
   batteries: [],
   magField: [],
   accelCal: null,
