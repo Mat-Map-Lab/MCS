@@ -49,7 +49,7 @@ package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + 
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 site/                   the website (VitePress, own package.json; GitHub Pages via .github/workflows/pages.yml):
                         landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files);
-                        the web planner (`npm run build:web` → dist-web/) of the latest release is copied in at /MCS/plan/
+                        the web planner zip of the latest release (build.yml `web`) is unpacked at /MCS/plan/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
   Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
@@ -148,7 +148,7 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
   tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)
 src/                    web UI (TypeScript/React)
-  web/                  the web planner (`npm run build:web` / `dev:web`: vite --mode web, base /MCS/plan/):
+  web/                  the web planner (`npm run build:web` / `dev:web`: vite --mode web, relative base "./"):
                         tauri/ (stand-ins for the @tauri-apps modules, aliased in vite.config.ts), backend
                         (answers commands: mcs-web for mission data, files, terrain; others refused as
                         "needs the MCS desktop app"), files (picked / saved files by name), terrain (AWS

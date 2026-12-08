@@ -7,11 +7,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const host = process.env.TAURI_DEV_HOST;
 
-/** The web planner (`--mode web`, the GitHub Pages site at /MCS/plan/; MCS_WEB_BASE=/ for the
- *  container image, docker/planner.Dockerfile): the same UI, with the
+/** The web planner (`--mode web`; the GitHub Pages site at /MCS/plan/, the container image at /,
+ *  a release's zip anywhere: its paths are relative, base "./"): the same UI, with the
  *  Tauri modules replaced by src/web/tauri/ (no Rust process; src/web/backend.ts answers the
  *  commands it can). */
-const WEB_BASE = process.env.MCS_WEB_BASE || "/MCS/plan/";
+const WEB_BASE = "./";
 const webAliases = Object.fromEntries(
   [
     ["@tauri-apps/api/core", "core.ts"],

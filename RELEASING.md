@@ -46,7 +46,8 @@ The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download
 published release or nightly by itself: nothing to update there.
 
 Publishing a release (not a nightly) also, by itself:
-- puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml`);
+- puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml` unpacks the
+  release's `mcs-web-planner-<version>.zip`; a release without one leaves main's planner there);
 - publishes its **container image**, `ghcr.io/mat-map-lab/mcs-planner:<version>` and `:latest`
   (`planner-image.yml`, attested like the packages; `docker/planner.Dockerfile`). The image holds
   only MCS's own `mcs-serve`, the planner and the license texts (`FROM scratch`), so it has no

@@ -25,8 +25,8 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Served at the root of the server (the Pages site serves it at /MCS/plan/).
-RUN MCS_WEB_BASE=/ npm run build:web
+# Its paths are relative: served at the root here, at /MCS/plan/ on the Pages site.
+RUN npm run build:web
 RUN cd src-tauri && cargo build -q --locked --release -p mcs-serve --target x86_64-unknown-linux-musl
 
 # ---------------------------------------------------------------- the image
