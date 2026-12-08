@@ -45,6 +45,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
+            ftp_cancel: Arc::new(AtomicBool::new(false)),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
@@ -62,6 +63,15 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::set_custom_tile_servers,
             super::plan::terrain_range,
             super::config::param_read,
+            super::ftp::ftp_list,
+            super::ftp::ftp_download,
+            super::ftp::ftp_upload,
+            super::ftp::ftp_read_text,
+            super::ftp::ftp_remove,
+            super::ftp::ftp_create_dir,
+            super::ftp::ftp_rename,
+            super::ftp::ftp_crc,
+            super::ftp::ftp_cancel,
             super::plugins::plugins_list,
             super::plugins::plugin_add,
             super::plugins::plugin_set_enabled,
@@ -194,6 +204,77 @@ fn send_command_reaches_the_vehicle_as_command_long() {
         .expect("no DO_SET_SERVO at the vehicle");
     assert_eq!((got.param1, got.param2), (9.0, 1900.0));
     assert_eq!((got.target_system, got.target_component), (1, 1));
+}
+
+/// CONFIG > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
+/// rename, delete, all through the commands against a vehicle serving an in-memory file system.
+#[test]
+fn ftp_commands_move_files_both_ways() {
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let mut fs = mcs_vehicle::ftp_fake::FakeFtp::default();
+    fs.put("/APM/LOGS/1.BIN", (0..3000u32).map(|i| i as u8).collect::<Vec<_>>());
+    fs.put("@SYS/uarts.txt", b"UARTV1
+SERIAL0 OTG1".to_vec());
+    let vv = v.clone();
+    std::thread::spawn(move || {
+        for (m, _) in rx {
+            if let MavMessage::FILE_TRANSFER_PROTOCOL(f) = m {
+                for payload in fs.handle(&f.payload) {
+                    let reply = apm::FILE_TRANSFER_PROTOCOL_DATA { target_network: 0, target_system: 255, target_component: 190, payload };
+                    let _ = vv.send(&H, &MavMessage::FILE_TRANSFER_PROTOCOL(reply));
+                }
+            }
+        }
+    });
+    let progress = Arc::new(Mutex::new(Vec::<Value>::new()));
+    let p = progress.clone();
+    app.listen("ftp-progress", move |e| p.lock().unwrap().push(serde_json::from_str(e.payload()).unwrap()));
+    let at = |sysid: u8, extra: Value| {
+        let mut args = json!({ "sysid": sysid, "compid": null });
+        args.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        args
+    };
+
+    let list = invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM" }))).unwrap();
+    assert_eq!(list, json!([{ "name": "LOGS", "kind": "dir", "size": 0 }]));
+
+    let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/ftp-{port}"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let dest = dir.join("1.BIN");
+    let n = invoke(&webview, "ftp_download", at(1, json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap() }))).unwrap();
+    assert_eq!(n, json!(3000));
+    assert_eq!(std::fs::read(&dest).unwrap(), (0..3000u32).map(|i| i as u8).collect::<Vec<_>>());
+    assert!(wait_until(Duration::from_secs(2), || progress.lock().unwrap().iter().any(|e| e["done"] == 3000)));
+    assert_eq!(progress.lock().unwrap()[0]["direction"], "download");
+    assert_eq!(progress.lock().unwrap()[0]["path"], "/APM/LOGS/1.BIN");
+    assert_eq!(progress.lock().unwrap()[0]["total"], 3000);
+
+    let source = dir.join("script.lua");
+    std::fs::write(&source, "-- hello
+").unwrap();
+    invoke(&webview, "ftp_create_dir", at(1, json!({ "path": "/APM/scripts" }))).unwrap();
+    invoke(&webview, "ftp_upload", at(1, json!({ "source": source.to_str().unwrap(), "path": "/APM/scripts/hello.lua" }))).unwrap();
+    assert_eq!(invoke(&webview, "ftp_read_text", at(1, json!({ "path": "/APM/scripts/hello.lua" }))), Ok(json!("-- hello
+")));
+    assert_eq!(invoke(&webview, "ftp_read_text", at(1, json!({ "path": "@SYS/uarts.txt" }))), Ok(json!("UARTV1
+SERIAL0 OTG1")));
+    let crc = invoke(&webview, "ftp_crc", at(1, json!({ "path": "/APM/scripts/hello.lua" }))).unwrap();
+    assert_eq!(crc, json!(mcs_vehicle::ftp::crc32(0, b"-- hello
+")));
+
+    invoke(&webview, "ftp_rename", at(1, json!({ "from": "/APM/scripts/hello.lua", "to": "/APM/scripts/bye.lua" }))).unwrap();
+    assert_eq!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM/scripts" }))).unwrap()[0]["name"], "bye.lua");
+    let err = invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts", "kind": "dir" }))).unwrap_err();
+    assert_eq!(err, json!("delete folder /APM/scripts: failed"), "a folder with files stays");
+    invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts/bye.lua", "kind": "file" }))).unwrap();
+    invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts", "kind": "dir" }))).unwrap();
+    assert_eq!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM" }))).unwrap().as_array().unwrap().len(), 1);
+
+    // No such vehicle: a readable error, no wait.
+    assert_eq!(invoke(&webview, "ftp_list", at(9, json!({ "path": "/" }))), Err(json!("no vehicle with system id 9")));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// One parameter read by name (the maps' fallback values): PARAM_REQUEST_READ for that name, the

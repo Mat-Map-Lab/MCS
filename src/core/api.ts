@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, FtpEntryKind, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -104,6 +104,23 @@ export const api = {
   paramDocsImport: (files: DocsFile[]) => call("param_docs_import", { files }),
   paramsLoadFile: (path: string) => call("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
+
+  // CONFIG > MAVFTP: the files of component `compid` of `sysid` (null: its autopilot). One
+  // conversation at a time; reads and writes report `ftp-progress`.
+  ftpList: (sysid: number, compid: number | null, path: string) => call("ftp_list", { sysid, compid, path }),
+  /** Copy a vehicle file to `dest` on this PC; resolves to its size in bytes. */
+  ftpDownload: (sysid: number, compid: number | null, path: string, dest: string) => call("ftp_download", { sysid, compid, path, dest }),
+  /** Copy `source` on this PC to `path` on the vehicle (replacing it), checked by the vehicle's CRC32. */
+  ftpUpload: (sysid: number, compid: number | null, source: string, path: string) => call("ftp_upload", { sysid, compid, source, path }),
+  /** A vehicle file as text, for viewing (at most 256 KiB). */
+  ftpReadText: (sysid: number, compid: number | null, path: string) => call("ftp_read_text", { sysid, compid, path }),
+  ftpRemove: (sysid: number, compid: number | null, path: string, kind: FtpEntryKind) => call("ftp_remove", { sysid, compid, path, kind }),
+  ftpCreateDir: (sysid: number, compid: number | null, path: string) => call("ftp_create_dir", { sysid, compid, path }),
+  ftpRename: (sysid: number, compid: number | null, from: string, to: string) => call("ftp_rename", { sysid, compid, from, to }),
+  /** The vehicle's CRC32 of a file; null when it can't compute one. */
+  ftpCrc: (sysid: number, compid: number | null, path: string) => call("ftp_crc", { sysid, compid, path }),
+  /** Stop the running transfer. */
+  ftpCancel: () => call("ftp_cancel"),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
   terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */

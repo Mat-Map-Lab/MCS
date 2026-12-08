@@ -9,6 +9,7 @@
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
+mod ftp;
 #[cfg(test)]
 mod ipc_tests;
 mod keep_awake;
@@ -56,6 +57,8 @@ pub(crate) struct AppState {
     pub mission_busy: Arc<AtomicBool>,
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
+    /// Stops the running MAVFTP transfer (CONFIG > MAVFTP).
+    pub ftp_cancel: Arc<AtomicBool>,
     /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
     pub keep_awake: Arc<KeepAwake>,
 }
@@ -302,6 +305,7 @@ ui_events! {
     "link-status" => LinkStatus,
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
+    "ftp-progress" => ftp::FtpTransferProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
@@ -716,6 +720,7 @@ pub fn run() {
                 }),
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
+                ftp_cancel: Arc::new(AtomicBool::new(false)),
                 keep_awake,
             });
             sim::autostart_from_env(app.handle());
@@ -751,6 +756,15 @@ pub fn run() {
             set_custom_tile_servers,
             move_cursor_by,
             config::params_download,
+            ftp::ftp_list,
+            ftp::ftp_download,
+            ftp::ftp_upload,
+            ftp::ftp_read_text,
+            ftp::ftp_remove,
+            ftp::ftp_create_dir,
+            ftp::ftp_rename,
+            ftp::ftp_crc,
+            ftp::ftp_cancel,
             config::param_set,
             config::param_read,
             config::params_commit,

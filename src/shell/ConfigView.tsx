@@ -6,6 +6,7 @@ import { LogicFunctions } from "../config/LogicFunctions";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
 import { PluginsSettings } from "../config/PluginsSettings";
 import { SystemSettings } from "../config/SystemSettings";
+import { VehicleFiles } from "../config/VehicleFiles";
 import { WEB } from "../core/platform";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -20,6 +21,7 @@ interface ConfigPage {
 const ALL_PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
+  { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: VehicleFiles },
   { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions },
   { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings },

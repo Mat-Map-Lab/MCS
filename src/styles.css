@@ -1182,6 +1182,33 @@ button.fav.on { color: #ffd040; }
 .bitmask-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; }
 .bitmask-grid label { display: flex; align-items: center; gap: 6px; }
 
+/* ---------- CONFIG > MAVFTP ---------- */
+.ftp-path input { width: 260px; font-family: Consolas, "Cascadia Mono", monospace; }
+.ftp-crumbs a { color: var(--accent); cursor: pointer; padding: 0 2px; }
+.ftp-crumbs a:hover { text-decoration: underline; }
+.ftp-crumbs b { padding: 0 2px; }
+.ftp-cancel { height: 20px; padding: 0 8px; }
+.ftp-filter { width: 150px; }
+.ftp-table th.sortable { cursor: pointer; user-select: none; }
+.ftp-table th.sortable:hover { color: var(--text); }
+.ftp-menu .danger-text { color: #ff7070; }
+.ftp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ftp-scroll { flex: 1; min-height: 0; overflow: auto; outline: none; }
+.ftp-table { border-collapse: collapse; font-size: 12px; width: 100%; max-width: 900px; }
+.ftp-table th {
+  position: sticky; top: 0; z-index: 1; background: var(--bg-panel); color: var(--text-muted);
+  font-weight: 700; text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border);
+}
+.ftp-table td { padding: 0 8px; height: 26px; border-bottom: 1px solid var(--row-line); white-space: nowrap; cursor: default; user-select: none; }
+.ftp-table tr:hover td { background: var(--hover); }
+.ftp-table tr.selected td { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ftp-table .ftp-size { width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
+.ftp-icon { display: inline-block; width: 22px; }
+.ftp-name-input { height: 20px; width: 300px; font-family: inherit; }
+.ftp-view { flex: none; height: 40%; display: flex; flex-direction: column; border-top: 1px solid var(--border); background: var(--bg-panel); }
+.ftp-view-head { display: flex; align-items: center; gap: 6px; padding: 4px 8px; font-size: 12px; border-bottom: 1px solid var(--border); }
+.ftp-view-text { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 6px 10px; font: 12px Consolas, "Cascadia Mono", monospace; white-space: pre; user-select: text; }
+
 /* ---------- SETUP > Servo Output ---------- */
 .servo-scroll { flex: 1; min-height: 0; overflow: auto; }
 .servo-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }

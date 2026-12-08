@@ -1,7 +1,8 @@
 //! A tiny fake vehicle for developing MCS without hardware or SITL.
 //!
 //! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic
-//! (from an ADS-B receiver component, 156, that has two parameters of its own).
+//! (from an ADS-B receiver component, 156, that has two parameters of its own). Its autopilot
+//! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports).
 //!
 //!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
 //!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
@@ -49,6 +50,7 @@ fn main() {
     );
 
     let adsb_params = Mutex::new(vec![("ADSB_SQUAWK", 1200.0), ("ADSB_EMIT_TYPE", 14.0)]);
+    let mut files = sd_card();
 
     // Command handler thread.
     {
@@ -62,6 +64,15 @@ fn main() {
                     continue;
                 };
                 answer_adsb_params(&*conn, sysid, &adsb_params, &msg);
+                if let MavMessage::FILE_TRANSFER_PROTOCOL(f) = &msg
+                    && f.target_system as u32 == sysid
+                    && f.target_component == 1
+                {
+                    for payload in files.handle(&f.payload) {
+                        let reply = apm::FILE_TRANSFER_PROTOCOL_DATA { target_network: 0, target_system: 255, target_component: 190, payload };
+                        let _ = conn.send(&header(sysid), &MavMessage::FILE_TRANSFER_PROTOCOL(reply));
+                    }
+                }
                 if let MavMessage::COMMAND_LONG(c) = msg {
                     if c.target_system as u32 != sysid {
                         continue;
@@ -306,6 +317,32 @@ fn adsb_param(params: &[(&str, f32)], index: usize) -> MavMessage {
         param_id: name.into(),
         param_type: apm::MavParamType::MAV_PARAM_TYPE_INT32,
     })
+}
+
+/// What the autopilot's MAVLink FTP serves: a few flight logs, a Lua script, @SYS reports.
+fn sd_card() -> mcs_vehicle::ftp_fake::FakeFtp {
+    let mut fs = mcs_vehicle::ftp_fake::FakeFtp::default();
+    for (i, kb) in [(1, 412), (2, 1830), (3, 96)] {
+        let data: Vec<u8> = (0..kb * 1024u32).map(|b| (b * 31 + i) as u8).collect();
+        fs.put(&format!("/APM/LOGS/{i:08}.BIN"), data);
+    }
+    fs.put("/APM/LOGS/LASTLOG.TXT", b"3
+".to_vec());
+    fs.put("/APM/scripts/hello.lua", b"-- MCS sim vehicle
+function update()
+  gcs:send_text(6, \"hello from Lua\")
+  return update, 10000
+end
+return update()
+".to_vec());
+    fs.dirs.insert("/APM/terrain".into());
+    fs.put("@SYS/uarts.txt", b"UARTV1
+SERIAL0 OTG1  TX=  12034 RX=    880 TXBD= 115200 RXBD= 115200
+SERIAL1 UART7 TX=   9921 RX=    112 TXBD=  57600 RXBD=  57600
+".to_vec());
+    fs.put("@SYS/tasks.txt", b"TasksV1
+".to_vec());
+    fs
 }
 
 /// Parameter requests to the receiver (PARAM_REQUEST_LIST / _READ, PARAM_SET).

@@ -13,7 +13,7 @@ for its users: faster, less crash-prone, easier to customize, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree),
+Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree, MAVFTP file browser),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
@@ -60,6 +60,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
+  src/ftp.rs            CONFIG > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
+                        CRC32, cancel) and the `ftp-progress` event
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
 src-tauri/crates/mcs-util/   helpers with no MCS knowledge
@@ -94,7 +96,11 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         and `extra_args` (appended, `split_args`) from the SIMULATION page
   src/params.rs         parameters: download (MAVFTP param.pck with defaults, else PARAM_REQUEST_LIST
                         + gap re-requests), set (PARAM_SET confirmed by echo), commit, .param files
-  src/ftp.rs            minimal MAVLink FTP client (read one file)
+  src/ftp.rs            MAVLink FTP client: list, burst read (lost packets re-read singly), write (checked
+                        by the vehicle's CRC32), mkdir / rmdir / delete / rename, CRC32, cancel; one
+                        conversation at a time (a lock; the param download only tries it)
+  src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs, ipc_tests and
+                        sim_vehicle's SD card
   src/terrain.rs        answers the autopilot's terrain requests (TERRAIN_REQUEST → TERRAIN_DATA) from
                         the app's `TerrainSource` (SRTM) on a paced sender thread; the vehicle's
                         TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
@@ -220,7 +226,10 @@ src/                    web UI (TypeScript/React)
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
                         SystemSettings (CONFIG > System: MCS's own settings, display units,
                         map and terrain data folder), PluginsSettings (CONFIG > Plugins: add a
-                        folder, turn on / off, settings in the user's units, run, log)
+                        folder, turn on / off, settings in the user's units, run, log), ftpStore +
+                        VehicleFiles (CONFIG > MAVFTP: the picked component's files; download files
+                        or whole folders, upload, view as text, new folder, rename, delete, CRC32;
+                        multi-select, right-click menu, sort, filter, progress with speed / cancel)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /

@@ -21,7 +21,7 @@ export interface ConfirmableDef {
   id: string;
   label: string;
   /** Where the button is, for grouping in the editor. */
-  where: "Actions tab" | "Flight map" | "Planning" | "Setup" | "Screens and settings" | "Editing";
+  where: "Actions tab" | "Flight map" | "Planning" | "Setup" | "Screens and settings" | "Editing" | "Vehicle files";
   hint?: string;
   def: ConfirmStyle;
   /** No "Allow while armed" choice: always allowed. Arm (only shown disarmed) and Disarm (only
@@ -89,6 +89,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   {
     id: "overwritePreset", label: "Overwrite a HUD preset", where: "Editing", def: DOUBLE,
     sample: { label: "Preset 1", confirmLabel: "Overwrite?" },
+  },
+  {
+    id: "ftpDelete", label: "Delete a file or folder on the vehicle (CONFIG > MAVFTP)", where: "Vehicle files",
+    hint: "Removes it from the vehicle's storage: there is no undo", def: DOUBLE,
+    sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
   },
 ];
 
