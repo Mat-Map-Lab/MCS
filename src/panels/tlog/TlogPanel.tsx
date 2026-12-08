@@ -23,6 +23,7 @@ import {
   tlogStore,
 } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
+import "./tlog.css";
 import { toast } from "../../shell/toast";
 
 export function TlogPanel() {

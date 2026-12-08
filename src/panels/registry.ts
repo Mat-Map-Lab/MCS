@@ -3,7 +3,7 @@
 // workspace screen, the window menu's "add panel" columns and saved layouts all work from this list
 // automatically. A panel's dockview id is its instance id (panels/instances.ts), not always the
 // module id: use moduleOf(panel.id) to find its module.
-import type { FunctionComponent } from "react";
+import { Suspense, createElement, lazy, type FunctionComponent } from "react";
 import { FullParamTree } from "../config/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
@@ -12,7 +12,6 @@ import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
-import { TlogPanel } from "./tlog/TlogPanel";
 import { LogicControlsPanel } from "./logic/LogicControlsPanel";
 import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
@@ -72,6 +71,10 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "sim", label: "Simulation" },
   { id: "debug", label: "Debug" },
 ];
+
+// Telemetry Logs: its code and CSS (tlog.css) load when the tab first shows, not at startup.
+const LazyTlogPanel = lazy(() => import("./tlog/TlogPanel").then((m) => ({ default: m.TlogPanel })));
+const TlogPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTlogPanel));
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
