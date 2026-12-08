@@ -40,15 +40,30 @@ export function JumpToMenuItem(props: { onOpen: () => void; done: () => void }) 
 /** What was typed last (the window opens with it, selected). */
 let lastText = "";
 
-/** The "Jump to" window. Enter (or Go) jumps to the position typed; Esc cancels. */
-export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => void; onClose: () => void }) {
+/** The "Jump to" window. Enter (or Go) jumps to the position typed; Esc cancels. On closing, the
+ *  focus goes back where it was, or (it was on the right-click menu, now gone) to `returnFocus`:
+ *  the map. */
+export function JumpToDialog(props: {
+  doc: Document;
+  onJump: (t: JumpTarget) => void;
+  onClose: () => void;
+  returnFocus?: () => HTMLElement | null | undefined;
+}) {
   const format = useCoordFormat();
   const [text, setText] = useState(lastText);
   const [error, setError] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const returnFocus = useRef(props.returnFocus);
+  returnFocus.current = props.returnFocus;
   useEffect(() => {
+    const before = props.doc.activeElement as HTMLElement | null;
     input.current?.focus();
     input.current?.select();
+    return () => {
+      const back = before?.isConnected && before !== props.doc.body ? before : returnFocus.current?.();
+      back?.focus({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const go = () => {

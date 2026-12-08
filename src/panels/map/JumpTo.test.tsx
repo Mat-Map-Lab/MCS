@@ -92,6 +92,30 @@ describe("Jump to (map right-click menu)", () => {
     expect(box).toHaveAccessibleDescription("Not a position MCS reads.");
   });
 
+  it("gives the focus back on closing: where it was, else to the map", async () => {
+    await open();
+    cleanup();
+    const { JumpToDialog } = await import("./JumpTo");
+    const map = document.body.appendChild(document.createElement("button"));
+    map.textContent = "map";
+    // Opened from the right-click menu, whose button is gone by the time it closes.
+    const menuItem = document.body.appendChild(document.createElement("button"));
+    menuItem.focus();
+    const first = render(<JumpToDialog doc={document} onJump={() => {}} onClose={() => {}} returnFocus={() => map} />);
+    menuItem.remove();
+    first.unmount();
+    expect(document.activeElement).toBe(map);
+    // Opened while something still on the page had the focus: back to it.
+    const other = document.body.appendChild(document.createElement("button"));
+    other.focus();
+    const second = render(<JumpToDialog doc={document} onJump={() => {}} onClose={() => {}} returnFocus={() => map} />);
+    expect(document.activeElement).not.toBe(other);
+    second.unmount();
+    expect(document.activeElement).toBe(other);
+    map.remove();
+    other.remove();
+  });
+
   it("ignores the Enter that confirms an input method's candidate", async () => {
     const { onJump, box } = await open();
     fireEvent.change(box, { target: { value: "41.858, -87.6085" } });

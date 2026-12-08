@@ -653,6 +653,7 @@ export function PlanMapPanel() {
           doc={containerRef.current?.ownerDocument ?? document}
           onJump={(t) => mapRef.current && jumpMap(mapRef.current, t)}
           onClose={() => setJumpOpen(false)}
+          returnFocus={() => mapRef.current?.getCanvas()}
         />
       )}
     </div>
