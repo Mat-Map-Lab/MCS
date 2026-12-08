@@ -95,7 +95,7 @@ export function CompassCalibration() {
           )}
           {unused.length > 0 && (
             <div className="muted setup-help">
-              Also found, not used (ArduPilot uses three): {unused.map(describeCompass).join("; ")}. Move one up by changing the priorities in CONFIG ›
+              Also found, not used (ArduPilot uses three): {unused.map(describeCompass).join("; ")}. Move one up by changing the priorities in SETUP ›
               Full Parameter Tree (COMPASS_PRIOn_ID).
             </div>
           )}

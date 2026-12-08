@@ -53,7 +53,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 | `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate, telemetry logs (.tlog) |
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch, Fly To Here |
-| `mcs-params/SKILL.md` | reading / writing parameters, their docs, CONFIG parameter pages, SETUP pages (servo output, calibrations, battery) |
+| `mcs-params/SKILL.md` | reading / writing parameters, their docs, SETUP pages (Full Parameter Tree, servo output, calibrations, battery), CONFIG > Param Groups |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, map overlays (sectional, IEM / NOAA radar, loop overlays), SRTM terrain |

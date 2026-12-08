@@ -206,7 +206,7 @@ fn send_command_reaches_the_vehicle_as_command_long() {
     assert_eq!((got.target_system, got.target_component), (1, 1));
 }
 
-/// CONFIG > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
+/// SETUP > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
 /// rename, delete, all through the commands against a vehicle serving an in-memory file system.
 #[test]
 fn ftp_commands_move_files_both_ways() {

@@ -211,3 +211,29 @@ describe("Battery Monitor page", () => {
     await waitFor(() => expect(screen.queryByText(/Reboot needed/)).not.toBeInTheDocument());
   });
 });
+
+describe("where the parameter and file pages are", () => {
+  const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
+
+  it("SETUP has the Full Parameter Tree and MAVFTP after the hardware pages; CONFIG has neither", async () => {
+    // jsdom has no scrolling; the parameter grid scrolls to the selected row.
+    Element.prototype.scrollTo ??= () => {};
+    app = await startApp();
+    const { SetupView } = await import("../shell/SetupView");
+    const setup = render(<SetupView />);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "MAVFTP"]);
+    fireEvent.click(screen.getByText("MAVFTP"));
+    await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Full Parameter Tree"));
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    setup.unmount();
+
+    const settings = await import("../core/settings");
+    settings.setSetting("config.page", "params"); // saved before the move
+    const { ConfigView } = await import("../shell/ConfigView");
+    render(<ConfigView />);
+    expect(navLabels()).not.toContain("Full Parameter Tree");
+    expect(navLabels()).not.toContain("MAVFTP");
+    expect(document.querySelector(".layout-nav-item.active .layout-nav-label")?.textContent).toBe("Param Groups");
+  });
+});

@@ -107,7 +107,7 @@ export const api = {
   paramsLoadFile: (path: string) => call("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
 
-  // CONFIG > MAVFTP: the files of component `compid` of `sysid` (null: its autopilot). One
+  // SETUP > MAVFTP: the files of component `compid` of `sysid` (null: its autopilot). One
   // conversation at a time; reads and writes report `ftp-progress`.
   ftpList: (sysid: number, compid: number | null, path: string) => call("ftp_list", { sysid, compid, path }),
   /** Copy a vehicle file to `dest` on this PC; resolves to its size in bytes. */

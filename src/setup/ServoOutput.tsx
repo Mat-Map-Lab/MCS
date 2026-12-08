@@ -95,7 +95,7 @@ export function ServoOutput() {
       <div className="param-page">
         <div className="panel-empty">
           Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…):
-          see CONFIG › Full Parameter Tree.
+          see SETUP › Full Parameter Tree.
         </div>
       </div>
     );

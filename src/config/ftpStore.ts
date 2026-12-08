@@ -1,4 +1,4 @@
-// CONFIG > MAVFTP: the files of a vehicle component (ArduPilot's SD card and its virtual
+// SETUP > MAVFTP: the files of a vehicle component (ArduPilot's SD card and its virtual
 // @SYS / @PARAM / @ROMFS folders, PX4's file system) over MAVLink FTP. Rust does the protocol
 // (mcs_vehicle::ftp); this keeps the folder shown, its entries and the running transfer, and
 // runs batches (several files, whole folders) one file at a time.

@@ -1,5 +1,6 @@
-// SETUP screen: setting up the vehicle's hardware (Mission Planner's Initial Setup). A list of
-// pages on the left and the chosen page on the right, like CONFIG; pages are entries in PAGES.
+// SETUP screen: setting up the vehicle (Mission Planner's Initial Setup): its hardware pages,
+// then every parameter (Full Parameter Tree) and its files (MAVFTP). A list of pages on the left
+// and the chosen page on the right, like CONFIG; pages are entries in PAGES.
 import { Suspense, lazy } from "react";
 import { useSetting } from "../core/settings";
 import { useThrottledStore } from "../core/store";
@@ -14,6 +15,8 @@ const AccelCalibration = lazy(() => import("../setup/AccelCalibration").then((m)
 const CompassCalibration = lazy(() => import("../setup/CompassCalibration").then((m) => ({ default: m.CompassCalibration })));
 const RadioCalibration = lazy(() => import("../setup/RadioCalibration").then((m) => ({ default: m.RadioCalibration })));
 const BatteryMonitor = lazy(() => import("../setup/BatteryMonitor").then((m) => ({ default: m.BatteryMonitor })));
+const FullParamTree = lazy(() => import("../config/FullParamTree").then((m) => ({ default: m.FullParamTree })));
+const VehicleFiles = lazy(() => import("../config/VehicleFiles").then((m) => ({ default: m.VehicleFiles })));
 
 interface SetupPage {
   id: string;
@@ -22,13 +25,16 @@ interface SetupPage {
   page: () => React.ReactElement;
 }
 
-// Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware).
+// Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the
+// pages for any vehicle (PX4 and other components too): parameters and files.
 const PAGES: SetupPage[] = [
   { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration /> },
   { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration /> },
   { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration /> },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
+  { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },
+  { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles /> },
 ];
 
 export function SetupView() {

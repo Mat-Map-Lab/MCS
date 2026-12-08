@@ -91,7 +91,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Preset 1", confirmLabel: "Overwrite?" },
   },
   {
-    id: "ftpDelete", label: "Delete a file or folder on the vehicle (CONFIG > MAVFTP)", where: "Vehicle files",
+    id: "ftpDelete", label: "Delete a file or folder on the vehicle (SETUP > MAVFTP)", where: "Vehicle files",
     hint: "Removes it from the vehicle's storage: there is no undo", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
   },

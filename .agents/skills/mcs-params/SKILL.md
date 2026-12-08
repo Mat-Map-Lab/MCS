@@ -1,6 +1,6 @@
 ---
 name: mcs-params
-description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, CONFIG > Full Parameter Tree, parameter groups or the SETUP pages."
+description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, SETUP > Full Parameter Tree, parameter groups or the SETUP pages."
 ---
 
 # Parameters
@@ -19,7 +19,7 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   Params, Write Params, the post-`*_ENABLE` re-read), and the read on connect waits until the
   vehicle disarms (`paramStore.waitingForDisarm`; reading all params over a weak link in flight
   takes minutes).
-- **Which component:** CONFIG uses the component picked in the connection bar's vehicle list
+- **Which component:** the parameter tree and groups use the component picked in the connection bar's vehicle list
   (`selectedComponentStore`, default the autopilot); param commands take a `compid` (null =
   autopilot). Other components: list protocol only, plain floats, no dictionary (`listMeta`).
   Picking never starts a read. SETUP, Actions, the map and logic functions use only the

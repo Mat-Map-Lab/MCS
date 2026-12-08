@@ -1,4 +1,4 @@
-// CONFIG > MAVFTP: browse the vehicle's files over MAVLink FTP (after Mission Planner's MAVFtp
+// SETUP > MAVFTP: browse the vehicle's files over MAVLink FTP (after Mission Planner's MAVFtp
 // page): folders and files of the component picked in the connection bar. Download files or
 // whole folders, upload files, view as text, new folder, rename, delete, CRC32, from the toolbar
 // or a right-click menu; Ctrl / Shift click selects several. Transfers show in the status line

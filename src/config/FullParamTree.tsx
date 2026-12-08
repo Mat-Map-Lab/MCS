@@ -1,4 +1,4 @@
-// CONFIG > Full Parameter Tree, after Mission Planner's: a prefix tree on the left, the
+// SETUP > Full Parameter Tree, after Mission Planner's: a prefix tree on the left, the
 // parameters of the chosen group on the right (Name, Value, Default, Units, Options,
 // Description, Fav), edits held as pending (highlighted) until "Write Params". Search, Modified /
 // Non-default / Favorites filters, .param load/save, compare with a file, commit to flash.

@@ -58,7 +58,7 @@ pub(crate) struct AppState {
     pub mission_busy: Arc<AtomicBool>,
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
-    /// Stops the running MAVFTP transfer (CONFIG > MAVFTP).
+    /// Stops the running MAVFTP transfer (SETUP > MAVFTP).
     pub ftp_cancel: Arc<AtomicBool>,
     /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
     pub keep_awake: Arc<KeepAwake>,

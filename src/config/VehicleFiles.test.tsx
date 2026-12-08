@@ -1,4 +1,4 @@
-// Component test: CONFIG > MAVFTP browses the vehicle's folders and runs each file action through
+// Component test: SETUP > MAVFTP browses the vehicle's folders and runs each file action through
 // its command (download, upload, view, new folder, rename, delete, CRC32), shows transfer
 // progress, and asks before a transfer while the vehicle is armed.
 import { act as reactAct, fireEvent, render, screen } from "@testing-library/react";
@@ -113,7 +113,7 @@ const rows = () => [...document.querySelectorAll(".ftp-table tbody tr td.ftp-nam
 const row = (name: string) => [...document.querySelectorAll(".ftp-table tbody tr")].find((tr) => tr.querySelector(".ftp-name")?.textContent?.endsWith(name))!;
 const ftpCalls = (app: Awaited<ReturnType<typeof startApp>>, cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
 
-describe("CONFIG > MAVFTP", () => {
+describe("SETUP > MAVFTP", () => {
   it("asks for nothing without a vehicle", async () => {
     const { app } = await open({ connected: false });
     expect(screen.getByText("Connect a vehicle to see its files.")).toBeTruthy();

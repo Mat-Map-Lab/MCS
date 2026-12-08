@@ -1,4 +1,4 @@
-/* CONFIG > MAVFTP (VehicleFiles.tsx): loaded with the page, not at startup. The page reuses
+/* SETUP > MAVFTP (VehicleFiles.tsx): loaded with the page, not at startup. The page reuses
    .param-page / .param-toolbar / .param-status from styles.css. */
 .ftp-path input { width: 260px; font-family: Consolas, "Cascadia Mono", monospace; }
 .ftp-crumbs a { color: var(--accent); cursor: pointer; padding: 0 2px; }

@@ -291,7 +291,7 @@ export function VehicleMessages(props: { since: number | null; sysid: number | u
 export function Px4Note({ what }: { what: string }) {
   return (
     <div className="param-page">
-      <div className="panel-empty">{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or CONFIG › Full Parameter Tree.</div>
+      <div className="panel-empty">{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or SETUP › Full Parameter Tree.</div>
     </div>
   );
 }

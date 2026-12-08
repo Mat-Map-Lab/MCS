@@ -13,11 +13,11 @@ for its users: faster, less crash-prone, easier to customize, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Full Parameter Tree, MAVFTP file browser),
+Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Param Groups, Buttons & Switches, Logic Functions, Plugins, System),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **SETUP** (ArduPilot): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor. Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **SETUP**: Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor (ArduPilot), Full Parameter Tree, MAVFTP file browser. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -60,7 +60,7 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
-  src/ftp.rs            CONFIG > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
+  src/ftp.rs            SETUP > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
@@ -233,14 +233,14 @@ src/                    web UI (TypeScript/React)
                         logic in accelCal / compass / radioCal / battery .ts); setupKit (shared: param
                         writes, toolbar, reboot banner, `setup_command` runner), setupParams (write one
                         param now, `rebootStore`), setupStatus (each page's status in the page list)
-  config/               CONFIG pages: paramStore (vehicle params, pending edits, write/files/compare,
+  config/               CONFIG pages and two SETUP pages (FullParamTree, VehicleFiles): paramStore (vehicle params, pending edits, write/files/compare,
                         auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
                         exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
                         add / delete; setting `params.groups`; right-click a parameter → Add to …),
                         SystemSettings (CONFIG > System: MCS's own settings, display units,
                         map and terrain data folder), PluginsSettings (CONFIG > Plugins: add a
                         folder, turn on / off, settings in the user's units, run, log), ftpStore +
-                        VehicleFiles (CONFIG > MAVFTP: the picked component's files; download files
+                        VehicleFiles (SETUP > MAVFTP: the picked component's files; download files
                         or whole folders, upload, view as text, new folder, rename, delete, CRC32;
                         multi-select, right-click menu, sort, filter, progress with speed / cancel)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
