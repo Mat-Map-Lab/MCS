@@ -7,4 +7,4 @@ export type LinkConfig = { "kind": "serial", port: string, baud: number, } | { "
 /**
  * Bind to 127.0.0.1 only (no firewall prompt; only local programs such as SITL can reach it).
  */
-localOnly?: boolean, } | { "kind": "udpOut", host: string, port: number, } | { "kind": "tcpOut", host: string, port: number, };
+localOnly?: boolean, } | { "kind": "udpOut", host: string, port: number, } | { "kind": "tcpOut", host: string, port: number, } | { "kind": "tlog", path: string, };

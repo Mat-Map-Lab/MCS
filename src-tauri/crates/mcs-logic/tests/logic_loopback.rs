@@ -654,3 +654,47 @@ fn a_plugin_writes_its_own_mission_never_an_empty_one_and_leaves_plan_alone() {
     });
     assert_eq!(count, Some(4), "home + 3 items");
 }
+
+/// While a telemetry log plays, the functions are paused (by default): recorded telemetry that
+/// meets a function's conditions does nothing. Unpaused, they run on it.
+#[test]
+fn functions_pause_while_a_telemetry_log_plays() {
+    use mcs_vehicle::tlog::{encode, now_us};
+    let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
+    let t0 = now_us();
+    let mut bytes = Vec::new();
+    for i in 0..60u64 {
+        let t = t0 + i * 100_000; // 6 s of log, 10 Hz
+        bytes.extend(encode(t, &h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            custom_mode: 10,
+            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            system_status: apm::MavState::MAV_STATE_STANDBY,
+            mavlink_version: 3,
+        })));
+        bytes.extend(encode(t, &h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { battery_remaining: 15, ..Default::default() })));
+    }
+    let path = std::env::temp_dir().join(format!("mcs-logic-playback-{}.tlog", std::process::id()));
+    std::fs::write(&path, bytes).unwrap();
+
+    let hub = Arc::new(Hub::new(|_| {}));
+    let events: Events = Arc::default();
+    let e = events.clone();
+    let l = Logic::start(hub.clone(), LogicOptions { store: None, mission_busy: Arc::default() }, move |ev| e.lock().unwrap().push(ev));
+    let hud = act(ActionKind::HudText, &[("text", Scalar::Text("LOW".into())), ("color", Scalar::Text("red".into()))]);
+    let f = rule(false, vec![low()], vec![hud]);
+    l.set_rules(vec![f.clone()]).unwrap();
+    hub.connect(mcs_vehicle::link::LinkConfig::Tlog { path: path.display().to_string() }).unwrap();
+
+    assert!(wait_for(Duration::from_secs(2), || texts(&events).iter().any(|t| t == "Logic functions paused while a telemetry log plays")));
+    assert!(wait_for(Duration::from_secs(2), || hub.vehicle_snapshot(SYSID).is_some_and(|v| v.battery_remaining == 15)));
+    std::thread::sleep(Duration::from_millis(300));
+    assert_ne!(l.snapshot().state.active.get(&f.id), Some(&true), "paused: the low battery in the log does nothing");
+
+    l.set_hold_in_playback(false);
+    assert!(wait_for(Duration::from_secs(2), || l.snapshot().state.active.get(&f.id) == Some(&true)), "unpaused: runs on the log");
+    assert!(texts(&events).iter().any(|t| t == "Logic functions running again"));
+    hub.disconnect();
+    let _ = std::fs::remove_file(&path);
+}

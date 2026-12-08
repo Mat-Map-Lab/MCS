@@ -73,7 +73,7 @@ describe("every setting has a place", () => {
       "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.page", "setup.radio.stickMode",
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "theme.current.v1",
-      "theme.presets.v1", "ui.locked", "units", "units.v2",
+      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record", "ui.locked", "units", "units.v2",
     ];
     // The Mission table's column choice: columns now show when some item uses them.
     const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];

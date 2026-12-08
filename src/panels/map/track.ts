@@ -1,6 +1,7 @@
 // Flight track per vehicle, kept outside React so it survives panel re-mounts.
 import { snapshotStore } from "../../core/telemetry";
 import { distanceM } from "../../core/fields";
+import { tlogStore } from "../../core/tlog";
 
 const MAX_POINTS = 5000;
 const MIN_STEP_M = 1;
@@ -38,3 +39,17 @@ export const trackStore = {
     version++;
   },
 };
+
+// A telemetry log starting, stopping or jumping elsewhere (a seek): the track so far isn't part
+// of what comes next.
+const playbackKey = () => {
+  const p = tlogStore.get().playback;
+  return p ? `${p.path}#${p.epoch}` : null;
+};
+let shownPlayback = playbackKey();
+tlogStore.subscribe(() => {
+  const key = playbackKey();
+  if (key === shownPlayback) return;
+  shownPlayback = key;
+  trackStore.clear();
+});

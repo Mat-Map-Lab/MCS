@@ -209,3 +209,46 @@ fn download_from_silent_vehicle_times_out_cleanly() {
     let err = mission::download(&hub, SYSID, MissionKind::Mission, &|_, _| {}).unwrap_err();
     assert!(err.contains("no reply"), "{err}");
 }
+
+/// A session is recorded as a telemetry log, filed under its vehicle when the link closes, and
+/// plays back through a Hub as if the vehicle were there: the vehicle appears, the mission read
+/// is answered from the log (what was uploaded in the session), and nothing can be sent.
+#[test]
+fn a_recorded_session_plays_back() {
+    let dir = std::env::temp_dir().join(format!("mcs-tlog-loopback-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let hub = Hub::new(|_| {});
+    hub.set_log_dir(Some(dir.clone()));
+    let port = listen(&hub);
+    let lists: Lists = Arc::new(Mutex::new(HashMap::new()));
+    run_fake_vehicle(port, lists);
+    assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
+    let recording = hub.recording().expect("recording");
+    assert_eq!(recording.parent(), Some(dir.as_path()));
+    let mission = Mission { home: Some(MissionItem::home(-35.36, 149.16, 584.0)), items: vec![wp(-35.359, 149.164, 100.0), wp(-35.361, 149.17, 120.0)] };
+    mission::upload(&hub, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
+    std::thread::sleep(Duration::from_millis(300)); // a few more heartbeats
+    hub.disconnect();
+    assert!(hub.recording().is_none());
+
+    // Filed under the vehicle type and system id, as Mission Planner does.
+    let folder = dir.join("QUADROTOR").join(SYSID.to_string());
+    let log = std::fs::read_dir(&folder).unwrap().next().expect("a log in the vehicle's folder").unwrap().path();
+    assert_eq!(log.file_name(), recording.file_name());
+
+    let player = Hub::new(|_| {});
+    player.connect(mcs_vehicle::link::LinkConfig::Tlog { path: log.display().to_string() }).unwrap();
+    assert!(player.link_status().playback);
+    assert!(wait_for(Duration::from_secs(5), || player.vehicle_target(SYSID).is_ok()), "the recorded vehicle never appeared");
+    let back = mission::download(&player, SYSID, MissionKind::Mission, &|_, _| {}).unwrap();
+    assert_eq!(back, mission);
+    let refused = player.arm(SYSID, true, false).unwrap_err();
+    assert!(refused.contains("telemetry log"), "{refused}");
+    // Paused, the vehicle stays connected (its heartbeat's age is counted in the log's time).
+    player.playback().unwrap().set_playing(false);
+    std::thread::sleep(Duration::from_millis(3500));
+    assert!(player.snapshot().vehicles.iter().all(|v| v.connected));
+    player.disconnect();
+    assert!(player.playback().is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}

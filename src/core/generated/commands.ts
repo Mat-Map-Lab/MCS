@@ -43,6 +43,8 @@ import type { SwitchState } from "./SwitchState";
 import type { TerrainAt } from "./TerrainAt";
 import type { TerrainRange } from "./TerrainRange";
 import type { TilePolicy } from "./TilePolicy";
+import type { TlogFolderInfo } from "./TlogFolderInfo";
+import type { TlogState } from "./TlogState";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
 export interface Commands {
@@ -71,6 +73,7 @@ export interface Commands {
   logic_press: { args: { id: string }; result: Array<ActionOutcome> };
   logic_select_vehicle: { args: { sysid?: number | null }; result: void };
   logic_set_controls: { args: { controls: Array<LogicControl> }; result: void };
+  logic_set_hold_in_playback: { args: { hold: boolean }; result: void };
   logic_set_rules: { args: { rules: Array<LogicRule> }; result: void };
   logic_set_switch: { args: { id: string; state: SwitchState }; result: Array<ActionOutcome> };
   logic_state: { args: { }; result: LogicSnapshot };
@@ -125,6 +128,7 @@ export interface Commands {
   set_map_online: { args: { online: boolean }; result: void };
   set_mission_current: { args: { sysid: number; seq: number }; result: void };
   set_mode: { args: { sysid: number; mode: number }; result: void };
+  set_tlog_recording: { args: { enabled: boolean; dir?: string | null }; result: TlogFolderInfo };
   setup_command: { args: { sysid: number; command: SetupCommand }; result: string };
   sitl_start: { args: { options: SitlOptions }; result: void };
   sitl_status: { args: { }; result: SitlStatus };
@@ -139,4 +143,8 @@ export interface Commands {
   text_file_read: { args: { path: string }; result: string };
   text_file_write: { args: { path: string; text: string }; result: void };
   tile_policy: { args: { }; result: TilePolicy };
+  tlog_seek: { args: { position: number }; result: void };
+  tlog_set_playing: { args: { playing: boolean }; result: void };
+  tlog_set_speed: { args: { speed: number }; result: void };
+  tlog_state: { args: { }; result: TlogState };
 }

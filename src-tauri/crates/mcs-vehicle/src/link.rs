@@ -24,6 +24,8 @@ use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
+use crate::playback::{LogFile, Player};
+
 /// Our identity on the MAVLink network. 255/190 is what Mission Planner uses, so vehicle
 /// parameters such as SYSID_MYGCS work unchanged.
 pub const GCS_SYSID: u8 = 255;
@@ -49,6 +51,9 @@ pub enum LinkConfig {
     UdpOut { host: String, port: u16 },
     /// Connect to a TCP server (e.g. SITL on 5760).
     TcpOut { host: String, port: u16 },
+    /// Play back a telemetry log (`.tlog`): its messages instead of a vehicle's, nothing sent
+    /// (`crate::playback`).
+    Tlog { path: String },
 }
 
 impl LinkConfig {
@@ -60,12 +65,22 @@ impl LinkConfig {
             }
             Self::UdpOut { host, port } => format!("UDP {host}:{port}"),
             Self::TcpOut { host, port } => format!("TCP {host}:{port}"),
+            // The file's name (either separator: a Windows path reads the same on Linux).
+            Self::Tlog { path } => format!("log {}", path.rsplit(['/', '\\']).next().unwrap_or(path)),
         }
     }
 
+    pub fn is_playback(&self) -> bool {
+        matches!(self, Self::Tlog { .. })
+    }
+
     /// Parse a short connection string: `udp:14550`, `udpout:host:port`, `tcp:host:port`,
-    /// `serial:COM3:57600`. Used for auto-connect on startup (`MCS_AUTOCONNECT`).
+    /// `serial:COM3:57600`, `tlog:C:\path\to\flight.tlog`. Used for auto-connect on startup
+    /// (`MCS_AUTOCONNECT`).
     pub fn parse(s: &str) -> Option<LinkConfig> {
+        if let Some(path) = s.trim().strip_prefix("tlog:") {
+            return (!path.is_empty()).then(|| Self::Tlog { path: path.to_string() });
+        }
         let parts: Vec<&str> = s.trim().split(':').collect();
         match parts.as_slice() {
             ["udp", port] => Some(Self::UdpIn { port: port.parse().ok()?, local_only: false }),
@@ -105,6 +120,7 @@ impl LinkConfig {
             Self::TcpOut { host, port } => {
                 TcpConfig::new(format!("{host}:{port}"), TcpMode::TcpOut).connect()
             }
+            Self::Tlog { .. } => Err(io::Error::other("a telemetry log is played, not connected to")),
         }
     }
 }
@@ -115,29 +131,49 @@ pub enum LinkEvent {
     Message(MavHeader, MavMessage),
     /// The transport failed permanently (e.g. USB cable pulled). The link has stopped.
     Failed(String),
+    /// A log being played jumped to another moment: forget the vehicles' state (the messages
+    /// that follow rebuild it).
+    Restart,
 }
 
 /// Told about every message MCS sends (header, message); runs on the sending thread, so it must
 /// be quick.
 pub type SentHook = Arc<dyn Fn(&MavHeader, &MavMessage) + Send + Sync>;
 
+/// Why nothing can be sent while a log plays (shown to the user when a command is refused).
+pub const PLAYBACK_SENDS_NOTHING: &str = "a telemetry log is playing: nothing is sent to a vehicle";
+
 /// An open connection. Dropping it (or calling [`Link::close`]) stops its threads.
 pub struct Link {
-    conn: Arc<Connection<MavMessage>>,
-    on_sent: SentHook,
-    stop: Arc<AtomicBool>,
-    threads: Vec<JoinHandle<()>>,
+    transport: Transport,
     pub config: LinkConfig,
+}
+
+enum Transport {
+    Live {
+        conn: Arc<Connection<MavMessage>>,
+        on_sent: SentHook,
+        stop: Arc<AtomicBool>,
+        threads: Vec<JoinHandle<()>>,
+    },
+    /// A telemetry log played back.
+    Playback(Arc<Player>),
 }
 
 impl Link {
     /// Open the transport and start the reader + heartbeat threads. `on_event` runs on the
     /// reader thread, so it must be quick (update state, don't do I/O). `on_sent` sees every
-    /// message sent (the MAVLink Inspector's GCS traffic).
+    /// message sent (the MAVLink Inspector's GCS traffic). A [`LinkConfig::Tlog`] reads the log
+    /// and plays it instead (`on_event` on the player's thread; nothing is sent).
     pub fn open<F>(config: LinkConfig, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
+        if let LinkConfig::Tlog { path } = &config {
+            let log = LogFile::read(std::path::Path::new(path))?;
+            let player = Player::start(log, on_event)?;
+            return Ok(Link { transport: Transport::Playback(player), config });
+        }
         let mut conn = config.open()?;
         // Old radios / firmware may still talk MAVLink 1; accept both, send v2.
         conn.set_allow_recv_any_version(true);
@@ -161,15 +197,28 @@ impl Link {
                 .spawn(move || heartbeat_loop(conn, stop, on_sent))?
         };
 
-        Ok(Link { conn, on_sent, stop, threads: vec![reader, heartbeat], config })
+        Ok(Link { transport: Transport::Live { conn, on_sent, stop, threads: vec![reader, heartbeat] }, config })
     }
 
-    /// Send one message from the GCS identity.
+    /// Send one message from the GCS identity (refused while a log plays).
     pub fn send(&self, msg: &MavMessage) -> io::Result<()> {
-        let header = gcs_header();
-        self.conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))?;
-        notify_sent(&self.on_sent, &header, msg);
-        Ok(())
+        match &self.transport {
+            Transport::Live { conn, on_sent, .. } => {
+                let header = gcs_header();
+                conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))?;
+                notify_sent(on_sent, &header, msg);
+                Ok(())
+            }
+            Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
+        }
+    }
+
+    /// The log being played, when this link is one.
+    pub fn player(&self) -> Option<&Arc<Player>> {
+        match &self.transport {
+            Transport::Playback(p) => Some(p),
+            Transport::Live { .. } => None,
+        }
     }
 
     pub fn close(mut self) {
@@ -177,9 +226,14 @@ impl Link {
     }
 
     fn shutdown(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        for t in self.threads.drain(..) {
-            let _ = t.join();
+        match &mut self.transport {
+            Transport::Live { stop, threads, .. } => {
+                stop.store(true, Ordering::Relaxed);
+                for t in threads.drain(..) {
+                    let _ = t.join();
+                }
+            }
+            Transport::Playback(p) => p.stop(),
         }
     }
 }
@@ -316,6 +370,9 @@ mod tests {
             Some(LinkConfig::TcpOut { ref host, port: 5760 }) if host == "127.0.0.1"));
         assert!(matches!(LinkConfig::parse("serial:COM3:57600"),
             Some(LinkConfig::Serial { ref port, baud: 57600 }) if port == "COM3"));
+        assert!(matches!(LinkConfig::parse(r"tlog:C:\logs\flight 1.tlog"),
+            Some(LinkConfig::Tlog { ref path }) if path == r"C:\logs\flight 1.tlog"));
+        assert_eq!(LinkConfig::Tlog { path: r"C:\logs\flight 1.tlog".into() }.describe(), "log flight 1.tlog");
         assert!(LinkConfig::parse("udp:notaport").is_none());
         assert!(LinkConfig::parse("bogus").is_none());
     }

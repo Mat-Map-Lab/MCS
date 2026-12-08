@@ -3,7 +3,7 @@
 // workspace screen, the window menu's "add panel" columns and saved layouts all work from this list
 // automatically. A panel's dockview id is its instance id (panels/instances.ts), not always the
 // module id: use moduleOf(panel.id) to find its module.
-import type { FunctionComponent } from "react";
+import { Suspense, createElement, lazy, type FunctionComponent } from "react";
 import { FullParamTree } from "../config/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
@@ -72,6 +72,10 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "debug", label: "Debug" },
 ];
 
+// Telemetry Logs: its code and CSS (tlog.css) load when the tab first shows, not at startup.
+const LazyTlogPanel = lazy(() => import("./tlog/TlogPanel").then((m) => ({ default: m.TlogPanel })));
+const TlogPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTlogPanel));
+
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
   // ---- native to DATA
@@ -81,6 +85,8 @@ export const MODULES: PanelDef[] = [
   { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
   { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
+  // Play back a telemetry log; what is being recorded.
+  { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data" },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel, home: "data" },
   { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },

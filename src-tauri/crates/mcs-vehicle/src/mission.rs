@@ -57,7 +57,7 @@ fn normalize_frame(frame: u8) -> u8 {
     }
 }
 
-fn item_from_int(m: &apm::MISSION_ITEM_INT_DATA) -> MissionItem {
+pub(crate) fn item_from_int(m: &apm::MISSION_ITEM_INT_DATA) -> MissionItem {
     let frame = normalize_frame(m.frame as u8);
     let (x, y) = if is_global(frame) {
         (m.x as f64 / 1e7, m.y as f64 / 1e7)
@@ -78,7 +78,7 @@ fn item_from_int(m: &apm::MISSION_ITEM_INT_DATA) -> MissionItem {
     }
 }
 
-fn item_from_float(m: &apm::MISSION_ITEM_DATA) -> MissionItem {
+pub(crate) fn item_from_float(m: &apm::MISSION_ITEM_DATA) -> MissionItem {
     MissionItem {
         command: m.command as u16,
         frame: normalize_frame(m.frame as u8),
@@ -252,9 +252,17 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
     }
 }
 
-/// Read the mission, fence or rally list stored on the vehicle.
+/// Read the mission, fence or rally list stored on the vehicle. While a telemetry log plays: the
+/// list the log shows the vehicle had at the moment shown (empty when the log has none).
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
+    if let Some(player) = hub.playback() {
+        let mission = player.mission(sysid, kind);
+        if kind == MissionKind::Mission {
+            hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
+        }
+        return Ok(mission);
+    }
     let sub = hub.subscribe(from_vehicle(sysid));
     let mt = mav_type(kind);
     let is_kind = |t: MavMissionType| t == mt;

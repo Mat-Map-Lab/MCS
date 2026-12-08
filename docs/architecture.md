@@ -64,9 +64,12 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         CRC32, cancel) and the `ftp-progress` event
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and CONFIG > System says so; updated by the telemetry pump
+  src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, CONFIG > System),
+                        the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
 src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
+  src/local_time.rs     the PC's local date and time (Windows GetLocalTime), for file names
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
 src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
@@ -110,6 +113,13 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
                         component, in (reader) and out (Link's sent hook, as 255/190); field text
                         from the messages' serde form, only for the ones the panel has open
+  src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
+                        MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
+                        <vehicle type>\<sysid>\ on close), the frame reader (skips damaged bytes)
+  src/playback.rs       playing a .tlog as a link (`LinkConfig::Tlog`, nothing sent): the log indexed
+                        once (mission / fence / rally transfers and parameters, PARAM_VALUE and FTP
+                        param.pck, found in it answer the usual reads), the Player thread (pace,
+                        speed, seek: Restart + the latest state before the new moment)
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
@@ -167,7 +177,8 @@ src/                    web UI (TypeScript/React)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),
-                        dataDir (map + terrain data folder, applied before the UI renders)
+                        dataDir (map + terrain data folder, applied before the UI renders),
+                        tlog (telemetry logs: recording settings, the log recorded / played)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
@@ -208,6 +219,8 @@ src/                    web UI (TypeScript/React)
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMapPanel, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
+    tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
+                        position slider; what is being recorded
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud

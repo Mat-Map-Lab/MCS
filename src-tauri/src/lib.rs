@@ -21,6 +21,7 @@ mod plugins;
 mod sim;
 mod startup;
 mod syslog;
+mod tlog;
 
 use std::io::Write;
 use std::sync::Arc;
@@ -314,6 +315,7 @@ ui_events! {
     "plugin-service" => plugin_services::PluginServiceState,
     "plugin-map" => plugin_services::PluginMapChange,
     "plugin-page" => plugin_services::PluginPageMessage,
+    "tlog" => tlog::TlogState,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -364,7 +366,8 @@ fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
 /// Emits telemetry at a fixed rate. Skips unchanged frames, but still sends at least twice a
 /// second so "time since heartbeat" / link-lost indicators keep moving. Also keeps Windows awake
 /// while a vehicle is connected, when the user wants that (`KeepAwake`), and sends ADS-B traffic
-/// every [`TRAFFIC_PERIOD`] while there is any (and once more when the last aircraft goes).
+/// every [`TRAFFIC_PERIOD`] while there is any (and once more when the last aircraft goes), and
+/// the `tlog` event when the telemetry log recorded or played changes (`tlog::TlogEvents`).
 fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake: Arc<KeepAwake>) {
     std::thread::Builder::new()
         .name("telemetry-pump".into())
@@ -374,8 +377,12 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
             let mut last_sent = Instant::now();
             let mut traffic_sent = Instant::now();
             let mut had_traffic = false;
+            let mut tlog_events = tlog::TlogEvents::default();
             loop {
                 let started = Instant::now();
+                if let Some(state) = tlog_events.next(tlog::state(&hub)) {
+                    emit_ui(&app, state);
+                }
                 let snap = hub.snapshot();
                 keep_awake.update(snap.vehicles.iter().any(|v| v.connected));
                 if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
@@ -686,6 +693,9 @@ pub fn run() {
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             hub.set_terrain_source(Some(terrain_source(srtm.clone())));
+            // Telemetry logs are recorded by default (Mission Planner does too); the UI sends the
+            // user's choice (CONFIG > System) as it starts.
+            hub.set_log_dir(Some(tlog::default_dir(app.handle())));
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
             plugin_services::spawn_pump(app.handle().clone(), hub.clone());
@@ -696,12 +706,13 @@ pub fn run() {
                 std::thread::spawn(move || {
                     // Give the UI a moment to register its event listeners.
                     std::thread::sleep(Duration::from_millis(1500));
-                    let description = cfg.describe();
+                    let (description, playback) = (cfg.describe(), cfg.is_playback());
                     if let Err(e) = hub.connect(cfg) {
                         forward_event(&handle, HubEvent::Link(LinkStatus {
                             connected: false,
                             description: format!("auto-connect {description}"),
                             error: Some(e),
+                            playback,
                         }));
                     }
                 });
@@ -804,6 +815,7 @@ pub fn run() {
             logic::logic_select_vehicle,
             logic::logic_answer,
             logic::logic_plan_reply,
+            logic::logic_set_hold_in_playback,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,
@@ -823,6 +835,11 @@ pub fn run() {
             plugin_services::plugins_mission,
             plugin_services::plugin_page_to_service,
             plugin_services::plugin_marker_moved,
+            tlog::set_tlog_recording,
+            tlog::tlog_state,
+            tlog::tlog_set_playing,
+            tlog::tlog_seek,
+            tlog::tlog_set_speed,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

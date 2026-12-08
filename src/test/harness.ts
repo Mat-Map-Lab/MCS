@@ -61,6 +61,8 @@ export function logicState(over: Partial<LogicState> = {}): LogicState {
 export async function startApp(
   opts: {
     connected?: boolean;
+    /** The link is a telemetry log played back (`LinkStatus.playback`). */
+    playback?: boolean;
     reply?: (cmd: string, args: Record<string, unknown>) => unknown;
     logic?: Partial<LogicSnapshot>;
   } = {},
@@ -73,7 +75,7 @@ export async function startApp(
       calls.push({ cmd, args: a });
       const custom = opts.reply?.(cmd, a);
       if (custom !== undefined) return custom;
-      if (cmd === "link_status") return { connected: opts.connected ?? true, description: "mock", error: null };
+      if (cmd === "link_status") return { connected: opts.connected ?? true, description: "mock", error: null, playback: opts.playback ?? false };
       if (cmd === "logic_state") return { rules: [], controls: [], state: logicState(), stored: true, ...opts.logic };
       return null;
     },

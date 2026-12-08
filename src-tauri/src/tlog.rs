@@ -1,0 +1,162 @@
+//! Telemetry logs (`mcs_vehicle::tlog`, `mcs_vehicle::playback`): where they're recorded (CONFIG >
+//! System), the playback controls (DATA > Telemetry Logs), and the `tlog` event the telemetry pump
+//! sends when the recording or the playback changes. A log is played with `connect` and a
+//! `tlog` link (`LinkConfig::Tlog`) and stopped with `disconnect`, like any link.
+
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::playback::PlaybackStatus;
+use serde::Serialize;
+use tauri::{AppHandle, Manager, Runtime, State};
+
+use crate::AppState;
+
+/// The logs folder and whether logs are recorded.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct TlogFolderInfo {
+    /// The folder in use (recorded logs go into `<vehicle type>\<system id>\` inside it).
+    pub dir: String,
+    /// The folder used when none is chosen: Documents\MCS\logs.
+    pub default_dir: String,
+    pub recording: bool,
+}
+
+/// What the Telemetry Logs tab shows.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct TlogState {
+    /// The log being recorded now (moved into its vehicle's folder when the link closes).
+    pub recording: Option<String>,
+    /// The log being played, when the link is one.
+    pub playback: Option<PlaybackStatus>,
+}
+
+/// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it).
+pub(crate) fn default_dir<R: Runtime>(app: &AppHandle<R>) -> PathBuf {
+    let base = app.path().document_dir().ok().or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
+    base.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
+}
+
+pub(crate) fn state(hub: &Hub) -> TlogState {
+    TlogState {
+        recording: hub.recording().map(|p| p.display().to_string()),
+        playback: hub.playback().map(|p| p.status()),
+    }
+}
+
+/// Record telemetry logs (or not) into `dir` (None or empty: the default folder). Applies from
+/// the next connection; a log being recorded goes on until its link closes.
+#[tauri::command]
+pub(crate) async fn set_tlog_recording<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    enabled: bool,
+    dir: Option<String>,
+) -> Result<TlogFolderInfo, String> {
+    let default_dir = default_dir(&app);
+    let dir = match dir.as_deref().map(str::trim) {
+        Some(d) if !d.is_empty() => PathBuf::from(d),
+        _ => default_dir.clone(),
+    };
+    state.hub.set_log_dir(enabled.then(|| dir.clone()));
+    Ok(TlogFolderInfo { dir: dir.display().to_string(), default_dir: default_dir.display().to_string(), recording: enabled })
+}
+
+#[tauri::command]
+pub(crate) async fn tlog_state(state: State<'_, AppState>) -> Result<TlogState, String> {
+    Ok(self::state(&state.hub))
+}
+
+fn player(state: &AppState) -> Result<std::sync::Arc<mcs_vehicle::playback::Player>, String> {
+    state.hub.playback().ok_or_else(|| "no telemetry log is playing".to_string())
+}
+
+/// Play or pause the log (Play after its end starts it over).
+#[tauri::command]
+pub(crate) async fn tlog_set_playing(state: State<'_, AppState>, playing: bool) -> Result<(), String> {
+    player(&state)?.set_playing(playing);
+    Ok(())
+}
+
+/// Show the log from `position` seconds after its start.
+#[tauri::command]
+pub(crate) async fn tlog_seek(state: State<'_, AppState>, position: f64) -> Result<(), String> {
+    player(&state)?.seek(position);
+    Ok(())
+}
+
+/// Playback speed (1 = as recorded; 0.1 to 100).
+#[tauri::command]
+pub(crate) async fn tlog_set_speed(state: State<'_, AppState>, speed: f64) -> Result<(), String> {
+    player(&state)?.set_speed(speed);
+    Ok(())
+}
+
+/// How often the moving position is sent while a log plays.
+const POSITION_PERIOD: Duration = Duration::from_millis(200);
+
+/// For the telemetry pump: the `tlog` event to send now, if any. Any change but the position goes
+/// at once; the position at most every [`POSITION_PERIOD`].
+#[derive(Default)]
+pub(crate) struct TlogEvents {
+    last: Option<TlogState>,
+    sent_at: Option<Instant>,
+}
+
+impl TlogEvents {
+    pub(crate) fn next(&mut self, now: TlogState) -> Option<TlogState> {
+        if self.last.as_ref() == Some(&now) {
+            return None;
+        }
+        let only_position = match (&self.last, &now) {
+            (Some(TlogState { recording: r0, playback: Some(p0) }), TlogState { recording: r1, playback: Some(p1) }) => {
+                r0 == r1 && PlaybackStatus { position: p1.position, ..p0.clone() } == *p1
+            }
+            _ => false,
+        };
+        if only_position && self.sent_at.is_some_and(|t| t.elapsed() < POSITION_PERIOD) {
+            return None;
+        }
+        self.last = Some(now.clone());
+        self.sent_at = Some(Instant::now());
+        Some(now)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn playing(position: f64, playing: bool) -> TlogState {
+        TlogState {
+            recording: None,
+            playback: Some(PlaybackStatus {
+                path: "a.tlog".into(),
+                start_time: 0,
+                position,
+                duration: 60.0,
+                playing,
+                speed: 1.0,
+                ended: false,
+                epoch: 0,
+                generation: 0,
+                messages: 10,
+            }),
+        }
+    }
+
+    #[test]
+    fn position_is_throttled_other_changes_are_not() {
+        let mut ev = TlogEvents::default();
+        assert!(ev.next(playing(0.0, true)).is_some());
+        assert!(ev.next(playing(0.0, true)).is_none(), "nothing changed");
+        assert!(ev.next(playing(0.05, true)).is_none(), "position only, too soon");
+        assert!(ev.next(playing(0.05, false)).is_some(), "paused: sent at once");
+        assert!(ev.next(TlogState { recording: None, playback: None }).is_some());
+    }
+}

@@ -13,6 +13,7 @@ import type { PluginServiceState } from "./PluginServiceState";
 import type { SitlEvent } from "./SitlEvent";
 import type { Snapshot } from "./Snapshot";
 import type { StatusText } from "./StatusText";
+import type { TlogState } from "./TlogState";
 import type { TransferProgress } from "./TransferProgress";
 import type { VehicleFound } from "./VehicleFound";
 
@@ -34,4 +35,5 @@ export interface Events {
   "plugin-service": PluginServiceState;
   "plugin-map": PluginMapChange;
   "plugin-page": PluginPageMessage;
+  "tlog": TlogState;
 }
