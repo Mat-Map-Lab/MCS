@@ -25,6 +25,16 @@ map: `docs/architecture.md`.
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before
   it has a position).
 
+## Terrain requests (`terrain.rs`)
+- MCS answers ArduPilot's TERRAIN_REQUEST with TERRAIN_DATA from a `TerrainSource` the app
+  sets (`Hub::set_terrain_source`: SRTM via `srtm::lookup`, downloads follow the Online box).
+- Grid points are placed as ArduPilot looks them up: from the corner of their 1° square, not
+  the grid's (`grid_points_are_where_the_vehicle_looks`; SITL check:
+  `real_arduplane_loads_terrain_from_mcs`).
+- Answers come from a sender thread (never the reader), paced at `SEND_GAP`; a block that isn't
+  available yet is skipped (the vehicle asks again every 2 s) and its area shown
+  (`VehicleState.terrain_supply`, one `gcs-message` per area, the pre-arm popup).
+
 ## mavlink crate notes (versions that bit us)
 - `mavlink` 0.21: dialect path is `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is
   `u32` (MCS uses u8 ids and ignores > 255). The `mav2-message-extensions` feature is on (needed

@@ -16,6 +16,7 @@ use crate::calibration::{AccelCalStep, Battery, MagCal};
 use crate::firmware_version::FirmwareVersion;
 use crate::modes::{self, Firmware};
 use crate::readouts::{self, ReadoutValue};
+use crate::terrain::{TerrainReport, TerrainSupply};
 use std::collections::BTreeMap;
 
 /// How long without a HEARTBEAT before a vehicle is shown as lost.
@@ -225,6 +226,13 @@ pub struct VehicleState {
     /// EXTENDED_SYS_STATE landed state (MAV_LANDED_STATE: 1 on ground, 2 in air, 3 taking off,
     /// 4 landing); None when the vehicle doesn't send it.
     pub landed_state: Option<u8>,
+
+    // --- terrain (crate::terrain) ---
+    /// The vehicle's terrain database (TERRAIN_REPORT); None until it reports one (terrain off,
+    /// or PX4).
+    pub terrain: Option<TerrainReport>,
+    /// What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
+    pub terrain_supply: Option<TerrainSupply>,
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
 
@@ -311,6 +319,8 @@ impl VehicleState {
             fence_breached: None,
             last_wp_reached: None,
             landed_state: None,
+            terrain: None,
+            terrain_supply: None,
             readouts: BTreeMap::new(),
             batteries: Vec::new(),
             mag_field: Vec::new(),
@@ -576,6 +586,7 @@ impl VehicleState {
             MavMessage::MAG_CAL_PROGRESS(p) => self.mag_cal_entry(p.compass_id).apply_progress(p),
             MavMessage::MAG_CAL_REPORT(r) => self.mag_cal_entry(r.compass_id).apply_report(r),
             MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
+            MavMessage::TERRAIN_REPORT(r) => self.terrain = Some(TerrainReport::from_mavlink(r)),
             MavMessage::EXTENDED_SYS_STATE(e) => {
                 let s = e.landed_state as u8;
                 self.landed_state = if s == 0 { None } else { Some(s) }; // 0 = undefined

@@ -312,3 +312,94 @@ fn real_arducopter_calibrations() {
     assert_eq!(run(SetupCommand::Reboot), Ok("accepted".into()));
     sitl.stop();
 }
+
+/// Terrain: ArduPlane with terrain on (its default) and an empty terrain folder asks MCS for the
+/// blocks around it. While MCS can't answer (offline) the area is listed and the vehicle lacks
+/// the blocks; once it can, the vehicle loads them and reports MCS's ground height under it
+/// (a slope, so a block put in the wrong place shows).
+/// Runs as instance 3 (TCP 5790) at Meigs Field from a fresh folder of its own (so the terrain
+/// folder is empty and a SITL the user runs is never touched), reusing the downloaded or
+/// bundled ArduPlane.
+#[test]
+#[ignore]
+fn real_arduplane_loads_terrain_from_mcs() {
+    use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let root = std::env::temp_dir().join(format!("mcs-sitl-terrain-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let sitl = Sitl::new(root.clone()).with_bundled(Sitl::default_root().join("PlaneStable"));
+    let opts = SitlOptions {
+        vehicle: SitlVehicle::Plane,
+        channel: SitlChannel::Stable,
+        home_lat: 41.85943,
+        home_lon: -87.608687,
+        home_alt: Some(150.0),
+        heading: 0.0,
+        speedup: 1,
+        wipe: true,
+        update: false,
+        custom_binary: None,
+        extra_args: "-I3".into(),
+    };
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
+
+    let online = Arc::new(AtomicBool::new(false));
+    let hub = Hub::new(|e| match e {
+        mcs_vehicle::hub::HubEvent::StatusText(s) => println!("vehicle: {}", s.text),
+        mcs_vehicle::hub::HubEvent::GcsMessage(s) => println!("mcs: {}", s.text),
+        _ => {}
+    });
+    let flag = online.clone();
+    // A steep slope, different north and east (0.09 m/m north, 0.36 m/m east): a block put in
+    // the wrong place gives the wrong height under the vehicle.
+    let slope = |lat: f64, lon: f64| 150.0 + (lat - 41.85) * 10_000.0 + (lon + 87.6) * 30_000.0;
+    hub.set_terrain_source(Some(Arc::new(move |lat, lon| {
+        if flag.load(Ordering::Relaxed) {
+            GroundHeight::Height(slope(lat, lon))
+        } else {
+            GroundHeight::Unavailable { area: "N41W088".into(), gap: TerrainGap::Offline }
+        }
+    })));
+    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while hub.connect(cfg.clone()).is_err() {
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(Instant::now() < deadline, "SITL never listened on 5790");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let wait = |what: &str, secs: u64, ok: &dyn Fn(&mcs_vehicle::vehicle::VehicleState) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(secs);
+        loop {
+            if let Some(v) = hub.vehicle_snapshot(1) {
+                if ok(&v) {
+                    return v;
+                }
+            }
+            assert!(Instant::now() < deadline, "{what}: {:?} / {:?}", hub.vehicle_snapshot(1).and_then(|v| v.terrain), hub.vehicle_snapshot(1).and_then(|v| v.terrain_supply));
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    };
+
+    // Offline: the vehicle asks, MCS lists the area, nothing loads.
+    let v = wait("offline: terrain requested and the area listed", 120, &|v| {
+        v.terrain_supply.as_ref().is_some_and(|s| s.areas.iter().any(|a| a.name == "N41W088" && a.gap == TerrainGap::Offline))
+            && v.terrain.is_some_and(|t| t.pending > 0)
+    });
+    println!("offline: {:?}", v.terrain);
+    assert_eq!(v.terrain_supply.unwrap().blocks_sent, 0);
+
+    // Online: the vehicle loads the blocks and reports MCS's ground under it.
+    online.store(true, Ordering::Relaxed);
+    let v = wait("online: terrain loaded under the vehicle", 120, &|v| v.gps_fix >= 3 && v.terrain.is_some_and(|t| t.pending == 0 && t.terrain_height.is_some()));
+    let t = v.terrain.unwrap();
+    println!("online: {t:?}, sent {}", v.terrain_supply.as_ref().unwrap().blocks_sent);
+    let expected = slope(v.lat, v.lon);
+    assert!((t.terrain_height.unwrap() as f64 - expected).abs() < 1.5, "{t:?}, expected {expected:.1} at {}, {}", v.lat, v.lon);
+    assert_eq!(t.spacing, 100);
+
+    hub.disconnect();
+    sitl.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}

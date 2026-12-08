@@ -20,6 +20,22 @@ export const READOUTS: ReadoutDef[] = [
     "text": false
   },
   {
+    "id": "terrainHeight",
+    "label": "Terrain Height",
+    "quantity": "alt",
+    "unit": null,
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "heightAboveTerrain",
+    "label": "Above Terrain",
+    "quantity": "alt",
+    "unit": null,
+    "decimals": 1,
+    "text": false
+  },
+  {
     "id": "groundspeed",
     "label": "Ground Speed",
     "quantity": "speed",
@@ -270,6 +286,22 @@ export const READOUTS: ReadoutDef[] = [
   {
     "id": "sysid",
     "label": "System ID",
+    "quantity": null,
+    "unit": null,
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "terrainPending",
+    "label": "Terrain Pending",
+    "quantity": null,
+    "unit": null,
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "terrainLoaded",
+    "label": "Terrain Loaded",
     "quantity": null,
     "unit": null,
     "decimals": 0,

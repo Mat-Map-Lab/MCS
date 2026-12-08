@@ -297,6 +297,7 @@ macro_rules! ui_events {
 ui_events! {
     "telemetry" => mcs_vehicle::hub::Snapshot,
     "status-text" => mcs_vehicle::hub::StatusText,
+    "gcs-message" => GcsMessage,
     "command-ack" => mcs_vehicle::hub::CommandAck,
     "link-status" => LinkStatus,
     "vehicle-found" => VehicleFound,
@@ -317,6 +318,30 @@ ui_events! {
 #[serde(transparent)]
 pub(crate) struct VehicleFound(u8);
 
+/// A message from MCS itself about a vehicle (e.g. terrain it asked for that MCS can't send),
+/// shown in the Messages panel as MCS's, not the vehicle's.
+#[derive(Clone, serde::Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(transparent)]
+pub(crate) struct GcsMessage(mcs_vehicle::hub::StatusText);
+
+/// Ground heights for the vehicles' terrain requests: the SRTM folder, downloading missing
+/// squares as the Ground readout does (unless the maps' Online box is off).
+fn terrain_source(srtm: Arc<Srtm>) -> mcs_vehicle::terrain::TerrainSource {
+    use mcs_map::srtm::{Terrain, tile_name};
+    use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
+    Arc::new(move |lat, lon| {
+        let gap = |gap| GroundHeight::Unavailable { area: tile_name(lat.floor() as i32, lon.floor() as i32), gap };
+        match srtm.lookup(lat, lon, true) {
+            Terrain::Height(h) => GroundHeight::Height(h),
+            Terrain::Ocean => GroundHeight::Height(0.0),
+            Terrain::Downloading => gap(TerrainGap::Downloading),
+            Terrain::Offline => gap(TerrainGap::Offline),
+            Terrain::Missing => gap(TerrainGap::NoData),
+        }
+    })
+}
+
 /// Send an event to every window.
 pub(crate) fn emit_ui<R: Runtime, E: UiEvent>(app: &AppHandle<R>, payload: E) {
     let _ = app.emit(E::NAME, payload);
@@ -328,6 +353,7 @@ fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
         HubEvent::CommandAck(a) => emit_ui(app, a),
         HubEvent::Link(l) => emit_ui(app, l),
         HubEvent::VehicleFound { sysid } => emit_ui(app, VehicleFound(sysid)),
+        HubEvent::GcsMessage(m) => emit_ui(app, GcsMessage(m)),
     }
 }
 
@@ -651,6 +677,7 @@ pub fn run() {
             startup::mark("rust:window-created");
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
+            hub.set_terrain_source(Some(terrain_source(srtm.clone())));
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
             plugin_services::spawn_pump(app.handle().clone(), hub.clone());

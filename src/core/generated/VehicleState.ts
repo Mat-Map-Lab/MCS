@@ -8,6 +8,8 @@ import type { Home } from "./Home";
 import type { MagCal } from "./MagCal";
 import type { RadioStatus } from "./RadioStatus";
 import type { ReadoutValue } from "./ReadoutValue";
+import type { TerrainReport } from "./TerrainReport";
+import type { TerrainSupply } from "./TerrainSupply";
 import type { VehicleClass } from "./VehicleClass";
 import type { Vibration } from "./Vibration";
 import type { Wind } from "./Wind";
@@ -90,6 +92,15 @@ lastWpReached: number | null,
  * 4 landing); None when the vehicle doesn't send it.
  */
 landedState: number | null, 
+/**
+ * The vehicle's terrain database (TERRAIN_REPORT); None until it reports one (terrain off,
+ * or PX4).
+ */
+terrain: TerrainReport | null, 
+/**
+ * What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
+ */
+terrainSupply: TerrainSupply | null, 
 /**
  * Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
  */

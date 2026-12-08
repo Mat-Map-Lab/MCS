@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { api } from "../../core/api";
 import { useThrottledStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
+import { terrainNote } from "./terrainNote";
 
 /** ArduPilot repeats pre-arm failures every 30 s while disarmed; keep a little longer. */
 const PREARM_WINDOW_MS = 60_000;
@@ -62,12 +63,21 @@ export function PrearmPanel() {
   if (!v) body = <p className="muted">No vehicle connected.</p>;
   else if (v.armed) body = <p className="muted">The vehicle is armed.</p>;
   else if (failures.length) {
+    // "Waiting for terrain data" and the like: say what MCS knows about it.
+    const terrain = failures.some((f) => /terrain/i.test(f.text)) ? terrainNote(v) : [];
     body = (
-      <ul className="prearm-list">
-        {failures.map((f) => (
-          <li key={f.text}>{f.text}</li>
+      <>
+        <ul className="prearm-list">
+          {failures.map((f) => (
+            <li key={f.text}>{f.text}</li>
+          ))}
+        </ul>
+        {terrain.map((t) => (
+          <p key={t} className="muted small">
+            {t}
+          </p>
         ))}
-      </ul>
+      </>
     );
   } else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
   else body = <p className="muted">Pre-arm checks are failing. Waiting for the reasons from the vehicle…</p>;

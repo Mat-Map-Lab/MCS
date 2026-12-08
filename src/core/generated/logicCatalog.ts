@@ -479,6 +479,22 @@ export const INPUTS: InputDef[] = [
     "decimals": 1
   },
   {
+    "id": "field:terrainHeight",
+    "label": "Terrain Height",
+    "group": "Readouts",
+    "type": "number",
+    "quantity": "alt",
+    "decimals": 0
+  },
+  {
+    "id": "field:heightAboveTerrain",
+    "label": "Above Terrain",
+    "group": "Readouts",
+    "type": "number",
+    "quantity": "alt",
+    "decimals": 1
+  },
+  {
     "id": "field:groundspeed",
     "label": "Ground Speed",
     "group": "Readouts",
@@ -686,6 +702,20 @@ export const INPUTS: InputDef[] = [
   {
     "id": "field:packetsLost",
     "label": "Packets Lost",
+    "group": "Readouts",
+    "type": "number",
+    "decimals": 0
+  },
+  {
+    "id": "field:terrainPending",
+    "label": "Terrain Pending",
+    "group": "Readouts",
+    "type": "number",
+    "decimals": 0
+  },
+  {
+    "id": "field:terrainLoaded",
+    "label": "Terrain Loaded",
     "group": "Readouts",
     "type": "number",
     "decimals": 0

@@ -55,6 +55,8 @@
     "fenceBreached": null,
     "lastWpReached": null,
     "landedState": null,
+    "terrain": null,
+    "terrainSupply": null,
     "readouts": {
       "airspeed": 0.0,
       "altError": 0.0,
@@ -151,6 +153,14 @@
     "fenceBreached": null,
     "lastWpReached": null,
     "landedState": null,
+    "terrain": {
+      "terrainHeight": 176.4,
+      "currentHeight": 4.15,
+      "spacing": 100,
+      "pending": 12,
+      "loaded": 44
+    },
+    "terrainSupply": null,
     "readouts": {
       "airspeed": 22.35,
       "altError": 1.1,
@@ -169,6 +179,7 @@
       "gpsSats": 17.0,
       "groundspeed": 21.7,
       "heading": 269.0,
+      "heightAboveTerrain": 4.15,
       "lat": 41.85943,
       "linkQuality": 99.1,
       "lon": -87.60952,
@@ -180,6 +191,9 @@
       "ssa": -0.4,
       "sysid": 1.0,
       "targetBearing": 268.5,
+      "terrainHeight": 176.4,
+      "terrainLoaded": 44.0,
+      "terrainPending": 12.0,
       "throttle": 55.0,
       "windDir": 0.0,
       "windSpeed": 4.4,
@@ -256,6 +270,14 @@
     "fenceBreached": null,
     "lastWpReached": null,
     "landedState": null,
+    "terrain": {
+      "terrainHeight": null,
+      "currentHeight": null,
+      "spacing": 0,
+      "pending": 56,
+      "loaded": 0
+    },
+    "terrainSupply": null,
     "readouts": {
       "airspeed": 22.35,
       "altError": 1.1,
@@ -279,6 +301,8 @@
       "ssa": -0.4,
       "sysid": 1.0,
       "targetBearing": 268.5,
+      "terrainLoaded": 0.0,
+      "terrainPending": 56.0,
       "throttle": 55.0,
       "windDir": 0.0,
       "windSpeed": 0.0,
@@ -347,6 +371,8 @@
     "fenceBreached": null,
     "lastWpReached": null,
     "landedState": null,
+    "terrain": null,
+    "terrainSupply": null,
     "readouts": {
       "airspeed": 22.35,
       "altError": 1.1,
