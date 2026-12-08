@@ -16,9 +16,11 @@ pub mod inspector;
 pub mod modes;
 pub mod param_meta;
 pub mod params;
+pub mod playback;
 pub mod readouts;
 pub mod sitl;
 pub mod terrain;
+pub mod tlog;
 pub mod vehicle;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.

@@ -38,7 +38,7 @@ const handlers: Handlers = {
   move_cursor_by: () => undefined,
 
   // The app around PLAN.
-  link_status: () => ({ connected: false, description: "", error: null }),
+  link_status: () => ({ connected: false, description: "", error: null, playback: false }),
   startup_screen: () => "plan",
   startup_report: () => undefined,
   set_keep_awake: () => undefined,

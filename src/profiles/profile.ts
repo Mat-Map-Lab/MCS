@@ -108,9 +108,10 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
   },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
-  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake"], defaultOn: true },
+  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
   { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
+  { id: "tlogDir", label: "Telemetry log folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["tlog.dir"], defaultOn: false },
 ];
 
 const CATEGORY_BY_ID = new Map(CATEGORIES.map((c) => [c.id, c]));

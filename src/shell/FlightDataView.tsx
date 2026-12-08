@@ -1,4 +1,4 @@
-// The DATA screen's default layout: HUD top-left, tabbed Quick/Actions/Messages/Status below it,
+// The DATA screen's default layout: HUD top-left, tabbed Quick/Actions/Messages/Status/Mission/Telemetry Logs below it,
 // map right (Mission Planner's arrangement). Everything can be rearranged, and any module (also
 // the PLAN and CONFIG ones) can be added from the window menu; see Workspace.
 import type { DockviewApi } from "dockview-react";
@@ -10,7 +10,7 @@ function defaultLayout(api: DockviewApi) {
   addModule(api, "map");
   addModule(api, "hud", { position: { referencePanel: "map", direction: "left" }, initialWidth: 520 });
   addModule(api, "quick", { position: { referencePanel: "hud", direction: "below" } });
-  for (const id of ["actions", "messages", "status", "waypoints"]) {
+  for (const id of ["actions", "messages", "status", "waypoints", "tlog"]) {
     addModule(api, id, { position: { referencePanel: "quick", direction: "within" }, inactive: true });
   }
   // The parameter tree as a tab beside the map (the map stays the visible tab).
@@ -27,5 +27,6 @@ export const DATA_WORKSPACE: WorkspaceDef = {
   introduced: [
     { id: "waypoints", beside: ["status", "quick", "messages", "actions"] },
     { id: "params", beside: ["map"] },
+    { id: "tlog", beside: ["status", "quick", "messages", "actions"] },
   ],
 };

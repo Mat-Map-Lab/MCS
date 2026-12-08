@@ -4,4 +4,8 @@ export type LinkStatus = { connected: boolean, description: string,
 /**
  * Set when the link dropped by itself.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * The link is a telemetry log played back: nothing is sent, the vehicles are recorded ones.
+ */
+playback: boolean, };

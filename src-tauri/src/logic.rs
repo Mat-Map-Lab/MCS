@@ -84,3 +84,11 @@ pub async fn logic_plan_reply(logic: State<'_, LogicApp>, request: u64, mission:
     logic.0.plan_reply(request, mission);
     Ok(())
 }
+
+/// Pause the functions while a telemetry log plays (DATA > Telemetry Logs; on by default), or let
+/// them run on the recorded telemetry.
+#[tauri::command]
+pub async fn logic_set_hold_in_playback(logic: State<'_, LogicApp>, hold: bool) -> Result<(), String> {
+    logic.0.set_hold_in_playback(hold);
+    Ok(())
+}

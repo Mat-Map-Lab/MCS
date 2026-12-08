@@ -4,6 +4,7 @@ import { onEvent } from "../core/events";
 import { api } from "../core/api";
 import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
+import { tlogStore } from "../core/tlog";
 import type { Mission, MissionKind, TransferProgress } from "../core/types";
 import { docStore, kindNoun, loadMission, planStore } from "./planStore";
 
@@ -21,11 +22,14 @@ export const transferStore = createStore<TransferProgress | null>(null);
 const count = (m: Mission, kind: MissionKind) => `${m.items.length} ${kind === "mission" ? "items" : "points"}`;
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
+/** While a telemetry log plays, the "vehicle's" lists come from the log (mcs_vehicle::playback). */
+const source = () => (linkStore.get().playback ? "from the telemetry log" : "read from vehicle");
+
 export async function readFromVehicle(sysid: number, kind: MissionKind = "mission"): Promise<Mission> {
   try {
     const mission = await api.missionDownload(sysid, kind);
     lists[kind].set({ sysid, mission });
-    logMessage(`${capital(kindNoun(kind))} read from vehicle: ${count(mission, kind)}`);
+    logMessage(`${capital(kindNoun(kind))} ${source()}: ${count(mission, kind)}`);
     return mission;
   } finally {
     transferStore.set(null);
@@ -60,6 +64,14 @@ async function readAll(sysid: number) {
   }
 }
 
+// One transfer at a time (Rust refuses a second one): each read waits for the one before.
+let queue: Promise<unknown> = Promise.resolve();
+function readAllQueued(sysid: number): Promise<void> {
+  const next = queue.then(() => readAll(sysid));
+  queue = next.catch(() => {});
+  return next;
+}
+
 let started = false;
 export async function startVehicleMission() {
   if (started) return;
@@ -74,7 +86,7 @@ export async function startVehicleMission() {
       if (fetched.has(v.sysid) || !v.connected) continue;
       fetched.add(v.sysid);
       setTimeout(() => {
-        readAll(v.sysid).catch((err) => {
+        readAllQueued(v.sysid).catch((err) => {
           fetched.delete(v.sysid); // try again next time it's seen
           logMessage(`Could not read mission from vehicle ${v.sysid}: ${err}`, 4);
         });
@@ -96,6 +108,19 @@ export async function startVehicleMission() {
     if (!linkStore.get().connected) {
       for (const s of Object.values(lists)) s.set(null);
       fetched.clear();
+    }
+  });
+
+  // A telemetry log playing: the lists that apply changed (the log passed a mission transfer, or
+  // jumped elsewhere). Read them again (from the log: quick, nothing sent).
+  let generation = tlogStore.get().playback?.generation ?? null;
+  tlogStore.subscribe(() => {
+    const g = tlogStore.get().playback?.generation ?? null;
+    if (g === generation) return;
+    generation = g;
+    if (g === null || !linkStore.get().playback) return;
+    for (const sysid of fetched) {
+      readAllQueued(sysid).catch((err) => logMessage(`Could not read the mission of vehicle ${sysid} from the log: ${err}`, 4));
     }
   });
 }

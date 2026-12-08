@@ -6,6 +6,7 @@
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
+//  - Recording telemetry logs, and where (TlogSetting).
 //  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -18,6 +19,7 @@ import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoo
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
+import { TlogSetting } from "./TlogSetting";
 import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 
@@ -76,6 +78,7 @@ export function SystemSettings() {
       {!WEB && (
         <>
           <KeepAwakeSetting />
+          <TlogSetting />
           <DataFolderSection />
           <MapSourceSettings />
           <ParamDocsSettings />

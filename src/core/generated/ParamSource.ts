@@ -3,4 +3,4 @@
 /**
  * How a parameter list was fetched.
  */
-export type ParamSource = "ftp" | "list";
+export type ParamSource = "ftp" | "list" | "log";
