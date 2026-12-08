@@ -47,8 +47,8 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 CI (`.github/workflows/check.yml`) runs the checks of `npm run check` on every PR as parallel
 jobs, each check a named step (Rust tests on Windows and Linux). A new check goes in both.
 
-- Don't run `npm run check` before committing or opening a PR, and don't wait for CI to finish
-  unless the user asks. When the user reports a failure, the step's name says which check.
+- Don't run `npm run check` before a commit or PR, or wait for CI, unless asked (except
+  `check:agents` after editing a skill: `mcs-skills`). A failing step's name says which check.
 - Run a single test or check only when it helps the work, e.g. the test you are writing.
 - Generated files CI only verifies, so make them before committing: after a contract change
   `npm run check:contract -- --write`; after a dependency change the notices

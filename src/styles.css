@@ -189,6 +189,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 }
 .conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
 .conn-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
+/* The web planner's top-bar corner (src/web/WebPlannerBar.tsx), where the connection controls are. */
+.web-planner-bar { gap: 12px; padding-right: 8px; }
+.web-planner-text { display: flex; flex-direction: column; line-height: 1.25; }
+.web-planner-link { color: var(--accent); white-space: nowrap; }
 
 /* ---------- screens ---------- */
 .screens { position: relative; flex: 1; min-height: 0; }

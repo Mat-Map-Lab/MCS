@@ -3,12 +3,13 @@
 // they also work from the DATA screen).
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
+import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
-import { docStore, kindNoun, loadMission, markSaved, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
+import { docStore, kindNoun, loadMission, markSaved, requestPlanFit, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
@@ -40,6 +41,7 @@ function loadWaypointsFile(m: Mission, mode: MissionKind, path: string) {
   for (const k of targets) loadMission({ home: k === "mission" ? m.home : null, items: byKind[k] }, false, k);
   // The home line of a fence/rally file is Mission Planner's home: keep the mission's own.
   if (!targets.includes(mode)) setPlanMode(targets[0]);
+  requestPlanFit();
   const what = targets.map((k) => `${byKind[k].length} ${kindNoun(k)} item${byKind[k].length === 1 ? "" : "s"}`).join(", ");
   logMessage(`Loaded ${path}: ${what}`);
 }
@@ -57,7 +59,8 @@ export function MissionButtons(props: {
   const overlay = planMode === "overlay";
   const mode: MissionKind = overlay ? "mission" : planMode;
   const busy = transfer !== null;
-  const show = props.show ?? "both";
+  // The web planner has no vehicle: files only.
+  const show = WEB ? (props.show === "vehicle" ? "none" : "file") : (props.show ?? "both");
   const c = props.compact;
   const noun = kindNoun(mode);
   const empty = useStore(docStore(mode)).items.length === 0;
@@ -93,6 +96,7 @@ export function MissionButtons(props: {
       markSaved(mode);
       logMessage(`Saved ${noun} to ${path}`);
     }, e.currentTarget.ownerDocument);
+  if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
   return (

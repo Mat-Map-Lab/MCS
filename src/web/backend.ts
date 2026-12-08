@@ -1,0 +1,62 @@
+// The web planner's stand-in for the Rust process: every Tauri command the UI sends
+// (src/core/api.ts → tauri/core.ts) arrives here. Mission data goes to crates/mcs-web (the same
+// Rust code as the desktop app, as WebAssembly), files to the browser (files.ts), terrain to
+// terrain.ts. A command that needs a vehicle or the PC is refused with a readable message, the
+// way the desktop app refuses one that can't run, and the UI shows that as it would there.
+import type { Commands } from "../core/generated/commands";
+import { desktopOnly } from "../core/platform";
+import type { Catalog, Mission, Shape, TilePolicy } from "../core/generated";
+import { readBytes, readText, writeFile } from "./files";
+import { terrainAt } from "./terrain";
+import { wasmCall } from "./wasm";
+
+type Cmd = keyof Commands;
+type Handlers = { [K in Cmd]?: (args: Commands[K]["args"]) => Promise<Commands[K]["result"]> | Commands[K]["result"] };
+
+/** Google / Bing: never on the web (the planner offers open sources only). */
+const NO_COMMERCIAL: TilePolicy = { commercialDownloads: false, lockedOff: true };
+
+const handlers: Handlers = {
+  // PLAN: the catalog, .waypoints and KML files (crates/mcs-web, as src-tauri/src/plan.rs does).
+  mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
+  mission_load_file: ({ path }) => wasmCall<Mission>("wpfile_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
+  mission_save_file: async ({ path, mission }) => writeFile(path, await wasmCall<string>("wpfile_write", JSON.stringify(mission))),
+  kml_load_file: ({ path }) => wasmCall<Shape[]>("kml_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
+  text_file_read: ({ path }) => readText(path),
+  text_file_write: ({ path, text }) => writeFile(path, text),
+
+  // Terrain (terrain.ts): the cursor readout and lookups.
+  terrain_at: ({ lat, lon, fetch }) => terrainAt(lat, lon, fetch),
+  terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
+
+  // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl); nothing to set up.
+  set_map_online: () => undefined,
+  tile_policy: () => NO_COMMERCIAL,
+  set_commercial_tiles: () => NO_COMMERCIAL,
+  set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly("Your own tile servers")) : undefined),
+  set_data_dir: () => ({ dir: "", defaultDir: "", exists: false, mapLayers: [], terrainTiles: null }),
+  move_cursor_by: () => undefined,
+
+  // The app around PLAN.
+  link_status: () => ({ connected: false, description: "", error: null }),
+  startup_screen: () => "plan",
+  startup_report: () => undefined,
+  set_keep_awake: () => undefined,
+  plugins_mission: () => undefined,
+  system_log_write: ({ level, text }) => {
+    (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(text);
+  },
+};
+
+/** Answer a command as the Rust side would (`args` as the UI sends them). */
+export async function call(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+  const h = handlers[cmd as Cmd] as ((a: unknown) => unknown) | undefined;
+  if (!h) throw desktopOnly(describe(cmd));
+  return h(args);
+}
+
+/** "Mission download" for mission_download: what the refusal says couldn't be done. */
+function describe(cmd: string): string {
+  const s = cmd.replace(/_/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

@@ -5,7 +5,8 @@
 // - every `npm run <script>` names a script in package.json;
 // - the AGENTS.md table and the README table each list exactly the skills that have a SKILL.md;
 // - each SKILL.md has front matter `name` equal to its folder and a `description`;
-// - AGENTS.md stays a router (ROUTER_MAX chars) and skills stay short (SKILL_MAX);
+// - AGENTS.md stays a router (ROUTER_MAX chars) and skills stay short (SKILL_MAX); `-- --sizes`
+//   prints the room left in each (run before committing a skill edit: mcs-skills skill);
 // - `.claude/skills`, when present, is the symlink `../.agents/skills` (not a second copy).
 import fs from "node:fs";
 import path from "node:path";
@@ -80,6 +81,13 @@ for (const s of skills) {
     problems.push(`${rel}: ${text.length} chars, over ${SKILL_MAX}: keep skills short (move detail to code comments or docs)`);
 }
 const router = read("AGENTS.md");
+// `-- --sizes`: each file's size against its limit, to see the room left before editing.
+if (process.argv.includes("--sizes")) {
+  const rows = [["AGENTS.md", router.length, ROUTER_MAX]];
+  for (const s of skills) if (!LONG_SKILLS.has(s)) rows.push([s, read(`${DIR}/${s}/SKILL.md`).length, SKILL_MAX]);
+  for (const [name, len, max] of rows.sort((a, b) => b[1] / b[2] - a[1] / a[2]))
+    console.log(`agents: ${String(max - len).padStart(5)} chars left  ${name} (${len} / ${max})`);
+}
 if (router.length > ROUTER_MAX) problems.push(`AGENTS.md: ${router.length} chars, over ${ROUTER_MAX}: it is a router; put detail in a skill`);
 
 // .claude/skills: the discovery link for Claude Code, or nothing yet (symlinks off on Windows).

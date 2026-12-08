@@ -42,6 +42,7 @@ import {
   newPolygonId,
   newRallyPoint,
   newWaypoint,
+  planFitStore,
   planModeStore,
   litLegsStore,
   planStore,
@@ -306,6 +307,7 @@ export function PlanMapPanel() {
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
       planModeStore.subscribe(onMode),
+      planFitStore.subscribe(() => fitPlan()),
       overlayZoomStore.subscribe(() => {
         const z = overlayZoomStore.get();
         if (!z?.points.length) return;
@@ -447,7 +449,8 @@ export function PlanMapPanel() {
         if (f.returnPoint) add(f.returnPoint.lon, f.returnPoint.lat);
       } else rallyStore.get().items.forEach((it) => add(it.y, it.x));
     };
-    addKind(mode);
+    // From the store, not the render's `mode`: also called from the map effect's subscription.
+    addKind(planModeStore.get());
     if (b.isEmpty()) (["mission", "fence", "rally"] as MissionKind[]).forEach(addKind);
     if (b.isEmpty() || !mapRef.current) return;
     mapRef.current.fitBounds(b, { padding: 60, maxZoom: 17, duration: 300 });

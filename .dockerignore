@@ -1,0 +1,12 @@
+# docker/planner.Dockerfile builds from the repository root: send it the sources only.
+.git
+**/node_modules
+dist
+dist-web
+site
+reference-code
+src/web/wasm
+src-tauri/target
+src-tauri/sitl-bundle
+src-tauri/gen
+**/*.log

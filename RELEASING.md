@@ -26,6 +26,9 @@ Release that you read and publish.
      licenses and `sitl\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
+   - attests the installer, the portable zip and the Linux packages
+     (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
+     each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);
    - drafts the GitHub Release for the tag with the installer, the portable zip, the Linux
      packages **and the Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
      simulators, followed by the merged pull requests.
@@ -39,13 +42,25 @@ the notes and `NOTICE.txt` link (ArduPilot's own repository; we don't archive it
 attached Cygwin source packages. **Never delete a release or its source assets** while its
 installer may still be passed on: the GPL keeps us responsible for that source.
 
+The website's Download page (`site/`, https://mat-map-lab.github.io/MCS/download) finds a
+published release or nightly by itself: nothing to update there.
+
+Publishing a release (not a nightly) also, by itself:
+- puts that release's **web planner** on the website at `/MCS/plan/` (`pages.yml` unpacks the
+  release's `mcs-web-planner-<version>.zip`; a release without one leaves main's planner there);
+- publishes its **container image**, `ghcr.io/mat-map-lab/mcs-planner:<version>` and `:latest`
+  (`planner-image.yml`, attested like the packages; `docker/planner.Dockerfile`). The image holds
+  only MCS's own `mcs-serve`, the planner and the license texts (`FROM scratch`), so it has no
+  third-party source to keep. The first time, make the package public: GitHub, the
+  organization's Packages, `mcs-planner`, Package settings, Change visibility.
+
 ## Nightly builds
 `.github/workflows/nightly.yml` runs at 06:00 UTC (or by hand: Actions, "nightly", Run workflow;
 "force" builds even when nothing changed). When main has commits since the `nightly` tag, it
 runs every check, builds the same packages as a release (`.github/workflows/build.yml`, which
 `release.yml` uses too) as version `<next patch>-nightly.<YYYYMMDD>` (e.g.
 `0.1.2-nightly.20261207`; nothing is committed), moves the `nightly` tag to that commit and
-replaces the files of the **`nightly` prerelease** (one, rolling). A nightly's `NOTICE.txt`
+replaces the files of the **`nightly` prerelease** (one, rolling), attested like a release's. A nightly's `NOTICE.txt`
 and About dialog link to `releases/tag/nightly`, so its Cygwin source packages go there too.
 Only the current nightly is offered, so only its source is kept: the previous night's binaries
 and source packages are removed together. Nothing to do by hand (don't remove the current

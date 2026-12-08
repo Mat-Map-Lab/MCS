@@ -137,7 +137,7 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
 #[ignore]
 fn real_arduplane_fence_and_rally_round_trip() {
     let kmz = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../samples/Meigs Field Geofence Polygon.kmz");
-    let corners: Vec<[f64; 2]> = match mcs_vehicle::kml::read_file(kmz) {
+    let corners: Vec<[f64; 2]> = match std::fs::read(kmz).map_err(|e| e.to_string()).and_then(|b| mcs_vehicle::kml::parse_bytes(&b)) {
         Ok(shapes) => {
             println!("using {kmz}: {shapes:?}");
             match shapes.into_iter().find_map(|s| match s {

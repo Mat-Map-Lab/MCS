@@ -37,3 +37,7 @@ Thumbs.db
 # SITL simulators bundled into the installer (fetched by scripts/fetch-sitl.mjs)
 /src-tauri/sitl-bundle/*
 !/src-tauri/sitl-bundle/README.md
+
+# The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
+dist-web
+/src/web/wasm/

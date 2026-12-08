@@ -32,11 +32,14 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | Crate | Holds | Depends on |
 |---|---|---|
 | `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
-| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, missions, params, SITL | `mcs-util` |
+| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.waypoints` and KML files | `mcs-util` |
+| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-mission` |
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
-| `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them |
+| `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
+| `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
+| `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
 npm commands run from the repo root; cargo commands run from `src-tauri/`.
@@ -44,8 +47,11 @@ npm commands run from the repo root; cargo commands run from `src-tauri/`.
 ```
 package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + React)
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
+site/                   the website (VitePress, own package.json; GitHub Pages via .github/workflows/pages.yml):
+                        landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files);
+                        the web planner zip of the latest release (build.yml `web`) is unpacked at /MCS/plan/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/plugins.rs        plugin commands (list / add / remove / turn on / settings / run / cancel), a run's
                         inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
@@ -60,7 +66,18 @@ src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
-src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested)
+src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
+  src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip)
+  src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
+                        MAVLink command is tested in mcs-vehicle, which has the dialect)
+  src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
+src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
+                        a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
+src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
+                        folder over HTTP, GET / HEAD, never outside it; std only (no third-party program in the image)
+src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
+                        mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
                         every component heard but ground stations (`Snapshot.components`: the
@@ -69,11 +86,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/calibration.rs    SETUP commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
-  src/mission.rs        mission model + MAVLink mission protocol download/upload (retries), for the
-                        three lists (MissionKind: mission / fence / rally, by mission_type)
-  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) (KMZ via mcs-util zip)
-  src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested)
-  src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
+  src/mission.rs        MAVLink mission protocol download/upload (retries), for the three lists
+                        (mcs-mission's MissionKind: mission / fence / rally, by mission_type)
   src/sitl.rs           SITL download/start/stop (MP's Windows builds), kill-on-close job object;
                         stable binaries copied from the installer's bundle (`with_bundled`) first;
                         `SitlOptions.custom_binary` (user's own build; non-.exe copied to custom\)
@@ -134,6 +148,13 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
   tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)
 src/                    web UI (TypeScript/React)
+  web/                  the web planner (`npm run build:web` / `dev:web`: vite --mode web, relative base "./"):
+                        tauri/ (stand-ins for the @tauri-apps modules, aliased in vite.config.ts), backend
+                        (answers commands: mcs-web for mission data, files, terrain; others refused as
+                        "needs the MCS desktop app"), files (picked / saved files by name), terrain (AWS
+                        Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
+                        `WEB` hides what a browser can't do (vehicle, DATA / SETUP / SIM, data folder,
+                        Google / Bing, radar, Terrain overlay); everything else is the same code
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),

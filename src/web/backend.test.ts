@@ -1,0 +1,63 @@
+// The web planner's stand-in for Rust (backend.ts): files picked in the browser reach the
+// mcs-web commands, saved files are written back, and anything needing a vehicle is refused
+// with a readable message. The WebAssembly itself is tested in crates/mcs-web.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// A plain function, not vi.fn(): a spy also watches the promise it returns, and reports a
+// rejected one as unhandled even when the caller handles it.
+let calls: unknown[][] = [];
+let answer: () => Promise<unknown> = () => Promise.resolve(null);
+vi.mock("./wasm", () => ({
+  wasmCall: (...a: unknown[]) => {
+    calls.push(a);
+    return answer();
+  },
+}));
+
+const { call } = await import("./backend");
+const { addPickedFile, addSaveTarget } = await import("./files");
+
+const EMPTY = { home: null, items: [] };
+
+describe("web planner backend", () => {
+  beforeEach(() => {
+    calls = [];
+    answer = () => Promise.resolve(null);
+  });
+
+  it("parses a picked .waypoints file with mcs-web", async () => {
+    const path = addPickedFile("plan.waypoints", new TextEncoder().encode("QGC WPL 110\n"));
+    answer = () => Promise.resolve(EMPTY);
+    expect(await call("mission_load_file", { path })).toEqual(EMPTY);
+    const [command, bytes] = calls[0];
+    expect([command, new TextDecoder().decode(bytes as Uint8Array)]).toEqual(["wpfile_parse", "QGC WPL 110\n"]);
+  });
+
+  it("names the file in a parse error", async () => {
+    const path = addPickedFile("bad.waypoints", new TextEncoder().encode("hello"));
+    answer = () => Promise.reject("not a .waypoints file");
+    await expect(call("mission_load_file", { path })).rejects.toBe("bad.waypoints: not a .waypoints file");
+  });
+
+  it("saves through the save picker's file", async () => {
+    let written = "";
+    const handle = {
+      name: "out.waypoints",
+      createWritable: async () => ({ write: async (b: Blob) => void (written = await b.text()), close: async () => {} }),
+    } as unknown as FileSystemFileHandle;
+    const path = addSaveTarget("out.waypoints", handle);
+    answer = () => Promise.resolve("QGC WPL 110\r\n");
+    await call("mission_save_file", { path, mission: EMPTY });
+    expect(calls[0]).toEqual(["wpfile_write", JSON.stringify(EMPTY)]);
+    expect(written).toBe("QGC WPL 110\r\n");
+  });
+
+  it("refuses what needs a vehicle or the PC, pointing to the desktop app", async () => {
+    await expect(call("mission_download", { sysid: 1, kind: "mission" })).rejects.toMatch(/^Mission download needs the MCS desktop app/);
+    await expect(call("set_custom_tile_servers", { servers: [{}] })).rejects.toMatch(/desktop app/);
+  });
+
+  it("offers no Google / Bing", async () => {
+    expect(await call("tile_policy", {})).toEqual({ commercialDownloads: false, lockedOff: true });
+  });
+});

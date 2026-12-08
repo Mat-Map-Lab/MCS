@@ -12,6 +12,8 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { WEB } from "../../core/platform";
+import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
 import {
   COMMERCIAL_LAYERS,
@@ -149,7 +151,9 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   // Bottom-left, bottom up (MapLibre stacks each later bottom control above the earlier ones):
   // each provider's attribution while its layer is visible (OpenStreetMap, EOX and the others
   // require it; always open), the cursor readout, the scale.
-  map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+  // The web planner's ground heights (cursor readout) come from another terrain source: credited
+  // on its maps.
+  map.addControl(new AttributionControl({ compact: false, ...(WEB ? { customAttribution: TERRAIN_ATTRIBUTION } : {}) }), "bottom-left");
   const slot = new CursorSlotControl();
   map.addControl(slot, "bottom-left");
   cursorSlots.set(map, slot.el);
@@ -157,7 +161,8 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   map.dragRotate.disable();
   map.touchZoomRotate.disableRotation();
   map.doubleClickZoom.disable(); // double-click is used for editing on the PLAN map
-  const stopDragWrap = enableDragWrap(map); // panning past an edge: the cursor wraps to the other
+  // Panning past an edge: the cursor wraps to the other (Rust moves it; not in a browser).
+  const stopDragWrap = WEB ? () => {} : enableDragWrap(map);
   map.on("moveend", () => {
     const c = map.getCenter();
     const v: View = { center: [c.lng, c.lat], zoom: map.getZoom() };
@@ -380,9 +385,12 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           )}
         </span>
       </span>
-      <label title="Download map tiles and terrain that are not in the cache (saved into it)">
-        <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
-      </label>
+      {/* The web planner has no cache: its tiles always come from the sources. */}
+      {!WEB && (
+        <label title="Download map tiles and terrain that are not in the cache (saved into it)">
+          <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
+        </label>
+      )}
       <span className="map-overlay">
         <select
           value={def?.id ?? "none"}

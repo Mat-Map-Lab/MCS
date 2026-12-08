@@ -22,6 +22,24 @@ updates:
       minor-and-patch:
         update-types: [minor, patch]
 
+  # The website (site/, pages.yml): its own package.json, not part of the app or its notices.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    # VitePress 1 asks for vite 5, which has advisories that Dependabot cannot fix on its own, so
+    # site/package.json overrides vite to 6. Keep it at 6 until VitePress 2 (vite 7+) is
+    # stable: then update vitepress and remove both the override and this ignore.
+    ignore:
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+    groups:
+      site:
+        patterns: ["*"]
+
   - package-ecosystem: cargo
     directory: /src-tauri
     schedule:

@@ -1,11 +1,8 @@
 # MCS: instructions for agents
 
 MCS (Mission Control System): ground control station for ArduPilot and PX4, Rust core + Tauri 2
-+ React UI, Windows. Hard rules and skill router. Humans: CONTRIBUTING.md.
-
-## Start here
-Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTRIBUTING.md
-("Get it running").
++ React UI, Windows. Hard rules and skill router. Humans: CONTRIBUTING.md. Architecture and
+code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 
 ## Hard rules (what enforces each)
 - Mission Planner (GPLv3) is a reference for formats and behavior only: never copy or port
@@ -15,7 +12,7 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 - Rust is the source of truth for everything that crosses to the UI; `src/core/generated/` is
   never edited by hand. The UI calls Rust only through `src/core/api.ts`, listens only through
   `src/core/events.ts`; Rust emits only with `emit_ui` after `ui_events!`: `npm run check:contract`.
-- Each Rust crate has one job (`mcs-util`, `mcs-vehicle`, `mcs-map`, `mcs-logic`, `mcs-plugin`, the app): a new
+- Each Rust crate has one job (the `mcs-*` crates, the app): a new
   module goes in the crate whose name it fits, else ask; `mcs-vehicle` and `mcs-map` never
   depend on each other: `docs/architecture.md` ("Which crate a module goes in").
 - A closed set of values that crosses the boundary is a Rust enum, not a string:
@@ -44,9 +41,9 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
   `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
 - A PR with a visible UI change has before / after screenshots (open map sources only) attached
   with `gh … --attach`, never in the repo or on a media branch: `.agents/skills/drive-mcs/SKILL.md`.
-- CI runs `npm run check` on every PR: don't run it before committing or opening a PR, or
-  wait for CI unless asked; fix failures the user reports. Generated files are
-  still yours to update: `.agents/skills/mcs-tests/SKILL.md`.
+- CI runs `npm run check` on every PR: don't run it first or wait for CI unless asked; make
+  generated files yourself: `.agents/skills/mcs-tests/SKILL.md`. But edited AGENTS.md or a
+  skill: `npm run check:agents` passes before you push.
 
 ## Skills: read the one for your task
 | Skill (in `.agents/skills/`) | When |
@@ -70,3 +67,4 @@ Architecture and code map: `docs/architecture.md`. Commands, dev env vars: CONTR
 | `mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |
 | `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
 | `drive-mcs/SKILL.md` | running MCS and driving it from a script, screenshots |
+| `mcs-skills/SKILL.md` | editing AGENTS.md or a skill |

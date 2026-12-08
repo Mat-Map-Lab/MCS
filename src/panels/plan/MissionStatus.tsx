@@ -1,5 +1,6 @@
 // The Mission panel's (WaypointTablePanel's) vehicle, editing and home controls for its toolbar,
 // and its summary line: what the PLAN "Mission" side panel had before it was folded in.
+import { WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { MissionKind } from "../../core/types";
@@ -41,7 +42,7 @@ export function PlanFor() {
   );
 }
 
-/** Undo / Redo, Clear, and (mission) Use vehicle home. */
+/** Undo / Redo, Clear, and (mission, with a vehicle: not in the web planner) Use vehicle home. */
 export function EditButtons({ mode }: { mode: MissionKind }) {
   const plan = useThrottledStore(activePlanStore, 100);
   const history = useStore(historyStore);
@@ -52,7 +53,7 @@ export function EditButtons({ mode }: { mode: MissionKind }) {
       <button onClick={() => redo()} disabled={!history.canRedo} title="Redo (Ctrl+Y)">↷ Redo</button>
       <ConfirmButton label="Clear" confirmId="missionClear" className="danger" onConfirm={() => clearMission()} disabled={!plan.items.length}
         title={`Remove every item from the ${kindNoun(mode)} (Undo brings it back)`} />
-      {mode === "mission" && (
+      {mode === "mission" && !WEB && (
         <button
           disabled={!vehicle?.home}
           onClick={() => vehicle?.home && setHome(vehicle.home.lat, vehicle.home.lon, vehicle.home.alt)}

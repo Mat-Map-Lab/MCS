@@ -6,6 +6,7 @@ import { LogicFunctions } from "../config/LogicFunctions";
 import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
 import { PluginsSettings } from "../config/PluginsSettings";
 import { SystemSettings } from "../config/SystemSettings";
+import { WEB } from "../core/platform";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
@@ -16,7 +17,7 @@ interface ConfigPage {
   page: () => React.ReactElement;
 }
 
-const PAGES: ConfigPage[] = [
+const ALL_PAGES: ConfigPage[] = [
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: FullParamTree },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: ParamGroupsPanel },
   { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches },
@@ -24,6 +25,9 @@ const PAGES: ConfigPage[] = [
   { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings },
   { id: "system", label: "System", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
+
+/** The web planner has System only (units, positions, theme): the others need a vehicle or the PC. */
+const PAGES = WEB ? ALL_PAGES.filter((p) => p.id === "system") : ALL_PAGES;
 
 /** Old page ids still saved in `config.page`. */
 const PAGE_ALIASES: Record<string, string> = { planner: "system" };

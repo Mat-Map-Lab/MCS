@@ -1,6 +1,6 @@
 [package]
 name = "mcs"
-version = "0.1.1"
+version = "0.2.0"
 description = "MCS - Mission Control System ground station"
 edition = "2024"
 license = "GPL-3.0-or-later"
@@ -47,7 +47,7 @@ windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Syst
 # (crates/) are workspace members so all share one Cargo.lock and target/.
 [workspace]
 resolver = "3"
-members = ["crates/mcs-util", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin"]
+members = ["crates/mcs-util", "crates/mcs-mission", "crates/mcs-web", "crates/mcs-serve", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin"]
 
 [profile.release]
 codegen-units = 1

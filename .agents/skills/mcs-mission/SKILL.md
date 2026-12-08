@@ -26,13 +26,12 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
   whole; each is one undo step. Map: Ctrl+click, Box / Lasso / Shift+drag (`panels/map/areaSelect.ts`).
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
-  leg columns are the leg *to* the row, like a nav log. The same locks toggle in the table
-  (padlocks; a column header's for the whole column) and on the PLAN map (right-click a waypoint
-  or a leg, `MissionOverlay.legAt`); `litLegsStore` lights the same legs on both. Edits are
-  solved with minimal perturbation; drags are a rope that stops where locks can't follow
-  (markers stay draggable, no map pan); home never moves. `locks` are UI-only: kept by undo /
-  reorder, stripped by `toMission`. A leg with a Terrain end follows the ground: no Angle lock
-  (`altOffsets`); Angle, ground clearance: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
+  leg columns are the leg *to* the row (nav log). Locks toggle in the table (padlocks; header:
+  whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore` lights
+  the same legs on both. Minimal-perturbation solve; drags are a rope that stops where locks
+  can't follow; home never moves. `locks` are UI-only (kept by undo / reorder, stripped by
+  `toMission`). Terrain-end legs follow the ground, no Angle lock (`altOffsets`); slopes, ground
+  check: `mission/terrainLegs.ts`; TERRAIN_ENABLE: `terrainOff.ts`.
 - **Fence and rally points** are separate vehicle lists on the same protocol (`MissionKind`; no
   home item; fence always frame GLOBAL). Commands 5000-5004 / 5100 carry `kind`; a polygon is a
   run of vertices with P1 = corner count: `normalizeFence` keeps it right and contiguous on
@@ -43,6 +42,9 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   under everything on both maps, never clickable, never sent to the vehicle. "Overlay" is a
   fourth plan mode, not a vehicle list (`editingKind()` null, list actions off). "Load KML"
   (`mission/kmlImport.ts`) asks inclusion / exclusion / overlay in a plain-DOM dialog.
+- **Web planner:** model, catalog, `.waypoints`, KML are `mcs-mission` (no I/O), also run in
+  the browser (Pages `/MCS/plan/`, `npm run dev:web`, `src/web/`, `crates/mcs-web`). PLAN
+  changes show there too: vehicle-only UI goes behind `WEB` (`core/platform.ts`).
 - **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
   float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (`Mission.home`); PX4 has no
   home item. Uploading right after boot returns NO_SPACE.

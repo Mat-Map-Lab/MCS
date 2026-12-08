@@ -4,7 +4,23 @@ import react from "@vitejs/plugin-react";
 import process from "node:process";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 const host = process.env.TAURI_DEV_HOST;
+
+/** The web planner (`--mode web`; the GitHub Pages site at /MCS/plan/, the container image at /,
+ *  a release's zip anywhere: its paths are relative, base "./"): the same UI, with the
+ *  Tauri modules replaced by src/web/tauri/ (no Rust process; src/web/backend.ts answers the
+ *  commands it can). */
+const WEB_BASE = "./";
+const webAliases = Object.fromEntries(
+  [
+    ["@tauri-apps/api/core", "core.ts"],
+    ["@tauri-apps/api/event", "event.ts"],
+    ["@tauri-apps/api/app", "app.ts"],
+    ["@tauri-apps/plugin-dialog", "dialog.ts"],
+    ["@tauri-apps/plugin-opener", "opener.ts"],
+  ].map(([m, f]) => [m, fileURLToPath(new URL(`./src/web/tauri/${f}`, import.meta.url))]),
+);
 
 /** Output of a git command, or "" when git or the repository isn't there (e.g. a source zip). */
 function git(args: string): string {
@@ -30,8 +46,9 @@ function sitlCommits(): string[] {
 }
 
 // https://vite.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  ...(mode === "web" ? { base: WEB_BASE, resolve: { alias: webAliases } } : {}),
   // Build stamp shown on the HELP page: the commit this build was made from (when Vite started,
   // in dev), its date, and whether there were uncommitted changes.
   define: {
@@ -39,6 +56,8 @@ export default defineConfig(() => ({
     __MCS_COMMIT_DATE__: JSON.stringify(git("log -1 --format=%cs")),
     __MCS_DIRTY__: JSON.stringify(git("status --porcelain --untracked-files=no") !== ""),
     __MCS_SITL_COMMITS__: JSON.stringify(sitlCommits()),
+    __MCS_WEB__: JSON.stringify(mode === "web"),
+    __MCS_VERSION__: JSON.stringify(JSON.parse(readFileSync("package.json", "utf8")).version),
   },
   // Unit / integration tests (Vitest, `npm test`): jsdom stands in for WebView2 and the Rust side
   // is replaced by Tauri's IPC mocks (@tauri-apps/api/mocks), see src/test/setup.ts.
@@ -49,7 +68,7 @@ export default defineConfig(() => ({
     restoreMocks: true,
   },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
-  build: { chunkSizeWarningLimit: 4000 },
+  build: { chunkSizeWarningLimit: 4000, ...(mode === "web" ? { outDir: "dist-web" } : {}) },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

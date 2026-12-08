@@ -7,6 +7,7 @@ repository = "https://github.com/Mat-Map-Lab/MCS"
 
 [dependencies]
 mcs-util = { path = "../mcs-util" }
+mcs-mission = { path = "../mcs-mission" }
 flate2 = "1"
 log = "0.4.35"
 mavlink = { version = "0.21.0", default-features = false, features = ["std", "dialect-ardupilotmega", "transport-tcp", "transport-udp", "transport-direct-serial", "serde", "mav2-message-extensions"] }
@@ -22,4 +23,4 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 [dev-dependencies]
 
 [features]
-ts = ["dep:ts-rs"]
+ts = ["dep:ts-rs", "mcs-mission/ts"]

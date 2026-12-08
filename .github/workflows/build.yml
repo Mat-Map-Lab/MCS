@@ -1,7 +1,8 @@
 # Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md):
 # the Windows installer and portable zip with the bundled SITL simulators, the Cygwin source
-# packages the GPL / LGPL requires beside them, and the Linux .deb and .rpm. Uploads them as the
-# artifacts `windows`, `linux` and `sitl-version` (VERSION.txt, for the notes) of the calling run.
+# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's zip.
+# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the
+# notes) of the calling run.
 #
 # Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
 # bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
@@ -99,3 +100,37 @@ jobs:
           path: |
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/rpm/*.rpm
+
+  # The web planner (npm run build:web: MCS's PLAN screen in a browser, its Rust side as
+  # WebAssembly), zipped. A release attaches it and the website (pages.yml) unpacks it, so the
+  # site's workflow never runs a release's code. Its paths are relative: it works at any path of
+  # any server.
+  web:
+    name: Web planner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: npm ci
+      - name: Version ${{ inputs.version }}
+        if: ${{ inputs.version != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm run set-version -- "$VERSION"
+      - name: Build
+        run: |
+          npm run build:web
+          version=$(node -p "require('./package.json').version")
+          (cd dist-web && zip -qr "../mcs-web-planner-$version.zip" .)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          if-no-files-found: error
+          path: mcs-web-planner-*.zip

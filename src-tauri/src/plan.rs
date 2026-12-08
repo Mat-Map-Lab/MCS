@@ -134,7 +134,10 @@ pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), Str
 /// Polygons, lines and points from a Google Earth `.kml` / `.kmz` file.
 #[tauri::command]
 pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
-    tauri::async_runtime::spawn_blocking(move || kml::read_file(&path).map_err(|e| format!("{path}: {e}")))
+    tauri::async_runtime::spawn_blocking(move || {
+        let bytes = std::fs::read(&path).map_err(|e| format!("{path}: {e}"))?;
+        kml::parse_bytes(&bytes).map_err(|e| format!("{path}: {e}"))
+    })
         .await
         .map_err(|e| e.to_string())?
 }
