@@ -73,21 +73,15 @@ jobs:
       - name: Planner source folder
         id: src
         run: echo "dir=${{ steps.planner.outputs.ref != '' && 'planner' || '.' }}" >> "$GITHUB_OUTPUT"
+      # No npm or cargo caches here: this job checks out a release tag in main's context, and a
+      # cache it restored or saved would be shared with main's other workflows (cache poisoning,
+      # CodeQL actions/cache-poisoning). It takes well under a minute without them.
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
-          cache: npm
-          cache-dependency-path: |
-            site/package-lock.json
-            ${{ steps.src.outputs.dir }}/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      # Caches are written by main only (PRs read them), as in check.yml.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: ${{ steps.src.outputs.dir }}/src-tauri
-          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Build the site
         working-directory: site
         run: |
