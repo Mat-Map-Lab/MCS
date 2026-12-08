@@ -75,8 +75,10 @@ jobs:
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:8080/ > index.html && break; sleep 0.5; done
           grep -q '<div id="root">' index.html
           js=$(grep -o 'assets/index-[^"]*\.js' index.html | head -1)
-          wasm=$(curl -sf "http://127.0.0.1:8080/$js" | grep -o 'assets/mcs_web-[^"]*\.wasm' | head -1)
-          test "$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:8080/$wasm")" = "application/wasm"
+          # The script names the wasm beside itself (relative paths): assets/.
+          wasm=$(curl -sf "http://127.0.0.1:8080/$js" | grep -o 'mcs_web-[A-Za-z0-9_-]*\.wasm' | head -1)
+          test -n "$wasm"
+          test "$(curl -s -o /dev/null -w '%{content_type}' "http://127.0.0.1:8080/assets/$wasm")" = "application/wasm"
           test "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is http://127.0.0.1:8080/../etc/passwd)" = "404"
           curl -sf http://127.0.0.1:8080/THIRD-PARTY-NOTICES.txt > /dev/null
           docker rm -f planner
