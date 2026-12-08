@@ -68,6 +68,7 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
       <div
         className="modal jump-to-modal"
         role="dialog"
+        aria-modal="true"
         aria-label="Jump to"
         onMouseDown={(e) => {
           e.stopPropagation();
@@ -80,6 +81,14 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
           // on the window (finish a fence polygon, finish or cancel measuring).
           e.stopPropagation();
           if (e.key === "Escape") props.onClose();
+          // Tab and Shift+Tab go round the window, never to the app behind it.
+          if (e.key === "Tab") {
+            const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
+            const i = stops.indexOf(e.target as HTMLElement);
+            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i === stops.length - 1 ? 0 : i + 1);
+            e.preventDefault();
+            stops[next]?.focus();
+          }
         }}
       >
         <div className="modal-head">Jump to</div>
@@ -87,6 +96,8 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
           <input
             ref={input}
             aria-label="Coordinates"
+            aria-invalid={error}
+            aria-describedby={error ? "jump-to-error" : undefined}
             placeholder="Coordinates"
             spellCheck={false}
             value={text}
@@ -104,7 +115,7 @@ export function JumpToDialog(props: { doc: Document; onJump: (t: JumpTarget) => 
           </div>
           {/* Room reserved, so the window doesn't grow when the message appears. */}
           <div className="jump-to-message" aria-live="polite">
-            {error && <div className="warn-text">Not a position MCS reads.</div>}
+            {error && <div id="jump-to-error" className="warn-text">Not a position MCS reads.</div>}
           </div>
         </div>
         <div className="modal-actions">

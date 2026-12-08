@@ -56,6 +56,8 @@ export function MapPanel() {
   const [askAlt, setAskAlt] = useState<FlyToPoint | null>(null);
   /** The "Jump to" window is open. */
   const [jumpOpen, setJumpOpen] = useState(false);
+  /** The selected vehicle's first position centers the map once, unless the user jumped first. */
+  const firstFix = useRef(true);
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
@@ -126,7 +128,6 @@ export function MapPanel() {
     let dirty = true;
     let lastTrackVersion = -1;
     let lastTrackPush = 0;
-    let firstFix = true;
     let raf = 0;
 
     map.on("load", () => {
@@ -206,10 +207,10 @@ export function MapPanel() {
           });
         }
 
-        if (isSel && (followRef.current || firstFix)) {
-          if (firstFix) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
+        if (isSel && (followRef.current || firstFix.current)) {
+          if (firstFix.current) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
           else map.setCenter([v.lon, v.lat]);
-          firstFix = false;
+          firstFix.current = false;
         }
       }
       for (const [id, m] of markers) {
@@ -220,7 +221,7 @@ export function MapPanel() {
           homes.delete(id);
         }
       }
-      if (snap.vehicles.length === 0) firstFix = true;
+      if (snap.vehicles.length === 0) firstFix.current = true;
 
       // The selected vehicle's mission, with the item it's flying to highlighted.
       const vm = vehicleMissionStore.get();
@@ -318,6 +319,7 @@ export function MapPanel() {
           doc={containerRef.current?.ownerDocument ?? document}
           onJump={(t) => {
             setSetting(followKey, false); // or following the vehicle would move the map back
+            firstFix.current = false; // nor its first position, when it gets one
             if (mapRef.current) jumpMap(mapRef.current, t);
           }}
           onClose={() => setJumpOpen(false)}

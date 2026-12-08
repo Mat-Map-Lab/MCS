@@ -69,6 +69,29 @@ describe("Jump to (map right-click menu)", () => {
     }
   });
 
+  it("is a modal window whose Tab order goes round inside it", async () => {
+    const { box } = await open();
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    fireEvent.change(box, { target: { value: "1 2" } }); // Go enabled
+    const go = screen.getByRole("button", { name: "Go" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    cancel.focus();
+    expect(fireEvent.keyDown(cancel, { key: "Tab" })).toBe(false);
+    expect(document.activeElement).toBe(box);
+    expect(fireEvent.keyDown(box, { key: "Tab", shiftKey: true })).toBe(false);
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.keyDown(box, { key: "Tab" });
+    expect(document.activeElement).toBe(go);
+  });
+
+  it("ties the error to the box for screen readers", async () => {
+    const { box, type } = await open();
+    expect(box).toHaveAttribute("aria-invalid", "false");
+    type("Chicago");
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(box).toHaveAccessibleDescription("Not a position MCS reads.");
+  });
+
   it("ignores the Enter that confirms an input method's candidate", async () => {
     const { onJump, box } = await open();
     fireEvent.change(box, { target: { value: "41.858, -87.6085" } });
