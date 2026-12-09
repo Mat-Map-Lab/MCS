@@ -34,8 +34,11 @@ export const DEMO_VEHICLE: VehicleState = {
   navBearing: 40,
   targetBearing: 40,
   xtrackError: 0,
-  altError: 0,
-  aspdError: 0,
+  altError: 8,
+  aspdError: 2.2,
+  // Shown in the editor even though the demo is disarmed, so the target bars can be seen.
+  targetAltRel: 128,
+  targetAirspeed: 25,
   currentWp: 3,
   home: { lat: 41.85943, lon: -87.608687, alt: 181 },
   gpsFix: 3,

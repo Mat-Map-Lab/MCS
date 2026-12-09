@@ -460,12 +460,16 @@ impl Hub {
     }
 
     /// What `VehicleState::snapshot` can't know: terrain supply, and while a log plays, how old
-    /// the heartbeat is in the log's time (paused or slowed down, the vehicle stays connected).
+    /// the heartbeat and the HUD targets are in the log's time (paused or slowed down, the
+    /// vehicle stays connected and its targets stay up).
     fn finish_snapshot(&self, mut v: VehicleState, player: Option<&Player>) -> VehicleState {
         v.terrain_supply = self.shared.terrain.supply(v.sysid);
-        if let Some(age) = player.and_then(|p| p.heartbeat_age_ms(v.sysid)) {
-            v.ms_since_heartbeat = age;
-            v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
+        if let Some(p) = player {
+            if let Some(age) = p.heartbeat_age_ms(v.sysid) {
+                v.ms_since_heartbeat = age;
+                v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
+            }
+            v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
         }
         v
     }

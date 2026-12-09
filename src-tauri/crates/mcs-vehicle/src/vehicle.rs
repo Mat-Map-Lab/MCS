@@ -21,6 +21,9 @@ use std::collections::BTreeMap;
 
 /// How long without a HEARTBEAT before a vehicle is shown as lost.
 pub const HEARTBEAT_TIMEOUT_MS: u64 = 3000;
+/// Targets from NAV_CONTROLLER_OUTPUT older than this are no longer shown (ArduPlane stops
+/// sending it in MANUAL; streams can be as slow as 1 Hz).
+pub const NAV_OUTPUT_STALE: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, Serialize, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -174,8 +177,16 @@ pub struct VehicleState {
     pub nav_bearing: f32,
     pub target_bearing: f32,
     pub xtrack_error: f32,
+    /// Target minus current altitude, m (NAV_CONTROLLER_OUTPUT).
     pub alt_error: f32,
+    /// Target minus current airspeed, m/s (NAV_CONTROLLER_OUTPUT, made the same for every firmware).
     pub aspd_error: f32,
+    /// The altitude above home the autopilot is flying to (HUD altitude tape): None while
+    /// disarmed or when NAV_CONTROLLER_OUTPUT has stopped (ArduPlane MANUAL sends none).
+    pub target_alt_rel: Option<f32>,
+    /// The airspeed the autopilot is holding, m/s (HUD speed tape): planes and VTOLs only, same
+    /// conditions as `target_alt_rel`.
+    pub target_airspeed: Option<f32>,
     pub current_wp: u16,
     pub home: Option<Home>,
 
@@ -262,6 +273,18 @@ pub struct VehicleState {
     last_seq: Option<u8>,
     #[serde(skip)]
     last_attitude: Option<Instant>,
+    #[serde(skip)]
+    last_nav_output: Option<Instant>,
+    /// The targets as of the last NAV_CONTROLLER_OUTPUT (shown by `show_targets`).
+    #[serde(skip)]
+    nav_target_alt_rel: f32,
+    #[serde(skip)]
+    nav_target_airspeed: f32,
+}
+
+/// Calibrated / true airspeed at `alt_msl` m (ISA troposphere, sqrt of the density ratio).
+fn cas_per_tas(alt_msl: f32) -> f32 {
+    (1.0 - 2.25577e-5 * alt_msl.clamp(-500.0, 11_000.0)).powf(4.2559 / 2.0)
 }
 
 impl VehicleState {
@@ -299,6 +322,8 @@ impl VehicleState {
             xtrack_error: 0.0,
             alt_error: 0.0,
             aspd_error: 0.0,
+            target_alt_rel: None,
+            target_airspeed: None,
             current_wp: 0,
             home: None,
             gps_fix: 0,
@@ -334,6 +359,9 @@ impl VehicleState {
             armed_since: None,
             last_seq: None,
             last_attitude: None,
+            last_nav_output: None,
+            nav_target_alt_rel: 0.0,
+            nav_target_airspeed: 0.0,
         }
     }
 
@@ -372,11 +400,22 @@ impl VehicleState {
         &mut self.mag_cal[i]
     }
 
+    /// Fill in the HUD targets: shown while connected, armed and `nav_fresh` (the last
+    /// NAV_CONTROLLER_OUTPUT is younger than [`NAV_OUTPUT_STALE`]; the hub decides this in log
+    /// time while a log plays); the airspeed one for planes / VTOLs only.
+    pub fn show_targets(&mut self, nav_fresh: bool) {
+        let flying_to = self.connected && self.armed && nav_fresh;
+        self.target_alt_rel = flying_to.then_some(self.nav_target_alt_rel);
+        let has_airspeed = matches!(self.vehicle_class, VehicleClass::Plane | VehicleClass::Vtol);
+        self.target_airspeed = (flying_to && has_airspeed).then_some(self.nav_target_airspeed);
+    }
+
     /// Copy for the UI with the time-dependent fields filled in.
     pub fn snapshot(&self) -> VehicleState {
         let mut s = self.clone();
         s.ms_since_heartbeat = self.heartbeat_age_ms();
         s.connected = s.ms_since_heartbeat < HEARTBEAT_TIMEOUT_MS;
+        s.show_targets(self.last_nav_output.is_some_and(|t| t.elapsed() < NAV_OUTPUT_STALE));
         s.readouts = readouts::all(&s);
         s
     }
@@ -542,8 +581,24 @@ impl VehicleState {
                 self.nav_bearing = n.nav_bearing as f32;
                 self.target_bearing = n.target_bearing as f32;
                 self.xtrack_error = n.xtrack_error;
+                self.last_nav_output = Some(Instant::now());
                 self.alt_error = n.alt_error;
-                self.aspd_error = n.aspd_error;
+                // MAVLink gives the airspeed error no sign, and the firmwares differ: ArduPilot
+                // sends target - current in cm/s, not m/s (ArduPlane GCS_MAVLink_Plane.cpp:
+                // "incorrect units; see PR#7933"); PX4 sends current - target in m/s
+                // (NAV_CONTROLLER_OUTPUT.hpp). Stored as target - current, m/s, like alt_error.
+                self.aspd_error = match self.firmware {
+                    Firmware::ArduPlane | Firmware::ArduCopter | Firmware::ArduRover | Firmware::ArduSub => n.aspd_error / 100.0,
+                    Firmware::Px4 => -n.aspd_error,
+                    Firmware::Unknown => n.aspd_error,
+                };
+                // The targets as of this message: they stay put while the vehicle moves until
+                // the next one (the error is only true against the value it was taken from).
+                self.nav_target_alt_rel = self.alt_rel + self.alt_error;
+                // PX4's error is in true airspeed, the tape shows calibrated (VFR_HUD): scale it
+                // by CAS/TAS (standard atmosphere). ArduPilot's is already in EAS, as VFR_HUD.
+                let to_cas = if self.firmware == Firmware::Px4 { cas_per_tas(self.alt_msl) } else { 1.0 };
+                self.nav_target_airspeed = (self.airspeed + self.aspd_error * to_cas).max(0.0);
             }
             MavMessage::MISSION_CURRENT(m) => self.current_wp = m.seq,
             MavMessage::MISSION_ITEM_REACHED(m) => self.last_wp_reached = Some(m.seq),
@@ -715,6 +770,68 @@ mod tests {
         assert_eq!(v.vehicle_class, VehicleClass::Vtol);
         assert_eq!(v.mode_name, "QLoiter");
         assert!(v.armed);
+    }
+
+    #[test]
+    fn tape_targets_from_nav_controller_output() {
+        let h = MavHeader::default();
+        let hb = |mavtype, autopilot, armed: bool| {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype,
+                autopilot,
+                base_mode: if armed { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() },
+                ..Default::default()
+            })
+        };
+        let nav = |alt_error, aspd_error| {
+            MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { alt_error, aspd_error, ..Default::default() })
+        };
+        let ap = MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA;
+        let mut v = VehicleState::new(1, 1);
+        v.alt_rel = 100.0;
+        v.airspeed = 15.0;
+
+        // ArduPlane, disarmed: errors read (aspd in cm/s → m/s), but no targets.
+        v.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, ap, false));
+        v.update(&h, &nav(20.0, 250.0));
+        assert_eq!(v.aspd_error, 2.5);
+        let s = v.snapshot();
+        assert_eq!((s.target_alt_rel, s.target_airspeed), (None, None));
+
+        // Armed: target = current + error.
+        v.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, ap, true));
+        let s = v.snapshot();
+        assert_eq!((s.target_alt_rel, s.target_airspeed), (Some(120.0), Some(17.5)));
+
+        // The target stays where it was as the vehicle moves before the next NAV message.
+        v.alt_rel = 110.0;
+        v.airspeed = 16.0;
+        assert_eq!((v.snapshot().target_alt_rel, v.snapshot().target_airspeed), (Some(120.0), Some(17.5)));
+        v.alt_rel = 100.0;
+        v.airspeed = 15.0;
+
+        // Stale (ArduPlane MANUAL sends none): no targets.
+        v.last_nav_output = Some(Instant::now() - NAV_OUTPUT_STALE - Duration::from_millis(1));
+        let s = v.snapshot();
+        assert_eq!((s.target_alt_rel, s.target_airspeed), (None, None));
+
+        // Copter: altitude target only.
+        v.update(&h, &hb(MavType::MAV_TYPE_QUADROTOR, ap, true));
+        v.update(&h, &nav(-5.0, 0.0));
+        let s = v.snapshot();
+        assert_eq!((s.target_alt_rel, s.target_airspeed), (Some(95.0), None));
+
+        // PX4 sends current - target, in m/s.
+        v.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_PX4, true));
+        v.update(&h, &nav(0.0, -2.5));
+        assert_eq!(v.aspd_error, 2.5);
+        assert_eq!(v.snapshot().target_airspeed, Some(17.5));
+
+        // PX4 up high: its true-airspeed error, in calibrated airspeed (CAS/TAS 0.86 at 3000 m).
+        v.alt_msl = 3000.0;
+        v.update(&h, &nav(0.0, -10.0));
+        let t = v.snapshot().target_airspeed.unwrap();
+        assert!((t - (15.0 + 10.0 * 0.8617)).abs() < 0.01, "{t}");
     }
 
     fn sys_status(enabled: MavSysStatusSensor, health: MavSysStatusSensor) -> MavMessage {

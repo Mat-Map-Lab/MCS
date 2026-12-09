@@ -40,7 +40,25 @@ board: string | null, armed: boolean, modeNum: number, modeName: string, systemS
 /**
  * True while heartbeats arrive (set at snapshot time).
  */
-connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, altError: number, aspdError: number, currentWp: number, home: Home | null, gpsFix: number, gpsSats: number, gpsHdop: number, batteryVoltage: number, 
+connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
+/**
+ * Target minus current altitude, m (NAV_CONTROLLER_OUTPUT).
+ */
+altError: number, 
+/**
+ * Target minus current airspeed, m/s (NAV_CONTROLLER_OUTPUT, made the same for every firmware).
+ */
+aspdError: number, 
+/**
+ * The altitude above home the autopilot is flying to (HUD altitude tape): None while
+ * disarmed or when NAV_CONTROLLER_OUTPUT has stopped (ArduPlane MANUAL sends none).
+ */
+targetAltRel: number | null, 
+/**
+ * The airspeed the autopilot is holding, m/s (HUD speed tape): planes and VTOLs only, same
+ * conditions as `target_alt_rel`.
+ */
+targetAirspeed: number | null, currentWp: number, home: Home | null, gpsFix: number, gpsSats: number, gpsHdop: number, batteryVoltage: number, 
 /**
  * Amps; negative means the autopilot isn't measuring current.
  */

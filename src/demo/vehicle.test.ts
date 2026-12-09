@@ -64,6 +64,21 @@ describe("demo plane", () => {
     expect(distanceM(p.lat, p.lon, HOME.lat, HOME.lon)).toBeLessThan(150);
   });
 
+  it("shows the HUD targets guidance commands, the takeoff run included", () => {
+    const p = new DemoPlane(() => {});
+    p.restart({ lat: HOME.lat, lon: HOME.lon, alt: HOME.alt }, 0, false);
+    fly(p, 1);
+    expect([p.snapshot().targetAltRel, p.snapshot().targetAirspeed]).toEqual([null, null]); // disarmed
+    p.setMode(MODE.TAKEOFF);
+    p.arm(true, false);
+    fly(p, 1);
+    const s = p.snapshot();
+    expect(p.onGround).toBe(true);
+    expect(s.targetAltRel).toBeCloseTo(50); // TKOFF_ALT
+    expect(s.targetAirspeed).toBeGreaterThan(s.airspeed + 5); // cruise, accelerating down the runway
+    expect(s.altError).toBeCloseTo(50 - s.altRel);
+  });
+
   it("starts again on the ground at the start position, and takes off in Auto", () => {
     const p = new DemoPlane(() => {});
     p.startFlying(mission);

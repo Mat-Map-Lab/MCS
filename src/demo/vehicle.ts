@@ -85,6 +85,8 @@ export class DemoPlane {
   targetBearing = 0;
   xtrackError = 0;
   altError = 0;
+  /** The altitude (MSL) and airspeed guidance asks for; null while disarmed. */
+  commanded: { alt: number; speed: number } | null = null;
   aspdError = 0;
 
   private lowBatterySaid = false;
@@ -220,6 +222,9 @@ export class DemoPlane {
     const accel = this.onGround && wantSpeed < this.airspeed ? 3 : 2;
     this.airspeed += clamp(wantSpeed - this.airspeed, -accel * dt, accel * dt);
     if (!this.onGround && this.airspeed < 10 && this.armed) this.airspeed = 10;
+    // What guidance commands (takeoff included: its altitude, and cruise speed down the
+    // runway), for NAV_CONTROLLER_OUTPUT's errors and the HUD targets.
+    this.commanded = target ? { alt: target.alt, speed: wantSpeed } : null;
 
     // Turn: bank, coordinated turn rate.
     this.roll += clamp((this.onGround ? 0 : wantRoll) - this.roll, -40 * dt, 40 * dt);
@@ -444,6 +449,11 @@ export class DemoPlane {
     const pwm = (x: number) => Math.round(1500 + clamp(x, -1, 1) * 400);
     const thr = Math.round(1100 + this.throttle * 8);
     const jitter = () => (Math.random() - 0.5) * 0.4;
+    const c = this.commanded;
+    const altError = c ? c.alt - this.alt : this.altError;
+    const aspdError = c ? c.speed - this.airspeed : 0;
+    // As Rust: targets only while armed and not in MANUAL (ArduPlane sends no NAV_CONTROLLER_OUTPUT there).
+    const flyingTo = this.armed && this.mode !== MODE.MANUAL && c !== null;
     const v = {
       sysid: SYSID, compid: COMPID, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
       firmwareVersion: { major: 4, minor: 6, patch: 2, release: "official", git: null }, board: null,
@@ -453,7 +463,9 @@ export class DemoPlane {
       lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
       heading: this.heading, groundspeed, airspeed: this.airspeed, climb: this.climb, throttle: Math.round(this.throttle),
       wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
-      altError: this.altError, aspdError: this.onGround ? 0 : this.cruise() - this.airspeed,
+      altError, aspdError,
+      targetAltRel: flyingTo ? c.alt - this.home.alt : null,
+      targetAirspeed: flyingTo ? Math.max(0, c.speed) : null,
       currentWp: this.mode === MODE.AUTO ? this.current : 0, home: { ...this.home },
       gpsFix: 3, gpsSats: 16, gpsHdop: 0.7,
       batteryVoltage: cell * 4, batteryCurrent: this.current_A(), batteryRemaining: remaining,
