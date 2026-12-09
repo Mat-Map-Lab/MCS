@@ -262,10 +262,12 @@ mod tests {
 
     #[test]
     fn folder_downloads_stay_inside_the_folder() {
-        let root = Path::new(r"C:\logs");
-        assert!(inside(root, Path::new(r"C:\logs\APM\1.BIN")).is_ok());
-        for bad in [r"C:\logs\..\x", r"C:\other\x", r"C:\logs", r"C:\logs\a\..\..\x", r"C:\logs\CON.txt", r"C:\logs\a:b", r"C:\logs\x."] {
-            assert!(inside(root, Path::new(bad)).is_err(), "{bad}");
+        let root = std::env::temp_dir().join("logs");
+        let under = |parts: &[&str]| parts.iter().fold(root.clone(), |p, c| p.join(c));
+        assert!(inside(&root, &under(&["APM", "1.BIN"])).is_ok());
+        let outside = std::env::temp_dir().join("other").join("x");
+        for bad in [under(&["..", "x"]), outside, root.clone(), under(&["a", "..", "..", "x"]), under(&["CON.txt"]), under(&["a:b"]), under(&["x."])] {
+            assert!(inside(&root, &bad).is_err(), "{}", bad.display());
         }
     }
 
