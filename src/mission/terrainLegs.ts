@@ -213,6 +213,81 @@ const NO_DATA_MS = 30_000;
 /** While a square downloads, ask again this often (as the Ground readout). */
 const RETRY_MS = 1500;
 
+/** The ground (m AMSL) at a point on the sample grid (`legSamples`) as looked up so far:
+ *  "missing" when its 1° square has no data for now (offline, none on the server), "loading"
+ *  when not known yet. */
+export function groundAt(lat: number, lon: number, now = Date.now()): number | "loading" | "missing" {
+  const h = ground.get(keyOf(lat, lon));
+  if (h !== undefined) return h;
+  return (noData.get(squareOf(lat, lon)) ?? 0) > now ? "missing" : "loading";
+}
+
+/** Looks the ground up under `points` (on the sample grid: `legSamples`), downloading SRTM squares
+ *  when the maps are online; one request at a time, asking again while a square downloads. Read
+ *  the answers with `groundAt`; the number returned changes whenever one arrives. Shared by every
+ *  user (the mission table, the Mission Graph): one cache for the session. */
+export function useGroundLookup(points: readonly { lat: number; lon: number }[]): number {
+  /** Bumped when an answer arrives, to work the legs out again. */
+  const [version, setVersion] = useState(0);
+  const busy = useRef(false);
+  const mounted = useRef(true);
+  /** Asks again in RETRY_MS (a square is downloading); cancelled when the user closes. */
+  const retryLater = useRef<() => void>(() => {});
+  useEffect(() => {
+    mounted.current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    retryLater.current = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => mounted.current && setVersion((v) => v + 1), RETRY_MS);
+    };
+    return () => {
+      mounted.current = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // One request at a time: when it ends, the points (as they are then) are looked at again.
+  useEffect(() => {
+    if (busy.current || !points.length) return;
+    const now = Date.now();
+    const missing = new Map<string, [number, number]>();
+    for (const p of points) {
+      const k = keyOf(p.lat, p.lon);
+      if (!ground.has(k) && !((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now)) missing.set(k, [p.lat, p.lon]);
+    }
+    if (!missing.size) return;
+    busy.current = true;
+    const asked = [...missing.values()];
+    (async () => {
+      let retry = false;
+      try {
+        const heights = await api.terrainElevations(asked);
+        const unknown = new Map<string, [number, number]>();
+        asked.forEach(([lat, lon], k) => {
+          const h = heights[k];
+          if (h !== null && h !== undefined) ground.set(keyOf(lat, lon), h);
+          else unknown.set(squareOf(lat, lon), [lat, lon]);
+        });
+        // Why a square has no answer: still downloading (ask again soon) or no data at all.
+        for (const [sq, [lat, lon]] of unknown) {
+          const t = await api.terrainAt(lat, lon, true);
+          if (t.status === "downloading") retry = true;
+          else if (t.elevation === null) noData.set(sq, Date.now() + NO_DATA_MS);
+          else ground.set(keyOf(lat, lon), t.elevation);
+        }
+      } catch {
+        // Not running in the app (tests) or the lookup failed: treat as no data for a while.
+        for (const [lat, lon] of asked) noData.set(squareOf(lat, lon), Date.now() + NO_DATA_MS);
+      }
+      busy.current = false;
+      if (!mounted.current) return;
+      if (retry) retryLater.current();
+      else setVersion((v) => v + 1);
+    })();
+  }, [points, version]);
+  return version;
+}
+
 interface Want {
   /** Index of the item the leg goes to. */
   to: number;
@@ -259,65 +334,9 @@ function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean):
 export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], enabled: boolean, check = false, slopeMin: number | null = null): Map<number, TerrainLegState> {
   const wants = useMemo(() => (enabled ? legsOf(home, items, check) : []), [home, items, enabled, check]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
-  /** Bumped when an answer arrives, to work the legs out again. */
-  const [version, setVersion] = useState(0);
-  const busy = useRef(false);
-  const mounted = useRef(true);
+  const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
+  const version = useGroundLookup(points);
   const last = useRef(new Map<number, TerrainLeg>());
-  /** Asks again in RETRY_MS (a square is downloading); cancelled when the table closes. */
-  const retryLater = useRef<() => void>(() => {});
-  useEffect(() => {
-    mounted.current = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    retryLater.current = () => {
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => mounted.current && setVersion((v) => v + 1), RETRY_MS);
-    };
-    return () => {
-      mounted.current = false;
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
-
-  // One request at a time: when it ends, the legs (as they are then) are looked at again.
-  useEffect(() => {
-    if (busy.current || !wants.length) return;
-    const now = Date.now();
-    const missing = new Map<string, [number, number]>();
-    for (const w of wants) for (const p of w.samples) {
-      const k = keyOf(p.lat, p.lon);
-      if (!ground.has(k) && !((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now)) missing.set(k, [p.lat, p.lon]);
-    }
-    if (!missing.size) return;
-    busy.current = true;
-    const points = [...missing.values()];
-    (async () => {
-      let retry = false;
-      try {
-        const heights = await api.terrainElevations(points);
-        const unknown = new Map<string, [number, number]>();
-        points.forEach(([lat, lon], k) => {
-          const h = heights[k];
-          if (h !== null && h !== undefined) ground.set(keyOf(lat, lon), h);
-          else unknown.set(squareOf(lat, lon), [lat, lon]);
-        });
-        // Why a square has no answer: still downloading (ask again soon) or no data at all.
-        for (const [sq, [lat, lon]] of unknown) {
-          const t = await api.terrainAt(lat, lon, true);
-          if (t.status === "downloading") retry = true;
-          else if (t.elevation === null) noData.set(sq, Date.now() + NO_DATA_MS);
-          else ground.set(keyOf(lat, lon), t.elevation);
-        }
-      } catch {
-        // Not running in the app (tests) or the lookup failed: treat as no data for a while.
-        for (const [lat, lon] of points) noData.set(squareOf(lat, lon), Date.now() + NO_DATA_MS);
-      }
-      busy.current = false;
-      if (!mounted.current) return;
-      if (retry) retryLater.current();
-      else setVersion((v) => v + 1);
-    })();
-  }, [wants, version]);
 
   return useMemo(() => {
     const out = new Map<number, TerrainLegState>();
@@ -326,9 +345,9 @@ export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], e
       const g: number[] = [];
       let noGround = false;
       for (const p of w.samples) {
-        const h = ground.get(keyOf(p.lat, p.lon));
-        if (h === undefined) {
-          if ((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now) noGround = true;
+        const h = groundAt(p.lat, p.lon, now);
+        if (typeof h !== "number") {
+          noGround = h === "missing";
           break;
         }
         g.push(h);
