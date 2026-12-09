@@ -434,6 +434,8 @@ pub struct Player {
     stop: AtomicBool,
     /// Log time of each system's last heartbeat fed (how old it is in log time, for the snapshot).
     heartbeats: Mutex<BTreeMap<u8, u64>>,
+    /// Log time of each system's last NAV_CONTROLLER_OUTPUT (the HUD's targets, in log time).
+    nav_outputs: Mutex<BTreeMap<u8, u64>>,
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
@@ -462,6 +464,7 @@ impl Player {
             wake: Condvar::new(),
             stop: AtomicBool::new(false),
             heartbeats: Mutex::new(BTreeMap::new()),
+            nav_outputs: Mutex::new(BTreeMap::new()),
             thread: Mutex::new(None),
         });
         let runner = player.clone();
@@ -540,6 +543,12 @@ impl Player {
         Some(self.ctl.lock().unwrap().now_us.saturating_sub(hb) / 1000)
     }
 
+    /// How long ago, in log time, system `sysid`'s last NAV_CONTROLLER_OUTPUT was.
+    pub fn nav_output_age(&self, sysid: u8) -> Option<Duration> {
+        let t = *self.nav_outputs.lock().unwrap().get(&sysid)?;
+        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+    }
+
     fn now_us(&self) -> u64 {
         self.ctl.lock().unwrap().now_us
     }
@@ -558,8 +567,11 @@ impl Player {
 
     fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
-        if matches!(m, MavMessage::HEARTBEAT(_)) {
-            self.heartbeats.lock().unwrap().insert(self.log.entries[i].sysid, self.log.entries[i].time_us);
+        let (sysid, time_us) = (self.log.entries[i].sysid, self.log.entries[i].time_us);
+        match m {
+            MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
+            MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
+            _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Message(h, m))));
@@ -575,6 +587,7 @@ impl Player {
                 let idx = self.log.index_at(t);
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
                 self.heartbeats.lock().unwrap().clear();
+                self.nav_outputs.lock().unwrap().clear();
                 for i in self.log.catch_up(idx) {
                     self.feed(i, &mut on_event);
                 }
@@ -836,6 +849,25 @@ mod tests {
         player.seek(0.002);
         player.set_playing(true);
         assert_eq!((next(), next(), next()), (-1, 2, 3));
+        player.stop();
+    }
+
+    #[test]
+    fn nav_output_age_is_in_log_time() {
+        let nav = MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { alt_error: 20.0, ..Default::default() });
+        let l = log(&[(0, VEHICLE, hb(1)), (1000, VEHICLE, nav), (5000, VEHICLE, hb(1))]);
+        let player = Player::start(l, |_| {}).unwrap();
+        player.set_speed(MAX_SPEED);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !player.status().ended {
+            assert!(Instant::now() < deadline, "never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // Stopped at the end (5 s): the NAV message is 4 s old in the log, however long we wait.
+        assert_eq!(player.nav_output_age(1), Some(Duration::from_secs(4)));
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(player.nav_output_age(1), Some(Duration::from_secs(4)));
+        assert_eq!(player.nav_output_age(2), None);
         player.stop();
     }
 }
