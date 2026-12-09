@@ -49,7 +49,8 @@ package.json, index.html, vite.config.ts, tsconfig*.json   web frontend (Vite + 
 .vscode/                VS Code recommendations (keep .vscode at the repo root only)
 site/                   the website (VitePress, own package.json; GitHub Pages via .github/workflows/pages.yml):
                         landing page, guide, Download page (reads GitHub Releases in the browser; hosts no files);
-                        the web planner zip of the latest release (build.yml `web`) is unpacked at /MCS/plan/
+                        the web planner and web demo zips of the latest release (build.yml `web`) are
+                        unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
   Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
@@ -172,8 +173,14 @@ src/                    web UI (TypeScript/React)
                         (answers commands: mcs-web for mission data, files, terrain; others refused as
                         "needs the MCS desktop app"), files (picked / saved files by name), terrain (AWS
                         Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
-                        `WEB` hides what a browser can't do (vehicle, DATA / VEHICLE / SIM, data folder,
-                        Google / Bing, radar, Terrain overlay); everything else is the same code
+                        `WEB` hides what a browser can't do (data folder, Google / Bing, radar, Terrain
+                        overlay, SITL, logic, plugins), `PLANNER` what needs a vehicle (DATA / VEHICLE);
+                        everything else is the same code
+  demo/                 the web demo (`npm run build:demo` / `dev:demo`: vite --mode demo, dist-demo/): the
+                        web planner's stand-ins, but invoke goes to demo/tauri/core.ts first: backend
+                        (a pretend vehicle's commands and the hub's events, the rest to web/backend),
+                        vehicle (an ArduPlane flying its mission, simple kinematics; readouts from
+                        test/readoutReference.ts), data (modes, parameters, a small dictionary), DemoBar
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),

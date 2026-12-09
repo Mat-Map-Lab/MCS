@@ -1,0 +1,34 @@
+# Web demo
+
+Try MCS in your browser, with nothing to install and no vehicle:
+**[open the web demo](/demo/){target="_self"}**.
+
+It is MCS's own UI, the same code as the latest release of the desktop app, connected to a
+simulated plane instead of a real vehicle. The plane is already flying a mission over Meigs
+Field in Chicago when the page opens. Everything it reports is made up.
+
+## What you can try
+
+- **DATA:** the HUD, the map with the plane's mission, geofence and track, the Quick, Actions,
+  Messages and Status tabs, and other aircraft (simulated ADS-B traffic).
+- **Flying the plane:** change its mode (Auto, RTL, Loiter, Guided…), right-click the map for
+  **Fly To Here**, change its altitude, or jump to another mission item. Disarming in the air
+  needs force, as on a real plane; a disarmed plane glides down.
+- **PLAN:** edit the mission, **Read** it from the plane and **Write** it back; the plane flies
+  what you write. **Load** and **Save** `.waypoints` files as in the
+  [web planner](/guide/web-planner).
+- **VEHICLE:** read the plane's parameters (a few dozen, with descriptions), change them, and see
+  the setup pages.
+- **LAYOUT** and **SYSTEM › Settings:** your own screens, panels and tabs, units and theme.
+
+The simulation is simple kinematics, not a flight model, so don't judge a mission's flying by
+it: for that, use ArduPilot's simulator on the **SIMULATION** screen of the
+[desktop app](/download).
+
+Your layouts and settings stay in this browser: nothing is sent anywhere.
+
+## What needs the desktop app
+
+A real vehicle (serial, UDP, TCP), the SIMULATION screen, calibrations, MAVFTP, telemetry logs,
+buttons and switches, logic functions, plugins, Google and Bing maps, weather radar and the
+terrain overlay. The demo says so when you try one.

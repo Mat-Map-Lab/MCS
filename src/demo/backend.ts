@@ -1,0 +1,235 @@
+// The web demo's stand-in for the Rust process, in front of the web planner's
+// (src/web/backend.ts): commands about the vehicle go to the pretend plane (vehicle.ts) and are
+// answered as the desktop app answers them, with the events its hub would send (telemetry,
+// status text, acks, transfer progress, ADS-B). Every other command falls through to the web
+// planner's backend: mission files, KML, terrain, maps, and the "needs the desktop app" refusal.
+import type { Commands } from "../core/generated/commands";
+import type { Events } from "../core/generated/events";
+import type { LinkStatus, Mission, MissionKind } from "../core/types";
+import { emit } from "../web/tauri/event";
+import { wasmCall } from "../web/wasm";
+import { META, MODES, MODE, paramList, paramValue, setParam } from "./data";
+import { DemoPlane, DemoTraffic, HOME, SYSID, statusText } from "./vehicle";
+import missionFile from "../../samples/Meigs Field Mission.waypoints?raw";
+import fenceFile from "../../samples/Meigs geofence.waypoints?raw";
+
+type Cmd = keyof Commands;
+type Handlers = { [K in Cmd]?: (args: Commands[K]["args"]) => Promise<Commands[K]["result"]> | Commands[K]["result"] };
+
+const send = <K extends keyof Events>(name: K, payload: Events[K]) => void emit(name, payload);
+const say = (text: string, severity = 6) => send("status-text", statusText(text, severity));
+const ack = (command: string, accepted: boolean, result = accepted ? "ACCEPTED" : "DENIED") =>
+  send("command-ack", { sysid: SYSID, command, result, accepted });
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const plane = new DemoPlane(say);
+const traffic = new DemoTraffic();
+
+// ---- the link ----------------------------------------------------------------------------------
+
+const DESCRIPTION = "Demo vehicle (simulated, in this browser)";
+let link: LinkStatus = { link: 1, connected: true, description: DESCRIPTION, error: null, playback: false };
+let version = 0;
+
+function setConnected(connected: boolean) {
+  link = { ...link, link: link.link + (connected ? 1 : 0), connected };
+  send("link-status", link);
+  if (connected) {
+    send("vehicle-found", SYSID);
+    say("ArduPlane V4.6.2 (demo)");
+  } else {
+    send("telemetry", { version: ++version, vehicles: [], components: [] });
+  }
+}
+
+// The simulation runs all the time (the plane keeps flying while disconnected); what is sent
+// stops. Real time, in steps of at most 0.1 s, so a throttled background tab catches up.
+let last = performance.now();
+let lastTraffic = 0;
+setInterval(() => {
+  const now = performance.now();
+  let dt = Math.min((now - last) / 1000, 60);
+  last = now;
+  while (dt > 0) {
+    const s = Math.min(dt, 0.1);
+    plane.step(s);
+    traffic.step(s);
+    dt -= s;
+  }
+  if (!link.connected) return;
+  send("telemetry", {
+    version: ++version,
+    vehicles: [plane.snapshot()],
+    components: [{ sysid: SYSID, compid: 1, name: "FIXED_WING", autopilot: true }],
+  });
+  if (now - lastTraffic >= 500) {
+    lastTraffic = now;
+    send("adsb", traffic.list());
+  }
+}, 100);
+
+// The plane starts in the air, flying the Meigs Field mission (samples/) inside its geofence.
+void Promise.all([wasmCall<Mission>("wpfile_parse", missionFile), wasmCall<Mission>("wpfile_parse", fenceFile)])
+  .then(([mission, fence]) => {
+    plane.startFlying(mission);
+    plane.setMission("fence", fence);
+  })
+  .catch((e) => console.error("demo: the sample mission did not load", e));
+
+// ---- commands ----------------------------------------------------------------------------------
+
+function vehicle(sysid: number) {
+  if (!link.connected) throw "not connected";
+  if (sysid !== SYSID) throw `no vehicle with system id ${sysid}`;
+  return plane;
+}
+
+/** An altitude in `frame` (0 above sea level, 3 above home, 10 above terrain: taken as above
+ *  home, the demo has no terrain database) as MSL. */
+const msl = (alt: number, frame: number) => (frame === 0 ? alt : HOME.alt + alt);
+
+/** Mission transfers take a moment and report progress, as over a radio. */
+async function transfer(op: "download" | "upload", kind: MissionKind, total: number) {
+  for (let done = 0; done <= total; done++) {
+    send("mission-progress", { op, kind, done, total });
+    await sleep(25);
+  }
+}
+
+const ACK_NAMES: Record<number, string> = {
+  20: "NAV_RETURN_TO_LAUNCH", 176: "DO_SET_MODE", 178: "DO_CHANGE_SPEED", 246: "PREFLIGHT_REBOOT_SHUTDOWN",
+  300: "MISSION_START", 400: "COMPONENT_ARM_DISARM",
+};
+
+function setMode(sysid: number, mode: number) {
+  const p = vehicle(sysid);
+  if (!MODES.some((m) => m.number === mode)) {
+    ack("DO_SET_MODE", false);
+    throw `mode ${mode} is not a mode of this vehicle`;
+  }
+  p.setMode(mode);
+  ack("DO_SET_MODE", true);
+}
+
+function arm(sysid: number, on: boolean, force: boolean) {
+  const refused = vehicle(sysid).arm(on, force);
+  ack("COMPONENT_ARM_DISARM", !refused, refused ? "DENIED" : "ACCEPTED");
+  if (refused) throw refused;
+}
+
+const handlers: Handlers = {
+  // The link: always the demo vehicle, whatever is picked.
+  list_ports: () => [],
+  link_status: () => link,
+  connect: () => setConnected(true),
+  disconnect: () => setConnected(false),
+  startup_screen: () => null,
+  system_log: () => [],
+
+  // Flying.
+  arm: ({ sysid, arm: on, force }) => arm(sysid, on, force),
+  set_mode: ({ sysid, mode }) => setMode(sysid, mode),
+  rtl: ({ sysid }) => setMode(sysid, MODE.RTL),
+  get_modes: ({ sysid }) => (vehicle(sysid), MODES),
+  modes_for: ({ firmware }) => (firmware === "ArduPlane" ? MODES : []),
+  set_mission_current: ({ sysid, seq }) => {
+    vehicle(sysid).setCurrent(seq);
+    ack("DO_SET_MISSION_CURRENT", true);
+  },
+  run_prearm_checks: ({ sysid }) => {
+    vehicle(sysid);
+    ack("RUN_PREARM_CHECKS", true);
+  },
+  fly_to: async ({ sysid, lat, lon, alt, frame }) => {
+    const p = vehicle(sysid);
+    if (![0, 3, 10].includes(frame)) throw `altitude frame ${frame} is not supported`;
+    await sleep(150);
+    p.flyTo(lat, lon, msl(alt, frame));
+    return MODE.GUIDED;
+  },
+  change_altitude: ({ sysid, alt, frame }) => {
+    vehicle(sysid).changeAltitude(msl(alt, frame));
+    ack("DO_CHANGE_ALTITUDE", true);
+  },
+  send_command: ({ sysid, command, params }) => {
+    const p = vehicle(sysid);
+    const name = ACK_NAMES[command] ?? `COMMAND_${command}`;
+    switch (command) {
+      case 400:
+        return arm(sysid, params[0] === 1, params[1] === 21196);
+      case 176:
+        return setMode(sysid, params[1]);
+      case 20:
+        return setMode(sysid, MODE.RTL);
+      case 300:
+        p.setCurrent(params[0] >= 1 ? params[0] : 1);
+        p.setMode(MODE.AUTO);
+        break;
+      case 178:
+        if (params[1] > 0) setParam("AIRSPEED_CRUISE", params[1]);
+        break;
+      case 246:
+        if (p.armed) {
+          ack(name, false);
+          throw "Reboot refused: the vehicle is armed";
+        }
+        say("Demo vehicle: reboot is pretend, nothing restarts");
+        break;
+    }
+    ack(name, true);
+  },
+
+  // Mission, fence and rally points on the vehicle.
+  mission_download: async ({ sysid, kind }) => {
+    const p = vehicle(sysid);
+    const m = p.lists[kind];
+    await transfer("download", kind, m.items.length);
+    return { home: kind === "mission" ? { ...(m.home ?? homeItem()), x: HOME.lat, y: HOME.lon, z: HOME.alt } : m.home, items: m.items };
+  },
+  mission_upload: async ({ sysid, kind, mission }) => {
+    const p = vehicle(sysid);
+    await transfer("upload", kind, mission.items.length);
+    p.setMission(kind, mission);
+    say(`${kind === "mission" ? "Flight plan" : kind === "fence" ? "Fence" : "Rally points"} received`);
+  },
+
+  // Parameters.
+  params_download: async ({ sysid, compid }) => {
+    vehicle(sysid);
+    if (compid != null && compid !== 1) throw `component ${compid} has no parameters`;
+    const params = paramList();
+    for (let done = 0; done <= params.length; done += 7) {
+      send("param-progress", { done, total: params.length });
+      await sleep(30);
+    }
+    return { params, hasDefaults: true, via: "ftp" };
+  },
+  param_read: ({ sysid, name }) => {
+    vehicle(sysid);
+    const v = paramValue(name);
+    if (v === undefined) throw `${name}: no such parameter`;
+    return v;
+  },
+  param_set: ({ sysid, name, value }) => (vehicle(sysid), setParam(name, value)),
+  params_commit: ({ sysid }) => void vehicle(sysid),
+  param_meta: ({ firmware }) => {
+    if (firmware !== "ArduPlane") throw `no ${firmware} parameter dictionary in the demo`;
+    return META;
+  },
+  param_docs_catalog: () => [],
+};
+
+function homeItem() {
+  return { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, x: 0, y: 0, z: 0, autocontinue: true };
+}
+
+/** Answer a command as the Rust side would, or pass it on (`next`: the web planner's backend). */
+export function demoCall(cmd: string, args: Record<string, unknown>, next: (cmd: string, args: Record<string, unknown>) => Promise<unknown>): Promise<unknown> {
+  const h = handlers[cmd as Cmd] as ((a: unknown) => unknown) | undefined;
+  if (!h) return next(cmd, args);
+  try {
+    return Promise.resolve(h(args));
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}

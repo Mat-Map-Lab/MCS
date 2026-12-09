@@ -80,6 +80,7 @@ jobs:
             echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\` (installer), or \`MCS_${GITHUB_REF_NAME#v}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
             echo "- **Web planner**: \`mcs-web-planner-${GITHUB_REF_NAME#v}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
+            echo "- **Web demo**: \`mcs-web-demo-${GITHUB_REF_NAME#v}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo

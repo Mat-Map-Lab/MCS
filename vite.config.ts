@@ -7,20 +7,24 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const host = process.env.TAURI_DEV_HOST;
 
-/** The web planner (`--mode web`; the GitHub Pages site at /MCS/plan/, the container image at /,
- *  a release's zip anywhere: its paths are relative, base "./"): the same UI, with the
- *  Tauri modules replaced by src/web/tauri/ (no Rust process; src/web/backend.ts answers the
- *  commands it can). */
+/** The browser builds, both with a relative base ("./") so they run from any path:
+ *  - the web planner (`--mode web`; the GitHub Pages site at /MCS/plan/, the container image at /,
+ *    a release's zip anywhere): the same UI, with the Tauri modules replaced by src/web/tauri/
+ *    (no Rust process; src/web/backend.ts answers the commands it can);
+ *  - the web demo (`--mode demo`; the site at /MCS/demo/): the same stand-ins, but commands go to
+ *    src/demo/tauri/core.ts first (a pretend vehicle), then to the web planner's backend. */
 const WEB_BASE = "./";
-const webAliases = Object.fromEntries(
-  [
-    ["@tauri-apps/api/core", "core.ts"],
-    ["@tauri-apps/api/event", "event.ts"],
-    ["@tauri-apps/api/app", "app.ts"],
-    ["@tauri-apps/plugin-dialog", "dialog.ts"],
-    ["@tauri-apps/plugin-opener", "opener.ts"],
-  ].map(([m, f]) => [m, fileURLToPath(new URL(`./src/web/tauri/${f}`, import.meta.url))]),
-);
+const BROWSER_MODES: Record<string, string> = { web: "dist-web", demo: "dist-demo" };
+const browserAliases = (mode: string) =>
+  Object.fromEntries(
+    [
+      ["@tauri-apps/api/core", mode === "demo" ? "../../demo/tauri/core.ts" : "core.ts"],
+      ["@tauri-apps/api/event", "event.ts"],
+      ["@tauri-apps/api/app", "app.ts"],
+      ["@tauri-apps/plugin-dialog", "dialog.ts"],
+      ["@tauri-apps/plugin-opener", "opener.ts"],
+    ].map(([m, f]) => [m, fileURLToPath(new URL(`./src/web/tauri/${f}`, import.meta.url))]),
+  );
 
 /** Output of a git command, or "" when git or the repository isn't there (e.g. a source zip). */
 function git(args: string): string {
@@ -48,7 +52,7 @@ function sitlCommits(): string[] {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  ...(mode === "web" ? { base: WEB_BASE, resolve: { alias: webAliases } } : {}),
+  ...(mode in BROWSER_MODES ? { base: WEB_BASE, resolve: { alias: browserAliases(mode) } } : {}),
   // Build stamp shown on the HELP page: the commit this build was made from (when Vite started,
   // in dev), its date, and whether there were uncommitted changes.
   define: {
@@ -56,7 +60,8 @@ export default defineConfig(({ mode }) => ({
     __MCS_COMMIT_DATE__: JSON.stringify(git("log -1 --format=%cs")),
     __MCS_DIRTY__: JSON.stringify(git("status --porcelain --untracked-files=no") !== ""),
     __MCS_SITL_COMMITS__: JSON.stringify(sitlCommits()),
-    __MCS_WEB__: JSON.stringify(mode === "web"),
+    __MCS_WEB__: JSON.stringify(mode in BROWSER_MODES),
+    __MCS_DEMO__: JSON.stringify(mode === "demo"),
     __MCS_VERSION__: JSON.stringify(JSON.parse(readFileSync("package.json", "utf8")).version),
   },
   // Unit / integration tests (Vitest, `npm test`): jsdom stands in for WebView2 and the Rust side
@@ -68,7 +73,7 @@ export default defineConfig(({ mode }) => ({
     restoreMocks: true,
   },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
-  build: { chunkSizeWarningLimit: 4000, ...(mode === "web" ? { outDir: "dist-web" } : {}) },
+  build: { chunkSizeWarningLimit: 4000, ...(mode in BROWSER_MODES ? { outDir: BROWSER_MODES[mode] } : {}) },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

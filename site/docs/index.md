@@ -17,6 +17,10 @@ hero:
       link: /plan/
       target: _self
     - theme: alt
+      text: Try the demo
+      link: /demo/
+      target: _self
+    - theme: alt
       text: Get started
       link: /guide/getting-started
     - theme: alt

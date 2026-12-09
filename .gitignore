@@ -40,4 +40,5 @@ Thumbs.db
 
 # The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
 dist-web
+dist-demo
 /src/web/wasm/
