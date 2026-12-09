@@ -15,6 +15,7 @@ import type { TerrainAt } from "../../core/types";
 import { formatQ, useUnits } from "../../core/units";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { cursorSlotOf, tileZoom } from "./baseMap";
+import { WEB } from "../../core/platform";
 
 export interface CursorPos {
   lat: number;
@@ -107,6 +108,7 @@ function groundText(g: TerrainAt | null, zoom: number, units: ReturnType<typeof 
 }
 
 function groundTitle(g: TerrainAt | null, zoom: number): string {
+  if (WEB) return webGroundTitle(g, zoom);
   const base = "Ground elevation under the mouse (SRTM terrain, above mean sea level).";
   switch (g?.status) {
     case "downloading":
@@ -119,6 +121,21 @@ function groundTitle(g: TerrainAt | null, zoom: number): string {
         : `${base} No data here (a gap in the tile, or an unreadable file).`;
     case "ocean":
       return `${base} The terrain server has no land tile for this square.`;
+    default:
+      return base;
+  }
+}
+
+/** The web planner's terrain is Mapzen's Terrain Tiles (web/terrain.ts), not the SRTM folder. */
+function webGroundTitle(g: TerrainAt | null, zoom: number): string {
+  const base = "Ground elevation under the mouse (Mapzen Terrain Tiles, above mean sea level; can differ from the desktop app's SRTM terrain).";
+  switch (g?.status) {
+    case "offline":
+      return `${base} Couldn't download this terrain tile (offline, or the network failed; tried again after a minute).`;
+    case "missing":
+      return tileZoom(zoom) < TERRAIN_FETCH_MIN_ZOOM ? `${base} Zoom in to download it.` : `${base} No data here.`;
+    case "ocean":
+      return `${base} More than 500 m below sea level here, so sea: shown as sea level.`;
     default:
       return base;
   }
