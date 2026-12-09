@@ -37,6 +37,15 @@ fn start(fs: FakeFtp, drop_every: usize) -> (Hub, Fs) {
 
 /// A vehicle serving `fs` that drops the packets `drop(n, packet)` picks (`n` counts from 1).
 fn start_dropping(fs: FakeFtp, drop: impl Fn(usize, &ftp::Packet) -> bool + Send + 'static) -> (Hub, Fs) {
+    start_losing(fs, drop, |_| false)
+}
+
+/// As `start_dropping`, and the requests `lose(request)` picks never reach the vehicle.
+fn start_losing(
+    fs: FakeFtp,
+    drop: impl Fn(usize, &ftp::Packet) -> bool + Send + 'static,
+    lose: impl Fn(&ftp::Packet) -> bool + Send + 'static,
+) -> (Hub, Fs) {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let fs = Arc::new(Mutex::new(fs));
@@ -60,7 +69,7 @@ fn start_dropping(fs: FakeFtp, drop: impl Fn(usize, &ftp::Packet) -> bool + Send
             loop {
                 let Ok((_, msg)) = conn.recv() else { continue };
                 let MavMessage::FILE_TRANSFER_PROTOCOL(f) = msg else { continue };
-                if f.target_system != SYSID || f.target_component != COMPID {
+                if f.target_system != SYSID || f.target_component != COMPID || lose(&ftp::Packet::decode(&f.payload)) {
                     continue;
                 }
                 let replies = fs.lock().unwrap().handle(&f.payload);
@@ -302,8 +311,9 @@ fn a_lost_burst_tail_longer_than_the_margin() {
         }
         p.offset != ftp::MAX_DATA as u32
     });
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID); // waits for other tests' transfers
     let t = std::time::Instant::now();
-    assert_eq!(Ftp::new(&hub, SYSID, COMPID).read("/f", &|_, _| {}).unwrap(), data);
+    assert_eq!(ftp.read("/f", &|_, _| {}).unwrap(), data);
     assert!(t.elapsed() < Duration::from_secs(4), "no wait for retries: {:?}", t.elapsed());
 }
 
@@ -382,4 +392,36 @@ fn a_conversation_never_moves_to_a_new_link() {
     assert_ne!(hub.link_id(), link);
     let err = Ftp::new_on(&hub, link, SYSID, COMPID).list("/").unwrap_err();
     assert_eq!(err, "the link changed");
+}
+
+#[test]
+fn a_rename_whose_answers_are_lost_is_looked_up() {
+    // FAT: the old file steps aside first, and every answer to that rename is lost. The vehicle
+    // did move it, so the upload goes on and takes its place.
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    fs.rename_replaces = false;
+    let lost = AtomicUsize::new(0);
+    let (hub, fs) = start_dropping(fs, move |_, p| {
+        p.req_opcode == ftp::RENAME && p.opcode == ftp::ACK && lost.fetch_add(1, Ordering::Relaxed) < 5
+    });
+    Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap();
+    let f = fs.lock().unwrap();
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"new"[..]));
+    assert_eq!(files(&f), ["/s/a.lua"]);
+}
+
+#[test]
+fn cleanup_after_cancel_retries_a_lost_removal() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    let lost = AtomicBool::new(false);
+    let (hub, fs) = start_losing(fs, |_, _| false, move |p| p.opcode == ftp::REMOVE_FILE && !lost.swap(true, Ordering::Relaxed));
+    let cancel = AtomicBool::new(false);
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID).cancel_on(&cancel);
+    let err = ftp.write("/s/a.lua", &bytes(500, 15), &|done, total| cancel.store(done == total, Ordering::Relaxed)).unwrap_err();
+    assert_eq!(err, "cancelled");
+    let f = fs.lock().unwrap();
+    assert_eq!(files(&f), ["/s/a.lua"], "the upload removed although the first removal was lost");
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]));
 }

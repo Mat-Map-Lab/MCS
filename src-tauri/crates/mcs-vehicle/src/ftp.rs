@@ -294,11 +294,15 @@ impl<'a> Ftp<'a> {
     /// Close every session the vehicle has open (a stale one from an aborted transfer would make
     /// the next open fail). No answer is fine.
     fn reset_sessions(&mut self) {
-        let _ = self.request(RESET_SESSIONS, 0, 0, 0, &[]);
+        self.uncancellable(|ftp| {
+            let _ = ftp.request(RESET_SESSIONS, 0, 0, 0, &[]);
+        });
     }
 
     fn terminate(&mut self, session: u8) {
-        let _ = self.request(TERMINATE_SESSION, session, 0, 0, &[]);
+        self.uncancellable(|ftp| {
+            let _ = ftp.request(TERMINATE_SESSION, session, 0, 0, &[]);
+        });
     }
 
     /// The entries of folder `path` ("/" is the root), folders first, then by name.
@@ -507,31 +511,73 @@ impl<'a> Ftp<'a> {
         // Cancel up to here (the CRC can take a while) still leaves the old file.
         let checked = checked.and_then(|_| self.cancelled());
         if let Err(e) = checked {
-            let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
+            self.discard(&part);
             return Err(e);
         }
-        // Some file systems rename over an existing file, others (FAT) refuse: there the old
-        // file steps aside to `<path>.old` first, and comes back if the new one can't take its
-        // place. The old file is never removed before the new one is in place.
-        let first = self.rename(&part, path);
-        if first.is_ok() {
-            return Ok(());
-        }
-        let discard = |ftp: &mut Self, e: String| {
-            let _ = ftp.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
-            Err(format!("{path} was left as it was: the vehicle can't replace it ({e})"))
+        // Past here Cancel is ignored: a replace under way always finishes or undoes itself.
+        self.uncancellable(|ftp| ftp.replace(path, &part, &old))
+    }
+
+    /// Put the checked upload `part` in the place of `path`. Some file systems rename over an
+    /// existing file, others (FAT) refuse: there the old file steps aside to `old` first, and
+    /// comes back if the new one can't take its place. The old file is never removed before the
+    /// new one is in place, and an error says where both files are.
+    fn replace(&mut self, path: &str, part: &str, old: &str) -> Result<(), String> {
+        let lost = |e: &str, where_: String| format!("{path}: the vehicle stopped answering while replacing it ({e}): {where_}");
+        let first = match self.rename_checked(part, path) {
+            Moved::Yes => return Ok(()),
+            Moved::No(e) => e,
+            Moved::Unknown(e) => return Err(lost(&e, format!("the upload is in {part} or already in {path}"))),
         };
-        if let Err(e) = self.rename(path, &old) {
-            return discard(self, first.unwrap_err().to_string() + "; " + &e);
+        match self.rename_checked(path, old) {
+            Moved::Yes => {}
+            Moved::No(e) => {
+                self.discard(part);
+                return Err(format!("{path} was left as it was: the vehicle can't replace it ({first}; {e})"));
+            }
+            Moved::Unknown(e) => return Err(lost(&e, format!("the old file is in {path} or {old}, the upload in {part}"))),
         }
-        if let Err(e) = self.rename(&part, path) {
-            return match self.rename(&old, path) {
-                Ok(()) => discard(self, e),
-                Err(back) => Err(format!("{e}; {back}: the old file is in {old}, the upload in {part}")),
-            };
+        match self.rename_checked(part, path) {
+            Moved::Yes => {
+                self.discard(old);
+                Ok(())
+            }
+            Moved::No(e) => match self.rename_checked(old, path) {
+                Moved::Yes => {
+                    self.discard(part);
+                    Err(format!("{path} was left as it was: the vehicle can't replace it ({e})"))
+                }
+                Moved::No(back) => Err(format!("{e}; {back}: the old file is in {old}, the upload in {part}")),
+                Moved::Unknown(back) => Err(lost(&format!("{e}; {back}"), format!("the old file is in {old} or {path}, the upload in {part}"))),
+            },
+            Moved::Unknown(e) => Err(lost(&e, format!("the old file is in {old}, the upload in {part} or {path}"))),
         }
-        let _ = self.request(REMOVE_FILE, 0, 0, 0, old.as_bytes());
-        Ok(())
+    }
+
+    /// Rename, and when no ACK says it happened, look: a lost answer can hide a rename the
+    /// vehicle made.
+    fn rename_checked(&mut self, from: &str, to: &str) -> Moved {
+        let Err(e) = self.rename(from, to) else { return Moved::Yes };
+        match (self.exists(from), self.exists(to)) {
+            (Ok(false), Ok(true)) => Moved::Yes,
+            (Ok(true), _) => Moved::No(e),
+            _ => Moved::Unknown(e),
+        }
+    }
+
+    /// Run `f` with Cancel ignored (cleanup, and a replace under way, always finish).
+    fn uncancellable<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let cancel = self.cancel.take();
+        let out = f(self);
+        self.cancel = cancel;
+        out
+    }
+
+    /// Remove a staging file of our own; no answer is fine.
+    fn discard(&mut self, path: &str) {
+        self.uncancellable(|ftp| {
+            let _ = ftp.request(REMOVE_FILE, 0, 0, 0, path.as_bytes());
+        });
     }
 
     /// Whether something is at `path` (a file opens; anything but "not found" counts as there).
@@ -600,6 +646,15 @@ impl<'a> Ftp<'a> {
         data.extend_from_slice(to.as_bytes());
         self.expect_ack(&format!("rename {from}"), RENAME, 0, 0, &data).map(|_| ())
     }
+}
+
+/// Where a renamed file is.
+enum Moved {
+    Yes,
+    /// Still where it was (the error says why).
+    No(String),
+    /// The vehicle can't say.
+    Unknown(String),
 }
 
 enum BurstEnd {
