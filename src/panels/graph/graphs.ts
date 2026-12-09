@@ -1,0 +1,169 @@
+// The Mission Graph panel's graphs: each is a few series of values along the route (one per
+// profile point, SI), the lines worth comparing against, and the y quantity for units. Pure.
+import { CLEARANCE_M } from "../../mission/terrainLegs";
+import type { ClimbLimits } from "../../mission/pitchLimits";
+import { type RouteProfile, climbAngles, distanceFromHome, elevationFromHome, heightAboveGround } from "../../mission/profile";
+
+/** Stored in the panel's setting `plan.graph`: never rename one. */
+export type GraphKind = "agl" | "alt" | "angle" | "homeDist" | "homeElev" | "turn";
+
+/** How a y value is shown: an altitude or distance (converted to the user's units), or degrees. */
+export type YQuantity = "alt" | "dist" | "deg";
+
+export interface GraphSeries {
+  name: string;
+  /** A theme variable (styles.css :root). */
+  color: string;
+  /** One per profile point (SI); null: a gap. */
+  values: (number | null)[];
+  /** Drawn as a filled area down to the bottom of the graph (the ground). */
+  area?: boolean;
+}
+
+/** A horizontal line to read the series against (a limit, the ground). */
+export interface GraphRef {
+  y: number;
+  label: string;
+  color: string;
+  dashed?: boolean;
+  /** Shade from this line down to the bottom of the graph (below the ground). */
+  shadeBelow?: boolean;
+}
+
+/** A value at a waypoint only (turns): one bar per waypoint, in order, from 0. */
+export interface GraphBar {
+  /** Item index. */
+  index: number;
+  value: number;
+}
+
+export interface Graph {
+  y: YQuantity;
+  series: GraphSeries[];
+  refs: GraphRef[];
+  /** A bar chart by waypoint instead of series along the route. */
+  bars?: GraphBar[];
+  /** Needs the ground: says so while it's being looked up. */
+  needsGround: boolean;
+  /** Under the graph: what it assumes. */
+  note: string;
+}
+
+export interface GraphDef {
+  id: GraphKind;
+  label: string;
+  /** The menu's tooltip: what the graph is for. */
+  title: string;
+}
+
+export const GRAPHS: GraphDef[] = [
+  { id: "agl", label: "Height above terrain", title: "How high above the ground (SRTM) the vehicle flies along the route; the clearance line marks too close" },
+  { id: "alt", label: "Altitude and terrain", title: "The altitude flown (above mean sea level) over the ground below it" },
+  { id: "angle", label: "Climb / descent angle", title: "The path's slope along the route, against the plane's pitch limits (once its parameters are read)" },
+  { id: "homeDist", label: "Distance from home", title: "How far the vehicle is from home along the route: radio and visual range" },
+  { id: "homeElev", label: "Elevation angle from home", title: "How high above the horizon the vehicle is, seen from home: where a ground antenna points" },
+  { id: "turn", label: "Turn at each waypoint", title: "How sharply the route turns at each waypoint (+ right, − left)" },
+];
+
+export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
+
+const ROUTE_NOTE = "Along the route as listed: jumps flown once, loiters as points.";
+
+/** The graph `kind` of profile `p`. `limits`: a plane's climb / descent limits (null: none known). */
+export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits | null): Graph {
+  switch (kind) {
+    case "agl":
+      return {
+        y: "alt",
+        series: [{ name: "Above terrain", color: "var(--accent)", values: heightAboveGround(p) }],
+        refs: [
+          { y: CLEARANCE_M, label: "Clearance", color: "var(--warn)", dashed: true },
+          { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
+        ],
+        needsGround: true,
+        note: `Ground from SRTM; the clearance line is ${CLEARANCE_M} m, as the mission table marks it. ${ROUTE_NOTE}`,
+      };
+    case "alt":
+      return {
+        y: "alt",
+        series: [
+          { name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true },
+          { name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) },
+        ],
+        refs: [],
+        needsGround: true,
+        note: `Above mean sea level; ground from SRTM. ${ROUTE_NOTE}`,
+      };
+    case "angle": {
+      const refs: GraphRef[] = [{ y: 0, label: "Level", color: "var(--text-muted)" }];
+      if (limits?.climb) refs.push({ y: limits.climb.deg, label: `Climb limit (${limits.climb.source})`, color: "var(--warn)", dashed: true });
+      if (limits?.descend) refs.push({ y: -limits.descend.deg, label: `Descent limit (${limits.descend.source})`, color: "var(--warn)", dashed: true });
+      return {
+        y: "deg",
+        series: [{ name: "Angle", color: "var(--accent)", values: climbAngles(p) }],
+        refs,
+        needsGround: false,
+        note: `Over 200 m windows; no angle on takeoff, VTOL and loiter-to-altitude legs.${limits ? "" : " Limits show for a plane once its parameters are read."} ${ROUTE_NOTE}`,
+      };
+    }
+    case "homeDist":
+      return {
+        y: "dist",
+        series: [{ name: "From home", color: "var(--accent)", values: distanceFromHome(p) }],
+        refs: [],
+        needsGround: false,
+        note: `Straight-line distance over the ground. ${ROUTE_NOTE}`,
+      };
+    case "homeElev":
+      return {
+        y: "deg",
+        series: [{ name: "Elevation", color: "var(--accent)", values: elevationFromHome(p, 0) }],
+        refs: [{ y: 0, label: "Horizon", color: "var(--text-muted)" }],
+        needsGround: false,
+        note: `Seen from home's ground (an antenna on a mast sees a little less). ${ROUTE_NOTE}`,
+      };
+    case "turn":
+      return {
+        y: "deg",
+        series: [],
+        refs: [{ y: 0, label: "Straight on", color: "var(--text-muted)" }],
+        bars: p.waypoints.filter((w) => w.turn !== null).map((w) => ({ index: w.index, value: w.turn! })),
+        needsGround: false,
+        note: `The change of heading between the legs in and out of each waypoint. ${ROUTE_NOTE}`,
+      };
+  }
+}
+
+/** About `target` round numbers spanning lo..hi (1, 2, 5 × 10ⁿ steps). */
+export function niceTicks(lo: number, hi: number, target = 5): number[] {
+  if (!(hi > lo)) return [lo];
+  const raw = (hi - lo) / Math.max(1, target);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const steps = [0.5, 1, 2, 5, 10].map((m) => m * mag);
+  let n = steps.findIndex((s) => s >= raw);
+  if (n < 0) n = steps.length - 1;
+  // Rounding the step up can leave a single tick: at least two (one step) across the range.
+  while (n > 0 && (hi - lo) / steps[n] < 2) n--;
+  const step = steps[n];
+  const out: number[] = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return out;
+}
+
+/** The y range to draw: the values, the stems and the refs, with a little room. */
+export function yRange(g: Graph): [number, number] {
+  let lo = Infinity;
+  let hi = -Infinity;
+  const take = (v: number) => {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  };
+  for (const s of g.series) for (const v of s.values) if (v !== null && Number.isFinite(v)) take(v);
+  for (const b of g.bars ?? []) take(b.value);
+  if (lo === Infinity) return [0, 1];
+  for (const r of g.refs) take(r.y);
+  if (g.bars) take(0);
+  const pad = (hi - lo) * 0.08 || 1;
+  // An area (the ground) is drawn from the bottom: keep some of it in view.
+  return [lo - pad, hi + pad];
+}

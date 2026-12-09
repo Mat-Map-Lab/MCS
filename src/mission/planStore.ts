@@ -667,6 +667,8 @@ export const isPinned = (it: { locks?: readonly LockAttr[] } | null | undefined)
 /** Mission legs lit in the waypoint table, for the map to light too: those of the selection and
  *  those under the mouse, each by the index of the item the leg goes to. */
 export const litLegsStore = createStore<{ selected: number[]; hovered: number[] }>({ selected: [], hovered: [] });
+/** The point under the Mission Graph's crosshair (null: not hovered), for the PLAN map's marker. */
+export const graphCursorStore = createStore<{ lat: number; lon: number } | null>(null);
 /** Why a typed value was refused, or what a command did: a toast. */
 const note = (text: string, severity: ToastSeverity = "warn") => toast(text, { severity });
 

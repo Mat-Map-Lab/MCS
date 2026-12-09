@@ -134,6 +134,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
   map: ["map.view", "map.follow"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
+  missionGraph: ["plan.graph"],
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
