@@ -22,7 +22,7 @@ import { QUICK_MODES, QUICK_SLOTS, TILE_BY_TYPE, tileName, useModes } from "../p
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { BANK_GROUPS, type BankItem, bankItems, tileFor, tilesOf } from "./actionsBank";
-import { loadModes } from "../config/LogicFunctions";
+import { loadModes } from "../system/LogicFunctions";
 import { ConfirmTable } from "./ConfirmationsEditor";
 
 const STAGE_W = 620;

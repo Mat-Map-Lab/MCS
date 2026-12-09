@@ -12,7 +12,7 @@ import { getSetting, isSettingSaved } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
 import type { ActionOutcome, Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
-import { noteParamWritten } from "../config/paramStore";
+import { noteParamWritten } from "../vehicle/paramStore";
 import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStore";
 import { vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";

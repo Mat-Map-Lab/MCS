@@ -95,7 +95,7 @@ export function MapPanel() {
     const guidedOverlay = new GuidedTargetOverlay(map);
     // ADS-B traffic from the vehicles' receivers (LAYOUT > ADS-B traffic).
     const adsbOverlay = new AdsbOverlay(map);
-    // What plugins draw (CONFIG > Plugins, the "map" permission).
+    // What plugins draw (SYSTEM > Plugins, the "map" permission).
     const pluginOverlay = new PluginOverlay(map);
     const drawLists = () => {
       const sel = selectedSysidStore.get();

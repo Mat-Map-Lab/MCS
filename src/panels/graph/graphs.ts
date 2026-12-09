@@ -69,7 +69,7 @@ export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.
 
 const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); loiters as points.";
 
-/** The caution distance (CONFIG > System > Mission planning): meters, and as shown. */
+/** The caution distance (SYSTEM > Settings > Mission planning): meters, and as shown. */
 export interface Caution {
   m: number;
   text: string;
@@ -89,7 +89,7 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
           { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
         ],
         needsGround: true,
-        note: `Ground from SRTM; the clearance line is ${caution.text} (CONFIG > System), as the mission table marks it. ${ROUTE_NOTE}`,
+        note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
       };
     case "alt":
       return {

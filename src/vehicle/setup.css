@@ -1,0 +1,110 @@
+/* VEHICLE setup pages: Accelerometer, Compass, Radio Calibration, Battery Monitor. Loaded with the
+   pages (not at startup); theme colors only. */
+.setup-scroll { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+.setup-section { border: 1px solid var(--border); border-radius: 4px; background: var(--bg-panel); padding: 8px 12px 10px; }
+.setup-section-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.setup-section-head h3 { margin: 0; font-size: 13px; flex: 1; min-width: 200px; }
+.setup-section h4 { margin: 4px 0 6px; font-size: 12px; color: var(--text-muted); text-transform: uppercase; }
+.setup-help { margin: 2px 0 8px; max-width: 900px; }
+.setup-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.setup-grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 20px; }
+.setup-field { display: inline-flex; align-items: center; gap: 6px; margin: 2px 12px 2px 0; white-space: nowrap; }
+.setup-field-label { color: var(--text-muted); min-width: 0; }
+.batt-grid .setup-field { display: flex; }
+.batt-grid .setup-field-label { width: 128px; flex: none; }
+.setup-num { width: 80px; text-align: right; }
+.setup-num.pending, .setup-select.pending { border-color: var(--warn); }
+.setup-num.bad { border-color: var(--danger); }
+/* Height from its line, not fixed: a fixed 22 px with the base padding cut off descenders. */
+.setup-select { max-width: 240px; padding: 2px 6px; line-height: 1.25; }
+.setup-unit { font-size: 11px; }
+.setup-check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.setup-chip { display: inline-block; padding: 1px 8px; border-radius: 10px; background: var(--chip); border: 1px solid var(--border); font-size: 12px; }
+.setup-chip.ok, .setup-chip.good { border-color: var(--accent-dim); color: var(--accent); }
+.setup-chip.warn { border-color: var(--warn); color: var(--warn); }
+.setup-chip.bad { border-color: var(--danger); color: var(--danger); }
+.setup-imus { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.setup-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border); }
+.setup-banner.warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.setup-messages { border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; font-family: Consolas, monospace; font-size: 12px; background: var(--bg-input); }
+.setup-messages-title { font-family: var(--font); font-weight: 700; color: var(--text-muted); margin-bottom: 2px; }
+.setup-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.setup-table th { text-align: left; font-weight: 600; color: var(--text-muted); padding: 2px 8px; border-bottom: 1px solid var(--border); }
+.setup-table td { padding: 2px 8px; height: 28px; border-bottom: 1px solid var(--row-line); }
+.setup-table tr:hover td { background: var(--hover); }
+.setup-table .setup-field { margin: 0; }
+
+/* Accelerometer */
+.accel-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.accel-dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
+.accel-dots li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 11px; color: var(--text-muted); width: 76px; }
+.accel-dots li.done { border-color: var(--accent-dim); color: var(--accent); }
+.accel-dots li.now { border-color: var(--warn); color: var(--text); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.accel-now { display: flex; gap: 16px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); }
+.accel-now-text { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.accel-now-title { font-size: 16px; font-weight: 700; }
+.accel-done { font-size: 14px; padding: 6px 16px; }
+.accel-pic .accel-ground { stroke: var(--text-muted); stroke-width: 1.5; }
+.accel-pic .accel-body { fill: var(--bg-raised); stroke: var(--text); stroke-width: 1.5; }
+.accel-pic .accel-top { fill: var(--accent); }
+.accel-pic .accel-nose { fill: var(--warn); }
+.accel-pic .accel-label { fill: var(--text-muted); font-size: 10px; font-weight: 700; }
+.accel-pic.matched .accel-body { stroke: var(--accent); }
+
+/* Compass */
+.compass-order { white-space: nowrap; }
+.compass-order button { width: 22px; padding: 0; }
+.magcal-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; margin-top: 8px; }
+.magcal { border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-input); }
+.magcal.ok { border-color: var(--accent-dim); }
+.magcal.bad { border-color: var(--danger); }
+.magcal-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.magcal-bar { position: relative; height: 16px; border: 1px solid var(--border); border-radius: 3px; overflow: hidden; background: var(--bg); }
+.magcal-bar > span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-dim); transition: width 0.3s; }
+.magcal-bar > em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 600; font-size: 11px; }
+.magcal-sections { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; }
+.magcal-sections i { height: 8px; background: var(--led-off); border-radius: 1px; }
+.magcal-sections i.on { background: var(--accent); }
+.magcal-result { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+
+/* Radio */
+.radio-top { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.radio-sticks { display: flex; gap: 12px; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-panel); }
+.radio-stick { display: flex; flex-direction: column; align-items: center; }
+.radio-gimbal { fill: var(--bg-input); stroke: var(--border); }
+.radio-cross { stroke: var(--border); stroke-dasharray: 3 3; }
+.radio-knob { fill: var(--accent); stroke: var(--text); stroke-width: 1.5; }
+.radio-cal-box { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 320px; }
+.radio-step { border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; background: var(--bg-panel); display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 300px; max-width: 520px; align-items: flex-start; }
+.radio-step p { margin: 0; }
+.radio-step-title { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.radio-warnings { margin: 0; padding-left: 18px; }
+.radio-modes ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.radio-modes li { display: flex; align-items: center; gap: 8px; padding: 1px 4px; border-radius: 3px; border: 1px solid transparent; }
+.radio-modes li.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.radio-modes .setup-field { margin: 0; }
+.radio-mode-n { width: 14px; font-weight: 700; text-align: right; }
+.radio-bar { width: 280px; }
+.radio-seen { position: absolute; top: 3px; bottom: 3px; background: color-mix(in srgb, var(--warn) 35%, transparent); border: 1px solid var(--warn); }
+.radio-needle { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--accent); }
+.radio-table tr.radio-moving td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.radio-plan label { display: inline-flex; gap: 4px; align-items: center; font-variant-numeric: tabular-nums; }
+
+/* Battery */
+.batt-live { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; padding: 6px 8px; margin-bottom: 8px; border-radius: 4px; background: var(--bg-input); }
+.batt-big { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.batt-cells { display: inline-flex; gap: 6px; font-variant-numeric: tabular-nums; }
+.batt-cells i { font-style: normal; padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; }
+.batt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 24px; }
+.batt-cal-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 28px; }
+.batt-used { padding-left: 16px; }
+.batt-fs-row { display: flex; align-items: center; gap: 6px; }
+.batt-gauge { position: relative; height: 14px; margin-top: 8px; border: 1px solid var(--border); border-radius: 3px; background: color-mix(in srgb, var(--accent) 25%, var(--bg-input)); overflow: hidden; }
+.batt-zone { position: absolute; top: 0; bottom: 0; left: 0; }
+.batt-zone.crit { background: color-mix(in srgb, var(--danger) 60%, transparent); }
+.batt-zone.low { background: color-mix(in srgb, var(--warn) 50%, transparent); }
+.batt-needle { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1px; background: var(--text); }
+.radio-option .setup-select { width: 190px; }
+.radio-axis { font-weight: 700; }
+/* The shared switch makes active text black; it needs a fill (as Servo Output's step selector). */
+.radio-stick-mode button.active { background: var(--accent); }

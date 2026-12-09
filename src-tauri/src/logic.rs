@@ -1,4 +1,4 @@
-//! Logic functions (CONFIG > Logic Functions): the commands the UI uses to edit and drive them,
+//! Logic functions (SYSTEM > Logic Functions): the commands the UI uses to edit and drive them,
 //! and the `logic` event they report through. They run in Rust (mcs-logic's runner, started in
 //! setup), so a UI reload or a busy WebView doesn't stop them; the UI shows their state, carries
 //! out what only it can (speech, sounds, screens, the plan), and answers their questions.

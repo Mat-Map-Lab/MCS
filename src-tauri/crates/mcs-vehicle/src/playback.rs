@@ -90,9 +90,6 @@ const EVENT_IDS: &[u32] = &[
     253, // STATUSTEXT
 ];
 
-/// MAVFTP BurstReadFile: replies like ReadFile's.
-const FTP_BURST_READ: u8 = 15;
-
 #[derive(Debug, Clone, Copy)]
 struct Entry {
     time_us: u64,
@@ -381,7 +378,7 @@ impl Scan {
             if path.starts_with("@PARAM/param.pck") && size > 0 && size < 16 * 1024 * 1024 {
                 self.ftp_files.insert((sysid, p.session), FtpFile { path, bytes: vec![0; size], have: vec![false; size], got: 0 });
             }
-        } else if p.req_opcode == ftp::READ_FILE || p.req_opcode == FTP_BURST_READ {
+        } else if p.req_opcode == ftp::READ_FILE || p.req_opcode == ftp::BURST_READ_FILE {
             let key = (sysid, p.session);
             let Some(file) = self.ftp_files.get_mut(&key) else { return };
             let at = p.offset as usize;
@@ -775,7 +772,7 @@ mod tests {
                 payload: p.encode(),
             })
         };
-        let packet = |seq, opcode, req_opcode, offset, data: Vec<u8>| ftp::Packet { seq, session: 2, opcode, req_opcode, size: 0, offset, data };
+        let packet = |seq, opcode, req_opcode, offset, data: Vec<u8>| ftp::Packet { seq, session: 2, opcode, req_opcode, size: 0, offset, data, ..Default::default() };
         let l = log(&[
             (0, VEHICLE, hb(0)),
             (10, GCS, ftp_msg(1, packet(7, ftp::OPEN_FILE_RO, 0, 0, b"@PARAM/param.pck?withdefaults=1".to_vec()))),

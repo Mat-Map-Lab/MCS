@@ -71,7 +71,7 @@ fake vehicle use 127.0.0.1 only. SITL itself listens on 0.0.0.0:5760 and asks on
 - `src-tauri/src`: the Tauri app: commands the UI calls, the 30 Hz telemetry pump, the tile
   protocol.
 - `src/`: the React UI: `core/` (stores, settings, units, the generated Rust types), `panels/`
-  (one folder per dockable panel), `shell/` (screens, windows, menus), `mission/`, `config/`,
+  (one folder per dockable panel), `shell/` (screens, windows, menus), `mission/`, `vehicle/`, `system/`,
   `logic/`.
 
 Data flows one way: link → `Hub` → a snapshot 30 times a second → UI. The UI never waits on

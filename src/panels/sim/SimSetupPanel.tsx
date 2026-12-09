@@ -223,7 +223,7 @@ export function SimSetupPanel() {
               RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9:
               turn on RealFlight Link in Settings &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set
               both "Pause Sim…" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the
-              model's .parm file on CONFIG.
+              model's .parm file on VEHICLE &gt; Full Parameter Tree.
             </span>
           )}
         </label>

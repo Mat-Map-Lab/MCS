@@ -13,6 +13,6 @@ version: number, vehicles: Array<VehicleState>,
 /**
  * Every system / component heard on the link except ground stations, by system id then
  * component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
- * MAVLink radio such as mLRS…), whose parameters CONFIG can read.
+ * MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
  */
 components: Array<LinkComponent>, };

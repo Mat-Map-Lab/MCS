@@ -1,6 +1,6 @@
 // What is laid over every map (setting `map.overlay`, shared by all maps like Online), picked in
 // the overlay menu of the map toolbar (baseMap.tsx): nothing, the FAA VFR sectional, IEM or NOAA
-// weather radar, the terrain heatmap, or one of the user's overlay servers (CONFIG > System,
+// weather radar, the terrain heatmap, or one of the user's overlay servers (SYSTEM > Settings,
 // customTiles.ts). One at a time, each see-through by its own amount. Static overlays are a tile
 // layer of the map style; loop overlays are frames looped by loopOverlay.ts; the terrain is
 // terrainOverlay.ts.

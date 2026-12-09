@@ -134,7 +134,7 @@ class TerrainOverlay {
   private readonly unsubDataDir: () => void;
 
   constructor(private readonly map: MlMap) {
-    // Another data folder (CONFIG > System): its terrain, and its range.
+    // Another data folder (SYSTEM > Settings): its terrain, and its range.
     this.unsubDataDir = dataDirStore.subscribe(() => {
       const key = dataDirStore.get().tileKey;
       if (key === this.tileKey) return;

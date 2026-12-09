@@ -4,7 +4,7 @@ import type { ControlType } from "./ControlType";
 import type { PressConfirm } from "./PressConfirm";
 
 /**
- * A button or switch the user makes (CONFIG > Buttons & Switches) and presses in the Logic
+ * A button or switch the user makes (SYSTEM > Buttons & Switches) and presses in the Logic
  * Controls panel or on the Actions tab. Pressing it runs its own actions (and logic functions
  * can watch it).
  */

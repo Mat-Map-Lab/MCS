@@ -2,7 +2,7 @@
 // radius → WP_LOITER_RAD, acceptance radius → WP_RADIUS), drawn from the full parameter list or,
 // when that wasn't read, from the parameters read one by one on connect.
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { autopilotParamValue, paramStore, singleParamStore } from "../config/paramStore";
+import { autopilotParamValue, paramStore, singleParamStore } from "../vehicle/paramStore";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem, VehicleState } from "../core/types";
 import { COPTER, PLANE, catalogStore } from "./catalog";
@@ -107,7 +107,7 @@ describe("autopilotParamValue", () => {
     expect(autopilotParamValue("WP_LOITER_RAD")).toBeUndefined();
   });
 
-  it("with no vehicle, uses the list on CONFIG (e.g. from a file)", () => {
+  it("with no vehicle, uses the list on VEHICLE (e.g. from a file)", () => {
     list(null, 55);
     expect(autopilotParamValue("WP_LOITER_RAD")).toBe(55);
   });

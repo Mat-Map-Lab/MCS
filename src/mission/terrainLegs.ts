@@ -119,7 +119,7 @@ export function legSlopes(samples: readonly Sample[], z: readonly number[]): Ter
 // ---------------------------------------------------------------- clearance over the ground
 
 /** Closer to the ground than this is marked (yellow; below it, red) by default. ArduPilot has no
- *  parameter for it: ~100 ft. The user's own: CONFIG > System > Mission planning (`useClearance`). */
+ *  parameter for it: ~100 ft. The user's own: SYSTEM > Settings > Mission planning (`useClearance`). */
 export const CLEARANCE_M = 30;
 /** The caution distance (m above the SRTM surface), setting key. */
 export const CLEARANCE_KEY = "plan.clearance";

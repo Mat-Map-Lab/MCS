@@ -86,7 +86,7 @@ pub enum FromPlugin {
         #[serde(default)]
         hz: Option<f64>,
     },
-    /// One line about what it is doing, shown in CONFIG > Plugins and its panels.
+    /// One line about what it is doing, shown in SYSTEM > Plugins and its panels.
     Status { text: String },
     /// A line for MCS's system log.
     Log {

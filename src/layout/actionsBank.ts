@@ -1,6 +1,6 @@
 // LAYOUT > Actions tab: the button bank, every button the grid can hold. One entry per tile type,
 // except mode buttons (one per quick slot: each is a different button) and the user's own
-// buttons / switches (one each, CONFIG > Buttons & Switches). Headings can be placed any number
+// buttons / switches (one each, SYSTEM > Buttons & Switches). Headings can be placed any number
 // of times, so they are never "used".
 import type { LogicControl } from "../logic/model";
 import type { ActionsGrid, GridTile } from "../panels/actions/actionsGrid";
@@ -28,7 +28,7 @@ export interface BankItem {
 export const bankItems = (controls: LogicControl[]): BankItem[] => TILE_DEFS.flatMap((d): BankItem[] => {
   const base = { type: d.type, hint: d.hint, group: d.group, w: d.w, h: d.h, repeatable: d.type === "heading" };
   if (d.perControl) {
-    return controls.map((c) => ({ ...base, id: `control:${c.id}`, control: c.id, label: c.name || "(unnamed)", hint: `Your ${c.type} (CONFIG > Buttons & Switches)` }));
+    return controls.map((c) => ({ ...base, id: `control:${c.id}`, control: c.id, label: c.name || "(unnamed)", hint: `Your ${c.type} (SYSTEM > Buttons & Switches)` }));
   }
   if (!d.hasMode) return [{ ...base, id: d.type, label: d.label }];
   return Array.from({ length: QUICK_SLOTS }, (_, i) => ({

@@ -6,7 +6,7 @@
 ; Default: the folder chosen at an earlier install, else Mission Planner's folder when it exists,
 ; else %ProgramData%\MCS. Recorded in the registry, SHCTX (HKCU for a "just me" install, HKLM for
 ; all users) "Software\MCS" "DataFolder", which MCS reads at start-up
-; (mcs_map::tiles::default_data_dir). The user can still change it on CONFIG > System.
+; (mcs_map::tiles::default_data_dir). The user can still change it on SYSTEM > Settings.
 ;
 ; Hooks only allow a page where the template calls NSIS_HOOK_PREFINISHPAGE, so the page comes
 ; after the files are installed, just before the Finish page. Silent / passive installs skip it
@@ -61,7 +61,7 @@ Var McsDataFolder
   !undef MUI_PAGE_CUSTOMFUNCTION_PRE
   !define MUI_PAGE_HEADER_TEXT "Map and terrain data"
   !define MUI_PAGE_HEADER_SUBTEXT "Choose where MCS keeps map tiles and terrain heights."
-  !define MUI_DIRECTORYPAGE_TEXT_TOP "MCS reads map tiles and terrain heights from this folder, and saves the map tiles it downloads there. It is laid out like Mission Planner's (gmapcache and srtm), so MCS and Mission Planner can share one folder.$\r$\n$\r$\nYou can change it later on CONFIG > System."
+  !define MUI_DIRECTORYPAGE_TEXT_TOP "MCS reads map tiles and terrain heights from this folder, and saves the map tiles it downloads there. It is laid out like Mission Planner's (gmapcache and srtm), so MCS and Mission Planner can share one folder.$\r$\n$\r$\nYou can change it later on SYSTEM > Settings."
   !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "Map and terrain data folder"
   !define MUI_DIRECTORYPAGE_VARIABLE $McsDataFolder
   !define MUI_PAGE_CUSTOMFUNCTION_PRE McsDataPagePre

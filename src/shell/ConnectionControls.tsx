@@ -4,7 +4,7 @@ import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
 import { componentLabel, linkStore, logMessage, selectComponent, selectedComponentStore, snapshotStore } from "../core/telemetry";
-import { PULL_ON_CONNECT_KEY } from "../config/paramStore";
+import { PULL_ON_CONNECT_KEY } from "../vehicle/paramStore";
 import type { LinkConfig, PortInfo } from "../core/types";
 import { toast } from "./toast";
 
@@ -66,7 +66,7 @@ export function ConnectionControls() {
         disabled={!snap.components.length}
         title={
           "Vehicle / component on this link (system id - type). Picking one shows its vehicle on the HUD and panels, " +
-          "and CONFIG reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). " +
+          "and VEHICLE reads and writes its parameters (an ADS-B receiver, a MAVLink radio such as mLRS…). " +
           "Flight commands always go to the vehicle's autopilot."
         }
       >
@@ -115,7 +115,7 @@ export function ConnectionControls() {
         </div>
         <label
           className="conn-option"
-          title="Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on CONFIG."
+          title="Read every parameter from the vehicle when MCS connects (waits until it disarms if it is armed). Unticked, parameters are only read when you press Refresh Params on VEHICLE."
         >
           <input type="checkbox" checked={pullParams} onChange={(e) => setPullParams(e.target.checked)} /> Pull params on connect
         </label>

@@ -216,7 +216,7 @@ pub struct VehicleState {
     pub aoa: Option<f32>,
     pub ssa: Option<f32>,
 
-    // --- for logic functions (CONFIG > Logic Functions) ---
+    // --- for logic functions (SYSTEM > Logic Functions) ---
     /// RC inputs in µs (RC_CHANNELS), index 0 = channel 1; empty until reported, 0 = no channel.
     pub rc_channels: Vec<u16>,
     /// Servo outputs in µs (SERVO_OUTPUT_RAW: port 0 = outputs 1-16, port 1 = 17-32), index 0 =
@@ -239,7 +239,7 @@ pub struct VehicleState {
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
 
-    // --- SETUP (crate::calibration) ---
+    // --- VEHICLE setup (crate::calibration) ---
     /// Each battery monitor (BATTERY_STATUS), by instance; empty until reported.
     pub batteries: Vec<Battery>,
     /// Magnetic field strength per compass in tesla (RAW_IMU = compass 1, SCALED_IMU2 = 2,

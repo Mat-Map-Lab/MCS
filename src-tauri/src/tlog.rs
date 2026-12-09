@@ -1,5 +1,5 @@
-//! Telemetry logs (`mcs_vehicle::tlog`, `mcs_vehicle::playback`): where they're recorded (CONFIG >
-//! System), the playback controls (DATA > Telemetry Logs), and the `tlog` event the telemetry pump
+//! Telemetry logs (`mcs_vehicle::tlog`, `mcs_vehicle::playback`): where they're recorded (SYSTEM >
+//! Settings), the playback controls (DATA > Telemetry Logs), and the `tlog` event the telemetry pump
 //! sends when the recording or the playback changes. A log is played with `connect` and a
 //! `tlog` link (`LinkConfig::Tlog`) and stopped with `disconnect`, like any link.
 

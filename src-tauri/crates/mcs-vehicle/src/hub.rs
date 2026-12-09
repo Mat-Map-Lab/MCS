@@ -54,6 +54,10 @@ pub struct CommandAck {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkStatus {
+    /// Which link ([`Hub::link_id`]): changes whenever a link opens or closes, so a page can
+    /// tell its files and targets came from another link.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub link: u64,
     pub connected: bool,
     pub description: String,
     /// Set when the link dropped by itself.
@@ -85,7 +89,7 @@ pub struct Snapshot {
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
     /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
-    /// MAVLink radio such as mLRS…), whose parameters CONFIG can read.
+    /// MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
     pub components: Vec<LinkComponent>,
 }
 
@@ -125,7 +129,7 @@ type LinkSlot = Arc<Mutex<Option<Link>>>;
 
 /// How often to re-send stream requests while a vehicle seems to send no telemetry.
 const STREAM_RETRY: Duration = Duration::from_secs(5);
-/// RC_CHANNELS rate normally, and while SETUP > Radio Calibration is shown.
+/// RC_CHANNELS rate normally, and while VEHICLE > Radio Calibration is shown.
 const RC_NORMAL_HZ: u16 = 2;
 const RC_FAST_HZ: u16 = 10;
 /// Asking a vehicle for AUTOPILOT_VERSION: how often, and how many times before giving up (old
@@ -134,6 +138,8 @@ const VERSION_RETRY: Duration = Duration::from_secs(3);
 const VERSION_TRIES: u8 = 5;
 
 struct Shared {
+    /// Counts links opened and closed: [`Hub::send_on`] sends only on the link it names.
+    link_id: AtomicU64,
     vehicles: RwLock<BTreeMap<u8, VehicleState>>,
     version: AtomicU64,
     sink: Box<dyn Fn(HubEvent) + Send + Sync>,
@@ -190,7 +196,8 @@ impl Drop for Subscription {
 }
 
 /// Record and announce a link state change.
-fn emit_link(shared: &Shared, status: LinkStatus) {
+fn emit_link(shared: &Shared, mut status: LinkStatus) {
+    status.link = shared.link_id.load(Ordering::SeqCst);
     let was_connected = std::mem::replace(&mut *shared.link_status.lock().unwrap(), status.clone()).connected;
     match (&status.connected, &status.error) {
         (true, _) => log::info!("connected: {}", status.description),
@@ -218,6 +225,9 @@ fn clear_state(shared: &Shared) {
 pub struct Hub {
     shared: Arc<Shared>,
     link: LinkSlot,
+    /// Held through a connect or disconnect: one at a time, so the targets a link reports are
+    /// only ever seen with that link installed (or none, where `send_on` fails).
+    switching: Mutex<()>,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
     /// Where telemetry logs are recorded (None: not recorded).
@@ -235,7 +245,9 @@ impl Hub {
                 sink: Box::new(sink),
                 streams_requested: Mutex::new(BTreeMap::new()),
                 version_requested: Mutex::new(BTreeMap::new()),
+                link_id: AtomicU64::new(0),
                 link_status: Mutex::new(LinkStatus {
+                    link: 0,
                     connected: false,
                     description: String::new(),
                     error: None,
@@ -250,6 +262,7 @@ impl Hub {
                 terrain: TerrainServer::default(),
             }),
             link: Arc::new(Mutex::new(None)),
+            switching: Mutex::new(()),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
@@ -324,7 +337,8 @@ impl Hub {
 
     /// Open a link, replacing any existing one.
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
-        self.disconnect();
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.disconnect_now();
         let description = config.describe();
         let shared = self.shared.clone();
         let slot = self.link.clone();
@@ -348,6 +362,7 @@ impl Hub {
                     handle_message(&shared, &slot, &h, &m)
                 }
                 LinkEvent::Failed(err) => emit_link(&shared, LinkStatus {
+                    link: 0, // set by emit_link
                     connected: false,
                     description: desc_for_cb.clone(),
                     error: Some(err),
@@ -377,9 +392,13 @@ impl Hub {
             }
         })?;
 
-        *self.link.lock().unwrap() = Some(link);
+        {
+            let mut slot = self.link.lock().unwrap();
+            *slot = Some(link);
+            self.shared.link_id.fetch_add(1, Ordering::SeqCst);
+        }
         *self.recorder.lock().unwrap() = recorder;
-        emit_link(&self.shared, LinkStatus { connected: true, description, error: None, playback });
+        emit_link(&self.shared, LinkStatus { link: 0, connected: true, description, error: None, playback });
         Ok(())
     }
 
@@ -389,14 +408,23 @@ impl Hub {
     }
 
     pub fn disconnect(&self) {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.disconnect_now();
+    }
+
+    fn disconnect_now(&self) {
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
-        let old = self.link.lock().unwrap().take();
+        let old = {
+            let mut slot = self.link.lock().unwrap();
+            self.shared.link_id.fetch_add(1, Ordering::SeqCst);
+            slot.take()
+        };
         if let Some(link) = old {
             let description = link.config.describe();
             let playback = link.config.is_playback();
             link.close();
-            emit_link(&self.shared, LinkStatus { connected: false, description, error: None, playback });
+            emit_link(&self.shared, LinkStatus { link: 0, connected: false, description, error: None, playback });
         }
         // After the link's threads stopped (nothing more to record), before the vehicles go.
         self.finish_recording();
@@ -674,7 +702,7 @@ impl Hub {
         }
     }
 
-    /// A SETUP command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
+    /// A VEHICLE setup command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
     /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
     /// "accepted"; Err = its refusal in words, or why MCS didn't send it.
     #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
@@ -745,6 +773,24 @@ impl Hub {
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
         match self.link.lock().unwrap().as_ref() {
+            Some(l) => l.send(msg).map_err(|e| e.to_string()),
+            None => Err("not connected".into()),
+        }
+    }
+
+    /// Which link is open now: changes whenever a link opens or closes.
+    pub fn link_id(&self) -> u64 {
+        self.shared.link_id.load(Ordering::SeqCst)
+    }
+
+    /// Send only if the link `link_id` named is still the open one (a conversation that started
+    /// on one link never goes on with whatever vehicle a reconnect brought).
+    pub fn send_on(&self, link_id: u64, msg: &MavMessage) -> Result<(), String> {
+        let slot = self.link.lock().unwrap();
+        if self.shared.link_id.load(Ordering::SeqCst) != link_id {
+            return Err("the link changed".into());
+        }
+        match slot.as_ref() {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),
             None => Err("not connected".into()),
         }

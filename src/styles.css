@@ -11,7 +11,7 @@
   --accent-dim: #5d8a26;
   --danger: #e04040;
   --warn: #f0b030;
-  /* More theme colors (CONFIG > System > Theme, core/theme.ts; these are "MCS Default"). */
+  /* More theme colors (SYSTEM > Settings > Theme, core/theme.ts; these are "MCS Default"). */
   --bg-bar: #1b1d20;
   --topbar-top: #2c3034;
   --topbar-bottom: #212427;
@@ -310,7 +310,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 }
 /* Zoom level under the map's +/- buttons (baseMap ZoomLevelControl): as wide as the buttons. */
 .maplibregl-ctrl-group.map-zoom-level { width: 29px; box-sizing: border-box; padding: 3px 0; text-align: center; font: 11px monospace; color: #222; cursor: default; user-select: none; }
-/* CONFIG > System */
+/* SYSTEM > Settings */
 .system-settings { padding: 14px 20px; overflow: auto; height: 100%; box-sizing: border-box; max-width: 860px; }
 .system-settings h2 { margin: 0 0 12px; font-size: 18px; }
 .system-head { display: flex; align-items: center; gap: 12px; }
@@ -326,7 +326,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* Mission planning > Terrain caution distance: the value, its unit and Default in one cell. */
 .system-caution { gap: 8px; white-space: nowrap; }
 .system-section { margin-top: 26px; }
-/* CONFIG > System > Theme */
+/* SYSTEM > Settings > Theme */
 .theme-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; max-width: 760px; }
 .theme-label { width: 72px; color: var(--text-muted); }
 .theme-label-right { width: auto; margin-left: 18px; }
@@ -377,7 +377,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* "Overlay (loop)": the frames' time format, step, number and delay, on their own row. */
 .custom-server-loop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 .settings-units { padding: 2px 4px 4px; }
-/* CONFIG > Logic Functions */
+/* SYSTEM > Logic Functions */
 .logic-page { display: grid; grid-template-columns: 250px 1fr; height: 100%; min-height: 0; }
 .logic-list { border-right: 1px solid var(--border); padding: 12px 10px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
 .logic-list-head h2 { margin: 2px 4px 10px; font-size: 18px; }
@@ -849,7 +849,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .plugin-failed { color: var(--danger); white-space: normal; }
 .plugin-frame { flex: 1; width: 100%; border: 0; background: var(--bg-input); }
 .plugin-empty { padding: 12px; }
-/* CONFIG > Plugins */
+/* SYSTEM > Plugins */
 .plugins-nav { overflow-y: auto; }
 .plugins-nav .layout-nav-desc.bad { color: var(--danger); }
 .plugins-add { margin: 0 0 6px; }
@@ -1130,7 +1130,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .context-menu.panel-menu { z-index: 10000; }
 .panel-host { width: 100%; height: 100%; }
 
-/* ---------- CONFIG > Full Parameter Tree ---------- */
+/* ---------- VEHICLE > Full Parameter Tree (also the Parameters panel, Param Groups) ---------- */
 .grow { flex: 1; }
 .param-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .param-toolbar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
@@ -1191,7 +1191,7 @@ button.fav.on { color: #ffd040; }
 .bitmask-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; }
 .bitmask-grid label { display: flex; align-items: center; gap: 6px; }
 
-/* ---------- SETUP > Servo Output ---------- */
+/* ---------- VEHICLE > Servo Output ---------- */
 .servo-scroll { flex: 1; min-height: 0; overflow: auto; }
 .servo-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
 .servo-table th {
@@ -1521,7 +1521,7 @@ button.fav.on { color: #ffd040; }
 .logic-panel-edits { display: flex; flex-wrap: wrap; gap: 6px; }
 .logic-control-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .logic-common-cmd { max-width: 260px; }
-/* CONFIG > Buttons & Switches */
+/* SYSTEM > Buttons & Switches */
 .ctl-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .ctl-sub { margin: 18px 0 6px; font-size: 14px; }
 .ctl-try { display: flex; align-items: center; gap: 10px; }
@@ -1532,7 +1532,7 @@ button.fav.on { color: #ffd040; }
 .ctl-revert input { margin-top: 2px; }
 .ctl-revert-hint { display: block; max-width: 640px; margin-top: 2px; }
 
-/* ---------- SETUP page list: each page's status (the pages' own styles: src/setup/setup.css) ---------- */
+/* ---------- VEHICLE page list: each page's status (the pages' own styles: src/vehicle/setup.css) ---------- */
 .setup-nav-status { font-size: 11px; font-weight: 600; }
 .setup-nav-status.ok { color: var(--accent); }
 .setup-nav-status.warn { color: var(--warn); }

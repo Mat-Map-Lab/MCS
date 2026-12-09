@@ -19,14 +19,14 @@ plan, or to fly it, use the [desktop app](/download).
 - **Maps:** the open sources (Sentinel-2 and USGS imagery, OpenStreetMap, USGS topo, the FAA VFR
   sectional). The ground height under the cursor comes from the open
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) data set.
-- **Units and theme:** **CONFIG › System**, as in the desktop app.
+- **Units and theme:** **SYSTEM › Settings**, as in the desktop app.
 
 Your plan and settings stay in this browser: nothing is sent anywhere. Save the plan to a file
 to keep it or to move it to another computer.
 
 ## What needs the desktop app
 
-Reading from and writing to a vehicle, the DATA, SETUP and SIMULATION screens, parameters,
+Reading from and writing to a vehicle, the DATA, VEHICLE and SIMULATION screens, parameters,
 Google and Bing maps, weather radar, the terrain overlay, your own tile servers and plugins.
 
 ## Run it yourself

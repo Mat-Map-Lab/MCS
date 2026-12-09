@@ -1,4 +1,4 @@
-// Tile servers the user adds (CONFIG > System; setting `map.customServers.v1`): their
+// Tile servers the user adds (SYSTEM > Settings; setting `map.customServers.v1`): their
 // organization's imagery, a server on an air-gapped network, any XYZ / quadkey service they may
 // use. Each becomes a source of the kind of map the user chose for it (satellite, street map…)
 // on every map, or an entry of the maps' overlay menu ("Overlay (static)", or "Overlay (loop)":
@@ -101,7 +101,7 @@ export async function applyCustomServers(): Promise<void> {
   }
 }
 
-/** Save a new list (CONFIG > System). Rejects, with Rust's reason, if a server can't be used;
+/** Save a new list (SYSTEM > Settings). Rejects, with Rust's reason, if a server can't be used;
  *  nothing changes then. */
 export async function saveCustomServers(list: CustomServer[]): Promise<void> {
   await api.setCustomTileServers(toRust(list));

@@ -25,7 +25,7 @@
 //
 // theme = { scheme: "dark" | "light", fontSize, colors: { bg, text, accent, … } } (core/theme.ts).
 // Only messages from the iframe's own window are read. What a page draws is removed when the
-// plugin's last page closes. Permissions are the same as a service's (CONFIG > Plugins).
+// plugin's last page closes. Permissions are the same as a service's (SYSTEM > Plugins).
 import { getSetting, setSetting } from "../core/settings";
 import { themeStore, type Theme } from "../core/theme";
 import { api } from "../core/api";
@@ -89,7 +89,7 @@ export function connectPage(frame: HTMLIFrameElement, pluginId: string): () => v
   };
   const allowed = (what: string, perm: PluginPermission) => {
     if (granted(pluginId).includes(perm)) return true;
-    refuse(what, `the "${perm}" permission is not granted (CONFIG > Plugins)`);
+    refuse(what, `the "${perm}" permission is not granted (SYSTEM > Plugins)`);
     return false;
   };
 

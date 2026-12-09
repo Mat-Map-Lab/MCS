@@ -1,4 +1,4 @@
-//! Plugins (`mcs-plugin`): the list (CONFIG > Plugins), running them, serving their pages.
+//! Plugins (`mcs-plugin`): the list (SYSTEM > Plugins), running them, serving their pages.
 //!
 //! A run: MCS clears the plugin's run folder, writes what its manifest asks for (the PLAN mission
 //! as `mission.waypoints`, terrain fetched by MCS's own downloader so the maps' Online box decides;
@@ -166,7 +166,7 @@ pub async fn plugin_set_granted(
     host.registry.set_granted(Path::new(&dir), granted)
 }
 
-/// Start the plugin's service with MCS (after the first frame), not only from CONFIG > Plugins.
+/// Start the plugin's service with MCS (after the first frame), not only from SYSTEM > Plugins.
 #[tauri::command]
 pub async fn plugin_set_autostart(host: State<'_, PluginHost>, dir: String, autostart: bool) -> Result<(), String> {
     host.registry.set_autostart(Path::new(&dir), autostart)

@@ -39,6 +39,6 @@ page?: string, params: Array<PluginParam>,
  */
 service?: PluginService, 
 /**
- * What it may get from or do in MCS; each one the user grants (CONFIG > Plugins).
+ * What it may get from or do in MCS; each one the user grants (SYSTEM > Plugins).
  */
 permissions: Array<PluginPermission>, };

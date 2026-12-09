@@ -12,7 +12,7 @@ import { logMessage } from "../../core/telemetry";
 import type { Firmware, ModeInfo, VehicleState } from "../../core/types";
 import { useSetting } from "../../core/settings";
 import { type Quantity, convert, decimalsFor, unit, useUnits } from "../../core/units";
-import { findParam, isIntegerParam, paramStore, writeParamNow } from "../../config/paramStore";
+import { findParam, isIntegerParam, paramStore, writeParamNow } from "../../vehicle/paramStore";
 import { UnitInput } from "../../shell/UnitInput";
 import { ControlButton } from "../../logic/ControlButton";
 import { controlsStore } from "../../logic/engine";
@@ -370,10 +370,10 @@ function HeadingTile({ v, tile }: TileProps) {
   );
 }
 
-/** A user's button / switch (CONFIG > Buttons & Switches). */
+/** A user's button / switch (SYSTEM > Buttons & Switches). */
 function ControlTile({ tile }: TileProps) {
   const c = useStore(controlsStore).find((x) => x.id === tile.control);
-  if (!c) return <span className="act-empty muted" title="Its button / switch was deleted (CONFIG > Buttons & Switches)">Deleted button</span>;
+  if (!c) return <span className="act-empty muted" title="Its button / switch was deleted (SYSTEM > Buttons & Switches)">Deleted button</span>;
   return <ControlButton control={c} className="act-ctl" />;
 }
 
@@ -397,7 +397,7 @@ export interface TileDef {
   h: number;
   /** Has a mode to choose (Mode button). */
   hasMode?: boolean;
-  /** One per user button / switch (CONFIG > Buttons & Switches), not one in all. */
+  /** One per user button / switch (SYSTEM > Buttons & Switches), not one in all. */
   perControl?: boolean;
   render: (p: TileProps) => React.ReactNode;
 }
@@ -418,7 +418,7 @@ export const TILE_DEFS: TileDef[] = [
   { type: "speed", label: "Change Speed", hint: "Target airspeed / ground speed", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <SpeedTile {...p} /> },
   { type: "altitude", label: "Change Altitude", hint: "Target altitude, with its frame", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <AltitudeTile {...p} /> },
   { type: "loiter", label: "Loiter Radius", hint: "WP_LOITER_RAD / LOIT_RADIUS", group: "Speed, altitude & loiter", w: 4, h: 1, render: (p) => <LoiterTile {...p} /> },
-  { type: "control", label: "Your button / switch", hint: "A button or switch made on CONFIG > Buttons & Switches", group: "Your buttons & switches", w: 1, h: 1, perControl: true, render: (p) => <ControlTile {...p} /> },
+  { type: "control", label: "Your button / switch", hint: "A button or switch made on SYSTEM > Buttons & Switches", group: "Your buttons & switches", w: 1, h: 1, perControl: true, render: (p) => <ControlTile {...p} /> },
 ];
 
 export const TILE_BY_TYPE = new Map(TILE_DEFS.map((d) => [d.type, d]));

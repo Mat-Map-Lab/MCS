@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
-import { paramStore } from "../../config/paramStore";
+import { paramStore } from "../../vehicle/paramStore";
 import { PLANE } from "../../mission/catalog";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";

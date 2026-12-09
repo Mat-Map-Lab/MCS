@@ -288,7 +288,7 @@ fn command_long_ack_reports_the_vehicles_answer() {
     assert!(hub.command_long_ack(42, cmd, p, t).is_err());
 }
 
-/// SETUP calibrations against a fake ArduCopter: the six-position accelerometer calibration it
+/// VEHICLE setup calibrations against a fake ArduCopter: the six-position accelerometer calibration it
 /// drives (ACCELCAL_VEHICLE_POS both ways), a compass calibration's progress and report, battery
 /// and compass readings, and commands refused while armed.
 #[test]

@@ -12,7 +12,7 @@ Breadcrumbs, the same plugin in two languages. It:
 | `node/breadcrumbs` | Node 18+ on PATH | `mcs-plugin.mjs` |
 | `python/breadcrumbs` | Python 3.8+ on PATH (`python`) | `mcs_plugin.py` (standard library only) |
 
-To try one, in MCS open **CONFIG > Plugins**, click **Add plugin folder…**, pick the folder, tick
+To try one, in MCS open **SYSTEM > Plugins**, click **Add plugin folder…**, pick the folder, tick
 its permissions and click **Start**. **Run now** makes its page.
 
 How plugins work, the manifest and every message: [docs/plugins.md](../../docs/plugins.md).

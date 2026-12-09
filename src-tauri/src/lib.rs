@@ -9,6 +9,7 @@
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
+mod ftp;
 #[cfg(test)]
 mod ipc_tests;
 mod keep_awake;
@@ -57,7 +58,9 @@ pub(crate) struct AppState {
     pub mission_busy: Arc<AtomicBool>,
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
-    /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
+    /// Stops the running MAVFTP transfer (VEHICLE > MAVFTP).
+    pub ftp_cancel: Arc<ftp::FtpCancel>,
+    /// Keeps Windows awake while a vehicle is connected (SYSTEM > Settings).
     pub keep_awake: Arc<KeepAwake>,
 }
 
@@ -119,7 +122,7 @@ async fn get_modes(state: State<'_, AppState>, sysid: u8) -> Result<Vec<ModeInfo
     Ok(modes::modes(state.hub.firmware_of(sysid)).to_vec())
 }
 
-/// Flight modes of a firmware, for editors that work without a vehicle (CONFIG > Logic Functions).
+/// Flight modes of a firmware, for editors that work without a vehicle (SYSTEM > Logic Functions).
 #[tauri::command]
 async fn modes_for(firmware: modes::Firmware) -> Vec<ModeInfo> {
     modes::modes(firmware).to_vec()
@@ -147,7 +150,7 @@ async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, param
     state.hub.command_by_number(sysid, command, params)
 }
 
-/// A SETUP command (calibrations, reboot, fast RC_CHANNELS for radio calibration): waits for
+/// A VEHICLE setup command (calibrations, reboot, fast RC_CHANNELS for radio calibration): waits for
 /// the vehicle's answer (gyro / level calibration answer only when done, up to 30 s).
 #[tauri::command]
 async fn setup_command(state: State<'_, AppState>, sysid: u8, command: mcs_vehicle::calibration::SetupCommand) -> Result<String, String> {
@@ -167,7 +170,7 @@ async fn mavlink_inspector(
     Ok(state.hub.inspector().snapshot(&open))
 }
 
-/// Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System setting,
+/// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,
 /// sent by the UI at start and when changed). The telemetry pump holds or releases it.
 #[tauri::command]
 async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
@@ -188,14 +191,14 @@ async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TileP
     Ok(state.tiles.tile_policy())
 }
 
-/// Turn Google / Bing tile downloads on or off (CONFIG > System). Refused (stays off) when the
+/// Turn Google / Bing tile downloads on or off (SYSTEM > Settings). Refused (stays off) when the
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
 async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.set_commercial_downloads(enabled))
 }
 
-/// The tile servers the user added (CONFIG > System), all of them. Refused as a whole, with the
+/// The tile servers the user added (SYSTEM > Settings), all of them. Refused as a whole, with the
 /// reason, if any can't be used (bad id or address).
 #[tauri::command]
 async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_map::tiles::CustomTileServer>) -> Result<(), String> {
@@ -303,6 +306,7 @@ ui_events! {
     "link-status" => LinkStatus,
     "vehicle-found" => VehicleFound,
     "param-progress" => config::ParamProgress,
+    "ftp-progress" => ftp::FtpTransferProgress,
     "mission-progress" => plan::TransferProgress,
     "sitl-event" => mcs_vehicle::sitl::SitlEvent,
     "logic" => mcs_logic::runner::LogicEvent,
@@ -690,7 +694,7 @@ pub fn run() {
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             hub.set_terrain_source(Some(terrain_source(srtm.clone())));
             // Telemetry logs are recorded by default (Mission Planner does too); the UI sends the
-            // user's choice (CONFIG > System) as it starts.
+            // user's choice (SYSTEM > Settings) as it starts.
             hub.set_log_dir(Some(tlog::default_dir(app.handle())));
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
@@ -705,6 +709,7 @@ pub fn run() {
                     let (description, playback) = (cfg.describe(), cfg.is_playback());
                     if let Err(e) = hub.connect(cfg) {
                         forward_event(&handle, HubEvent::Link(LinkStatus {
+                            link: hub.link_id(),
                             connected: false,
                             description: format!("auto-connect {description}"),
                             error: Some(e),
@@ -727,6 +732,7 @@ pub fn run() {
                 }),
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
+                ftp_cancel: Arc::default(),
                 keep_awake,
             });
             sim::autostart_from_env(app.handle());
@@ -762,6 +768,15 @@ pub fn run() {
             set_custom_tile_servers,
             move_cursor_by,
             config::params_download,
+            ftp::ftp_list,
+            ftp::ftp_download,
+            ftp::ftp_upload,
+            ftp::ftp_read_text,
+            ftp::ftp_remove,
+            ftp::ftp_create_dir,
+            ftp::ftp_rename,
+            ftp::ftp_crc,
+            ftp::ftp_cancel,
             config::param_set,
             config::param_read,
             config::params_commit,

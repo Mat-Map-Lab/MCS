@@ -23,7 +23,7 @@ export const instanceKey = (base: string, instanceId: string | null) =>
   instanceId && isCopy(instanceId) ? `${base}@${instanceId}` : base;
 
 /** The instance id of the panel a component is rendered in (null outside a dock panel, e.g. on
- *  the CONFIG screen, which then uses the plain keys). Provided by Workspace's PanelHost. */
+ *  the VEHICLE screen, which then uses the plain keys). Provided by Workspace's PanelHost. */
 export const PanelInstanceContext = createContext<string | null>(null);
 
 export function usePanelInstance(): string | null {

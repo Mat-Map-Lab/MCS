@@ -1,4 +1,4 @@
-// Plugins: the list (CONFIG > Plugins) and their runs (Plugin panels, CONFIG > Plugins), fed by
+// Plugins: the list (SYSTEM > Plugins) and their runs (Plugin panels, SYSTEM > Plugins), fed by
 // `plugin-progress` events. Kept outside the panels so a run carries on, and its page stays, when
 // a panel moves, pops out or closes.
 import { api, PLUGIN_BASE } from "../core/api";

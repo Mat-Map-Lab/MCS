@@ -1,0 +1,257 @@
+// Component tests: VEHICLE > Accelerometer, Compass, Radio Calibration and Battery Monitor send
+// the right calibration commands, follow the calibration the vehicle reports, and write the
+// parameters a calibration produces.
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { MagCal, Param, ParamMeta, VehicleState } from "../core/types";
+import { startApp, vehicle, type App } from "../test/harness";
+
+let app: App;
+
+async function start(params: Record<string, number>, v: VehicleState, meta: Record<string, ParamMeta> = {}) {
+  const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 4 : 9, default: null }));
+  app = await startApp({
+    reply: (cmd, a) => {
+      if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
+      if (cmd === "param_meta") return { source: "test", params: meta };
+      if (cmd === "param_set") return a.value;
+      if (cmd === "setup_command") return "accepted";
+      return undefined;
+    },
+  });
+  await app.sendTelemetry(v);
+  const ps = await import("./paramStore");
+  await ps.refreshParams({ sysid: v.sysid, compid: v.compid });
+  await ps.loadMeta(v.firmware);
+  return ps;
+}
+
+const sent = () => app.commands().filter((c) => c.cmd === "setup_command").map((c) => c.args.command);
+const writes = () => app.commands().filter((c) => c.cmd === "param_set").map((c) => [c.args.name, c.args.value]);
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+const copter = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduCopter", vehicleClass: "copter", mavType: 2, ...over });
+
+describe("Accelerometer page", () => {
+  const params = { INS_ACC_ID: 1, INS_ACCOFFS_X: 0, INS_ACCOFFS_Y: 0, INS_ACCOFFS_Z: 0, AHRS_TRIM_X: 0, AHRS_TRIM_Y: 0 };
+
+  it("runs the six-position calibration the autopilot asks for", async () => {
+    await start(params, copter());
+    const { AccelCalibration } = await import("./AccelCalibration");
+    render(<AccelCalibration />);
+    await waitFor(() => expect(screen.getByText("IMU 1: not calibrated")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Calibrate Accel"));
+    await waitFor(() => expect(sent()).toEqual([{ kind: "accelFull" }]));
+
+    await app.sendTelemetry(copter({ accelCal: { kind: "place", position: "left" }, roll: 0 }));
+    await waitFor(() => expect(screen.getByText("2 / 6: Left side")).toBeInTheDocument());
+    expect(screen.getByText("Not in this position yet")).toBeInTheDocument();
+    await app.sendTelemetry(copter({ accelCal: { kind: "place", position: "left" }, roll: -88 }));
+    await waitFor(() => expect(screen.getByText(/In position/)).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Done: vehicle is left side"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "accelPosition", position: "left" }));
+
+    await app.sendTelemetry(copter({ accelCal: { kind: "success" } }));
+    await waitFor(() => expect(screen.getByText("✓ Accelerometer calibration successful.")).toBeInTheDocument());
+    expect(screen.getByText("Calibrate again")).toBeInTheDocument();
+  });
+
+  it("won't calibrate while armed", async () => {
+    await start(params, copter({ armed: true }));
+    const { AccelCalibration } = await import("./AccelCalibration");
+    render(<AccelCalibration />);
+    await waitFor(() => expect(screen.getByText("Calibrate Accel")).toBeDisabled());
+    expect(screen.getByText("Calibrate Level")).toBeDisabled();
+  });
+});
+
+describe("Compass page", () => {
+  const params = {
+    COMPASS_ENABLE: 1, COMPASS_DEV_ID: 97539, COMPASS_DEV_ID2: 131874, COMPASS_PRIO1_ID: 97539, COMPASS_PRIO2_ID: 131874, COMPASS_PRIO3_ID: 0,
+    COMPASS_USE: 1, COMPASS_USE2: 1, COMPASS_EXTERNAL: 1, COMPASS_EXTERN2: 0, COMPASS_ORIENT: 0, COMPASS_ORIENT2: 0,
+    COMPASS_OFS_X: 5, COMPASS_OFS_Y: -20, COMPASS_OFS_Z: 30, COMPASS_OFS2_X: 0, COMPASS_OFS2_Y: 0, COMPASS_OFS2_Z: 0, COMPASS_CAL_FIT: 16,
+  };
+  const cal = (compass: number, over: Partial<MagCal> = {}): MagCal => ({ compass, status: "runningStepOne", attempt: 1, percent: 40, sections: Array(10).fill(0), direction: [0, 0, 0], report: null, ...over });
+
+  it("lists the compasses, swaps priorities, calibrates and asks for a reboot", async () => {
+    await start(params, copter({ magField: [500e-7, 950e-7] }));
+    const { CompassCalibration } = await import("./CompassCalibration");
+    render(<CompassCalibration />);
+    await waitFor(() => expect(screen.getByText("DroneCAN node 125, sensor 1")).toBeInTheDocument());
+    expect(screen.getByText("500 mG")).toBeInTheDocument();
+    expect(screen.getByText("950 mG")).toHaveClass("warn-text"); // unusual field
+    expect(screen.getByText("not calibrated")).toBeInTheDocument(); // compass 2's offsets are 0
+
+    fireEvent.click(screen.getByLabelText("Move compass 2 up"));
+    await waitFor(() => expect(writes()).toEqual([["COMPASS_PRIO2_ID", 97539], ["COMPASS_PRIO1_ID", 131874]]));
+    await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByLabelText("Save automatically when done", { exact: false }));
+    fireEvent.click(screen.getByText("Start"));
+    await waitFor(() => expect(sent()).toEqual([{ kind: "compassStart", autosave: false, retry: true, delay: 0 }]));
+    await app.sendTelemetry(copter({ magCal: [cal(0), cal(1, { percent: 70 })] }));
+    await waitFor(() => expect(screen.getByLabelText("Compass 2 progress")).toHaveAttribute("aria-valuenow", "70"));
+    expect(screen.getByText("Accept")).toBeDisabled();
+
+    const report = { fitness: 4.2, offsets: [10, 20, 30] as [number, number, number], diagonals: [1, 1, 1] as [number, number, number], offDiagonals: [0, 0, 0] as [number, number, number], scaleFactor: 0, autosaved: false, orientationConfidence: 0, oldOrientation: 0, newOrientation: 0 };
+    await app.sendTelemetry(copter({ magCal: [cal(0, { status: "success", percent: 100, report }), cal(1, { status: "success", percent: 100, report })] }));
+    await waitFor(() => expect(screen.getByText("Accept")).not.toBeDisabled());
+    expect(screen.getAllByText("Fitness 4.2")).toHaveLength(2);
+    fireEvent.click(screen.getByText("Accept"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "compassAccept" }));
+    await waitFor(() => expect(screen.getByText(/Compass calibration take/)).toBeInTheDocument());
+  });
+});
+
+describe("Radio Calibration page", () => {
+  const params: Record<string, number> = { RCMAP_ROLL: 1, RCMAP_PITCH: 2, RCMAP_THROTTLE: 3, RCMAP_YAW: 4, FLTMODE_CH: 5, FS_THR_ENABLE: 1, FS_THR_VALUE: 975 };
+  for (let n = 1; n <= 6; n++) Object.assign(params, { [`RC${n}_MIN`]: 1100, [`RC${n}_MAX`]: 1900, [`RC${n}_TRIM`]: 1500, [`RC${n}_REVERSED`]: 0, [`RC${n}_OPTION`]: 0 });
+  for (let n = 1; n <= 6; n++) params[`FLTMODE${n}`] = 0;
+  const rc = (...ch: number[]) => copter({ rcChannels: ch });
+
+  it("records each stick's range, then the centers, and writes only the channels that moved", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "rcFast", fast: true }));
+    await waitFor(() => expect(screen.getByText("Calibrate Radio")).not.toBeDisabled());
+    expect(screen.getByText("Mode switch")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Calibrate Radio"));
+    for (const frame of [
+      [1000, 2000, 1000, 1000, 1300, 1500],
+      [2000, 1000, 2000, 2000, 1300, 1500],
+      [1990, 1010, 1990, 1990, 1300, 1500],
+    ]) {
+      await app.sendTelemetry(rc(...frame));
+      await wait(80);
+    }
+    fireEvent.click(screen.getByText("Next: center the sticks"));
+    await app.sendTelemetry(rc(1502, 1497, 1000, 1500, 1300, 1500));
+    await wait(80);
+    // The throttle low is above the failsafe (975 + 10): no warning; channels 5 and 6 didn't move.
+    expect(screen.queryByText(/failsafe/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("not moved: unchanged")).toHaveLength(2);
+    fireEvent.click(screen.getByText("Save calibration"));
+    await waitFor(() => expect(screen.getByText("Calibrated 4 channels (1, 2, 3, 4).")).toBeInTheDocument());
+    expect(writes()).toEqual([
+      ["RC1_MIN", 1000], ["RC1_MAX", 2000], ["RC1_TRIM", 1502],
+      ["RC2_MIN", 1000], ["RC2_MAX", 2000], ["RC2_TRIM", 1497],
+      ["RC3_MIN", 1000], ["RC3_MAX", 2000], ["RC3_TRIM", 1000],
+      ["RC4_MIN", 1000], ["RC4_MAX", 2000], // RC4_TRIM is already 1500
+    ]);
+  });
+
+  it("shows each stick's axis in the Option column and remaps it by swapping", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(screen.getByLabelText("Channel 1 stick")).toHaveValue("roll"));
+    expect(screen.getByLabelText("Channel 4 stick")).toHaveValue("yaw");
+    expect(screen.queryByText("Use")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("RC6_OPTION")).toBeInTheDocument(); // not a stick: its option
+    fireEvent.change(screen.getByLabelText("Channel 1 stick"), { target: { value: "pitch" } });
+    await waitFor(() => expect(writes()).toEqual([["RCMAP_PITCH", 1], ["RCMAP_ROLL", 2]]));
+    await waitFor(() => expect(screen.getByLabelText("Channel 2 stick")).toHaveValue("roll"));
+    expect(screen.getByLabelText("Channel 1 stick")).toHaveValue("pitch");
+    await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
+  });
+
+  it("shows the mode switch position", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1555, 1500));
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(document.querySelector(".radio-modes li.active .radio-mode-n")?.textContent).toBe("4"));
+  });
+});
+
+describe("Battery Monitor page", () => {
+  const params = { BATT_MONITOR: 4, BATT_VOLT_PIN: 2, BATT_CURR_PIN: 3, BATT_VOLT_MULT: 10, BATT_AMP_PERVLT: 17, BATT_AMP_OFFSET: 0, BATT_CAPACITY: 5000, BATT_LOW_VOLT: 14, BATT_CRT_VOLT: 13.2, BATT2_MONITOR: 0 };
+  const meta = { BATT_MONITOR: { displayName: "Monitor", description: "", units: "", range: null, increment: null, values: [[0, "Disabled"], [4, "Analog Voltage and Current"]], bitmask: [], readOnly: false, rebootRequired: true, user: "Standard" } } as Record<string, ParamMeta>;
+  const batt = (voltage: number, current: number) => copter({ batteries: [{ id: 0, voltage, cells: [], current, consumed: 1000 * 3.6, remaining: 60, temperature: null }] });
+
+  it("shows the reading per cell and calibrates the voltage and current from a meter", async () => {
+    await start(params, batt(16, 10), meta);
+    const { BatteryMonitor } = await import("./BatteryMonitor");
+    render(<BatteryMonitor />);
+    await waitFor(() => expect(screen.getByText("16.00 V")).toBeInTheDocument());
+    expect(screen.getByText("4.00 V / cell")).toBeInTheDocument(); // 4S guessed
+    expect(screen.getByText("1000 mAh used")).toBeInTheDocument();
+    expect(screen.getAllByText("3.50 V/cell")).toHaveLength(1); // low voltage 14 V on 4S
+
+    fireEvent.change(screen.getByLabelText("Measured voltage"), { target: { value: "16.4" } });
+    fireEvent.click(await screen.findByText("Set VOLT_MULT = 10.25"));
+    fireEvent.change(screen.getByLabelText("Measured current"), { target: { value: "12" } });
+    fireEvent.click(await screen.findByText("Set AMP_PERVLT = 20.4"));
+    await waitFor(() => expect(writes()).toEqual([["BATT_VOLT_MULT", 10.25], ["BATT_AMP_PERVLT", 20.4]]));
+  });
+
+  it("calibrates the current from the mAh a charger put back", async () => {
+    await start(params, batt(16, 10), meta);
+    const { BatteryMonitor } = await import("./BatteryMonitor");
+    render(<BatteryMonitor />);
+    fireEvent.change(await screen.findByLabelText("Charger put back"), { target: { value: "1100" } });
+    fireEvent.click(await screen.findByText("Set AMP_PERVLT = 18.7")); // 17 × 1100 / 1000
+    await waitFor(() => expect(writes()).toEqual([["BATT_AMP_PERVLT", 18.7]]));
+  });
+
+  it("asks for a reboot after changing the monitor type, and sets up another monitor", async () => {
+    await start(params, batt(16, 10), meta);
+    const { BatteryMonitor } = await import("./BatteryMonitor");
+    render(<BatteryMonitor />);
+    const card = (await screen.findByText("Battery 1")).closest("section") as HTMLElement;
+    fireEvent.change(within(card).getByLabelText("BATT_MONITOR"), { target: { value: "0" } });
+    await waitFor(() => expect(writes()).toEqual([["BATT_MONITOR", 0]]));
+    await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
+    expect(screen.getByText("BATT_MONITOR", { exact: false, selector: ".setup-banner span" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Set up another battery monitor"), { target: { value: "1" } });
+    await waitFor(() => expect(screen.getByText("Battery 2")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("⟳ Reboot autopilot"));
+    fireEvent.click(screen.getByText("Reboot now?"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "reboot" }));
+    await waitFor(() => expect(screen.queryByText(/Reboot needed/)).not.toBeInTheDocument());
+  });
+});
+
+describe("where the parameter and file pages are", () => {
+  const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
+
+  it("VEHICLE has the parameter and file pages after the hardware pages; SYSTEM has none of them", async () => {
+    // jsdom has no scrolling; the parameter grid scrolls to the selected row.
+    Element.prototype.scrollTo ??= () => {};
+    app = await startApp();
+    const { VehicleView } = await import("../shell/VehicleView");
+    const setup = render(<VehicleView />);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "MAVFTP"]);
+    fireEvent.click(screen.getByText("MAVFTP"));
+    await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Full Parameter Tree"));
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    setup.unmount();
+
+    const { SystemView } = await import("../shell/SystemView");
+    render(<SystemView />);
+    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "Plugins", "Settings"]);
+  });
+
+  it("the Full Parameter Tree keeps its search, and starts no second write, after leaving VEHICLE", async () => {
+    Element.prototype.scrollTo ??= () => {};
+    app = await startApp();
+    const { paramStore } = await import("./paramStore");
+    const { VehicleView } = await import("../shell/VehicleView");
+    let setup = render(<VehicleView />);
+    fireEvent.click(screen.getByText("Full Parameter Tree"));
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText("Search name or description…"), { target: { value: "ARSPD" } });
+    // A write is running (it goes on while VEHICLE isn't shown), with edits still to write.
+    await app.sendTelemetry(vehicle());
+    paramStore.set({ ...paramStore.get(), sysid: 1, compid: 1, component: null, pending: new Map([["ARSPD_USE", 1]]), writing: { done: 1, total: 3 } });
+    setup.unmount();
+    setup = render(<VehicleView />);
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    expect(screen.getByPlaceholderText<HTMLInputElement>("Search name or description…").value).toBe("ARSPD");
+    expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(true);
+    paramStore.set({ ...paramStore.get(), writing: null });
+    await waitFor(() => expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(false)); // once it ends
+    setup.unmount();
+  });
+});

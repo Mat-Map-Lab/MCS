@@ -4,7 +4,7 @@
 // the ▾ list of every screen and RESET SCREENS stay outside it, always visible. Drag a screen to reorder. Right-click a screen for its
 // menu: rename, icon, duplicate, delete (screens you added) or reset (DATA / PLAN / SIMULATION: only built-in
 // screens have a default layout to go back to). The built-in pages
-// (SETUP, CONFIG, LAYOUT) are locked for now. "+" at the end adds a screen:
+// (VEHICLE, SYSTEM, LAYOUT) are locked for now. "+" at the end adds a screen:
 // a copy of the one shown, or one started from the DATA / PLAN / SIMULATION layout or empty.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

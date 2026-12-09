@@ -229,7 +229,7 @@ fn real_arduplane_set_current_item() {
     sitl.stop();
 }
 
-/// SETUP calibrations against real ArduCopter SITL: each command's answer, the accelerometer
+/// VEHICLE setup calibrations against real ArduCopter SITL: each command's answer, the accelerometer
 /// calibration's first positions, compass calibration progress, battery and compass readings.
 /// SITL doesn't turn over, so the six-position calibration isn't expected to succeed: this checks
 /// the protocol (positions asked for and taken), not the result.

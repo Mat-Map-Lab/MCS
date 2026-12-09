@@ -21,12 +21,12 @@ User requirements that apply to every panel.
   disarmed, checked again just before it runs. A one-vehicle button passes `armed={v.armed}`.
 - **Units (user requirement):** everything internal is SI (telemetry, plans, files, all sent to
   the vehicle). Convert only where a value is shown or typed in, via `core/units.ts` (`useUnits`,
-  `convert`/`toSI`, `formatQ`, `decimalsFor`; CONFIG > System, `units.v2`; typed-in values:
+  `convert`/`toSI`, `formatQ`, `decimalsFor`; SYSTEM > Settings, `units.v2`; typed-in values:
   `shell/UnitInput`). Mission length/speed columns: `FIELD_QUANTITY` (catalog.ts; negative speed
   = "no change", never converted). Raw P1-P4 and **parameters are never converted**. Positions:
   `core/coords.ts` (`formatPosition`, `parsePosition`; degrees, DMS, UTM or MGRS,
   `coords.format.v1`); stored positions stay degrees.
-- **Themes** (`core/theme.ts`, CONFIG > System > Theme): a theme = values for the CSS variables
+- **Themes** (`core/theme.ts`, SYSTEM > Settings > Theme): a theme = values for the CSS variables
   in `styles.css` :root, written into the main window and every pop-out (`themeWindow`).
   **New UI colors use the theme variables** (or `color-mix` of them), not fixed hex, unless the
   element sets both its background and its text (badges, map markers, toasts). A new variable:

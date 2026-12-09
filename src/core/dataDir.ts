@@ -1,5 +1,5 @@
 // The data folder map tiles and terrain come from: Mission Planner's (%ProgramData%\Mission
-// Planner) or one the user picks on CONFIG > System, laid out the same way
+// Planner) or one the user picks on SYSTEM > Settings, laid out the same way
 // (gmapcache\TileDBv3\<lang>\<Layer>\… and srtm\*.hgt, as MPDataFetcher packages them).
 // The choice is a setting; the Rust side is told before the UI starts and on every change.
 import { api } from "./api";

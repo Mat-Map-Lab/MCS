@@ -12,6 +12,7 @@ pub mod link;
 pub mod mission;
 pub mod firmware_version;
 pub mod ftp;
+pub mod ftp_fake;
 pub mod inspector;
 pub mod modes;
 pub mod param_meta;

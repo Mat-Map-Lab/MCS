@@ -1,6 +1,6 @@
 ---
 name: mcs-plugins
-description: "Use when changing plugins: crates/mcs-plugin (supervisor, manifest, registry), src-tauri/src/plugins.rs, mcsplugin://, CONFIG > Plugins, the Plugin panel or a plugin page's bridge, plugin services, permissions or what plugins draw on the maps."
+description: "Use when changing plugins: crates/mcs-plugin (supervisor, manifest, registry), src-tauri/src/plugins.rs, mcsplugin://, SYSTEM > Plugins, the Plugin panel or a plugin page's bridge, plugin services, permissions or what plugins draw on the maps."
 ---
 
 # Plugins
@@ -18,8 +18,8 @@ can't stall the UI or the link. Authors' guide `docs/plugins.md`, examples `exam
 - `src-tauri/src/plugins.rs`: commands, a run's inputs, the `mcsplugin://` protocol;
   `plugin_services.rs`: services, permission checks, a 10 Hz pump (telemetry, map, page). The app is
   what connects plugins to the Hub, the mission and terrain: the crate knows none of them.
-- UI: `src/plugins/` (pluginStore, pageBridge, pluginServices), `src/panels/map/pluginOverlay.ts`, `src/panels/plugin/`, `src/config/PluginsSettings.tsx`
-  (CONFIG > Plugins: a column of plugins, Add plugin folder at its top, one plugin's page beside it).
+- UI: `src/plugins/` (pluginStore, pageBridge, pluginServices), `src/panels/map/pluginOverlay.ts`, `src/panels/plugin/`, `src/system/PluginsSettings.tsx`
+  (SYSTEM > Plugins: a column of plugins, Add plugin folder at its top, one plugin's page beside it).
   The add-panel menu lists each usable plugin by name (`pluginVariants`, `PanelDef.variants`).
 - Home: `MCS_PLUGIN_HOME`, else `%LOCALAPPDATA%\MCS`: `plugins.json`, `plugins\` (installed, start
   off), `plugin-runs\<id>\` (cleared each run).

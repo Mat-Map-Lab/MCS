@@ -28,7 +28,7 @@ export interface HudData {
   now: Date;
   /** Show "ARMED": the vehicle armed only a few seconds ago (armTimer.ts). */
   armedBanner?: boolean;
-  /** Texts from active logic functions (CONFIG > Logic Functions), top to bottom. */
+  /** Texts from active logic functions (SYSTEM > Logic Functions), top to bottom. */
   logicTexts?: { text: string; color: string; large: boolean }[];
   /** Color zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
   aoaZones?: AoaZones;
@@ -592,7 +592,7 @@ const message: WidgetDef = {
 const logicText: WidgetDef = {
   id: "logicText",
   label: "Logic function text",
-  hint: "Text from active logic functions (CONFIG > Logic Functions), stacked from the top of the box",
+  hint: "Text from active logic functions (SYSTEM > Logic Functions), stacked from the top of the box",
   defaults: { x: 0.5, y: 0.64, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 96 * k }),
   draw(ctx, w, _h, k, d) {

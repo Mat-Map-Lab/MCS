@@ -1,6 +1,6 @@
 // LAYOUT > Confirmations (and the Actions tab page): how each risky button asks before it runs.
 // Each row: the style, the hold time for "Click, then hold", and a "Try it" button that behaves
-// exactly like the real one (without doing anything). The user's own buttons / switches (CONFIG >
+// exactly like the real one (without doing anything). The user's own buttons / switches (SYSTEM >
 // Buttons & Switches) have rows too: their style is saved with them (in Rust, with the logic
 // functions), so it travels with them in exports and the "Logic functions" profile part.
 import { useState } from "react";
@@ -26,7 +26,7 @@ const CONTROL_DEFAULT: ConfirmStyle = { mode: "double", holdMs: 3000 };
 const CONTROLS_GROUP = "Your buttons & switches";
 
 /** The style and, for "Click, then hold", the hold time: two cells of a confirmation row (also on
- *  CONFIG > Buttons & Switches). */
+ *  SYSTEM > Buttons & Switches). */
 export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void }) {
   return (
     <>
@@ -51,7 +51,7 @@ export function ConfirmStyleFields({ style: s, onChange }: { style: ConfirmStyle
 
 const ALLOW_ARMED_HINT = "Allow while armed: unchecked, the button works only while the vehicle is disarmed";
 
-/** The "Allow while armed" cell of a confirmation row (also on CONFIG > Buttons & Switches). */
+/** The "Allow while armed" cell of a confirmation row (also on SYSTEM > Buttons & Switches). */
 export function AllowArmedField(props: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void; withText?: boolean }) {
   const { style: s, onChange } = props;
   return (
@@ -178,7 +178,7 @@ export function ConfirmationsEditor() {
         <b>Click, then hold</b>: click, then press and hold for the set time; letting go early cancels, so a double
         click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or Cancel.{" "}
         <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while
-        the vehicle is disarmed. Your own buttons and switches (CONFIG › Buttons &amp; Switches)
+        the vehicle is disarmed. Your own buttons and switches (SYSTEM › Buttons &amp; Switches)
         are at the end; theirs is saved with them.
       </p>
       <ConfirmTable />

@@ -9,7 +9,7 @@ import type { PluginMapChange, PluginServiceState } from "../core/types";
 import { planStore, toMission } from "../mission/planStore";
 import { pluginsStore } from "./pluginStore";
 
-/** Services by plugin id (stopped ones keep their last state for CONFIG > Plugins). */
+/** Services by plugin id (stopped ones keep their last state for SYSTEM > Plugins). */
 export const servicesStore = createStore<Record<string, PluginServiceState>>({});
 
 export const serviceRunning = (id: string) => servicesStore.get()[id]?.state === "running";

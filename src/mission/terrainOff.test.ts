@@ -2,7 +2,7 @@
 // has its terrain system off (Plane: TERRAIN_ENABLE 0; Copter: and no rangefinder) and the
 // mission has a Terrain waypoint. Unknown parameters (not read, or PX4) leave it off.
 import { afterEach, describe, expect, it } from "vitest";
-import { singleParamStore } from "../config/paramStore";
+import { singleParamStore } from "../vehicle/paramStore";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem } from "../core/types";
 import { vehicle } from "../test/harness";

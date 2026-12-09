@@ -1,4 +1,4 @@
-// A user's button or switch (CONFIG > Buttons & Switches) as pressed in the Logic Controls panel
+// A user's button or switch (SYSTEM > Buttons & Switches) as pressed in the Logic Controls panel
 // and on the Actions tab. It asks first, in the style chosen for it, only when what it is about
 // to do sends something to the vehicle; then Rust runs its actions and the answer shows inside it
 // for a few seconds ("✓ accepted", "✗ denied", "… sending"), over its label, so it never changes

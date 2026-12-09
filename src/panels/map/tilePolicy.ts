@@ -1,5 +1,5 @@
 // Google / Bing map tiles: their tile servers are not offered for use by other programs, so MCS
-// downloads missing ones only when the user turns that on (CONFIG > System; setting
+// downloads missing ones only when the user turns that on (SYSTEM > Settings; setting
 // `map.commercialTiles`, off by default) and never when the PC's policy locks it off (registry,
 // read by Rust: mcs_map::tiles::commercial_locked_by_policy). Tiles already in the cache are
 // shown, and a Google / Bing source is offered in the map menus only when the cache has its tiles
@@ -34,7 +34,7 @@ export function applyCommercialTiles(): Promise<TilePolicy> {
   });
 }
 
-/** The user's choice (CONFIG > System). Returns the policy in force (off when locked). Turning
+/** The user's choice (SYSTEM > Settings). Returns the policy in force (off when locked). Turning
  *  downloads off asks Rust again which layers the cache holds, so sources downloaded meanwhile
  *  stay in the menus. */
 export function setCommercialTiles(enabled: boolean): Promise<TilePolicy> {

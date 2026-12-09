@@ -1,4 +1,4 @@
-//! CONFIG screen commands: vehicle parameters (download / set / commit), their documentation,
+//! VEHICLE screen commands: vehicle parameters (download / set / commit), their documentation,
 //! and .param files.
 
 use std::sync::atomic::Ordering;
@@ -75,7 +75,7 @@ pub async fn param_meta(state: State<'_, AppState>, firmware: Firmware, sysid: O
         .map_err(|e| e.to_string())?
 }
 
-/// Parameter documentation available for offline use, per vehicle type (CONFIG > System).
+/// Parameter documentation available for offline use, per vehicle type (SYSTEM > Settings).
 #[tauri::command]
 pub async fn param_docs_catalog() -> Result<Vec<DocsCatalog>, String> {
     tauri::async_runtime::spawn_blocking(|| param_meta::catalog(&param_meta::default_cache_dir(), true))

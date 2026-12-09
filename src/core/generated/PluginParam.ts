@@ -5,7 +5,7 @@ import type { PluginParamValue } from "./PluginParamValue";
 import type { PluginQuantity } from "./PluginQuantity";
 
 /**
- * A setting the user changes in CONFIG > Plugins.
+ * A setting the user changes in SYSTEM > Plugins.
  */
 export type PluginParam = { 
 /**
