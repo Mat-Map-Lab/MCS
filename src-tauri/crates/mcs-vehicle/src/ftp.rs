@@ -167,6 +167,8 @@ pub type FtpProgress<'a> = &'a dyn Fn(u64, u64);
 /// A conversation with one component's FTP server. Holds the FTP lock while it lives.
 pub struct Ftp<'a> {
     hub: &'a Hub,
+    /// The link the conversation started on ([`Hub::link_id`]): it never sends on another.
+    link: u64,
     sub: Subscription,
     sysid: u8,
     compid: u8,
@@ -177,25 +179,32 @@ pub struct Ftp<'a> {
 impl<'a> Ftp<'a> {
     /// Waits for any other conversation to finish first.
     pub fn new(hub: &'a Hub, sysid: u8, compid: u8) -> Ftp<'a> {
+        Self::new_on(hub, hub.link_id(), sysid, compid)
+    }
+
+    /// As [`Ftp::new`], for a target resolved on link `link` ([`Hub::link_id`]): if that link
+    /// closes or another replaces it while this waits (or later), every request fails.
+    pub fn new_on(hub: &'a Hub, link: u64, sysid: u8, compid: u8) -> Ftp<'a> {
         let lock = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        Self::with_lock(hub, sysid, compid, lock)
+        Self::with_lock(hub, link, sysid, compid, lock)
     }
 
     /// None while another conversation runs.
     pub fn try_new(hub: &'a Hub, sysid: u8, compid: u8) -> Option<Ftp<'a>> {
+        let link = hub.link_id();
         let lock = match LOCK.try_lock() {
             Ok(g) => g,
             Err(TryLockError::Poisoned(e)) => e.into_inner(),
             Err(TryLockError::WouldBlock) => return None,
         };
-        Some(Self::with_lock(hub, sysid, compid, lock))
+        Some(Self::with_lock(hub, link, sysid, compid, lock))
     }
 
-    fn with_lock(hub: &'a Hub, sysid: u8, compid: u8, lock: MutexGuard<'static, ()>) -> Ftp<'a> {
+    fn with_lock(hub: &'a Hub, link: u64, sysid: u8, compid: u8, lock: MutexGuard<'static, ()>) -> Ftp<'a> {
         let sub = hub.subscribe(move |h: &MavHeader, m: &MavMessage| {
             h.system_id == sysid as u32 && h.component_id == compid && matches!(m, MavMessage::FILE_TRANSFER_PROTOCOL(_))
         });
-        Ftp { hub, sub, sysid, compid, cancel: None, _lock: lock }
+        Ftp { hub, link, sub, sysid, compid, cancel: None, _lock: lock }
     }
 
     /// Stop a read, write or listing when `flag` becomes true (checked between packets).
@@ -204,7 +213,8 @@ impl<'a> Ftp<'a> {
         self
     }
 
-    fn cancelled(&self) -> Result<(), String> {
+    /// Err("cancelled") once the cancel flag is set.
+    pub fn cancelled(&self) -> Result<(), String> {
         match self.cancel {
             Some(c) if c.load(Ordering::Relaxed) => Err("cancelled".into()),
             _ => Ok(()),
@@ -214,7 +224,7 @@ impl<'a> Ftp<'a> {
     /// Send a request with sequence number `seq`.
     fn send_seq(&self, seq: u16, opcode: u8, session: u8, offset: u32, size: u8, data: &[u8]) -> Result<(), String> {
         let req = Packet { seq, session, opcode, size, offset, data: data.to_vec(), ..Default::default() };
-        self.hub.send(&MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
+        self.hub.send_on(self.link, &MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
             target_network: 0,
             target_system: self.sysid,
             target_component: self.compid,
@@ -225,6 +235,15 @@ impl<'a> Ftp<'a> {
     fn next_seq(&mut self) -> u16 {
         // The reply carries seq + 1: step by 2 so it never equals the next request's.
         SEQ.fetch_add(2, Ordering::Relaxed).wrapping_add(2)
+    }
+
+    /// A burst numbered `seq` uses `seq + 1 ..= seq + replies` for its replies, and the vehicle
+    /// keeps the last one to send again to a request numbered one less: move the next request
+    /// past them all.
+    fn skip_burst(&mut self, seq: u16, replies: u32) {
+        let last = seq.wrapping_add(replies.min(u16::MAX as u32 / 2) as u16);
+        // next_seq() gives last + 3, whose seq + 1 (last + 4) no burst reply has.
+        SEQ.store(last.wrapping_add(1), Ordering::Relaxed);
     }
 
     /// Send a request and wait for its ACK / NAK (retrying). Returns the reply.
@@ -309,6 +328,12 @@ impl<'a> Ftp<'a> {
 
     /// Read a whole file.
     pub fn read(&mut self, path: &str, progress: FtpProgress) -> Result<Vec<u8>, String> {
+        Ok(self.read_at_most(path, u32::MAX, progress)?.unwrap_or_default())
+    }
+
+    /// Read a whole file of at most `max` bytes; None (having read a little more, or nothing
+    /// when the vehicle gives the size) when it is bigger.
+    pub fn read_at_most(&mut self, path: &str, max: u32, progress: FtpProgress) -> Result<Option<Vec<u8>>, String> {
         self.reset_sessions();
         let open = self.expect_ack(&format!("open {path}"), OPEN_FILE_RO, 0, 0, path.as_bytes())?;
         let session = open.session;
@@ -316,17 +341,20 @@ impl<'a> Ftp<'a> {
             Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
             None => 0,
         };
-        let result = self.read_session(path, session, size, progress);
+        let result = if size > max { Ok(None) } else { self.read_session(path, session, size, max, progress) };
         self.terminate(session);
         result
     }
 
-    fn read_session(&mut self, path: &str, session: u8, size: u32, progress: FtpProgress) -> Result<Vec<u8>, String> {
+    fn read_session(&mut self, path: &str, session: u8, size: u32, max: u32, progress: FtpProgress) -> Result<Option<Vec<u8>>, String> {
         let mut file = Assembly::new(size);
         let mut burst = true;
         let mut quiet_bursts = 0;
         while !file.done() {
             self.cancelled()?;
+            if file.bytes() > max as u64 {
+                return Ok(None);
+            }
             if !burst {
                 let at = file.next();
                 self.read_one(path, session, at, &mut file)?;
@@ -334,7 +362,7 @@ impl<'a> Ftp<'a> {
                 continue;
             }
             let before = file.bytes();
-            match self.burst(session, &mut file, progress)? {
+            match self.burst(session, &mut file, max, progress)? {
                 BurstEnd::Ended => {}
                 // No burst mode, or a burst that hit the end of the file: whatever is still
                 // missing is read one packet at a time (a single read's end of file is exact).
@@ -355,7 +383,7 @@ impl<'a> Ftp<'a> {
                 quiet_bursts = 0;
             }
         }
-        Ok(file.finish())
+        Ok(Some(file.finish()))
     }
 
     fn read_one(&mut self, path: &str, session: u8, at: u32, file: &mut Assembly) -> Result<(), String> {
@@ -370,9 +398,23 @@ impl<'a> Ftp<'a> {
 
     /// One burst from the first missing byte; ends at the vehicle's `burst_complete` or end of
     /// file, or when it goes quiet.
-    fn burst(&mut self, session: u8, file: &mut Assembly, progress: FtpProgress) -> Result<BurstEnd, String> {
+    fn burst(&mut self, session: u8, file: &mut Assembly, max: u32, progress: FtpProgress) -> Result<BurstEnd, String> {
         let start = file.next();
         let seq = self.next_seq();
+        let mut heard = 0;
+        let end = self.burst_from(seq, start, session, file, max, progress, &mut heard);
+        // Every reply the vehicle may have sent: one per packet to the end of the file, and the
+        // end; with no size, those heard and a margin for a lost tail.
+        let replies = match file.size {
+            0 => heard + 64,
+            s => heard.max(s.saturating_sub(start).div_ceil(MAX_DATA as u32) + 1),
+        };
+        self.skip_burst(seq, replies);
+        end
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn burst_from(&mut self, seq: u16, start: u32, session: u8, file: &mut Assembly, max: u32, progress: FtpProgress, replies: &mut u32) -> Result<BurstEnd, String> {
         let mut heard = false;
         let mut attempts = 0;
         let mut deadline = Instant::now();
@@ -402,6 +444,7 @@ impl<'a> Ftp<'a> {
                 continue;
             }
             heard = true;
+            *replies = (*replies).max(r.seq.wrapping_sub(seq) as u32);
             match r.nak_code() {
                 Some(ERR_EOF) => return Ok(BurstEnd::EndOfFile),
                 Some(ERR_UNKNOWN_COMMAND) => return Ok(BurstEnd::Unsupported),
@@ -410,23 +453,26 @@ impl<'a> Ftp<'a> {
             }
             file.put(r.offset, &r.data);
             progress(file.bytes(), file.size as u64);
-            if r.burst_complete || file.done() {
+            if r.burst_complete || file.done() || file.bytes() > max as u64 {
                 return Ok(BurstEnd::Ended);
             }
         }
     }
 
-    /// Write a whole file, replacing one that exists, then compare it with the vehicle's CRC32
-    /// (when the vehicle computes one). A cancelled or failed write removes the partial file.
+    /// Write a whole file, replacing one that exists. The data goes to `<path>.part` first and
+    /// is compared with the vehicle's CRC32 (when the vehicle computes one); only then does it
+    /// take the place of `path`, so a failed, cancelled or corrupt upload leaves the old file.
     pub fn write(&mut self, path: &str, data: &[u8], progress: FtpProgress) -> Result<(), String> {
+        let part = format!("{path}.part");
         self.reset_sessions();
-        let mut create = self.request(CREATE_FILE, 0, 0, 0, path.as_bytes())?;
+        let mut create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
         if create.nak_code() == Some(ERR_FILE_EXISTS) {
-            self.expect_ack(&format!("replace {path}"), REMOVE_FILE, 0, 0, path.as_bytes())?;
-            create = self.request(CREATE_FILE, 0, 0, 0, path.as_bytes())?;
+            // Left by an upload that was cut off.
+            self.expect_ack(&format!("replace {part}"), REMOVE_FILE, 0, 0, part.as_bytes())?;
+            create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
         }
         if create.opcode == NAK {
-            return Err(format!("create {path}: {}", nak_text(&create)));
+            return Err(format!("create {part}: {}", nak_text(&create)));
         }
         let session = create.session;
         let total = data.len() as u64;
@@ -440,14 +486,27 @@ impl<'a> Ftp<'a> {
             progress(offset as u64 + chunk.len() as u64, total);
         }
         self.terminate(session);
-        if let Err(e) = written {
-            let _ = self.request(REMOVE_FILE, 0, 0, 0, path.as_bytes());
-            return Err(e);
-        }
-        match self.crc(path)? {
+        let checked = written.and_then(|_| match self.crc(&part)? {
             Some(remote) if remote != crc32(0, data) => Err(format!("write {path}: the vehicle's copy doesn't match (CRC32 differs)")),
             _ => Ok(()),
+        });
+        if let Err(e) = checked {
+            let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
+            return Err(e);
         }
+        // Some file systems rename over an existing file, others (FAT) refuse.
+        let first = self.rename(&part, path);
+        if first.is_ok() {
+            return Ok(());
+        }
+        match self.request(REMOVE_FILE, 0, 0, 0, path.as_bytes())?.nak_code() {
+            None | Some(ERR_FILE_NOT_FOUND) => {}
+            Some(_) => {
+                let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
+                return Err(format!("{path} was left as it was: the vehicle can't replace it ({})", first.unwrap_err()));
+            }
+        }
+        self.rename(&part, path).map_err(|e| format!("{e}: the upload is in {part}"))
     }
 
     /// The vehicle's CRC32 of a file; None when the vehicle can't compute one.

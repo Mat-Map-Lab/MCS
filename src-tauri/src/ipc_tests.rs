@@ -45,7 +45,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
-            ftp_cancel: Arc::new(AtomicBool::new(false)),
+            ftp_cancel: Arc::default(),
             keep_awake: Arc::new(crate::keep_awake::KeepAwake::new()),
         })
         .invoke_handler(tauri::generate_handler![
@@ -243,13 +243,23 @@ SERIAL0 OTG1".to_vec());
     let dir = std::env::temp_dir().join(format!("mcs-ipc-tests/ftp-{port}"));
     std::fs::create_dir_all(&dir).unwrap();
     let dest = dir.join("1.BIN");
-    let n = invoke(&webview, "ftp_download", at(1, json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap() }))).unwrap();
+    let n = invoke(&webview, "ftp_download", at(1, json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap(), "replace": true, "within": null }))).unwrap();
     assert_eq!(n, json!(3000));
     assert_eq!(std::fs::read(&dest).unwrap(), (0..3000u32).map(|i| i as u8).collect::<Vec<_>>());
     assert!(wait_until(Duration::from_secs(2), || progress.lock().unwrap().iter().any(|e| e["done"] == 3000)));
     assert_eq!(progress.lock().unwrap()[0]["direction"], "download");
     assert_eq!(progress.lock().unwrap()[0]["path"], "/APM/LOGS/1.BIN");
     assert_eq!(progress.lock().unwrap()[0]["total"], 3000);
+
+    // A folder download keeps files already there and writes nowhere but the folder picked.
+    let folder = json!({ "path": "/APM/LOGS/1.BIN", "dest": dest.to_str().unwrap(), "replace": false, "within": dir.to_str().unwrap() });
+    std::fs::write(&dest, b"mine").unwrap();
+    assert_eq!(invoke(&webview, "ftp_download", at(1, folder)), Ok(json!(null)));
+    assert_eq!(std::fs::read(&dest).unwrap(), b"mine");
+    let outside = dir.join("..").join("escaped.BIN");
+    let escape = json!({ "path": "/APM/LOGS/1.BIN", "dest": outside.to_str().unwrap(), "replace": false, "within": dir.to_str().unwrap() });
+    assert!(invoke(&webview, "ftp_download", at(1, escape)).is_err());
+    assert!(!outside.exists());
 
     let source = dir.join("script.lua");
     std::fs::write(&source, "-- hello

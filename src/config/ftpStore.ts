@@ -111,6 +111,14 @@ export function transferRate(t: Transfer, now: number): string | null {
   return `${formatSize(rate)}/s${left}`;
 }
 
+/** A name from the vehicle that can't be a file or folder on this PC, as one path part (a
+ *  folder download would otherwise put it elsewhere, or fail). */
+export function localNameProblem(name: string): string | null {
+  if (!name || name === "." || name === ".." || /[<>:"/\\|?*\x00-\x1f]/.test(name) || /[. ]$/.test(name)) return "not a name a file on this PC can have";
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name)) return "a reserved name on Windows";
+  return null;
+}
+
 /** A name the vehicle can store as one path part. */
 export function nameProblem(name: string): string | null {
   if (!name.trim()) return "Type a name";
@@ -151,15 +159,17 @@ function compidOf(t: ComponentId): number | null {
   return snapshotStore.get().vehicles.some((v) => v.sysid === t.sysid && v.compid === t.compid) ? null : t.compid;
 }
 
-const sameTarget = (a: ComponentId | null, b: ComponentId | null) => a?.sysid === b?.sysid && a?.compid === b?.compid;
+export const sameTarget = (a: ComponentId | null, b: ComponentId | null) => a?.sysid === b?.sysid && a?.compid === b?.compid;
 
 let listGen = 0;
 
-/** Read folder `path` of `target` (default: the one shown). */
+/** Read folder `path` of `target` (default: the one shown). The entries of another folder go
+ *  at once: none are shown that don't belong to the folder named. */
 export async function openFolder(path: string, target: ComponentId | null = filesStore.get().target ?? currentTarget()): Promise<void> {
   const gen = ++listGen;
-  const changedTarget = !sameTarget(target, filesStore.get().target);
-  update({ target, path, listing: true, error: null, ...(changedTarget ? { entries: [] } : {}) });
+  const cur = filesStore.get();
+  const moved = !sameTarget(target, cur.target) || path !== cur.path;
+  update({ target, path, listing: true, error: null, ...(moved ? { entries: [] } : {}) });
   if (!target) {
     update({ listing: false, entries: [], error: null });
     return;
@@ -174,78 +184,100 @@ export async function openFolder(path: string, target: ComponentId | null = file
 
 export const refresh = () => openFolder(filesStore.get().path);
 
-/** The shown component, for a command. */
-function targetNow(): [ComponentId, number | null] {
-  const target = filesStore.get().target;
+/** A component and one of its folders: what an action works on, taken once when it starts. */
+export interface Place {
+  target: ComponentId;
+  path: string;
+}
+
+/** The folder shown and its component. */
+export function here(): Place {
+  const { target, path } = filesStore.get();
   if (!target) throw new Error("No vehicle");
-  return [target, compidOf(target)];
+  return { target, path };
+}
+
+/** Whether `p` is still the folder shown, with its listing read. */
+export function stillHere(p: Place): boolean {
+  const s = filesStore.get();
+  return sameTarget(p.target, s.target) && p.path === s.path && !s.listing && !s.error;
 }
 
 /** Set when Cancel is pressed during a batch: no more files start. */
 let stopped = false;
 
-/** Run one file's transfer, shown in the status line while it runs. */
-async function transfer<T>(path: string, direction: FtpDirection, batch: Transfer["batch"], run: (t: ComponentId, compid: number | null) => Promise<T>): Promise<T> {
-  const [target, compid] = targetNow();
+/** Run one file's transfer on `p`'s component, shown in the status line while it runs. */
+async function transfer<T>(p: Place, path: string, direction: FtpDirection, batch: Transfer["batch"], run: (sysid: number, compid: number | null) => Promise<T>): Promise<T> {
   update({ transfer: { path, direction, done: 0, total: 0, started: performance.now(), batch } });
   try {
-    return await run(target, compid);
+    return await run(p.target.sysid, compidOf(p.target));
   } finally {
     update({ transfer: null });
   }
 }
 
-/** One file to `dest` on this PC; its size. */
-export const download = (path: string, dest: string) => {
+/** File `name` of `p` to `dest` on this PC (replacing a file there); its size. */
+export const download = (p: Place, name: string, dest: string) => {
   stopped = false;
-  return transfer(path, "download", null, (t, c) => api.ftpDownload(t.sysid, c, path, dest));
+  const path = joinPath(p.path, name);
+  return transfer(p, path, "download", null, async (s, c) => (await api.ftpDownload(s, c, path, dest, true)) ?? 0);
 };
-export const viewText = (path: string) => {
+export const viewText = (p: Place, name: string) => {
   stopped = false;
-  return transfer(path, "download", null, (t, c) => api.ftpReadText(t.sysid, c, path));
+  const path = joinPath(p.path, name);
+  return transfer(p, path, "download", null, (s, c) => api.ftpReadText(s, c, path));
 };
 
 export interface BatchResult {
   files: number;
   bytes: number;
+  /** Files left alone: one of that name was already on this PC. */
+  skipped: number;
   /** "name: why" for each file that failed. */
   failed: string[];
 }
 
-/** Every file under `entries` of the folder shown (folders read recursively), with where each
- *  goes under `destDir` on this PC. */
-async function filesUnder(entries: FtpEntry[], destDir: string): Promise<{ remote: string; local: string; name: string }[]> {
-  const [t, c] = targetNow();
+/** Every file under `entries` of folder `p` (folders read recursively), with where each goes
+ *  under `destDir` on this PC; names this PC can't have go to `failed`. */
+async function filesUnder(p: Place, entries: FtpEntry[], destDir: string, failed: string[]): Promise<{ remote: string; local: string; name: string }[]> {
+  const compid = compidOf(p.target);
   const out: { remote: string; local: string; name: string }[] = [];
   const walk = async (dir: string, local: string, list: FtpEntry[]) => {
     for (const e of list) {
       if (stopped) throw "cancelled";
       const remote = joinPath(dir, e.name);
-      if (e.kind === "file") out.push({ remote, local: joinLocal(local, e.name), name: e.name });
+      const bad = localNameProblem(e.name);
+      if (bad) failed.push(`${remote}: ${bad}`);
+      else if (e.kind === "file") out.push({ remote, local: joinLocal(local, e.name), name: e.name });
       else {
         update({ transfer: { path: remote, direction: "download", done: 0, total: 0, started: performance.now(), batch: { index: 0, count: 0 } } });
-        await walk(remote, joinLocal(local, e.name), await api.ftpList(t.sysid, c, remote));
+        await walk(remote, joinLocal(local, e.name), await api.ftpList(p.target.sysid, compid, remote));
       }
     }
   };
   try {
-    await walk(filesStore.get().path, destDir, entries);
+    await walk(p.path, destDir, entries);
   } finally {
     update({ transfer: null });
   }
   return out;
 }
 
-/** Download files and whole folders of the folder shown into `destDir`, keeping the folders. */
-export async function downloadMany(entries: FtpEntry[], destDir: string): Promise<BatchResult> {
+/** Download files and whole folders of folder `p` into `destDir`, keeping the folders. A file
+ *  already on this PC is kept (skipped); nothing is written outside `destDir`. */
+export async function downloadMany(p: Place, entries: FtpEntry[], destDir: string): Promise<BatchResult> {
   stopped = false;
-  const jobs = await filesUnder(entries, destDir);
-  const r: BatchResult = { files: 0, bytes: 0, failed: [] };
+  const r: BatchResult = { files: 0, bytes: 0, skipped: 0, failed: [] };
+  const jobs = await filesUnder(p, entries, destDir, r.failed);
   for (const [i, j] of jobs.entries()) {
     if (stopped) throw "cancelled";
     try {
-      r.bytes += await transfer(j.remote, "download", { index: i + 1, count: jobs.length }, (t, c) => api.ftpDownload(t.sysid, c, j.remote, j.local));
-      r.files++;
+      const n = await transfer(p, j.remote, "download", { index: i + 1, count: jobs.length }, (s, c) => api.ftpDownload(s, c, j.remote, j.local, false, destDir));
+      if (n === null) r.skipped++;
+      else {
+        r.bytes += n;
+        r.files++;
+      }
     } catch (e) {
       if (String(e) === "cancelled") throw e;
       r.failed.push(`${j.name}: ${e}`);
@@ -254,19 +286,17 @@ export async function downloadMany(entries: FtpEntry[], destDir: string): Promis
   return r;
 }
 
-/** Upload files from this PC into the folder shown (replacing ones with the same name). */
-export async function uploadMany(sources: string[]): Promise<BatchResult> {
+/** Upload files from this PC into folder `p` (replacing ones with the same name). */
+export async function uploadMany(p: Place, sources: string[]): Promise<BatchResult> {
   stopped = false;
-  const dir = filesStore.get().path;
-  const r: BatchResult = { files: 0, bytes: 0, failed: [] };
+  const r: BatchResult = { files: 0, bytes: 0, skipped: 0, failed: [] };
   try {
     for (const [i, source] of sources.entries()) {
       if (stopped) throw "cancelled";
       const name = baseName(source);
+      const path = joinPath(p.path, name);
       try {
-        await transfer(joinPath(dir, name), "upload", sources.length > 1 ? { index: i + 1, count: sources.length } : null, (t, c) =>
-          api.ftpUpload(t.sysid, c, source, joinPath(dir, name)),
-        );
+        await transfer(p, path, "upload", sources.length > 1 ? { index: i + 1, count: sources.length } : null, (s, c) => api.ftpUpload(s, c, source, path));
         r.files++;
       } catch (e) {
         if (String(e) === "cancelled") throw e;
@@ -274,7 +304,8 @@ export async function uploadMany(sources: string[]): Promise<BatchResult> {
       }
     }
   } finally {
-    await refresh();
+    const s = filesStore.get();
+    if (sameTarget(p.target, s.target) && p.path === s.path) await refresh();
   }
   return r;
 }
@@ -287,23 +318,25 @@ export const cancelTransfer = () => {
   return api.ftpCancel();
 };
 
-/** A one-step operation on the shown component; the folder is read again after a change. */
-async function op<T>(run: (t: ComponentId, compid: number | null) => Promise<T>, reread = true): Promise<T> {
-  const [t, c] = targetNow();
-  const r = await run(t, c);
+/** A one-step operation on `p`'s component; the folder shown is read again after a change. */
+async function op<T>(p: Place, run: (sysid: number, compid: number | null) => Promise<T>, reread = true): Promise<T> {
+  const r = await run(p.target.sysid, compidOf(p.target));
   if (reread) await refresh();
   return r;
 }
 
-/** Delete files and empty folders of the folder shown; "name: why" for each that stayed. */
-export async function removeMany(entries: FtpEntry[]): Promise<string[]> {
-  const [t, c] = targetNow();
-  const dir = filesStore.get().path;
+/** Delete files and empty folders of folder `p`; "name: why" for each that stayed. Only entries
+ *  of the listing shown for `p` (none while another folder's listing is on its way). */
+export async function removeMany(p: Place, entries: FtpEntry[]): Promise<string[]> {
+  if (!stillHere(p) || entries.some((e) => !filesStore.get().entries.some((x) => x.name === e.name && x.kind === e.kind))) {
+    throw new Error("The folder shown changed: nothing was deleted");
+  }
+  const compid = compidOf(p.target);
   const failed: string[] = [];
   try {
     for (const e of entries) {
       try {
-        await api.ftpRemove(t.sysid, c, joinPath(dir, e.name), e.kind);
+        await api.ftpRemove(p.target.sysid, compid, joinPath(p.path, e.name), e.kind);
       } catch (err) {
         failed.push(`${e.name}: ${e.kind === "dir" && String(err).endsWith("failed") ? "not empty" : err}`);
       }
@@ -314,12 +347,9 @@ export async function removeMany(entries: FtpEntry[]): Promise<string[]> {
   return failed;
 }
 
-export const createFolder = (name: string) => op((t, c) => api.ftpCreateDir(t.sysid, c, joinPath(filesStore.get().path, name)));
-export const rename = (from: string, to: string) => {
-  const dir = filesStore.get().path;
-  return op((t, c) => api.ftpRename(t.sysid, c, joinPath(dir, from), joinPath(dir, to)));
-};
-export const crc = (name: string) => op((t, c) => api.ftpCrc(t.sysid, c, joinPath(filesStore.get().path, name)), false);
+export const createFolder = (p: Place, name: string) => op(p, (s, c) => api.ftpCreateDir(s, c, joinPath(p.path, name)));
+export const rename = (p: Place, from: string, to: string) => op(p, (s, c) => api.ftpRename(s, c, joinPath(p.path, from), joinPath(p.path, to)));
+export const crc = (p: Place, name: string) => op(p, (s, c) => api.ftpCrc(s, c, joinPath(p.path, name)), false);
 
 let started = false;
 /** Follow `ftp-progress` (once). */

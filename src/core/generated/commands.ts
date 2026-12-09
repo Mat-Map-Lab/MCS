@@ -58,7 +58,7 @@ export interface Commands {
   ftp_cancel: { args: { }; result: void };
   ftp_crc: { args: { sysid: number; compid?: number | null; path: string }; result: number | null };
   ftp_create_dir: { args: { sysid: number; compid?: number | null; path: string }; result: void };
-  ftp_download: { args: { sysid: number; compid?: number | null; path: string; dest: string }; result: number };
+  ftp_download: { args: { sysid: number; compid?: number | null; path: string; dest: string; replace: boolean; within?: string | null }; result: number | null };
   ftp_list: { args: { sysid: number; compid?: number | null; path: string }; result: Array<FtpEntry> };
   ftp_read_text: { args: { sysid: number; compid?: number | null; path: string }; result: string };
   ftp_remove: { args: { sysid: number; compid?: number | null; path: string; kind: FtpEntryKind }; result: void };

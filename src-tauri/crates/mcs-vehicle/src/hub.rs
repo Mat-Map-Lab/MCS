@@ -218,6 +218,8 @@ fn clear_state(shared: &Shared) {
 pub struct Hub {
     shared: Arc<Shared>,
     link: LinkSlot,
+    /// Counts links opened and closed: [`Hub::send_on`] sends only on the link it names.
+    link_id: AtomicU64,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
     /// Where telemetry logs are recorded (None: not recorded).
@@ -250,6 +252,7 @@ impl Hub {
                 terrain: TerrainServer::default(),
             }),
             link: Arc::new(Mutex::new(None)),
+            link_id: AtomicU64::new(0),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
@@ -377,7 +380,11 @@ impl Hub {
             }
         })?;
 
-        *self.link.lock().unwrap() = Some(link);
+        {
+            let mut slot = self.link.lock().unwrap();
+            *slot = Some(link);
+            self.link_id.fetch_add(1, Ordering::SeqCst);
+        }
         *self.recorder.lock().unwrap() = recorder;
         emit_link(&self.shared, LinkStatus { connected: true, description, error: None, playback });
         Ok(())
@@ -391,7 +398,11 @@ impl Hub {
     pub fn disconnect(&self) {
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
-        let old = self.link.lock().unwrap().take();
+        let old = {
+            let mut slot = self.link.lock().unwrap();
+            self.link_id.fetch_add(1, Ordering::SeqCst);
+            slot.take()
+        };
         if let Some(link) = old {
             let description = link.config.describe();
             let playback = link.config.is_playback();
@@ -745,6 +756,24 @@ impl Hub {
 
     pub fn send(&self, msg: &MavMessage) -> Result<(), String> {
         match self.link.lock().unwrap().as_ref() {
+            Some(l) => l.send(msg).map_err(|e| e.to_string()),
+            None => Err("not connected".into()),
+        }
+    }
+
+    /// Which link is open now: changes whenever a link opens or closes.
+    pub fn link_id(&self) -> u64 {
+        self.link_id.load(Ordering::SeqCst)
+    }
+
+    /// Send only if the link `link_id` named is still the open one (a conversation that started
+    /// on one link never goes on with whatever vehicle a reconnect brought).
+    pub fn send_on(&self, link_id: u64, msg: &MavMessage) -> Result<(), String> {
+        let slot = self.link.lock().unwrap();
+        if self.link_id.load(Ordering::SeqCst) != link_id {
+            return Err("the link changed".into());
+        }
+        match slot.as_ref() {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),
             None => Err("not connected".into()),
         }

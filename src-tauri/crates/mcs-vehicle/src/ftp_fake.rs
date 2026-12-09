@@ -1,8 +1,8 @@
 //! A MAVLink FTP server over an in-memory file system, for the loopback tests and the
 //! `sim_vehicle` example: no I/O, [`FakeFtp::handle`] turns one request payload into the
 //! replies a vehicle would send. Behaves as ArduPilot does where the spec leaves room: one
-//! session, bursts run to the end of the file, `CreateFile` replaces a file, and a repeated
-//! sequence number gets the last reply again.
+//! session, bursts run to the end of the file, `CreateFile` replaces a file, and a request
+//! numbered one less than the last reply gets that reply again (a retry whose answer was lost).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,9 +17,11 @@ pub struct FakeFtp {
     pub burst_max: usize,
     /// Report file sizes on open (else 0, as for some virtual files).
     pub sizes_on_open: bool,
+    /// `Rename` onto an existing file replaces it (else it fails, as on FAT).
+    pub rename_replaces: bool,
     session: Option<Session>,
-    /// The last request's sequence number and the replies it got.
-    last: Option<(u16, Vec<[u8; 251]>)>,
+    /// The last reply sent.
+    last: Option<[u8; 251]>,
 }
 
 struct Session {
@@ -45,7 +47,7 @@ impl Default for FakeFtp {
     fn default() -> Self {
         let mut dirs = BTreeSet::new();
         dirs.insert("/".to_string());
-        FakeFtp { files: BTreeMap::new(), dirs, burst: true, burst_max: 0, sizes_on_open: true, session: None, last: None }
+        FakeFtp { files: BTreeMap::new(), dirs, burst: true, burst_max: 0, sizes_on_open: true, rename_replaces: true, session: None, last: None }
     }
 }
 
@@ -68,13 +70,15 @@ impl FakeFtp {
     /// The replies to one request payload.
     pub fn handle(&mut self, payload: &[u8; 251]) -> Vec<[u8; 251]> {
         let req = Packet::decode(payload);
-        if let Some((seq, replies)) = &self.last
-            && *seq == req.seq
+        if let Some(last) = self.last
+            && Packet::decode(&last).seq == req.seq.wrapping_add(1)
         {
-            return replies.clone();
+            return vec![last];
         }
         let replies: Vec<[u8; 251]> = self.answer(&req).into_iter().map(|p| p.encode()).collect();
-        self.last = Some((req.seq, replies.clone()));
+        if let Some(last) = replies.last() {
+            self.last = Some(*last);
+        }
         replies
     }
 
@@ -218,7 +222,9 @@ impl FakeFtp {
                 let mut parts = req.data.split(|&b| b == 0);
                 let from = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
                 let to = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
-                if let Some(d) = self.files.remove(&from) {
+                if self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces {
+                    vec![nak(ERR_FAIL)]
+                } else if let Some(d) = self.files.remove(&from) {
                     self.files.insert(to, d);
                     vec![ack(Vec::new())]
                 } else if self.dirs.contains(&from) && from != "/" {

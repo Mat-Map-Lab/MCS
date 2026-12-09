@@ -110,8 +110,11 @@ export const api = {
   // SETUP > MAVFTP: the files of component `compid` of `sysid` (null: its autopilot). One
   // conversation at a time; reads and writes report `ftp-progress`.
   ftpList: (sysid: number, compid: number | null, path: string) => call("ftp_list", { sysid, compid, path }),
-  /** Copy a vehicle file to `dest` on this PC; resolves to its size in bytes. */
-  ftpDownload: (sysid: number, compid: number | null, path: string, dest: string) => call("ftp_download", { sysid, compid, path, dest }),
+  /** Copy a vehicle file to `dest` on this PC; resolves to its size in bytes. `replace`: a file
+   *  already there is replaced (else kept, resolving to null); `within`: `dest` must be in this
+   *  folder (a folder download, whose names come from the vehicle). */
+  ftpDownload: (sysid: number, compid: number | null, path: string, dest: string, replace: boolean, within: string | null = null) =>
+    call("ftp_download", { sysid, compid, path, dest, replace, within }),
   /** Copy `source` on this PC to `path` on the vehicle (replacing it), checked by the vehicle's CRC32. */
   ftpUpload: (sysid: number, compid: number | null, source: string, path: string) => call("ftp_upload", { sysid, compid, source, path }),
   /** A vehicle file as text, for viewing (at most 256 KiB). */

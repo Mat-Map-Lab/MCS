@@ -5,7 +5,7 @@ import { act as reactAct, fireEvent, render, screen } from "@testing-library/rea
 import { describe, expect, it } from "vitest";
 import type { FtpEntry } from "../core/types";
 import { startApp, vehicle } from "../test/harness";
-import { crumbs, formatDuration, formatSize, joinLocal, joinPath, nameProblem, parentPath, sortEntries, transferRate } from "./ftpStore";
+import { crumbs, formatDuration, formatSize, joinLocal, joinPath, localNameProblem, nameProblem, parentPath, sortEntries, transferRate } from "./ftpStore";
 
 const settle = () => reactAct(() => new Promise((r) => setTimeout(r, 0)));
 
@@ -47,6 +47,11 @@ describe("paths and sizes", () => {
     expect(nameProblem("..")).toBeTruthy();
     expect(nameProblem("scripts")).toBeNull();
   });
+  it("refuses vehicle names a file on this PC can't have", () => {
+    for (const bad of ["..", ".", "a\\b", "a/b", "c:x", "x.", "CON", "lpt1.txt", ""]) expect(localNameProblem(bad), bad).toBeTruthy();
+    expect(localNameProblem("00000001.BIN")).toBeNull();
+    expect(localNameProblem("LASTLOG.TXT")).toBeNull();
+  });
 });
 
 /** A vehicle's folders by path. */
@@ -54,7 +59,9 @@ type Fs = Record<string, FtpEntry[]>;
 const file = (name: string, size: number): FtpEntry => ({ name, kind: "file", size });
 const dir = (name: string): FtpEntry => ({ name, kind: "dir", size: 0 });
 
-async function open(opts: { armed?: boolean; answer?: boolean; connected?: boolean } = {}) {
+async function open(opts: { armed?: boolean; answer?: boolean; connected?: boolean; armInDialog?: boolean; hold?: string } = {}) {
+  /** Listings of `opts.hold` wait for these. */
+  const held: (() => void)[] = [];
   const fs: Fs = {
     "/": [dir("APM"), dir("@SYS")],
     "/APM": [dir("LOGS"), file("notes.txt", 12)],
@@ -68,7 +75,8 @@ async function open(opts: { armed?: boolean; answer?: boolean; connected?: boole
       if (cmd === "ftp_list") {
         const list = fs[a.path as string];
         if (!list) throw `list ${a.path}: not found`;
-        return list.map((e) => ({ ...e })); // a new list each time, as from Rust
+        const copy = list.map((e) => ({ ...e })); // a new list each time, as from Rust
+        return a.path === opts.hold ? new Promise((r) => held.push(() => r(copy))) : copy;
       }
       if (cmd === "ftp_create_dir") {
         const p = a.path as string;
@@ -90,10 +98,10 @@ async function open(opts: { armed?: boolean; answer?: boolean; connected?: boole
         fs["/APM"].push(file("hello.lua", 9));
         return null;
       }
-      if (cmd === "ftp_download") return 12;
+      if (cmd === "ftp_download") return String(a.dest).includes("kept") ? null : 12;
       if (cmd === "ftp_read_text") return "hello vehicle";
       if (cmd === "ftp_crc") return 0x2dfd2d88;
-      if (cmd === "plugin:dialog|save") return "C:/out/notes.txt";
+      if (cmd === "plugin:dialog|save") return opts.armInDialog ? app.sendTelemetry(vehicle({ armed: true })).then(() => "C:/out/notes.txt") : "C:/out/notes.txt";
       if (cmd === "plugin:dialog|open") return (a.options as { directory?: boolean }).directory ? "C:\\out" : ["C:/in/hello.lua"];
       if (cmd === "plugin:dialog|message") {
         asked.push(String(a.message));
@@ -106,7 +114,7 @@ async function open(opts: { armed?: boolean; answer?: boolean; connected?: boole
   const { VehicleFiles } = await import("./VehicleFiles");
   render(<VehicleFiles />);
   await settle();
-  return { app, fs, asked };
+  return { app, fs, asked, held };
 }
 
 const rows = () => [...document.querySelectorAll(".ftp-table tbody tr td.ftp-name")].map((td) => td.textContent?.replace(/^📁|^📄/, ""));
@@ -160,7 +168,7 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.mouseDown(row("notes.txt"));
     fireEvent.click(screen.getByText("⇩ Download…"));
     await settle();
-    expect(ftpCalls(app, "ftp_download")).toEqual([{ sysid: 1, compid: null, path: "/APM/notes.txt", dest: "C:/out/notes.txt" }]);
+    expect(ftpCalls(app, "ftp_download")).toEqual([{ sysid: 1, compid: null, path: "/APM/notes.txt", dest: "C:/out/notes.txt", replace: true, within: null }]);
     expect(document.body.textContent).toContain("Downloaded notes.txt (12 B)");
 
     fireEvent.click(screen.getByText("View"));
@@ -255,6 +263,46 @@ describe("SETUP > MAVFTP", () => {
     expect(ftpCalls(app, "ftp_download")).toEqual([]);
   });
 
+  it("asks when the vehicle arms while the file dialog is open", async () => {
+    const { app, asked } = await open({ armInDialog: true, answer: false });
+    fireEvent.doubleClick(row("APM"));
+    await settle();
+    fireEvent.mouseDown(row("notes.txt"));
+    fireEvent.click(screen.getByText("⇩ Download…"));
+    await settle();
+    await settle();
+    expect(asked[0]).toMatch(/ARMED/);
+    expect(ftpCalls(app, "ftp_download")).toEqual([]);
+  });
+
+  it("shows no rows of the last folder while the next one is read", async () => {
+    const { app, held } = await open({ hold: "/APM" });
+    fireEvent.doubleClick(row("APM"));
+    await settle();
+    expect(rows()).not.toContain("APM");
+    expect(rows()).not.toContain("@SYS");
+    expect(screen.getByText("Delete").closest("button")?.disabled).toBe(true);
+    held.forEach((r) => r());
+    await settle();
+    expect(rows()).toEqual(["..", "LOGS", "notes.txt"]);
+    expect(ftpCalls(app, "ftp_remove")).toEqual([]);
+  });
+
+  it("starts a Delete confirmation over when the selection changes", async () => {
+    const { app } = await open();
+    fireEvent.doubleClick(row("APM"));
+    await settle();
+    fireEvent.mouseDown(row("notes.txt"));
+    fireEvent.click(screen.getByText("Delete"));
+    const deleteButton = () => screen.getByText("Delete").closest("button")!;
+    expect(deleteButton().className).toContain("confirm");
+    fireEvent.mouseDown(row("LOGS"));
+    expect(deleteButton().className).not.toContain("confirm");
+    fireEvent.click(screen.getByText("Delete"));
+    await settle();
+    expect(ftpCalls(app, "ftp_remove")).toEqual([]);
+  });
+
   it("has a right-click menu for a file, for several, and for the folder", async () => {
     const { app } = await open();
     fireEvent.doubleClick(row("APM"));
@@ -311,10 +359,27 @@ describe("SETUP > MAVFTP", () => {
     await settle();
     await settle();
     expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, path: "/APM/LOGS/old" });
-    expect(ftpCalls(app, "ftp_download").map((c) => [c.path, c.dest])).toEqual([
-      ["/APM/LOGS/old/00000000.BIN", "C:\\out\\old\\00000000.BIN"],
-      ["/APM/LOGS/00000002.BIN", "C:\\out\\00000002.BIN"],
+    expect(ftpCalls(app, "ftp_download").map((c) => [c.path, c.dest, c.replace, c.within])).toEqual([
+      ["/APM/LOGS/old/00000000.BIN", "C:\\out\\old\\00000000.BIN", false, "C:\\out"],
+      ["/APM/LOGS/00000002.BIN", "C:\\out\\00000002.BIN", false, "C:\\out"],
     ]);
     expect(document.body.textContent).toContain("Downloaded 2 files (24 B)");
+  });
+
+  it("keeps files already on this PC and refuses names it can't have in a folder download", async () => {
+    const { app, fs } = await open();
+    fs["/APM/LOGS/old"] = [file("kept.BIN", 10), file("..", 5), file("a:b", 5), file("new.BIN", 7)];
+    fireEvent.doubleClick(row("APM"));
+    await settle();
+    fireEvent.doubleClick(row("LOGS"));
+    await settle();
+    fireEvent.mouseDown(row("old"));
+    fireEvent.click(screen.getByText("⇩ Download…"));
+    await settle();
+    await settle();
+    expect(ftpCalls(app, "ftp_download").map((c) => c.dest)).toEqual(["C:\\out\\old\\kept.BIN", "C:\\out\\old\\new.BIN"]);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Downloaded 1 file (12 B); 1 already there, kept; 2 failed");
+    expect(text).toContain("/APM/LOGS/old/a:b: not a name a file on this PC can have");
   });
 });

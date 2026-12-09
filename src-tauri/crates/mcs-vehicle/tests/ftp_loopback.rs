@@ -32,6 +32,11 @@ fn heartbeat() -> MavMessage {
 
 /// A vehicle serving `fs`; drops every `drop_every`-th packet it sends (0: none).
 fn start(fs: FakeFtp, drop_every: usize) -> (Hub, Fs) {
+    start_dropping(fs, move |n, _| drop_every > 0 && n.is_multiple_of(drop_every))
+}
+
+/// A vehicle serving `fs` that drops the packets `drop(n, packet)` picks (`n` counts from 1).
+fn start_dropping(fs: FakeFtp, drop: impl Fn(usize, &ftp::Packet) -> bool + Send + 'static) -> (Hub, Fs) {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let fs = Arc::new(Mutex::new(fs));
@@ -61,7 +66,7 @@ fn start(fs: FakeFtp, drop_every: usize) -> (Hub, Fs) {
                 let replies = fs.lock().unwrap().handle(&f.payload);
                 for payload in replies {
                     let n = sent.fetch_add(1, Ordering::Relaxed) + 1;
-                    if drop_every > 0 && n.is_multiple_of(drop_every) {
+                    if drop(n, &ftp::Packet::decode(&payload)) {
                         continue;
                     }
                     let reply = MavMessage::FILE_TRANSFER_PROTOCOL(apm::FILE_TRANSFER_PROTOCOL_DATA {
@@ -216,4 +221,60 @@ fn parameter_read_does_not_wait_for_a_transfer() {
     assert_eq!(ftp::read_file(&hub, SYSID, COMPID, "/f", &|_, _| {}).unwrap_err(), "a file transfer is running");
     drop(held);
     assert_eq!(ftp::read_file(&hub, SYSID, COMPID, "/f", &|_, _| {}).unwrap(), b"x");
+}
+
+#[test]
+fn lost_first_packet_of_a_burst_that_hit_the_end() {
+    // Two packets and the end of file: losing the first leaves a hole to read after the burst,
+    // with a request the vehicle must not take for a retry of the burst's last reply.
+    let mut fs = FakeFtp::default();
+    let data = bytes(300, 9);
+    fs.put("/f", data.clone());
+    let dropped = AtomicBool::new(false);
+    let (hub, _fs) = start_dropping(fs, move |_, p| {
+        let first = p.req_opcode == ftp::BURST_READ_FILE && p.opcode == ftp::ACK && p.offset == 0;
+        first && !dropped.swap(true, Ordering::Relaxed)
+    });
+    assert_eq!(Ftp::new(&hub, SYSID, COMPID).read("/f", &|_, _| {}).unwrap(), data);
+}
+
+#[test]
+fn a_failed_upload_keeps_the_old_file() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    let (hub, fs) = start(fs, 0);
+    let cancel = AtomicBool::new(false);
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID).cancel_on(&cancel);
+    let err = ftp.write("/s/a.lua", &bytes(5000, 10), &|done, _| cancel.store(done > 1000, Ordering::Relaxed)).unwrap_err();
+    assert_eq!(err, "cancelled");
+    cancel.store(false, Ordering::Relaxed);
+    let f = fs.lock().unwrap();
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]), "old file kept");
+    assert_eq!(f.file("/s/a.lua.part"), None, "partial upload removed");
+}
+
+#[test]
+fn replace_where_rename_cannot_overwrite() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    fs.rename_replaces = false;
+    let (hub, fs) = start(fs, 0);
+    Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap();
+    let f = fs.lock().unwrap();
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"new"[..]));
+    assert_eq!(f.file("/s/a.lua.part"), None);
+}
+
+#[test]
+fn read_at_most_stops_at_the_limit() {
+    let mut fs = FakeFtp::default();
+    fs.put("/big", bytes(20_000, 11));
+    fs.put("/small", b"hi".to_vec());
+    fs.sizes_on_open = false;
+    let (hub, _fs) = start(fs, 0);
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID);
+    let got = Mutex::new(0);
+    assert_eq!(ftp.read_at_most("/big", 1000, &|d, _| *got.lock().unwrap() = d).unwrap(), None);
+    assert!(*got.lock().unwrap() < 20_000, "stopped before the end");
+    assert_eq!(ftp.read_at_most("/small", 1000, &|_, _| {}).unwrap(), Some(b"hi".to_vec()));
 }

@@ -17,6 +17,7 @@ import "./vehicleFiles.css";
 import {
   type BatchResult,
   PLACES,
+  type Place,
   type SortKey,
   baseName,
   cancelTransfer,
@@ -28,6 +29,7 @@ import {
   downloadMany,
   filesStore,
   formatSize,
+  here,
   joinPath,
   nameProblem,
   onLink,
@@ -36,8 +38,10 @@ import {
   refresh,
   removeMany,
   rename,
+  sameTarget,
   sortEntries,
   startFiles,
+  stillHere,
   transferRate,
   uploadMany,
   viewText,
@@ -120,6 +124,8 @@ export function VehicleFiles() {
   const sel = rows.filter((e) => selected.includes(e.name));
   const one = sel.length === 1 ? sel[0] : null;
   const oneFile = one?.kind === "file" ? one : null;
+  // A Delete half confirmed starts over when what it would delete changes.
+  const deleteKey = JSON.stringify([shownKey, s.path, sel.map((e) => e.name)]);
   const go = (path: string) => void openFolder(path);
   const up = parentPath(s.path);
 
@@ -133,57 +139,72 @@ export function VehicleFiles() {
       else toast(`${what}: ${text}`, { doc });
     }
   };
-  /** Transfers share the radio link: ask first while armed. */
-  const armedOk = async (what: string) =>
-    !armed || (await ask(`The vehicle is ARMED. ${what} anyway? It shares the telemetry link while it runs.`, { title: "MAVFTP", kind: "warning" }));
+  /** Just before a transfer starts (after any file dialog): the folder shown must still be
+   *  `p`, and while its vehicle is armed (now, not when the dialog opened) the user is asked
+   *  first: transfers share the radio link. */
+  const readyFor = async (p: Place, what: string) => {
+    const changed = () => {
+      const now = filesStore.get();
+      return !sameTarget(p.target, currentTarget()) || !sameTarget(p.target, now.target) || p.path !== now.path;
+    };
+    if (changed()) throw new Error("The folder or vehicle shown changed: nothing was done");
+    const armedNow = snapshotStore.get().vehicles.some((v) => v.sysid === p.target.sysid && v.armed);
+    if (armedNow && !(await ask(`The vehicle is ARMED. ${what} anyway? It shares the telemetry link while it runs.`, { title: "MAVFTP", kind: "warning" }))) return false;
+    if (changed()) throw new Error("The folder or vehicle shown changed: nothing was done");
+    return true;
+  };
   /** What a batch did, as one toast. */
   const report = (verb: string, r: BatchResult, doc: Document) => {
-    const done = `${verb} ${r.files} file${r.files === 1 ? "" : "s"} (${formatSize(r.bytes)})`;
+    const skipped = r.skipped ? `; ${r.skipped} already there, kept` : "";
+    const done = `${verb} ${r.files} file${r.files === 1 ? "" : "s"} (${formatSize(r.bytes)})${skipped}`;
     if (r.failed.length) toast(`${done}; ${r.failed.length} failed:\n${r.failed.join("\n")}`, { severity: "warn", doc });
     else toast(done, { severity: "info", doc });
   };
 
   const onDownload = (items: FtpEntry[], doc: Document) =>
     run(items.length === 1 ? `Download ${items[0].name}` : "Download", async () => {
+      const p = here();
       if (items.length === 1 && items[0].kind === "file") {
         const e = items[0];
         const dest = await save({ defaultPath: e.name });
-        if (!dest || !(await armedOk(`Download ${e.name}`))) return;
-        const n = await download(joinPath(s.path, e.name), dest);
+        if (!dest || !(await readyFor(p, `Download ${e.name}`))) return;
+        const n = await download(p, e.name, dest);
         toast(`Downloaded ${e.name} (${formatSize(n)})`, { severity: "info", doc });
         return;
       }
       const dir = await open({ directory: true, multiple: false, title: `Download ${countText(items)} into…` });
-      if (typeof dir !== "string" || !(await armedOk(`Download ${countText(items)}`))) return;
-      report("Downloaded", await downloadMany(items, dir), doc);
+      if (typeof dir !== "string" || !(await readyFor(p, `Download ${countText(items)}`))) return;
+      report("Downloaded", await downloadMany(p, items, dir), doc);
     }, doc);
   const onView = (e: FtpEntry, doc: Document) =>
     run(`View ${e.name}`, async () => {
-      if (!(await armedOk(`Read ${e.name}`))) return;
-      const path = joinPath(s.path, e.name);
-      setViewing({ path, text: await viewText(path) });
+      const p = here();
+      if (!(await readyFor(p, `Read ${e.name}`))) return;
+      setViewing({ path: joinPath(p.path, e.name), text: await viewText(p, e.name) });
     }, doc);
   const onUpload = (doc: Document) =>
     run("Upload", async () => {
-      const chosen = await open({ multiple: true, directory: false, title: `Upload into ${s.path}` });
+      const p = here();
+      const chosen = await open({ multiple: true, directory: false, title: `Upload into ${p.path}` });
       const sources = typeof chosen === "string" ? [chosen] : (chosen ?? []);
       if (!sources.length) return;
-      const replaced = sources.map(baseName).filter((n) => s.entries.some((x) => x.name === n));
-      if (replaced.length && !(await ask(`Replace ${replaced.join(", ")} in ${s.path} on the vehicle?`, { title: "MAVFTP", kind: "warning" }))) return;
-      if (!(await armedOk(`Upload ${sources.length === 1 ? baseName(sources[0]) : `${sources.length} files`}`))) return;
-      const r = await uploadMany(sources);
+      if (!stillHere(p)) throw new Error("The folder or vehicle shown changed: nothing was done");
+      const replaced = sources.map(baseName).filter((n) => filesStore.get().entries.some((x) => x.name === n));
+      if (replaced.length && !(await ask(`Replace ${replaced.join(", ")} in ${p.path} on the vehicle?`, { title: "MAVFTP", kind: "warning" }))) return;
+      if (!(await readyFor(p, `Upload ${sources.length === 1 ? baseName(sources[0]) : `${sources.length} files`}`))) return;
+      const r = await uploadMany(p, sources);
       setSelected(sources.map(baseName));
       if (sources.length === 1 && !r.failed.length) toast(`Uploaded ${baseName(sources[0])} (checked)`, { severity: "info", doc });
       else report("Uploaded", r, doc);
     }, doc);
   const onCrc = (e: FtpEntry, doc: Document) =>
     run(`CRC32 of ${e.name}`, async () => {
-      const v = await crc(e.name);
+      const v = await crc(here(), e.name);
       toast(v === null ? "The vehicle can't compute a CRC32" : `CRC32 of ${e.name}: ${v.toString(16).toUpperCase().padStart(8, "0")}`, { severity: "info", doc, ms: 10_000 });
     }, doc);
   const onDelete = (items: FtpEntry[], doc: Document) =>
     run("Delete", async () => {
-      const failed = await removeMany(items);
+      const failed = await removeMany(here(), items);
       setSelected([]);
       if (failed.length) toast(`Not deleted:\n${failed.join("\n")}`, { doc });
     }, doc);
@@ -198,8 +219,8 @@ export function VehicleFiles() {
     if (problem) return toast(problem, { severity: "warn", doc });
     const ed = editing;
     setEditing(null);
-    if (ed.kind === "mkdir") void run(`New folder ${ed.name}`, async () => (await createFolder(ed.name), setSelected([ed.name])), doc);
-    else if (ed.name !== ed.from) void run(`Rename ${ed.from}`, async () => (await rename(ed.from, ed.name), setSelected([ed.name])), doc);
+    if (ed.kind === "mkdir") void run(`New folder ${ed.name}`, async () => (await createFolder(here(), ed.name), setSelected([ed.name])), doc);
+    else if (ed.name !== ed.from) void run(`Rename ${ed.from}`, async () => (await rename(here(), ed.from, ed.name), setSelected([ed.name])), doc);
   };
   const activate = (e: FtpEntry, doc: Document) => {
     if (e.kind === "dir") go(joinPath(s.path, e.name));
@@ -288,6 +309,7 @@ export function VehicleFiles() {
         <button onClick={startRename} disabled={noVehicle || busy || !one} title="Rename the selected file or folder (F2)">Rename</button>
         <button onClick={(e) => oneFile && void onCrc(oneFile, e.currentTarget.ownerDocument)} disabled={noVehicle || busy || !oneFile} title="The vehicle's CRC32 of the selected file (to compare with a copy)">CRC32</button>
         <ConfirmButton
+          key={deleteKey}
           confirmId="ftpDelete"
           armed={armed}
           label="Delete"
@@ -453,6 +475,7 @@ export function VehicleFiles() {
                 {oneFile && <MenuItem label="CRC32" disabled={busy} onClick={() => void onCrc(oneFile, menu.doc)} close={closeMenu} />}
                 <hr />
                 <ConfirmButton
+                  key={deleteKey}
                   confirmId="ftpDelete"
                   armed={armed}
                   keepSize={false}

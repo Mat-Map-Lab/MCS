@@ -2,7 +2,9 @@
 //! (`mcs_vehicle::ftp`). One conversation at a time (the parameter download included); a read or
 //! write reports `ftp-progress` and stops on `ftp_cancel`.
 
-use std::sync::atomic::Ordering;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use mcs_vehicle::ftp::{Ftp, FtpEntry, FtpEntryKind};
 use mcs_vehicle::hub::Hub;
@@ -36,7 +38,38 @@ pub(crate) struct FtpTransferProgress {
 }
 
 /// Largest file `ftp_read_text` shows.
-const TEXT_MAX: usize = 256 * 1024;
+const TEXT_MAX: u32 = 256 * 1024;
+
+/// The cancel flags of the FTP commands running or waiting for their turn: `ftp_cancel` stops
+/// them all, and each command starts with a flag of its own (a cancel never carries over).
+#[derive(Default)]
+pub(crate) struct FtpCancel(Mutex<Vec<Arc<AtomicBool>>>);
+
+impl FtpCancel {
+    fn register(self: &Arc<Self>) -> CancelToken {
+        let flag = Arc::new(AtomicBool::new(false));
+        self.0.lock().unwrap().push(flag.clone());
+        CancelToken { all: self.clone(), flag }
+    }
+
+    fn cancel_all(&self) {
+        for f in self.0.lock().unwrap().iter() {
+            f.store(true, Ordering::SeqCst);
+        }
+    }
+}
+
+/// One command's cancel flag, unregistered when it ends.
+struct CancelToken {
+    all: Arc<FtpCancel>,
+    flag: Arc<AtomicBool>,
+}
+
+impl Drop for CancelToken {
+    fn drop(&mut self) {
+        self.all.0.lock().unwrap().retain(|f| !Arc::ptr_eq(f, &self.flag));
+    }
+}
 
 /// Run `f` with an FTP conversation with component `compid` (None: the autopilot) of `sysid`,
 /// off the async runtime.
@@ -47,14 +80,15 @@ async fn with_ftp<T: Send + 'static>(
     f: impl FnOnce(&mut Ftp) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     let hub = state.hub.clone();
-    let cancel = state.ftp_cancel.clone();
+    // Cancellable from now on, while it waits for another conversation to end too.
+    let token = state.ftp_cancel.register();
     tauri::async_runtime::spawn_blocking(move || {
         let hub: &Hub = &hub;
+        // The conversation stays on the link the target was found on.
+        let link = hub.link_id();
         let (compid, _) = hub.component_target(sysid, compid)?;
-        let ftp = Ftp::new(hub, sysid, compid);
-        // A cancel meant for an earlier transfer doesn't stop this one.
-        cancel.store(false, Ordering::SeqCst);
-        let mut ftp = ftp.cancel_on(&cancel);
+        let mut ftp = Ftp::new_on(hub, link, sysid, compid).cancel_on(&token.flag);
+        ftp.cancelled()?;
         f(&mut ftp)
     })
     .await
@@ -67,21 +101,92 @@ pub async fn ftp_list(state: State<'_, AppState>, sysid: u8, compid: Option<u8>,
     with_ftp(&state, sysid, compid, move |ftp| ftp.list(&path)).await
 }
 
-/// Copy a file from the vehicle to `dest` on this PC (creating its folder); returns its size in bytes.
+/// Copy a file from the vehicle to `dest` on this PC (creating its folder); returns its size in
+/// bytes. `replace`: a file already at `dest` is replaced (only once the new copy is whole); else
+/// it is kept and the result is None. `within`: `dest` must be inside this folder (a folder
+/// download, whose names come from the vehicle).
 #[tauri::command]
-pub async fn ftp_download<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String, dest: String) -> Result<u64, String> {
+#[allow(clippy::too_many_arguments)]
+pub async fn ftp_download<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    sysid: u8,
+    compid: Option<u8>,
+    path: String,
+    dest: String,
+    replace: bool,
+    within: Option<String>,
+) -> Result<Option<u64>, String> {
+    let dest = match &within {
+        Some(root) => inside(Path::new(root), Path::new(&dest))?,
+        None => PathBuf::from(&dest),
+    };
+    if !replace && dest.exists() {
+        return Ok(None);
+    }
     with_ftp(&state, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
         let data = ftp.read(&path, &progress)?;
         // A folder download puts files in subfolders of the one picked.
-        if let Some(dir) = std::path::Path::new(&dest).parent() {
+        if let Some(dir) = dest.parent() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
         }
-        std::fs::write(&dest, &data).map_err(|e| format!("{dest}: {e}"))?;
-        log::info!("downloaded {} bytes from the vehicle over MAVLink FTP", data.len());
-        Ok(data.len() as u64)
+        let saved = if replace { save_replacing(&dest, &data) } else { save_new(&dest, &data) };
+        let saved = saved.map_err(|e| format!("{}: {e}", dest.display()))?;
+        if saved {
+            log::info!("downloaded {} bytes from the vehicle over MAVLink FTP", data.len());
+        }
+        Ok(saved.then_some(data.len() as u64))
     })
     .await
+}
+
+/// `dest` when it is inside `root` and names no `..`, drive or device: a name from the vehicle
+/// can't put a file anywhere else.
+fn inside(root: &Path, dest: &Path) -> Result<PathBuf, String> {
+    let bad = || format!("{} is outside the folder picked", dest.display());
+    let rest = dest.strip_prefix(root).map_err(|_| bad())?;
+    for c in rest.components() {
+        let Component::Normal(name) = c else { return Err(bad()) };
+        let name = name.to_string_lossy();
+        let stem = name.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+        let device = matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+            || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.as_bytes()[3].is_ascii_digit());
+        if device || name.contains(':') || name.ends_with(['.', ' ']) {
+            return Err(format!("{name}: not a name a file on this PC can have"));
+        }
+    }
+    if rest.as_os_str().is_empty() {
+        return Err(bad());
+    }
+    Ok(dest.to_path_buf())
+}
+
+/// Write `data` beside `dest`, then move it into place: a failed write leaves the old file.
+fn save_replacing(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
+    let name = dest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let part = dest.with_file_name(format!("{name}.part"));
+    let result = std::fs::write(&part, data).and_then(|_| std::fs::rename(&part, dest));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    result.map(|_| true)
+}
+
+/// Write `data` to `dest` only if no file is there (checked as it is created): false if one is.
+fn save_new(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
+    use std::io::Write;
+    let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(dest) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
+        Err(e) => return Err(e),
+    };
+    let result = f.write_all(data).and_then(|_| f.sync_all());
+    if result.is_err() {
+        drop(f);
+        let _ = std::fs::remove_file(dest);
+    }
+    result.map(|_| true)
 }
 
 /// Copy `source` from this PC to `path` on the vehicle (replacing a file there), checked by the
@@ -108,11 +213,10 @@ pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState
 pub async fn ftp_read_text<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String) -> Result<String, String> {
     with_ftp(&state, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
-        let data = ftp.read(&path, &progress)?;
-        if data.len() > TEXT_MAX {
-            return Err(format!("{path} is too big to view ({} KiB): download it instead", data.len() / 1024));
+        match ftp.read_at_most(&path, TEXT_MAX, &progress)? {
+            Some(data) => Ok(String::from_utf8_lossy(&data).into_owned()),
+            None => Err(format!("{path} is too big to view (over {} KiB): download it instead", TEXT_MAX / 1024)),
         }
-        Ok(String::from_utf8_lossy(&data).into_owned())
     })
     .await
 }
@@ -144,9 +248,39 @@ pub async fn ftp_crc(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, 
     with_ftp(&state, sysid, compid, move |ftp| ftp.crc(&path)).await
 }
 
-/// Stop the running listing, read or write (an upload's partial file is removed).
+/// Stop the running listing, read or write, and any waiting for their turn (an upload's
+/// partial file is removed).
 #[tauri::command]
 pub async fn ftp_cancel(state: State<'_, AppState>) -> Result<(), String> {
-    state.ftp_cancel.store(true, Ordering::SeqCst);
+    state.ftp_cancel.cancel_all();
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn folder_downloads_stay_inside_the_folder() {
+        let root = Path::new(r"C:\logs");
+        assert!(inside(root, Path::new(r"C:\logs\APM\1.BIN")).is_ok());
+        for bad in [r"C:\logs\..\x", r"C:\other\x", r"C:\logs", r"C:\logs\a\..\..\x", r"C:\logs\CON.txt", r"C:\logs\a:b", r"C:\logs\x."] {
+            assert!(inside(root, Path::new(bad)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn saving_keeps_or_replaces_as_asked() {
+        let dir = std::env::temp_dir().join(format!("mcs-ftp-save-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("a.bin");
+        std::fs::write(&f, b"old").unwrap();
+        assert!(!save_new(&f, b"new").unwrap(), "kept");
+        assert_eq!(std::fs::read(&f).unwrap(), b"old");
+        assert!(save_replacing(&f, b"new").unwrap());
+        assert_eq!(std::fs::read(&f).unwrap(), b"new");
+        assert!(!dir.join("a.bin.part").exists());
+        assert!(save_new(&dir.join("b.bin"), b"b").unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

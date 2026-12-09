@@ -2,9 +2,12 @@
 //! of real and virtual files, writes checked by the vehicle's CRC32, folders, rename, delete.
 //! Ignored by default:  cargo test -p mcs-vehicle --test sitl_ftp_live -- --ignored --nocapture
 //!
-//! Runs SITL as instance 3 (TCP 5790), so MCS can keep its own SITL on 5760. `MCS_SITL_ROOT`
-//! picks the SITL folder (default %LOCALAPPDATA%\MCS\sitl).
+//! Runs SITL as instance 3 (TCP 5790), so MCS can keep its own SITL on 5760, in a folder of its
+//! own (removed afterwards): MCS's SITL files are never touched. The simulator and default
+//! parameters are copied from MCS's SITL folder when it has them (`MCS_SITL_ROOT`, default
+//! %LOCALAPPDATA%\MCS\sitl), else downloaded.
 
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::ftp::{self, Ftp, FtpEntryKind};
@@ -15,11 +18,36 @@ use mcs_vehicle::sitl::{SITL_TCP_PORT, Sitl, SitlChannel, SitlOptions, SitlVehic
 
 const INSTANCE: u16 = 3;
 
+/// A folder of the test's own, removed when it ends.
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path) {
+    let Ok(entries) = std::fs::read_dir(from) else { return };
+    std::fs::create_dir_all(to).unwrap();
+    for e in entries.flatten() {
+        let (src, dst) = (e.path(), to.join(e.file_name()));
+        if src.is_dir() {
+            copy_dir(&src, &dst);
+        } else {
+            std::fs::copy(&src, &dst).unwrap();
+        }
+    }
+}
+
 #[test]
 #[ignore]
 fn real_arduplane_files() {
-    let root = std::env::var_os("MCS_SITL_ROOT").map(Into::into).unwrap_or_else(Sitl::default_root);
-    let sitl = Sitl::new(root);
+    let shared: PathBuf = std::env::var_os("MCS_SITL_ROOT").map(Into::into).unwrap_or_else(Sitl::default_root);
+    let scratch = Scratch(std::env::temp_dir().join(format!("mcs-sitl-ftp-{}", std::process::id())));
+    copy_dir(&shared.join("params"), &scratch.0.join("params"));
+    // The stable simulator and its DLLs, read in as a bundle would be.
+    let sitl = Sitl::new(scratch.0.clone()).with_bundled(shared.join("PlaneStable"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
         channel: SitlChannel::Stable,
@@ -84,6 +112,10 @@ fn real_arduplane_files() {
     let t = Instant::now();
     assert_eq!(ftp.read(&path, &|_, _| {}).expect("read back"), data);
     println!("read {} bytes in {:.2} s", data.len(), t.elapsed().as_secs_f32());
+    // Replacing it goes through `<path>.part` and a rename over the old file.
+    ftp.write(&path, b"short", &|_, _| {}).expect("replace");
+    assert_eq!(ftp.read(&path, &|_, _| {}).unwrap(), b"short");
+    ftp.write(&path, &data, &|_, _| {}).expect("replace again");
     let listed = ftp.list(dir).unwrap();
     assert_eq!(listed.len(), 1);
     assert_eq!((listed[0].kind, listed[0].size), (FtpEntryKind::File, 20_000));
@@ -97,4 +129,6 @@ fn real_arduplane_files() {
     assert!(ftp.read("no_such_file", &|_, _| {}).unwrap_err().contains("not found"));
     drop(ftp);
     sitl.stop();
+    drop(sitl);
+    drop(scratch);
 }

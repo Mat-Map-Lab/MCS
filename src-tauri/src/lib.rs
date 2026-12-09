@@ -59,7 +59,7 @@ pub(crate) struct AppState {
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
     /// Stops the running MAVFTP transfer (SETUP > MAVFTP).
-    pub ftp_cancel: Arc<AtomicBool>,
+    pub ftp_cancel: Arc<ftp::FtpCancel>,
     /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
     pub keep_awake: Arc<KeepAwake>,
 }
@@ -731,7 +731,7 @@ pub fn run() {
                 }),
                 mission_busy,
                 param_busy: Arc::new(AtomicBool::new(false)),
-                ftp_cancel: Arc::new(AtomicBool::new(false)),
+                ftp_cancel: Arc::default(),
                 keep_awake,
             });
             sim::autostart_from_env(app.handle());
