@@ -19,16 +19,21 @@ Field in Chicago when the page opens. Everything it reports is made up.
   [web planner](/guide/web-planner).
 - **VEHICLE:** read the plane's parameters (a few dozen, with descriptions), change them, and see
   the setup pages.
+- **SIMULATION:** the same screen as in the desktop app, running the demo plane instead of
+  ArduPilot's simulator. Click the Start Position map, pick a heading and a speed-up, and
+  **Restart**: the plane is on the ground there, disarmed. Arm it in Auto and it takes off and
+  flies its mission. **Reset parameters** also clears its mission, fence and rally points.
+  Plane only: the other vehicles need the desktop app.
 - **LAYOUT** and **SYSTEM › Settings:** your own screens, panels and tabs, units and theme.
 
 The simulation is simple kinematics, not a flight model, so don't judge a mission's flying by
-it: for that, use ArduPilot's simulator on the **SIMULATION** screen of the
-[desktop app](/download).
+it: for that, use ArduPilot's own simulator (SITL) on the **SIMULATION** screen of the
+[desktop app](/download), which also simulates copters, helicopters, rovers and boats.
 
 Your layouts and settings stay in this browser: nothing is sent anywhere.
 
 ## What needs the desktop app
 
-A real vehicle (serial, UDP, TCP), the SIMULATION screen, calibrations, MAVFTP, telemetry logs,
+A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, MAVFTP, telemetry logs,
 buttons and switches, logic functions, plugins, Google and Bing maps, weather radar and the
 terrain overlay. The demo says so when you try one.

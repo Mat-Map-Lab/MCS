@@ -3,7 +3,7 @@
 // a page screen (VEHICLE, SYSTEM, LAYOUT) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
-import { DEMO, PLANNER } from "../core/platform";
+import { PLANNER } from "../core/platform";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
@@ -42,20 +42,11 @@ const ALL_BUILT_IN: ScreenEntry[] = [
 ];
 
 /** The web planner has PLAN and SYSTEM (its Settings page) only: the others need a vehicle or the
- *  PC. The web demo has all but SIMULATION (it runs SITL on the PC). */
-const BUILT_IN = PLANNER
-  ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system")
-  : DEMO
-    ? ALL_BUILT_IN.filter((s) => s.id !== "sim")
-    : ALL_BUILT_IN;
+ *  PC. (The web demo has them all: its SIMULATION runs the pretend plane.) */
+const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
 
-/** Templates a new screen can start from (the web planner has no DATA or SIMULATION, the demo no
- *  SIMULATION). */
-export const NEW_SCREEN_TEMPLATES = PLANNER
-  ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty")
-  : DEMO
-    ? TEMPLATES.filter((t) => t.id !== "sim")
-    : TEMPLATES;
+/** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
+export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
 
 /** Icons offered for workspace screens. */
 export const SCREEN_ICONS = ["✈", "⌖", "◫", "▣", "◉", "★", "⚑", "⬡", "◆", "☀", "⚙", "⌂"];

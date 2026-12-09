@@ -180,7 +180,8 @@ src/                    web UI (TypeScript/React)
                         web planner's stand-ins, but invoke goes to demo/tauri/core.ts first: backend
                         (a pretend vehicle's commands and the hub's events, the rest to web/backend),
                         vehicle (an ArduPlane flying its mission, simple kinematics; readouts from
-                        test/readoutReference.ts), data (modes, parameters, a small dictionary), DemoBar
+                        test/readoutReference.ts), data (modes, parameters, a small dictionary), DemoBar;
+                        SIMULATION is the desktop's screen, its Start / Stop run the plane (sitl_*)
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),

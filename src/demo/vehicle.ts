@@ -13,7 +13,8 @@ import { MODE, modeName, paramValue } from "./data";
 export const SYSID = 1;
 const COMPID = 1;
 
-/** Where the plane lives: home on Meigs Field's old runway (as in samples/). */
+/** Where the plane starts: home on Meigs Field's old runway (as in samples/). SIMULATION's Start
+ *  moves it ({@link DemoPlane.restart}). */
 export const HOME = { lat: 41.8594298, lon: -87.6086869, alt: 181.1 };
 const WIND = { direction: 250, speed: 4, speedZ: 0 };
 const G = 9.81;
@@ -47,6 +48,8 @@ function move(lat: number, lon: number, bearing: number, m: number) {
 
 export class DemoPlane {
   // Where and how it flies.
+  /** Home, MSL; also the ground's altitude everywhere (the demo's world is flat). */
+  home = { ...HOME };
   lat = HOME.lat;
   lon = HOME.lon;
   alt = HOME.alt; // MSL
@@ -84,6 +87,8 @@ export class DemoPlane {
   altError = 0;
   aspdError = 0;
 
+  private lowBatterySaid = false;
+
   // Battery: a 4S pack drained by the throttle.
   private usedAh = 0;
   private readonly capacityAh = 5;
@@ -98,7 +103,7 @@ export class DemoPlane {
     const first = mission.items.findIndex((i) => i.command === WAYPOINT);
     this.current = first >= 0 ? first + 1 : 1;
     const wp = mission.items[this.current - 1];
-    this.alt = HOME.alt + 100;
+    this.alt = this.home.alt + 100;
     this.airspeed = this.cruise();
     this.onGround = false;
     this.armed = true;
@@ -111,12 +116,12 @@ export class DemoPlane {
   private cruise = () => paramValue("AIRSPEED_CRUISE") ?? 18;
   private loiterRadius = () => Math.abs(paramValue("WP_LOITER_RAD") ?? 60) || 60;
   private wpRadius = () => paramValue("WP_RADIUS") ?? 40;
-  private rtlAlt = () => HOME.alt + (paramValue("RTL_ALTITUDE") ?? 100);
+  private rtlAlt = () => this.home.alt + (paramValue("RTL_ALTITUDE") ?? 100);
 
   /** An item's altitude, MSL (Terrain altitudes are taken as above home: the demo has no terrain
    *  database). */
   private itemAlt(i: MissionItem) {
-    return i.frame === FRAME_ABS ? i.z : HOME.alt + i.z;
+    return i.frame === FRAME_ABS ? i.z : this.home.alt + i.z;
   }
 
   // ---- commands ------------------------------------------------------------------------------
@@ -168,6 +173,25 @@ export class DemoPlane {
     }
   }
 
+  /** SIMULATION's Start: on the ground at `home` facing `heading`, disarmed in Manual, a full
+   *  battery. `wipe` also clears what it holds (SITL's -w wipes the whole EEPROM). */
+  restart(home: { lat: number; lon: number; alt: number }, heading: number, wipe: boolean) {
+    this.home = { ...home };
+    Object.assign(this, { lat: home.lat, lon: home.lon, alt: home.alt, heading: ((heading % 360) + 360) % 360 });
+    Object.assign(this, { airspeed: 0, climb: 0, roll: 0, pitch: 0, throttle: 0, onGround: true, armed: false });
+    this.mode = MODE.MANUAL;
+    this.current = 1;
+    this.lastReached = null;
+    this.jumps.clear();
+    this.loiterSince = null;
+    this.guided = null;
+    this.loiterAt = null;
+    this.altOverride = null;
+    this.usedAh = 0;
+    this.lowBatterySaid = false;
+    if (wipe) for (const k of ["mission", "fence", "rally"] as const) this.lists[k] = { home: null, items: [] };
+  }
+
   // ---- the simulation ------------------------------------------------------------------------
 
   /** Advance `dt` seconds. */
@@ -175,62 +199,76 @@ export class DemoPlane {
     this.time += dt;
     this.packets += Math.round(dt * 60);
     const target = this.armed ? this.guidance() : null;
-    let course = this.heading;
-    let wantAlt = this.alt;
+    let wantRoll = 0;
+    let wantClimb = 0;
     let wantSpeed = 0;
 
     if (target && this.onGround) {
       // Takeoff run: full throttle down the runway, rotate at 12 m/s.
       wantSpeed = this.cruise();
-      if (this.airspeed > 12) this.onGround = false;
-      this.throttle = 100;
-      wantAlt = this.alt;
+      if (this.airspeed > 12) {
+        this.onGround = false;
+        this.climb = 1; // rotate
+      }
     } else if (target) {
-      course = target.course;
-      wantAlt = target.alt;
+      wantRoll = clamp(wrap180(target.course - this.heading) * 1.5, -MAX_BANK, MAX_BANK);
+      wantClimb = clamp((target.alt - this.alt) * 0.25, -4, 5);
       wantSpeed = this.cruise();
     }
 
     // Speed.
-    const accel = this.onGround && !target ? -3 : 2;
-    this.airspeed = this.airspeed + clamp(wantSpeed - this.airspeed, -Math.abs(accel) * dt, Math.abs(accel) * dt);
+    const accel = this.onGround && wantSpeed < this.airspeed ? 3 : 2;
+    this.airspeed += clamp(wantSpeed - this.airspeed, -accel * dt, accel * dt);
     if (!this.onGround && this.airspeed < 10 && this.armed) this.airspeed = 10;
 
-    // Turn: bank toward the course, coordinated turn rate.
-    const err = wrap180(course - this.heading);
-    const wantRoll = this.onGround ? 0 : clamp(err * 1.5, -MAX_BANK, MAX_BANK);
-    this.roll += clamp(wantRoll - this.roll, -40 * dt, 40 * dt);
+    // Turn: bank, coordinated turn rate.
+    this.roll += clamp((this.onGround ? 0 : wantRoll) - this.roll, -40 * dt, 40 * dt);
     if (!this.onGround && this.airspeed > 1) {
       this.heading = (this.heading + deg((G * Math.tan(rad(this.roll))) / this.airspeed) * dt + 360) % 360;
     }
 
     // Climb.
     if (!this.onGround) {
-      const wantClimb = clamp((wantAlt - this.alt) * 0.25, -4, 5);
-      this.climb += clamp(wantClimb - this.climb, -2 * dt, 2 * dt);
-      if (!this.armed) this.climb = Math.min(this.climb, -2); // engine off: glide down
+      if (!this.armed) wantClimb = -2; // engine off: glide down
+      this.climb += clamp(clamp(wantClimb, -6, 5) - this.climb, -2 * dt, 2 * dt);
       this.alt += this.climb * dt;
-      if (this.alt <= HOME.alt) this.touchdown();
+      if (this.alt <= this.home.alt && this.climb < 0) this.touchdown();
+      else this.alt = Math.max(this.alt, this.home.alt);
       this.pitch = deg(Math.atan2(this.climb, Math.max(this.airspeed, 1))) + 2;
-      if (this.armed) this.throttle = clamp(40 + this.climb * 8 + (wantSpeed - this.airspeed) * 5, 0, 100);
-      else this.throttle = 0;
     } else {
       this.climb = 0;
       this.pitch = 0;
-      if (!target) this.throttle = 0;
     }
+    if (!this.armed) this.throttle = 0;
+    else if (this.onGround) this.throttle = target ? 100 : 0;
+    else this.throttle = clamp(40 + this.climb * 8 + (wantSpeed - this.airspeed) * 5, 0, 100);
 
     // Move over the ground: air velocity plus the wind (blowing from WIND.direction).
-    const n = this.airspeed * Math.cos(rad(this.heading)) - (this.onGround ? 0 : WIND.speed * Math.cos(rad(WIND.direction)));
-    const e = this.airspeed * Math.sin(rad(this.heading)) - (this.onGround ? 0 : WIND.speed * Math.sin(rad(WIND.direction)));
+    const w = this.onGround ? 0 : WIND.speed;
+    const n = this.airspeed * Math.cos(rad(this.heading)) - w * Math.cos(rad(WIND.direction));
+    const e = this.airspeed * Math.sin(rad(this.heading)) - w * Math.sin(rad(WIND.direction));
     const gs = Math.hypot(n, e);
     if (gs > 0.01) Object.assign(this, move(this.lat, this.lon, deg(Math.atan2(e, n)), gs * dt));
 
-    this.usedAh += (this.current_A() * dt) / 3600;
+    this.usedAh = Math.min(this.capacityAh, this.usedAh + (this.current_A() * dt) / 3600);
+    this.checkBattery();
+  }
+
+  /** ArduPilot's low battery failsafe (BATT_FS_LOW_ACT): said once, and home unless "None". */
+  private checkBattery() {
+    const left = 100 * (1 - this.usedAh / this.capacityAh);
+    if (left > 25) this.lowBatterySaid = false;
+    if (left >= 20 || this.lowBatterySaid) return;
+    this.lowBatterySaid = true;
+    this.say(`Battery 1 is low ${(this.cellVolts() * 4).toFixed(2)}V used ${Math.round(this.usedAh * 1000)} mAh`, 2);
+    if (this.armed && !this.onGround && (paramValue("BATT_FS_LOW_ACT") ?? 0) !== 0 && this.mode !== MODE.RTL) {
+      this.setMode(MODE.RTL);
+      this.say("Battery failsafe: changing mode to RTL", 2);
+    }
   }
 
   private touchdown() {
-    this.alt = HOME.alt;
+    this.alt = this.home.alt;
     this.onGround = true;
     this.climb = 0;
     this.airspeed = Math.min(this.airspeed, 8);
@@ -244,6 +282,7 @@ export class DemoPlane {
     this.jumps.clear();
   }
 
+  private cellVolts = () => 3.5 + 0.7 * (1 - this.usedAh / this.capacityAh) - this.current_A() * 0.004;
   private current_A = () => 0.6 + (this.armed ? this.throttle * 0.35 : 0);
 
   /** Where to fly now: the course over the ground and the altitude (MSL); null = nothing (the
@@ -254,14 +293,14 @@ export class DemoPlane {
       case MODE.AUTO:
         return this.auto();
       case MODE.RTL:
-        return this.orbit({ lat: HOME.lat, lon: HOME.lon, radius: this.loiterRadius(), dir: 1 }, this.rtlAlt());
+        return this.orbit({ lat: this.home.lat, lon: this.home.lon, radius: this.loiterRadius(), dir: 1 }, this.rtlAlt());
       case MODE.GUIDED:
         return this.guided ? this.orbit({ ...this.guided, radius: this.loiterRadius(), dir: 1 }, this.guided.alt) : hold;
       case MODE.LOITER:
       case MODE.CIRCLE:
         return this.loiterAt ? this.orbit({ ...this.loiterAt, radius: this.loiterRadius(), dir: 1 }, this.loiterAt.alt) : hold;
       case MODE.TAKEOFF: {
-        const alt = HOME.alt + (paramValue("TKOFF_ALT") ?? 50);
+        const alt = this.home.alt + (paramValue("TKOFF_ALT") ?? 50);
         if (this.alt >= alt - 2) this.setMode(MODE.LOITER);
         return { course: this.heading, alt };
       }
@@ -400,7 +439,7 @@ export class DemoPlane {
   /** The VehicleState the Rust pump would send now. */
   snapshot(): VehicleState {
     const remaining = clamp(Math.round(100 * (1 - this.usedAh / this.capacityAh)), 0, 100);
-    const cell = 3.5 + 0.7 * (remaining / 100) - this.current_A() * 0.004;
+    const cell = this.cellVolts();
     const groundspeed = this.onGround ? this.airspeed : Math.max(0, this.airspeed - WIND.speed * Math.cos(rad(WIND.direction - this.heading)));
     const pwm = (x: number) => Math.round(1500 + clamp(x, -1, 1) * 400);
     const thr = Math.round(1100 + this.throttle * 8);
@@ -411,11 +450,11 @@ export class DemoPlane {
       armed: this.armed, modeNum: this.mode, modeName: modeName(this.mode), systemStatus: this.armed ? 4 : 3,
       connected: true, msSinceHeartbeat: Math.round((this.time * 1000) % 1000),
       roll: this.roll, pitch: this.pitch, yaw: this.heading,
-      lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - HOME.alt,
+      lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
       heading: this.heading, groundspeed, airspeed: this.airspeed, climb: this.climb, throttle: Math.round(this.throttle),
       wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
       altError: this.altError, aspdError: this.onGround ? 0 : this.cruise() - this.airspeed,
-      currentWp: this.mode === MODE.AUTO ? this.current : 0, home: { ...HOME },
+      currentWp: this.mode === MODE.AUTO ? this.current : 0, home: { ...this.home },
       gpsFix: 3, gpsSats: 16, gpsHdop: 0.7,
       batteryVoltage: cell * 4, batteryCurrent: this.current_A(), batteryRemaining: remaining,
       packetsReceived: this.packets, packetsLost: 0, linkQuality: 100,
@@ -457,7 +496,7 @@ export class DemoTraffic {
       } as AdsbAircraft;
     };
     return [
-      circle(0xa1b2c3, "N123DM", 41.88, -87.58, 2500, 50, 600, "light"),
+      circle(0xa1b2c3, "N43RM", 41.88, -87.58, 2500, 50, 600, "light"),
       circle(0xa4d5e6, "N44HC", 41.845, -87.625, 900, 30, 300, "rotorcraft", -1),
     ];
   }
