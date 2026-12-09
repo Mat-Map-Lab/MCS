@@ -8,16 +8,39 @@ import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { useStore } from "../../core/store";
 import { logMessage } from "../../core/telemetry";
-import type { SitlChannel } from "../../core/types";
+import type { SitlChannel, SitlFrame, SitlFrameInfo } from "../../core/types";
 import { convert, unit, useUnits } from "../../core/units";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { UnitInput } from "../../shell/UnitInput";
 import { sitlLog, sitlStore } from "../../sim/sitlStore";
 import { vehicleSvg } from "../map/vehicleIcon";
-import { CHANNELS, VEHICLES, useSimOptions } from "./simOptions";
+import { CHANNELS, VEHICLES, realFlightHost, useSimOptions, withRealFlight } from "./simOptions";
+
+// The physics models never change while MCS runs: asked once, shared by every copy of the panel.
+let framesOnce: Promise<SitlFrameInfo[]> | null = null;
+function useFrames(): SitlFrameInfo[] {
+  const [frames, setFrames] = useState<SitlFrameInfo[]>([]);
+  useEffect(() => {
+    let canceled = false;
+    framesOnce ??= api.sitlFrames();
+    framesOnce
+      .then((f) => !canceled && setFrames(f))
+      .catch((e) => {
+        framesOnce = null;
+        sitlLog(`Could not list the physics models: ${e}`);
+      });
+    return () => {
+      canceled = true;
+    };
+  }, []);
+  return frames;
+}
 
 export function SimSetupPanel() {
   const [opts, set] = useSimOptions();
+  const frames = useFrames().filter((f) => f.vehicle === opts.vehicle);
+  const frame = opts.frame ?? frames.find((f) => f.default)?.frame ?? "";
+  const realFlight = realFlightHost(opts.extraArgs ?? "");
   const units = useUnits();
   const coords = useCoordFormat();
   const altUnit = unit("alt", units).label;
@@ -79,13 +102,25 @@ export function SimSetupPanel() {
             key={v.id}
             className={opts.vehicle === v.id ? "active" : ""}
             disabled={busy}
-            onClick={() => set({ vehicle: v.id })}
+            onClick={() => set(v.id === opts.vehicle ? {} : { vehicle: v.id, frame: null })}
           >
             <span dangerouslySetInnerHTML={{ __html: vehicleSvg(v.icon, opts.vehicle === v.id ? "#8cc63f" : "#d0d0d0") }} />
             {v.label}
           </button>
         ))}
       </div>
+
+      <label
+        className="field"
+        title={realFlight !== null
+          ? "With RealFlight, RealFlight's aircraft gives the physics; this still picks the default parameters."
+          : "SITL's built-in physics model for this vehicle (ArduPilot's frame name in brackets). Each model keeps its own parameters."}
+      >
+        Physics model
+        <select value={frame} disabled={busy || frames.length === 0} onChange={(e) => set({ frame: e.target.value as SitlFrame })}>
+          {frames.map((f) => <option key={f.frame} value={f.frame}>{f.label} ({f.frame})</option>)}
+        </select>
+      </label>
 
       <label className="field">
         Release
@@ -126,7 +161,12 @@ export function SimSetupPanel() {
         </label>
         <label className="field">
           Speed-up
-          <select value={opts.speedup} disabled={busy} onChange={(e) => set({ speedup: Number(e.target.value) })}>
+          <select
+            value={realFlight !== null ? 1 : opts.speedup}
+            disabled={busy || realFlight !== null}
+            title={realFlight !== null ? "RealFlight runs in real time" : undefined}
+            onChange={(e) => set({ speedup: Number(e.target.value) })}
+          >
             {[1, 2, 3, 5, 10].map((s) => <option key={s} value={s}>{s}×</option>)}
           </select>
         </label>
@@ -159,15 +199,33 @@ export function SimSetupPanel() {
         </label>
         <label className="field" title="Added to the end of the simulator's command line, as Mission Planner's 'Extra command line'. Use double quotes around values with spaces.">
           Extra arguments <span className="muted">(optional)</span>
-          <input
-            type="text"
-            className="sim-path"
-            value={opts.extraArgs ?? ""}
-            placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
-            spellCheck={false}
-            disabled={busy}
-            onChange={(e) => set({ extraArgs: e.target.value })}
-          />
+          <div className="row">
+            <input
+              type="text"
+              className="sim-path"
+              value={opts.extraArgs ?? ""}
+              placeholder="e.g. --serial1 udpclient:127.0.0.1:14560"
+              spellCheck={false}
+              disabled={busy}
+              onChange={(e) => set({ extraArgs: e.target.value })}
+            />
+            <button
+              disabled={busy}
+              className={realFlight !== null ? "active" : ""}
+              title="Fly RealFlight's physics (RealFlight 8.00.055 or newer, 9 or Evolution, with its RealFlight Link on): adds --model flightaxis:127.0.0.1. For RealFlight on another PC, change 127.0.0.1 to its IP address."
+              onClick={() => set({ extraArgs: withRealFlight(opts.extraArgs ?? ""), speedup: 1 })}
+            >
+              RealFlight
+            </button>
+          </div>
+          {realFlight !== null && (
+            <span className="muted small">
+              RealFlight at {realFlight}. RealFlight 8: version 8.00.055 or newer (the link is always on). RealFlight 9:
+              turn on RealFlight Link in Settings &gt; Physics; Evolution: Esc &gt; Settings &gt; Physics &gt; Quality. Set
+              both "Pause Sim…" options to No. After Start, reset the aircraft in RealFlight (spacebar), then load the
+              model's .parm file on CONFIG.
+            </span>
+          )}
         </label>
       </div>
 

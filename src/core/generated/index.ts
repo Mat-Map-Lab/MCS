@@ -109,6 +109,8 @@ export type { SetupCommand } from "./SetupCommand";
 export type { Shape } from "./Shape";
 export type { SitlChannel } from "./SitlChannel";
 export type { SitlEvent } from "./SitlEvent";
+export type { SitlFrame } from "./SitlFrame";
+export type { SitlFrameInfo } from "./SitlFrameInfo";
 export type { SitlOptions } from "./SitlOptions";
 export type { SitlStatus } from "./SitlStatus";
 export type { SitlVehicle } from "./SitlVehicle";

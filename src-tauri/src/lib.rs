@@ -777,6 +777,7 @@ pub fn run() {
             sim::sitl_start,
             sim::sitl_stop,
             sim::sitl_status,
+            sim::sitl_frames,
             sim::startup_screen,
             startup::startup_report,
             syslog::system_log,
