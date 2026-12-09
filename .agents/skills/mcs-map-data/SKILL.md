@@ -15,7 +15,7 @@ Where tiles and terrain live, and how they get there. Map types, sources and the
   MPDataFetcher produces too). SRTM terrain lives in `...\Mission Planner\srtm\`.
 - The default data folder (`tiles::default_data_dir`) is the installer's choice (registry), else
   Mission Planner's when it exists, else `%ProgramData%\MCS` (same layout).
-- CONFIG > System can point both at a custom data folder with the same layout (setting
+- SYSTEM > Settings can point both at a custom data folder with the same layout (setting
   `data.dir`, `core/dataDir.ts` → `set_data_dir` in lib.rs; source "missionPlanner" = the default
   folder). Tile URLs then carry `?d=<folder hash>` (ignored by Rust) so maps and the WebView cache
   never mix tiles from two folders; the default folder keeps plain URLs.

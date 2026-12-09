@@ -259,7 +259,7 @@ export function PlanMapPanel() {
       },
     });
 
-    // What plugins draw (CONFIG > Plugins, the "map" permission).
+    // What plugins draw (SYSTEM > Plugins, the "map" permission).
     const pluginOverlay = new PluginOverlay(m);
 
     /** List positions of the selected items, for highlighting their markers. */

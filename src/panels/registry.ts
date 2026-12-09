@@ -4,7 +4,7 @@
 // automatically. A panel's dockview id is its instance id (panels/instances.ts), not always the
 // module id: use moduleOf(panel.id) to find its module.
 import { Suspense, createElement, lazy, type FunctionComponent } from "react";
-import { FullParamTree } from "../config/FullParamTree";
+import { FullParamTree } from "../vehicle/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { MapPanel } from "./map/MapPanel";
@@ -15,7 +15,7 @@ import { StatusPanel } from "./status/StatusPanel";
 import { LogicControlsPanel } from "./logic/LogicControlsPanel";
 import { PlanMapPanel } from "./plan/PlanMapPanel";
 import { WaypointTablePanel } from "./plan/WaypointTablePanel";
-import { ParamGroupsPanel } from "../config/ParamGroupsPanel";
+import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel";
 import { moduleOf } from "./instances";
 import { SimLogPanel } from "./sim/SimLogPanel";
 import { SimMapPanel } from "./sim/SimMapPanel";
@@ -25,7 +25,7 @@ import { MavlinkInspectorPanel } from "./debug/MavlinkInspectorPanel";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
-export type ModuleHome = "data" | "plan" | "config" | "sim" | "debug";
+export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug";
 
 export interface PanelDef {
   /** Unique id across MCS; used in saved layouts, so don't rename casually. */
@@ -67,7 +67,8 @@ export interface PanelVariants {
 export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "plan", label: "Plan" },
-  { id: "config", label: "Config" },
+  { id: "vehicle", label: "Vehicle" },
+  { id: "system", label: "System" },
   { id: "sim", label: "Simulation" },
   { id: "debug", label: "Debug" },
 ];
@@ -102,17 +103,18 @@ export const MODULES: PanelDef[] = [
   // The mission along its route as a graph (height above terrain, altitude, climb angle, distance
   // and elevation angle from home, turns); each copy picks its own graph.
   { id: "missionGraph", title: "Mission Graph", component: MissionGraphPanel, home: "plan", multi: true },
-  // A plugin's page (CONFIG > Plugins), listed under each plugin's name. Kept alive while hidden:
+  // A plugin's page (SYSTEM > Plugins), listed under each plugin's name. Kept alive while hidden:
   // a page can be large to reload and holds the user's work in it.
   { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },
-  // ---- native to CONFIG
+  // ---- native to VEHICLE
   // The Full Parameter Tree with its Refresh / Write / Load / Save buttons (same parameters and
-  // pending edits as the CONFIG screen).
-  { id: "params", title: "Parameters", component: FullParamTree, home: "config" },
+  // pending edits as VEHICLE > Full Parameter Tree).
+  { id: "params", title: "Parameters", component: FullParamTree, home: "vehicle" },
   // Your parameter groups (right-click a parameter → Add to …), tabs per group, editable.
-  { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "config" },
-  // Buttons / switches for logic functions (CONFIG > Logic Functions) and their active lights.
-  { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "config" },
+  { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "vehicle" },
+  // ---- native to SYSTEM
+  // Buttons / switches for logic functions (SYSTEM > Logic Functions) and their active lights.
+  { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system" },
   // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
   { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high" },

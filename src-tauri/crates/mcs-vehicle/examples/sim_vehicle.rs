@@ -300,7 +300,7 @@ fn header(sysid: u32) -> MavHeader {
 }
 
 /// The fake ADS-B receiver: a component of its own (MAV_COMP_ID_ADSB) on the vehicle's system,
-/// with a heartbeat and a few parameters (the connection bar's vehicle list, CONFIG).
+/// with a heartbeat and a few parameters (the connection bar's vehicle list, VEHICLE).
 const ADSB_COMPID: u8 = 156;
 
 fn adsb_header(sysid: u32) -> MavHeader {

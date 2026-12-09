@@ -1,4 +1,4 @@
-// How positions are shown: decimal degrees, degrees-minutes-seconds, UTM or MGRS (CONFIG > System, setting
+// How positions are shown: decimal degrees, degrees-minutes-seconds, UTM or MGRS (SYSTEM > Settings, setting
 // `coords.format.v1`). Like the other units, this changes only what is shown: positions inside
 // MCS (telemetry, plans, files, what is sent to the vehicle) stay latitude / longitude in degrees.
 //

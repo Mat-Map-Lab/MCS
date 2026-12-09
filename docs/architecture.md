@@ -8,16 +8,16 @@ are in the skills that `AGENTS.md` routes to; this page is the map.
 **MCS (Mission Control System)** is a ground control station for ArduPilot (Plane, QuadPlane/VTOL,
 Copter, Rover/Boat, Sub) and PX4 vehicles over MAVLink. It is meant to replace Mission Planner
 for its users: faster, less crash-prone, easier to customize, with a familiar layout
-(DATA / PLAN / SETUP / CONFIG / SIMULATION top menu, HUD + tabs + map on the DATA screen).
+(DATA / PLAN / VEHICLE / SYSTEM / SIMULATION top menu, HUD + tabs + map on the DATA screen).
 
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **CONFIG** (Param Groups, Buttons & Switches, Logic Functions, Plugins, System),
+Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this PC: Buttons & Switches, Logic Functions, Plugins, Settings),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **SETUP**: Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor (ArduPilot), Full Parameter Tree, MAVFTP file browser. Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor (ArduPilot), Full Parameter Tree, Param Groups, MAVFTP file browser. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -60,11 +60,11 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
-  src/ftp.rs            SETUP > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
+  src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
-                        is connected and CONFIG > System says so; updated by the telemetry pump
-  src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, CONFIG > System),
+                        is connected and SYSTEM > Settings says so; updated by the telemetry pump
+  src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SYSTEM > Settings),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
 src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
@@ -88,7 +88,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         every component heard but ground stations (`Snapshot.components`: the
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
-  src/calibration.rs    SETUP commands (accel / gyro / level / baro / compass calibration, reboot, fast
+  src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
   src/modes.rs          flight-mode tables per firmware
   src/mission.rs        MAVLink mission protocol download/upload (retries), for the three lists
@@ -172,7 +172,7 @@ src/                    web UI (TypeScript/React)
                         (answers commands: mcs-web for mission data, files, terrain; others refused as
                         "needs the MCS desktop app"), files (picked / saved files by name), terrain (AWS
                         Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
-                        `WEB` hides what a browser can't do (vehicle, DATA / SETUP / SIM, data folder,
+                        `WEB` hides what a browser can't do (vehicle, DATA / VEHICLE / SIM, data folder,
                         Google / Bing, radar, Terrain overlay); everything else is the same code
   core/                 framework-free: types (mirror Rust serde), api (invoke wrappers),
                         store (tiny observable + hooks), telemetry (event → stores),
@@ -196,7 +196,7 @@ src/                    web UI (TypeScript/React)
                         new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
                         presets (up to 10 on this PC), appliedNote (shown after the applying reload)
-  logic/                logic functions (CONFIG > Logic Functions; they run in Rust: mcs-logic): model
+  logic/                logic functions (SYSTEM > Logic Functions; they run in Rust: mcs-logic): model
                         (editor side of the generated catalog, examples), engine (client of the Rust
                         engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
@@ -232,27 +232,29 @@ src/                    web UI (TypeScript/React)
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
-  setup/                SETUP pages: ServoOutput (SERVOn_ function / reverse / min / trim / max, written
-                        straight away; live SERVO_OUTPUT_RAW position), servoParams (rows, writes);
-                        AccelCalibration, CompassCalibration, RadioCalibration, BatteryMonitor (their
-                        logic in accelCal / compass / radioCal / battery .ts); setupKit (shared: param
-                        writes, toolbar, reboot banner, `setup_command` runner), setupParams (write one
-                        param now, `rebootStore`), setupStatus (each page's status in the page list)
-  config/               CONFIG pages and two SETUP pages (FullParamTree, VehicleFiles): paramStore (vehicle params, pending edits, write/files/compare,
-                        auto-read on connect), paramTree (prefix tree), FullParamTree (the page;
-                        exports ParamGrid / ParamDetail), paramGroups + ParamGroupsPanel (renamable,
-                        add / delete; setting `params.groups`; right-click a parameter → Add to …),
-                        SystemSettings (CONFIG > System: MCS's own settings, display units,
-                        map and terrain data folder), PluginsSettings (CONFIG > Plugins: add a
-                        folder, turn on / off, settings in the user's units, run, log), ftpStore +
-                        VehicleFiles (SETUP > MAVFTP: the picked component's files; download files
+  vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
+                        (SERVOn_ function / reverse / min / trim / max, written straight away; live
+                        SERVO_OUTPUT_RAW position), servoParams (rows, writes); AccelCalibration,
+                        CompassCalibration, RadioCalibration, BatteryMonitor (their logic in accelCal /
+                        compass / radioCal / battery .ts); setupKit (shared: param writes, toolbar,
+                        reboot banner, `setup_command` runner), setupParams (write one param now,
+                        `rebootStore`), setupStatus (each page's status in the page list); paramStore
+                        (vehicle params, pending edits, write/files/compare, auto-read on connect),
+                        paramTree (prefix tree), FullParamTree (the page; exports ParamGrid /
+                        ParamDetail), paramGroups + ParamGroupsPanel (renamable, add / delete;
+                        setting `params.groups`; right-click a parameter → Add to …), ftpStore +
+                        VehicleFiles (VEHICLE > MAVFTP: the picked component's files; download files
                         or whole folders, upload, view as text, new folder, rename, delete, CRC32;
                         multi-select, right-click menu, sort, filter, progress with speed / cancel)
+  system/               SYSTEM pages (MCS on this PC, nothing sent to the vehicle): ButtonsSwitches,
+                        LogicFunctions, SystemSettings (SYSTEM > Settings: MCS's own settings, display
+                        units, map and terrain data folder, parameter docs), PluginsSettings (SYSTEM >
+                        Plugins: add a folder, turn on / off, settings in the user's units, run, log)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
                         PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
-                        planShortcuts, ConfigView, SetupView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        planShortcuts, VehicleView, SystemView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into

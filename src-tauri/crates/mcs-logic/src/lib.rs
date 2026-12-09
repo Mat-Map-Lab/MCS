@@ -1,4 +1,4 @@
-//! MCS logic functions (CONFIG > Logic Functions): user rules, "when all / any of these are true →
+//! MCS logic functions (SYSTEM > Logic Functions): user rules, "when all / any of these are true →
 //! do these", evaluated in Rust beside the link, so they keep working whatever happens to the UI
 //! (a reload, a crashed or busy WebView). Built only on mcs-vehicle's public API (the Hub, vehicle
 //! state, readouts, missions, parameters); nothing in mcs-vehicle depends on it.

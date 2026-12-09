@@ -5,7 +5,7 @@
 // Shown while the vehicle stays in Guided (guidedTarget.ts).
 import { type GeoJSONSource, type Map as MlMap, Marker } from "maplibre-gl";
 import type { Feature } from "geojson";
-import { paramStore } from "../../config/paramStore";
+import { paramStore } from "../../vehicle/paramStore";
 import { formatPosition, subscribeCoordFormat } from "../../core/coords";
 import { ALT_FRAMES } from "../../mission/catalog";
 import { circleRing } from "../../mission/radii";

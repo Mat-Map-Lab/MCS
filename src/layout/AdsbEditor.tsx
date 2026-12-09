@@ -21,7 +21,7 @@ const PREVIEW: { category: AdsbCategory; label: string }[] = [
   { category: "uav", label: "Drone" },
 ];
 
-/** The unit a box next to it takes (CONFIG > System). */
+/** The unit a box next to it takes (SYSTEM > Settings). */
 const U = ({ q }: { q: Quantity }) => <span className="adsb-unit">{unit(q).label}</span>;
 
 function Icon({ s, category, color }: { s: AdsbSettings; category: AdsbCategory; color: string }) {

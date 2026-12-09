@@ -21,7 +21,7 @@
 // drop it.
 import { api } from "../core/api";
 import type { DocsFile } from "../core/types";
-import { docsFilesOf } from "../config/paramDictFile";
+import { docsFilesOf } from "../system/paramDictFile";
 import { CONFIRMABLE_BY_ID } from "../shell/confirmStyles";
 import { freezeSettings, savedKeys, savedValue, writeSettings } from "../core/settings";
 import { UNIT_CHOICES } from "../core/units";
@@ -104,7 +104,7 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
   },
   {
-    id: "params", label: "Parameter groups and favorites", hint: "CONFIG parameter groups, favorites, tree width; SETUP page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
+    id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
   },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
@@ -123,7 +123,7 @@ export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every 
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (CONFIG > System), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SYSTEM > Settings), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -152,7 +152,7 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item", "config.page", "setup.page", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
+  "layout.item", "system.page", "vehicle.page", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
 ];

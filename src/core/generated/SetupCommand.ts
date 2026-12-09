@@ -2,6 +2,6 @@
 import type { AccelPosition } from "./AccelPosition";
 
 /**
- * A SETUP command for the vehicle's autopilot.
+ * A VEHICLE setup command for the vehicle's autopilot.
  */
 export type SetupCommand = { "kind": "gyro" } | { "kind": "level" } | { "kind": "accelFull" } | { "kind": "accelSimple" } | { "kind": "accelPosition", position: AccelPosition, } | { "kind": "baro" } | { "kind": "compassStart", autosave: boolean, retry: boolean, delay: number, } | { "kind": "compassAccept" } | { "kind": "compassCancel" } | { "kind": "compassFromHeading", heading: number, } | { "kind": "reboot" } | { "kind": "rcFast", fast: boolean, };

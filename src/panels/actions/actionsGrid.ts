@@ -24,7 +24,7 @@ export interface GridTile {
   /** Heading: its text, and what it shows after it ("— current: …"). */
   text?: string;
   info?: "mission" | "mode";
-  /** A user's button / switch (CONFIG > Buttons & Switches): its id. */
+  /** A user's button / switch (SYSTEM > Buttons & Switches): its id. */
   control?: string;
 }
 

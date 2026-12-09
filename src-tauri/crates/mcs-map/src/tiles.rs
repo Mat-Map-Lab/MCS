@@ -13,11 +13,11 @@
 //! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
 //! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
-//! only when the user turns that on (CONFIG > System, [`TileStore::set_commercial_downloads`]),
+//! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]),
 //! and never when an administrator has locked it off for the PC ([`commercial_locked_by_policy`]).
 //! Requests say who they are ([`USER_AGENT`]), as OpenStreetMap's tile policy requires.
 //!
-//! Users can add their own tile servers ([`CustomTileServer`], CONFIG > System), e.g. their
+//! Users can add their own tile servers ([`CustomTileServer`], SYSTEM > Settings), e.g. their
 //! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
@@ -241,7 +241,7 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
 }
 
-/// A tile server the user added (CONFIG > System). Its name, attribution and whether it is a
+/// A tile server the user added (SYSTEM > Settings). Its name, attribution and whether it is a
 /// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -844,7 +844,7 @@ pub fn mission_planner_data_dir() -> PathBuf {
     program_data().join("Mission Planner")
 }
 
-/// The data folder used unless the user picks another on CONFIG > System: the one chosen in
+/// The data folder used unless the user picks another on SYSTEM > Settings: the one chosen in
 /// the installer (registry `Software\MCS` `DataFolder`, per user first, then all users), else
 /// Mission Planner's when it is installed, else `%ProgramData%\MCS` (same layout).
 pub fn default_data_dir() -> PathBuf {

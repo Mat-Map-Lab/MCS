@@ -15,7 +15,7 @@ export interface ComponentId {
   sysid: number;
   compid: number;
 }
-/** The component picked in the connection bar (Mission Planner's sysid list): CONFIG reads and
+/** The component picked in the connection bar (Mission Planner's sysid list): VEHICLE reads and
  *  writes its parameters. Defaults to the shown vehicle's autopilot, never to another component;
  *  picking a component of another vehicle shows that vehicle. Flight commands always go to the
  *  vehicle's autopilot, whatever is picked here. */

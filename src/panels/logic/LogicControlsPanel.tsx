@@ -1,4 +1,4 @@
-// "Logic Controls" tab: the user's buttons and switches (made on CONFIG > Buttons & Switches) to press
+// "Logic Controls" tab: the user's buttons and switches (made on SYSTEM > Buttons & Switches) to press
 // during a flight, plus a light for every logic function so it's visible which ones are active.
 // Tiles have a fixed width (they move to the next row rather than stretch, so names don't re-wrap
 // while the panel is resized); each name gets the largest font that fits its tile.
@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from "react";
 import { useStore } from "../../core/store";
 import { ControlButton } from "../../logic/ControlButton";
 import { activeStore, controlsStore, pressedStore, rulesStore, switchStore } from "../../logic/engine";
-import { openConfigPage } from "../../shell/navigation";
+import { openSystemPage } from "../../shell/navigation";
 
 const MAX_FONT = 16;
 const MIN_FONT = 10;
@@ -87,10 +87,10 @@ export function LogicControlsPanel() {
         </div>
       )}
       <div className="logic-panel-edits">
-        <button className="logic-panel-edit" onClick={() => openConfigPage("controls")}>
+        <button className="logic-panel-edit" onClick={() => openSystemPage("controls")}>
           Edit buttons and switches…
         </button>
-        <button className="logic-panel-edit" onClick={() => openConfigPage("logic")}>
+        <button className="logic-panel-edit" onClick={() => openSystemPage("logic")}>
           Edit logic functions…
         </button>
       </div>

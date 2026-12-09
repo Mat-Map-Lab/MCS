@@ -36,7 +36,7 @@ map: `docs/architecture.md`.
   (`VehicleState.terrain_supply`, one `gcs-message` per area, the pre-arm popup).
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
-- Recorded by default for every live link into Documents\MCS\logs (CONFIG > System), Mission
+- Recorded by default for every live link into Documents\MCS\logs (SYSTEM > Settings), Mission
   Planner's format. Link threads only encode; a writer thread writes. On close the file moves
   to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
 - Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub

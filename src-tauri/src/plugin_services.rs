@@ -222,7 +222,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
     let map_ok = || {
         let ok = r.granted.contains(&PluginPermission::Map);
         if !ok {
-            refuse(&r, "map", "the map permission isn't granted (CONFIG > Plugins)".into());
+            refuse(&r, "map", "the map permission isn't granted (SYSTEM > Plugins)".into());
         }
         ok
     };
@@ -232,7 +232,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
             let allowed = |t: Topic| {
                 let ok = r.granted.contains(&t.permission());
                 if !ok {
-                    refuse(&r, "subscribe", format!("{t:?} needs the {:?} permission (CONFIG > Plugins)", t.permission()));
+                    refuse(&r, "subscribe", format!("{t:?} needs the {:?} permission (SYSTEM > Plugins)", t.permission()));
                 }
                 ok
             };

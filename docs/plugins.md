@@ -37,7 +37,7 @@ or do through it: telemetry, the mission, the maps and vehicle commands.
 ## Quick start
 
 1. Copy `examples/plugins/node/breadcrumbs` (or the Python one) to a folder of your own.
-2. In MCS, open **CONFIG > Plugins**, click **Add plugin folder…** and pick that folder.
+2. In MCS, open **SYSTEM > Plugins**, click **Add plugin folder…** and pick that folder.
 3. Tick the permissions it asks for, then click **Start** under *Service*.
 4. Click **Run now** to make its page, then right-click a tab bar and pick
    **Plan > Breadcrumbs (…)** to open the page.
@@ -70,18 +70,18 @@ handy while you develop. Each plugin folder needs a manifest, `mcs-plugin.json`.
 |---|---|
 | `protocol` | `1`. |
 | `id` | Unique: 1–40 lowercase letters, digits and `-`. |
-| `name`, `version`, `description` | Shown in CONFIG > Plugins. |
+| `name`, `version`, `description` | Shown in SYSTEM > Plugins. |
 | `exe` | The program to run. See [The program](#the-program). |
 | `args` | Arguments for a run, with [placeholders](#placeholders). |
 | `inputs` | What MCS prepares for a run: `"mission"`, `"terrain"`. |
 | `terrainMarginM` | How far around the mission to fetch terrain, in m. Default 3000. |
 | `timeoutS` | A run is stopped after this many seconds: 1–3600, default 300. |
 | `page` | The HTML page a run writes, relative to the run folder. |
-| `params` | Settings the user changes in CONFIG > Plugins. See [Params](#params). |
+| `params` | Settings the user changes in SYSTEM > Plugins. See [Params](#params). |
 | `service` | `{ "args": [...] }`: the program can also run as a service. |
 | `permissions` | What it asks for: `telemetry`, `mission`, `map`, `command`. See [Permissions](#permissions). |
 
-Unknown fields are an error, so a typo doesn't go unnoticed. CONFIG > Plugins shows what is
+Unknown fields are an error, so a typo doesn't go unnoticed. SYSTEM > Plugins shows what is
 wrong.
 
 ## The program
@@ -97,7 +97,7 @@ wrong.
    (`"{plugin}/main.py"`).
 4. An absolute path is used as it is.
 
-If the program can't be found, CONFIG > Plugins says so, for example "python isn't installed (not
+If the program can't be found, SYSTEM > Plugins says so, for example "python isn't installed (not
 in the plugin's folder or on PATH)". On Windows, `python` can be the Microsoft Store's "install
 Python" shortcut. MCS recognizes it and says Python isn't installed.
 
@@ -160,7 +160,7 @@ A run is stopped after `timeoutS`, and the user can cancel it.
 ## Services
 
 A service is the same program, started with `service.args`. It starts when the user clicks
-*Start* in CONFIG > Plugins, or when MCS opens if they ticked *Start with MCS*. It stops when they
+*Start* in SYSTEM > Plugins, or when MCS opens if they ticked *Start with MCS*. It stops when they
 click *Stop*, change its permissions, or close MCS.
 
 MCS and the service exchange JSON, one object per line, in UTF-8. MCS writes to the service's
@@ -189,7 +189,7 @@ When MCS closes, the service's standard input closes; exit then too.
 | `type` | Fields |
 |---|---|
 | `subscribe` | `topics`: `"telemetry"` (needs `telemetry`) and/or `"mission"` (needs `mission`). `hz`: telemetry rate, 0.2–10, default 2. Replaces the last subscribe. |
-| `status` | `text`: one line about what it is doing, shown in CONFIG > Plugins. |
+| `status` | `text`: one line about what it is doing, shown in SYSTEM > Plugins. |
 | `log` | `text`, `level` (`"info"` or `"warn"`): a line in MCS's system log. |
 | `page` | `data`: any JSON, sent to its open pages. |
 | `overlay` | `id`, `geojson`: draw GeoJSON on the maps; `null` removes it. Needs `map`. |
@@ -308,10 +308,10 @@ The result:
 
 `detail` is `accepted`, `sent`, `read` or `written`, or says why not. For example: `denied`,
 `not supported by the vehicle`, `no answer`, `not sent (the user said no)`, `not sent (no answer)`,
-`no vehicle connected`, or `the command permission isn't granted (CONFIG > Plugins)`.
+`no vehicle connected`, or `the command permission isn't granted (SYSTEM > Plugins)`.
 
 **The user decides.** By default, every command asks the user *Send / Don't send*, naming the
-plugin; with no answer in 20 s it isn't sent. In CONFIG > Plugins the user can tick these:
+plugin; with no answer in 20 s it isn't sent. In SYSTEM > Plugins the user can tick these:
 
 - *Send without asking*: commands go straight to the vehicle while it is disarmed.
 - *…also while armed*: commands go straight to the vehicle in flight too.

@@ -49,10 +49,10 @@ export function PluginPanel() {
       <div className="plugin-panel">
         <div className="plugin-empty muted">
           {!plugin && !chosen
-            ? "No plugin with a page is turned on. Add one, or turn one on, in CONFIG > Plugins."
+            ? "No plugin with a page is turned on. Add one, or turn one on, in SYSTEM > Plugins."
             : !plugin
-              ? `The plugin "${chosen}" isn't in CONFIG > Plugins any more.`
-              : `${name} is turned off or has a problem: see CONFIG > Plugins.`}
+              ? `The plugin "${chosen}" isn't in SYSTEM > Plugins any more.`
+              : `${name} is turned off or has a problem: see SYSTEM > Plugins.`}
         </div>
       </div>
     );

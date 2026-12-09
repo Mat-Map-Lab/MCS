@@ -1,6 +1,6 @@
 // The DATA screen's default layout: HUD top-left, tabbed Quick/Actions/Messages/Status/Mission/Telemetry Logs below it,
 // map right (Mission Planner's arrangement). Everything can be rearranged, and any module (also
-// the PLAN and CONFIG ones) can be added from the window menu; see Workspace.
+// the PLAN, VEHICLE and SYSTEM ones) can be added from the window menu; see Workspace.
 import type { DockviewApi } from "dockview-react";
 import { MODULES } from "../panels/registry";
 import { type WorkspaceDef, addModule } from "./Workspace";

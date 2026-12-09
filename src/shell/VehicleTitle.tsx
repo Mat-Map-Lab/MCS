@@ -4,7 +4,7 @@
 // banner), the board line from ArduPilot's banner, which the hub asks for on connect. The main
 // window follows `document.title` (lib.rs, create_main_window).
 import { useEffect } from "react";
-import { versionLabel } from "../config/paramStore";
+import { versionLabel } from "../vehicle/paramStore";
 import { useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Firmware, VehicleState } from "../core/types";

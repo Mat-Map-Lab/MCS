@@ -1,4 +1,4 @@
-// CONFIG > System: "Prevent Windows from sleeping or locking while a vehicle is connected" (on by
+// SYSTEM > Settings: "Prevent Windows from sleeping or locking while a vehicle is connected" (on by
 // default; any vehicle counts, a simulator too). The choice is saved here and sent to Rust
 // (mcs_vehicle::keep_awake), which holds a Windows power request only while it is on and a vehicle
 // is connected. Sent at start (main.tsx) and on change.

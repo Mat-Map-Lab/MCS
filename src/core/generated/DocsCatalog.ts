@@ -3,7 +3,7 @@ import type { DocsRelease } from "./DocsRelease";
 import type { Firmware } from "./Firmware";
 
 /**
- * One vehicle type's documentation available for offline use (CONFIG > System).
+ * One vehicle type's documentation available for offline use (SYSTEM > Settings).
  */
 export type DocsCatalog = { firmware: Firmware, 
 /**

@@ -206,7 +206,7 @@ fn send_command_reaches_the_vehicle_as_command_long() {
     assert_eq!((got.target_system, got.target_component), (1, 1));
 }
 
-/// SETUP > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
+/// VEHICLE > MAVFTP: listing, upload from a file, download to a file with `ftp-progress`, view,
 /// rename, delete, all through the commands against a vehicle serving an in-memory file system.
 #[test]
 fn ftp_commands_move_files_both_ways() {
@@ -539,7 +539,7 @@ fn custom_tile_servers_are_checked_by_rust() {
     assert!(err.as_str().unwrap().contains("https://"), "{err}");
 }
 
-/// A plugin as CONFIG > Plugins and the Plugin panel use it: added from its folder, a setting
+/// A plugin as SYSTEM > Plugins and the Plugin panel use it: added from its folder, a setting
 /// changed, run on a mission (MCS writes the mission and job.json, fills in the arguments, the
 /// run's page comes back), refused without a mission or when turned off. The "plugin" is
 /// cmd.exe copying job.json to its page.

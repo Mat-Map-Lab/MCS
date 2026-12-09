@@ -1,4 +1,4 @@
-//! Sensor calibration and other SETUP commands (SETUP > Accelerometer / Compass / Radio
+//! Sensor calibration and other VEHICLE setup commands (VEHICLE > Accelerometer / Compass / Radio
 //! Calibration / Battery Monitor), and what the autopilot reports while a calibration runs.
 //!
 //! Re-implemented from the MAVLink spec (common + ardupilotmega) and ArduPilot's observed
@@ -18,7 +18,7 @@
 //!   that is already running (the vehicle's answer can take seconds: gyro calibration blocks
 //!   until done). Everything but `RcFast` and `CompassCancel` is refused while armed.
 //! * Readings for the pages, in `VehicleState`: `batteries` (SI: consumed charge in coulombs),
-//!   `mag_field` (tesla), `accel_cal`, `mag_cal`. While SETUP > Radio Calibration is shown the UI
+//!   `mag_field` (tesla), `accel_cal`, `mag_cal`. While VEHICLE > Radio Calibration is shown the UI
 //!   asks for RC_CHANNELS at 10 Hz (`RcFast`).
 
 use std::time::Duration;
@@ -259,7 +259,7 @@ impl Battery {
     }
 }
 
-/// A SETUP command for the vehicle's autopilot.
+/// A VEHICLE setup command for the vehicle's autopilot.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]

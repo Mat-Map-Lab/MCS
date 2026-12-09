@@ -53,7 +53,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 | `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate, telemetry logs (.tlog) |
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab and its tiles, the safety switch, Fly To Here |
-| `mcs-params/SKILL.md` | reading / writing parameters, their docs, SETUP pages (Full Parameter Tree, servo output, calibrations, battery), CONFIG > Param Groups |
+| `mcs-params/SKILL.md` | reading / writing parameters, their docs, VEHICLE pages (Full Parameter Tree, servo output, calibrations, battery), VEHICLE > Param Groups |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, map overlays (sectional, IEM / NOAA radar, loop overlays), SRTM terrain |
@@ -61,7 +61,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 | `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
 | `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
-| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, CONFIG > Plugins, the Plugin panel, a page's bridge |
+| `mcs-plugins/SKILL.md` | plugins: mcs-plugin, the manifest, SYSTEM > Plugins, the Plugin panel, a page's bridge |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
 | `mcs-tests/SKILL.md` | writing, placing or running tests; stress tests; the latency benchmark |
 | `mcs-logging/SKILL.md` | a log line (Rust `log::…!`, UI `systemLogWrite`), the system log, Report an issue |

@@ -1,5 +1,5 @@
 // Which top-menu screen is shown, so code outside App can switch it (e.g. ⚙ > Units… opens
-// CONFIG > System).
+// SYSTEM > Settings).
 import { WEB } from "../core/platform";
 import { setSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -9,8 +9,8 @@ export const HOME_SCREEN = WEB ? "plan" : "data";
 
 export const screenStore = createStore(HOME_SCREEN);
 
-/** Show a CONFIG page (ids in ConfigView's PAGES). */
-export function openConfigPage(page: string) {
-  setSetting("config.page", page);
-  screenStore.set("config");
+/** Show a SYSTEM page (ids in SystemView's PAGES). */
+export function openSystemPage(page: string) {
+  setSetting("system.page", page);
+  screenStore.set("system");
 }

@@ -21,7 +21,7 @@ export interface ConfirmableDef {
   id: string;
   label: string;
   /** Where the button is, for grouping in the editor. */
-  where: "Actions tab" | "Flight map" | "Planning" | "Setup" | "Screens and settings" | "Editing" | "Vehicle files";
+  where: "Actions tab" | "Flight map" | "Planning" | "Vehicle setup" | "Screens and settings" | "Editing" | "Vehicle files";
   hint?: string;
   def: ConfirmStyle;
   /** No "Allow while armed" choice: always allowed. Arm (only shown disarmed) and Disarm (only
@@ -68,7 +68,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   },
   { id: "missionClear", label: "Clear the plan", where: "Planning", def: DOUBLE, sample: { label: "Clear", className: "danger" } },
   {
-    id: "reboot", label: "Reboot autopilot (SETUP pages)", where: "Setup",
+    id: "reboot", label: "Reboot autopilot (VEHICLE pages)", where: "Vehicle setup",
     hint: "After changes that need a restart; the autopilot refuses while armed", def: DOUBLE,
     sample: { label: "⟳ Reboot autopilot", confirmLabel: "Reboot now?", className: "danger" },
   },
@@ -91,7 +91,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Preset 1", confirmLabel: "Overwrite?" },
   },
   {
-    id: "ftpDelete", label: "Delete a file or folder on the vehicle (SETUP > MAVFTP)", where: "Vehicle files",
+    id: "ftpDelete", label: "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)", where: "Vehicle files",
     hint: "Removes it from the vehicle's storage: there is no undo", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
   },

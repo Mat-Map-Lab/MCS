@@ -1,4 +1,4 @@
-// Ready-made MAVLink commands for "Send a MAVLink command" (CONFIG > Buttons & Switches, Logic
+// Ready-made MAVLink commands for "Send a MAVLink command" (SYSTEM > Buttons & Switches, Logic
 // Functions): picking one fills in the command number and P1-P7. Numbers and parameter meanings
 // are from the MAVLink definitions (common.xml, ardupilotmega.xml); only the numbers are stored,
 // so a list change never changes a saved button.

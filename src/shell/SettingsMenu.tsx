@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
-import { openConfigPage } from "./navigation";
+import { openSystemPage } from "./navigation";
 import { AboutDialog } from "./AboutDialog";
 import { ConfirmButton } from "./ConfirmButton";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -46,7 +46,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
       <button className="settings-button" onClick={() => setOpen(!open)} title="Settings">⚙</button>
       {open && (
         <div className="settings-menu">
-          <button className="settings-item settings-row" onClick={() => { openConfigPage("system"); setOpen(false); }} title="CONFIG › System">
+          <button className="settings-item settings-row" onClick={() => { openSystemPage("settings"); setOpen(false); }} title="SYSTEM › Settings">
             <span>Units…</span>
             <span className="muted small">
               {unit("speed", units).label} · {unit("alt", units).label} · {unit("dist", units).label}

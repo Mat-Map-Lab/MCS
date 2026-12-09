@@ -4,7 +4,7 @@ import type { PluginParamValue } from "./PluginParamValue";
 import type { PluginPermission } from "./PluginPermission";
 
 /**
- * A plugin as CONFIG > Plugins shows it.
+ * A plugin as SYSTEM > Plugins shows it.
  */
 export type PluginInfo = { 
 /**

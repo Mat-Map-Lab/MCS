@@ -4,7 +4,7 @@
 import { type GeoJSONSource, type LngLat, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
-import { autopilotParamValue, paramStore, singleParamStore } from "../../config/paramStore";
+import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";

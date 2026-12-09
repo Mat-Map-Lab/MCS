@@ -58,9 +58,9 @@ pub(crate) struct AppState {
     pub mission_busy: Arc<AtomicBool>,
     /// Only one parameter download at a time.
     pub param_busy: Arc<AtomicBool>,
-    /// Stops the running MAVFTP transfer (SETUP > MAVFTP).
+    /// Stops the running MAVFTP transfer (VEHICLE > MAVFTP).
     pub ftp_cancel: Arc<ftp::FtpCancel>,
-    /// Keeps Windows awake while a vehicle is connected (CONFIG > System).
+    /// Keeps Windows awake while a vehicle is connected (SYSTEM > Settings).
     pub keep_awake: Arc<KeepAwake>,
 }
 
@@ -122,7 +122,7 @@ async fn get_modes(state: State<'_, AppState>, sysid: u8) -> Result<Vec<ModeInfo
     Ok(modes::modes(state.hub.firmware_of(sysid)).to_vec())
 }
 
-/// Flight modes of a firmware, for editors that work without a vehicle (CONFIG > Logic Functions).
+/// Flight modes of a firmware, for editors that work without a vehicle (SYSTEM > Logic Functions).
 #[tauri::command]
 async fn modes_for(firmware: modes::Firmware) -> Vec<ModeInfo> {
     modes::modes(firmware).to_vec()
@@ -150,7 +150,7 @@ async fn send_command(state: State<'_, AppState>, sysid: u8, command: u16, param
     state.hub.command_by_number(sysid, command, params)
 }
 
-/// A SETUP command (calibrations, reboot, fast RC_CHANNELS for radio calibration): waits for
+/// A VEHICLE setup command (calibrations, reboot, fast RC_CHANNELS for radio calibration): waits for
 /// the vehicle's answer (gyro / level calibration answer only when done, up to 30 s).
 #[tauri::command]
 async fn setup_command(state: State<'_, AppState>, sysid: u8, command: mcs_vehicle::calibration::SetupCommand) -> Result<String, String> {
@@ -170,7 +170,7 @@ async fn mavlink_inspector(
     Ok(state.hub.inspector().snapshot(&open))
 }
 
-/// Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System setting,
+/// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,
 /// sent by the UI at start and when changed). The telemetry pump holds or releases it.
 #[tauri::command]
 async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
@@ -191,14 +191,14 @@ async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TileP
     Ok(state.tiles.tile_policy())
 }
 
-/// Turn Google / Bing tile downloads on or off (CONFIG > System). Refused (stays off) when the
+/// Turn Google / Bing tile downloads on or off (SYSTEM > Settings). Refused (stays off) when the
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
 async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
     Ok(state.tiles.set_commercial_downloads(enabled))
 }
 
-/// The tile servers the user added (CONFIG > System), all of them. Refused as a whole, with the
+/// The tile servers the user added (SYSTEM > Settings), all of them. Refused as a whole, with the
 /// reason, if any can't be used (bad id or address).
 #[tauri::command]
 async fn set_custom_tile_servers(state: State<'_, AppState>, servers: Vec<mcs_map::tiles::CustomTileServer>) -> Result<(), String> {
@@ -694,7 +694,7 @@ pub fn run() {
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
             hub.set_terrain_source(Some(terrain_source(srtm.clone())));
             // Telemetry logs are recorded by default (Mission Planner does too); the UI sends the
-            // user's choice (CONFIG > System) as it starts.
+            // user's choice (SYSTEM > Settings) as it starts.
             hub.set_log_dir(Some(tlog::default_dir(app.handle())));
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());

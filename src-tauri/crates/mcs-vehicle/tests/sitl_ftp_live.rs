@@ -50,6 +50,7 @@ fn real_arduplane_files() {
     let sitl = Sitl::new(scratch.0.clone()).with_bundled(shared.join("PlaneStable"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: -35.363261,
         home_lon: 149.165230,

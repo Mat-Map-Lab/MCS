@@ -1,5 +1,5 @@
 //! Keeps Windows from sleeping, turning the screen off and locking for inactivity while a vehicle
-//! (a real one or a simulator) is connected, unless the user unticks it (CONFIG > System; on by
+//! (a real one or a simulator) is connected, unless the user unticks it (SYSTEM > Settings; on by
 //! default). A Windows power request ("display
 //! required" + "system required", with MCS's reason) is held only while both are true; `powercfg
 //! /requests` lists it. A policy that locks the PC after a set time (Group Policy "machine

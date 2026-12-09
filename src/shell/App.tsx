@@ -1,5 +1,5 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; SETUP, CONFIG, LAYOUT are built-in pages) with
+// adds are dock workspaces, as is SIMULATION; VEHICLE, SYSTEM, LAYOUT are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
@@ -21,7 +21,7 @@ import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
-import { SetupView } from "./SetupView";
+import { VehicleView } from "./VehicleView";
 import { VehicleTitle } from "./VehicleTitle";
 import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
@@ -30,9 +30,9 @@ import { reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
 
-// CONFIG and LAYOUT aren't the first screen: loaded the first time they're shown
+// SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
-const ConfigView = lazy(() => import("./ConfigView").then((m) => ({ default: m.ConfigView })));
+const SystemView = lazy(() => import("./SystemView").then((m) => ({ default: m.SystemView })));
 const LayoutView = lazy(() => import("./LayoutView").then((m) => ({ default: m.LayoutView })));
 
 /** Back on LAYOUT > Profiles after the reload that applied a profile, with what came in and
@@ -112,7 +112,7 @@ export function App() {
   useEffect(() => {
     if (!screens.some((s) => s.id === screen)) screenStore.set(HOME_SCREEN);
   }, [screens, screen]);
-  // Startup timeline (src/core/startup.ts): a page that never lays out a screen (CONFIG first)
+  // Startup timeline (src/core/startup.ts): a page that never lays out a screen (SYSTEM first)
   // still reports.
   useEffect(() => {
     startupMark("ui:app-mounted");
@@ -150,20 +150,20 @@ export function App() {
               <ScreenWorkspace screen={s} />
             </div>
           ))}
-        {(["config", "layout"] as const)
+        {(["system", "layout"] as const)
           .filter((id) => visited.has(id))
           .map((id) => (
             <div key={id} className="screen" style={show(id)}>
-              <PanelErrorBoundary name={id === "config" ? "Config" : "Layout"}>
+              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>
                 <Suspense fallback={<div className="panel-empty">Loading…</div>}>
-                  {id === "config" ? <ConfigView /> : <LayoutView />}
+                  {id === "system" ? <SystemView /> : <LayoutView />}
                 </Suspense>
               </PanelErrorBoundary>
             </div>
           ))}
-        {screen === "setup" && (
+        {screen === "vehicle" && (
           <div className="screen">
-            <SetupView />
+            <VehicleView />
           </div>
         )}
       </main>

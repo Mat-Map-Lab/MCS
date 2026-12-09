@@ -1,4 +1,4 @@
-//! SETUP > MAVFTP commands: the files of a vehicle component over MAVLink FTP
+//! VEHICLE > MAVFTP commands: the files of a vehicle component over MAVLink FTP
 //! (`mcs_vehicle::ftp`). One conversation at a time (the parameter download included); a read or
 //! write reports `ftp-progress` and stops on `ftp_cancel`.
 

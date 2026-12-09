@@ -45,7 +45,7 @@ class Mcs:
         sys.stdout.flush()
 
     def status(self, text):
-        """One line about what the plugin is doing (CONFIG > Plugins, its panels)."""
+        """One line about what the plugin is doing (SYSTEM > Plugins, its panels)."""
         self.send({"type": "status", "text": str(text)})
 
     def log(self, text, level="info"):

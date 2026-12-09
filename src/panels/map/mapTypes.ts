@@ -30,7 +30,7 @@ export interface MapType {
   /** Who provides it, the second menu (shown when a kind has more than one source). */
   source: string;
   layers: string[];
-  /** Google / Bing: downloaded only when allowed (CONFIG > System); cached tiles always show. */
+  /** Google / Bing: downloaded only when allowed (SYSTEM > Settings); cached tiles always show. */
   commercial?: boolean;
 }
 

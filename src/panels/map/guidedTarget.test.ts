@@ -52,7 +52,7 @@ describe("guided target store", () => {
 
   it("the circle is the vehicle's loiter radius (WP_LOITER_RAD; anticlockwise sign ignored)", async () => {
     await startApp();
-    const { paramStore } = await import("../../config/paramStore");
+    const { paramStore } = await import("../../vehicle/paramStore");
     const { guidedLoiterRadius } = await import("./guidedTarget");
     expect(guidedLoiterRadius(1)).toBeNull(); // parameters not read
     const p = { name: "WP_LOITER_RAD", value: -80, ptype: 4, default: 80 };
@@ -63,7 +63,7 @@ describe("guided target store", () => {
 
   it("the chevrons follow the sign of WP_LOITER_RAD; none for a rover's LOIT_RADIUS", async () => {
     await startApp();
-    const { paramStore } = await import("../../config/paramStore");
+    const { paramStore } = await import("../../vehicle/paramStore");
     const { guidedLoiterDirection } = await import("./guidedTarget");
     const set = (name: string, value: number) => {
       const p = { name, value, ptype: 4, default: 80 };

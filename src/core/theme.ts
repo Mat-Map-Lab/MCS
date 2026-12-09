@@ -1,4 +1,4 @@
-// MCS color themes (CONFIG > System > Theme). A theme is a set of values for the CSS variables in
+// MCS color themes (SYSTEM > Settings > Theme). A theme is a set of values for the CSS variables in
 // styles.css (:root), plus the light / dark scheme of native controls and the base text size.
 // Built-in themes: "MCS Default" (the original colors) and "High Contrast (Sunlight)". The user
 // can edit the colors live, save presets, and export / import a theme as a file.
@@ -137,7 +137,7 @@ export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
 export const sameColors = (a: Theme, b: Theme) =>
   a.scheme === b.scheme && a.fontSize === b.fontSize && THEME_VARS.every((v) => a.colors[v.key] === b.colors[v.key]);
 
-/** The theme in use (edited live on CONFIG > System). */
+/** The theme in use (edited live on SYSTEM > Settings). */
 export const themeStore = createStore<Theme>(cleanTheme(getSetting<Partial<Theme> | null>(CURRENT_KEY, DEFAULT_THEME)));
 /** The user's saved presets (built-ins aren't stored). */
 export const themePresetsStore = createStore<Theme[]>(

@@ -20,7 +20,7 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   when the cache has its tiles (`shownMapTypes`; Rust `layers_present` counts non-empty folders)
   or downloads are on; a saved choice not offered shows the default and is kept. Missing tiles
   download only after the user
-  accepts the notice on CONFIG > System (`config/MapSourceSettings.tsx`, setting
+  accepts the notice on SYSTEM > Settings (`system/MapSourceSettings.tsx`, setting
   `map.commercialTiles`, default off) and never when `HKLM\Software\MCS` DWORD
   `CommercialTileDownloads` = 0 (`commercial_locked_by_policy`, for organizations). Every layer
   shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the

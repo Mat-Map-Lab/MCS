@@ -44,7 +44,7 @@ export function connect() {
     /** Handle messages of this `type` from MCS ("hello", "telemetry", "mission", "page", …). */
     on: (type, handler) => void handlers.set(type, handler),
     send,
-    /** One line about what the plugin is doing (CONFIG > Plugins, its panels). */
+    /** One line about what the plugin is doing (SYSTEM > Plugins, its panels). */
     status: (text) => send({ type: "status", text: String(text) }),
     /** A line in MCS's system log ("info" or "warn"). */
     log,

@@ -263,7 +263,7 @@ fn hgt_path(dir: &Path, sq: Square) -> PathBuf {
     dir.join(format!("{}.hgt", tile_name(sq.0, sq.1)))
 }
 
-/// Another terrain folder (CONFIG > System): forget everything read from the old one.
+/// Another terrain folder (SYSTEM > Settings): forget everything read from the old one.
 fn follow_dir(st: &mut State, dir: &Path) {
     if st.dir != dir {
         st.dir = dir.to_path_buf();

@@ -1,5 +1,5 @@
 // Telemetry logs (.tlog: every MAVLink message in and out, as Mission Planner records them).
-// Recording: on by default into Documents\MCS\logs (CONFIG > System changes both); the choice is
+// Recording: on by default into Documents\MCS\logs (SYSTEM > Settings changes both); the choice is
 // a setting, sent to Rust at start (main.tsx) and on change. Playback (DATA > Telemetry Logs):
 // a log is a link (`connect({ kind: "tlog", path })`), so every panel shows the recorded flight;
 // its position, speed and pause come as `tlog` events (src-tauri/src/tlog.rs).

@@ -1,4 +1,4 @@
-//! The plugins MCS knows: folders the user added in CONFIG > Plugins, and every folder with a
+//! The plugins MCS knows: folders the user added in SYSTEM > Plugins, and every folder with a
 //! manifest in MCS's own plugins folder (installed ones). Each has on / off and the user's param
 //! values, kept in `plugins.json` beside the plugins folder. Manifests are read fresh each time,
 //! so a plugin being developed is picked up as it changes.
@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::manifest::{self, MANIFEST_FILE, PluginManifest, PluginParamValue, PluginPermission};
 
-/// A plugin as CONFIG > Plugins shows it.
+/// A plugin as SYSTEM > Plugins shows it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
@@ -158,12 +158,12 @@ impl Registry {
             .into_iter()
             // The first with this id: a later one with the same id is listed with an error.
             .find(|p| p.manifest.as_ref().is_some_and(|m| m.id == id))
-            .ok_or_else(|| format!("no plugin \"{id}\" (CONFIG > Plugins)"))?;
+            .ok_or_else(|| format!("no plugin \"{id}\" (SYSTEM > Plugins)"))?;
         if let Some(e) = &info.error {
             return Err(format!("{}: {e}", info.manifest.as_ref().map_or(id, |m| &m.name)));
         }
         if !info.enabled {
-            return Err(format!("{} is turned off (CONFIG > Plugins)", info.manifest.as_ref().map_or(id, |m| &m.name)));
+            return Err(format!("{} is turned off (SYSTEM > Plugins)", info.manifest.as_ref().map_or(id, |m| &m.name)));
         }
         Ok(info)
     }

@@ -5,7 +5,7 @@
 //
 // Read by name on connect (mission/fallbacks.ts ALSO_READ), never the full list; a parameter the
 // firmware doesn't have (PX4) leaves this off.
-import { autopilotParamValue, paramStore, singleParamStore } from "../config/paramStore";
+import { autopilotParamValue, paramStore, singleParamStore } from "../vehicle/paramStore";
 import { createStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem } from "../core/types";

@@ -1,6 +1,6 @@
 //! A plugin's manifest: `mcs-plugin.json` in its folder. What it is, what to run (the program and
 //! its arguments, with `{placeholders}` MCS fills in), what MCS gives it, the settings the user
-//! can change in CONFIG > Plugins, and the page it writes.
+//! can change in SYSTEM > Plugins, and the page it writes.
 //!
 //! ```json
 //! {
@@ -72,7 +72,7 @@ pub struct PluginManifest {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub service: Option<PluginService>,
-    /// What it may get from or do in MCS; each one the user grants (CONFIG > Plugins).
+    /// What it may get from or do in MCS; each one the user grants (SYSTEM > Plugins).
     #[serde(default)]
     pub permissions: Vec<PluginPermission>,
 }
@@ -127,7 +127,7 @@ pub enum PluginInput {
     Terrain,
 }
 
-/// A setting the user changes in CONFIG > Plugins.
+/// A setting the user changes in SYSTEM > Plugins.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

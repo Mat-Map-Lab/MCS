@@ -75,7 +75,7 @@ export function JumpToDialog(props: {
     props.onClose();
   };
 
-  // An example in the format the user sees positions in (CONFIG > System).
+  // An example in the format the user sees positions in (SYSTEM > Settings).
   const example = formatPosition(41.858, -87.6085, 4, format);
 
   return createPortal(

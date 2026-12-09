@@ -47,7 +47,7 @@ import { terrainOffStore } from "../../mission/terrainOff";
 
 /** How a cell is marked: yellow (caution) or red (into the ground). */
 type Level = "warn" | "danger";
-import { paramStore } from "../../config/paramStore";
+import { paramStore } from "../../vehicle/paramStore";
 import {
   type LegAttr,
   type LockAttr,
@@ -203,7 +203,7 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   );
 }
 
-/** A position as one text cell in `format`: the UTM / MGRS column (CONFIG > System > Position),
+/** A position as one text cell in `format`: the UTM / MGRS column (SYSTEM > Settings > Position),
  *  or a row being entered in a format picked from the position cells' right-click menu. Reads the
  *  text in that format only; commits on Enter / blur only if the text was changed (so a position
  *  isn't moved to the shown meter just by visiting the cell). `autoEdit`: focused when shown;
@@ -1135,7 +1135,7 @@ function ListTable() {
               ).map((c) => th(c.key, c.label, "num", c.title))}
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
-              {show("pos") && th("pos", posLabel, "num", `Position as ${posLabel} (CONFIG > System > Position). Right-click a cell to enter or copy it in another format.`)}
+              {show("pos") && th("pos", posLabel, "num", `Position as ${posLabel} (SYSTEM > Settings > Position). Right-click a cell to enter or copy it in another format.`)}
               {altCols && th("alt", `Alt (${altUnit})`)}
               {altCols && th(
                 "frame",

@@ -1,6 +1,6 @@
 ---
 name: mcs-logic
-description: "Use when changing logic functions (CONFIG > Logic Functions, crates/mcs-logic, Logic Controls) or adding a readout."
+description: "Use when changing logic functions (SYSTEM > Logic Functions, crates/mcs-logic, Logic Controls) or adding a readout."
 ---
 
 # Logic functions
@@ -32,7 +32,7 @@ description: "Use when changing logic functions (CONFIG > Logic Functions, crate
   refuses an empty one. The UI (`logic/engine.ts`) mirrors the state (active, switches, pressed,
   live condition values, HUD texts through the `logicText` widget, open questions) and does what
   only it can: messages, speech, sounds, switching screens, PLAN updates. Buttons / switches
-  (CONFIG > Buttons & Switches, `config/ButtonsSwitches.tsx`; positions not saved, all start off)
+  (SYSTEM > Buttons & Switches, `system/ButtonsSwitches.tsx`; positions not saved, all start off)
   are inputs `ctrl:<id>` and have **their own actions** (`actions`, a switch's `offActions`): Rust
   runs them on `logic_press` / `logic_set_switch` (`run_control`, COMMAND_ACK via
   `Hub::command_long_ack`) and returns an `ActionOutcome` each, shown on the button

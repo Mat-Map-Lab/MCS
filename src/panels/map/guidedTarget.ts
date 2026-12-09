@@ -1,7 +1,7 @@
 // Where each vehicle was sent with "Fly To Here" / "Fly To Here Alt" (its guided target), for the
 // DATA map's green pin and loiter circle. Kept while the vehicle stays in Guided: dropped when it
 // leaves Guided (a new mode means a new target), disconnects or is gone. A new point replaces it.
-import { findParam } from "../../config/paramStore";
+import { findParam } from "../../vehicle/paramStore";
 import { createStore } from "../../core/store";
 import { LOITER_RADIUS_PARAMS, type LoiterDirection } from "../../mission/radii";
 import { snapshotStore } from "../../core/telemetry";

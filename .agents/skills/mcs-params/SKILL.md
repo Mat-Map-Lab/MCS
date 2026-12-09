@@ -1,6 +1,6 @@
 ---
 name: mcs-params
-description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, SETUP > Full Parameter Tree, parameter groups or the SETUP pages."
+description: "Use when changing how parameters are read, written, compared or saved to files, parameter documentation, the VEHICLE pages (parameter tree, groups)."
 ---
 
 # Parameters
@@ -22,7 +22,7 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
 - **Which component:** the parameter tree and groups use the component picked in the connection bar's vehicle list
   (`selectedComponentStore`, default the autopilot); param commands take a `compid` (null =
   autopilot). Other components: list protocol only, plain floats, no dictionary (`listMeta`).
-  Picking never starts a read. SETUP, Actions, the map and logic functions use only the
+  Picking never starts a read. VEHICLE, Actions, the map and logic functions use only the
   autopilot's list (`findParam`, `fromAutopilot`); flight commands always go to the autopilot.
 - **Parameter dictionary** (the UI's name for ArduPilot's parameter docs; not bundled, GPL): downloaded from autotest.ardupilot.org
   (`param_meta::load`), **matched to the vehicle's firmware version** (`firmware_version.rs`:
@@ -35,14 +35,14 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   Mission Planner. Helicopters use the Copter docs (they hold `H_`). The UI keys the set by
   firmware + version (`paramStore.loadMeta(firmware, sysid)`), reloads when the version arrives,
   says which docs are shown and how well they fit (`describeMeta`), and marks parameters the
-  shown docs lack ("Not in the ArduPilot 4.5.7 dictionary"). **Offline:** CONFIG > System >
+  shown docs lack ("Not in the ArduPilot 4.5.7 dictionary"). **Offline:** SYSTEM > Settings >
   Parameter dictionary downloads releases ahead of time, removes them (✕, `param_docs_remove`) and
   exports / imports them as one `.mcsdict` file, chosen per vehicle type and version in
-  `ParamDictDialog` (`src/config/paramDictFile.ts`; Import… also takes a UI profile). A UI
+  `ParamDictDialog` (`src/system/paramDictFile.ts`; Import… also takes a UI profile). A UI
   profile file can carry every docs file (part `paramDocs`, unticked by default;
   `param_docs_export` / `param_docs_import`: adds missing releases, replaces the latest only with
   a newer one).
-- **SETUP pages** (`src/setup/`, ArduPilot only) write each change straight away
+- **VEHICLE pages** (`src/vehicle/`, ArduPilot only) write each change straight away
   (`writeSetupParam`: asks while armed or out of range; drops the tree's unwritten edit; notes
   reboot-needing ones for the banner). Calibrations: `setup_command` (module docs of
   `mcs-vehicle/src/calibration.rs`; live check `sitl_live.rs`). Servo Output: one row per

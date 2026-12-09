@@ -1,5 +1,5 @@
 // The connection bar's vehicle list (Mission Planner's sysid list): it starts on a vehicle's
-// autopilot (never on the ADS-B receiver heard first), follows the vehicle shown, and CONFIG reads
+// autopilot (never on the ADS-B receiver heard first), follows the vehicle shown, and VEHICLE reads
 // and writes the parameters of the component picked, without the vehicle's dictionary.
 import { describe, expect, it } from "vitest";
 import type { LinkComponent } from "./types";
@@ -40,7 +40,7 @@ describe("vehicle list", () => {
     expect(t.selectedComponentStore.get()).toEqual({ sysid: 1, compid: 1 });
   });
 
-  it("CONFIG reads and writes the picked component's parameters", async () => {
+  it("VEHICLE reads and writes the picked component's parameters", async () => {
     const app = await startApp({
       reply: (cmd, a) => {
         if (cmd === "params_download") {
@@ -51,7 +51,7 @@ describe("vehicle list", () => {
         return undefined;
       },
     });
-    const ps = await import("../config/paramStore");
+    const ps = await import("../vehicle/paramStore");
     ps.metaStore.set({
       source: "ArduPilot", docsMatch: "latest", docsVersion: null, vehicleVersion: null, fileDate: "2026-11-30", firmware: "ArduPlane", key: "ArduPlane|",
       params: { ADSB_SQUAWK: { displayName: "Squawk", description: "", units: "", range: null, increment: null, values: [], bitmask: [], readOnly: false, rebootRequired: false, user: "Standard" } },

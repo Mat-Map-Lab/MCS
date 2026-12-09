@@ -2,7 +2,7 @@
 import type { LoopSpec } from "./LoopSpec";
 
 /**
- * A tile server the user added (CONFIG > System). Its name, attribution and whether it is a
+ * A tile server the user added (SYSTEM > Settings). Its name, attribution and whether it is a
  * map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
  */
 export type CustomTileServer = { 

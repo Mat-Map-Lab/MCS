@@ -39,13 +39,13 @@ export const api = {
   modesFor: (firmware: Firmware) => call("modes_for", { firmware }),
   /** Any MAVLink command (COMMAND_LONG) by number, params P1-P7. */
   sendCommand: (sysid: number, command: number, params: CommandParams) => call("send_command", { sysid, command, params }),
-  /** A SETUP command (calibrations, reboot, fast RC for radio calibration): resolves with the
+  /** A VEHICLE setup command (calibrations, reboot, fast RC for radio calibration): resolves with the
    *  vehicle's answer when it accepted, rejects with its refusal. Gyro / level answer when done. */
   setupCommand: (sysid: number, command: SetupCommand) => call("setup_command", { sysid, command }),
   textFileRead: (path: string) => call("text_file_read", { path }),
   textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
-  /** Keep Windows from sleeping / locking while a vehicle is connected (CONFIG > System). */
+  /** Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
@@ -85,7 +85,7 @@ export const api = {
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),
   flyTo: (sysid: number, lat: number, lon: number, alt: number, frame: number) => call("fly_to", { sysid, lat, lon, alt, frame }),
 
-  // CONFIG: parameters
+  // VEHICLE: parameters
   // `compid`: the component of `sysid` (connection bar); null means its autopilot.
   paramsDownload: (sysid: number, compid: number | null) => call("params_download", { sysid, compid }),
   paramSet: (sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
@@ -96,7 +96,7 @@ export const api = {
   /** Parameter descriptions for this firmware, matched to vehicle `sysid`'s version when given
    *  (the release it runs, else the closest, else the latest; see mcs_vehicle::param_meta). */
   paramMeta: (firmware: Firmware, sysid?: number) => call("param_meta", { firmware, sysid: sysid ?? null }),
-  /** Descriptions on this PC and on the server, per firmware (CONFIG > System, offline use). */
+  /** Descriptions on this PC and on the server, per firmware (SYSTEM > Settings, offline use). */
   paramDocsCatalog: () => call("param_docs_catalog"),
   /** Download one release's descriptions (`version` "4.5.7"), or the latest (null). */
   paramDocsDownload: (firmware: Firmware, version: string | null) => call("param_docs_download", { firmware, version }),
@@ -109,7 +109,7 @@ export const api = {
   paramsLoadFile: (path: string) => call("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
 
-  // SETUP > MAVFTP: the files of component `at.compid` of `at.sysid` (null: its autopilot), only
+  // VEHICLE > MAVFTP: the files of component `at.compid` of `at.sysid` (null: its autopilot), only
   // on link `at.link` (`LinkStatus.link`; null: the one open now). One conversation at a time;
   // reads and writes report `ftp-progress`.
   ftpList: (at: FtpAt, path: string) => call("ftp_list", { ...at, path }),
@@ -171,7 +171,7 @@ export const api = {
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 
   // Plugins (src-tauri/src/plugins.rs, crates/mcs-plugin)
-  /** Every plugin: the user's (CONFIG > Plugins) and the ones in MCS's plugins folder. */
+  /** Every plugin: the user's (SYSTEM > Plugins) and the ones in MCS's plugins folder. */
   pluginsList: () => call("plugins_list"),
   /** MCS's own plugins folder. */
   pluginsFolder: () => call("plugins_folder"),

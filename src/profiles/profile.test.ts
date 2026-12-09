@@ -61,7 +61,7 @@ describe("every setting has a place", () => {
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "config.page", "confirm.styles.v1", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "confirm.styles.v1", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
       "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
@@ -71,9 +71,9 @@ describe("every setting has a place", () => {
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
       "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
-      "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.page", "setup.radio.stickMode",
-      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "theme.current.v1",
-      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record", "ui.locked", "units", "units.v2",
+      "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
+      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "system.page", "theme.current.v1",
+      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record", "ui.locked", "units", "units.v2", "vehicle.page",
     ];
     // The Mission table's column choice: columns now show when some item uses them.
     const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];
@@ -128,7 +128,7 @@ describe("export and import", () => {
     // The screen list as the first computer showed it (built-ins it hadn't saved slot in after
     // the built-in before them, so MINE ends up last there too).
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
-      "data:FLY", "plan:PLAN", "setup:SETUP", "config:CONFIG", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
+      "data:FLY", "plan:PLAN", "vehicle:VEHICLE", "system:SYSTEM", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
     ]);
     const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
     expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);

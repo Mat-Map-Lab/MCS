@@ -6,14 +6,14 @@ description: "Use before adding or changing any feature that is shown, pressed, 
 # A feature on several pages
 
 User requirement: a thing the user can adjust offers the **same** settings everywhere it can be
-adjusted. A partial copy is a bug (custom buttons: CONFIG › Buttons & Switches edited name,
+adjusted. A partial copy is a bug (custom buttons: SYSTEM › Buttons & Switches edited name,
 actions, confirmation, allow-while-armed and revert; LAYOUT › Actions tab, where the button is
 placed and selected, offered only size and Remove).
 
 ## 1. Map the surfaces before writing code
 List every place the thing appears, then every setting it has, as a table in the plan and the
 PR description (surfaces × settings, each cell: edits / shows / links / n/a):
-- **Edited:** its CONFIG page, LAYOUT pages (Actions tab, Confirmations, HUD), a tile's detail pane.
+- **Edited:** its SYSTEM or VEHICLE page, LAYOUT pages (Actions tab, Confirmations, HUD), a tile's detail pane.
 - **Used:** DATA tabs (Actions, Logic Controls), HUD, map menus, pop-outs.
 - **Referenced:** logic function conditions / actions (`src/logic/model.ts`), the button bank
   (`src/layout/actionsBank.ts`), the confirmation list (`src/shell/confirmStyles.ts`).

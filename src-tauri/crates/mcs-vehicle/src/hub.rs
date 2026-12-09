@@ -89,7 +89,7 @@ pub struct Snapshot {
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
     /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
-    /// MAVLink radio such as mLRS…), whose parameters CONFIG can read.
+    /// MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
     pub components: Vec<LinkComponent>,
 }
 
@@ -129,7 +129,7 @@ type LinkSlot = Arc<Mutex<Option<Link>>>;
 
 /// How often to re-send stream requests while a vehicle seems to send no telemetry.
 const STREAM_RETRY: Duration = Duration::from_secs(5);
-/// RC_CHANNELS rate normally, and while SETUP > Radio Calibration is shown.
+/// RC_CHANNELS rate normally, and while VEHICLE > Radio Calibration is shown.
 const RC_NORMAL_HZ: u16 = 2;
 const RC_FAST_HZ: u16 = 10;
 /// Asking a vehicle for AUTOPILOT_VERSION: how often, and how many times before giving up (old
@@ -702,7 +702,7 @@ impl Hub {
         }
     }
 
-    /// A SETUP command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
+    /// A VEHICLE setup command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
     /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
     /// "accepted"; Err = its refusal in words, or why MCS didn't send it.
     #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)

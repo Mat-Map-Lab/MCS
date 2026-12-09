@@ -8,7 +8,7 @@
 // reading just these parameters by name when a vehicle connects (never the full list:
 // .agents/skills/mcs-params/SKILL.md).
 import { useMemo } from "react";
-import { autopilotParamValue, paramStore, readParamsByName, singleParamStore } from "../config/paramStore";
+import { autopilotParamValue, paramStore, readParamsByName, singleParamStore } from "../vehicle/paramStore";
 import { useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem } from "../core/types";

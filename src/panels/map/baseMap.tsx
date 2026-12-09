@@ -172,7 +172,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   // step; redraw() draws now, before the browser paints.
   const ro = new ResizeObserver(() => map.resize().redraw());
   ro.observe(container);
-  // Another data folder (CONFIG > System): reload every tile layer from it.
+  // Another data folder (SYSTEM > Settings): reload every tile layer from it.
   const unsubDataDir = dataDirStore.subscribe(() => {
     const key = dataDirStore.get().tileKey;
     if (key === tileKey) return;
@@ -189,7 +189,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
       if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, tileKey, reloadOf(name))]);
     }
   });
-  // Tile servers added / removed on CONFIG > System.
+  // Tile servers added / removed on SYSTEM > Settings.
   const unsubCustom = customServersStore.subscribe(() => onStyleReady(map, () => syncCustomLayers(map, tileKey)));
   // Back online: load the chart again (new URL, so neither MapLibre nor the WebView reuses the
   // out-of-date tiles it has; the Rust side fetches stale ones again).
@@ -378,7 +378,7 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           {active.commercial && cachedOnly && (
             <span
               className="chart-advisory muted"
-              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in CONFIG > System > Google and Bing maps.`}
+              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Settings > Google and Bing maps.`}
             >
               {active.source}: cached tiles only
             </span>

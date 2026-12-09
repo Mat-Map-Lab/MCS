@@ -1,4 +1,4 @@
-// Logic functions (CONFIG > Logic Functions): user rules that read like a sentence,
+// Logic functions (SYSTEM > Logic Functions): user rules that read like a sentence,
 //   "When ALL / ANY of these are true: <conditions>  →  <actions>".
 // They run in Rust (src-tauri/crates/mcs-logic): the rules' types, what a condition can look at
 // (INPUTS) and what can happen (ACTIONS) come from there (core/generated). This file adds what
@@ -163,7 +163,7 @@ export interface SelectOption {
 
 /** Every screen in the top menu (built-in and added by the user), as they are now. */
 export const SCREEN_CHOICES = () =>
-  screensStore.get().filter((s) => s.id !== "setup").map((s) => ({ value: s.id, label: s.label }));
+  screensStore.get().filter((s) => s.id !== "vehicle").map((s) => ({ value: s.id, label: s.label }));
 
 /** A select parameter's choices (screens: the screens there are now). */
 export const optionsOf = (p: Pick<ParamDef, "type" | "options">): SelectOption[] =>
