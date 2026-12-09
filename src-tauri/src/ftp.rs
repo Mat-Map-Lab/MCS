@@ -79,9 +79,20 @@ async fn with_ftp<T: Send + 'static>(
     compid: Option<u8>,
     f: impl FnOnce(&mut Ftp) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    let hub = state.hub.clone();
     // Cancellable from now on, while it waits for another conversation to end too.
     let token = state.ftp_cancel.register();
+    with_ftp_as(state, token, sysid, compid, f).await
+}
+
+/// [`with_ftp`] for a command that registered its cancel flag earlier (before work of its own).
+async fn with_ftp_as<T: Send + 'static>(
+    state: &State<'_, AppState>,
+    token: CancelToken,
+    sysid: u8,
+    compid: Option<u8>,
+    f: impl FnOnce(&mut Ftp) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let hub: &Hub = &hub;
         // The conversation stays on the link the target was found on.
@@ -127,9 +138,13 @@ pub async fn ftp_download<R: Runtime>(
     with_ftp(&state, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
         let data = ftp.read(&path, &progress)?;
-        // A folder download puts files in subfolders of the one picked.
+        // A folder download puts files in subfolders of the one picked (real folders: a link
+        // there could lead elsewhere).
         if let Some(dir) = dest.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+            match &within {
+                Some(root) => folders_inside(Path::new(root), dir)?,
+                None => std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?,
+            }
         }
         let saved = if replace { save_replacing(&dest, &data) } else { save_new(&dest, &data) };
         let saved = saved.map_err(|e| format!("{}: {e}", dest.display()))?;
@@ -162,11 +177,44 @@ fn inside(root: &Path, dest: &Path) -> Result<PathBuf, String> {
     Ok(dest.to_path_buf())
 }
 
-/// Write `data` beside `dest`, then move it into place: a failed write leaves the old file.
+/// Make `dir` and the folders between it and `root` (inside `root`, as [`inside`] checked),
+/// each a real folder: a link or junction among them is refused, whoever made it.
+fn folders_inside(root: &Path, dir: &Path) -> Result<(), String> {
+    let rest = dir.strip_prefix(root).map_err(|_| format!("{} is outside the folder picked", dir.display()))?;
+    let mut at = root.to_path_buf();
+    for c in rest.components() {
+        at.push(c);
+        match std::fs::create_dir(&at) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(format!("{}: {e}", at.display())),
+        }
+        let meta = std::fs::symlink_metadata(&at).map_err(|e| format!("{}: {e}", at.display()))?;
+        if meta.file_type().is_symlink() || !meta.is_dir() {
+            return Err(format!("{}: a link or a file, not a folder: nothing is saved through it", at.display()));
+        }
+    }
+    Ok(())
+}
+
+/// Write `data` to a new file beside `dest` (a name no one else has), then move it into place:
+/// a failed write leaves the old file.
 fn save_replacing(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
+    use std::io::Write;
+    static N: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let name = dest.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let part = dest.with_file_name(format!("{name}.part"));
-    let result = std::fs::write(&part, data).and_then(|_| std::fs::rename(&part, dest));
+    let (part, mut f) = loop {
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        let part = dest.with_file_name(format!(".{name}.{}-{n}.part", std::process::id()));
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&part) {
+            Ok(f) => break (part, f),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    };
+    let result = f.write_all(data).and_then(|_| f.sync_all());
+    drop(f);
+    let result = result.and_then(|_| std::fs::rename(&part, dest));
     if result.is_err() {
         let _ = std::fs::remove_file(&part);
     }
@@ -193,13 +241,15 @@ fn save_new(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
 /// vehicle's CRC32.
 #[tauri::command]
 pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, source: String, path: String) -> Result<(), String> {
+    // Cancellable while the file is read from this PC too.
+    let token = state.ftp_cancel.register();
     let data = tauri::async_runtime::spawn_blocking({
         let source = source.clone();
         move || std::fs::read(&source).map_err(|e| format!("{source}: {e}"))
     })
     .await
     .map_err(|e| e.to_string())??;
-    with_ftp(&state, sysid, compid, move |ftp| {
+    with_ftp_as(&state, token, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Upload, done, total });
         ftp.write(&path, &data, &progress)?;
         log::info!("uploaded {} bytes to the vehicle over MAVLink FTP", data.len());
@@ -272,6 +322,26 @@ mod tests {
     }
 
     #[test]
+    fn folder_downloads_never_go_through_a_link() {
+        let base = std::env::temp_dir().join(format!("mcs-ftp-link-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (root, elsewhere) = (base.join("picked"), base.join("elsewhere"));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        let link = root.join("APM");
+        #[cfg(windows)] // a junction: no privilege needed, unlike a symbolic link
+        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&elsewhere).output().is_ok_and(|o| o.status.success());
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&elsewhere, &link).is_ok();
+        assert!(made, "link made");
+        assert!(folders_inside(&root, &root.join("APM").join("LOGS")).is_err());
+        assert!(!elsewhere.join("LOGS").exists(), "nothing made through the link");
+        folders_inside(&root, &root.join("real").join("LOGS")).unwrap();
+        assert!(root.join("real").join("LOGS").is_dir());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
     fn saving_keeps_or_replaces_as_asked() {
         let dir = std::env::temp_dir().join(format!("mcs-ftp-save-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -279,9 +349,11 @@ mod tests {
         std::fs::write(&f, b"old").unwrap();
         assert!(!save_new(&f, b"new").unwrap(), "kept");
         assert_eq!(std::fs::read(&f).unwrap(), b"old");
+        std::fs::write(dir.join("a.bin.part"), b"someone's").unwrap();
         assert!(save_replacing(&f, b"new").unwrap());
         assert_eq!(std::fs::read(&f).unwrap(), b"new");
-        assert!(!dir.join("a.bin.part").exists());
+        assert_eq!(std::fs::read(dir.join("a.bin.part")).unwrap(), b"someone's", "a file of that name is left alone");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temporary file left");
         assert!(save_new(&dir.join("b.bin"), b"b").unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }

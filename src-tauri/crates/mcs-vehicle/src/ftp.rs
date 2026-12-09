@@ -255,7 +255,7 @@ impl<'a> Ftp<'a> {
         if data.len() > MAX_DATA {
             return Err(format!("path too long for MAVLink FTP ({} bytes, at most {MAX_DATA})", data.len()));
         }
-        let seq = self.next_seq();
+        let mut seq = self.next_seq();
         for attempt in 0..RETRIES {
             if attempt > 0 {
                 self.cancelled()?;
@@ -265,9 +265,16 @@ impl<'a> Ftp<'a> {
             while let Some(left) = deadline.checked_duration_since(Instant::now()) {
                 let Some((_, MavMessage::FILE_TRANSFER_PROTOCOL(f))) = self.sub.recv_timeout(left) else { break };
                 let reply = Packet::decode(&f.payload);
-                if reply.req_opcode == opcode && reply.seq == seq.wrapping_add(1) && (reply.opcode == ACK || reply.opcode == NAK) {
+                if reply.seq != seq.wrapping_add(1) || !(reply.opcode == ACK || reply.opcode == NAK) {
+                    continue;
+                }
+                if reply.req_opcode == opcode {
                     return Ok(reply);
                 }
+                // The vehicle took ours for a retry of an earlier request and sent that one's
+                // reply again (a burst's lost tail can run past `skip_burst`): renumber and resend.
+                seq = self.next_seq();
+                break;
             }
         }
         Err("the vehicle doesn't answer MAVLink FTP".into())
@@ -371,6 +378,9 @@ impl<'a> Ftp<'a> {
             }
             while let Some(at) = file.hole() {
                 self.cancelled()?;
+                if file.bytes() > max as u64 {
+                    return Ok(None);
+                }
                 self.read_one(path, session, at, &mut file)?;
                 progress(file.bytes(), size as u64);
             }
@@ -464,6 +474,10 @@ impl<'a> Ftp<'a> {
     /// take the place of `path`, so a failed, cancelled or corrupt upload leaves the old file.
     pub fn write(&mut self, path: &str, data: &[u8], progress: FtpProgress) -> Result<(), String> {
         let part = format!("{path}.part");
+        // The renames at the end name two paths in one packet: refuse before touching anything.
+        if 2 * path.len() + 6 > MAX_DATA {
+            return Err(format!("{path}: path too long to replace over MAVLink FTP (at most {} bytes)", (MAX_DATA - 6) / 2));
+        }
         self.reset_sessions();
         let mut create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
         if create.nak_code() == Some(ERR_FILE_EXISTS) {
@@ -494,19 +508,30 @@ impl<'a> Ftp<'a> {
             let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
             return Err(e);
         }
-        // Some file systems rename over an existing file, others (FAT) refuse.
+        // Some file systems rename over an existing file, others (FAT) refuse: there the old
+        // file steps aside to `<path>.old` first, and comes back if the new one can't take its
+        // place. The old file is never removed before the new one is in place.
         let first = self.rename(&part, path);
         if first.is_ok() {
             return Ok(());
         }
-        match self.request(REMOVE_FILE, 0, 0, 0, path.as_bytes())?.nak_code() {
-            None | Some(ERR_FILE_NOT_FOUND) => {}
-            Some(_) => {
-                let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
-                return Err(format!("{path} was left as it was: the vehicle can't replace it ({})", first.unwrap_err()));
-            }
+        let discard = |ftp: &mut Self, e: String| {
+            let _ = ftp.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
+            Err(format!("{path} was left as it was: the vehicle can't replace it ({e})"))
+        };
+        let old = format!("{path}.old");
+        let _ = self.request(REMOVE_FILE, 0, 0, 0, old.as_bytes());
+        if let Err(e) = self.rename(path, &old) {
+            return discard(self, first.unwrap_err().to_string() + "; " + &e);
         }
-        self.rename(&part, path).map_err(|e| format!("{e}: the upload is in {part}"))
+        if let Err(e) = self.rename(&part, path) {
+            return match self.rename(&old, path) {
+                Ok(()) => discard(self, e),
+                Err(back) => Err(format!("{e}; {back}: the old file is in {old}, the upload in {part}")),
+            };
+        }
+        let _ = self.request(REMOVE_FILE, 0, 0, 0, old.as_bytes());
+        Ok(())
     }
 
     /// The vehicle's CRC32 of a file; None when the vehicle can't compute one.

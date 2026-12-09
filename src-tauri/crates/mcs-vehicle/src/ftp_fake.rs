@@ -19,6 +19,8 @@ pub struct FakeFtp {
     pub sizes_on_open: bool,
     /// `Rename` onto an existing file replaces it (else it fails, as on FAT).
     pub rename_replaces: bool,
+    /// Every `Rename` of this path fails (a vehicle that refuses one for its own reasons).
+    pub broken_rename_from: Option<String>,
     session: Option<Session>,
     /// The last reply sent.
     last: Option<[u8; 251]>,
@@ -47,7 +49,7 @@ impl Default for FakeFtp {
     fn default() -> Self {
         let mut dirs = BTreeSet::new();
         dirs.insert("/".to_string());
-        FakeFtp { files: BTreeMap::new(), dirs, burst: true, burst_max: 0, sizes_on_open: true, rename_replaces: true, session: None, last: None }
+        FakeFtp { files: BTreeMap::new(), dirs, burst: true, burst_max: 0, sizes_on_open: true, rename_replaces: true, broken_rename_from: None, session: None, last: None }
     }
 }
 
@@ -222,7 +224,7 @@ impl FakeFtp {
                 let mut parts = req.data.split(|&b| b == 0);
                 let from = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
                 let to = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
-                if self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces {
+                if self.broken_rename_from.as_deref().map(norm) == Some(from.clone()) || (self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces) {
                     vec![nak(ERR_FAIL)]
                 } else if let Some(d) = self.files.remove(&from) {
                     self.files.insert(to, d);

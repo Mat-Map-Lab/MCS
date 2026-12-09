@@ -278,3 +278,61 @@ fn read_at_most_stops_at_the_limit() {
     assert!(*got.lock().unwrap() < 20_000, "stopped before the end");
     assert_eq!(ftp.read_at_most("/small", 1000, &|_, _| {}).unwrap(), Some(b"hi".to_vec()));
 }
+
+#[test]
+fn a_lost_burst_tail_longer_than_the_margin() {
+    // No size from the open, 69 packets and the end of file, only the second heard: the next
+    // request's number can still match the vehicle's kept reply, which must not stall the read.
+    let mut fs = FakeFtp::default();
+    let data = bytes(16_400, 12);
+    fs.put("/f", data.clone());
+    fs.sizes_on_open = false;
+    let first_burst_over = AtomicBool::new(false);
+    let (hub, _fs) = start_dropping(fs, move |_, p| {
+        if p.req_opcode != ftp::BURST_READ_FILE || first_burst_over.load(Ordering::Relaxed) {
+            return false;
+        }
+        if p.burst_complete {
+            first_burst_over.store(true, Ordering::Relaxed);
+        }
+        p.offset != ftp::MAX_DATA as u32
+    });
+    let t = std::time::Instant::now();
+    assert_eq!(Ftp::new(&hub, SYSID, COMPID).read("/f", &|_, _| {}).unwrap(), data);
+    assert!(t.elapsed() < Duration::from_secs(4), "no wait for retries: {:?}", t.elapsed());
+}
+
+#[test]
+fn read_at_most_stops_while_filling_gaps() {
+    let mut fs = FakeFtp::default();
+    fs.put("/big", bytes(60_000, 13));
+    fs.sizes_on_open = false;
+    let (hub, _fs) = start(fs, 3);
+    let got = Mutex::new(0);
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID);
+    assert_eq!(ftp.read_at_most("/big", 1000, &|d, _| *got.lock().unwrap() = d).unwrap(), None);
+    assert!(*got.lock().unwrap() < 2000, "read {} bytes", got.lock().unwrap());
+}
+
+#[test]
+fn a_replace_that_cannot_finish_keeps_the_old_file() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    fs.rename_replaces = false;
+    fs.broken_rename_from = Some("/s/a.lua.part".into());
+    let (hub, fs) = start(fs, 0);
+    let err = Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap_err();
+    assert!(err.contains("was left as it was"), "{err}");
+    let f = fs.lock().unwrap();
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]));
+    assert_eq!((f.file("/s/a.lua.part"), f.file("/s/a.lua.old")), (None, None));
+}
+
+#[test]
+fn a_path_too_long_to_replace_is_refused_first() {
+    let (hub, fs) = start(FakeFtp::default(), 0);
+    let long = format!("/{}", "x".repeat(120));
+    let err = Ftp::new(&hub, SYSID, COMPID).write(&long, b"new", &|_, _| {}).unwrap_err();
+    assert!(err.contains("path too long"), "{err}");
+    assert!(fs.lock().unwrap().files.is_empty(), "nothing created");
+}
