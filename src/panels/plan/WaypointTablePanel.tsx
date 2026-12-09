@@ -14,7 +14,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { PLANNER } from "../../core/platform";
+import { PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
