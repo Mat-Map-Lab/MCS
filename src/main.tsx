@@ -28,16 +28,17 @@ startTheme();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
-// web demo has a pretend vehicle (src/demo/) but nothing that runs on the PC.
+// web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
+// that runs on the PC.
 if (!PLANNER) {
   startTelemetry().catch((e) => console.error("telemetry listener failed", e));
+  startSitlEvents().catch((e) => console.error("sitl listener failed", e));
   startVehicleMission().catch((e) => console.error("mission listener failed", e));
   startParams().catch((e) => console.error("parameter listener failed", e));
   startFallbackReads();
   startTerrainOffWatch();
 }
 if (!WEB) {
-  startSitlEvents().catch((e) => console.error("sitl listener failed", e));
   startLogic();
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();

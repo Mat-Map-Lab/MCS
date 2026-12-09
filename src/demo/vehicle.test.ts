@@ -63,4 +63,31 @@ describe("demo plane", () => {
     fly(p, 180);
     expect(distanceM(p.lat, p.lon, HOME.lat, HOME.lon)).toBeLessThan(150);
   });
+
+  it("starts again on the ground at the start position, and takes off in Auto", () => {
+    const p = new DemoPlane(() => {});
+    p.startFlying(mission);
+    const start = { lat: HOME.lat - 0.002, lon: HOME.lon, alt: 200 };
+    p.restart(start, 90, false);
+    expect([p.lat, p.lon, p.alt, p.heading, p.onGround, p.armed]).toEqual([start.lat, start.lon, 200, 90, true, false]);
+    expect(p.lists.mission.items).toHaveLength(3); // kept unless wiped
+    fly(p, 10);
+    expect(p.onGround).toBe(true); // disarmed: stays put
+    p.setMode(MODE.AUTO);
+    p.arm(true, false);
+    expect(fly(p, 60, () => !p.onGround)).toBe(true);
+    expect(fly(p, 120, () => p.current === 2)).toBe(true); // flies the mission from where it starts
+    p.restart(start, 0, true);
+    expect(p.lists.mission.items).toHaveLength(0);
+  });
+
+  it("goes home when its battery runs low", () => {
+    const said: string[] = [];
+    const p = new DemoPlane((t, severity) => said.push(`${severity ?? 6} ${t}`));
+    // Round and round (DO_JUMP forever) until the battery says otherwise.
+    p.startFlying({ ...mission, items: [mission.items[0], mission.items[1], { ...mission.items[2], param2: -1 }] });
+    expect(fly(p, 3600, () => p.mode === MODE.RTL)).toBe(true);
+    expect(said.some((t) => t.startsWith("2 Battery 1 is low"))).toBe(true);
+    expect(p.snapshot().batteryRemaining).toBeLessThanOrEqual(20);
+  });
 });

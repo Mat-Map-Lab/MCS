@@ -15,6 +15,7 @@ import { UnitInput } from "../../shell/UnitInput";
 import { sitlLog, sitlStore } from "../../sim/sitlStore";
 import { vehicleSvg } from "../map/vehicleIcon";
 import { CHANNELS, VEHICLES, realFlightHost, useSimOptions, withRealFlight } from "./simOptions";
+import { WEB } from "../../core/platform";
 
 // The physics models never change while MCS runs: asked once, shared by every copy of the panel.
 let framesOnce: Promise<SitlFrameInfo[]> | null = null;
@@ -38,7 +39,10 @@ function useFrames(): SitlFrameInfo[] {
 
 export function SimSetupPanel() {
   const [opts, set] = useSimOptions();
-  const frames = useFrames().filter((f) => f.vehicle === opts.vehicle);
+  const allFrames = useFrames();
+  const frames = allFrames.filter((f) => f.vehicle === opts.vehicle);
+  // In a browser (the web demo) only the vehicles it simulates; the desktop app offers them all.
+  const vehicles = WEB ? VEHICLES.filter((v) => allFrames.some((f) => f.vehicle === v.id)) : VEHICLES;
   const frame = opts.frame ?? frames.find((f) => f.default)?.frame ?? "";
   const realFlight = realFlightHost(opts.extraArgs ?? "");
   const units = useUnits();
@@ -97,7 +101,7 @@ export function SimSetupPanel() {
   return (
     <div className="sim-options">
       <div className="sim-vehicles">
-        {VEHICLES.map((v) => (
+        {vehicles.map((v) => (
           <button
             key={v.id}
             className={opts.vehicle === v.id ? "active" : ""}
@@ -122,12 +126,13 @@ export function SimSetupPanel() {
         </select>
       </label>
 
-      <label className="field">
+      {/* Which ArduPilot to download, a program of your own, its arguments: SITL on the PC only. */}
+      {!WEB && <label className="field">
         Release
         <select value={opts.channel} disabled={busy || !!custom} onChange={(e) => set({ channel: e.target.value as SitlChannel })}>
           {CHANNELS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </select>
-      </label>
+      </label>}
 
       <div className="field">
         Start position <span className="muted">(click the Start Position map)</span>
@@ -174,11 +179,11 @@ export function SimSetupPanel() {
       <label title="Reset the simulated vehicle's parameters to defaults">
         <input type="checkbox" checked={opts.wipe} disabled={busy} onChange={(e) => set({ wipe: e.target.checked })} /> Reset parameters
       </label>
-      <label title="Download the simulator again even if it is already cached">
+      {!WEB && <label title="Download the simulator again even if it is already cached">
         <input type="checkbox" checked={update} disabled={busy} onChange={(e) => setUpdate(e.target.checked)} /> Re-download simulator
-      </label>
+      </label>}
 
-      <div className="sim-advanced">
+      {!WEB && <div className="sim-advanced">
         <label className="field" title="Run your own SITL build (a Windows .exe, or an ArduPilot .elf) instead of the downloaded one. The vehicle buttons still choose the model and default parameters.">
           Custom SITL program <span className="muted">(optional)</span>
           <div className="row">
@@ -227,7 +232,7 @@ export function SimSetupPanel() {
             </span>
           )}
         </label>
-      </div>
+      </div>}
 
       <div className="row sim-buttons">
         <button className="primary big" disabled={busy} onClick={start}>

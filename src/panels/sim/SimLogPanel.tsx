@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useStore } from "../../core/store";
 import { sitlStore } from "../../sim/sitlStore";
+import { WEB } from "../../core/platform";
 
 export function SimLogPanel() {
   const { log } = useStore(sitlStore);
@@ -15,7 +16,9 @@ export function SimLogPanel() {
     <div ref={ref} className="sim-log">
       {log.length === 0 && (
         <div className="muted">
-          The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline.
+          {WEB
+            ? "The web demo simulates its plane in this browser: Start puts it at the start position, on the ground and disarmed."
+            : "The first start uses the simulator that came with MCS (stable Plane, Copter, Rover) or downloads it (about 15 MB) from firmware.ardupilot.org. Later starts work offline."}
         </div>
       )}
       {log.map((l, i) => <div key={i}>{l}</div>)}

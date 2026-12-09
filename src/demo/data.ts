@@ -83,6 +83,11 @@ const PARAMS: [string, number, number, number][] = [
 /** The values now (the demo plane reads them as it flies: WP_LOITER_RAD, RTL_ALTITUDE…). */
 const values = new Map(PARAMS.map(([n, v]) => [n, v]));
 
+/** Every parameter back to its default (SIMULATION's Reset parameters). */
+export function resetParams() {
+  for (const [n, , , def] of PARAMS) values.set(n, def);
+}
+
 export const paramValue = (name: string): number | undefined => values.get(name);
 
 export function setParam(name: string, value: number): number {

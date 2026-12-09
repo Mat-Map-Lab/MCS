@@ -8,8 +8,9 @@ import type { Events } from "../core/generated/events";
 import type { LinkStatus, Mission, MissionKind } from "../core/types";
 import { emit } from "../web/tauri/event";
 import { wasmCall } from "../web/wasm";
-import { META, MODES, MODE, paramList, paramValue, setParam } from "./data";
-import { DemoPlane, DemoTraffic, HOME, SYSID, statusText } from "./vehicle";
+import { terrainAt } from "../web/terrain";
+import { META, MODES, MODE, paramList, paramValue, resetParams, setParam } from "./data";
+import { DemoPlane, DemoTraffic, SYSID, statusText } from "./vehicle";
 import missionFile from "../../samples/Meigs Field Mission.waypoints?raw";
 import fenceFile from "../../samples/Meigs geofence.waypoints?raw";
 
@@ -42,14 +43,21 @@ function setConnected(connected: boolean) {
   }
 }
 
-// The simulation runs all the time (the plane keeps flying while disconnected); what is sent
-// stops. Real time, in steps of at most 0.1 s, so a throttled background tab catches up.
+// The simulator, as SIMULATION shows it: "running" from the start (the plane is already flying),
+// stopped and started again there (Start puts the plane on the ground at the start position).
+let running = true;
+let speedup = 1;
+
+// The simulation runs while the simulator runs (the plane keeps flying while disconnected; what
+// is sent stops). Real time × speed-up, in steps of at most 0.1 s, so a throttled background tab
+// catches up.
 let last = performance.now();
 let lastTraffic = 0;
 setInterval(() => {
   const now = performance.now();
-  let dt = Math.min((now - last) / 1000, 60);
+  let dt = Math.min((now - last) / 1000, 60) * speedup;
   last = now;
+  if (!running) return;
   while (dt > 0) {
     const s = Math.min(dt, 0.1);
     plane.step(s);
@@ -86,7 +94,7 @@ function vehicle(sysid: number) {
 
 /** An altitude in `frame` (0 above sea level, 3 above home, 10 above terrain: taken as above
  *  home, the demo has no terrain database) as MSL. */
-const msl = (alt: number, frame: number) => (frame === 0 ? alt : HOME.alt + alt);
+const msl = (alt: number, frame: number) => (frame === 0 ? alt : plane.home.alt + alt);
 
 /** Mission transfers take a moment and report progress, as over a radio. */
 async function transfer(op: "download" | "upload", kind: MissionKind, total: number) {
@@ -184,7 +192,7 @@ const handlers: Handlers = {
     const p = vehicle(sysid);
     const m = p.lists[kind];
     await transfer("download", kind, m.items.length);
-    return { home: kind === "mission" ? { ...(m.home ?? homeItem()), x: HOME.lat, y: HOME.lon, z: HOME.alt } : m.home, items: m.items };
+    return { home: kind === "mission" ? { ...(m.home ?? homeItem()), x: plane.home.lat, y: plane.home.lon, z: plane.home.alt } : m.home, items: m.items };
   },
   mission_upload: async ({ sysid, kind, mission }) => {
     const p = vehicle(sysid);
@@ -217,6 +225,33 @@ const handlers: Handlers = {
     return META;
   },
   param_docs_catalog: () => [],
+
+  // SIMULATION: the plane is the simulator, on the same screen as SITL. Start puts it at the
+  // start position (on the ground, disarmed, a full battery) and connects; Stop ends it, as
+  // stopping SITL does. What only SITL has (release, re-download, own program, arguments) is
+  // ignored.
+  sitl_frames: () => [{ frame: "plane", vehicle: "plane", label: "Plane", default: true }],
+  sitl_status: () => ({ running }),
+  sitl_start: async ({ options: o }) => {
+    if (o.vehicle !== "plane") throw "the web demo simulates a plane only: pick Plane, or use the desktop app for the others";
+    const sitl = (ev: Events["sitl-event"]) => send("sitl-event", ev);
+    sitl({ kind: "status", message: "Preparing the demo plane", progress: null });
+    const ground = o.homeAlt ?? (await terrainAt(o.homeLat, o.homeLon, true).then((t) => t.elevation).catch(() => null)) ?? 0;
+    await sleep(300);
+    if (o.wipe) resetParams();
+    plane.restart({ lat: o.homeLat, lon: o.homeLon, alt: ground }, o.heading, o.wipe);
+    speedup = Math.max(1, o.speedup);
+    running = true;
+    sitl({ kind: "started", pid: 1000 + Math.floor(Math.random() * 30000), command: `demo plane at ${o.homeLat.toFixed(6)}, ${o.homeLon.toFixed(6)}, ${ground.toFixed(0)} m, heading ${o.heading}°, ${speedup}× speed${o.wipe ? ", parameters reset" : ""}` });
+    if (!link.connected) setConnected(true);
+    else say("ArduPlane V4.6.2 (demo)");
+  },
+  sitl_stop: () => {
+    if (!running) return;
+    running = false;
+    send("sitl-event", { kind: "exited", message: "stopped" });
+    if (link.connected) setConnected(false);
+  },
 };
 
 function homeItem() {
