@@ -60,6 +60,8 @@ const GREEN = "#27a33a";
 const YELLOW = "#d9a400";
 const RED = "#c8221a";
 const GRAY = "#5d6168";
+/** Speed / altitude target on the tapes. */
+const TARGET = "#30e060";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
 const deg = Math.PI / 180;
 
@@ -211,7 +213,9 @@ function tape(id: "speed" | "alt"): WidgetDef {
   return {
     id,
     label: left ? "Speed tape" : "Altitude tape",
-    hint: left ? "Airspeed (planes) or ground speed" : "Altitude above home",
+    hint: left
+      ? "Airspeed (planes) or ground speed; green bar = the airspeed the autopilot is holding"
+      : "Altitude above home; green bar = the altitude the autopilot is flying to",
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
@@ -247,6 +251,16 @@ function tape(id: "speed" | "alt"): WidgetDef {
         ctx.stroke();
         if (isMajor) text(ctx, String(Math.round(t)), edge + dir * 13 * k, ty);
       }
+      // What the autopilot is flying to (Mission Planner's green bars): a bar along the tick
+      // edge from the current value to the target. A target off the tape runs the bar to the
+      // end, so it still shows which way.
+      const target = left ? (speedIsAir ? v?.targetAirspeed : null) : v?.targetAltRel;
+      const targetY = target === null || target === undefined ? null : cy - (convert(left ? "speed" : "alt", target, d.units) - value) * ppu;
+      if (targetY !== null) {
+        const bw = 5 * k;
+        ctx.fillStyle = TARGET;
+        ctx.fillRect(left ? w - bw : 0, Math.min(cy, targetY), bw, Math.abs(targetY - cy));
+      }
       ctx.restore();
       const bh = 22 * k;
       ctx.fillStyle = "#000";
@@ -274,6 +288,17 @@ function tape(id: "speed" | "alt"): WidgetDef {
       ctx.strokeRect(w / 2 - uw / 2, uy, uw, 13 * k);
       ctx.fillStyle = "#fff";
       ctx.fillText(u, w / 2, uy + 6.5 * k);
+      // The target itself, on top of the value box so it shows when the vehicle is close to it
+      // (the usual case), held at the tape's end when off the scale.
+      if (targetY !== null) {
+        const mw = 12 * k;
+        const mh = 3 * k;
+        const my = Math.min(h - mh / 2, Math.max(mh / 2, targetY));
+        ctx.fillStyle = TARGET;
+        ctx.strokeStyle = "rgba(0,0,0,0.7)";
+        ctx.fillRect(left ? w - mw : 0, my - mh / 2, mw, mh);
+        ctx.strokeRect(left ? w - mw : 0, my - mh / 2, mw, mh);
+      }
     },
   };
 }

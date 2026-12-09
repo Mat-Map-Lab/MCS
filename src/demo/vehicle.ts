@@ -444,6 +444,9 @@ export class DemoPlane {
     const pwm = (x: number) => Math.round(1500 + clamp(x, -1, 1) * 400);
     const thr = Math.round(1100 + this.throttle * 8);
     const jitter = () => (Math.random() - 0.5) * 0.4;
+    const aspdError = this.onGround ? 0 : this.cruise() - this.airspeed;
+    // As Rust: targets only while armed and not in MANUAL (ArduPlane sends no NAV_CONTROLLER_OUTPUT there).
+    const flyingTo = this.armed && this.mode !== MODE.MANUAL;
     const v = {
       sysid: SYSID, compid: COMPID, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
       firmwareVersion: { major: 4, minor: 6, patch: 2, release: "official", git: null }, board: null,
@@ -453,7 +456,9 @@ export class DemoPlane {
       lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
       heading: this.heading, groundspeed, airspeed: this.airspeed, climb: this.climb, throttle: Math.round(this.throttle),
       wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
-      altError: this.altError, aspdError: this.onGround ? 0 : this.cruise() - this.airspeed,
+      altError: this.altError, aspdError,
+      targetAltRel: flyingTo ? this.alt - this.home.alt + this.altError : null,
+      targetAirspeed: flyingTo ? Math.max(0, this.airspeed + aspdError) : null,
       currentWp: this.mode === MODE.AUTO ? this.current : 0, home: { ...this.home },
       gpsFix: 3, gpsSats: 16, gpsHdop: 0.7,
       batteryVoltage: cell * 4, batteryCurrent: this.current_A(), batteryRemaining: remaining,
