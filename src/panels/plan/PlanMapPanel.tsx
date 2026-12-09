@@ -44,6 +44,7 @@ import {
   newWaypoint,
   planFitStore,
   planModeStore,
+  graphCursorStore,
   litLegsStore,
   planStore,
   rallyStore,
@@ -307,7 +308,18 @@ export function PlanMapPanel() {
     redrawMission();
     redrawFence();
     redrawRally();
+    // The Mission Graph's crosshair, as a point on the route.
+    const cursorEl = document.createElement("div");
+    cursorEl.className = "graph-cursor-marker";
+    const cursorMarker = new Marker({ element: cursorEl }).setLngLat([0, 0]);
+    const showGraphCursor = () => {
+      const p = graphCursorStore.get();
+      if (p) cursorMarker.setLngLat([p.lon, p.lat]).addTo(m);
+      else cursorMarker.remove();
+    };
+    showGraphCursor();
     const unsubs = [
+      graphCursorStore.subscribe(showGraphCursor),
       planStore.subscribe(redrawMission),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
@@ -398,6 +410,7 @@ export function PlanMapPanel() {
 
     return () => {
       unsubs.forEach((u) => u());
+      cursorMarker.remove();
       unsubVehicle();
       overlay.remove();
       fenceOverlay.remove();

@@ -178,6 +178,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
                         route (shortest order through selected waypoints),
+                        profile (the route sampled over the ground for the Mission Graph; ground lookups
+                        shared with the table: terrainLegs `useGroundLookup` / `groundAt`),
                         vehicleMission (mission on the vehicle, auto-read on connect)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's
@@ -212,6 +214,9 @@ src/                    web UI (TypeScript/React)
                         Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
     plan/               PlanMapPanel, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
+    graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
+                        several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
+                        and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
                         position slider; what is being recorded

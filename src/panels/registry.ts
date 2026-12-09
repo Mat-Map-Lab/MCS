@@ -75,6 +75,9 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
 // Telemetry Logs: its code and CSS (tlog.css) load when the tab first shows, not at startup.
 const LazyTlogPanel = lazy(() => import("./tlog/TlogPanel").then((m) => ({ default: m.TlogPanel })));
 const TlogPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTlogPanel));
+// Mission Graph: loads when the panel first shows (its code and graph.css), not at startup.
+const LazyMissionGraphPanel = lazy(() => import("./graph/MissionGraphPanel").then((m) => ({ default: m.MissionGraphPanel })));
+const MissionGraphPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyMissionGraphPanel));
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
@@ -96,6 +99,9 @@ export const MODULES: PanelDef[] = [
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
   // "waypoints": the Mission panel (the id is kept: it is saved in layouts).
   { id: "waypoints", title: "Mission", component: WaypointTablePanel, home: "plan", multi: true },
+  // The mission along its route as a graph (height above terrain, altitude, climb angle, distance
+  // and elevation angle from home, turns); each copy picks its own graph.
+  { id: "missionGraph", title: "Mission Graph", component: MissionGraphPanel, home: "plan", multi: true },
   // A plugin's page (CONFIG > Plugins), listed under each plugin's name. Kept alive while hidden:
   // a page can be large to reload and holds the user's work in it.
   { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },
