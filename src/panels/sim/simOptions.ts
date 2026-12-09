@@ -38,7 +38,31 @@ const DEFAULTS: SimOptions = {
   wipe: false,
   customBinary: null,
   extraArgs: "",
+  frame: null,
 };
+
+/** What the RealFlight button adds: SITL flies RealFlight's physics through its RealFlight Link
+ *  (FlightAxis), on this PC until the user types another PC's IP address. */
+export const REALFLIGHT_ARGS = "--model flightaxis:127.0.0.1";
+
+// A `-M` / `--model` argument (as Rust's `model_arg` reads them): -Mx, -M x, --model x, --model=x.
+const MODEL_ARG = /(?:^|\s)(?:--model(?:=|\s+)|-M\s*)("[^"]*"|\S+)/g;
+
+/** The RealFlight PC's address when the extra arguments fly RealFlight's physics, else null. */
+export function realFlightHost(extraArgs: string): string | null {
+  const models = [...extraArgs.matchAll(MODEL_ARG)];
+  const model = models.at(-1)?.[1].replace(/"/g, "");
+  const m = model?.match(/^flightaxis(?::(.+))?$/);
+  return m ? (m[1] ?? "127.0.0.1") : null;
+}
+
+/** The extra arguments with RealFlight's model in place of any other model; unchanged when
+ *  they already use RealFlight (keeping the address typed). */
+export function withRealFlight(extraArgs: string): string {
+  if (realFlightHost(extraArgs) !== null) return extraArgs;
+  const rest = extraArgs.replace(MODEL_ARG, " ").replace(/\s+/g, " ").trim();
+  return rest ? `${rest} ${REALFLIGHT_ARGS}` : REALFLIGHT_ARGS;
+}
 
 let migrated = false;
 

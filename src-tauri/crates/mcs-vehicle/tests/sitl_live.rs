@@ -19,6 +19,7 @@ fn real_arduplane_mission_round_trip() {
     let sitl = Sitl::new(Sitl::default_root());
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: -35.363261,
         home_lon: 149.165230,
@@ -40,7 +41,7 @@ fn real_arduplane_mission_round_trip() {
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
-        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
         assert!(Instant::now() < deadline, "SITL never listened on 5760");
         std::thread::sleep(Duration::from_millis(500));
     }
@@ -97,6 +98,7 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
     let sitl = Sitl::new(Sitl::default_root());
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: lat,
         home_lon: lon,
@@ -117,7 +119,7 @@ fn start_plane(lat: f64, lon: f64, alt: f64) -> (Sitl, Hub) {
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
-        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
         assert!(Instant::now() < deadline, "SITL never listened on 5760");
         std::thread::sleep(Duration::from_millis(500));
     }
@@ -238,6 +240,7 @@ fn real_arducopter_calibrations() {
     let sitl = Sitl::new(Sitl::default_root());
     let opts = SitlOptions {
         vehicle: SitlVehicle::Copter,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: -35.363261,
         home_lon: 149.165230,
@@ -258,7 +261,7 @@ fn real_arducopter_calibrations() {
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
-        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
         assert!(Instant::now() < deadline, "SITL never listened on 5760");
         std::thread::sleep(Duration::from_millis(500));
     }
@@ -332,6 +335,7 @@ fn real_arduplane_loads_terrain_from_mcs() {
     let sitl = Sitl::new(root.clone()).with_bundled(Sitl::default_root().join("PlaneStable"));
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: 41.85943,
         home_lon: -87.608687,
@@ -365,7 +369,7 @@ fn real_arduplane_loads_terrain_from_mcs() {
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
-        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(opts.vehicle, 20));
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
         assert!(Instant::now() < deadline, "SITL never listened on 5790");
         std::thread::sleep(Duration::from_millis(500));
     }

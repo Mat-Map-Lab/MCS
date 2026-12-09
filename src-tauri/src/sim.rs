@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use mcs_vehicle::link::LinkConfig;
-use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlChannel, SitlEvent, SitlOptions, SitlVehicle};
+use mcs_vehicle::sitl::{SITL_TCP_PORT, SitlChannel, SitlEvent, SitlFrameInfo, SitlOptions, SitlVehicle};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
@@ -33,7 +33,7 @@ pub fn start_and_connect(app: &AppHandle, options: &SitlOptions) -> Result<(), S
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT };
     loop {
         if !sitl.is_running() {
-            let tail = sitl.log_tail(options.vehicle, 15);
+            let tail = sitl.log_tail(options, 15);
             let _ = sitl.poll_exit();
             return Err(format!("the simulator exited during startup.\n{tail}"));
         }
@@ -92,6 +92,12 @@ pub async fn sitl_stop(app: AppHandle, state: State<'_, AppState>) -> Result<(),
     .map_err(|e| e.to_string())
 }
 
+/// The physics models ("frames") each simulated vehicle offers, in display order.
+#[tauri::command]
+pub async fn sitl_frames() -> Vec<SitlFrameInfo> {
+    mcs_vehicle::sitl::frames()
+}
+
 #[tauri::command]
 pub async fn sitl_status(state: State<'_, AppState>) -> Result<SitlStatus, String> {
     Ok(SitlStatus { running: state.sitl.is_running() })
@@ -112,6 +118,7 @@ pub fn autostart_from_env(app: &AppHandle) {
     };
     let options = SitlOptions {
         vehicle,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: 41.859430, // former Meigs Field, Chicago
         home_lon: -87.608687,
