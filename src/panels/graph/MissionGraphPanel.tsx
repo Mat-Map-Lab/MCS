@@ -1,0 +1,418 @@
+// PLAN "Mission Graph": the mission (the vehicle list, whatever the plan mode) as a graph along its
+// route, one of several (graphs.ts): height above terrain, altitude over the terrain, climb angle,
+// distance and elevation angle from home, turns. The ground is looked up as the mission table
+// does (terrainLegs.ts useGroundLookup: one cache). Hover: the values there, and the leg lights
+// on the PLAN map as when hovered in the table; click: selects the nearest waypoint.
+// Each copy picks its own graph (setting `plan.graph`).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useStore, useThrottledStore } from "../../core/store";
+import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
+import { paramStore } from "../../config/paramStore";
+import { PLANE } from "../../mission/catalog";
+import { useFallbackValues } from "../../mission/fallbacks";
+import { climbLimits } from "../../mission/pitchLimits";
+import { graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
+import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useGroundLookup } from "../../mission/terrainLegs";
+import { hasTerrainWaypoint, terrainOffStore } from "../../mission/terrainOff";
+import { usePanelSetting } from "../instances";
+import { GRAPHS, type Graph, type GraphKind, type YQuantity, buildGraph, isGraphKind, niceTicks, terrainAssumption, yRange } from "./graphs";
+import graphCss from "./graph.css?inline";
+
+/** The panel's styles, put into the window that shows it: the code (and so the CSS) loads when
+ *  the panel first shows, and a pop-out opened before that never got it (dockview copies the
+ *  main window's styles only when it opens one). */
+function ensureGraphCss(doc: Document | undefined) {
+  if (!doc || doc.getElementById("mcs-graph-css")) return;
+  const style = doc.createElement("style");
+  style.id = "mcs-graph-css";
+  style.textContent = graphCss;
+  doc.head.appendChild(style);
+}
+
+/** Room round the plot for the axes' labels (px). */
+const PAD = { left: 52, right: 12, top: 18, bottom: 24 };
+
+/** The x axis's unit: a route is usually kilometers (miles) long, meters (feet) when short. */
+function xUnit(lengthM: number, units: Units): { units: Units; label: string } {
+  if (units.dist === "m" && lengthM >= 2000) return { units, label: "km" };
+  if (units.dist === "ft" && lengthM >= 1609.344) return { units: { ...units, dist: "mi" }, label: "mi" };
+  return { units, label: unit("dist", units).label };
+}
+
+/** A distance along the route in the x axis's unit (km: meters / 1000). */
+const xValue = (m: number, x: { units: Units; label: string }) => (x.label === "km" ? m / 1000 : convert("dist", m, x.units));
+
+function formatY(q: YQuantity, v: number, units: Units): string {
+  if (q === "deg") return `${v.toFixed(1)}°`;
+  return formatQ(q, v, 0, units);
+}
+const yShown = (q: YQuantity, v: number, units: Units) => (q === "deg" ? v : convert(q, v, units));
+const ySI = (q: YQuantity, v: number, units: Units) => (q === "deg" ? v : v / convert(q, 1, units));
+
+export function MissionGraphPanel() {
+  const [saved, setKind] = usePanelSetting<GraphKind>("plan.graph", "agl");
+  const kind: GraphKind = isGraphKind(saved) ? saved : "agl";
+  const plan = useThrottledStore(planStore, 100);
+  const units = useUnits();
+  const { family } = usePlanFamily();
+  const fallbacks = useFallbackValues(family);
+  const params = useStore(paramStore);
+  const limits = useMemo(
+    () => (params.component === null ? climbLimits(family, (n) => params.byName.get(n)?.value) : null),
+    [params, family],
+  );
+  const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
+
+  const legs = useMemo(() => routeLegs(plan.home, plan.items), [plan.home, plan.items]);
+  const points = useMemo(() => routePoints(legs), [legs]);
+  const groundVersion = useGroundLookup(points);
+  const homeAlt = legs.length ? legs[0].a.alt : null;
+  const profile = useMemo(
+    () => routeProfile(legs, homeAlt, (lat, lon) => groundAt(lat, lon), slopeMin, groundNear),
+    // `groundVersion`: more of the ground is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [legs, homeAlt, slopeMin, groundVersion],
+  );
+  const graph = useMemo(() => buildGraph(kind, profile, limits), [kind, profile, limits]);
+
+  const homeSet = !!plan.home && (plan.home.x !== 0 || plan.home.y !== 0);
+  const off = useStore(terrainOffStore);
+  const assumption = terrainAssumption(kind, hasTerrainWaypoint(plan.items), off);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => ensureGraphCss(root.current?.ownerDocument));
+  const empty = !homeSet ? "Set home to draw the mission along its route." : !legs.length ? "Add waypoints to the mission to draw it." : null;
+  const status =
+    !graph.needsGround || profile.status === "ok" ? null : profile.status === "loading" ? "Looking up terrain…" : "No terrain data for part of the route (offline?)";
+
+  return (
+    <div className="graph-panel" ref={root}>
+      <div className="panel-toolbar">
+        <select value={kind} onChange={(e) => setKind(e.target.value as GraphKind)} title={GRAPHS.find((g) => g.id === kind)?.title}>
+          {GRAPHS.map((g) => <option key={g.id} value={g.id} title={g.title}>{g.label}</option>)}
+        </select>
+        {graph.series.length > 1 && (
+          <span className="graph-legend">
+            {graph.series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name}</span>)}
+          </span>
+        )}
+        <span className="graph-status muted">{status}</span>
+      </div>
+      {empty ? <div className="graph-empty muted">{empty}</div> : (
+        <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} />
+      )}
+      {assumption && <div className={assumption.warn ? "graph-assumption warn" : "graph-assumption muted"}>{assumption.text}</div>}
+      <div className="graph-note muted" title={graph.note}>{graph.note}</div>
+    </div>
+  );
+}
+
+interface PlotProps {
+  graph: Graph;
+  profile: ReturnType<typeof routeProfile>;
+  units: Units;
+  selected: number[];
+  itemUids: number[];
+}
+
+/** The element's size, kept up to date. */
+function useSize(box: React.RefObject<HTMLDivElement | null>) {
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      ensureGraphCss(el.ownerDocument); // moved into a pop-out: its size changes
+      setSize({ w: el.clientWidth, h: el.clientHeight });
+    };
+    fit();
+    // Next frame: resizing the SVG inside the observer's callback would loop it.
+    let frame = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [box]);
+  return size;
+}
+
+function Plot(props: PlotProps) {
+  return props.graph.bars ? <BarPlot {...props} /> : <LinePlot {...props} />;
+}
+
+/** Lights the legs on the PLAN map while hovered here (as a hovered row in the table does). */
+function useLitLegs(legs: number[]) {
+  const key = legs.join(",");
+  useEffect(() => {
+    if (!key) return;
+    litLegsStore.set({ ...litLegsStore.get(), hovered: key.split(",").map(Number) });
+    return () => litLegsStore.set({ ...litLegsStore.get(), hovered: [] });
+  }, [key]);
+}
+
+/** Shows the point on the PLAN map while hovered here. */
+function useGraphCursor(p: { lat: number; lon: number } | null) {
+  const lat = p?.lat;
+  const lon = p?.lon;
+  useEffect(() => {
+    if (lat === undefined || lon === undefined) return;
+    graphCursorStore.set({ lat, lon });
+    return () => graphCursorStore.set(null);
+  }, [lat, lon]);
+}
+
+/** Series along the route, over its distance. */
+function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const size = useSize(box);
+  const [hover, setHover] = useState<number | null>(null);
+
+  const hoverLeg = hover === null ? null : profile.legs[profile.points[hover]?.leg]?.to ?? null;
+  useLitLegs(hoverLeg === null ? [] : [hoverLeg]);
+  useGraphCursor(hover === null ? null : profile.points[hover] ?? null);
+
+  const { w, h } = size;
+  const pw = Math.max(1, w - PAD.left - PAD.right);
+  const ph = Math.max(1, h - PAD.top - PAD.bottom);
+  const x = xUnit(profile.length, units);
+  const [ylo, yhi] = yRange(graph);
+  const sx = (s: number) => PAD.left + (profile.length > 0 ? (s / profile.length) * pw : 0);
+  const sy = (v: number) => PAD.top + (1 - (v - ylo) / (yhi - ylo)) * ph;
+  const bottom = PAD.top + ph;
+
+  const xTicks = niceTicks(0, xValue(profile.length, x), Math.max(2, Math.floor(pw / 80)));
+  const shownLo = yShown(graph.y, ylo, units);
+  const shownHi = yShown(graph.y, yhi, units);
+  const yTicks = niceTicks(shownLo, shownHi, Math.max(2, Math.floor(ph / 40)));
+  const xPerM = profile.length > 0 ? xValue(profile.length, x) / profile.length : 1;
+
+  /** Each series as path data, broken where a value is missing. */
+  const paths = graph.series.map((s) => {
+    let line = "";
+    let area = "";
+    let run: [number, number][] = [];
+    const flush = () => {
+      if (run.length) {
+        line += run.map(([px, py], k) => `${k ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`).join("");
+        if (s.area) area += `M${run[0][0].toFixed(1)},${bottom}` + run.map(([px, py]) => `L${px.toFixed(1)},${py.toFixed(1)}`).join("") + `L${run[run.length - 1][0].toFixed(1)},${bottom}Z`;
+      }
+      run = [];
+    };
+    s.values.forEach((v, k) => {
+      if (v === null) flush();
+      else run.push([sx(profile.points[k].s), sy(v)]);
+    });
+    flush();
+    return { s, line, area };
+  });
+
+  const selectedIdx = new Set(selected.map((uid) => itemUids.indexOf(uid)));
+  /** Waypoint labels, skipping those that would overlap the one before. */
+  let lastLabel = -Infinity;
+  const wps = profile.waypoints.map((wp) => {
+    const px = sx(wp.s);
+    const show = px - lastLabel >= 18;
+    if (show) lastLabel = px;
+    return { wp, px, show, label: wp.index < 0 ? "H" : String(wp.index + 1), sel: selectedIdx.has(wp.index) };
+  });
+
+  /** The profile point nearest the mouse (binary search on s). */
+  const pointAt = (clientX: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const s = ((clientX - r.left - PAD.left) / pw) * profile.length;
+    const pts = profile.points;
+    let lo = 0;
+    let hi = pts.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid].s < s) lo = mid;
+      else hi = mid;
+    }
+    return Math.abs(pts[lo].s - s) <= Math.abs(pts[hi].s - s) ? lo : hi;
+  };
+  const onClick = (e: React.MouseEvent) => {
+    const r = box.current!.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    let best: (typeof wps)[number] | null = null;
+    for (const w of wps) if (w.wp.index >= 0 && (!best || Math.abs(w.px - px) < Math.abs(best.px - px))) best = w;
+    if (best) select(itemUids[best.wp.index], "mission");
+  };
+
+  const hp = hover !== null ? profile.points[hover] : null;
+  const leg = hp ? profile.legs[hp.leg] : null;
+  const tipLeft = hp ? sx(hp.s) : 0;
+
+  return (
+    <div className="graph-plot" ref={box} onMouseMove={(e) => profile.points.length && setHover(pointAt(e.clientX))} onMouseLeave={() => setHover(null)} onClick={onClick}>
+      {w > 0 && h > 0 && (
+        <svg width={w} height={h} role="img" aria-label="Mission graph">
+          {/* Grid and axes, recessive. */}
+          {yTicks.map((t) => {
+            const py = sy(ySI(graph.y, t, units));
+            return (
+              <g key={`y${t}`}>
+                <line className="graph-grid" x1={PAD.left} x2={PAD.left + pw} y1={py} y2={py} />
+                <text className="graph-tick" x={PAD.left - 4} y={py} textAnchor="end" dominantBaseline="middle">
+                  {graph.y === "deg" ? `${t}°` : t}
+                </text>
+              </g>
+            );
+          })}
+          {xTicks.map((t) => (
+            <text key={`x${t}`} className="graph-tick" x={sx(t / xPerM)} y={bottom + 14} textAnchor="middle">{t}</text>
+          ))}
+          <text className="graph-axis-unit" x={4} y={10}>{graph.y === "deg" ? "deg" : unit(graph.y, units).label}</text>
+          <text className="graph-axis-unit" x={PAD.left + pw} y={h - 2} textAnchor="end">{x.label}</text>
+
+          {/* Reference lines (limits, the ground). */}
+          {graph.refs.map((r) => {
+            const py = sy(r.y);
+            return (
+              <g key={r.label}>
+                {r.shadeBelow && py < bottom && <rect x={PAD.left} y={Math.max(PAD.top, py)} width={pw} height={bottom - Math.max(PAD.top, py)} fill={r.color} opacity={0.12} />}
+                <line x1={PAD.left} x2={PAD.left + pw} y1={py} y2={py} stroke={r.color} strokeWidth={1} strokeDasharray={r.dashed ? "4 3" : undefined} />
+                <text className="graph-ref-label" x={PAD.left + pw - 2} y={r.shadeBelow ? py + 12 : py - 3} textAnchor="end">{r.label}</text>
+              </g>
+            );
+          })}
+
+          {/* Waypoints: a faint line each, labeled; the selected ones in the accent color. */}
+          {wps.map(({ wp, px, show, label, sel }) => (
+            <g key={`w${wp.index}`}>
+              <line className={sel ? "graph-wp graph-wp-sel" : "graph-wp"} x1={px} x2={px} y1={PAD.top} y2={bottom} />
+              {(show || sel) && <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={px} y={PAD.top - 5} textAnchor="middle">{label}</text>}
+            </g>
+          ))}
+
+          {paths.map(({ s, line, area }) => (
+            <g key={s.name}>
+              {area && <path d={area} fill={s.color} opacity={0.25} />}
+              <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+          ))}
+
+          {/* The hover crosshair and dots. */}
+          {hp && (
+            <g pointerEvents="none">
+              <line className="graph-cross" x1={sx(hp.s)} x2={sx(hp.s)} y1={PAD.top} y2={bottom} />
+              {graph.series.map((s) => {
+                const v = s.values[hover!];
+                return v === null ? null : <circle key={s.name} cx={sx(hp.s)} cy={sy(v)} r={4} fill={s.color} stroke="var(--bg-panel)" strokeWidth={2} />;
+              })}
+            </g>
+          )}
+        </svg>
+      )}
+      {hp && leg && (
+        <div className="graph-tip" style={tipLeft > w / 2 ? { right: w - tipLeft + 10 } : { left: tipLeft + 10 }}>
+          <div className="muted">
+            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1} · {xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
+          </div>
+          {graph.series.map((s) => {
+            const v = s.values[hover!];
+            return <div key={s.name}><i style={{ background: s.color }} />{s.name}: <b>{v === null ? "—" : formatY(graph.y, v, units)}</b></div>;
+          })}
+          {graph.y !== "alt" && hp.alt !== null && <div className="muted">Altitude {formatQ("alt", hp.alt, 0, units)} AMSL</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bars by waypoint, evenly spaced in route order (the turn at each one): its legs in and out
+ *  light on the map while hovered, a click selects it. */
+function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const { w, h } = useSize(box);
+  const [hover, setHover] = useState<number | null>(null);
+  const bars = graph.bars ?? [];
+  const legIn = (index: number) => profile.legs.find((l) => l.to === index);
+  const legOut = (index: number) => profile.legs.find((l) => l.from === index);
+  const hb = hover === null ? null : bars[hover] ?? null;
+  useLitLegs(hb ? [legIn(hb.index)?.to, legOut(hb.index)?.to].filter((v): v is number => v !== undefined) : []);
+  const hbLeg = hb ? legIn(hb.index) : undefined;
+  useGraphCursor(hbLeg ? hbLeg.b : null);
+
+  const pw = Math.max(1, w - PAD.left - PAD.right);
+  const ph = Math.max(1, h - PAD.top - PAD.bottom);
+  const [ylo, yhi] = yRange(graph);
+  const sy = (v: number) => PAD.top + (1 - (v - ylo) / (yhi - ylo)) * ph;
+  const bottom = PAD.top + ph;
+  const slot = pw / Math.max(1, bars.length);
+  const cx = (k: number) => PAD.left + slot * (k + 0.5);
+  const bw = Math.max(2, Math.min(28, slot * 0.6));
+  const yTicks = niceTicks(ylo, yhi, Math.max(2, Math.floor(ph / 40)));
+  const selectedIdx = new Set(selected.map((uid) => itemUids.indexOf(uid)));
+  /** Labels every n bars when they would crowd. */
+  const every = Math.max(1, Math.ceil(18 / slot));
+  const barAt = (clientX: number) => {
+    const r = box.current!.getBoundingClientRect();
+    const k = Math.floor((clientX - r.left - PAD.left) / slot);
+    return k >= 0 && k < bars.length ? k : null;
+  };
+
+  return (
+    <div className="graph-plot graph-bars" ref={box} onMouseMove={(e) => setHover(barAt(e.clientX))} onMouseLeave={() => setHover(null)}
+      onClick={(e) => {
+        const k = barAt(e.clientX);
+        if (k !== null) select(itemUids[bars[k].index], "mission");
+      }}>
+      {!bars.length && <div className="graph-empty muted">No turns: the route needs a waypoint between two others.</div>}
+      {w > 0 && h > 0 && bars.length > 0 && (
+        <svg width={w} height={h} role="img" aria-label="Turn at each waypoint">
+          {yTicks.map((t) => (
+            <g key={`y${t}`}>
+              <line className="graph-grid" x1={PAD.left} x2={PAD.left + pw} y1={sy(t)} y2={sy(t)} />
+              <text className="graph-tick" x={PAD.left - 4} y={sy(t)} textAnchor="end" dominantBaseline="middle">{t}°</text>
+            </g>
+          ))}
+          <text className="graph-axis-unit" x={4} y={10}>deg</text>
+          <text className="graph-axis-unit" x={PAD.left + pw} y={h - 2} textAnchor="end">waypoint</text>
+          {hb && <rect x={cx(hover!) - slot / 2} y={PAD.top} width={slot} height={ph} fill="var(--hover)" />}
+          {bars.map((b, k) => {
+            // From 0 out to the value, the end away from 0 rounded (4 px), the base square.
+            const y0 = sy(0);
+            const y1 = sy(b.value);
+            const top = Math.min(y0, y1);
+            const len = Math.abs(y1 - y0);
+            const r = Math.min(4, len, bw / 2);
+            const x0 = cx(k) - bw / 2;
+            const d = b.value >= 0
+              ? `M${x0},${y0}V${top + r}Q${x0},${top} ${x0 + r},${top}H${x0 + bw - r}Q${x0 + bw},${top} ${x0 + bw},${top + r}V${y0}Z`
+              : `M${x0},${y0}V${y1 - r}Q${x0},${y1} ${x0 + r},${y1}H${x0 + bw - r}Q${x0 + bw},${y1} ${x0 + bw},${y1 - r}V${y0}Z`;
+            const sel = selectedIdx.has(b.index);
+            return (
+              <g key={b.index}>
+                <path d={d} fill="var(--accent)" opacity={hb && hover !== k ? 0.6 : 1} />
+                {(k % every === 0 || sel) && (
+                  <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={cx(k)} y={bottom + 14} textAnchor="middle">{b.index + 1}</text>
+                )}
+              </g>
+            );
+          })}
+          {graph.refs.map((r) => (
+            <g key={r.label}>
+              <line x1={PAD.left} x2={PAD.left + pw} y1={sy(r.y)} y2={sy(r.y)} stroke={r.color} strokeWidth={1} />
+            </g>
+          ))}
+        </svg>
+      )}
+      {hb && (
+        <div className="graph-tip" style={cx(hover!) > w / 2 ? { right: w - cx(hover!) + bw } : { left: cx(hover!) + bw }}>
+          <div className="muted">Waypoint {hb.index + 1}</div>
+          <div><b>{formatY("deg", Math.abs(hb.value), units)}</b> {hb.value > 0 ? "right" : hb.value < 0 ? "left" : "straight on"}</div>
+          {legIn(hb.index) && legOut(hb.index) && (
+            <div className="muted">
+              {formatQ("dist", legIn(hb.index)!.samples.at(-1)!.s, 0, units)} in, {formatQ("dist", legOut(hb.index)!.samples.at(-1)!.s, 0, units)} out
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

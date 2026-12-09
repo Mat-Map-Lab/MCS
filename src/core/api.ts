@@ -157,6 +157,7 @@ export const api = {
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),
   sitlStop: () => call("sitl_stop"),
   sitlStatus: () => call("sitl_status"),
+  sitlFrames: () => call("sitl_frames"),
   startupScreen: () => call("startup_screen"),
   /** The UI's startup marks (src/core/startup.ts); written out only when MCS_STARTUP_REPORT is set. */
   startupReport: (ui: StartupMark[]) => call("startup_report", { ui }),

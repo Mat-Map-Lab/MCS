@@ -5,7 +5,7 @@
 //
 // Same Windows (cygwin) builds Mission Planner and MCS download: the current *stable* release
 // of ArduPlane, ArduCopter and ArduRover, the cygwin DLLs they share, and the default
-// parameter files MCS starts them with (crates/mcs-vehicle/src/sitl.rs, `preset`). ArduPilot
+// parameter files MCS starts them with (crates/mcs-vehicle/src/sitl.rs, `frames!`). ArduPilot
 // only publishes Windows SITL builds for the current stable / beta / master, not older versions.
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -29,17 +29,24 @@ const DLLS = ["cyggcc_s-seh-1.dll", "cygiconv-2.dll", "cygintl-8.dll", "cygstdc+
 const REPO_URL = "https://github.com/Mat-Map-Lab/MCS"; // as REPO_URL in src/shell/AboutDialog.tsx
 const VERSION = JSON.parse(fs.readFileSync(path.join(OUT, "..", "..", "package.json"), "utf8")).version;
 const RELEASE_URL = `${REPO_URL}/releases/tag/${VERSION.includes("-nightly.") ? "nightly" : `v${VERSION}`}`;
+// Every default parameter file a physics model names (`frames!` in sitl.rs, the one list), so
+// any model starts offline with its defaults. They are a few hundred bytes each.
+const PARAM_FILES = [
+  ...new Set(
+    Array.from(
+      fs
+        .readFileSync(path.join(OUT, "..", "crates", "mcs-vehicle", "src", "sitl.rs"), "utf8")
+        .matchAll(/"((?:models|default_params)\/[\w.-]+\.parm)"/g),
+      (m) => m[1],
+    ),
+  ),
+];
+if (PARAM_FILES.length < 10) throw new Error(`sitl.rs: found only ${PARAM_FILES.length} parameter files`);
 // The stable builds share one set of DLLs: take them from the Plane folder.
 const FILES = [
   ...BINARIES.map(([from, to]) => [SITL + from, to]),
   ...DLLS.map((d) => [SITL + "PlaneStable/" + encodeURIComponent(d), d]),
-  ...[
-    "models/plane.parm",
-    "default_params/quadplane.parm",
-    "default_params/copter.parm",
-    "default_params/rover.parm",
-    "default_params/motorboat.parm",
-  ].map((p) => [PARAMS + p, "params/" + p]),
+  ...PARAM_FILES.map((p) => [PARAMS + p, "params/" + p]),
 ];
 
 const update = process.argv.includes("--update");

@@ -36,6 +36,7 @@ import type { PluginServiceState } from "./PluginServiceState";
 import type { PortInfo } from "./PortInfo";
 import type { SetupCommand } from "./SetupCommand";
 import type { Shape } from "./Shape";
+import type { SitlFrameInfo } from "./SitlFrameInfo";
 import type { SitlOptions } from "./SitlOptions";
 import type { SitlStatus } from "./SitlStatus";
 import type { StartupMark } from "./StartupMark";
@@ -130,6 +131,7 @@ export interface Commands {
   set_mode: { args: { sysid: number; mode: number }; result: void };
   set_tlog_recording: { args: { enabled: boolean; dir?: string | null }; result: TlogFolderInfo };
   setup_command: { args: { sysid: number; command: SetupCommand }; result: string };
+  sitl_frames: { args: { }; result: Array<SitlFrameInfo> };
   sitl_start: { args: { options: SitlOptions }; result: void };
   sitl_status: { args: { }; result: SitlStatus };
   sitl_stop: { args: { }; result: void };

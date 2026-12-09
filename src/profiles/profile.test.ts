@@ -69,7 +69,7 @@ describe("every setting has a place", () => {
       "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
       "params.treeWidth", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
-      "plan.family", "plan.fenceTool", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
+      "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.page", "setup.radio.stickMode",
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "theme.current.v1",

@@ -673,6 +673,11 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
 .wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
 .wp-marker.current { background: #30d158; border-color: #30d158; color: #000; }
+/* Where the Mission Graph's crosshair is along the route (PLAN map); never in the way of clicks. */
+.graph-cursor-marker {
+  width: 12px; height: 12px; border-radius: 50%; pointer-events: none;
+  background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.6);
+}
 /* Locks (PLAN constraints): a small badge; a locked position stays put when dragged. */
 .wp-marker.locked::after {
   content: ""; position: absolute; top: -4px; right: -4px; width: 7px; height: 7px;

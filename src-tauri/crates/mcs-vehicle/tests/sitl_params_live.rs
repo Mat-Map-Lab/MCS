@@ -15,6 +15,7 @@ fn real_arduplane_parameters() {
     let sitl = Sitl::new(Sitl::default_root());
     let opts = SitlOptions {
         vehicle: SitlVehicle::Plane,
+        frame: None,
         channel: SitlChannel::Stable,
         home_lat: -35.363261,
         home_lon: 149.165230,
