@@ -236,4 +236,26 @@ describe("where the parameter and file pages are", () => {
     expect(navLabels()).not.toContain("MAVFTP");
     expect(document.querySelector(".layout-nav-item.active .layout-nav-label")?.textContent).toBe("Param Groups");
   });
+
+  it("the Full Parameter Tree keeps its search, and starts no second write, after leaving SETUP", async () => {
+    Element.prototype.scrollTo ??= () => {};
+    app = await startApp();
+    const { paramStore } = await import("../config/paramStore");
+    const { SetupView } = await import("../shell/SetupView");
+    let setup = render(<SetupView />);
+    fireEvent.click(screen.getByText("Full Parameter Tree"));
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText("Search name or description…"), { target: { value: "ARSPD" } });
+    // A write is running (it goes on while SETUP isn't shown), with edits still to write.
+    await app.sendTelemetry(vehicle());
+    paramStore.set({ ...paramStore.get(), sysid: 1, compid: 1, component: null, pending: new Map([["ARSPD_USE", 1]]), writing: { done: 1, total: 3 } });
+    setup.unmount();
+    setup = render(<SetupView />);
+    await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());
+    expect(screen.getByPlaceholderText<HTMLInputElement>("Search name or description…").value).toBe("ARSPD");
+    expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(true);
+    paramStore.set({ ...paramStore.get(), writing: null });
+    await waitFor(() => expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(false)); // once it ends
+    setup.unmount();
+  });
 });

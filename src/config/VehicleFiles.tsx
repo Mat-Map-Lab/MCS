@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { useStore, useThrottledStore } from "../core/store";
-import { componentLabel, selectedComponentStore, selectedSysidStore, snapshotStore } from "../core/telemetry";
+import { componentLabel, linkStore, selectedComponentStore, selectedSysidStore, snapshotStore } from "../core/telemetry";
 import type { FtpEntry } from "../core/types";
 import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -61,6 +61,8 @@ function countText(entries: FtpEntry[]): string {
   return parts.join(", ") || "nothing";
 }
 
+const NO_ENTRIES: FtpEntry[] = [];
+
 export function VehicleFiles() {
   const s = useStore(filesStore);
   const snap = useThrottledStore(snapshotStore, 500);
@@ -99,15 +101,18 @@ export function VehicleFiles() {
   const folderOk = !noVehicle && !s.listing && !s.error;
 
   useEffect(startFiles, []);
-  // A new target (or the first visit with a vehicle): show its root, or the folder last shown
-  // when it is the same one.
+  // A new target or link (or the first visit with a vehicle): show its root, or the folder last
+  // shown when it is the same one on the same link.
+  const link = useStore(linkStore).link;
   const targetKey = target ? `${target.sysid}-${target.compid}` : "";
   const shownKey = s.target ? `${s.target.sysid}-${s.target.compid}` : "";
   useEffect(() => {
     if (!target || !connected) return;
-    if (targetKey !== shownKey) void openFolder("/", target);
+    if (targetKey !== shownKey || link !== s.link) void openFolder("/", target);
     else if (!s.entries.length && !s.listing && !s.error) void refresh();
-  }, [targetKey, connected, picked, shown]);
+  }, [targetKey, connected, picked, shown, link]);
+  // Files listed on another link are never shown (or acted on) as this one's.
+  const entries = s.link === link ? s.entries : NO_ENTRIES;
   useEffect(() => setTypedPath(s.path), [s.path]);
   useEffect(() => {
     setSelected([]);
@@ -118,8 +123,8 @@ export function VehicleFiles() {
 
   const rows = useMemo(() => {
     const q = filter.trim().toLowerCase();
-    return sortEntries(q ? s.entries.filter((e) => e.name.toLowerCase().includes(q)) : s.entries, sort.key, sort.desc);
-  }, [s.entries, filter, sort]);
+    return sortEntries(q ? entries.filter((e) => e.name.toLowerCase().includes(q)) : entries, sort.key, sort.desc);
+  }, [entries, filter, sort]);
   // The selection as shown (names gone after a refresh, delete or filter drop out).
   const sel = rows.filter((e) => selected.includes(e.name));
   const one = sel.length === 1 ? sel[0] : null;
@@ -145,7 +150,7 @@ export function VehicleFiles() {
   const readyFor = async (p: Place, what: string) => {
     const changed = () => {
       const now = filesStore.get();
-      return !sameTarget(p.target, currentTarget()) || !sameTarget(p.target, now.target) || p.path !== now.path;
+      return !sameTarget(p.target, currentTarget()) || !sameTarget(p.target, now.target) || p.path !== now.path || p.link !== now.link || p.link !== linkStore.get().link;
     };
     if (changed()) throw new Error("The folder or vehicle shown changed: nothing was done");
     const armedNow = snapshotStore.get().vehicles.some((v) => v.sysid === p.target.sysid && v.armed);
@@ -347,7 +352,7 @@ export function VehicleFiles() {
             ) : (
               !s.error && (
                 <span className="muted">
-                  {" "}· {countText(s.entries)}
+                  {" "}· {countText(entries)}
                   {filter && ` · ${rows.length} shown`}
                   {sel.length > 1 && ` · ${sel.length} selected${selBytes ? `, ${formatSize(selBytes)}` : ""}`}
                 </span>

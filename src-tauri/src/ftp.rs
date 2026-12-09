@@ -72,22 +72,24 @@ impl Drop for CancelToken {
 }
 
 /// Run `f` with an FTP conversation with component `compid` (None: the autopilot) of `sysid`,
-/// off the async runtime.
+/// off the async runtime; only on link `link` when given (else the one open now).
 async fn with_ftp<T: Send + 'static>(
     state: &State<'_, AppState>,
+    link: Option<u64>,
     sysid: u8,
     compid: Option<u8>,
     f: impl FnOnce(&mut Ftp) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     // Cancellable from now on, while it waits for another conversation to end too.
     let token = state.ftp_cancel.register();
-    with_ftp_as(state, token, sysid, compid, f).await
+    with_ftp_as(state, token, link, sysid, compid, f).await
 }
 
 /// [`with_ftp`] for a command that registered its cancel flag earlier (before work of its own).
 async fn with_ftp_as<T: Send + 'static>(
     state: &State<'_, AppState>,
     token: CancelToken,
+    link: Option<u64>,
     sysid: u8,
     compid: Option<u8>,
     f: impl FnOnce(&mut Ftp) -> Result<T, String> + Send + 'static,
@@ -95,8 +97,13 @@ async fn with_ftp_as<T: Send + 'static>(
     let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let hub: &Hub = &hub;
-        // The conversation stays on the link the target was found on.
-        let link = hub.link_id();
+        // The conversation stays on the link the target was found on: the one the page saw it
+        // on (`link`, `LinkStatus::link`), if it says.
+        let now = hub.link_id();
+        if link.is_some_and(|l| l != now) {
+            return Err("the link changed".into());
+        }
+        let link = now;
         let (compid, _) = hub.component_target(sysid, compid)?;
         let mut ftp = Ftp::new_on(hub, link, sysid, compid).cancel_on(&token.flag);
         ftp.cancelled()?;
@@ -108,8 +115,8 @@ async fn with_ftp_as<T: Send + 'static>(
 
 /// The entries of a folder on the vehicle ("/" is the root), folders first.
 #[tauri::command]
-pub async fn ftp_list(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String) -> Result<Vec<FtpEntry>, String> {
-    with_ftp(&state, sysid, compid, move |ftp| ftp.list(&path)).await
+pub async fn ftp_list(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String) -> Result<Vec<FtpEntry>, String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| ftp.list(&path)).await
 }
 
 /// Copy a file from the vehicle to `dest` on this PC (creating its folder); returns its size in
@@ -123,6 +130,7 @@ pub async fn ftp_download<R: Runtime>(
     state: State<'_, AppState>,
     sysid: u8,
     compid: Option<u8>,
+    link: Option<u64>,
     path: String,
     dest: String,
     replace: bool,
@@ -135,7 +143,7 @@ pub async fn ftp_download<R: Runtime>(
     if !replace && dest.exists() {
         return Ok(None);
     }
-    with_ftp(&state, sysid, compid, move |ftp| {
+    with_ftp(&state, link, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
         let data = ftp.read(&path, &progress)?;
         // A folder download puts files in subfolders of the one picked (real folders: a link
@@ -240,7 +248,7 @@ fn save_new(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
 /// Copy `source` from this PC to `path` on the vehicle (replacing a file there), checked by the
 /// vehicle's CRC32.
 #[tauri::command]
-pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, source: String, path: String) -> Result<(), String> {
+pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, source: String, path: String) -> Result<(), String> {
     // Cancellable while the file is read from this PC too.
     let token = state.ftp_cancel.register();
     let data = tauri::async_runtime::spawn_blocking({
@@ -249,7 +257,7 @@ pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState
     })
     .await
     .map_err(|e| e.to_string())??;
-    with_ftp_as(&state, token, sysid, compid, move |ftp| {
+    with_ftp_as(&state, token, link, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Upload, done, total });
         ftp.write(&path, &data, &progress)?;
         log::info!("uploaded {} bytes to the vehicle over MAVLink FTP", data.len());
@@ -260,8 +268,8 @@ pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState
 
 /// A file on the vehicle as text (invalid UTF-8 replaced), for viewing; at most 256 KiB.
 #[tauri::command]
-pub async fn ftp_read_text<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String) -> Result<String, String> {
-    with_ftp(&state, sysid, compid, move |ftp| {
+pub async fn ftp_read_text<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String) -> Result<String, String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| {
         let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
         match ftp.read_at_most(&path, TEXT_MAX, &progress)? {
             Some(data) => Ok(String::from_utf8_lossy(&data).into_owned()),
@@ -273,8 +281,8 @@ pub async fn ftp_read_text<R: Runtime>(app: AppHandle<R>, state: State<'_, AppSt
 
 /// Delete a file, or an empty folder.
 #[tauri::command]
-pub async fn ftp_remove(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String, kind: FtpEntryKind) -> Result<(), String> {
-    with_ftp(&state, sysid, compid, move |ftp| match kind {
+pub async fn ftp_remove(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String, kind: FtpEntryKind) -> Result<(), String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| match kind {
         FtpEntryKind::File => ftp.remove_file(&path),
         FtpEntryKind::Dir => ftp.remove_dir(&path),
     })
@@ -282,20 +290,20 @@ pub async fn ftp_remove(state: State<'_, AppState>, sysid: u8, compid: Option<u8
 }
 
 #[tauri::command]
-pub async fn ftp_create_dir(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String) -> Result<(), String> {
-    with_ftp(&state, sysid, compid, move |ftp| ftp.create_dir(&path)).await
+pub async fn ftp_create_dir(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String) -> Result<(), String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| ftp.create_dir(&path)).await
 }
 
 /// Rename or move a file or folder.
 #[tauri::command]
-pub async fn ftp_rename(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, from: String, to: String) -> Result<(), String> {
-    with_ftp(&state, sysid, compid, move |ftp| ftp.rename(&from, &to)).await
+pub async fn ftp_rename(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, from: String, to: String) -> Result<(), String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| ftp.rename(&from, &to)).await
 }
 
 /// The vehicle's CRC32 of a file (None: the vehicle can't compute one).
 #[tauri::command]
-pub async fn ftp_crc(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, path: String) -> Result<Option<u32>, String> {
-    with_ftp(&state, sysid, compid, move |ftp| ftp.crc(&path)).await
+pub async fn ftp_crc(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String) -> Result<Option<u32>, String> {
+    with_ftp(&state, link, sysid, compid, move |ftp| ftp.crc(&path)).await
 }
 
 /// Stop the running listing, read or write, and any waiting for their turn (an upload's

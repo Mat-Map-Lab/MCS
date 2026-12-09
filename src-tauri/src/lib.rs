@@ -709,6 +709,7 @@ pub fn run() {
                     let (description, playback) = (cfg.describe(), cfg.is_playback());
                     if let Err(e) = hub.connect(cfg) {
                         forward_event(&handle, HubEvent::Link(LinkStatus {
+                            link: hub.link_id(),
                             connected: false,
                             description: format!("auto-connect {description}"),
                             error: Some(e),

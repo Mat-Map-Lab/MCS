@@ -29,6 +29,8 @@ const RETRIES: usize = 5;
 const BURST_IDLE: Duration = Duration::from_millis(500);
 /// The vehicle reads the whole file to compute a CRC: give it longer.
 const CRC_TIMEOUT: Duration = Duration::from_secs(10);
+/// What an upload's staging names add to its path: `.<tag>.part`.
+const STAGING_EXTRA: usize = 10;
 /// Largest data block in one FTP payload.
 pub const MAX_DATA: usize = 239;
 
@@ -428,6 +430,8 @@ impl<'a> Ftp<'a> {
         let mut heard = false;
         let mut attempts = 0;
         let mut deadline = Instant::now();
+        // Once heard, the burst ends BURST_IDLE after its last reply (other traffic doesn't count).
+        let mut idle = Instant::now();
         loop {
             if !heard && Instant::now() >= deadline {
                 if attempts == RETRIES {
@@ -438,7 +442,10 @@ impl<'a> Ftp<'a> {
                 deadline = Instant::now() + STEP_TIMEOUT;
             }
             self.cancelled()?;
-            let wait = if heard { BURST_IDLE } else { deadline.saturating_duration_since(Instant::now()) };
+            let wait = if heard { idle } else { deadline }.saturating_duration_since(Instant::now());
+            if heard && wait.is_zero() {
+                return Ok(BurstEnd::Ended);
+            }
             let Some((_, MavMessage::FILE_TRANSFER_PROTOCOL(f))) = self.sub.recv_timeout(wait) else {
                 if heard {
                     return Ok(BurstEnd::Ended);
@@ -454,6 +461,7 @@ impl<'a> Ftp<'a> {
                 continue;
             }
             heard = true;
+            idle = Instant::now() + BURST_IDLE;
             *replies = (*replies).max(r.seq.wrapping_sub(seq) as u32);
             match r.nak_code() {
                 Some(ERR_EOF) => return Ok(BurstEnd::EndOfFile),
@@ -473,22 +481,14 @@ impl<'a> Ftp<'a> {
     /// is compared with the vehicle's CRC32 (when the vehicle computes one); only then does it
     /// take the place of `path`, so a failed, cancelled or corrupt upload leaves the old file.
     pub fn write(&mut self, path: &str, data: &[u8], progress: FtpProgress) -> Result<(), String> {
-        let part = format!("{path}.part");
         // The renames at the end name two paths in one packet: refuse before touching anything.
-        if 2 * path.len() + 6 > MAX_DATA {
-            return Err(format!("{path}: path too long to replace over MAVLink FTP (at most {} bytes)", (MAX_DATA - 6) / 2));
+        if 2 * path.len() + STAGING_EXTRA + 1 > MAX_DATA {
+            return Err(format!("{path}: path too long to replace over MAVLink FTP (at most {} bytes)", (MAX_DATA - STAGING_EXTRA - 1) / 2));
         }
         self.reset_sessions();
-        let mut create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
-        if create.nak_code() == Some(ERR_FILE_EXISTS) {
-            // Left by an upload that was cut off.
-            self.expect_ack(&format!("replace {part}"), REMOVE_FILE, 0, 0, part.as_bytes())?;
-            create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
-        }
-        if create.opcode == NAK {
-            return Err(format!("create {part}: {}", nak_text(&create)));
-        }
-        let session = create.session;
+        // Names of this upload's own, beside `path` (CreateFile can truncate a file that exists,
+        // so a name in use is never created over: another is picked).
+        let (part, old, session) = self.staging(path)?;
         let total = data.len() as u64;
         let mut written = Ok(());
         for (i, chunk) in data.chunks(MAX_DATA).enumerate() {
@@ -504,6 +504,8 @@ impl<'a> Ftp<'a> {
             Some(remote) if remote != crc32(0, data) => Err(format!("write {path}: the vehicle's copy doesn't match (CRC32 differs)")),
             _ => Ok(()),
         });
+        // Cancel up to here (the CRC can take a while) still leaves the old file.
+        let checked = checked.and_then(|_| self.cancelled());
         if let Err(e) = checked {
             let _ = self.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
             return Err(e);
@@ -519,8 +521,6 @@ impl<'a> Ftp<'a> {
             let _ = ftp.request(REMOVE_FILE, 0, 0, 0, part.as_bytes());
             Err(format!("{path} was left as it was: the vehicle can't replace it ({e})"))
         };
-        let old = format!("{path}.old");
-        let _ = self.request(REMOVE_FILE, 0, 0, 0, old.as_bytes());
         if let Err(e) = self.rename(path, &old) {
             return discard(self, first.unwrap_err().to_string() + "; " + &e);
         }
@@ -532,6 +532,39 @@ impl<'a> Ftp<'a> {
         }
         let _ = self.request(REMOVE_FILE, 0, 0, 0, old.as_bytes());
         Ok(())
+    }
+
+    /// Whether something is at `path` (a file opens; anything but "not found" counts as there).
+    fn exists(&mut self, path: &str) -> Result<bool, String> {
+        let r = self.request(OPEN_FILE_RO, 0, 0, 0, path.as_bytes())?;
+        match r.nak_code() {
+            None => {
+                self.terminate(r.session);
+                Ok(true)
+            }
+            Some(ERR_FILE_NOT_FOUND) => Ok(false),
+            Some(_) => Ok(true),
+        }
+    }
+
+    /// Two free names beside `path` for an upload (`<path>.<tag>.part`, `<path>.<tag>.old`),
+    /// the first created and open for writing: (part, old, session).
+    fn staging(&mut self, path: &str) -> Result<(String, String, u8), String> {
+        let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0);
+        for i in 0..8u32 {
+            let tag = format!("{:04x}", (seed >> 8).wrapping_add(i.wrapping_mul(0x9E37)) & 0xffff);
+            let (part, old) = (format!("{path}.{tag}.part"), format!("{path}.{tag}.old"));
+            if self.exists(&part)? || self.exists(&old)? {
+                continue;
+            }
+            let create = self.request(CREATE_FILE, 0, 0, 0, part.as_bytes())?;
+            match create.nak_code() {
+                None => return Ok((part, old, create.session)),
+                Some(ERR_FILE_EXISTS) => continue,
+                Some(_) => return Err(format!("create {part}: {}", nak_text(&create))),
+            }
+        }
+        Err(format!("{path}: no free name beside it to upload to"))
     }
 
     /// The vehicle's CRC32 of a file; None when the vehicle can't compute one.
@@ -587,13 +620,15 @@ struct Assembly {
     head: Vec<u8>,
     /// Pieces past a gap, by offset.
     ahead: BTreeMap<u32, Vec<u8>>,
+    /// Bytes in `ahead` (kept, not summed: a burst that lost its first packet piles up there).
+    ahead_bytes: u64,
     /// Where the file ends: a single read's end of file (or an empty read).
     eof: Option<u32>,
 }
 
 impl Assembly {
     fn new(size: u32) -> Self {
-        Assembly { size, head: Vec::with_capacity(size.min(64 << 20) as usize), ahead: BTreeMap::new(), eof: None }
+        Assembly { size, head: Vec::with_capacity(size.min(64 << 20) as usize), ahead: BTreeMap::new(), ahead_bytes: 0, eof: None }
     }
 
     fn end(&self) -> Option<u32> {
@@ -610,7 +645,10 @@ impl Assembly {
         }
         let have = self.head.len() as u32;
         if offset > have {
-            self.ahead.insert(offset, data.to_vec());
+            self.ahead_bytes += data.len() as u64;
+            if let Some(was) = self.ahead.insert(offset, data.to_vec()) {
+                self.ahead_bytes -= was.len() as u64;
+            }
         } else if offset + data.len() as u32 > have {
             self.head.extend_from_slice(&data[(have - offset) as usize..]);
         }
@@ -626,6 +664,7 @@ impl Assembly {
                 break;
             }
             let piece = entry.remove();
+            self.ahead_bytes -= piece.len() as u64;
             if at + piece.len() as u32 > have {
                 self.head.extend_from_slice(&piece[(have - at) as usize..]);
             }
@@ -646,7 +685,7 @@ impl Assembly {
     }
 
     fn bytes(&self) -> u64 {
-        self.head.len() as u64 + self.ahead.values().map(|d| d.len() as u64).sum::<u64>()
+        self.head.len() as u64 + self.ahead_bytes
     }
 
     fn done(&self) -> bool {
@@ -707,11 +746,14 @@ mod tests {
         a.put(pieces[0].0, pieces[0].1);
         a.put(pieces[2].0, pieces[2].1);
         a.put(pieces[4].0, pieces[4].1);
+        a.put(pieces[4].0, pieces[4].1); // the same piece again
+        assert_eq!(a.bytes(), (pieces[0].1.len() + pieces[2].1.len() + pieces[4].1.len()) as u64, "counted once");
         assert_eq!(a.hole(), Some(MAX_DATA as u32));
         a.put(pieces[1].0, pieces[1].1);
         a.put(pieces[0].0, pieces[0].1); // duplicate
         assert_eq!(a.hole(), Some(3 * MAX_DATA as u32));
         a.put(pieces[3].0, pieces[3].1);
+        assert_eq!(a.bytes(), 1000);
         assert!(a.done());
         assert_eq!(a.finish(), data);
     }

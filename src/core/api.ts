@@ -14,6 +14,8 @@ function call<K extends Cmd>(cmd: K, ...args: {} extends Args<K> ? [args?: Args<
 
 /** P1-P7 of a COMMAND_LONG: exactly seven numbers (Rust takes `[f32; 7]`). */
 export type CommandParams = Args<"send_command">["params"];
+/** Where a MAVFTP command goes: a component of a vehicle, on one link (null: the one open). */
+export type FtpAt = { sysid: number; compid: number | null; link: number | null };
 
 /** P1-P7 from up to seven values (missing = 0, extra = an error). */
 export function commandParams(...p: number[]): CommandParams {
@@ -107,23 +109,24 @@ export const api = {
   paramsLoadFile: (path: string) => call("params_load_file", { path }),
   paramsSaveFile: (path: string, params: [string, number][]) => call("params_save_file", { path, params }),
 
-  // SETUP > MAVFTP: the files of component `compid` of `sysid` (null: its autopilot). One
-  // conversation at a time; reads and writes report `ftp-progress`.
-  ftpList: (sysid: number, compid: number | null, path: string) => call("ftp_list", { sysid, compid, path }),
+  // SETUP > MAVFTP: the files of component `at.compid` of `at.sysid` (null: its autopilot), only
+  // on link `at.link` (`LinkStatus.link`; null: the one open now). One conversation at a time;
+  // reads and writes report `ftp-progress`.
+  ftpList: (at: FtpAt, path: string) => call("ftp_list", { ...at, path }),
   /** Copy a vehicle file to `dest` on this PC; resolves to its size in bytes. `replace`: a file
    *  already there is replaced (else kept, resolving to null); `within`: `dest` must be in this
    *  folder (a folder download, whose names come from the vehicle). */
-  ftpDownload: (sysid: number, compid: number | null, path: string, dest: string, replace: boolean, within: string | null = null) =>
-    call("ftp_download", { sysid, compid, path, dest, replace, within }),
+  ftpDownload: (at: FtpAt, path: string, dest: string, replace: boolean, within: string | null = null) =>
+    call("ftp_download", { ...at, path, dest, replace, within }),
   /** Copy `source` on this PC to `path` on the vehicle (replacing it), checked by the vehicle's CRC32. */
-  ftpUpload: (sysid: number, compid: number | null, source: string, path: string) => call("ftp_upload", { sysid, compid, source, path }),
+  ftpUpload: (at: FtpAt, source: string, path: string) => call("ftp_upload", { ...at, source, path }),
   /** A vehicle file as text, for viewing (at most 256 KiB). */
-  ftpReadText: (sysid: number, compid: number | null, path: string) => call("ftp_read_text", { sysid, compid, path }),
-  ftpRemove: (sysid: number, compid: number | null, path: string, kind: FtpEntryKind) => call("ftp_remove", { sysid, compid, path, kind }),
-  ftpCreateDir: (sysid: number, compid: number | null, path: string) => call("ftp_create_dir", { sysid, compid, path }),
-  ftpRename: (sysid: number, compid: number | null, from: string, to: string) => call("ftp_rename", { sysid, compid, from, to }),
+  ftpReadText: (at: FtpAt, path: string) => call("ftp_read_text", { ...at, path }),
+  ftpRemove: (at: FtpAt, path: string, kind: FtpEntryKind) => call("ftp_remove", { ...at, path, kind }),
+  ftpCreateDir: (at: FtpAt, path: string) => call("ftp_create_dir", { ...at, path }),
+  ftpRename: (at: FtpAt, from: string, to: string) => call("ftp_rename", { ...at, from, to }),
   /** The vehicle's CRC32 of a file; null when it can't compute one. */
-  ftpCrc: (sysid: number, compid: number | null, path: string) => call("ftp_crc", { sysid, compid, path }),
+  ftpCrc: (at: FtpAt, path: string) => call("ftp_crc", { ...at, path }),
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */

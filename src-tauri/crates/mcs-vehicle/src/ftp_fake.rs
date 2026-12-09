@@ -8,6 +8,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ftp::*;
 
+/// Largest file a write may make (the files live in memory).
+const MAX_FILE: usize = 64 << 20;
+
 pub struct FakeFtp {
     pub files: BTreeMap<String, Vec<u8>>,
     pub dirs: BTreeSet<String>,
@@ -19,7 +22,7 @@ pub struct FakeFtp {
     pub sizes_on_open: bool,
     /// `Rename` onto an existing file replaces it (else it fails, as on FAT).
     pub rename_replaces: bool,
-    /// Every `Rename` of this path fails (a vehicle that refuses one for its own reasons).
+    /// Every `Rename` of a path ending so fails (a vehicle that refuses one for its own reasons).
     pub broken_rename_from: Option<String>,
     session: Option<Session>,
     /// The last reply sent.
@@ -157,7 +160,9 @@ impl FakeFtp {
                 let Some(s) = self.session.as_ref().filter(|s| s.id == req.session && !s.write) else {
                     return vec![nak(ERR_INVALID_SESSION)];
                 };
-                let data = &self.files[&s.path];
+                let Some(data) = self.files.get(&s.path) else {
+                    return vec![nak(ERR_FILE_NOT_FOUND)];
+                };
                 let chunk = |at: usize| data[at..(at + MAX_DATA).min(data.len())].to_vec();
                 let at = req.offset as usize;
                 if at >= data.len() {
@@ -187,8 +192,13 @@ impl FakeFtp {
                 let Some(s) = self.session.as_ref().filter(|s| s.id == req.session && s.write) else {
                     return vec![nak(ERR_INVALID_SESSION)];
                 };
-                let f = self.files.get_mut(&s.path).expect("open file");
                 let end = req.offset as usize + req.data.len();
+                if end > MAX_FILE {
+                    return vec![nak(ERR_FAIL)];
+                }
+                let Some(f) = self.files.get_mut(&s.path) else {
+                    return vec![nak(ERR_FILE_NOT_FOUND)];
+                };
                 if f.len() < end {
                     f.resize(end, 0);
                 }
@@ -224,7 +234,7 @@ impl FakeFtp {
                 let mut parts = req.data.split(|&b| b == 0);
                 let from = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
                 let to = norm(&String::from_utf8_lossy(parts.next().unwrap_or_default()));
-                if self.broken_rename_from.as_deref().map(norm) == Some(from.clone()) || (self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces) {
+                if self.broken_rename_from.as_deref().is_some_and(|end| from.ends_with(end)) || (self.files.contains_key(&from) && self.files.contains_key(&to) && !self.rename_replaces) {
                     vec![nak(ERR_FAIL)]
                 } else if let Some(d) = self.files.remove(&from) {
                     self.files.insert(to, d);
@@ -253,5 +263,39 @@ impl FakeFtp {
             },
             _ => vec![nak(ERR_UNKNOWN_COMMAND)],
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn req(seq: u16, opcode: u8, session: u8, offset: u32, data: &[u8]) -> [u8; 251] {
+        Packet { seq, opcode, session, offset, data: data.to_vec(), ..Default::default() }.encode()
+    }
+
+    #[test]
+    fn a_file_removed_under_an_open_session_is_a_nak() {
+        let mut fs = FakeFtp::default();
+        fs.put("/f", vec![1; 10]);
+        assert_eq!(Packet::decode(&fs.handle(&req(2, OPEN_FILE_RO, 0, 0, b"/f"))[0]).opcode, ACK);
+        fs.handle(&req(4, REMOVE_FILE, 0, 0, b"/f"));
+        let r = Packet::decode(&fs.handle(&req(6, READ_FILE, 1, 0, &[]))[0]);
+        assert_eq!((r.opcode, r.data[0]), (NAK, ERR_FILE_NOT_FOUND));
+
+        fs.handle(&req(8, RESET_SESSIONS, 0, 0, &[]));
+        fs.handle(&req(10, CREATE_FILE, 0, 0, b"/g"));
+        fs.handle(&req(12, REMOVE_FILE, 0, 0, b"/g"));
+        let r = Packet::decode(&fs.handle(&req(14, WRITE_FILE, 1, 0, b"x"))[0]);
+        assert_eq!((r.opcode, r.data[0]), (NAK, ERR_FILE_NOT_FOUND));
+    }
+
+    #[test]
+    fn a_write_far_past_the_end_is_refused() {
+        let mut fs = FakeFtp::default();
+        fs.handle(&req(2, CREATE_FILE, 0, 0, b"/g"));
+        let r = Packet::decode(&fs.handle(&req(4, WRITE_FILE, 1, u32::MAX - 10, b"x"))[0]);
+        assert_eq!(r.opcode, NAK);
+        assert_eq!(fs.file("/g").map(Vec::len), Some(0));
     }
 }

@@ -61,12 +61,16 @@ fn real_arduplane_files() {
         custom_binary: None,
         extra_args: format!("-I{INSTANCE}"),
     };
+    // Another simulator on this port would get the test's writes and deletes instead.
+    let port = SITL_TCP_PORT + 10 * INSTANCE;
+    drop(std::net::TcpListener::bind(("127.0.0.1", port)).unwrap_or_else(|_| panic!("TCP {port} is in use: stop the other simulator first")));
     sitl.start(&opts, &|_, _| None, &|_| {}).expect("start sitl");
     let hub = Hub::new(|_| {});
     let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 10 * INSTANCE };
     let deadline = Instant::now() + Duration::from_secs(60);
     while hub.connect(cfg.clone()).is_err() {
         assert!(Instant::now() < deadline, "SITL never listened");
+        assert!(sitl.is_running(), "SITL exited before it listened");
         std::thread::sleep(Duration::from_millis(500));
     }
     let deadline = Instant::now() + Duration::from_secs(60);

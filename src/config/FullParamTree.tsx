@@ -2,7 +2,7 @@
 // parameters of the chosen group on the right (Name, Value, Default, Units, Options,
 // Description, Fav), edits held as pending (highlighted) until "Write Params". Search, Modified /
 // Non-default / Favorites filters, .param load/save, compare with a file, commit to flash.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
@@ -87,6 +87,20 @@ export function fmt(v: number | null | undefined, integer = false): string {
 
 const bitsOf = (v: number) => Math.round(v) >>> 0;
 
+/** The page's view state (search, filters, group, selection, comparison), kept across mounts. */
+const kept = new Map<string, unknown>();
+function useKept<T>(key: string, initial: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => (kept.has(key) ? (kept.get(key) as T) : initial));
+  const set = useCallback(
+    (x: T) => {
+      kept.set(key, x);
+      setV(x);
+    },
+    [key],
+  );
+  return [v, set];
+}
+
 export function FullParamTree() {
   const s = useThrottledStore(paramStore, 100);
   // A component other than an autopilot has no parameter dictionary (listMeta).
@@ -101,14 +115,17 @@ export function FullParamTree() {
   /** Tree column width the user dragged to (px); null = as wide as its widest visible row. */
   const [treeWidth, setTreeWidth] = useSetting<number | null>("params.treeWidth", null);
   const treeRef = useRef<HTMLElement>(null);
-  const [search, setSearch] = useState("");
-  const [onlyModified, setOnlyModified] = useState(false);
-  const [onlyNonDefault, setOnlyNonDefault] = useState(false);
-  const [onlyFavs, setOnlyFavs] = useState(false);
-  const [group, setGroup] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [compare, setCompare] = useState<CompareRow[] | null>(null);
-  const [busy, setBusy] = useState(false);
+  // What the page shows stays while the user is on another screen (the page is unmounted).
+  const [search, setSearch] = useKept("search", "");
+  const [onlyModified, setOnlyModified] = useKept("onlyModified", false);
+  const [onlyNonDefault, setOnlyNonDefault] = useKept("onlyNonDefault", false);
+  const [onlyFavs, setOnlyFavs] = useKept("onlyFavs", false);
+  const [group, setGroup] = useKept("group", "");
+  const [selected, setSelected] = useKept<string | null>("selected", null);
+  const [compare, setCompare] = useKept<CompareRow[] | null>("compare", null);
+  const [running, setRunning] = useState(false);
+  // A write keeps running when the page is left: back on it, nothing starts another meanwhile.
+  const busy = running || !!s.writing;
   const favSet = useMemo(() => new Set(favs), [favs]);
 
   const tree = useMemo(() => buildTree(s.params.map((p) => p.name)), [s.params]);
@@ -159,13 +176,13 @@ export function FullParamTree() {
   const toggleFav = (name: string) => setFavs(favSet.has(name) ? favs.filter((f) => f !== name) : [...favs, name]);
 
   const run = async (fn: () => Promise<void>) => {
-    setBusy(true);
+    setRunning(true);
     try {
       await fn();
     } catch (e) {
       await message(String(e), { title: "Parameters", kind: "error" });
     } finally {
-      setBusy(false);
+      setRunning(false);
     }
   };
 

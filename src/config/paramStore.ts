@@ -338,6 +338,7 @@ export interface WriteResult {
  *  before it's switched on). Each is confirmed by the value the vehicle reports back. */
 export async function writePending(): Promise<WriteResult> {
   const s = paramStore.get();
+  if (s.writing) throw new Error("A write is already running");
   if (s.sysid === null) throw new Error("These parameters aren't from a connected vehicle");
   if (!fromLink(s)) throw new Error(s.component ? `${s.component} is no longer on the link` : "Vehicle not connected");
   const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));

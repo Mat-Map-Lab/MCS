@@ -54,7 +54,7 @@ function refreshSelectedComponent() {
 }
 /** The selected vehicle's latest state, or null. */
 export const vehicleStore = createStore<VehicleState | null>(null);
-export const linkStore = createStore<LinkStatus>({ connected: false, description: "", error: null, playback: false });
+export const linkStore = createStore<LinkStatus>({ link: 0, connected: false, description: "", error: null, playback: false });
 
 export type MessageSource = "vehicle" | "gcs";
 export interface LogMessage {

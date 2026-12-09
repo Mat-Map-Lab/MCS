@@ -130,7 +130,7 @@ describe("SETUP > MAVFTP", () => {
 
   it("lists the root of the vehicle's autopilot and opens folders", async () => {
     const { app } = await open();
-    expect(ftpCalls(app, "ftp_list")).toEqual([{ sysid: 1, compid: null, path: "/" }]);
+    expect(ftpCalls(app, "ftp_list")).toEqual([{ sysid: 1, compid: null, link: 1, path: "/" }]);
     expect(rows()).toEqual(["@SYS", "APM"]);
     fireEvent.doubleClick(row("APM"));
     await settle();
@@ -168,7 +168,7 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.mouseDown(row("notes.txt"));
     fireEvent.click(screen.getByText("⇩ Download…"));
     await settle();
-    expect(ftpCalls(app, "ftp_download")).toEqual([{ sysid: 1, compid: null, path: "/APM/notes.txt", dest: "C:/out/notes.txt", replace: true, within: null }]);
+    expect(ftpCalls(app, "ftp_download")).toEqual([{ sysid: 1, compid: null, link: 1, path: "/APM/notes.txt", dest: "C:/out/notes.txt", replace: true, within: null }]);
     expect(document.body.textContent).toContain("Downloaded notes.txt (12 B)");
 
     fireEvent.click(screen.getByText("View"));
@@ -215,7 +215,7 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.click(screen.getByText("⇧ Upload…"));
     await settle();
     expect(asked).toEqual([]);
-    expect(ftpCalls(app, "ftp_upload")).toEqual([{ sysid: 1, compid: null, source: "C:/in/hello.lua", path: "/APM/hello.lua" }]);
+    expect(ftpCalls(app, "ftp_upload")).toEqual([{ sysid: 1, compid: null, link: 1, source: "C:/in/hello.lua", path: "/APM/hello.lua" }]);
     expect(rows()).toContain("hello.lua");
     fireEvent.click(screen.getByText("⇧ Upload…"));
     await settle();
@@ -231,7 +231,7 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.change(name, { target: { value: "scripts" } });
     fireEvent.keyDown(name, { key: "Enter" });
     await settle();
-    expect(ftpCalls(app, "ftp_create_dir")).toEqual([{ sysid: 1, compid: null, path: "/APM/scripts" }]);
+    expect(ftpCalls(app, "ftp_create_dir")).toEqual([{ sysid: 1, compid: null, link: 1, path: "/APM/scripts" }]);
     expect(rows()).toContain("scripts");
 
     fireEvent.mouseDown(row("notes.txt"));
@@ -241,14 +241,14 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.change(rn, { target: { value: "readme.txt" } });
     fireEvent.keyDown(rn, { key: "Enter" });
     await settle();
-    expect(ftpCalls(app, "ftp_rename")).toEqual([{ sysid: 1, compid: null, from: "/APM/notes.txt", to: "/APM/readme.txt" }]);
+    expect(ftpCalls(app, "ftp_rename")).toEqual([{ sysid: 1, compid: null, link: 1, from: "/APM/notes.txt", to: "/APM/readme.txt" }]);
 
     fireEvent.mouseDown(row("readme.txt"));
     fireEvent.click(screen.getByText("Delete"));
     expect(ftpCalls(app, "ftp_remove")).toEqual([]); // click twice (confirmation)
     fireEvent.click(screen.getByText("Delete it?"));
     await settle();
-    expect(ftpCalls(app, "ftp_remove")).toEqual([{ sysid: 1, compid: null, path: "/APM/readme.txt", kind: "file" }]);
+    expect(ftpCalls(app, "ftp_remove")).toEqual([{ sysid: 1, compid: null, link: 1, path: "/APM/readme.txt", kind: "file" }]);
     expect(rows()).not.toContain("readme.txt");
   });
 
@@ -288,6 +288,21 @@ describe("SETUP > MAVFTP", () => {
     expect(ftpCalls(app, "ftp_remove")).toEqual([]);
   });
 
+  it("drops a listing from another link and reads the folder again on the new one", async () => {
+    const { app, held } = await open({ hold: "/" });
+    held.forEach((r) => r());
+    await settle();
+    expect(rows()).toEqual(["@SYS", "APM"]);
+    // Reconnected: another vehicle may answer with the same ids.
+    await reactAct(() => app.emit("link-status", { link: 2, connected: true, description: "mock", error: null, playback: false }));
+    await settle();
+    expect(rows()).toEqual([]);
+    expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, link: 2, path: "/" });
+    held.forEach((r) => r());
+    await settle();
+    expect(rows()).toEqual(["@SYS", "APM"]);
+  });
+
   it("starts a Delete confirmation over when the selection changes", async () => {
     const { app } = await open();
     fireEvent.doubleClick(row("APM"));
@@ -322,7 +337,7 @@ describe("SETUP > MAVFTP", () => {
     expect(menuItems()).toEqual(["Open", "Download with folder contents…", "Rename", "Copy path", "Delete"]);
     fireEvent.click(screen.getByText("Open"));
     await settle();
-    expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, path: "/APM/LOGS" });
+    expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, link: 1, path: "/APM/LOGS" });
     fireEvent.click(screen.getByText("↑ Up"));
     await settle();
 
@@ -358,7 +373,7 @@ describe("SETUP > MAVFTP", () => {
     fireEvent.click(screen.getByText("⇩ Download…"));
     await settle();
     await settle();
-    expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, path: "/APM/LOGS/old" });
+    expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, link: 1, path: "/APM/LOGS/old" });
     expect(ftpCalls(app, "ftp_download").map((c) => [c.path, c.dest, c.replace, c.within])).toEqual([
       ["/APM/LOGS/old/00000000.BIN", "C:\\out\\old\\00000000.BIN", false, "C:\\out"],
       ["/APM/LOGS/00000002.BIN", "C:\\out\\00000002.BIN", false, "C:\\out"],

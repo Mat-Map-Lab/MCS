@@ -282,6 +282,11 @@ SERIAL0 OTG1")));
     invoke(&webview, "ftp_remove", at(1, json!({ "path": "/APM/scripts", "kind": "dir" }))).unwrap();
     assert_eq!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM" }))).unwrap().as_array().unwrap().len(), 1);
 
+    // A page that saw the files on another link gets nothing from this one.
+    let stale = json!({ "path": "/APM", "link": hub.link_id() + 1 });
+    assert_eq!(invoke(&webview, "ftp_list", at(1, stale)), Err(json!("the link changed")));
+    assert!(invoke(&webview, "ftp_list", at(1, json!({ "path": "/APM", "link": hub.link_id() }))).is_ok());
+
     // No such vehicle: a readable error, no wait.
     assert_eq!(invoke(&webview, "ftp_list", at(9, json!({ "path": "/" }))), Err(json!("no vehicle with system id 9")));
     let _ = std::fs::remove_dir_all(&dir);

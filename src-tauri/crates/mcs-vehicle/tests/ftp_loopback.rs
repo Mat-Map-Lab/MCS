@@ -96,6 +96,11 @@ fn bytes(n: usize, seed: u32) -> Vec<u8> {
         .collect()
 }
 
+/// The files on the fake vehicle.
+fn files(fs: &FakeFtp) -> Vec<&str> {
+    fs.files.keys().map(String::as_str).collect()
+}
+
 fn names(list: &[FtpEntry]) -> Vec<String> {
     list.iter().map(|e| format!("{}{}", e.name, if e.kind == FtpEntryKind::Dir { "/" } else { "" })).collect()
 }
@@ -209,7 +214,7 @@ fn cancel_stops_and_removes_a_partial_upload() {
         })
         .unwrap_err();
     assert_eq!(err, "cancelled");
-    assert_eq!(fs.lock().unwrap().file("/big"), None, "partial file removed");
+    assert!(fs.lock().unwrap().files.is_empty(), "partial file removed");
 }
 
 #[test]
@@ -250,7 +255,7 @@ fn a_failed_upload_keeps_the_old_file() {
     cancel.store(false, Ordering::Relaxed);
     let f = fs.lock().unwrap();
     assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]), "old file kept");
-    assert_eq!(f.file("/s/a.lua.part"), None, "partial upload removed");
+    assert_eq!(files(&f), ["/s/a.lua"], "partial upload removed");
 }
 
 #[test]
@@ -262,7 +267,7 @@ fn replace_where_rename_cannot_overwrite() {
     Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap();
     let f = fs.lock().unwrap();
     assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"new"[..]));
-    assert_eq!(f.file("/s/a.lua.part"), None);
+    assert_eq!(files(&f), ["/s/a.lua"]);
 }
 
 #[test]
@@ -319,13 +324,13 @@ fn a_replace_that_cannot_finish_keeps_the_old_file() {
     let mut fs = FakeFtp::default();
     fs.put("/s/a.lua", b"old".to_vec());
     fs.rename_replaces = false;
-    fs.broken_rename_from = Some("/s/a.lua.part".into());
+    fs.broken_rename_from = Some(".part".into());
     let (hub, fs) = start(fs, 0);
     let err = Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap_err();
     assert!(err.contains("was left as it was"), "{err}");
     let f = fs.lock().unwrap();
     assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]));
-    assert_eq!((f.file("/s/a.lua.part"), f.file("/s/a.lua.old")), (None, None));
+    assert_eq!(files(&f), ["/s/a.lua"]);
 }
 
 #[test]
@@ -335,4 +340,46 @@ fn a_path_too_long_to_replace_is_refused_first() {
     let err = Ftp::new(&hub, SYSID, COMPID).write(&long, b"new", &|_, _| {}).unwrap_err();
     assert!(err.contains("path too long"), "{err}");
     assert!(fs.lock().unwrap().files.is_empty(), "nothing created");
+}
+
+#[test]
+fn an_upload_never_touches_files_beside_it() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    fs.put("/s/a.lua.part", b"someone's".to_vec());
+    fs.put("/s/a.lua.old", b"someone else's".to_vec());
+    let (hub, fs) = start(fs, 0);
+    Ftp::new(&hub, SYSID, COMPID).write("/s/a.lua", b"new", &|_, _| {}).unwrap();
+    let f = fs.lock().unwrap();
+    assert_eq!(files(&f), ["/s/a.lua", "/s/a.lua.old", "/s/a.lua.part"]);
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"new"[..]));
+    assert_eq!(f.file("/s/a.lua.part").map(Vec::as_slice), Some(&b"someone's"[..]));
+}
+
+#[test]
+fn cancel_after_the_last_chunk_keeps_the_old_file() {
+    let mut fs = FakeFtp::default();
+    fs.put("/s/a.lua", b"old".to_vec());
+    let (hub, fs) = start(fs, 0);
+    let cancel = AtomicBool::new(false);
+    let mut ftp = Ftp::new(&hub, SYSID, COMPID).cancel_on(&cancel);
+    let data = bytes(500, 14);
+    let err = ftp.write("/s/a.lua", &data, &|done, total| cancel.store(done == total, Ordering::Relaxed)).unwrap_err();
+    assert_eq!(err, "cancelled");
+    let f = fs.lock().unwrap();
+    assert_eq!(files(&f), ["/s/a.lua"]);
+    assert_eq!(f.file("/s/a.lua").map(Vec::as_slice), Some(&b"old"[..]));
+}
+
+#[test]
+fn a_conversation_never_moves_to_a_new_link() {
+    let mut fs = FakeFtp::default();
+    fs.put("/f", b"x".to_vec());
+    let (hub, _fs) = start(fs, 0);
+    let link = hub.link_id();
+    // Reconnected (here to nothing listening back) while the conversation waited its turn.
+    listen(&hub);
+    assert_ne!(hub.link_id(), link);
+    let err = Ftp::new_on(&hub, link, SYSID, COMPID).list("/").unwrap_err();
+    assert_eq!(err, "the link changed");
 }
