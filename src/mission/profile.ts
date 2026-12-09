@@ -3,11 +3,13 @@
 // and what the graphs are drawn from (height above the ground, climb angle, distance and
 // elevation angle from home, turns at the waypoints). Pure: the ground comes in as a function.
 //
-// The route is the list as written: DO_JUMP loops are flown once, loiters are points.
+// The route is the list as flown with each DO_JUMP taken once (the jump a leg of its own, the
+// loop flown twice); loiters are points.
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
 import { isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
+import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
 import { type LegEnd, type Sample, SLOPE_WINDOW_M, flownProfile, legSamples } from "./terrainLegs";
 
@@ -29,27 +31,48 @@ export interface RouteLeg {
   sloped: boolean;
   /** A plane drops a small descent straight away (ALT_SLOPE_MIN, as terrainLegs.straightClearance). */
   slopeDrop: boolean;
+  /** A DO_JUMP's leg (to its target): the DO_JUMP's index. */
+  jump?: number;
 }
 
-/** The route's legs, home first; none without home or with fewer than two points. */
-export function routeLegs(home: MissionItem | null, items: readonly MissionItem[]): RouteLeg[] {
+/** The route's legs, home first, as flown: each DO_JUMP in `jumps` that jumps (repeat not 0) is
+ *  taken once (its target flown to from the waypoint before it, the items from there flown again),
+ *  then passed; so a loop shows twice and nested loops end. None without home or with fewer than
+ *  two points. */
+export function routeLegs(home: MissionItem | null, items: readonly MissionItem[], jumps: readonly JumpLine[] = []): RouteLeg[] {
   const out: RouteLeg[] = [];
   let prev: { i: number; end: LegEnd; ground: boolean } | null =
     home && (home.x !== 0 || home.y !== 0) ? { i: -1, end: { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS }, ground: true } : null;
   if (!prev) return out;
   let s0 = 0;
-  items.forEach((it, i) => {
-    if (!isPositional(it)) return;
+  const jumpAt = new Map(jumps.filter((j) => j.repeat !== 0).map((j) => [j.index, j]));
+  const taken = new Set<number>();
+  const flyTo = (i: number, jump?: number) => {
+    const it = items[i];
     const end: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
     const ground = GROUND_ENDS.has(it.command);
     const samples = legSamples(prev!.end, end);
     out.push({
       from: prev!.i, to: i, a: prev!.end, b: end, samples, s0, sloped: legIsSloped(it),
       slopeDrop: !ground && !prev!.ground && end.frame !== FRAME_TERRAIN,
+      ...(jump === undefined ? {} : { jump }),
     });
     s0 += samples[samples.length - 1].s;
     prev = { i, end, ground };
-  });
+  };
+  // Each jump is taken at most once, so this ends within (jumps + 1) × items steps.
+  for (let i = 0; i < items.length; ) {
+    const j = jumpAt.get(i);
+    if (j && !taken.has(i)) {
+      taken.add(i);
+      // Back to the waypoint it is at: nothing to fly.
+      if (j.toIndex !== prev.i) flyTo(j.toIndex, i);
+      i = j.toIndex + 1;
+      continue;
+    }
+    if (isPositional(items[i])) flyTo(i);
+    i++;
+  }
   return out;
 }
 

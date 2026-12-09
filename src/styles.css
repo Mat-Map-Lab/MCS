@@ -22,6 +22,8 @@
   --connect-bg: #2b3a1c;
   --disconnect-bg: #3a2020;
   --hover: rgba(255,255,255,0.05);
+  /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
+  --jump: #ff9f43;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -321,6 +323,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .system-unit-label .muted { font-weight: 400; }
 .system-unit-row select { min-width: 220px; }
 .system-unit-example { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+/* Mission planning > Terrain caution distance: the value, its unit and Default in one cell. */
+.system-caution { gap: 8px; white-space: nowrap; }
 .system-section { margin-top: 26px; }
 /* SYSTEM > Settings > Theme */
 .theme-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; max-width: 760px; }

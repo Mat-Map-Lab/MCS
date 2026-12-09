@@ -1,5 +1,5 @@
 // Selecting several rows and the edits that work on them: move (drag), reverse, swap, delete.
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
 
@@ -25,6 +25,59 @@ const selected = () => ps.selectedUids(ps.planStore.get());
 beforeEach(async () => {
   await startApp({ connected: false });
   ps = await import("./planStore");
+});
+
+describe("home on the ground", () => {
+  /** The app with the ground 181 m high everywhere (Meigs Field), after `downloading` answers. */
+  async function withGround(downloading = 0) {
+    let asked = 0;
+    await startApp({
+      connected: false,
+      reply: (cmd) => {
+        if (cmd !== "terrain_at") return undefined;
+        return asked++ < downloading ? { elevation: null, status: "downloading" } : { elevation: 181, status: "ok" };
+      },
+    });
+    ps = await import("./planStore");
+    return () => asked;
+  }
+  const home = () => ps.planStore.get().home!;
+
+  it("Set home here puts home's altitude on the ground there, in the same undo step", async () => {
+    await withGround();
+    ps.placeHome(41.8586, -87.6081);
+    await vi.waitFor(() => expect(home().z).toBe(181));
+    expect([home().x, home().y]).toEqual([41.8586, -87.6081]);
+    ps.undo("mission");
+    expect(ps.planStore.get().home).toBeNull();
+  });
+
+  it("dragging or typing home's position does too; a typed altitude stands until it moves", async () => {
+    await withGround();
+    ps.setHome(41.85, -87.6, 0);
+    ps.beginPointDrag();
+    ps.dragPoint("home", 41.86, -87.61);
+    ps.endPointDrag();
+    await vi.waitFor(() => expect(home().z).toBe(181));
+    ps.setHome(home().x, home().y, 200); // typed in the table
+    await new Promise((r) => setTimeout(r, 20));
+    expect(home().z).toBe(200);
+    ps.editPoint("home", { lat: 41.87 });
+    await vi.waitFor(() => expect(home().z).toBe(181));
+  });
+
+  it("waits for a square that is downloading", async () => {
+    vi.useFakeTimers();
+    try {
+      const asked = await withGround(2);
+      ps.placeHome(41.8586, -87.6081);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(asked()).toBe(3);
+      expect(home().z).toBe(181);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("selection", () => {

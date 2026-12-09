@@ -16,10 +16,12 @@
 // Pure, except `useTerrainLegs` at the end, which looks the ground up (SRTM, as the Ground readout).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../core/api";
+import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { isPositional } from "./catalog";
+import { type Family, isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
+import { type JumpLine, missionJumps } from "./jumps";
 
 /** One end of a leg, as the mission stores it. */
 export interface LegEnd {
@@ -116,9 +118,29 @@ export function legSlopes(samples: readonly Sample[], z: readonly number[]): Ter
 
 // ---------------------------------------------------------------- clearance over the ground
 
-/** Closer to the ground than this is marked (yellow; below it, red). ArduPilot has no parameter
- *  for it: ~100 ft. */
+/** Closer to the ground than this is marked (yellow; below it, red) by default. ArduPilot has no
+ *  parameter for it: ~100 ft. The user's own: SYSTEM > Settings > Mission planning (`useClearance`). */
 export const CLEARANCE_M = 30;
+/** The caution distance (m above the SRTM surface), setting key. */
+export const CLEARANCE_KEY = "plan.clearance";
+/** The largest caution distance taken (m): more would mark every leg of a normal mission. */
+export const CLEARANCE_MAX_M = 1000;
+
+/** A saved caution distance as used: a number from 0 to CLEARANCE_MAX_M, else the default. */
+export const clearanceOf = (v: unknown): number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(v, CLEARANCE_MAX_M) : CLEARANCE_M;
+
+/** The caution distance in use (m): the mission table's yellow marks and the Mission Graph's
+ *  clearance line. Changes everywhere at once when set (setClearance). */
+export function useClearance(): number {
+  const [v] = useSetting<unknown>(CLEARANCE_KEY, CLEARANCE_M);
+  return clearanceOf(v);
+}
+
+/** Set the caution distance (m; null: back to the default). */
+export function setClearance(m: number | null) {
+  setSetting(CLEARANCE_KEY, m === null || !Number.isFinite(m) ? CLEARANCE_M : Math.min(Math.max(m, 0), CLEARANCE_MAX_M));
+}
 
 /** The lowest height above the ground along a leg (m; negative = into it) and where (m from the
  *  start of the leg). */
@@ -313,8 +335,8 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
   return version;
 }
 
-interface Want {
-  /** Index of the item the leg goes to. */
+export interface Want {
+  /** Index of the item the leg goes to (a jump's leg: the DO_JUMP's). */
   to: number;
   a: LegEnd;
   b: LegEnd;
@@ -330,10 +352,14 @@ const GROUND_ENDS = new Set([21, 22, 84, 85]);
 
 /** The legs to look at (by the index of the item each goes to), as nextLegs in geo.ts: those with
  *  a Terrain end, and with `check` the ones flown straight (not from home: the vehicle takes off
- *  first). */
-function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean): Want[] {
+ *  first). Then each DO_JUMP that jumps (`jumps`, repeat not 0) as a leg of its own, by the index
+ *  of the DO_JUMP: from the waypoint reached before it to the one it jumps to, flown as any leg
+ *  to that waypoint (AP_Mission / PX4 start the target as the next waypoint from where the
+ *  vehicle is). */
+export function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean, jumps: readonly JumpLine[] = []): Want[] {
   const out: Want[] = [];
-  let prev: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  let prev: LegEnd | null = homeEnd;
   let fromHome = true;
   let prevGround = false;
   items.forEach((it, i) => {
@@ -349,15 +375,41 @@ function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean):
     fromHome = false;
     prevGround = ground;
   });
+  for (const j of jumps) {
+    // Repeat 0: never jumps (AP_Mission, PX4). Back to the waypoint it is at: no leg.
+    if (j.repeat === 0 || j.fromIndex === j.toIndex) continue;
+    const f = j.fromIndex < 0 ? null : items[j.fromIndex];
+    const a: LegEnd | null = f ? { lat: f.x, lon: f.y, alt: f.z, frame: f.frame } : homeEnd;
+    const t = items[j.toIndex];
+    if (!a || !t) continue;
+    const b: LegEnd = { lat: t.x, lon: t.y, alt: t.z, frame: t.frame };
+    const terrain = a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN;
+    const checked = check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command) && (b.frame === FRAME_ABS || b.frame === FRAME_REL);
+    if (terrain || checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), terrain, follows: b.frame === FRAME_TERRAIN, checked });
+  }
   return out;
 }
 
 /** Every leg's slope over the ground (a Terrain end) and clearance (flown straight), by the index
  *  of the item it goes to. Looks the ground up as needed (downloading SRTM squares when the maps
  *  are online); one request at a time. `enabled` false: none (not the mission list). `check`: run
- *  the clearance check (aircraft only); `slopeMin` as straightClearance. */
-export function useTerrainLegs(home: MissionItem | null, items: MissionItem[], enabled: boolean, check = false, slopeMin: number | null = null): Map<number, TerrainLegState> {
-  const wants = useMemo(() => (enabled ? legsOf(home, items, check) : []), [home, items, enabled, check]);
+ *  the clearance check (aircraft only); `slopeMin` as straightClearance. `jump`: the vehicle family
+ *  and first sequence number to read DO_JUMPs with (missionJumps); their legs are keyed by the
+ *  DO_JUMP's index. */
+export function useTerrainLegs(
+  home: MissionItem | null,
+  items: MissionItem[],
+  enabled: boolean,
+  check = false,
+  slopeMin: number | null = null,
+  jump: { family: Family; firstSeq: number } | null = null,
+): Map<number, TerrainLegState> {
+  const family = jump?.family;
+  const seq0 = jump?.firstSeq;
+  const wants = useMemo(
+    () => (enabled ? legsOf(home, items, check, family === undefined || seq0 === undefined ? [] : missionJumps(home, items, family, seq0)) : []),
+    [home, items, enabled, check, family, seq0],
+  );
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
   const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
   const version = useGroundLookup(points);

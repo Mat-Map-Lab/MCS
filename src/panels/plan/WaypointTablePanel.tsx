@@ -42,7 +42,7 @@ import {
 import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
 import { FRAME_TERRAIN, legDistances, nextLegs } from "../../mission/geo";
 import { climbLimits, legIsSloped, steepLeg, steepTerrainLeg } from "../../mission/pitchLimits";
-import { ALT_SLOPE_MIN_DEFAULT, CLEARANCE_M, type Clearance, SLOPE_WINDOW_M, type TerrainLegState, useTerrainLegs } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, type Clearance, SLOPE_WINDOW_M, type TerrainLegState, useClearance, useTerrainLegs } from "../../mission/terrainLegs";
 import { terrainOffStore } from "../../mission/terrainOff";
 
 /** How a cell is marked: yellow (caution) or red (into the ground). */
@@ -57,6 +57,7 @@ import {
   litLegsStore,
   editLeg,
   editPoint,
+  firstSeq,
   hasAltitude,
   isVertex,
   locksOf,
@@ -617,7 +618,11 @@ function ListTable() {
   // and every straight leg's clearance over the ground (aircraft only; a plane's small descents at
   // the lower altitude, as ALT_SLOPE_MIN makes it fly them).
   const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
-  const terrainLegs = useTerrainLegs(plan.home, plan.items, isMission, family === PLANE || family === COPTER, slopeMin);
+  // DO_JUMPs as legs of their own, on the DO_JUMP's row (firstSeq follows the vehicle, which
+  // usePlanFamily re-renders on).
+  const terrainLegs = useTerrainLegs(plan.home, plan.items, isMission, family === PLANE || family === COPTER, slopeMin, { family, firstSeq: firstSeq() });
+  /** Closer to the ground than this is marked yellow (m; SYSTEM > Settings > Mission planning). */
+  const caution = useClearance();
   /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */
   const terrainOff = useStore(terrainOffStore);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
@@ -843,32 +848,33 @@ function ListTable() {
   /** A cell marked yellow (caution) or red (into the ground), with why. */
   type Mark = { level: Level; text: string };
   const marksLevel = (marks: Mark[]): Level | null => (marks.some((m) => m.level === "danger") ? "danger" : marks.length ? "warn" : null);
-  /** Below the ground: red; within CLEARANCE_M of it: yellow. */
-  const clearanceMark = (c: Clearance | null, flown: string): Mark | null => {
-    if (!c || c.m >= CLEARANCE_M) return null;
+  /** Below the ground: red; within the caution distance of it (SYSTEM > Settings): yellow. */
+  const clearanceMark = (c: Clearance | null, flown: string, leg: string): Mark | null => {
+    if (!c || c.m >= caution) return null;
     // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
     // forest reads higher than the bare ground (marked too: flying below the rooftops is the
     // danger); towers and wires aren't in it.
     const surface = "the SRTM surface (ground, buildings or trees)";
     const where = `${fmtLen("dist", c.at)} along it (towers and wires aren't checked)`;
     return c.m < 0
-      ? { level: "danger", text: `${flown}, the leg to this waypoint passes ${fmtLen("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.` }
-      : { level: "warn", text: `${flown}, the leg to this waypoint comes within ${fmtLen("alt", c.m)} of ${surface} ${where}.` };
+      ? { level: "danger", text: `${flown}, ${leg} passes ${fmtLen("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.` }
+      : { level: "warn", text: `${flown}, ${leg} comes within ${fmtLen("alt", c.m)} of ${surface} ${where}.` };
   };
-  /** The ground check of the leg *to* a waypoint, shown on that waypoint's Alt cell: how close a
-   *  straight leg (or, with the plane's TERRAIN_ENABLE 0, a Terrain leg flown above home) comes to
-   *  the ground, or that MCS has no terrain data to check it. */
-  const groundMarks = (ter: TerrainLegState | undefined): Mark[] => {
+  /** The ground check of the leg *to* a waypoint, shown on that waypoint's Alt cell (a DO_JUMP's
+   *  leg, `leg` naming it: on its Jump to cell): how close a straight leg (or, with the plane's
+   *  TERRAIN_ENABLE 0, a Terrain leg flown above home) comes to the ground, or that MCS has no
+   *  terrain data to check it. */
+  const groundMarks = (ter: TerrainLegState | undefined, leg = "the leg to this waypoint"): Mark[] => {
     if (!ter) return [];
     if (ter.status === "missing") {
       return ter.terrain || ter.checked
-        ? [{ level: "warn", text: "MCS has no terrain data along the leg to this waypoint (offline, or none for this area), so it can't check it against the ground." }]
+        ? [{ level: "warn", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` }]
         : [];
     }
     if (ter.status !== "ok") return [];
     const m = ter.terrain && terrainOff?.plane
-      ? clearanceMark(ter.aboveHome?.clearance ?? null, "Flown above home")
-      : ter.checked ? clearanceMark(ter.clearance, "Flown straight") : null;
+      ? clearanceMark(ter.aboveHome?.clearance ?? null, "Flown above home", leg)
+      : ter.checked ? clearanceMark(ter.clearance, "Flown straight", leg) : null;
     return m ? [m] : [];
   };
   /** The Angle of a leg with a Terrain end, read-only (it can't be set or locked): the slope flown
@@ -1170,7 +1176,7 @@ function ListTable() {
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
               {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon) => editPoint("home", { lat, lon }))}
               <td {...cell("alt")}>
-                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} title="Home altitude above sea level"
+                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
                   onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
@@ -1196,8 +1202,13 @@ function ListTable() {
               /** A Terrain altitude the connected vehicle won't follow (its terrain system is off). */
               const frameOff = isMission && !!terrainOff && hasAlt && it.frame === FRAME_TERRAIN;
               /** The leg to this waypoint against the ground: its Alt is marked. */
-              const ground = isMission ? groundMarks(terrainLegs.get(i)) : [];
+              // A DO_JUMP's leg (from the waypoint before it to its target): on its Jump to cell.
+              const jumpTo = isMission ? getField(it, "jumpTo", family) : undefined;
+              const ground = isMission
+                ? groundMarks(terrainLegs.get(i), jumpTo === undefined ? undefined : "the jump from the waypoint before it to its target")
+                : [];
               const groundLevel = marksLevel(ground);
+              const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
               const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
               return (
                 <tr
@@ -1254,8 +1265,10 @@ function ListTable() {
                         const loiterRad = fallbacks.get("WP_LOITER_RAD");
                         const ignored = radiusIgnored(it.command, f.id, family) && loiterTimeRadiusMisleads(getField(it, f.id, family)!, loiterRad);
                         const ignoredWhy = `ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD${loiterRad === undefined ? "" : ` (${loiterRad})`}. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction${loiterRad !== undefined && loiterRad < 0 ? " (counter-clockwise: it is negative)" : ""}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.`;
+                        /** The jump's leg against the ground (its marks, as a waypoint's Alt). */
+                        const jumpGround = f.id === "jumpTo" && ground.length ? ground.map((g) => g.text).join(" ") : null;
                         return (
-                          <td key={f.id} {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}`)}>
+                          <td key={f.id} {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}>
                             {AUTO_FIELDS.has(f.id) ? (
                               <span title={f.hint}>{value}</span>
                             ) : m.choices.length ? (
@@ -1264,6 +1277,8 @@ function ListTable() {
                               <NumCell value={value} decimals={3} onCommit={commitField}
                                 {...(ignored
                                   ? { title: ignoredWhy }
+                                  : jumpGround
+                                  ? { title: `${jumpGround} (${f.hint})` }
                                   : fbShown === undefined
                                   ? { title: `${f.hint} (P${m.slot})` }
                                   : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })} />
@@ -1276,7 +1291,7 @@ function ListTable() {
                         (input) => locked(input, it.uid, "pos", locks, "the position"))
                     : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => edit((x) => ({ ...x, x: lat, y: lon })))}
                   {altCols && (
-                    <td {...cell("alt", !hasAlt ? "na" : groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "")}>
+                    <td {...cell("alt", !hasAlt ? "na" : groundCls)}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(
                         <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled
                           title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}

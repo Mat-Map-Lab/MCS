@@ -2,6 +2,7 @@
 // documents, one per vehicle list (mission, geofence, rally points), each with its own items,
 // selection, unsaved flag and undo history. The "plan mode" picks which one the table and map
 // edit; every action works on the active document unless given a kind.
+import { api } from "../core/api";
 import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
@@ -600,6 +601,57 @@ export function setHome(lat: number, lon: number, alt?: number, record = true) {
   }, record);
 }
 
+/** "Set home here" on the map: home there, on the ground (groundHome). */
+export function placeHome(lat: number, lon: number) {
+  setHome(lat, lon);
+  groundHome();
+}
+
+/** While a square downloads, ask again this often, this many times (~30 s). */
+const HOME_GROUND_RETRY_MS = 1500;
+const HOME_GROUND_TRIES = 20;
+/** groundHome: a lookup is running; `homeGroundAgain`: home moved meanwhile, look again. */
+let homeGroundBusy = false;
+let homeGroundAgain = false;
+
+/**
+ * Home moved by the user (on the map, or its position typed): its altitude becomes the ground
+ * height there (SRTM, m AMSL, downloading the square when the maps are online), as a home the
+ * vehicle sets is. Relative altitudes and the ground checks are measured from it, so a home left
+ * at 0 m would put every Relative waypoint that far below where it is meant to be. Part of the
+ * move's undo step. Left as it is when the ground isn't known (offline, no data) or home moved
+ * again before the answer; a typed home altitude stands until home is moved again. One lookup
+ * at a time: moves during a drag are coalesced.
+ */
+export function groundHome() {
+  if (homeGroundBusy) {
+    homeGroundAgain = true;
+    return;
+  }
+  homeGroundBusy = true;
+  void (async () => {
+    try {
+      do {
+        homeGroundAgain = false;
+        const h = docs.mission.store.get().home;
+        if (!h || (h.x === 0 && h.y === 0)) break;
+        let t = await api.terrainAt(h.x, h.y, true);
+        for (let n = 1; t.status === "downloading" && n < HOME_GROUND_TRIES && !homeGroundAgain; n++) {
+          await new Promise((r) => setTimeout(r, HOME_GROUND_RETRY_MS));
+          t = await api.terrainAt(h.x, h.y, true);
+        }
+        const now = docs.mission.store.get().home;
+        if (!homeGroundAgain && t.elevation !== null && now && now.x === h.x && now.y === h.y && now.z !== t.elevation)
+          setHome(h.x, h.y, t.elevation, false);
+      } while (homeGroundAgain);
+    } catch {
+      // Not running in the app (tests) or the lookup failed: home keeps its altitude.
+    } finally {
+      homeGroundBusy = false;
+    }
+  })();
+}
+
 // ---------------------------------------------------------------- selection
 /** The selected items' uids, in list order (rows an undo removed are left out). */
 export function selectedUids(s: PlanState): number[] {
@@ -724,12 +776,16 @@ const REFUSED = "That conflicts with the locked values: unlock one of them first
  *  allow it. Home's altitude is not a waypoint's: use setHome. */
 export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt?: number }, record = true): boolean {
   const r = solveMission(key, (point) => ({ kind: "set", point, ...values }), record);
+  // Home's position typed: its altitude follows the ground there.
+  const homeMoved = key === "home" && (values.lat !== undefined || values.lon !== undefined);
   if (r === "off-path") {
     if (key === "home") setHome(values.lat ?? planStore.get().home?.x ?? 0, values.lon ?? planStore.get().home?.y ?? 0, values.alt);
     else updateItem(key, (it) => ({ ...it, x: values.lat ?? it.x, y: values.lon ?? it.y, z: values.alt ?? it.z }), record, "mission");
+    if (homeMoved) groundHome();
     return true;
   }
   if (!r) note(REFUSED);
+  else if (homeMoved) groundHome();
   return r;
 }
 
@@ -777,10 +833,14 @@ function dragUndoStep() {
  *  point stays at the last place it could be. */
 export function dragPoint(key: RowKey, lat: number, lon: number) {
   const r = solveMission(key, (point) => ({ kind: "drag", point, lat, lon }), false);
-  if (r !== "off-path") return;
+  if (r !== "off-path") {
+    if (r && key === "home") groundHome();
+    return;
+  }
   dragUndoStep();
   if (key === "home") setHome(lat, lon, undefined, false);
   else updateItem(key, (it) => ({ ...it, x: lat, y: lon }), false, "mission");
+  if (key === "home") groundHome();
 }
 
 /** Lock or unlock `attr` on these mission rows (one undo step). Locks are not part of what is

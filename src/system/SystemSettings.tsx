@@ -3,6 +3,7 @@
 //    fences, rally points and everything else sent to the vehicle stay in its units (meters,
 //    m/s), and parameters are never converted.
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
+//  - Mission planning: the terrain caution distance (MissionPlanningSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
@@ -19,6 +20,7 @@ import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoo
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
+import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
 import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
@@ -74,6 +76,7 @@ export function SystemSettings() {
           </label>
         </div>
       </section>
+      <MissionPlanningSetting />
       {/* The web planner: no PC to keep awake, no data folder, no Google / Bing, no vehicle. */}
       {!WEB && (
         <>
