@@ -3,7 +3,7 @@
 // DO_JUMP's Jump to: yellow) and the Mission Graph's clearance line (mission/terrainLegs.ts
 // useClearance); the only place it is edited.
 import { UnitInput } from "../shell/UnitInput";
-import { formatQ, useUnits } from "../core/units";
+import { formatQ, unit, useUnits } from "../core/units";
 import { CLEARANCE_M, CLEARANCE_MAX_M, setClearance, useClearance } from "../mission/terrainLegs";
 
 export function MissionPlanningSetting() {
@@ -24,10 +24,15 @@ export function MissionPlanningSetting() {
               clearance line here. 0: only legs into the terrain are marked. Up to {formatQ("alt", CLEARANCE_MAX_M, 0, units)}.
             </span>
           </span>
-          <UnitInput q="alt" value={caution} decimals={0} onChange={(m) => setClearance(m)} placeholder={formatQ("alt", CLEARANCE_M, 0, units)} />
-          <button disabled={caution === CLEARANCE_M} onClick={() => setClearance(null)} title="Back to the default caution distance">
-            Default ({formatQ("alt", CLEARANCE_M, 0, units)})
-          </button>
+          <span className="system-caution">
+            <UnitInput q="alt" value={caution} decimals={0} onChange={(m) => setClearance(m)} placeholder={formatQ("alt", CLEARANCE_M, 0, units)}
+              style={{ width: 80 }} />
+            <span className="muted">{unit("alt", units).label}</span>
+            <button disabled={caution === CLEARANCE_M} onClick={() => setClearance(null)} title="Back to the default caution distance">
+              Default ({formatQ("alt", CLEARANCE_M, 0, units)})
+            </button>
+          </span>
+          <span />
         </div>
       </div>
     </section>
