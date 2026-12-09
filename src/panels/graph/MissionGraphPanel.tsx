@@ -4,7 +4,7 @@
 // does (terrainLegs.ts useGroundLookup: one cache). Hover: the values there, and the leg lights
 // on the PLAN map as when hovered in the table; click: selects the nearest waypoint.
 // Each copy picks its own graph (setting `plan.graph`).
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
 import { paramStore } from "../../config/paramStore";
@@ -13,10 +13,22 @@ import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";
 import { graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, useGroundLookup } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useGroundLookup } from "../../mission/terrainLegs";
+import { hasTerrainWaypoint, terrainOffStore } from "../../mission/terrainOff";
 import { usePanelSetting } from "../instances";
-import { GRAPHS, type Graph, type GraphKind, type YQuantity, buildGraph, isGraphKind, niceTicks, yRange } from "./graphs";
-import "./graph.css";
+import { GRAPHS, type Graph, type GraphKind, type YQuantity, buildGraph, isGraphKind, niceTicks, terrainAssumption, yRange } from "./graphs";
+import graphCss from "./graph.css?inline";
+
+/** The panel's styles, put into the window that shows it: the code (and so the CSS) loads when
+ *  the panel first shows, and a pop-out opened before that never got it (dockview copies the
+ *  main window's styles only when it opens one). */
+function ensureGraphCss(doc: Document | undefined) {
+  if (!doc || doc.getElementById("mcs-graph-css")) return;
+  const style = doc.createElement("style");
+  style.id = "mcs-graph-css";
+  style.textContent = graphCss;
+  doc.head.appendChild(style);
+}
 
 /** Room round the plot for the axes' labels (px). */
 const PAD = { left: 52, right: 12, top: 18, bottom: 24 };
@@ -57,7 +69,7 @@ export function MissionGraphPanel() {
   const groundVersion = useGroundLookup(points);
   const homeAlt = legs.length ? legs[0].a.alt : null;
   const profile = useMemo(
-    () => routeProfile(legs, homeAlt, (lat, lon) => groundAt(lat, lon), slopeMin),
+    () => routeProfile(legs, homeAlt, (lat, lon) => groundAt(lat, lon), slopeMin, groundNear),
     // `groundVersion`: more of the ground is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [legs, homeAlt, slopeMin, groundVersion],
@@ -65,12 +77,16 @@ export function MissionGraphPanel() {
   const graph = useMemo(() => buildGraph(kind, profile, limits), [kind, profile, limits]);
 
   const homeSet = !!plan.home && (plan.home.x !== 0 || plan.home.y !== 0);
+  const off = useStore(terrainOffStore);
+  const assumption = terrainAssumption(kind, hasTerrainWaypoint(plan.items), off);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => ensureGraphCss(root.current?.ownerDocument));
   const empty = !homeSet ? "Set home to draw the mission along its route." : !legs.length ? "Add waypoints to the mission to draw it." : null;
   const status =
     !graph.needsGround || profile.status === "ok" ? null : profile.status === "loading" ? "Looking up terrain…" : "No terrain data for part of the route (offline?)";
 
   return (
-    <div className="graph-panel">
+    <div className="graph-panel" ref={root}>
       <div className="panel-toolbar">
         <select value={kind} onChange={(e) => setKind(e.target.value as GraphKind)} title={GRAPHS.find((g) => g.id === kind)?.title}>
           {GRAPHS.map((g) => <option key={g.id} value={g.id} title={g.title}>{g.label}</option>)}
@@ -85,6 +101,7 @@ export function MissionGraphPanel() {
       {empty ? <div className="graph-empty muted">{empty}</div> : (
         <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} />
       )}
+      {assumption && <div className={assumption.warn ? "graph-assumption warn" : "graph-assumption muted"}>{assumption.text}</div>}
       <div className="graph-note muted" title={graph.note}>{graph.note}</div>
     </div>
   );
@@ -104,7 +121,10 @@ function useSize(box: React.RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const fit = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    const fit = () => {
+      ensureGraphCss(el.ownerDocument); // moved into a pop-out: its size changes
+      setSize({ w: el.clientWidth, h: el.clientHeight });
+    };
     fit();
     // Next frame: resizing the SVG inside the observer's callback would loop it.
     let frame = 0;
@@ -220,7 +240,7 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
     const px = e.clientX - r.left;
     let best: (typeof wps)[number] | null = null;
     for (const w of wps) if (w.wp.index >= 0 && (!best || Math.abs(w.px - px) < Math.abs(best.px - px))) best = w;
-    if (best && Math.abs(best.px - px) <= 12) select(itemUids[best.wp.index], "mission");
+    if (best) select(itemUids[best.wp.index], "mission");
   };
 
   const hp = hover !== null ? profile.points[hover] : null;

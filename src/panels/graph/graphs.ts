@@ -150,6 +150,24 @@ export function niceTicks(lo: number, hi: number, target = 5): number[] {
   return out;
 }
 
+/** Graphs drawn from the altitude flown, which assumes Terrain waypoints follow the ground. */
+const FROM_ALTITUDE: ReadonlySet<GraphKind> = new Set(["agl", "alt", "angle", "homeElev"]);
+
+/** The line shown with a graph drawn from the altitude flown when the mission has Terrain
+ *  waypoints: the graph assumes terrain following is on (user decision, PR #104), and says so;
+ *  as a warning when the connected vehicle has it off (mission/terrainOff.ts). Null: none. */
+export function terrainAssumption(kind: GraphKind, hasTerrain: boolean, off: { plane: boolean } | null): { text: string; warn: boolean } | null {
+  if (!hasTerrain || !FROM_ALTITUDE.has(kind)) return null;
+  if (off)
+    return {
+      text: off.plane
+        ? "This plane has terrain following off (TERRAIN_ENABLE = 0): it flies Terrain waypoints above home, not as drawn here."
+        : "This copter has terrain following off: at a Terrain waypoint it fails safe (RTL or Land), not as drawn here.",
+      warn: true,
+    };
+  return { text: "Assumes terrain following is on (TERRAIN_ENABLE = 1): with it off, Terrain waypoints aren't flown as drawn.", warn: false };
+}
+
 /** The y range to draw: the values, the stems and the refs, with a little room. */
 export function yRange(g: Graph): [number, number] {
   let lo = Infinity;

@@ -222,6 +222,31 @@ export function groundAt(lat: number, lon: number, now = Date.now()): number | "
   return (noData.get(squareOf(lat, lon)) ?? 0) > now ? "missing" : "loading";
 }
 
+/** How far round a point `groundNear` looks (grid cells, ~11 m each): within an SRTM1 cell. */
+const NEAR_CELLS = 2;
+
+/** The ground already looked up nearest a point on the sample grid, within NEAR_CELLS (null:
+ *  none). For drawing while a moved leg's ground is asked for (a drag moves every sample onto
+ *  new grid points), not for checks. */
+export function groundNear(lat: number, lon: number): number | null {
+  const exact = ground.get(keyOf(lat, lon));
+  if (exact !== undefined) return exact;
+  let best: number | null = null;
+  let bestD = Infinity;
+  for (let i = -NEAR_CELLS; i <= NEAR_CELLS; i++) {
+    for (let j = -NEAR_CELLS; j <= NEAR_CELLS; j++) {
+      const d = i * i + j * j;
+      if (d === 0 || d >= bestD) continue;
+      const h = ground.get(keyOf(lat + i * GRID_DEG, lon + j * GRID_DEG));
+      if (h !== undefined) {
+        best = h;
+        bestD = d;
+      }
+    }
+  }
+  return best;
+}
+
 /** Looks the ground up under `points` (on the sample grid: `legSamples`), downloading SRTM squares
  *  when the maps are online; one request at a time, asking again while a square downloads. Read
  *  the answers with `groundAt`; the number returned changes whenever one arrives. Shared by every

@@ -93,30 +93,71 @@ export interface RouteProfile {
 }
 
 /** The profile of `legs` over the ground `groundAt` knows. `slopeMin`: a plane's ALT_SLOPE_MIN
- *  (null: not a plane), as terrainLegs.straightClearance. */
-export function routeProfile(legs: readonly RouteLeg[], homeAlt: number | null, groundAt: GroundFn, slopeMin: number | null): RouteProfile {
-  const points: ProfilePoint[] = [];
+ *  (null: not a plane), as terrainLegs.straightClearance.
+ *
+ *  Ground still being looked up (a leg just moved: its samples sit on new grid points) is drawn
+ *  meanwhile from `near` (the ground already known next to it), else interpolated between the
+ *  known samples either side along the route, so a drag doesn't open gaps that close a moment
+ *  later; `status` stays "loading" until it is all known. Ground with no data ("missing") stays
+ *  a gap. */
+export function routeProfile(
+  legs: readonly RouteLeg[],
+  homeAlt: number | null,
+  groundAt: GroundFn,
+  slopeMin: number | null,
+  near: (lat: number, lon: number) => number | null = () => null,
+): RouteProfile {
   let status: RouteProfile["status"] = "ok";
+  // Every leg's ground, its samples in route order; `pending`: still being looked up.
+  const g: (number | null)[][] = [];
+  const flat: { li: number; k: number; pending: boolean }[] = [];
   legs.forEach((leg, li) => {
-    const g: (number | null)[] = leg.samples.map((p) => {
-      const h = groundAt(p.lat, p.lon);
+    g.push(leg.samples.map((q, k) => {
+      const h = groundAt(q.lat, q.lon);
       if (typeof h === "number") return h;
       if (h === "missing") status = "missing";
       else if (status === "ok") status = "loading";
-      return null;
-    });
-    const known = g.every((h) => h !== null);
+      if (h === "loading") flat.push({ li, k, pending: true });
+      return h === "loading" ? near(q.lat, q.lon) : null;
+    }));
+  });
+  // Pending samples nothing is known next to: between the known samples either side.
+  const order = legs.flatMap((leg, li) => leg.samples.map((q, k) => ({ li, k, s: leg.s0 + q.s })));
+  const pendingKeys = new Set(flat.map((f) => `${f.li},${f.k}`));
+  const known = order.map((o) => g[o.li][o.k]);
+  for (let n = 0; n < order.length; n++) {
+    const o = order[n];
+    if (known[n] !== null || !pendingKeys.has(`${o.li},${o.k}`)) continue;
+    let i = n - 1;
+    while (i >= 0 && known[i] === null) i--;
+    let j = n + 1;
+    while (j < order.length && known[j] === null) j++;
+    const lo = i >= 0 ? known[i] : null;
+    const hi = j < order.length ? known[j] : null;
+    g[o.li][o.k] =
+      lo !== null && hi !== null && order[j].s > order[i].s
+        ? lo + ((hi - lo) * (o.s - order[i].s)) / (order[j].s - order[i].s)
+        : lo ?? hi;
+  }
+
+  const points: ProfilePoint[] = [];
+  legs.forEach((leg, li) => {
+    const lg = g[li];
+    const all = lg.every((h) => h !== null);
     const needsGround = leg.a.frame === FRAME_TERRAIN || leg.b.frame === FRAME_TERRAIN;
-    let z = known || !needsGround ? flownProfile(leg.a, leg.b, leg.samples, g.map((h) => h ?? 0), homeAlt) : null;
+    let z = all || !needsGround ? flownProfile(leg.a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
     if (z && slopeMin !== null && leg.slopeDrop) {
       const last = z[z.length - 1];
       const drop = z[0] - last;
       if (drop > 0 && (slopeMin <= 0 || drop < slopeMin)) z = z.map(() => last);
     }
-    // Each leg's first sample is the last one's end: keep it only for the first leg.
-    leg.samples.forEach((p, k) => {
-      if (k === 0 && li > 0) return;
-      points.push({ s: leg.s0 + p.s, lat: p.lat, lon: p.lon, ground: g[k], alt: z ? z[k] : null, leg: li });
+    // Each leg's first sample is the last one's end: kept only for the first leg, or where the
+    // altitude jumps there (a plane taking a small descent at once): a step, not a slope.
+    const prev = points.length ? points[points.length - 1] : null;
+    leg.samples.forEach((q, k) => {
+      const alt = z ? z[k] : null;
+      if (k === 0 && prev && (alt === null || prev.alt === null || Math.abs(alt - prev.alt) < 1e-6)) return;
+      points.push({ s: leg.s0 + q.s, lat: q.lat, lon: q.lon, ground: lg[k], alt, leg: li });
     });
   });
   const waypoints: ProfileWaypoint[] = [];
@@ -147,13 +188,15 @@ export function climbAngles(p: RouteProfile): (number | null)[] {
   const pts = p.points;
   const half = SLOPE_WINDOW_M / 2;
   const out: (number | null)[] = pts.map(() => null);
-  // Each leg's points: its start (the leg before's last point, or the route's first) to its end.
+  // Each leg's points: its start (its own first point where the altitude steps there, else the
+  // leg before's last point, or the route's first) to its end.
   let start = 0;
   p.legs.forEach((leg, li) => {
+    if (start + 1 < pts.length && pts[start].leg !== li && pts[start + 1].leg === li && pts[start + 1].s === pts[start].s) start++;
     let end = start;
     while (end + 1 < pts.length && pts[end + 1].leg === li) end++;
     if (leg.sloped) {
-      for (let k = li === 0 ? start : start + 1; k <= end; k++) {
+      for (let k = li === 0 || pts[start].leg === li ? start : start + 1; k <= end; k++) {
         if (pts[k].alt === null) continue;
         let i = k;
         let j = k;

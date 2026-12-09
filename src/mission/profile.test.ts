@@ -2,7 +2,7 @@
 // the ground, and the values the graphs show.
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
-import { buildGraph, niceTicks } from "../panels/graph/graphs";
+import { buildGraph, niceTicks, terrainAssumption } from "../panels/graph/graphs";
 import { climbAngles, distanceFromHome, elevationFromHome, heightAboveGround, routeLegs, routeProfile } from "./profile";
 
 const wp = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
@@ -53,6 +53,38 @@ describe("routeProfile", () => {
     expect(copter.points.find((q) => q.leg === 1 && q.s > legs[1].s0 + 100)!.alt).toBeGreaterThan(290);
   });
 
+  it("draws a plane's small descent taken at once as a step, and no false descent in its angles", () => {
+    const legs = routeLegs(home, [wp(40, -86.99, 100), wp(40, -86.98, 90)]);
+    const p = routeProfile(legs, 200, flat(0), 15);
+    // Leg 1 starts with its own point at the lower altitude, where leg 0 ends.
+    const first = p.points.findIndex((q) => q.leg === 1);
+    expect(p.points[first].s).toBe(p.points[first - 1].s);
+    expect([p.points[first - 1].alt, p.points[first].alt]).toEqual([300, 290]);
+    const a = climbAngles(p);
+    p.points.forEach((q, k) => {
+      if (q.leg === 1) expect(a[k]).toBeCloseTo(0, 9);
+    });
+  });
+
+  it("draws ground still loading from what's known nearby, else between known samples; missing ground stays a gap", () => {
+    const legs = routeLegs(home, [wp(40, -86.99, 100, 10)]);
+    const n = legs[0].samples.length;
+    // Ground known at the ends only: 100 m at home, 200 m at the waypoint.
+    const ends = (lat: number, lon: number) => {
+      const k = legs[0].samples.findIndex((q) => q.lat === lat && q.lon === lon);
+      return k === 0 ? 100 : k === n - 1 ? 200 : ("loading" as const);
+    };
+    const p = routeProfile(legs, 100, ends, null);
+    expect(p.status).toBe("loading");
+    const mid = p.points[Math.floor(n / 2)];
+    expect(mid.ground).toBeCloseTo(100 + (100 * mid.s) / p.length, 6);
+    expect(mid.alt).not.toBeNull(); // the Terrain leg is drawn meanwhile
+    // A nearby known height wins over the line between the ends.
+    expect(routeProfile(legs, 100, ends, null, () => 150).points[Math.floor(n / 2)].ground).toBe(150);
+    const missing = routeProfile(legs, 100, (lat, lon) => (ends(lat, lon) === "loading" ? "missing" : ends(lat, lon)), null);
+    expect(missing.points[Math.floor(n / 2)].ground).toBeNull();
+  });
+
   it("works out climb angles within each leg, none on a takeoff leg", () => {
     // ~852 m leg climbing 100 m: atan(100 / 852) ≈ 6.7°.
     const legs = routeLegs(home, [wp(40, -86.99, 100, 3, 22), wp(40, -86.98, 200)]);
@@ -88,6 +120,13 @@ describe("graphs", () => {
     const limits = { climb: { deg: 20, source: "PTCH_LIM_MAX_DEG" }, descend: { deg: 15, source: "PTCH_LIM_MIN_DEG" } };
     expect(buildGraph("angle", p, limits).refs.map((r) => r.y)).toEqual([0, 20, -15]);
     expect(buildGraph("turn", p, null).bars).toEqual([]);
+  });
+
+  it("says the altitude graphs assume terrain following, as a warning when the vehicle has it off", () => {
+    expect(terrainAssumption("agl", false, null)).toBeNull(); // no Terrain waypoints
+    expect(terrainAssumption("homeDist", true, null)).toBeNull(); // not from the altitude
+    for (const k of ["agl", "alt", "angle", "homeElev"] as const) expect(terrainAssumption(k, true, null)?.warn).toBe(false);
+    expect(terrainAssumption("agl", true, { plane: true })).toMatchObject({ warn: true, text: expect.stringContaining("TERRAIN_ENABLE = 0") });
   });
 
   it("picks round tick values", () => {
