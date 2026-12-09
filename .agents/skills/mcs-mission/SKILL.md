@@ -44,7 +44,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   (`mission/kmlImport.ts`) asks inclusion / exclusion / overlay in a plain-DOM dialog.
 - **Web planner:** model, catalog, `.waypoints`, KML are `mcs-mission` (no I/O), also run in
   the browser (Pages `/MCS/plan/`, `npm run dev:web`, `src/web/`, `crates/mcs-web`). PLAN
-  changes show there too: vehicle-only UI goes behind `WEB` (`core/platform.ts`).
+  changes show there: vehicle-only UI on `PLANNER`, PC-only on `WEB` (platform.ts).
 - **Mission protocol:** always reply with `MISSION_ITEM_INT` (even to the old MISSION_REQUEST) —
   float MISSION_ITEM loses ~1 m. ArduPilot treats item 0 as home (`Mission.home`); PX4 has no
   home item. Uploading right after boot returns NO_SPACE.

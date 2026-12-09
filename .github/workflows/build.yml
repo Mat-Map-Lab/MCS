@@ -1,6 +1,7 @@
 # Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md):
 # the Windows installer and portable zip with the bundled SITL simulators, the Cygwin source
-# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's zip.
+# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's and
+# web demo's zips.
 # Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the
 # notes) of the calling run.
 #
@@ -102,11 +103,12 @@ jobs:
             src-tauri/target/release/bundle/rpm/*.rpm
 
   # The web planner (npm run build:web: MCS's PLAN screen in a browser, its Rust side as
-  # WebAssembly), zipped. A release attaches it and the website (pages.yml) unpacks it, so the
-  # site's workflow never runs a release's code. Its paths are relative: it works at any path of
+  # WebAssembly) and the web demo (npm run build:demo: the whole UI in a browser with a pretend
+  # vehicle), each zipped. A release attaches them and the website (pages.yml) unpacks them, so the
+  # site's workflow never runs a release's code. Their paths are relative: they work at any path of
   # any server.
   web:
-    name: Web planner
+    name: Web planner and demo
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -127,10 +129,14 @@ jobs:
       - name: Build
         run: |
           npm run build:web
+          npm run build:demo
           version=$(node -p "require('./package.json').version")
           (cd dist-web && zip -qr "../mcs-web-planner-$version.zip" .)
+          (cd dist-demo && zip -qr "../mcs-web-demo-$version.zip" .)
       - uses: actions/upload-artifact@v7
         with:
           name: web
           if-no-files-found: error
-          path: mcs-web-planner-*.zip
+          path: |
+            mcs-web-planner-*.zip
+            mcs-web-demo-*.zip

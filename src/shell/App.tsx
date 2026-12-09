@@ -10,8 +10,9 @@ import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
-import { WEB } from "../core/platform";
+import { DEMO, PLANNER } from "../core/platform";
 import { WebPlannerBar } from "../web/WebPlannerBar";
+import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
 import { DATA_WORKSPACE } from "./FlightDataView";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -140,7 +141,7 @@ export function App() {
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
           <LockButton />
         </div>
-        {WEB ? <WebPlannerBar /> : <ConnectionControls />}
+        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
       </header>
       <main className="screens">
         {screens

@@ -24,6 +24,8 @@ npm install                            # first time
 npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust on change)
 npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
 npm run check                          # everything CI runs: contract, notices, bundle, tests
+npm run dev:web / npm run build:web    # the web planner in a browser (port 1430) / dist-web/
+npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1431) / dist-demo/
 npx tsc --noEmit                       # type-check the UI
 npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
