@@ -107,6 +107,7 @@ export const CATEGORIES: SettingsCategory[] = [
     id: "params", label: "Parameter groups and favorites", hint: "CONFIG parameter groups, favorites, tree width; SETUP page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
   },
+  { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by", group: "Settings", keys: ["plan.clearance"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },

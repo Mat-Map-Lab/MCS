@@ -10,6 +10,9 @@ export interface JumpLine {
   index: number;
   from: { lat: number; lon: number };
   to: { lat: number; lon: number };
+  /** Indexes of the items the line runs from (-1: home) and to. */
+  fromIndex: number;
+  toIndex: number;
   /** Target as the table shows it ("Jump to #"). */
   target: number;
   /** Repeat count; -1 = forever. */
@@ -27,18 +30,22 @@ export function missionJumps(home: MissionItem | null, items: MissionItem[], fam
     if (target === undefined || !Number.isInteger(target)) return;
     const ti = target - firstSeq;
     if (ti < 0 || ti >= items.length) return; // not an item in this mission
-    let from: MissionItem | null = homeOk;
+    let fromIndex = -1;
     for (let k = index - 1; k >= 0; k--)
       if (isPositional(items[k])) {
-        from = items[k];
+        fromIndex = k;
         break;
       }
-    const to = items.slice(ti).find(isPositional);
+    const from = fromIndex < 0 ? homeOk : items[fromIndex];
+    const toIndex = items.findIndex((x, k) => k >= ti && isPositional(x));
+    const to = toIndex < 0 ? null : items[toIndex];
     if (!from || !to) return;
     out.push({
       index,
       from: { lat: from.x, lon: from.y },
       to: { lat: to.x, lon: to.y },
+      fromIndex,
+      toIndex,
       target,
       repeat: getField(it, "repeat", family) ?? 0,
     });

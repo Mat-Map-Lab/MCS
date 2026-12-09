@@ -67,21 +67,29 @@ export const GRAPHS: GraphDef[] = [
 
 export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
 
-const ROUTE_NOTE = "Along the route as listed: jumps flown once, loiters as points.";
+const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); loiters as points.";
 
-/** The graph `kind` of profile `p`. `limits`: a plane's climb / descent limits (null: none known). */
-export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits | null): Graph {
+/** The caution distance (CONFIG > System > Mission planning): meters, and as shown. */
+export interface Caution {
+  m: number;
+  text: string;
+}
+
+/** The graph `kind` of profile `p`. `limits`: a plane's climb / descent limits (null: none known).
+ *  `caution`: where the clearance line is drawn (the mission table's yellow marks). */
+export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits | null, caution: Caution = { m: CLEARANCE_M, text: `${CLEARANCE_M} m` }): Graph {
   switch (kind) {
     case "agl":
       return {
         y: "alt",
         series: [{ name: "Above terrain", color: "var(--accent)", values: heightAboveGround(p) }],
         refs: [
-          { y: CLEARANCE_M, label: "Clearance", color: "var(--warn)", dashed: true },
+          // No line at 0: the ground line is there.
+          ...(caution.m > 0 ? [{ y: caution.m, label: "Clearance", color: "var(--warn)", dashed: true }] : []),
           { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
         ],
         needsGround: true,
-        note: `Ground from SRTM; the clearance line is ${CLEARANCE_M} m, as the mission table marks it. ${ROUTE_NOTE}`,
+        note: `Ground from SRTM; the clearance line is ${caution.text} (CONFIG > System), as the mission table marks it. ${ROUTE_NOTE}`,
       };
     case "alt":
       return {

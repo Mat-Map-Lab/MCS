@@ -18,6 +18,36 @@ describe("routeProfile", () => {
     expect(legs.map((l) => [l.from, l.to])).toEqual([[-1, 0], [0, 2]]);
   });
 
+  it("takes each DO_JUMP once: the jump is a leg, the loop is flown again, then the route goes on", () => {
+    // 0, 1, 2 waypoints; 3 jumps back to 0; 4 after the loop.
+    const items = [wp(40, -86.99, 100), wp(40, -86.98, 100), wp(40.01, -86.98, 100), { ...wp(0, 0, 0), command: 177 }, wp(40.02, -86.98, 100)];
+    const jump = { index: 3, from: { lat: 40.01, lon: -86.98 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 1 };
+    const legs = routeLegs(home, items, [jump]);
+    expect(legs.map((l) => [l.from, l.to, l.jump])).toEqual([
+      [-1, 0, undefined], [0, 1, undefined], [1, 2, undefined],
+      [2, 0, 3], // the jump
+      [0, 1, undefined], [1, 2, undefined], [2, 4, undefined],
+    ]);
+    // The route stays continuous: distance only grows.
+    const p = routeProfile(legs, 200, flat(150), null);
+    for (let k = 1; k < p.points.length; k++) expect(p.points[k].s).toBeGreaterThan(p.points[k - 1].s);
+    // Repeat 0 never jumps; forever (-1) is taken once like any other.
+    expect(routeLegs(home, items, [{ ...jump, repeat: 0 }]).some((l) => l.jump !== undefined)).toBe(false);
+    expect(routeLegs(home, items, [{ ...jump, repeat: -1 }]).filter((l) => l.jump !== undefined)).toHaveLength(1);
+  });
+
+  it("a jump into ground on the way back shows in the height above terrain", () => {
+    // A triangle 0, 1, 2; the jump from 2 back to 0 is the only leg over the hill.
+    const items = [wp(40, -86.99, 100), wp(40.02, -86.99, 100), wp(40.02, -86.95, 100), { ...wp(0, 0, 0), command: 177 }];
+    const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 1 };
+    const hill = (lat: number, lon: number) => (lat < 40.015 && lon > -86.975 ? 600 : 150);
+    const noJump = routeProfile(routeLegs(home, items), 200, hill, null);
+    const withJump = routeProfile(routeLegs(home, items, [jump]), 200, hill, null);
+    const lowest = (p: typeof noJump) => Math.min(...heightAboveGround(p).filter((v): v is number => v !== null));
+    expect(lowest(withJump)).toBeLessThan(lowest(noJump));
+    expect(lowest(withJump)).toBeLessThan(0);
+  });
+
   it("joins the legs into one route along the distance flown", () => {
     const legs = routeLegs(home, [wp(40, -86.99, 100), wp(40, -86.98, 100)]);
     const p = routeProfile(legs, 200, flat(150), null);

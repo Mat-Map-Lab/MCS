@@ -347,7 +347,8 @@ export class MissionOverlay {
   }
 
   /** Light the legs that go to these items (indices), from the previous point on the path: the
-   *  selection's in the accent color, those under the mouse muted. */
+   *  selection's in the accent color, those under the mouse muted. A DO_JUMP's index lights its
+   *  jump line (its leg, as the table and the Mission Graph check it). */
   lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
     const items = this.lastItems;
     const home = this.lastHome;
@@ -361,6 +362,9 @@ export class MissionOverlay {
       const end = path[k + 1].index;
       if (sel.has(end) || hov.has(end)) legs.push({ leg: [[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]], selected: sel.has(end) });
     }
+    if (selected.length || hovered.length)
+      for (const j of missionJumps(home, items, currentFamily(), firstSeq()))
+        if (sel.has(j.index) || hov.has(j.index)) legs.push({ leg: [[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]], selected: sel.has(j.index) });
     (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: legs.map(({ leg, selected: on }) => ({

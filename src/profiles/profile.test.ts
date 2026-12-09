@@ -67,7 +67,7 @@ describe("every setting has a place", () => {
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
       "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
-      "params.treeWidth", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
+      "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
       "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",

@@ -11,9 +11,10 @@ import { paramStore } from "../../config/paramStore";
 import { PLANE } from "../../mission/catalog";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";
-import { graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
+import { missionJumps } from "../../mission/jumps";
+import { firstSeq, graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useGroundLookup } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useClearance, useGroundLookup } from "../../mission/terrainLegs";
 import { hasTerrainWaypoint, terrainOffStore } from "../../mission/terrainOff";
 import { usePanelSetting } from "../instances";
 import { GRAPHS, type Graph, type GraphKind, type YQuantity, buildGraph, isGraphKind, niceTicks, terrainAssumption, yRange } from "./graphs";
@@ -64,7 +65,12 @@ export function MissionGraphPanel() {
   );
   const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
 
-  const legs = useMemo(() => routeLegs(plan.home, plan.items), [plan.home, plan.items]);
+  // firstSeq follows the vehicle, which usePlanFamily re-renders on.
+  const seq0 = firstSeq();
+  const legs = useMemo(
+    () => routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0)),
+    [plan.home, plan.items, family, seq0],
+  );
   const points = useMemo(() => routePoints(legs), [legs]);
   const groundVersion = useGroundLookup(points);
   const homeAlt = legs.length ? legs[0].a.alt : null;
@@ -74,7 +80,12 @@ export function MissionGraphPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [legs, homeAlt, slopeMin, groundVersion],
   );
-  const graph = useMemo(() => buildGraph(kind, profile, limits), [kind, profile, limits]);
+  const cautionM = useClearance();
+  const cautionText = formatQ("alt", cautionM, 0, units);
+  const graph = useMemo(
+    () => buildGraph(kind, profile, limits, { m: cautionM, text: cautionText }),
+    [kind, profile, limits, cautionM, cautionText],
+  );
 
   const homeSet = !!plan.home && (plan.home.x !== 0 || plan.home.y !== 0);
   const off = useStore(terrainOffStore);
@@ -172,7 +183,9 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
   const size = useSize(box);
   const [hover, setHover] = useState<number | null>(null);
 
-  const hoverLeg = hover === null ? null : profile.legs[profile.points[hover]?.leg]?.to ?? null;
+  // A jump's leg lights its jump line (by the DO_JUMP's index).
+  const hl = hover === null ? undefined : profile.legs[profile.points[hover]?.leg];
+  const hoverLeg = hl ? hl.jump ?? hl.to : null;
   useLitLegs(hoverLeg === null ? [] : [hoverLeg]);
   useGraphCursor(hover === null ? null : profile.points[hover] ?? null);
 
@@ -210,6 +223,19 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
     flush();
     return { s, line, area };
   });
+
+  /** DO_JUMP legs (the route takes each jump once): where each runs along the x axis. */
+  const jumps = profile.legs.flatMap((l) => {
+    if (l.jump === undefined) return [];
+    const x0 = sx(l.s0);
+    const x1 = sx(l.s0 + l.samples[l.samples.length - 1].s);
+    const full = `Jump (item ${l.jump + 1}) to ${l.to + 1}`;
+    // As much of the label as fits over the leg.
+    const text = x1 - x0 >= full.length * 6.2 + 8 ? full : x1 - x0 >= 42 ? `Jump ${l.to + 1}` : "↩";
+    return [{ x0, x1, text, title: `DO_JUMP (item ${l.jump + 1}): from ${l.from < 0 ? "home" : `item ${l.from + 1}`} back to item ${l.to + 1}. The loop is drawn once more after it.` }];
+  });
+  /** The jump bracket's line, inside the top of the plot. */
+  const jumpY = PAD.top + 14;
 
   const selectedIdx = new Set(selected.map((uid) => itemUids.indexOf(uid)));
   /** Waypoint labels, skipping those that would overlap the one before. */
@@ -269,6 +295,11 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
           <text className="graph-axis-unit" x={4} y={10}>{graph.y === "deg" ? "deg" : unit(graph.y, units).label}</text>
           <text className="graph-axis-unit" x={PAD.left + pw} y={h - 2} textAnchor="end">{x.label}</text>
 
+          {/* DO_JUMP legs: a faint band behind everything. */}
+          {jumps.map((j, k) => (
+            <rect key={`jb${k}`} className="graph-jump-band" x={j.x0} y={PAD.top} width={Math.max(0, j.x1 - j.x0)} height={ph} />
+          ))}
+
           {/* Reference lines (limits, the ground). */}
           {graph.refs.map((r) => {
             const py = sy(r.y);
@@ -282,8 +313,8 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
           })}
 
           {/* Waypoints: a faint line each, labeled; the selected ones in the accent color. */}
-          {wps.map(({ wp, px, show, label, sel }) => (
-            <g key={`w${wp.index}`}>
+          {wps.map(({ px, show, label, sel }, k) => (
+            <g key={`w${k}`}>
               <line className={sel ? "graph-wp graph-wp-sel" : "graph-wp"} x1={px} x2={px} y1={PAD.top} y2={bottom} />
               {(show || sel) && <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={px} y={PAD.top - 5} textAnchor="middle">{label}</text>}
             </g>
@@ -293,6 +324,15 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
             <g key={s.name}>
               {area && <path d={area} fill={s.color} opacity={0.25} />}
               <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            </g>
+          ))}
+
+          {/* DO_JUMP legs: a bracket along the top, labeled. */}
+          {jumps.map((j, k) => (
+            <g key={`jl${k}`}>
+              <title>{j.title}</title>
+              <path className="graph-jump-bracket" d={`M${j.x0 + 1},${jumpY + 5}V${jumpY}H${j.x1 - 1}V${jumpY + 5}`} />
+              <text className="graph-jump-label" x={(j.x0 + j.x1) / 2} y={jumpY - 3} textAnchor="middle">{j.text}</text>
             </g>
           ))}
 
@@ -311,7 +351,7 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
       {hp && leg && (
         <div className="graph-tip" style={tipLeft > w / 2 ? { right: w - tipLeft + 10 } : { left: tipLeft + 10 }}>
           <div className="muted">
-            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1} · {xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
+            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1}{leg.jump === undefined ? "" : ` (jump, item ${leg.jump + 1})`} ·{xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
           </div>
           {graph.series.map((s) => {
             const v = s.values[hover!];
@@ -387,7 +427,7 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
               : `M${x0},${y0}V${y1 - r}Q${x0},${y1} ${x0 + r},${y1}H${x0 + bw - r}Q${x0 + bw},${y1} ${x0 + bw},${y1 - r}V${y0}Z`;
             const sel = selectedIdx.has(b.index);
             return (
-              <g key={b.index}>
+              <g key={k}>
                 <path d={d} fill="var(--accent)" opacity={hb && hover !== k ? 0.6 : 1} />
                 {(k % every === 0 || sel) && (
                   <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={cx(k)} y={bottom + 14} textAnchor="middle">{b.index + 1}</text>

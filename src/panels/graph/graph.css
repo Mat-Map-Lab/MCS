@@ -16,6 +16,10 @@
 .graph-wp-sel { stroke: var(--accent); }
 .graph-wp-sel-label { fill: var(--accent); font-weight: 600; }
 .graph-cross { stroke: var(--text-muted); stroke-width: 1; }
+/* A DO_JUMP's leg: a faint band under the series, a bracket and label along the top. */
+.graph-jump-band { fill: var(--jump); opacity: 0.08; }
+.graph-jump-bracket { stroke: var(--jump); stroke-width: 1.5; fill: none; }
+.graph-jump-label { fill: var(--jump); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-panel); stroke-width: 3px; stroke-linejoin: round; }
 .graph-tip {
   position: absolute; top: 20px; pointer-events: none; padding: 4px 8px; white-space: nowrap;
   background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; color: var(--text);

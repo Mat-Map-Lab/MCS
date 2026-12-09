@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { nextLegs } from "./geo";
-import { type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, flownProfile, legSamples, legSlopes, straightClearance } from "./terrainLegs";
+import { type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, flownProfile, legSamples, legSlopes, legsOf, straightClearance } from "./terrainLegs";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -118,6 +118,33 @@ describe("straightClearance (legs to an Absolute or Relative waypoint)", () => {
     expect(straightClearance(A(210, 0), B(200, 0), s, ground, null, 0)!.m).toBeCloseTo(10, 6); // 0: never sloped
     expect(straightClearance(A(240, 0), B(200, 0), s, ground, null, 15)!.m).toBeGreaterThan(40); // 40 m: sloped
     expect(straightClearance(A(200, 0), B(210, 0), s, ground, null, 15)!.m).toBeCloseTo(10, 6); // a climb: the line
+  });
+});
+
+describe("legsOf: DO_JUMP legs", () => {
+  const wp = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
+    command, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z, autocontinue: true,
+  });
+  const home = wp(40, -87, 200, 0);
+  // 0, 1, 2 waypoints; 3 jumps from 2 back to 0.
+  const items = [wp(40, -86.99, 100), wp(40.02, -86.99, 100), wp(40.02, -86.95, 100), { ...wp(0, 0, 0), command: 177 }];
+  const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 2 };
+
+  it("checks the jump as a leg of its own, on the DO_JUMP's row", () => {
+    const j = legsOf(home, items, true, [jump]).find((w) => w.to === 3)!;
+    expect(j.checked).toBe(true);
+    expect([j.a.lat, j.a.lon, j.b.lat, j.b.lon]).toEqual([40.02, -86.95, 40, -86.99]);
+    expect(legsOf(home, items, true).some((w) => w.to === 3)).toBe(false);
+  });
+
+  it("not when it never jumps (repeat 0), goes nowhere, or leaves or reaches the ground", () => {
+    expect(legsOf(home, items, true, [{ ...jump, repeat: 0 }]).some((w) => w.to === 3)).toBe(false);
+    expect(legsOf(home, items, true, [{ ...jump, toIndex: 2 }]).some((w) => w.to === 3)).toBe(false);
+    const land = items.map((it, i) => (i === 0 ? { ...it, command: 21 } : it));
+    expect(legsOf(home, land, true, [jump]).find((w) => w.to === 3)).toBeUndefined();
+    // Not checked (copter / plane only), but a Terrain target still gets its slope.
+    const ter = items.map((it, i) => (i === 0 ? { ...it, frame: 10 } : it));
+    expect(legsOf(home, ter, false, [jump]).find((w) => w.to === 3)).toMatchObject({ terrain: true, follows: true, checked: false });
   });
 });
 
