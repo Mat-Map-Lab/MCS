@@ -3,11 +3,11 @@
 // (docs/plugins.md). Never rename or respell one; a new color is added beside the others.
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { THEME_VARS, themeFromText, themeToText } from "./theme";
+import { SUNLIGHT_THEME, THEME_VARS, themeFromText, themeToText } from "./theme";
 
 const NAMES = [
   "bg", "bg-panel", "bg-raised", "bg-input", "bg-bar", "topbar-top", "topbar-bottom", "text", "text-muted", "border",
-  "row-line", "accent", "accent-dim", "danger", "danger-dim", "warn", "chip", "led-off", "connect-bg", "disconnect-bg",
+  "row-line", "accent", "accent-dim", "danger", "danger-dim", "warn", "jump", "chip", "led-off", "connect-bg", "disconnect-bg",
 ];
 
 /** A theme file as MCS wrote it (format version 1): every color, none at its default. */
@@ -42,7 +42,10 @@ describe("theme names never change", () => {
   it("a version 1 theme file reads with every color, and writes back the same", () => {
     const t = themeFromText(V1_FILE);
     expect(t).toMatchObject({ name: "Field", scheme: "light", fontSize: 15 });
-    expect(t.colors).toEqual(JSON.parse(V1_FILE).theme.colors);
-    expect(JSON.parse(themeToText(t))).toEqual(JSON.parse(V1_FILE));
+    // Colors added since the file was written ("jump") come from the built-in of its scheme.
+    const added = { jump: SUNLIGHT_THEME.colors.jump };
+    expect(t.colors).toEqual({ ...JSON.parse(V1_FILE).theme.colors, ...added });
+    const file = JSON.parse(V1_FILE);
+    expect(JSON.parse(themeToText(t))).toEqual({ ...file, theme: { ...file.theme, colors: { ...file.theme.colors, ...added } } });
   });
 });

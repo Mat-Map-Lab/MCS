@@ -22,6 +22,8 @@
   --connect-bg: #2b3a1c;
   --disconnect-bg: #3a2020;
   --hover: rgba(255,255,255,0.05);
+  /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
+  --jump: #ff9f43;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;

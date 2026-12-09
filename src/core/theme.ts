@@ -13,7 +13,7 @@ export type ThemeVar =
   | "bg" | "bg-panel" | "bg-raised" | "bg-input" | "bg-bar" | "topbar-top" | "topbar-bottom"
   | "border" | "row-line"
   | "text" | "text-muted"
-  | "accent" | "accent-dim" | "danger" | "danger-dim" | "warn"
+  | "accent" | "accent-dim" | "danger" | "danger-dim" | "warn" | "jump"
   | "chip" | "led-off" | "connect-bg" | "disconnect-bg";
 
 export interface Theme {
@@ -42,6 +42,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "danger", label: "Danger", group: "Highlights", hint: "Errors, confirm-to-click buttons" },
   { key: "danger-dim", label: "Danger background", group: "Highlights", hint: "Disarm and other danger buttons" },
   { key: "warn", label: "Warning", group: "Highlights" },
+  { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
   { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
   { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },
@@ -70,6 +71,7 @@ export const DEFAULT_THEME: Theme = {
     "danger": "#e04040",
     "danger-dim": "#6a2020",
     "warn": "#f0b030",
+    "jump": "#ff9f43",
     "chip": "#34383e",
     "led-off": "#4a4f56",
     "connect-bg": "#2b3a1c",
@@ -100,6 +102,7 @@ export const SUNLIGHT_THEME: Theme = {
     "danger": "#c00000",
     "danger-dim": "#ffb0b0",
     "warn": "#8f5300",
+    "jump": "#b34d00",
     "chip": "#c8c8c8",
     "led-off": "#7a7a7a",
     "connect-bg": "#c4ecbf",

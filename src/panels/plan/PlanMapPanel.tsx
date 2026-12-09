@@ -56,7 +56,7 @@ import {
   selectMany,
   selectedUids,
   setFenceType,
-  setHome,
+  placeHome,
   setLock,
   setPolygonInclusion,
   setReturnPoint,
@@ -595,7 +595,7 @@ export function PlanMapPanel() {
           {menu.index === null && menu.kind === "rally" && (
             <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
           )}
-          {menu.index === null && <button onClick={() => menuAction(() => setHome(menu.lat, menu.lon))}>Set home here</button>}
+          {menu.index === null && <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>}
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
           <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
 
