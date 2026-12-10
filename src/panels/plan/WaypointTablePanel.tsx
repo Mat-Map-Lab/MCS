@@ -14,7 +14,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { PLANNER, WEB } from "../../core/platform";
+import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
@@ -410,6 +410,9 @@ function ListTable() {
   const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number } | null>(null);
   const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
+  // The web planner on a phone: the toolbar shows its everyday groups (mode, files, undo / redo);
+  // the rest (vehicle type, Raw, row tools, defaults) opens with "More".
+  const [moreTools, setMoreTools] = useState(false);
   // Defaults for new waypoints / commands (Mission Planner's WP Radius and Default Alt); existing
   // items are never changed by them.
   const [defaultAlt, setDefaultAlt] = useDefaultAlt();
@@ -1059,12 +1062,12 @@ function ListTable() {
   return (
     <div className="wp-table-panel">
       {/* Wraps onto more lines when the panel is narrow; each group stays together. */}
-      <div className="panel-toolbar wp-toolbar">
+      <div className={`panel-toolbar wp-toolbar ${moreTools ? "more" : ""}`}>
         <div className="tb-group">
         <PlanModeSwitch />
         </div>
         {/* The vehicle (Read / Write), files and editing; also from the DATA screen. */}
-        <div className="tb-group">
+        <div className="tb-group tb-extra">
         <PlanFor />
         <MissionButtons compact show="vehicle" />
         </div>
@@ -1073,13 +1076,19 @@ function ListTable() {
         </div>
         <div className="tb-group">
         <EditButtons mode={mode} />
+        {PHONE && (
+          <button className={`tools-toggle ${moreTools ? "active" : ""}`} onClick={() => setMoreTools(!moreTools)}
+            title={moreTools ? "Hide the other mission tools" : "Vehicle type, Raw P1–P4, row tools and defaults for new points"}>
+            {moreTools ? "Less" : "More"}
+          </button>
+        )}
         </div>
-        <div className="tb-group">
+        <div className="tb-group tb-extra">
         <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
           <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
         </label>
         </div>
-        <div className="tb-group">
+        <div className="tb-group tb-extra">
         <button disabled={selCount < 2} onClick={() => reverseItems()}
           title="Reverse the order of the selected rows">
           Reverse
@@ -1101,7 +1110,7 @@ function ListTable() {
         )}
         </div>
         {(isMission || isFence || altCols) && (
-        <div className="tb-group">
+        <div className="tb-group tb-extra">
         {isMission && (
           <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
             WP Radius

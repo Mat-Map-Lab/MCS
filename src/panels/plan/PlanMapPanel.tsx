@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { PHONE } from "../../core/platform";
 import { getSetting, useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
@@ -117,6 +118,9 @@ export function PlanMapPanel() {
   const drawingCorners = drawing === null ? 0 : fence.items.filter((i) => i.poly === drawing).length;
   /** Box / Lasso select tool (not remembered: with one picked, a click on the map adds nothing). */
   const [areaTool, setAreaTool] = useState<AreaTool | null>(null);
+  // The web planner on a phone: the toolbar shows one row (Click adds, Fit); the map menus and
+  // the select tools open with "More" (the same controls, folded away to keep the map clear).
+  const [toolsOpen, setToolsOpen] = useState(false);
   const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
   const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
@@ -521,8 +525,10 @@ export function PlanMapPanel() {
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
-      <div className="map-toolbar">
-        <MapTypeControls />
+      <div className={`map-toolbar ${PHONE && !toolsOpen ? "collapsed" : ""}`}>
+        <div className="map-toolbar-extra">
+          <MapTypeControls />
+        </div>
         {mode !== "overlay" && <label title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : "a rally point"}`}>
           <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
           {mode === "mission" ? "WP" : mode === "fence" ? "fence" : "rally point"}
@@ -545,7 +551,7 @@ export function PlanMapPanel() {
           </span>
         )}
         {mode !== "overlay" && (
-          <div className="area-tools" role="group" aria-label="Select on the map">
+          <div className="area-tools map-toolbar-extra" role="group" aria-label="Select on the map">
             <button className={areaTool === "box" ? "active" : ""} onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
               title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.">
               ▭ Box
@@ -557,6 +563,12 @@ export function PlanMapPanel() {
           </div>
         )}
         <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
+        {PHONE && (
+          <button className={`tools-toggle ${toolsOpen ? "active" : ""}`} onClick={() => setToolsOpen(!toolsOpen)}
+            title={toolsOpen ? "Hide the map menus and select tools" : "Map type, source, overlay and select tools"}>
+            {toolsOpen ? "Less" : "More"}
+          </button>
+        )}
       </div>
       <CursorReadout map={map} pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a

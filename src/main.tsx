@@ -19,7 +19,11 @@ import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
-import { PLANNER, WEB } from "./core/platform";
+import { PHONE, PLANNER, WEB } from "./core/platform";
+import { installLongPress } from "./shell/longPress";
+
+// The web planner on a phone has its own shell (no dock workspaces); loaded only there.
+const PhoneApp = React.lazy(() => import("./web/PhoneApp").then((m) => ({ default: m.PhoneApp })));
 
 startupMark("ui:modules-loaded");
 
@@ -49,6 +53,15 @@ if (!WEB) {
   applyLogicPause().catch((e) => console.error("logic pause setting failed", e));
 }
 
+// In a browser on a touch screen: finger-sized controls, the phone layout's styles (styles.css,
+// html.touch / html.phone) and long-press for the right-click menus. The desktop app never.
+if (WEB) {
+  const root = document.documentElement;
+  root.classList.toggle("touch", matchMedia("(pointer: coarse)").matches);
+  root.classList.toggle("phone", PHONE);
+  installLongPress(document);
+}
+
 // Last-resort logging so an unexpected error is visible instead of silently breaking a panel.
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
@@ -66,7 +79,13 @@ Promise.race([mapsReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      <App />
+      {PHONE ? (
+        <React.Suspense fallback={null}>
+          <PhoneApp />
+        </React.Suspense>
+      ) : (
+        <App />
+      )}
     </React.StrictMode>,
   );
 });
