@@ -39,3 +39,11 @@ connection, download the attestation elsewhere first
 The installer isn't code-signed yet, so Windows may show "Windows protected your PC". Check the
 file as above first, then choose **More info** → **Run anyway**.
 :::
+
+::: info macOS: "Apple could not verify…"
+The macOS app isn't signed by Apple or notarized yet, so macOS won't open it the first time.
+Pick the `aarch64` file for Apple Silicon (M1 and newer), `x64` for Intel (Apple menu > **About
+This Mac** says which). Check the file as above (`shasum -a 256 MCS_<version>_aarch64.dmg`),
+drag MCS into Applications and open it once, then open **System Settings** → **Privacy &
+Security** and choose **Open Anyway**.
+:::
