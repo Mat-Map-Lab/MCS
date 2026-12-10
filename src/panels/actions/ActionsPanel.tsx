@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { ModeInfo, VehicleState } from "../../core/types";
+import { buttonColor } from "../../shell/buttonColor";
 import { type ActionsGrid, useTabGrid } from "./actionsGrid";
 import { TILE_BY_TYPE, useModes } from "./actionTiles";
 
@@ -64,8 +65,9 @@ export function ActionsGridView(props: { grid: ActionsGrid; v: VehicleState; mod
       {grid.tiles.map((t) => {
         const def = TILE_BY_TYPE.get(t.type);
         if (!def) return null;
+        const color = buttonColor(def.color ? (t.color ?? def.defaultColor) : null);
         return (
-          <div key={t.key} className={`act-tile act-${t.type}`} style={{ gridColumn: `${t.x + 1} / span ${t.w}`, gridRow: `${t.y + 1} / span ${t.h}` }}>
+          <div key={t.key} className={`act-tile act-${t.type} ${color.className}`} style={{ ...color.style, gridColumn: `${t.x + 1} / span ${t.w}`, gridRow: `${t.y + 1} / span ${t.h}` }}>
             {def.render({ v, modes, tile: t })}
           </div>
         );

@@ -32,4 +32,8 @@ revertOnRefusal: boolean,
  * "Allow while armed" (LAYOUT > Confirmations, the user's choice): when false, the UI won't
  * press it while the vehicle is armed. Missing = true.
  */
-allowArmed: boolean, };
+allowArmed: boolean, 
+/**
+ * The button's color wherever it is pressed ("#rrggbb"); none = the usual button color.
+ */
+color?: string | null, };

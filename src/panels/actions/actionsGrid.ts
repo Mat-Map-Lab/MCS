@@ -8,6 +8,7 @@
 // one for all (Main's `locked`).
 import { getSetting, setSetting, useSetting } from "../../core/settings";
 import type { VehicleClass } from "../../core/types";
+import { validColor } from "../../shell/buttonColor";
 import type { TileType } from "./actionTiles";
 
 export interface GridTile {
@@ -26,6 +27,9 @@ export interface GridTile {
   info?: "mission" | "mode";
   /** A user's button / switch (SYSTEM > Buttons & Switches): its id. */
   control?: string;
+  /** Its button's color ("#rrggbb"), on tiles that can have one (TileDef `color`). A user's
+   *  button / switch has its own instead (LogicControl `color`). */
+  color?: string;
 }
 
 export interface ActionsGrid {
@@ -45,27 +49,29 @@ let n = 0;
 export const newTileKey = () => `t${Date.now().toString(36)}${(n++).toString(36)}`;
 
 const t = (type: TileType, x: number, y: number, w = 1, h = 1, mode?: string): GridTile => ({ key: `${type}-${x}-${y}`, type, x, y, w, h, ...(mode ? { mode } : {}) });
-const heading = (y: number, text: string, info?: GridTile["info"]): GridTile => ({ ...t("heading", 0, y, 4), text, ...(info ? { info } : {}) });
+const heading = (y: number, text: string, info?: GridTile["info"], w = 4): GridTile => ({ ...t("heading", 0, y, w), text, ...(info ? { info } : {}) });
 
-/** The default: the original Actions tab (headed sections) as a 4 × 13 grid. */
+/** The default: the original Actions tab (headed sections), with Reboot Vehicle above Force and
+ *  Do Action under the arming row, as a 4 × 14 grid. */
 export const DEFAULT_GRID: ActionsGrid = {
   cols: 4,
-  rows: 13,
+  rows: 14,
   locked: false,
   tiles: [
-    heading(0, "Arming"),
+    heading(0, "Arming", undefined, 1), t("reboot", 1, 0),
     t("arm", 0, 1), t("force", 1, 1), t("armedState", 2, 1), t("safety", 3, 1),
-    heading(2, "Mission", "mission"),
-    t("wpPick", 0, 3, 3), t("restartMission", 3, 3),
-    t("wpPrev", 0, 4, 2), t("wpNext", 2, 4, 2),
-    heading(5, "Flight mode", "mode"),
-    t("modeSelect", 0, 6, 4),
-    t("mode", 0, 7, 1, 1, "quick:0"), t("mode", 1, 7, 1, 1, "quick:1"), t("mode", 2, 7, 1, 1, "quick:2"), t("mode", 3, 7, 1, 1, "quick:3"),
-    t("mode", 0, 8, 1, 1, "quick:4"), t("mode", 1, 8, 1, 1, "quick:5"), t("mode", 2, 8, 1, 1, "quick:6"),
-    heading(9, "Speed, altitude & loiter radius"),
-    t("speed", 0, 10, 4),
-    t("altitude", 0, 11, 4),
-    t("loiter", 0, 12, 4),
+    t("doAction", 0, 2, 4),
+    heading(3, "Mission", "mission"),
+    t("wpPick", 0, 4, 2), t("restartMission", 2, 4),
+    t("wpPrev", 0, 5, 2), t("wpNext", 2, 5, 2),
+    heading(6, "Flight mode", "mode"),
+    t("modeSelect", 0, 7, 2),
+    t("mode", 0, 8, 1, 1, "quick:0"), t("mode", 1, 8, 1, 1, "quick:1"), t("mode", 2, 8, 1, 1, "quick:2"), t("mode", 3, 8, 1, 1, "quick:3"),
+    t("mode", 0, 9, 1, 1, "quick:4"), t("mode", 1, 9, 1, 1, "quick:5"), t("mode", 2, 9, 1, 1, "quick:6"),
+    heading(10, "Speed, altitude & loiter radius"),
+    t("speed", 0, 11, 4),
+    t("altitude", 0, 12, 4),
+    t("loiter", 0, 13, 4),
   ],
 };
 
@@ -118,6 +124,7 @@ function clean(s: Partial<ActionsGrid> | null | undefined): ActionsGrid {
       ...(typeof raw.text === "string" ? { text: raw.text.slice(0, 60) } : {}),
       ...(raw.info === "mission" || raw.info === "mode" ? { info: raw.info } : {}),
       ...(typeof raw.control === "string" ? { control: raw.control } : {}),
+      ...(validColor(raw.color) ? { color: validColor(raw.color)! } : {}),
     };
     if (g.tiles.some((o) => o.key === tile.key)) tile.key = newTileKey();
     if (fits(g, tile)) g.tiles.push(tile);
