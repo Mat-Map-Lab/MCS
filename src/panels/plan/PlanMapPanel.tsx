@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { PHONE } from "../../core/platform";
 import { getSetting, useSetting } from "../../core/settings";
-import { useStore } from "../../core/store";
+import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalog";
@@ -45,6 +45,7 @@ import {
   newWaypoint,
   planFitStore,
   planModeStore,
+  firstSeq,
   graphCursorStore,
   litLegsStore,
   planStore,
@@ -63,8 +64,11 @@ import {
   setReturnPoint,
   toggleSelect,
   updateItem,
+  usePlanFamily,
   usePlanMode,
 } from "../../mission/planStore";
+import { useGroundCheck } from "../../mission/groundCheck";
+import { GroundMarkers } from "../map/groundMarks";
 import { circleRing } from "../../mission/radii";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "../map/baseMap";
 import { FenceOverlay, RallyOverlay } from "../map/fenceOverlay";
@@ -140,6 +144,26 @@ export function PlanMapPanel() {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
   }, [drawing, drawingCorners]);
   useMenuDismiss(menu !== null, () => setMenu(null), containerRef);
+
+  // The mission against the ground (as the mission table marks it): a "!" at each leg's or loiter
+  // circle's lowest point too close to the ground or into it; click selects the waypoint.
+  const missionPlan = useThrottledStore(planStore, 100);
+  const { family } = usePlanFamily();
+  const { marks: groundMarks } = useGroundCheck(missionPlan.home, missionPlan.items, family, firstSeq(), true);
+  const groundMarkers = useRef<GroundMarkers | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const g = new GroundMarkers(map, (index) => {
+      const it = planStore.get().items[index];
+      if (it) select(it.uid, "mission");
+    });
+    groundMarkers.current = g;
+    return () => {
+      g.remove();
+      groundMarkers.current = null;
+    };
+  }, [map]);
+  useEffect(() => groundMarkers.current?.set(groundMarks, (i) => String(i + 1)), [groundMarks, map]);
 
   // The select tools: crosshair cursor while one is picked; off in Overlay mode; Esc puts it down.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);

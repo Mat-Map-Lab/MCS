@@ -22,6 +22,8 @@ import type { MissionItem } from "../core/types";
 import { type Family, isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
 import { type JumpLine, missionJumps } from "./jumps";
+import { type RadiusCircle, destination } from "./radii";
+import { missionTangents } from "./tangents";
 
 /** One end of a leg, as the mission stores it. */
 export interface LegEnd {
@@ -147,13 +149,16 @@ export function setClearance(m: number | null) {
 export interface Clearance {
   m: number;
   at: number;
+  /** Where (the sample's position): the maps mark it. */
+  lat: number;
+  lon: number;
 }
 
 /** The lowest point of profile `z` over `ground`. */
 export function lowestClearance(samples: readonly Sample[], z: readonly number[], ground: readonly number[]): Clearance {
   let k = 0;
   for (let j = 1; j < z.length; j++) if (z[j] - ground[j] < z[k] - ground[k]) k = j;
-  return { m: z[k] - ground[k], at: samples[k].s };
+  return { m: z[k] - ground[k], at: samples[k].s, lat: samples[k].lat, lon: samples[k].lon };
 }
 
 /** ArduPlane's ALT_SLOPE_MIN default (m): a smaller altitude change isn't sloped. */
@@ -170,6 +175,155 @@ export function straightClearance(a: LegEnd, b: LegEnd, samples: readonly Sample
   const drop = z[0] - z[z.length - 1];
   if (slopeMin !== null && drop > 0 && (slopeMin <= 0 || drop < slopeMin)) z = z.map(() => z![z!.length - 1]);
   return lowestClearance(samples, z, ground);
+}
+
+// ---------------------------------------------------------------- loiter circles
+
+/** Points along an arc of a circle (radius m) from bearing `from` (radians clockwise from north)
+ *  through `sweep` radians (negative: counter-clockwise), both ends included, about every SAMPLE_M
+ *  (a full circle: at most MAX_SAMPLES), on the sample grid; `s` along the arc. */
+export function arcSamples(lat: number, lon: number, radius: number, from: number, sweep: number): Sample[] {
+  const len = Math.abs(sweep) * radius;
+  const turns = Math.max(1, Math.abs(sweep) / (2 * Math.PI));
+  const n = Math.max(8, Math.min(Math.ceil(MAX_SAMPLES * turns), Math.ceil(len / SAMPLE_M)));
+  const out: Sample[] = [];
+  for (let k = 0; k <= n; k++) {
+    const [lo, la] = destination(lat, lon, radius, from + (sweep * k) / n);
+    let x = snap(lo);
+    if (x > 180) x -= 360;
+    else if (x < -180) x += 360;
+    out.push({ lat: snap(la), lon: x, s: (len * k) / n });
+  }
+  return out;
+}
+
+/** Points round a loiter circle (radius m), about every SAMPLE_M (at most MAX_SAMPLES), on the
+ *  sample grid; `s` along the circle, from north clockwise (north once: the last point of the arc
+ *  is the first). */
+export const circleSamples = (lat: number, lon: number, radius: number): Sample[] => arcSamples(lat, lon, radius, 0, 2 * Math.PI).slice(0, -1);
+
+/** LOITER_TO_ALT: climbs or descends in its circle, from the altitude it arrives at. */
+const LOITER_TO_ALT = 31;
+
+/** A loiter circle to check against the ground. */
+export interface LoiterWant {
+  /** Index of the loiter item. */
+  index: number;
+  /** The loiter's own altitude. */
+  at: LegEnd;
+  /** LOITER_TO_ALT: the altitude it arrives at (the waypoint before it, or home); its circle is
+   *  flown between that and its own, so the lower of the two is checked. */
+  from: LegEnd | null;
+  samples: Sample[];
+  /** Absolute or Relative (or arriving from one): checked as flown. A Terrain loiter follows the
+   *  ground with terrain data on board; it is checked only as flown above home (`aboveHome`). */
+  checked: boolean;
+  terrain: boolean;
+}
+
+/** The loiter circles a plane or copter flies (`circles`: missionRadii's, those with a direction),
+ *  each to check against the ground. */
+export function loitersOf(home: MissionItem | null, items: readonly MissionItem[], circles: readonly RadiusCircle[]): LoiterWant[] {
+  const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  const out: LoiterWant[] = [];
+  for (const c of circles) {
+    if (c.kind !== "loiter" || !c.direction) continue;
+    const it = items[c.index];
+    if (!it) continue;
+    const at: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
+    let from: LegEnd | null = null;
+    if (it.command === LOITER_TO_ALT) {
+      let p: MissionItem | undefined;
+      for (let i = c.index - 1; i >= 0 && !p; i--) if (isPositional(items[i])) p = items[i];
+      from = p ? { lat: p.x, lon: p.y, alt: p.z, frame: p.frame } : homeEnd;
+    }
+    const ends = from ? [at, from] : [at];
+    out.push({
+      index: c.index, at, from, samples: circleSamples(c.lat, c.lon, c.radius),
+      checked: ends.some((e) => e.frame === FRAME_ABS || e.frame === FRAME_REL),
+      terrain: ends.some((e) => e.frame === FRAME_TERRAIN),
+    });
+  }
+  return out;
+}
+
+/** The lowest point of a loiter circle over the ground, or null when an end can't be placed
+ *  (Relative without home, an unknown frame). `aboveHome`: Terrain altitudes taken above home (a
+ *  plane with TERRAIN_ENABLE 0, as aboveHomeLeg); else a Terrain altitude follows the ground. */
+export function loiterClearance(w: LoiterWant, ground: readonly number[], homeAlt: number | null, aboveHome = false): Clearance | null {
+  const amsl = (p: LegEnd, g: number) => {
+    const frame = aboveHome && p.frame === FRAME_TERRAIN ? FRAME_REL : p.frame;
+    return frame === FRAME_ABS ? p.alt : frame === FRAME_REL ? (homeAlt === null ? null : p.alt + homeAlt) : frame === FRAME_TERRAIN ? p.alt + g : null;
+  };
+  const z: number[] = [];
+  for (let k = 0; k < w.samples.length; k++) {
+    const a = amsl(w.at, ground[k]);
+    const b = w.from ? amsl(w.from, ground[k]) : a;
+    if (a === null || b === null) return null;
+    z.push(Math.min(a, b));
+  }
+  return lowestClearance(w.samples, z, ground);
+}
+
+/** A circle's lowest point, with where on the circle it is (degrees clockwise from north, seen
+ *  from the center). */
+export type CircleClearance = Clearance & { bearing: number };
+
+export interface LoiterState {
+  status: "ok" | "loading" | "missing";
+  /** As flown (terrain data on board); null unless `checked` and the ground is known. */
+  clearance: CircleClearance | null;
+  /** As a plane with TERRAIN_ENABLE 0 flies it (Terrain above home); null unless `terrain`. */
+  aboveHome: CircleClearance | null;
+  checked: boolean;
+  terrain: boolean;
+}
+
+/** Where on its circle (`circleSamples`) a clearance is: the bearing from the center (degrees
+ *  clockwise from north). */
+export function circleBearing(w: LoiterWant, c: Clearance): number {
+  const n = w.samples.length;
+  const circumference = n > 1 ? w.samples[1].s * n : 0;
+  return circumference > 0 ? ((360 * c.at) / circumference) % 360 : 0;
+}
+
+/** Every loiter circle's lowest point over the ground, by the loiter's index; looks the ground up
+ *  as useTerrainLegs does (one cache). `enabled` false: none. */
+export function useLoiterClearances(home: MissionItem | null, items: MissionItem[], circles: readonly RadiusCircle[], enabled: boolean): Map<number, LoiterState> {
+  const wants = useMemo(() => (enabled ? loitersOf(home, items, circles) : []), [home, items, circles, enabled]);
+  const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
+  const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
+  const version = useGroundLookup(points);
+  return useMemo(() => {
+    const out = new Map<number, LoiterState>();
+    const now = Date.now();
+    for (const w of wants) {
+      const base = { checked: w.checked, terrain: w.terrain };
+      const g: number[] = [];
+      let status: LoiterState["status"] = "ok";
+      for (const p of w.samples) {
+        const h = groundAt(p.lat, p.lon, now);
+        if (typeof h !== "number") {
+          status = h;
+          break;
+        }
+        g.push(h);
+      }
+      if (status !== "ok") {
+        out.set(w.index, { ...base, status, clearance: null, aboveHome: null });
+        continue;
+      }
+      const onCircle = (c: Clearance | null): CircleClearance | null => (c ? { ...c, bearing: circleBearing(w, c) } : null);
+      out.set(w.index, {
+        ...base, status,
+        clearance: w.checked ? onCircle(loiterClearance(w, g, homeAlt)) : null,
+        aboveHome: w.terrain ? onCircle(loiterClearance(w, g, homeAlt, true)) : null,
+      });
+    }
+    return out;
+    // `version` (an answer arrived) changes what `ground` holds.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wants, homeAlt, version]);
 }
 
 // ---------------------------------------------------------------- TERRAIN_ENABLE = 0
@@ -355,23 +509,34 @@ const GROUND_ENDS = new Set([21, 22, 84, 85]);
  *  first). Then each DO_JUMP that jumps (`jumps`, repeat not 0) as a leg of its own, by the index
  *  of the DO_JUMP: from the waypoint reached before it to the one it jumps to, flown as any leg
  *  to that waypoint (AP_Mission / PX4 start the target as the next waypoint from where the
- *  vehicle is). */
-export function legsOf(home: MissionItem | null, items: MissionItem[], check: boolean, jumps: readonly JumpLine[] = []): Want[] {
+ *  vehicle is). `exits`: loiters left on the exit tangent (by the loiter's index): the leg after
+ *  one starts where the vehicle leaves the circle (tangents.ts), not at its center. */
+export function legsOf(
+  home: MissionItem | null,
+  items: MissionItem[],
+  check: boolean,
+  jumps: readonly JumpLine[] = [],
+  exits: ReadonlyMap<number, { lat: number; lon: number }> = new Map(),
+): Want[] {
   const out: Want[] = [];
   const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
   let prev: LegEnd | null = homeEnd;
   let fromHome = true;
   let prevGround = false;
+  let prevIndex = -1;
   items.forEach((it, i) => {
     if (!isPositional(it)) return;
     const cur: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
     const ground = GROUND_ENDS.has(it.command);
     if (prev) {
+      const exit = exits.get(prevIndex);
+      if (exit) prev = { ...prev, lat: exit.lat, lon: exit.lon };
       const terrain = prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN;
       const checked = check && !fromHome && !ground && !prevGround && cur.frame !== FRAME_TERRAIN && (cur.frame === FRAME_ABS || cur.frame === FRAME_REL);
       if (terrain || checked) out.push({ to: i, a: prev, b: cur, samples: legSamples(prev, cur), terrain, follows: cur.frame === FRAME_TERRAIN, checked });
     }
     prev = cur;
+    prevIndex = i;
     fromHome = false;
     prevGround = ground;
   });
@@ -395,7 +560,8 @@ export function legsOf(home: MissionItem | null, items: MissionItem[], check: bo
  *  are online); one request at a time. `enabled` false: none (not the mission list). `check`: run
  *  the clearance check (aircraft only); `slopeMin` as straightClearance. `jump`: the vehicle family
  *  and first sequence number to read DO_JUMPs with (missionJumps); their legs are keyed by the
- *  DO_JUMP's index. */
+ *  DO_JUMP's index. `circles`: missionRadii's, for the legs that leave a loiter on its exit tangent
+ *  (with `jump`'s family). */
 export function useTerrainLegs(
   home: MissionItem | null,
   items: MissionItem[],
@@ -403,13 +569,16 @@ export function useTerrainLegs(
   check = false,
   slopeMin: number | null = null,
   jump: { family: Family; firstSeq: number } | null = null,
+  circles: readonly RadiusCircle[] = [],
 ): Map<number, TerrainLegState> {
   const family = jump?.family;
   const seq0 = jump?.firstSeq;
-  const wants = useMemo(
-    () => (enabled ? legsOf(home, items, check, family === undefined || seq0 === undefined ? [] : missionJumps(home, items, family, seq0)) : []),
-    [home, items, enabled, check, family, seq0],
-  );
+  const wants = useMemo(() => {
+    if (!enabled) return [];
+    if (family === undefined || seq0 === undefined) return legsOf(home, items, check);
+    const exits = new Map(missionTangents(items, family, circles).map((t) => [t.index, { lat: t.from[1], lon: t.from[0] }]));
+    return legsOf(home, items, check, missionJumps(home, items, family, seq0), exits);
+  }, [home, items, enabled, check, family, seq0, circles]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
   const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
   const version = useGroundLookup(points);

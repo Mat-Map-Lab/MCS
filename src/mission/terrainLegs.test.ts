@@ -2,7 +2,12 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { nextLegs } from "./geo";
-import { type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, flownProfile, legSamples, legSlopes, legsOf, straightClearance } from "./terrainLegs";
+import { distanceM } from "../core/fields";
+import type { RadiusCircle } from "./radii";
+import {
+  type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
+  loitersOf, straightClearance,
+} from "./terrainLegs";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -174,5 +179,64 @@ describe("nextLegs", () => {
     const legs = nextLegs(null, [item(-87, 3), item(-86.99, 10), item(-86.98, 10), item(-86.97, 3), item(-86.96, 3)]);
     expect(legs.items.map((l) => l?.terrain)).toEqual([true, true, true, false, undefined]);
     expect(legs.items.map((l) => l?.aoc ?? null)).toEqual([null, null, null, 0, null]);
+  });
+});
+
+describe("loiter circles against the ground", () => {
+  const wp = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
+    command, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z, autocontinue: true,
+  });
+  const home = wp(40, -87, 200, 0);
+  const circle = (index: number, it: MissionItem, radius = 800): RadiusCircle =>
+    ({ index, lat: it.x, lon: it.y, radius, kind: "loiter", fromParam: false, direction: "cw" });
+
+  it("samples the circle about every 30 m, at its radius", () => {
+    const s = circleSamples(40, -87, 800);
+    expect(s.length).toBeGreaterThanOrEqual(Math.ceil((2 * Math.PI * 800) / 30));
+    for (const p of s) expect(distanceM(40, -87, p.lat, p.lon)).toBeGreaterThan(785);
+    for (const p of s) expect(distanceM(40, -87, p.lat, p.lon)).toBeLessThan(815);
+  });
+
+  it("finds a hill under the circle the center doesn't see", () => {
+    const items = [wp(40, -86.99, 100, 3, 18)]; // LOITER_TURNS 100 m above home (300 AMSL)
+    const [w] = loitersOf(home, items, [circle(0, items[0])]);
+    expect(w).toMatchObject({ index: 0, from: null, checked: true, terrain: false });
+    // 200 m ground with a 290 m hill on the circle's east side.
+    const ground = w.samples.map((p) => (p.lon > -86.99 + 0.009 ? 290 : 200));
+    const c = loiterClearance(w, ground, 200)!;
+    expect(c.m).toBeCloseTo(10, 6);
+    expect(circleBearing(w, c)).toBeGreaterThan(45);
+    expect(circleBearing(w, c)).toBeLessThan(135);
+    expect(loiterClearance(w, ground, null)).toBeNull(); // Relative without home
+  });
+
+  it("LOITER_TO_ALT is checked at the lower of its arrival and target altitudes", () => {
+    const items = [wp(40, -86.98, 50), wp(40, -86.99, 150, 3, 31)];
+    const [w] = loitersOf(home, items, [circle(1, items[1])]);
+    expect(w.from).toMatchObject({ alt: 50, frame: 3 });
+    expect(loiterClearance(w, w.samples.map(() => 200), 200)!.m).toBeCloseTo(50, 6);
+  });
+
+  it("a Terrain loiter follows the ground; checked above home only", () => {
+    const items = [wp(40, -86.99, 60, 10, 17)];
+    const [w] = loitersOf(home, items, [circle(0, items[0])]);
+    expect(w).toMatchObject({ checked: false, terrain: true });
+    const ground = w.samples.map(() => 280);
+    expect(loiterClearance(w, ground, 200)!.m).toBeCloseTo(60, 6);
+    expect(loiterClearance(w, ground, 200, true)!.m).toBeCloseTo(-20, 6); // 260 AMSL over 280 m ground
+  });
+
+  it("acceptance circles and rover holds are not loiters", () => {
+    const items = [wp(40, -86.99, 100, 3, 18)];
+    expect(loitersOf(home, items, [{ ...circle(0, items[0]), kind: "accept", direction: undefined }])).toEqual([]);
+    expect(loitersOf(home, items, [{ ...circle(0, items[0]), direction: undefined }])).toEqual([]);
+  });
+
+  it("the leg after an exit-tangent loiter starts where it leaves the circle", () => {
+    const items = [wp(40, -86.99, 100, 3, 18), wp(40.05, -86.99, 100)];
+    const exit = { lat: 40.001, lon: -86.98 };
+    const leg = legsOf(home, items, true, [], new Map([[0, exit]])).find((w) => w.to === 1)!;
+    expect([leg.a.lat, leg.a.lon, leg.a.alt]).toEqual([40.001, -86.98, 100]);
+    expect(legsOf(home, items, true).find((w) => w.to === 1)!.a.lon).toBe(-86.99);
   });
 });

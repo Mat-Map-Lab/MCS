@@ -14,7 +14,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { PHONE, PLANNER, WEB } from "../../core/platform";
+import { PHONE, PLANNER } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
@@ -35,18 +35,17 @@ import {
   isPositional,
   loadCatalog,
   mapping,
-  COPTER,
-  PLANE,
   setField,
 } from "../../mission/catalog";
 import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
 import { FRAME_TERRAIN, legDistances, nextLegs } from "../../mission/geo";
 import { climbLimits, legIsSloped, steepLeg, steepTerrainLeg } from "../../mission/pitchLimits";
-import { ALT_SLOPE_MIN_DEFAULT, type Clearance, SLOPE_WINDOW_M, type TerrainLegState, useClearance, useTerrainLegs } from "../../mission/terrainLegs";
+import { SLOPE_WINDOW_M, type TerrainLegState } from "../../mission/terrainLegs";
+import { type GroundMark, type Level as GroundLevel, marksLevel, useGroundCheck } from "../../mission/groundCheck";
 import { terrainOffStore } from "../../mission/terrainOff";
 
 /** How a cell is marked: yellow (caution) or red (into the ground). */
-type Level = "warn" | "danger";
+type Level = GroundLevel;
 import { paramStore } from "../../vehicle/paramStore";
 import {
   type LegAttr,
@@ -94,11 +93,17 @@ const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 
 /** Mouse-wheel ticks less than this apart are one change (one undo step). */
 const WHEEL_BURST_MS = 1000;
+/** Latitude / longitude cells: a wheel tick moves this many degrees (~1 m; Shift ~11 m). */
+const POS_WHEEL_DEG = 1e-5;
+/** Parameter columns whose wheel step grows with the value (lengths, PWM; three significant
+ *  figures): a 400 m radius moves 1 m a tick, a 4 km one 10 m, a 1500 µs PWM 10. The rest (turns,
+ *  seconds, degrees, item numbers) step by 1. */
+const WHEEL_SCALED_FIELDS = new Set(["radius", "acceptRadius", "passRadius", "distance", "abortAlt", "value"]);
 
 /** Text input for a number: commits on Enter/blur only if the text was actually changed. With
  *  `wheelStep`, the mouse wheel steps the value while the cell has the focus (Shift ×10,
  *  Ctrl ×0.1); otherwise the wheel scrolls the table as usual. */
-function NumCell(props: {
+export function NumCell(props: {
   value: number;
   decimals: number;
   /** False: the value was refused (shown like a bad number). `continuing`: a mouse-wheel tick
@@ -162,7 +167,7 @@ function NumCell(props: {
   const commit = () => {
     if (text === null) return;
     const changed = text.trim() !== initial.current.trim();
-    const n = Number(text);
+    const n = Number(text.trim().replace(",", "."));
     if (changed) {
       if (text.trim() === "" || !Number.isFinite(n) || (props.validate && !props.validate(n)) || props.onCommit(n) === false) flash();
     }
@@ -303,31 +308,14 @@ function textWidth(el: Element, text: string): number {
 }
 
 /** Small number field for a planning default, shown in display units, stored in SI. Commits on
- *  Enter / blur so a half-typed value never becomes the default. */
+ *  Enter / blur (so a half-typed value never becomes the default) or a mouse-wheel tick while it
+ *  has the focus, as the table's cells; only a real edit is saved (re-saving the rounded display,
+ *  e.g. 328.1 ft for 100 m, would shift the stored value just by clicking in and out). */
 function DefaultNumber(props: { value: number; factor: number; onChange: (si: number) => void; min?: number }) {
-  const [text, setText] = useState<string | null>(null);
-  const shownFromValue = String(Number((props.value * props.factor).toFixed(1)));
-  const shown = text ?? shownFromValue;
-  const commit = () => {
-    if (text === null) return;
-    // Only a real edit is saved: re-saving the rounded display (e.g. 328.1 ft for 100 m) would
-    // shift the stored value just by clicking in and out.
-    const v = Number(text.trim().replace(",", "."));
-    if (text.trim() !== shownFromValue && text.trim() !== "" && Number.isFinite(v) && (props.min === undefined || v >= props.min)) props.onChange(v / props.factor);
-    setText(null);
-  };
   return (
-    <input
-      className="num default-num"
-      value={shown}
-      onFocus={(e) => { setText(shown); e.target.select(); }}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-        if (e.key === "Escape") { setText(null); (e.target as HTMLInputElement).blur(); }
-      }}
-    />
+    <NumCell value={props.value * props.factor} decimals={1} wheelStep={1} wheelScaled className="default-num"
+      validate={(v) => props.min === undefined || v >= props.min}
+      onCommit={(v) => props.onChange(v / props.factor)} />
   );
 }
 
@@ -633,15 +621,11 @@ function ListTable() {
     [params, family],
   );
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
-  /** Legs with a Terrain end: the slope flown over the ground (looked up), by the row they go to. */
-  // and every straight leg's clearance over the ground (aircraft only; a plane's small descents at
-  // the lower altitude, as ALT_SLOPE_MIN makes it fly them).
-  const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
-  // DO_JUMPs as legs of their own, on the DO_JUMP's row (firstSeq follows the vehicle, which
-  // usePlanFamily re-renders on).
-  const terrainLegs = useTerrainLegs(plan.home, plan.items, isMission, family === PLANE || family === COPTER, slopeMin, { family, firstSeq: firstSeq() });
-  /** Closer to the ground than this is marked yellow (m; SYSTEM > Settings > Mission planning). */
-  const caution = useClearance();
+  /** Every leg and loiter circle against the ground (mission/groundCheck.ts, as the PLAN map
+   *  marks it): legs with a Terrain end (their slope over the ground) and the clearance of each
+   *  straight leg and loiter circle, by the row they go to (a DO_JUMP's: its row). firstSeq follows
+   *  the vehicle, which usePlanFamily re-renders on. */
+  const { legs: terrainLegs, marks: groundMarkMap } = useGroundCheck(plan.home, plan.items, family, firstSeq(), isMission);
   /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */
   const terrainOff = useStore(terrainOffStore);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
@@ -826,7 +810,8 @@ function ListTable() {
     lat: number,
     lon: number,
     hasLoc: boolean,
-    commit: (lat: number, lon: number) => boolean | void,
+    /** `record` false: a mouse-wheel tick right after another (the same undo step). */
+    commit: (lat: number, lon: number, record?: boolean) => boolean | void,
     wrap: (input: React.ReactNode) => React.ReactNode = (x) => x,
   ) => {
     const cols = ["lat", "lon", "pos"].filter(show);
@@ -854,10 +839,10 @@ function ListTable() {
         {wrap(c === "pos" ? (
           <PosCell lat={lat} lon={lon} format={coords} onCommit={commit} />
         ) : c === "lat" ? (
-          <NumCell value={lat} decimals={7} validate={(v) => Math.abs(v) <= 90} onCommit={(v) => commit(v, lon)}
+          <NumCell value={lat} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 90} onCommit={(v, continuing) => commit(v, lon, !continuing)}
             title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ) : (
-          <NumCell value={lon} decimals={7} validate={(v) => Math.abs(v) <= 180} onCommit={(v) => commit(lat, v)}
+          <NumCell value={lon} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 180} onCommit={(v, continuing) => commit(lat, v, !continuing)}
             title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ))}
       </td>
@@ -865,40 +850,7 @@ function ListTable() {
   };
   const fmtLen = (q: "dist" | "alt", m: number) => `${convert(q, m, units).toFixed(0)} ${unit(q, units).label}`;
   /** A cell marked yellow (caution) or red (into the ground), with why. */
-  type Mark = { level: Level; text: string };
-  const marksLevel = (marks: Mark[]): Level | null => (marks.some((m) => m.level === "danger") ? "danger" : marks.length ? "warn" : null);
-  /** Below the ground: red; within the caution distance of it (SYSTEM > Settings): yellow. */
-  const clearanceMark = (c: Clearance | null, flown: string, leg: string): Mark | null => {
-    if (!c || c.m >= caution) return null;
-    // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
-    // forest reads higher than the bare ground (marked too: flying below the rooftops is the
-    // danger); towers and wires aren't in it. The web planner's Mapzen Terrain Tiles (web/terrain.ts)
-    // mix SRTM with bare-ground models (USGS 3DEP in the US), which leave buildings and trees out.
-    const surface = WEB
-      ? "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
-      : "the SRTM surface (ground, buildings or trees)";
-    const where = `${fmtLen("dist", c.at)} along it (towers and wires aren't checked)`;
-    return c.m < 0
-      ? { level: "danger", text: `${flown}, ${leg} passes ${fmtLen("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.` }
-      : { level: "warn", text: `${flown}, ${leg} comes within ${fmtLen("alt", c.m)} of ${surface} ${where}.` };
-  };
-  /** The ground check of the leg *to* a waypoint, shown on that waypoint's Alt cell (a DO_JUMP's
-   *  leg, `leg` naming it: on its Jump to cell): how close a straight leg (or, with the plane's
-   *  TERRAIN_ENABLE 0, a Terrain leg flown above home) comes to the ground, or that MCS has no
-   *  terrain data to check it. */
-  const groundMarks = (ter: TerrainLegState | undefined, leg = "the leg to this waypoint"): Mark[] => {
-    if (!ter) return [];
-    if (ter.status === "missing") {
-      return ter.terrain || ter.checked
-        ? [{ level: "warn", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` }]
-        : [];
-    }
-    if (ter.status !== "ok") return [];
-    const m = ter.terrain && terrainOff?.plane
-      ? clearanceMark(ter.aboveHome?.clearance ?? null, "Flown above home", leg)
-      : ter.checked ? clearanceMark(ter.clearance, "Flown straight", leg) : null;
-    return m ? [m] : [];
-  };
+  type Mark = Pick<GroundMark, "level" | "text">;
   /** The Angle of a leg with a Terrain end, read-only (it can't be set or locked): the slope flown
    *  over the ground (MCS assumes terrain data on board), or with the plane's TERRAIN_ENABLE 0 the
    *  straight leg above home. Marked when steeper than the vehicle can fly; its ground check is on
@@ -1202,10 +1154,10 @@ function ListTable() {
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
-              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon) => editPoint("home", { lat, lon }))}
+              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon, record) => editPoint("home", { lat, lon }, record))}
               <td {...cell("alt")}>
-                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
-                  onCommit={(v) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor)} />
+                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} wheelStep={1} wheelScaled title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+                  onCommit={(v, continuing) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor, !continuing)} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
               <td />
@@ -1229,12 +1181,9 @@ function ListTable() {
               const tooSmall = poly !== undefined && poly.corners < 3;
               /** A Terrain altitude the connected vehicle won't follow (its terrain system is off). */
               const frameOff = isMission && !!terrainOff && hasAlt && it.frame === FRAME_TERRAIN;
-              /** The leg to this waypoint against the ground: its Alt is marked. */
-              // A DO_JUMP's leg (from the waypoint before it to its target): on its Jump to cell.
-              const jumpTo = isMission ? getField(it, "jumpTo", family) : undefined;
-              const ground = isMission
-                ? groundMarks(terrainLegs.get(i), jumpTo === undefined ? undefined : "the jump from the waypoint before it to its target")
-                : [];
+              /** The leg to this waypoint and its loiter circle against the ground: its Alt is
+               *  marked (a DO_JUMP's leg, from the waypoint before it to its target: its Jump to). */
+              const ground = (isMission && groundMarkMap.get(i)) || [];
               const groundLevel = marksLevel(ground);
               const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
               const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
@@ -1277,7 +1226,8 @@ function ListTable() {
                   {raw
                     ? SLOTS.map((s) => (
                         <td key={s} {...cell(`P${s}`)}>
-                          <NumCell value={it[slotKey(s)]} decimals={6} onCommit={(v) => edit((x) => ({ ...x, [slotKey(s)]: v }))} />
+                          <NumCell value={it[slotKey(s)]} decimals={6} wheelStep={1} wheelScaled
+                            onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)} />
                         </td>
                       ))
                     : visibleFields.map((f) => {
@@ -1285,7 +1235,7 @@ function ListTable() {
                         if (!m) return <td key={f.id} {...cell(f.id, "na")}>–</td>;
                         // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
                         const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
-                        const commitField = (v: number) => edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family));
+                        const commitField = (v: number, continuing?: boolean) => edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
                         // 0 = the firmware decides: show what it will use (faint) when known.
                         const fb = value === 0 && isMission ? fieldFallback(plan.items, i, plan.home, f.id, family, (n) => fallbacks.get(n)) : undefined;
                         const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
@@ -1302,7 +1252,7 @@ function ListTable() {
                             ) : m.choices.length ? (
                               <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
                             ) : (
-                              <NumCell value={value} decimals={3} onCommit={commitField}
+                              <NumCell value={value} decimals={3} onCommit={commitField} wheelStep={1} wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
                                 {...(ignored
                                   ? { title: ignoredWhy }
                                   : jumpGround
@@ -1315,9 +1265,9 @@ function ListTable() {
                         );
                       })}
                   {isMission
-                    ? posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => editPoint(it.uid, { lat, lon }),
+                    ? posCells(it.uid, it.x, it.y, hasLoc, (lat, lon, record) => editPoint(it.uid, { lat, lon }, record),
                         (input) => locked(input, it.uid, "pos", locks, "the position"))
-                    : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon) => edit((x) => ({ ...x, x: lat, y: lon })))}
+                    : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon, record) => edit((x) => ({ ...x, x: lat, y: lon }), record))}
                   {altCols && (
                     <td {...cell("alt", !hasAlt ? "na" : groundCls)}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(

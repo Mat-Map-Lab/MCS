@@ -1,0 +1,75 @@
+// The ground check's marks (groundMarksOf): what the mission table shows on a waypoint's Alt and
+// the PLAN map at the lowest point, from the legs' and loiter circles' clearances.
+import { beforeAll, describe, expect, it } from "vitest";
+import type { MissionItem } from "../core/types";
+import { METRIC } from "../core/units";
+import { PLANE, catalogStore } from "./catalog";
+import { groundMarksOf, marksLevel } from "./groundCheck";
+import type { LoiterState, TerrainLegState } from "./terrainLegs";
+
+const item = (command: number, p: Partial<MissionItem> = {}): MissionItem => ({
+  command, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 40, y: -87, z: 100, autocontinue: true, ...p,
+});
+const WAYPOINT = 16;
+const LOITER_TURNS = 18;
+const DO_JUMP = 177;
+
+beforeAll(() => {
+  const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
+  const cmd = (id: number, params: ReturnType<typeof pm>[], hasLocation = true) => ({
+    id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation, hasAlt: hasLocation, params,
+  });
+  catalogStore.set({
+    fields: [],
+    commands: [cmd(WAYPOINT, []), cmd(LOITER_TURNS, [pm("turns", 1), pm("radius", 3)]), cmd(DO_JUMP, [pm("jumpTo", 1), pm("repeat", 2)], false)],
+  });
+});
+
+const leg = (m: number, p: Partial<TerrainLegState> = {}): TerrainLegState => ({
+  status: "ok", terrain: false, follows: false, follow: null, aboveHome: null, checked: true,
+  clearance: { m, at: 120, lat: 40.001, lon: -86.999 }, ...p,
+});
+const opts = { caution: 30, terrainOffPlane: false, units: METRIC };
+
+describe("groundMarksOf", () => {
+  const items = [item(WAYPOINT), item(LOITER_TURNS), item(DO_JUMP, { x: 0, y: 0 })];
+
+  it("marks a leg red into the ground, yellow within the caution distance, none above it, at its lowest point", () => {
+    const marks = groundMarksOf(items, PLANE, new Map([[0, leg(-12)], [1, leg(10)]]), new Map(), opts);
+    expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999 })]);
+    expect(marks.get(0)![0].text).toContain("12 m below");
+    expect(marks.get(1)![0]).toMatchObject({ level: "warn" });
+    expect(marks.get(1)![0].text).toContain("120 m along it");
+    expect(groundMarksOf(items, PLANE, new Map([[0, leg(31)]]), new Map(), opts).size).toBe(0);
+  });
+
+  it("names a DO_JUMP's leg as the jump", () => {
+    const marks = groundMarksOf(items, PLANE, new Map([[2, leg(-5)]]), new Map(), opts);
+    expect(marks.get(2)![0].text).toContain("the jump from the waypoint before it");
+  });
+
+  it("marks a loiter circle by its side, alongside the leg to it", () => {
+    const loiter: LoiterState = {
+      status: "ok", checked: true, terrain: false, aboveHome: null,
+      clearance: { m: 5, at: 0, lat: 40.002, lon: -87.003, bearing: 268 },
+    };
+    const marks = groundMarksOf(items, PLANE, new Map([[1, leg(-1)]]), new Map([[1, loiter]]), opts).get(1)!;
+    expect(marks.map((m) => m.level)).toEqual(["danger", "warn"]);
+    expect(marks[1].text).toContain("on its west side");
+    expect(marks[1]).toMatchObject({ lat: 40.002, lon: -87.003, kind: "loiter" });
+    expect(marks[0]).toMatchObject({ kind: "leg" });
+    expect(marksLevel(marks)).toBe("danger");
+  });
+
+  it("no terrain data: a warning with no place on the map", () => {
+    const marks = groundMarksOf(items, PLANE, new Map([[0, leg(0, { status: "missing", clearance: null })]]), new Map(), opts);
+    expect(marks.get(0)![0]).toMatchObject({ level: "warn" });
+    expect(marks.get(0)![0].lat).toBeUndefined();
+  });
+
+  it("with TERRAIN_ENABLE 0, a Terrain leg is checked as flown above home", () => {
+    const ter = leg(50, { terrain: true, checked: false, clearance: null, aboveHome: { aoc: 0, clearance: { m: -3, at: 0, lat: 40, lon: -87 } } });
+    expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).size).toBe(0);
+    expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), { ...opts, terrainOffPlane: true }).get(0)![0].text).toContain("Flown above home");
+  });
+});

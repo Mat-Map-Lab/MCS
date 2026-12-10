@@ -20,6 +20,16 @@
 .graph-jump-band { fill: var(--jump); opacity: 0.08; }
 .graph-jump-bracket { stroke: var(--jump); stroke-width: 1.5; fill: none; }
 .graph-jump-label { fill: var(--jump); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-panel); stroke-width: 3px; stroke-linejoin: round; }
+/* A loiter's lap: as a jump, in the loiter color. */
+.graph-loiter-band { fill: var(--loiter); opacity: 0.08; }
+.graph-loiter-bracket { stroke: var(--loiter); stroke-width: 1.5; fill: none; }
+.graph-loiter-label { fill: var(--loiter); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-panel); stroke-width: 3px; stroke-linejoin: round; }
+/* The ground check's marks (mission/groundCheck.ts), as the PLAN map's: yellow too close, red into the ground. */
+.graph-ground-mark { cursor: pointer; }
+.graph-ground-mark circle { fill: var(--warn); stroke: #000; stroke-width: 2; }
+.graph-ground-mark text { fill: #000; font-size: 11px; font-weight: 700; pointer-events: none; }
+.graph-ground-mark.danger circle { fill: var(--danger); }
+.graph-ground-mark.danger text { fill: #fff; }
 .graph-tip {
   position: absolute; top: 20px; pointer-events: none; padding: 4px 8px; white-space: nowrap;
   background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; color: var(--text);

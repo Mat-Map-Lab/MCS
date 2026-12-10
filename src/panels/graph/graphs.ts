@@ -1,6 +1,7 @@
 // The Mission Graph panel's graphs: each is a few series of values along the route (one per
 // profile point, SI), the lines worth comparing against, and the y quantity for units. Pure.
 import { CLEARANCE_M } from "../../mission/terrainLegs";
+import type { GroundMark } from "../../mission/groundCheck";
 import type { ClimbLimits } from "../../mission/pitchLimits";
 import { type RouteProfile, climbAngles, distanceFromHome, elevationFromHome, heightAboveGround } from "../../mission/profile";
 
@@ -47,6 +48,8 @@ export interface Graph {
   needsGround: boolean;
   /** Under the graph: what it assumes. */
   note: string;
+  /** The series the ground check's marks sit on (routeMarks), if this graph shows them. */
+  markSeries?: number;
 }
 
 export interface GraphDef {
@@ -67,7 +70,7 @@ export const GRAPHS: GraphDef[] = [
 
 export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
 
-const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); loiters as points.";
+const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round.";
 
 /** The caution distance (SYSTEM > Settings > Mission planning): meters, and as shown. */
 export interface Caution {
@@ -89,6 +92,7 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
           { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
         ],
         needsGround: true,
+        markSeries: 0,
         note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
       };
     case "alt":
@@ -100,6 +104,7 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
         ],
         refs: [],
         needsGround: true,
+        markSeries: 1,
         note: `Above mean sea level; ground from SRTM. ${ROUTE_NOTE}`,
       };
     case "angle": {
@@ -192,4 +197,53 @@ export function yRange(g: Graph): [number, number] {
   const pad = (hi - lo) * 0.08 || 1;
   // An area (the ground) is drawn from the bottom: keep some of it in view.
   return [lo - pad, hi + pad];
+}
+
+/** A ground check mark (mission/groundCheck.ts) where it falls on the route. */
+export interface RouteMark {
+  /** Index into the profile's points. */
+  point: number;
+  /** The item it is on. */
+  index: number;
+  mark: GroundMark;
+}
+
+/** The ground check's marks (by item index) on the route, as the mission table and the PLAN map
+ *  show them: each at the point nearest its lowest point, on every leg it is about (a leg flown
+ *  twice in a loop: on both; a loiter's: its lap; a DO_JUMP's: the jump). Marks with no place
+ *  (no terrain data) are left out. */
+export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly GroundMark[]>): RouteMark[] {
+  const out: RouteMark[] = [];
+  // Each leg's points, by its index in p.legs.
+  const byLeg = new Map<number, number[]>();
+  p.points.forEach((q, k) => {
+    const list = byLeg.get(q.leg);
+    if (list) list.push(k);
+    else byLeg.set(q.leg, [k]);
+  });
+  for (const [index, ms] of marks) {
+    for (const mark of ms) {
+      if (mark.lat === undefined || mark.lon === undefined) continue;
+      const cos = Math.cos((mark.lat * Math.PI) / 180);
+      p.legs.forEach((leg, li) => {
+        const about = mark.kind === "loiter"
+          ? leg.loiter === index
+          : leg.loiter === undefined && (leg.jump !== undefined ? leg.jump === index : leg.to === index);
+        const pts = about ? byLeg.get(li) : undefined;
+        if (!pts) return;
+        let best = pts[0];
+        let bestD = Infinity;
+        for (const k of pts) {
+          const q = p.points[k];
+          const d = (q.lat - mark.lat!) ** 2 + ((q.lon - mark.lon!) * cos) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = k;
+          }
+        }
+        out.push({ point: best, index, mark });
+      });
+    }
+  }
+  return out.sort((a, b) => a.point - b.point);
 }
