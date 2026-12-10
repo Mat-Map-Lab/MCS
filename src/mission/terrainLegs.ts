@@ -16,6 +16,8 @@
 // Pure, except `useTerrainLegs` at the end, which looks the ground up (SRTM, as the Ground readout).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../core/api";
+import { mapsOnlineAgainStore } from "../core/mapOnline";
+import { useStore } from "../core/store";
 import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
@@ -232,6 +234,9 @@ const ground = new Map<string, number>();
 /** 1° squares with no data (offline, none on the server): until this time, then asked again. */
 const noData = new Map<string, number>();
 const NO_DATA_MS = 30_000;
+// Back online: what was missing may download now (subscribed before any hook, so it is
+// forgotten before they look again).
+mapsOnlineAgainStore.subscribe(() => noData.clear());
 /** While a square downloads, ask again this often (as the Ground readout). */
 const RETRY_MS = 1500;
 
@@ -276,6 +281,8 @@ export function groundNear(lat: number, lon: number): number | null {
 export function useGroundLookup(points: readonly { lat: number; lon: number }[]): number {
   /** Bumped when an answer arrives, to work the legs out again. */
   const [version, setVersion] = useState(0);
+  /** Bumped when the maps go back online: look again at what was missing. */
+  const onlineAgain = useStore(mapsOnlineAgainStore);
   const busy = useRef(false);
   const mounted = useRef(true);
   /** Asks again in RETRY_MS (a square is downloading); cancelled when the user closes. */
@@ -331,8 +338,8 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
       if (retry) retryLater.current();
       else setVersion((v) => v + 1);
     })();
-  }, [points, version]);
-  return version;
+  }, [points, version, onlineAgain]);
+  return version + onlineAgain;
 }
 
 export interface Want {

@@ -12,6 +12,7 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { mapsOnlineAgainStore } from "../../core/mapOnline";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -337,13 +338,14 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
   const changeOnline = (on: boolean) => {
     setOnline(on);
-    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap)
-    // and ask for a loop overlay's newest frames.
+    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap),
+    // ask for a loop overlay's newest frames, and look up again the terrain found missing.
     if (on) {
       api
         .setMapOnline(true)
         .then(() => {
           chartReloadStore.update((n) => n + 1);
+          mapsOnlineAgainStore.update((n) => n + 1);
           void refreshLoop();
         })
         .catch(() => {});

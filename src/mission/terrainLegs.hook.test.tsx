@@ -98,4 +98,28 @@ describe("useTerrainLegs", () => {
     expect(leg.aboveHome!.aoc).toBeGreaterThan(0);
     expect(leg.aboveHome!.clearance).toBeNull();
   });
+
+  it("looks again when the maps go back online, the mission unchanged (#126)", async () => {
+    let online = false;
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as unknown[]).map(() => (online ? 150 : null));
+        if (cmd === "terrain_at") return online ? { elevation: 150, status: "ok" } : { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const { mapsOnlineAgainStore } = await import("../core/mapOnline");
+    const items = [wp(-87, 10), wp(-86.99, 10)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true));
+    await settle();
+    await settle();
+    expect(result.current.get(1)?.status).toBe("missing");
+    online = true;
+    await reactAct(async () => mapsOnlineAgainStore.update((n) => n + 1));
+    await settle();
+    await settle();
+    expect(result.current.get(1)?.status).toBe("ok");
+  });
 });
