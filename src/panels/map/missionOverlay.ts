@@ -12,7 +12,7 @@ import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/g
 import { missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
-import { type Pt, pathCurves } from "../../mission/spline";
+import { SPLINE_STOP_NOTE, type Pt, pathCurves, splineStops } from "../../mission/spline";
 import { missionTangents } from "../../mission/tangents";
 import { addLoiterChevrons } from "./loiterChevrons";
 
@@ -69,6 +69,8 @@ export class MissionOverlay {
   private pathKey = "";
   /** The path's spline curves (spline.ts), worked out when the path changes. */
   private curves: ReadonlyMap<number, Pt[]> = new Map();
+  /** Where a copter's spline path stops for a frame change (splineStops): a hover note. */
+  private stops: ReadonlySet<number> = new Set();
   private pending: (() => void) | null = null;
   private extrasKey = "";
   private lockedKey = "";
@@ -207,6 +209,7 @@ export class MissionOverlay {
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
       this.curves = pathCurves(path, items, copter);
+      this.stops = splineStops(path, items, copter);
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: path.slice(1).map((b, k) => ({
@@ -239,7 +242,9 @@ export class MissionOverlay {
       const pinned = isPinned(it as { locks?: [] });
       slot.el.classList.toggle("locked", locks.length > 0);
       slot.el.classList.toggle("pinned", pinned);
-      slot.el.title = locks.length ? `Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}` : "";
+      const notes = [...(locks.length ? [`Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}`] : []), ...(this.stops.has(index) ? [SPLINE_STOP_NOTE] : [])];
+      slot.el.title = notes.join("\n");
+      slot.el.classList.toggle("has-note", this.stops.has(index));
       slot.marker.setLngLat([it.y, it.x]);
     });
 

@@ -21,6 +21,7 @@ import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
 import { type CoordFormat, formatPosition, parsePosition, positionTitle, useCoordFormat } from "../../core/coords";
 import {
   ALT_FRAMES,
+  COPTER,
   type Family,
   catalogStore,
   changeCommand,
@@ -38,7 +39,8 @@ import {
   setField,
 } from "../../mission/catalog";
 import { fieldFallback, loiterTimeRadiusMisleads, radiusIgnored, useFallbackValues } from "../../mission/fallbacks";
-import { FRAME_TERRAIN, legDistances, nextLegs } from "../../mission/geo";
+import { FRAME_TERRAIN, legDistances, missionPath, nextLegs } from "../../mission/geo";
+import { SPLINE_STOP_NOTE, splineStops } from "../../mission/spline";
 import { climbLimits, legIsSloped, steepLeg, steepTerrainLeg } from "../../mission/pitchLimits";
 import { SLOPE_WINDOW_M, type TerrainLegState } from "../../mission/terrainLegs";
 import { type GroundMark, type Level as GroundLevel, marksLevel, useGroundCheck } from "../../mission/groundCheck";
@@ -658,6 +660,11 @@ function ListTable() {
   const { legs: terrainLegs, marks: groundMarkMap } = useGroundCheck(plan.home, plan.items, family, firstSeq(), isMission, rallyPlan.items);
   /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */
   const terrainOff = useStore(terrainOffStore);
+  /** Where a copter's spline path stops for a frame change (as the map's markers note it). */
+  const splineStopAt = useMemo(
+    () => (isMission ? splineStops(missionPath(plan.home, plan.items), plan.items, family === COPTER) : new Set<number>()),
+    [plan.home, plan.items, family, isMission],
+  );
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
    *  that waypoint's row. */
   const { arriving, legFrom, departing, legName } = useMemo(() => {
@@ -1331,9 +1338,11 @@ function ListTable() {
                     </td>
                   )}
                   {altCols && (
-                    <td {...cell("frame", !hasAlt ? "na" : frameOff ? "ignored-value" : "")}>
+                    <td {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
+                      title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}>
                       {hasAlt ? (
-                        <select className="frame" value={it.frame} title={frameOff ? terrainOff!.text : undefined}
+                        <select className="frame" value={it.frame}
+                          title={[frameOff ? terrainOff!.text : "", splineStopAt.has(i) ? SPLINE_STOP_NOTE : ""].filter(Boolean).join(" ") || undefined}
                           onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
                           {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
                           {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}

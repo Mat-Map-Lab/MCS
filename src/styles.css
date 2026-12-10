@@ -536,6 +536,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   border-radius: 2px; background: #c084fc; border: 1px solid #1d1f22;
 }
 .wp-marker.pinned { border-style: double; border-width: 3px; line-height: 16px; }
+/* A note on hover (e.g. a copter's spline path stops here): a small "i" badge, bottom right; the
+   mission table's cell has the same one (.wp-table td.has-note). */
+.wp-marker.has-note::before, .wp-table tr td.has-note::after {
+  content: "i"; position: absolute; width: 10px; height: 10px; box-sizing: content-box;
+  border-radius: 50%; background: var(--text); color: var(--bg); border: 1px solid var(--bg);
+  font: italic 700 8px/10px Georgia, serif; text-align: center; pointer-events: none;
+}
+.wp-marker.has-note::before { bottom: -5px; right: -5px; }
 .jump-label { pointer-events: none; padding: 1px 6px; border-radius: 3px; border: 1px solid #ff9f43; background: rgba(20,22,26,0.8); color: #ffb870; font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
 .jump-arrow { pointer-events: none; color: #ff9f43; font-size: 13px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .wp-insert {
@@ -979,6 +987,9 @@ button.fav.on { color: #ffd040; }
 .wp-table td.leg .terrain-angle.faint { color: var(--text-muted); }
 /* A value the firmware never reads (Plane LOITER_TIME radius; mission/fallbacks.ts): the same yellow.
    Also a Terrain frame the connected vehicle won't follow (mission/terrainOff.ts). */
+/* A note on hover in this cell (e.g. a copter's spline path stops here): the "i" badge, top right. */
+.wp-table tr td.has-note { position: relative; }
+.wp-table tr td.has-note::after { top: 1px; right: 1px; }
 .wp-table tr td.ignored-value { background: color-mix(in srgb, var(--warn) 30%, transparent); box-shadow: inset 0 0 0 1px var(--warn); }
 .wp-table tr td.ignored-value select { background: color-mix(in srgb, var(--warn) 30%, var(--bg-input)); }
 /* The Alt of a waypoint whose leg comes close to the ground (yellow, ignored-value above) or passes

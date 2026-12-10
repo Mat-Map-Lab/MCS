@@ -5,7 +5,7 @@ import { distanceM } from "../core/fields";
 import { COPTER, PLANE } from "./catalog";
 import { missionPath } from "./geo";
 import { routeLegs } from "./profile";
-import { type Pt, type SplineEnd, pathCurves, splineCurve } from "./spline";
+import { type Pt, type SplineEnd, pathCurves, splineCurve, splineStops } from "./spline";
 import { type VehicleModel, legsOf } from "./terrainLegs";
 
 const end = (lat: number, lon: number, spline = true, through = true): SplineEnd => ({ lat, lon, spline, through });
@@ -118,3 +118,20 @@ describe("one curve on the map and in the check", () => {
     for (const p of s) expect(p.lat).toBeCloseTo(40.01, 6);
   });
 });
+
+describe("splineStops: where a copter stops on its spline path for a frame change", () => {
+  const frame = (it: MissionItem, f: number): MissionItem => ({ ...it, frame: f });
+  // 0 W, 1 S (Rel), 2 S (Ter), 3 S (Ter), 4 W (Rel), 5 S (Abs), 6 S (Rel).
+  const items = [
+    wp(40.01, -87), wp(40.01, -86.99, 82), frame(wp(40.02, -86.99, 82), 10), frame(wp(40.03, -86.99, 82), 10),
+    wp(40.03, -86.98), frame(wp(40.02, -86.98, 82), 0), wp(40.01, -86.98, 82),
+  ];
+  it("at each change between Terrain and not next to a spline leg; Absolute / Relative flies through", () => {
+    expect([...splineStops(missionPath(home, items), items, true)].sort()).toEqual([1, 3]);
+  });
+  it("not with a delay there already (a stop on purpose), nor for a plane", () => {
+    const held = items.map((it, i) => (i === 1 ? { ...it, param1: 5 } : it));
+    expect([...splineStops(missionPath(home, held), held, true)]).toEqual([3]);
+    expect(splineStops(missionPath(home, items), items, false).size).toBe(0);
+  });
+});
