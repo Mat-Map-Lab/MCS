@@ -6,7 +6,7 @@ import { COPTER, PLANE } from "./catalog";
 import { missionPath } from "./geo";
 import { routeLegs } from "./profile";
 import { type Pt, type SplineEnd, pathCurves, splineCurve } from "./spline";
-import { legsOf } from "./terrainLegs";
+import { type VehicleModel, legsOf } from "./terrainLegs";
 
 const end = (lat: number, lon: number, spline = true, through = true): SplineEnd => ({ lat, lon, spline, through });
 /** Heading (degrees, 0 north, 90 east) from p to q, on a local flat grid. */
@@ -91,7 +91,7 @@ describe("splineCurve", () => {
 describe("one curve on the map and in the check", () => {
   // Home, north to 0, spline east to 1, spline south-east to 2, straight south to 3.
   const items = [wp(40.01, -87), wp(40.01, -86.98, 82), wp(40, -86.97, 82), wp(39.99, -86.97)];
-  const copter = { family: COPTER, param: () => undefined };
+  const copter: VehicleModel = { family: COPTER, param: () => undefined };
 
   it("the samples checked lie on the line drawn", () => {
     const curves = pathCurves(missionPath(home, items), items, true);

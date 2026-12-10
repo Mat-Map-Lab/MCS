@@ -5,10 +5,10 @@ import { nextLegs } from "./geo";
 import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
 import {
-  type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
+  type LegEnd, type VehicleModel, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
   loitersOf, lowestClearance, rtlLeg, rtlTarget, straightClearance,
 } from "./terrainLegs";
-import { COPTER, PLANE } from "./catalog";
+import { COPTER, type Family, PLANE } from "./catalog";
 import { routeLegs } from "./profile";
 
 const DEG = 180 / Math.PI;
@@ -373,7 +373,7 @@ describe("loiter circles against the ground", () => {
   it("RETURN_TO_LAUNCH: the leg home at the RTL altitude is checked, and the mission ends there", () => {
     // 0 W (Relative 100), 1 RTL, 2 a waypoint never flown.
     const items = [wp(40, -86.99, 100), { ...wp(0, 0, 0), command: 20 }, wp(40.02, -86.99, 100)];
-    const plane = { family: PLANE, param: () => undefined };
+    const plane: VehicleModel = { family: PLANE, param: () => undefined };
     const legs = legsOf(home, items, true, [], new Map(), plane);
     expect(legs.map((w) => w.to)).toEqual([1]); // H → 0 is from home; nothing after the RTL
     expect(legs[0]).toMatchObject({ checked: true, b: { lat: 40, lon: -87, alt: 100, frame: 3 } }); // ALT_HOLD_RTL 100 m
@@ -394,11 +394,11 @@ describe("loiter circles against the ground", () => {
   it("a copter's spline leg is checked along the curve it flies; a plane's along the straight line", () => {
     // 0 W north of home, 1 SPLINE_WAYPOINT east of it, 2 W south of that: the spline bows out.
     const items = [wp(40.01, -87, 100), wp(40.01, -86.98, 100, 3, 82), wp(39.99, -86.98, 100)];
-    const off = (lat: number, lon: number) => Math.abs(lat - 40.01) * 111_320; // meters off the straight leg 0 → 1
+    const off = (lat: number) => Math.abs(lat - 40.01) * 111_320; // meters off the straight leg 0 → 1
     const copter = legsOf(home, items, true, [], new Map(), { family: COPTER, param: () => undefined }).find((w) => w.to === 1)!;
     const plane = legsOf(home, items, true, [], new Map(), { family: PLANE, param: () => undefined }).find((w) => w.to === 1)!;
-    expect(Math.max(...copter.samples.map((p) => off(p.lat, p.lon)))).toBeGreaterThan(50);
-    expect(Math.max(...plane.samples.map((p) => off(p.lat, p.lon)))).toBeLessThan(1);
+    expect(Math.max(...copter.samples.map((p) => off(p.lat)))).toBeGreaterThan(50);
+    expect(Math.max(...plane.samples.map((p) => off(p.lat)))).toBeLessThan(1);
     const c = copter.samples;
     expect([c[0].lat, c[0].lon, c[c.length - 1].lat, c[c.length - 1].lon]).toEqual([40.01, -87, 40.01, -86.98]);
     // The Mission Graph walks the same curve.
@@ -413,7 +413,7 @@ describe("loiter circles against the ground", () => {
     const from: LegEnd = { lat: 40, lon: -86.99, alt: 50, frame: 3 };
     const near = rp(40, -86.97);
     const far = rp(40, -86.94);
-    const model = (family: number, params: Record<string, number> = {}, rally = [far, near]) => ({ family, param: (n: string) => params[n], rally });
+    const model = (family: Family, params: Record<string, number> = {}, rally = [far, near]): VehicleModel => ({ family, param: (n) => params[n], rally });
 
     it("goes to the nearest rally point, or home when there is none", () => {
       expect(rtlTarget(from, homeEnd, model(PLANE))).toMatchObject({ end: { lat: 40, lon: -86.97 }, rally: 1 });
