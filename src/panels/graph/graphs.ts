@@ -235,7 +235,9 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
         let bestD = Infinity;
         for (const k of pts) {
           const q = p.points[k];
-          const d = (q.lat - mark.lat!) ** 2 + ((q.lon - mark.lon!) * cos) ** 2;
+          // The short way round across the antimeridian.
+          const dLon = ((((q.lon - mark.lon!) % 360) + 540) % 360) - 180;
+          const d = (q.lat - mark.lat!) ** 2 + (dLon * cos) ** 2;
           if (d < bestD) {
             bestD = d;
             best = k;

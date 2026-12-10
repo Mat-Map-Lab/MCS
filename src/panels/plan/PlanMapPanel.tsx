@@ -153,9 +153,9 @@ export function PlanMapPanel() {
   const groundMarkers = useRef<GroundMarkers | null>(null);
   useEffect(() => {
     if (!map) return;
-    const g = new GroundMarkers(map, (index) => {
-      const it = planStore.get().items[index];
-      if (it) select(it.uid, "mission");
+    // The waypoint the mark was drawn for; nothing if it has been deleted since.
+    const g = new GroundMarkers(map, (uid) => {
+      if (planStore.get().items.some((it) => it.uid === uid)) select(uid, "mission");
     });
     groundMarkers.current = g;
     return () => {
@@ -163,7 +163,10 @@ export function PlanMapPanel() {
       groundMarkers.current = null;
     };
   }, [map]);
-  useEffect(() => groundMarkers.current?.set(groundMarks, (i) => String(i + 1)), [groundMarks, map]);
+  useEffect(
+    () => groundMarkers.current?.set(groundMarks, missionPlan.items.map((it) => it.uid), (i) => String(i + 1)),
+    [groundMarks, missionPlan.items, map],
+  );
 
   // The select tools: crosshair cursor while one is picked; off in Overlay mode; Esc puts it down.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);

@@ -7,8 +7,9 @@ import { WEB } from "../core/platform";
 import { useStore } from "../core/store";
 import type { MissionItem } from "../core/types";
 import { type Units, convert, unit, useUnits } from "../core/units";
-import { COPTER, type Family, PLANE, getField } from "./catalog";
+import { COPTER, type Family, PLANE, catalogStore, getField } from "./catalog";
 import { useFallbackValues } from "./fallbacks";
+import { missionJumps } from "./jumps";
 import { missionRadii } from "./radii";
 import {
   ALT_SLOPE_MIN_DEFAULT, type CircleClearance, type Clearance, type LoiterState, type TerrainLegState, useClearance, useLoiterClearances,
@@ -129,10 +130,18 @@ export function useGroundCheck(home: MissionItem | null, items: MissionItem[], f
   const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
   /** Loiter circles (radius as flown: the parameter where the firmware uses it), for their own
    *  check and the legs that leave them on the exit tangent. */
-  const circles = useMemo(() => (enabled ? missionRadii(items, family, (n) => fallbacks.get(n)) : []), [items, family, fallbacks, enabled]);
-  // DO_JUMPs as legs of their own, on the DO_JUMP's row.
+  // Which column is a radius comes from the catalog, which may arrive after the mission.
+  const catalog = useStore(catalogStore);
+  const circles = useMemo(
+    () => (enabled ? missionRadii(items, family, (n) => fallbacks.get(n)) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, family, fallbacks, enabled, catalog],
+  );
+  // DO_JUMPs as legs of their own, on the DO_JUMP's row; a LOITER_TO_ALT one jumps to can also be
+  // arrived at from where the jump leaves.
   const legs = useTerrainLegs(home, items, enabled, aircraft, slopeMin, { family, firstSeq: seq0 }, circles);
-  const loiters = useLoiterClearances(home, items, circles, enabled && aircraft);
+  const jumps = useMemo(() => (enabled ? missionJumps(home, items, family, seq0) : []), [home, items, family, seq0, enabled]);
+  const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps);
   const terrainOffPlane = !!terrainOff?.plane;
   const marks = useMemo(
     () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units }),

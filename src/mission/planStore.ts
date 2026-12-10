@@ -179,10 +179,17 @@ function dropTerrainAngleLocks(home: MissionItem | null, items: PlanItem[]): Pla
   return out;
 }
 
+/** Bumped when a list's history jumps (undo, redo, a load), so an edit in progress that keeps
+ *  adding to one undo step (mouse-wheel ticks) starts a new step instead of building on a value
+ *  that was undone. */
+let epoch = 0;
+export const historyEpoch = () => epoch;
+
 export function undo(kind: MissionKind = active()) {
   const d = docs[kind];
   const prev = d.past.pop();
   if (!prev) return;
+  epoch++;
   const s = d.store.get();
   d.future.push({ home: s.home, items: s.items });
   d.store.set({ ...s, ...prev, dirty: true });
@@ -193,6 +200,7 @@ export function redo(kind: MissionKind = active()) {
   const d = docs[kind];
   const next = d.future.pop();
   if (!next) return;
+  epoch++;
   const s = d.store.get();
   d.past.push({ home: s.home, items: s.items });
   d.store.set({ ...s, ...next, dirty: true });
@@ -258,6 +266,7 @@ export function newRallyPoint(lat: number, lon: number): MissionItem {
  *  their vertex counts. */
 export function loadMission(m: Mission, dirty = false, kind: MissionKind = active()) {
   checkpoint(kind);
+  epoch++;
   const items = m.items.map(withUid);
   const store = docs[kind].store;
   store.set({

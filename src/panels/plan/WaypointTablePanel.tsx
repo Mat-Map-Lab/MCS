@@ -57,6 +57,7 @@ import {
   editLeg,
   editPoint,
   firstSeq,
+  historyEpoch,
   hasAltitude,
   isVertex,
   locksOf,
@@ -93,6 +94,21 @@ const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
 
 /** Mouse-wheel ticks less than this apart are one change (one undo step). */
 const WHEEL_BURST_MS = 1000;
+/** The altitude cells' mouse-wheel step (shown units), from the altitudes typed in the same frame:
+ *  about 1 % of their range, as 1, 2 or 5 × a power of ten and at least 1, so a mission spanning
+ *  300 m steps 2 m a tick and one spanning 3000 ft steps 20 ft. Null when there is no range (one
+ *  altitude, or all the same): the step then grows with the value (wheelScaled). */
+export function altWheelStep(values: readonly number[]): number | null {
+  if (values.length < 2) return null;
+  const range = Math.max(...values) - Math.min(...values);
+  if (!(range > 0) || !Number.isFinite(range)) return null;
+  const raw = range / 100;
+  if (raw <= 1) return 1;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const m = raw / p;
+  return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
+}
+
 /** Latitude / longitude cells: a wheel tick moves this many degrees (~1 m; Shift ~11 m). */
 const POS_WHEEL_DEG = 1e-5;
 /** Parameter columns whose wheel step grows with the value (lengths, PWM; three significant
@@ -134,8 +150,10 @@ export function NumCell(props: {
   const inputRef = useRef<HTMLInputElement>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
-  /** The last value the wheel set, and when (the shown value may not have re-rendered yet). */
-  const wheeled = useRef<{ value: number; at: number } | null>(null);
+  /** The last value the wheel set, when, and in which history (the shown value may not have
+   *  re-rendered yet). Forgotten when the cell is typed in or focused again, or after an undo /
+   *  redo / load (historyEpoch): the next tick starts from the value shown, as a new undo step. */
+  const wheeled = useRef<{ value: number; at: number; epoch: number } | null>(null);
   const hasWheel = props.wheelStep !== undefined;
   useEffect(() => {
     const el = inputRef.current;
@@ -146,7 +164,7 @@ export function NumCell(props: {
       e.preventDefault(); // not the table's scroll (nor, with Ctrl, the page zoom)
       const now = performance.now();
       const last = wheeled.current;
-      const continuing = !!last && now - last.at < WHEEL_BURST_MS;
+      const continuing = !!last && now - last.at < WHEEL_BURST_MS && last.epoch === historyEpoch();
       const from = continuing ? last.value : p.value;
       const base = p.wheelScaled && Math.abs(from) > 0 ? Math.max(p.wheelStep, 10 ** (Math.floor(Math.log10(Math.abs(from))) - 2)) : p.wheelStep;
       const step = base * (e.shiftKey ? 10 : e.ctrlKey ? 0.1 : 1);
@@ -155,7 +173,7 @@ export function NumCell(props: {
       v = Number(v.toFixed(10));
       if (p.wrap) v = ((v % p.wrap) + p.wrap) % p.wrap;
       if ((p.validate && !p.validate(v)) || p.onCommit(v, continuing) === false) return flash();
-      wheeled.current = { value: v, at: now };
+      wheeled.current = { value: v, at: now, epoch: historyEpoch() };
       const shown = Number.isFinite(v) ? Number(v.toFixed(p.decimals)).toString() : "";
       initial.current = shown; // already committed: leaving the cell doesn't commit it again
       setText(shown);
@@ -181,11 +199,15 @@ export function NumCell(props: {
       value={text ?? fmt(props.value)}
       title={props.title}
       onFocus={(e) => {
+        wheeled.current = null;
         initial.current = plain(props.value);
         setText(initial.current);
         e.target.select();
       }}
-      onChange={(e) => setText(e.target.value)}
+      onChange={(e) => {
+        wheeled.current = null;
+        setText(e.target.value);
+      }}
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
@@ -959,6 +981,19 @@ function ListTable() {
   const commands = catalog ? commandsFor(family, mode) : [];
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
+  /** The altitude cells' wheel step in each frame (altWheelStep; home counts as Absolute). */
+  const altSteps = useMemo(() => {
+    const byFrame = new Map<number, number[]>();
+    const add = (frame: number, z: number) => byFrame.set(frame, [...(byFrame.get(frame) ?? []), z * altFactor]);
+    if (isMission && plan.home && (plan.home.x !== 0 || plan.home.y !== 0)) add(0, plan.home.z);
+    for (const it of plan.items) if (hasAltitude(it) && (it.x !== 0 || it.y !== 0)) add(it.frame, it.z);
+    return new Map([...byFrame].map(([f, zs]) => [f, altWheelStep(zs)]));
+  }, [plan.home, plan.items, altFactor, isMission]);
+  /** Wheel props for an altitude cell in `frame`. */
+  const altWheel = (frame: number) => {
+    const step = altSteps.get(frame) ?? null;
+    return step === null ? { wheelStep: 1, wheelScaled: true } : { wheelStep: step };
+  };
   const distUnit = unit("dist", units).label;
   const shortUnit = unit("short", units).label;
   const shortFactor = convert("short", 1, units);
@@ -1156,7 +1191,7 @@ function ListTable() {
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
               {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon, record) => editPoint("home", { lat, lon }, record))}
               <td {...cell("alt")}>
-                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} wheelStep={1} wheelScaled title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} {...altWheel(0)} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
                   onCommit={(v, continuing) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor, !continuing)} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
@@ -1271,12 +1306,12 @@ function ListTable() {
                   {altCols && (
                     <td {...cell("alt", !hasAlt ? "na" : groundCls)}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(
-                        <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled
+                        <NumCell value={it.z * altFactor} decimals={1} {...altWheel(it.frame)}
                           title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
                           onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
                         it.uid, "alt", locks, "the altitude",
                       ) : (
-                        <NumCell value={it.z * altFactor} decimals={1} wheelStep={1} wheelScaled title="Altitude"
+                        <NumCell value={it.z * altFactor} decimals={1} {...altWheel(it.frame)} title="Altitude"
                           onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)} />
                       )}
                     </td>

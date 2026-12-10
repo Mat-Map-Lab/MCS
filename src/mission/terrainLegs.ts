@@ -20,7 +20,7 @@ import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
 import { type Family, isPositional } from "./catalog";
-import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
+import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN, bearingDeg } from "./geo";
 import { type JumpLine, missionJumps } from "./jumps";
 import { type RadiusCircle, destination } from "./radii";
 import { missionTangents } from "./tangents";
@@ -202,6 +202,35 @@ export function arcSamples(lat: number, lon: number, radius: number, from: numbe
  *  is the first). */
 export const circleSamples = (lat: number, lon: number, radius: number): Sample[] => arcSamples(lat, lon, radius, 0, 2 * Math.PI).slice(0, -1);
 
+/** A loiter circle flown round (missionRadii's, with a direction) and, when it leaves on the exit
+ *  tangent, where (tangents.ts). */
+export interface LoiterPath {
+  circle: RadiusCircle;
+  exit?: { lat: number; lon: number };
+}
+
+/** The loiter circles flown round, by the loiter's index, with their exit points. */
+export function loiterPaths(items: readonly MissionItem[], family: Family, circles: readonly RadiusCircle[]): Map<number, LoiterPath> {
+  const exits = new Map(missionTangents(items, family, circles).map((t) => [t.index, { lat: t.from[1], lon: t.from[0] }]));
+  const out = new Map<number, LoiterPath>();
+  for (const c of circles) {
+    if (c.kind !== "loiter" || !c.direction) continue;
+    const exit = exits.get(c.index);
+    out.set(c.index, exit ? { circle: c, exit } : { circle: c });
+  }
+  return out;
+}
+
+/** Where a leg from `from` reaches a loiter's circle: on the line from the center toward `from`
+ *  (north of it when `from` is the center); `bearing` from the center, radians. The ground check
+ *  (legsOf) and the Mission Graph (profile.ts routeLegs) both end the leg in here, and without an
+ *  exit tangent start the leg out here too (once round), so they check and draw the same legs. */
+export function loiterEntry(c: RadiusCircle, from: { lat: number; lon: number }): { lat: number; lon: number; bearing: number } {
+  const bearing = distanceM(c.lat, c.lon, from.lat, from.lon) > 1 ? (bearingDeg(c.lat, c.lon, from.lat, from.lon) * Math.PI) / 180 : 0;
+  const [lon, lat] = destination(c.lat, c.lon, c.radius, bearing);
+  return { lat, lon, bearing };
+}
+
 /** LOITER_TO_ALT: climbs or descends in its circle, from the altitude it arrives at. */
 const LOITER_TO_ALT = 31;
 
@@ -211,9 +240,10 @@ export interface LoiterWant {
   index: number;
   /** The loiter's own altitude. */
   at: LegEnd;
-  /** LOITER_TO_ALT: the altitude it arrives at (the waypoint before it, or home); its circle is
-   *  flown between that and its own, so the lower of the two is checked. */
-  from: LegEnd | null;
+  /** LOITER_TO_ALT: the altitudes it can arrive at (the waypoint before it, or home, and the
+   *  waypoint each DO_JUMP to it jumps from); its circle is flown between that and its own, so the
+   *  lowest is checked. Empty for other loiters. */
+  from: LegEnd[];
   samples: Sample[];
   /** Absolute or Relative (or arriving from one): checked as flown. A Terrain loiter follows the
    *  ground with terrain data on board; it is checked only as flown above home (`aboveHome`). */
@@ -222,8 +252,9 @@ export interface LoiterWant {
 }
 
 /** The loiter circles a plane or copter flies (`circles`: missionRadii's, those with a direction),
- *  each to check against the ground. */
-export function loitersOf(home: MissionItem | null, items: readonly MissionItem[], circles: readonly RadiusCircle[]): LoiterWant[] {
+ *  each to check against the ground. `jumps` (missionJumps): a LOITER_TO_ALT a DO_JUMP jumps to
+ *  can also arrive from the waypoint the jump leaves. */
+export function loitersOf(home: MissionItem | null, items: readonly MissionItem[], circles: readonly RadiusCircle[], jumps: readonly JumpLine[] = []): LoiterWant[] {
   const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
   const out: LoiterWant[] = [];
   for (const c of circles) {
@@ -231,13 +262,21 @@ export function loitersOf(home: MissionItem | null, items: readonly MissionItem[
     const it = items[c.index];
     if (!it) continue;
     const at: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
-    let from: LegEnd | null = null;
+    const from: LegEnd[] = [];
     if (it.command === LOITER_TO_ALT) {
+      const endOf = (p: MissionItem | undefined): LegEnd | null => (p ? { lat: p.x, lon: p.y, alt: p.z, frame: p.frame } : homeEnd);
       let p: MissionItem | undefined;
       for (let i = c.index - 1; i >= 0 && !p; i--) if (isPositional(items[i])) p = items[i];
-      from = p ? { lat: p.x, lon: p.y, alt: p.z, frame: p.frame } : homeEnd;
+      const seq = endOf(p);
+      if (seq) from.push(seq);
+      // Repeat 0 never jumps (as legsOf).
+      for (const j of jumps) {
+        if (j.toIndex !== c.index || j.repeat === 0 || j.fromIndex === c.index) continue;
+        const e = endOf(j.fromIndex < 0 ? undefined : items[j.fromIndex]);
+        if (e) from.push(e);
+      }
     }
-    const ends = from ? [at, from] : [at];
+    const ends = [at, ...from];
     out.push({
       index: c.index, at, from, samples: circleSamples(c.lat, c.lon, c.radius),
       checked: ends.some((e) => e.frame === FRAME_ABS || e.frame === FRAME_REL),
@@ -257,10 +296,13 @@ export function loiterClearance(w: LoiterWant, ground: readonly number[], homeAl
   };
   const z: number[] = [];
   for (let k = 0; k < w.samples.length; k++) {
-    const a = amsl(w.at, ground[k]);
-    const b = w.from ? amsl(w.from, ground[k]) : a;
-    if (a === null || b === null) return null;
-    z.push(Math.min(a, b));
+    let low: number | null = null;
+    for (const e of [w.at, ...w.from]) {
+      const h = amsl(e, ground[k]);
+      if (h === null) return null;
+      low = low === null ? h : Math.min(low, h);
+    }
+    z.push(low!);
   }
   return lowestClearance(w.samples, z, ground);
 }
@@ -288,9 +330,15 @@ export function circleBearing(w: LoiterWant, c: Clearance): number {
 }
 
 /** Every loiter circle's lowest point over the ground, by the loiter's index; looks the ground up
- *  as useTerrainLegs does (one cache). `enabled` false: none. */
-export function useLoiterClearances(home: MissionItem | null, items: MissionItem[], circles: readonly RadiusCircle[], enabled: boolean): Map<number, LoiterState> {
-  const wants = useMemo(() => (enabled ? loitersOf(home, items, circles) : []), [home, items, circles, enabled]);
+ *  as useTerrainLegs does (one cache). `enabled` false: none. `jumps` as loitersOf. */
+export function useLoiterClearances(
+  home: MissionItem | null,
+  items: MissionItem[],
+  circles: readonly RadiusCircle[],
+  enabled: boolean,
+  jumps: readonly JumpLine[] = [],
+): Map<number, LoiterState> {
+  const wants = useMemo(() => (enabled ? loitersOf(home, items, circles, jumps) : []), [home, items, circles, enabled, jumps]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
   const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
   const version = useGroundLookup(points);
@@ -516,27 +564,40 @@ export function legsOf(
   items: MissionItem[],
   check: boolean,
   jumps: readonly JumpLine[] = [],
-  exits: ReadonlyMap<number, { lat: number; lon: number }> = new Map(),
+  loiters: ReadonlyMap<number, LoiterPath> = new Map(),
 ): Want[] {
   const out: Want[] = [];
   const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  /** A leg to item `i` from `from`: ends on its loiter circle (loiterEntry), if it has one. */
+  const arrive = (i: number, end: LegEnd, from: LegEnd | null): LegEnd => {
+    const l = loiters.get(i);
+    if (!l || !from) return end;
+    const e = loiterEntry(l.circle, from);
+    return { ...end, lat: e.lat, lon: e.lon };
+  };
+  /** Where the leg after item `i` starts: a loiter's exit point, or where the circle was reached
+   *  (once round, as the Mission Graph flies it); else the item. */
+  const leave = (i: number, end: LegEnd, reached: LegEnd): LegEnd => {
+    const l = loiters.get(i);
+    return l ? (l.exit ? { ...end, ...l.exit } : reached) : end;
+  };
+  /** Where the leg after each item starts, as flown in order (a jump from it leaves there too). */
+  const leaving = new Map<number, LegEnd>();
   let prev: LegEnd | null = homeEnd;
   let fromHome = true;
   let prevGround = false;
-  let prevIndex = -1;
   items.forEach((it, i) => {
     if (!isPositional(it)) return;
     const cur: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
     const ground = GROUND_ENDS.has(it.command);
+    const b = arrive(i, cur, prev);
     if (prev) {
-      const exit = exits.get(prevIndex);
-      if (exit) prev = { ...prev, lat: exit.lat, lon: exit.lon };
       const terrain = prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN;
       const checked = check && !fromHome && !ground && !prevGround && cur.frame !== FRAME_TERRAIN && (cur.frame === FRAME_ABS || cur.frame === FRAME_REL);
-      if (terrain || checked) out.push({ to: i, a: prev, b: cur, samples: legSamples(prev, cur), terrain, follows: cur.frame === FRAME_TERRAIN, checked });
+      if (terrain || checked) out.push({ to: i, a: prev, b, samples: legSamples(prev, b), terrain, follows: cur.frame === FRAME_TERRAIN, checked });
     }
-    prev = cur;
-    prevIndex = i;
+    prev = leave(i, cur, b);
+    leaving.set(i, prev);
     fromHome = false;
     prevGround = ground;
   });
@@ -544,10 +605,10 @@ export function legsOf(
     // Repeat 0: never jumps (AP_Mission, PX4). Back to the waypoint it is at: no leg.
     if (j.repeat === 0 || j.fromIndex === j.toIndex) continue;
     const f = j.fromIndex < 0 ? null : items[j.fromIndex];
-    const a: LegEnd | null = f ? { lat: f.x, lon: f.y, alt: f.z, frame: f.frame } : homeEnd;
+    const a: LegEnd | null = f ? leaving.get(j.fromIndex) ?? { lat: f.x, lon: f.y, alt: f.z, frame: f.frame } : homeEnd;
     const t = items[j.toIndex];
     if (!a || !t) continue;
-    const b: LegEnd = { lat: t.x, lon: t.y, alt: t.z, frame: t.frame };
+    const b: LegEnd = arrive(j.toIndex, { lat: t.x, lon: t.y, alt: t.z, frame: t.frame }, a);
     const terrain = a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN;
     const checked = check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command) && (b.frame === FRAME_ABS || b.frame === FRAME_REL);
     if (terrain || checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), terrain, follows: b.frame === FRAME_TERRAIN, checked });
@@ -576,8 +637,7 @@ export function useTerrainLegs(
   const wants = useMemo(() => {
     if (!enabled) return [];
     if (family === undefined || seq0 === undefined) return legsOf(home, items, check);
-    const exits = new Map(missionTangents(items, family, circles).map((t) => [t.index, { lat: t.from[1], lon: t.from[0] }]));
-    return legsOf(home, items, check, missionJumps(home, items, family, seq0), exits);
+    return legsOf(home, items, check, missionJumps(home, items, family, seq0), loiterPaths(items, family, circles));
   }, [home, items, enabled, check, family, seq0, circles]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
   const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);

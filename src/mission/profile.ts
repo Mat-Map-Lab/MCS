@@ -12,8 +12,8 @@ import { isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
 import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
-import { type RadiusCircle, destination } from "./radii";
-import { type LegEnd, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, legSamples } from "./terrainLegs";
+import { destination } from "./radii";
+import { type LegEnd, type LoiterPath, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, legSamples, loiterEntry } from "./terrainLegs";
 
 /** Takeoff and land items (as terrainLegs: their legs leave or reach the ground on purpose). */
 const GROUND_ENDS = new Set([21, 22, 84, 85]);
@@ -47,17 +47,16 @@ export interface RouteLeg {
  *  then passed; so a loop shows twice and nested loops end. None without home or with fewer than
  *  two points.
  *
- *  `circles` (missionRadii's; those with a direction are flown round): the leg to a loiter ends
- *  where it reaches the circle (on the line from the center to where it comes from), then the
- *  circle is flown once round in its direction as a leg of its own, on to the exit point when the
- *  loiter is in `exits` (tangents.ts, by the loiter's index); the next leg starts there. A
- *  LOITER_TO_ALT arrives at the altitude it comes from and climbs or descends over its lap. */
+ *  `loiters` (terrainLegs.loiterPaths, by the loiter's index): the leg to a loiter ends where it
+ *  reaches the circle (terrainLegs.loiterEntry, as the ground check), then the circle is flown once
+ *  round in its direction as a leg of its own, on to its exit point if it leaves on the exit
+ *  tangent; the next leg starts there. A LOITER_TO_ALT arrives at the altitude it comes from and
+ *  climbs or descends over its lap. */
 export function routeLegs(
   home: MissionItem | null,
   items: readonly MissionItem[],
   jumps: readonly JumpLine[] = [],
-  circles: readonly RadiusCircle[] = [],
-  exits: ReadonlyMap<number, { lat: number; lon: number }> = new Map(),
+  loiters: ReadonlyMap<number, LoiterPath> = new Map(),
 ): RouteLeg[] {
   const out: RouteLeg[] = [];
   let prev: { i: number; end: LegEnd; ground: boolean } | null =
@@ -66,20 +65,20 @@ export function routeLegs(
   let s0 = 0;
   const jumpAt = new Map(jumps.filter((j) => j.repeat !== 0).map((j) => [j.index, j]));
   const taken = new Set<number>();
-  const loiterAt = new Map(circles.filter((c) => c.kind === "loiter" && c.direction).map((c) => [c.index, c]));
   const flyTo = (i: number, jump?: number) => {
     const it = items[i];
     const end: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
     const ground = GROUND_ENDS.has(it.command);
-    const c = loiterAt.get(i);
+    const loiter = loiters.get(i);
+    const c = loiter?.circle;
     const from = prev!.end;
     // A loiter: the leg in ends on its circle (a LOITER_TO_ALT's at the altitude it comes from).
     let entry = end;
     let bearing = 0;
     if (c) {
-      if (distanceM(c.lat, c.lon, from.lat, from.lon) > 1) bearing = bearingDeg(c.lat, c.lon, from.lat, from.lon) * RAD;
-      const [lon, lat] = destination(c.lat, c.lon, c.radius, bearing);
-      entry = it.command === LOITER_TO_ALT ? { ...from, lat, lon } : { ...end, lat, lon };
+      const e = loiterEntry(c, from);
+      bearing = e.bearing;
+      entry = it.command === LOITER_TO_ALT ? { ...from, lat: e.lat, lon: e.lon } : { ...end, lat: e.lat, lon: e.lon };
     }
     const samples = legSamples(from, entry);
     out.push({
@@ -92,7 +91,7 @@ export function routeLegs(
     if (!c) return;
     // Once round, in the direction flown; on to the exit point.
     const dir = c.direction === "ccw" ? -1 : 1;
-    const exit = exits.get(i);
+    const exit = loiter!.exit;
     let extra = 0;
     if (exit) {
       const delta = (dir * (bearingDeg(c.lat, c.lon, exit.lat, exit.lon) * RAD - bearing)) % (2 * Math.PI);

@@ -6,6 +6,11 @@ import { buildGraph, niceTicks, routeMarks, terrainAssumption } from "../panels/
 import { climbAngles, distanceFromHome, elevationFromHome, heightAboveGround, routeLegs, routeProfile } from "./profile";
 import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
+import type { LoiterPath } from "./terrainLegs";
+
+/** Loiter paths (as terrainLegs.loiterPaths) for `circles`, leaving on `exits` where given. */
+const paths = (circles: RadiusCircle[], exits = new Map<number, { lat: number; lon: number }>()) =>
+  new Map<number, LoiterPath>(circles.map((c) => [c.index, exits.has(c.index) ? { circle: c, exit: exits.get(c.index)! } : { circle: c }]));
 
 const wp = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
   command, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z, autocontinue: true,
@@ -177,7 +182,7 @@ describe("routeLegs: loiter circles", () => {
   const items = [wp(40, -86.98, 100, 3, 18), wp(40.02, -86.98, 100)];
 
   it("ends the leg in on the circle, flies it once round, and leaves from there", () => {
-    const legs = routeLegs(home, items, [], [circle(0, items[0])]);
+    const legs = routeLegs(home, items, [], paths([circle(0, items[0])]));
     expect(legs.map((l) => [l.from, l.to, l.loiter])).toEqual([[-1, 0, undefined], [0, 0, 0], [0, 1, undefined]]);
     const [inn, lap, out] = legs;
     // Reaches the circle on its west side (toward home).
@@ -201,20 +206,20 @@ describe("routeLegs: loiter circles", () => {
       return Math.min(...heightAboveGround(p).filter((v, k): v is number => v !== null && p.points[k].leg > 0));
     };
     expect(lowest(routeLegs(home, items))).toBeCloseTo(150, 0);
-    expect(lowest(routeLegs(home, items, [], [circle(0, items[0])]))).toBeCloseTo(20, 0);
+    expect(lowest(routeLegs(home, items, [], paths([circle(0, items[0])])))).toBeCloseTo(20, 0);
   });
 
   it("goes on round to the exit tangent point", () => {
     const exit = { lat: 40.0005, lon: -86.98 + 0.0035 }; // roughly east of the center
-    const once = routeLegs(home, items, [], [circle(0, items[0])])[1];
-    const lap = routeLegs(home, items, [], [circle(0, items[0])], new Map([[0, exit]]))[1];
+    const once = routeLegs(home, items, [], paths([circle(0, items[0])]))[1];
+    const lap = routeLegs(home, items, [], paths([circle(0, items[0])], new Map([[0, exit]])))[1];
     // From the west side clockwise to the east: half a turn more.
     expect(lap.samples.at(-1)!.s / once.samples.at(-1)!.s).toBeCloseTo(1.5, 1);
   });
 
   it("LOITER_TO_ALT arrives at the altitude it comes from and changes it over the lap", () => {
     const toAlt = [wp(40, -86.99, 50), wp(40, -86.98, 150, 3, 31)];
-    const legs = routeLegs(home, toAlt, [], [circle(1, toAlt[1])]);
+    const legs = routeLegs(home, toAlt, [], paths([circle(1, toAlt[1])]));
     const p = routeProfile(legs, 200, flat(150), null);
     const lapPts = p.points.filter((q) => q.leg === 2);
     expect(p.points.filter((q) => q.leg === 1).at(-1)!.alt).toBeCloseTo(250, 6); // still Rel 50
@@ -225,7 +230,7 @@ describe("routeLegs: loiter circles", () => {
 describe("routeMarks: the ground check's marks on the route", () => {
   const items = [wp(40, -86.98, 100, 3, 18), wp(40.02, -86.98, 100)];
   const circle = { index: 0, lat: 40, lon: -86.98, radius: 300, kind: "loiter" as const, fromParam: false, direction: "cw" as const };
-  const p = routeProfile(routeLegs(home, items, [], [circle]), 200, flat(150), null);
+  const p = routeProfile(routeLegs(home, items, [], paths([circle])), 200, flat(150), null);
 
   it("puts a leg's mark on that leg, nearest its lowest point, and a loiter's on its lap", () => {
     // Halfway along the leg out of the circle (from where the lap ends).
@@ -248,5 +253,14 @@ describe("routeMarks: the ground check's marks on the route", () => {
     expect(buildGraph("agl", p, null).markSeries).toBe(0);
     expect(buildGraph("alt", p, null).series[buildGraph("alt", p, null).markSeries!].name).toBe("Flown");
     expect(buildGraph("angle", p, null).markSeries).toBeUndefined();
+  });
+
+  it("measures across the antimeridian the short way round", () => {
+    // A leg from 180° east: its samples past the seam read -179.9...
+    const h = wp(0, 179.99, 0, 0);
+    const q = routeProfile(routeLegs(h, [wp(0, 180, 100), wp(0, -179.98, 100)]), 0, flat(0), null);
+    const r = routeMarks(q, new Map([[1, [{ level: "warn" as const, text: "", kind: "leg" as const, lat: 0, lon: 180 }]]]));
+    const at = q.points[r[0].point];
+    expect(Math.abs(Math.abs(at.lon) - 180)).toBeLessThan(0.001);
   });
 });

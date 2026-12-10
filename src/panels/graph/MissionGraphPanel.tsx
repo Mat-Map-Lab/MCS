@@ -8,15 +8,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
 import { paramStore } from "../../vehicle/paramStore";
-import { PLANE } from "../../mission/catalog";
+import { PLANE, catalogStore } from "../../mission/catalog";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";
 import { missionJumps } from "../../mission/jumps";
 import { firstSeq, graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
-import { missionTangents } from "../../mission/tangents";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useClearance, useGroundLookup } from "../../mission/terrainLegs";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, loiterPaths, useClearance, useGroundLookup } from "../../mission/terrainLegs";
 import { hasTerrainWaypoint, terrainOffStore } from "../../mission/terrainOff";
 import { usePanelSetting } from "../instances";
 import { GRAPHS, type Graph, type GraphKind, type RouteMark, type YQuantity, buildGraph, isGraphKind, niceTicks, routeMarks, terrainAssumption, yRange } from "./graphs";
@@ -71,12 +70,15 @@ export function MissionGraphPanel() {
   // firstSeq follows the vehicle, which usePlanFamily re-renders on.
   const seq0 = firstSeq();
   // Loiter circles as the maps draw them (the parameter's radius where the firmware flies it),
-  // each flown once round; left on the exit tangent where set.
+  // each flown once round; left on the exit tangent where set. Which column is a radius comes from
+  // the catalog, which may arrive after the mission: worked out again then.
+  const catalog = useStore(catalogStore);
   const legs = useMemo(() => {
     const circles = missionRadii(plan.items, family, (n) => fallbacks.get(n));
-    const exits = new Map(missionTangents(plan.items, family, circles).map((t) => [t.index, { lat: t.from[1], lon: t.from[0] }]));
-    return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), circles, exits);
-  }, [plan.home, plan.items, family, seq0, fallbacks]);
+    return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), loiterPaths(plan.items, family, circles));
+    // `catalog`: the columns missionRadii reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.home, plan.items, family, seq0, fallbacks, catalog]);
   const points = useMemo(() => routePoints(legs), [legs]);
   const groundVersion = useGroundLookup(points);
   const homeAlt = legs.length ? legs[0].a.alt : null;
@@ -411,7 +413,8 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
   const [hover, setHover] = useState<number | null>(null);
   const bars = graph.bars ?? [];
   const legIn = (index: number) => profile.legs.find((l) => l.to === index);
-  const legOut = (index: number) => profile.legs.find((l) => l.from === index);
+  // The leg on to the next waypoint, not a loiter's lap (from and to the loiter).
+  const legOut = (index: number) => profile.legs.find((l) => l.from === index && l.loiter === undefined);
   const hb = hover === null ? null : bars[hover] ?? null;
   useLitLegs(hb ? [legIn(hb.index)?.to, legOut(hb.index)?.to].filter((v): v is number => v !== undefined) : []);
   const hbLeg = hb ? legIn(hb.index) : undefined;

@@ -8,6 +8,7 @@ import {
   type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
   loitersOf, straightClearance,
 } from "./terrainLegs";
+import { routeLegs } from "./profile";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -200,7 +201,7 @@ describe("loiter circles against the ground", () => {
   it("finds a hill under the circle the center doesn't see", () => {
     const items = [wp(40, -86.99, 100, 3, 18)]; // LOITER_TURNS 100 m above home (300 AMSL)
     const [w] = loitersOf(home, items, [circle(0, items[0])]);
-    expect(w).toMatchObject({ index: 0, from: null, checked: true, terrain: false });
+    expect(w).toMatchObject({ index: 0, from: [], checked: true, terrain: false });
     // 200 m ground with a 290 m hill on the circle's east side.
     const ground = w.samples.map((p) => (p.lon > -86.99 + 0.009 ? 290 : 200));
     const c = loiterClearance(w, ground, 200)!;
@@ -213,8 +214,19 @@ describe("loiter circles against the ground", () => {
   it("LOITER_TO_ALT is checked at the lower of its arrival and target altitudes", () => {
     const items = [wp(40, -86.98, 50), wp(40, -86.99, 150, 3, 31)];
     const [w] = loitersOf(home, items, [circle(1, items[1])]);
-    expect(w.from).toMatchObject({ alt: 50, frame: 3 });
+    expect(w.from).toMatchObject([{ alt: 50, frame: 3 }]);
     expect(loiterClearance(w, w.samples.map(() => 200), 200)!.m).toBeCloseTo(50, 6);
+  });
+
+  it("LOITER_TO_ALT also counts the altitude a DO_JUMP to it arrives from", () => {
+    // 0 Rel 50, 1 jumps to 3, 2 Rel 200 (skipped by the jump), 3 LOITER_TO_ALT Rel 150.
+    const items = [wp(40, -86.97, 50), { ...wp(0, 0, 0), command: 177 }, wp(40, -86.98, 200), wp(40, -86.99, 150, 3, 31)];
+    const jump = { index: 1, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 0, toIndex: 3, target: 4, repeat: 1 };
+    const flat = (w: ReturnType<typeof loitersOf>[number]) => loiterClearance(w, w.samples.map(() => 280), 200)!.m;
+    // In order it arrives at Rel 200 (400 AMSL); by the jump at Rel 50 (250 AMSL): into the 280 m hill.
+    expect(flat(loitersOf(home, items, [circle(3, items[3])])[0])).toBeCloseTo(70, 6);
+    expect(flat(loitersOf(home, items, [circle(3, items[3])], [jump])[0])).toBeCloseTo(-30, 6);
+    expect(flat(loitersOf(home, items, [circle(3, items[3])], [{ ...jump, repeat: 0 }])[0])).toBeCloseTo(70, 6);
   });
 
   it("a Terrain loiter follows the ground; checked above home only", () => {
@@ -235,8 +247,23 @@ describe("loiter circles against the ground", () => {
   it("the leg after an exit-tangent loiter starts where it leaves the circle", () => {
     const items = [wp(40, -86.99, 100, 3, 18), wp(40.05, -86.99, 100)];
     const exit = { lat: 40.001, lon: -86.98 };
-    const leg = legsOf(home, items, true, [], new Map([[0, exit]])).find((w) => w.to === 1)!;
+    const leg = legsOf(home, items, true, [], new Map([[0, { circle: circle(0, items[0]), exit }]])).find((w) => w.to === 1)!;
     expect([leg.a.lat, leg.a.lon, leg.a.alt]).toEqual([40.001, -86.98, 100]);
     expect(legsOf(home, items, true).find((w) => w.to === 1)!.a.lon).toBe(-86.99);
+  });
+
+  it("the legs to and from a loiter meet its circle where the Mission Graph's do", () => {
+    // From the waypoint west of it to the loiter, then north: in at its west side, out from there.
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.05, -86.99, 100)];
+    const c = circle(1, items[1], 500);
+    const legs = legsOf(home, items, true, [], new Map([[1, { circle: c }]]));
+    const inn = legs.find((w) => w.to === 1)!;
+    const out = legs.find((w) => w.to === 2)!;
+    expect(distanceM(40, -86.99, inn.b.lat, inn.b.lon)).toBeCloseTo(500, 0);
+    expect(inn.b.lon).toBeLessThan(-86.99);
+    expect([out.a.lat, out.a.lon]).toEqual([inn.b.lat, inn.b.lon]);
+    const graph = routeLegs(home, items, [], new Map([[1, { circle: c }]]));
+    expect([graph[1].b.lat, graph[1].b.lon]).toEqual([inn.b.lat, inn.b.lon]);
+    expect([graph[3].a.lat, graph[3].a.lon]).toEqual([out.a.lat, out.a.lon]);
   });
 });
