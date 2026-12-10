@@ -9,8 +9,10 @@ html.touch .app {
 }
 /* No iOS "Copy / Look Up" callout on a long press (shell/longPress.ts opens the menu instead). */
 html.touch body { -webkit-touch-callout: none; }
-/* No double-tap zoom delay on controls (the map keeps its own gestures). */
-html.touch button, html.touch select, html.touch input, html.touch a, html.touch label { touch-action: manipulation; }
+/* No double-tap zoom delay on controls (the map keeps its own gestures). No specificity (:where),
+   so a control's own touch-action wins: the "Click, then hold" buttons keep `none`
+   (.confirm-holdable), or a finger that moves would scroll and cancel the hold. */
+:where(html.touch) :where(button, select, input, a, label) { touch-action: manipulation; }
 /* Finger-sized controls. */
 html.touch button, html.touch select,
 html.touch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 34px; }

@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LONG_PRESS_MS, installLongPress } from "./longPress";
 
 // jsdom has no PointerEvent: a MouseEvent with the pointer fields is enough for the listeners.
-function pointer(type: string, target: Element, init: { x?: number; y?: number; pointerType?: string; id?: number } = {}) {
+function pointer(type: string, target: Element, init: { x?: number; y?: number; pointerType?: string; id?: number; primary?: boolean } = {}) {
   const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: init.x ?? 100, clientY: init.y ?? 100 });
-  Object.assign(e, { pointerType: init.pointerType ?? "touch", pointerId: init.id ?? 1, isPrimary: true });
+  Object.assign(e, { pointerType: init.pointerType ?? "touch", pointerId: init.id ?? 1, isPrimary: init.primary ?? true });
   target.dispatchEvent(e);
 }
 
@@ -50,6 +50,14 @@ describe("long press", () => {
     pointer("pointermove", el, { x: 130 });
     vi.advanceTimersByTime(LONG_PRESS_MS * 2);
     pointer("pointerdown", el, { pointerType: "mouse" });
+    vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+    expect(menus).toHaveLength(0);
+  });
+
+  it("a second finger landing (pinch) cancels the press", () => {
+    pointer("pointerdown", el);
+    vi.advanceTimersByTime(LONG_PRESS_MS / 2);
+    pointer("pointerdown", el, { id: 2, primary: false });
     vi.advanceTimersByTime(LONG_PRESS_MS * 2);
     expect(menus).toHaveLength(0);
   });

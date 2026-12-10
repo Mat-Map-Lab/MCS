@@ -37,8 +37,8 @@ export function installLongPress(doc: Document): () => void {
       opened = false; // the mouse: any click from now on is its own
       return;
     }
+    cancel(); // a second finger (pinch) ends the first finger's press
     if (!e.isPrimary) return;
-    cancel();
     opened = false;
     start = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target };
     timer = win.setTimeout(() => {

@@ -9,11 +9,12 @@
 html.phone .wp-toolbar { column-gap: 8px; }
 html.phone .wp-toolbar:not(.more) .tb-extra { display: none; }
 /* The table scrolling sideways keeps # and Command in place. */
-/* The # column's width comes from the table's own sizing (~30 px): Command starts at 28 px, over
-   #'s right padding, and # paints a strip to its right, so nothing scrolls through between them. */
+/* Command starts where # ends (--idx-w: the # column's width, measured by WaypointTablePanel, so it
+   follows a resized #), 1 px over it; # also paints a strip to its right, so nothing scrolls
+   through a subpixel gap between them. */
 html.phone .wp-table { --pin-bg: var(--bg-panel); }
 html.phone .wp-table [data-col="idx"] { position: sticky; left: 0; z-index: 1; box-shadow: 12px 0 0 var(--pin-bg); }
-html.phone .wp-table [data-col="command"] { position: sticky; left: 28px; z-index: 2; box-shadow: inset -1px 0 var(--border); }
+html.phone .wp-table [data-col="command"] { position: sticky; left: calc(var(--idx-w, 30px) - 1px); z-index: 2; box-shadow: inset -1px 0 var(--border); }
 html.phone .wp-table th:is([data-col="idx"], [data-col="command"]) { --pin-bg: var(--bg-bar); z-index: 3; }
 html.phone .wp-table th[data-col="command"] { z-index: 4; }
 html.phone .wp-table tr.selected { --pin-bg: color-mix(in srgb, var(--accent) 16%, var(--bg-panel)); }

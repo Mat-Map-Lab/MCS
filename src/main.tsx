@@ -21,9 +21,20 @@ import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
 import { PHONE, PLANNER, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
+import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
 
-// The web planner on a phone has its own shell (no dock workspaces); loaded only there.
+// The web planner on a phone has its own shell (PLAN without the dock workspaces' layout); its
+// code is loaded only there. If that load fails (a dropped mobile connection) or the shell
+// crashes, it says so with a Reload button instead of a blank page (React.lazy keeps a failed
+// load, so reloading the page is the retry).
 const PhoneApp = React.lazy(() => import("./web/PhoneApp").then((m) => ({ default: m.PhoneApp })));
+const phoneError = (e: Error) => (
+  <div className="panel-error">
+    <div className="panel-error-title">The planner couldn't load</div>
+    <div className="muted">{e.message}</div>
+    <button className="big" onClick={() => location.reload()}>Reload</button>
+  </div>
+);
 
 startupMark("ui:modules-loaded");
 
@@ -85,9 +96,11 @@ Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeo
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
       {PHONE ? (
-        <React.Suspense fallback={null}>
-          <PhoneApp />
-        </React.Suspense>
+        <PanelErrorBoundary name="Planner" renderError={phoneError}>
+          <React.Suspense fallback={<div className="panel-empty">Loading…</div>}>
+            <PhoneApp />
+          </React.Suspense>
+        </PanelErrorBoundary>
       ) : (
         <App />
       )}
