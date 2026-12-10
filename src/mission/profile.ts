@@ -76,13 +76,14 @@ export function routeLegs(
     const c = loiter?.circle;
     const from = prev!.end;
     // A loiter: the leg in ends on its circle (a LOITER_TO_ALT's at the altitude it comes from).
-    let entry = end;
+    // A LOITER_TO_ALT's is flown at the altitude the leg starts at (terrainLegs `hold`), even
+    // when its radius is unknown and the leg ends at the center.
+    let entry: LegEnd = it.command === LOITER_TO_ALT ? { ...end, hold: true } : end;
     let bearing = 0;
     if (c) {
       const e = loiterEntry(c, from);
       bearing = e.bearing;
-      // A LOITER_TO_ALT's: flown at the altitude the leg starts at (terrainLegs `hold`).
-      entry = { ...end, lat: e.lat, lon: e.lon, ...(it.command === LOITER_TO_ALT ? { hold: true } : {}) };
+      entry = { ...entry, lat: e.lat, lon: e.lon };
     }
     const samples = legSamples(from, entry);
     out.push({

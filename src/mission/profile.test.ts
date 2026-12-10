@@ -274,6 +274,23 @@ describe("routeMarks: the ground check's marks on the route", () => {
     expect(q.points[r[0].point].s).toBeCloseTo(start.s0, 6);
   });
 
+  it("a mark at a leg's start, where the altitude steps, goes on the leg's own point", () => {
+    // A plane's small descent taken at once: leg 1 keeps its first point, at leg 0's last.
+    const q = routeProfile(routeLegs(home, [wp(40, -86.99, 100), wp(40, -86.98, 90)]), 200, flat(0), 15);
+    const start = q.legs[1];
+    const r = routeMarks(q, new Map([[1, [{ level: "danger" as const, text: "", kind: "leg" as const, lat: start.a.lat, lon: start.a.lon }]]]));
+    expect(r).toHaveLength(1);
+    expect(q.points[r[0].point]).toMatchObject({ leg: 1, alt: 290 });
+  });
+
+  it("a loiter's mark goes on its lap even where no lap point is near it (a big circle's sparse samples)", () => {
+    // 150 m outside the circle's east side: farther than a leg mark may be.
+    const lon = -86.98 + 450 / (111_320 * Math.cos((40 * Math.PI) / 180));
+    const r = routeMarks(p, new Map([[0, [{ level: "warn" as const, text: "", kind: "loiter" as const, lat: 40, lon }]]]));
+    expect(r).toHaveLength(1);
+    expect(p.legs[p.points[r[0].point].leg].loiter).toBe(0);
+  });
+
   it("a mark goes only on a pass of its leg that goes near it", () => {
     const far = new Map([[1, [{ level: "warn" as const, text: "", kind: "leg" as const, lat: 40.5, lon: -86.98 }]]]);
     expect(routeMarks(p, far)).toEqual([]);

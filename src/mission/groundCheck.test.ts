@@ -67,7 +67,15 @@ describe("groundMarksOf", () => {
     expect(marks.get(0)![0].lat).toBeUndefined();
   });
 
-  it("with TERRAIN_ENABLE 0, a Terrain leg is checked as flown above home", () => {
+  it("a known danger stays while another departure to the row is loading or missing", () => {
+    const loading = groundMarksOf(items, PLANE, new Map([[0, leg(-8, { status: "loading" })]]), new Map(), opts).get(0)!;
+    expect(loading.map((m) => m.level)).toEqual(["danger"]);
+    const missing = groundMarksOf(items, PLANE, new Map([[0, leg(-8, { status: "missing" })]]), new Map(), opts).get(0)!;
+    expect(missing.map((m) => m.level)).toEqual(["danger", "warn"]);
+    expect(missing[1].text).toContain("no terrain data");
+  });
+
+  it("with TERRAIN_ENABLE 0,a Terrain leg is checked as flown above home", () => {
     const ter = leg(50, { terrain: true, checked: false, clearance: null, aboveHome: { aoc: 0, clearance: { m: -3, at: 0, lat: 40, lon: -87 } } });
     expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).size).toBe(0);
     expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), { ...opts, terrainOffPlane: true }).get(0)![0].text).toContain("Flown above home");

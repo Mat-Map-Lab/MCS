@@ -354,7 +354,9 @@ export function useLoiterClearances(
 ): Map<number, LoiterState> {
   const wants = useMemo(() => (enabled ? loitersOf(home, items, circles, jumps) : []), [home, items, circles, enabled, jumps]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
-  const points = useMemo(() => wants.flatMap((w) => [...w.samples, ...w.sources]), [wants]);
+  // An arrival's ground matters only in the Terrain frame (loiterClearance).
+  const needsSource = (w: LoiterWant, i: number) => w.from[i].frame === FRAME_TERRAIN;
+  const points = useMemo(() => wants.flatMap((w) => [...w.samples, ...w.sources.filter((_, i) => needsSource(w, i))]), [wants]);
   const version = useGroundLookup(points);
   return useMemo(() => {
     const out = new Map<number, LoiterState>();
@@ -364,9 +366,10 @@ export function useLoiterClearances(
       const g: number[] = [];
       const sg: number[] = [];
       let status: LoiterState["status"] = "ok";
-      for (const [list, into] of [[w.samples, g], [w.sources, sg]] as const) {
-        for (const p of list) {
-          const h = groundAt(p.lat, p.lon, now);
+      for (const [list, into, needed] of [[w.samples, g, () => true], [w.sources, sg, (i: number) => needsSource(w, i)]] as const) {
+        for (let i = 0; i < list.length; i++) {
+          // Not needed: a placeholder keeps `sg` in step with `w.from`.
+          const h = needed(i) ? groundAt(list[i].lat, list[i].lon, now) : 0;
           if (typeof h !== "number") {
             status = h;
             break;
@@ -666,7 +669,8 @@ const STATUS_RANK = { ok: 0, loading: 1, missing: 2 } as const;
 const lower = (x: Clearance | null, y: Clearance | null) => (!x ? y : !y ? x : y.m < x.m ? y : x);
 
 /** A row's leg and a second departure toward it (Want.extra): the row's slope stays its own leg's;
- *  its clearance is the worse of the two, its status the less known. */
+ *  its clearance is the worse of the known ones (one still loading or missing has none, so a
+ *  known danger stays), its status the less known. */
 function mergeDeparture(had: TerrainLegState, extra: TerrainLegState): TerrainLegState {
   return {
     ...had,

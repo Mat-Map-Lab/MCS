@@ -208,16 +208,18 @@ export interface RouteMark {
   mark: GroundMark;
 }
 
-/** How far (m) a leg drawn on the graph may pass from a mark's point and still carry it: within
- *  the sample spacing (~30 m) and the grid it snaps to, so a leg flown twice (a loop) carries the
- *  mark on each pass the check sampled, and not on a pass that went elsewhere (a loiter left from
- *  another side after a jump back to it). */
+/** How far (m) a leg drawn on the graph may pass from a leg mark's point and still carry it:
+ *  within the sample spacing (~30 m) and the grid it snaps to, so a leg flown twice (a loop)
+ *  carries the mark on each pass the check sampled, and not on a pass that went elsewhere (the leg
+ *  out of a loiter, left from another side after a jump back to it). A loiter mark goes on every
+ *  lap of its circle, whatever the distance: a lap is the whole circle, sampled from where it was
+ *  entered and capped at the samples a big circle gets, so its points needn't be near the check's. */
 const MARK_NEAR_M = 100;
 const M_PER_DEG = 111_320;
 
 /** The ground check's marks (by item index) on the route, as the mission table and the PLAN map
  *  show them: each at the point nearest its lowest point, on every leg it is about that passes
- *  within MARK_NEAR_M of it (a leg flown twice in a loop: on both; a loiter's: its lap; a
+ *  within MARK_NEAR_M of it (a leg flown twice in a loop: on both; a loiter's: each lap; a
  *  DO_JUMP's: the jump). Marks with no place (no terrain data) are left out. */
 export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly GroundMark[]>): RouteMark[] {
   const out: RouteMark[] = [];
@@ -239,9 +241,10 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
         const own = about ? byLeg.get(li) : undefined;
         if (!own) return;
         // A leg's first sample is dropped where it is the leg before's last (routeProfile): that
-        // point is this leg's start too.
+        // point is this leg's start too. Kept (an altitude step there), the leg has its own.
         const before = own[0] - 1;
-        const pts = before >= 0 && p.points[before].leg !== li && Math.abs(p.points[before].s - leg.s0) < 1e-6 ? [before, ...own] : own;
+        const dropped = p.points[own[0]].s - leg.s0 > 1e-6;
+        const pts = dropped && before >= 0 && Math.abs(p.points[before].s - leg.s0) < 1e-6 ? [before, ...own] : own;
         let best = pts[0];
         let bestD = Infinity;
         for (const k of pts) {
@@ -254,7 +257,7 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
             best = k;
           }
         }
-        if (Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M) out.push({ point: best, index, mark });
+        if (mark.kind === "loiter" || Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M) out.push({ point: best, index, mark });
       });
     }
   }

@@ -838,8 +838,9 @@ function ListTable() {
     lat: number,
     lon: number,
     hasLoc: boolean,
-    /** `record` false: a mouse-wheel tick right after another (the same undo step). */
-    commit: (lat: number, lon: number, record?: boolean) => boolean | void,
+    /** Only what was edited (a Lat or Lon cell: that one; the rest from the store as it is now,
+     *  not this render's). `record` false: a mouse-wheel tick right after another (one undo step). */
+    commit: (pos: { lat?: number; lon?: number }, record?: boolean) => boolean | void,
     wrap: (input: React.ReactNode) => React.ReactNode = (x) => x,
   ) => {
     const cols = ["lat", "lon", "pos"].filter(show);
@@ -858,19 +859,19 @@ function ListTable() {
     if (editAs?.key === key) {
       return (
         <td key="edit-as" colSpan={cols.length} onContextMenu={onContextMenu}>
-          {wrap(<PosCell lat={lat} lon={lon} format={editAs.format} autoEdit onCommit={commit} onDone={() => setEditAs(null)} />)}
+          {wrap(<PosCell lat={lat} lon={lon} format={editAs.format} autoEdit onCommit={(la, lo) => commit({ lat: la, lon: lo })} onDone={() => setEditAs(null)} />)}
         </td>
       );
     }
     return cols.map((c) => (
       <td key={c} {...cell(c)} onContextMenu={onContextMenu}>
         {wrap(c === "pos" ? (
-          <PosCell lat={lat} lon={lon} format={coords} onCommit={commit} />
+          <PosCell lat={lat} lon={lon} format={coords} onCommit={(la, lo) => commit({ lat: la, lon: lo })} />
         ) : c === "lat" ? (
-          <NumCell value={lat} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 90} onCommit={(v, continuing) => commit(v, lon, !continuing)}
+          <NumCell value={lat} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 90} onCommit={(v, continuing) => commit({ lat: v }, !continuing)}
             title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ) : (
-          <NumCell value={lon} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 180} onCommit={(v, continuing) => commit(lat, v, !continuing)}
+          <NumCell value={lon} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 180} onCommit={(v, continuing) => commit({ lon: v }, !continuing)}
             title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
         ))}
       </td>
@@ -1195,7 +1196,7 @@ function ListTable() {
               {show("idx") && <td {...cell("idx", "idx")}>H</td>}
               <td {...cell("command")}>HOME</td>
               {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
-              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (lat, lon, record) => editPoint("home", { lat, lon }, record))}
+              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (pos, record) => editPoint("home", pos, record))}
               <td {...cell("alt")}>
                 <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} {...altWheel(0)} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
                   onCommit={(v, continuing) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor, !continuing)} />
@@ -1306,9 +1307,9 @@ function ListTable() {
                         );
                       })}
                   {isMission
-                    ? posCells(it.uid, it.x, it.y, hasLoc, (lat, lon, record) => editPoint(it.uid, { lat, lon }, record),
+                    ? posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => editPoint(it.uid, pos, record),
                         (input) => locked(input, it.uid, "pos", locks, "the position"))
-                    : posCells(it.uid, it.x, it.y, hasLoc, (lat, lon, record) => edit((x) => ({ ...x, x: lat, y: lon }), record))}
+                    : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
                   {altCols && (
                     <td {...cell("alt", !hasAlt ? "na" : groundCls)}>
                       {!hasAlt ? "–" : isMission && hasLoc ? locked(

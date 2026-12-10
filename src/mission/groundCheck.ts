@@ -71,16 +71,16 @@ export function groundMarksOf(
    *  or that MCS has no terrain data to check it. */
   const legMarks = (ter: TerrainLegState | undefined, leg: string): GroundMark[] => {
     if (!ter) return [];
-    if (ter.status === "missing") {
-      return ter.terrain || ter.checked
-        ? [{ level: "warn", kind: "leg", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` }]
-        : [];
-    }
-    if (ter.status !== "ok") return [];
+    // A known clearance is marked whatever the status: a row with a second departure (after a
+    // DO_JUMP) can know one and still be loading or missing the other.
     const m = ter.terrain && terrainOffPlane
       ? clearanceMark("leg", ter.aboveHome?.clearance ?? null, "Flown above home", leg)
       : ter.checked ? clearanceMark("leg", ter.clearance, "Flown straight", leg) : null;
-    return m ? [m] : [];
+    const out = m ? [m] : [];
+    if (ter.status === "missing" && (ter.terrain || ter.checked)) {
+      out.push({ level: "warn", kind: "leg", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` });
+    }
+    return out;
   };
   /** A loiter's circle: how close it comes to the ground at the loiter's altitude (LOITER_TO_ALT:
    *  the lower of the altitude it arrives at and its own). */
