@@ -43,7 +43,8 @@ file as above first, then choose **More info** → **Run anyway**.
 ::: info macOS: "Apple could not verify…"
 The macOS app isn't signed by Apple or notarized yet, so macOS won't open it the first time.
 Pick the `aarch64` file for Apple Silicon (M1 and newer), `x64` for Intel (Apple menu > **About
-This Mac** says which). Check the file as above: in Terminal, `shasum -a 256` followed by the
-name of the `.dmg` you downloaded. Then drag MCS into Applications and open it once; when macOS
-refuses, open **System Settings** → **Privacy & Security** and choose **Open Anyway**.
+This Mac** says which). Check the file as above: in Terminal, `cd ~/Downloads` (or wherever you
+saved it), then `shasum -a 256` followed by the name of the `.dmg` you downloaded. Then drag MCS
+into Applications and open it once; when macOS refuses, open **System Settings** → **Privacy &
+Security** and choose **Open Anyway**.
 :::
