@@ -1,0 +1,32 @@
+/* The web planner on a touch screen (phones and tablets): `html.touch` (a coarse pointer). main.tsx
+   loads this file only there, in the web builds: never with the startup CSS, never in the desktop
+   app. Sizes are fixed, never changed on press (buttons never change size). Phone-only rules
+   (`html.phone`, the phone shell) are in phone.css. */
+html.touch, html.touch body, html.touch #root { height: 100dvh; }
+/* Notched phones (index.html: viewport-fit=cover): keep the UI out of the rounded corners. */
+html.touch .app {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+/* No iOS "Copy / Look Up" callout on a long press (shell/longPress.ts opens the menu instead). */
+html.touch body { -webkit-touch-callout: none; }
+/* No double-tap zoom delay on controls (the map keeps its own gestures). No specificity (:where),
+   so a control's own touch-action wins: the "Click, then hold" buttons keep `none`
+   (.confirm-holdable), or a finger that moves would scroll and cancel the hold. */
+:where(html.touch) :where(button, select, input, a, label) { touch-action: manipulation; }
+/* Finger-sized controls. */
+html.touch button, html.touch select,
+html.touch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 34px; }
+html.touch input[type="checkbox"], html.touch input[type="radio"] { width: 20px; height: 20px; }
+/* Except where a fixed layout sets the height: the Full Parameter Tree's rows (28 px apart,
+   FullParamTree ROW_H) and the Actions tiles (each fills its grid cell; a bigger cell is the
+   tab's own grid setting). */
+html.touch :is(.param-row, .act-grid) :is(button, select, input) { min-height: 0; }
+html.touch .wp-table { font-size: 13px; }
+html.touch .wp-table td { padding: 3px 4px; }
+html.touch .wp-table th .col-resizer { width: 16px; }
+html.touch .workspace .dv-dockview { --dv-tabs-and-actions-container-height: 38px; }
+/* Map markers keep their look but take a ~44 px press around them (MapLibre already positions
+   each marker absolutely, so the ::before is placed on it). */
+html.touch :is(.wp-marker, .wp-insert, .rally-marker, .fence-vertex, .fence-center, .fence-radius, .fence-return)::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%;
+}

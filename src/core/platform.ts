@@ -14,6 +14,15 @@ export const DEMO: boolean = __MCS_DEMO__;
 /** The web planner: a browser build with no vehicle at all (PLAN and Settings only). */
 export const PLANNER: boolean = WEB && !DEMO;
 
+/** The web planner opened on a phone: a touch screen (coarse pointer) that is narrow, or short
+ *  when held sideways; checked once at load. It shows the phone shell (src/web/PhoneApp.tsx: map
+ *  and a drawer) instead of the dock workspaces. A desktop with a mouse never gets it, however
+ *  narrow the window (a vertical monitor with display scaling can be under 768 px). Never true in
+ *  the desktop app. */
+export const PHONE: boolean =
+  PLANNER && typeof matchMedia === "function" &&
+  matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
 

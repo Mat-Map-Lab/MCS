@@ -19,7 +19,37 @@ import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
-import { PLANNER, WEB } from "./core/platform";
+import { PHONE, PLANNER, WEB } from "./core/platform";
+import { installLongPress } from "./shell/longPress";
+import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
+
+// The web planner on a phone has its own shell (PLAN without the dock workspaces' layout); its
+// code is loaded only there. If that load fails (a dropped mobile connection) or the shell
+// crashes, it says so with a Reload button instead of a blank page (React.lazy keeps a failed
+// load, so reloading the page is the retry).
+const PhoneApp = React.lazy(() => import("./web/PhoneApp").then((m) => ({ default: m.PhoneApp })));
+const phoneError = (e: Error) => (
+  <div className="panel-error">
+    <div className="panel-error-title">The planner couldn't load</div>
+    <div className="muted">{e.message}</div>
+    <button className="big" onClick={() => location.reload()}>Reload</button>
+  </div>
+);
+
+/** While the phone shell downloads; a Reload after a few seconds, for a download that stalls. */
+function PhoneLoading() {
+  const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="panel-empty">
+      <div>Loading…</div>
+      {slow && <button className="big" onClick={() => location.reload()}>Reload</button>}
+    </div>
+  );
+}
 
 startupMark("ui:modules-loaded");
 
@@ -49,6 +79,20 @@ if (!WEB) {
   applyLogicPause().catch((e) => console.error("logic pause setting failed", e));
 }
 
+// In a browser on a touch screen: finger-sized controls, the phone layout's styles (styles.css,
+// html.touch / html.phone) and long-press for the right-click menus. The desktop app never.
+// Its styles (web/touch.css) load only there, not with the startup CSS; the first render waits for
+// them (below), so controls never start desktop-sized.
+let touchStyles: Promise<unknown> = Promise.resolve();
+if (WEB) {
+  const root = document.documentElement;
+  const touch = matchMedia("(pointer: coarse)").matches;
+  root.classList.toggle("touch", touch);
+  root.classList.toggle("phone", PHONE);
+  if (touch) touchStyles = import("./web/touch.css").catch((e) => console.error("touch styles failed", e));
+  installLongPress(document);
+}
+
 // Last-resort logging so an unexpected error is visible instead of silently breaking a panel.
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
@@ -62,11 +106,19 @@ const mapsReady = Promise.all([
   applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
   applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
 ]);
-Promise.race([mapsReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
+Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
-      <App />
+      {PHONE ? (
+        <PanelErrorBoundary name="Planner" renderError={phoneError}>
+          <React.Suspense fallback={<PhoneLoading />}>
+            <PhoneApp />
+          </React.Suspense>
+        </PanelErrorBoundary>
+      ) : (
+        <App />
+      )}
     </React.StrictMode>,
   );
 });
