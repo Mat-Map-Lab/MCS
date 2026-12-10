@@ -213,7 +213,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .about-buttons { display: flex; justify-content: flex-end; margin-top: 14px; }
 .placeholder-title { font-size: 28px; font-weight: 800; letter-spacing: 0.15em; color: var(--text); margin-bottom: 8px; }
 .workspace { height: 100%; position: relative; }
-.workspace .dockview-theme-abyss, .workspace .dv-dockview {
+/* Dockview's colors from the MCS theme: in the workspace, and in a pop-out window (whose dockview
+   root sits right under <body>, outside .workspace). */
+.workspace .dockview-theme-abyss, .workspace .dv-dockview, .dv-popout-window.dockview-theme-abyss {
   --dv-background-color: var(--bg);
   --dv-group-view-background-color: var(--bg-panel);
   --dv-tabs-and-actions-container-background-color: var(--bg-bar);
