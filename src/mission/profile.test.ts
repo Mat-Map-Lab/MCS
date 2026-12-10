@@ -159,6 +159,17 @@ describe("graphs", () => {
     expect(buildGraph("turn", p, null).bars).toEqual([]);
   });
 
+  it("draws the clearance line over the terrain on Altitude and terrain, under the flown line", () => {
+    const p = routeProfile(routeLegs(home, [wp(40, -86.99, 100)]), 200, flat(150), null);
+    const g = buildGraph("alt", p, null, { m: 30, text: "30 m" });
+    expect(g.series.map((s) => s.name)).toEqual(["Terrain", "Clearance", "Flown"]);
+    expect(g.series[1].dashed).toBe(true);
+    expect(g.series[1].values.every((v) => v === 180)).toBe(true);
+    expect(g.series[g.markSeries!].name).toBe("Flown");
+    // Caution 0 (SYSTEM > Settings): no line, as on Height above terrain.
+    expect(buildGraph("alt", p, null, { m: 0, text: "0 m" }).series.map((s) => s.name)).toEqual(["Terrain", "Flown"]);
+  });
+
   it("says the altitude graphs assume terrain following, as a warning when the vehicle has it off", () => {
     expect(terrainAssumption("agl", false, null)).toBeNull(); // no Terrain waypoints
     expect(terrainAssumption("homeDist", true, null)).toBeNull(); // not from the altitude

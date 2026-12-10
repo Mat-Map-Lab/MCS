@@ -19,6 +19,8 @@ export interface GraphSeries {
   values: (number | null)[];
   /** Drawn as a filled area down to the bottom of the graph (the ground). */
   area?: boolean;
+  /** Drawn as a thin dashed line (a line to read the others against, as a dashed GraphRef). */
+  dashed?: boolean;
 }
 
 /** A horizontal line to read the series against (a limit, the ground). */
@@ -95,18 +97,22 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
         markSeries: 0,
         note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
       };
-    case "alt":
+    case "alt": {
+      const series: GraphSeries[] = [{ name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
+      // The clearance line over the ground, as on Height above terrain (drawn under the flown line).
+      if (caution.m > 0) {
+        series.push({ name: "Clearance", color: "var(--warn)", values: p.points.map((q) => (q.ground === null ? null : q.ground + caution.m)), dashed: true });
+      }
+      series.push({ name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) });
       return {
         y: "alt",
-        series: [
-          { name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true },
-          { name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) },
-        ],
+        series,
         refs: [],
         needsGround: true,
-        markSeries: 1,
-        note: `Above mean sea level; ground from SRTM. ${ROUTE_NOTE}`,
+        markSeries: series.length - 1,
+        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SYSTEM > Settings), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
       };
+    }
     case "angle": {
       const refs: GraphRef[] = [{ y: 0, label: "Level", color: "var(--text-muted)" }];
       if (limits?.climb) refs.push({ y: limits.climb.deg, label: `Climb limit (${limits.climb.source})`, color: "var(--warn)", dashed: true });

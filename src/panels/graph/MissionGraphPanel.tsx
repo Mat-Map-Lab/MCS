@@ -345,7 +345,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
           {paths.map(({ s, line, area }) => (
             <g key={s.name}>
               {area && <path d={area} fill={s.color} opacity={0.25} />}
-              <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <path d={line} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1 : 2} strokeDasharray={s.dashed ? "4 3" : undefined} strokeLinejoin="round" strokeLinecap="round" />
             </g>
           ))}
 
