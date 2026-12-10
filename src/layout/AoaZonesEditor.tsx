@@ -6,6 +6,7 @@ import { useSetting } from "../core/settings";
 import {
   AOA_ZONES_KEY, type AoaZones, DEFAULT_AOA_ZONES, getAoaZones, resetAoaZones, setAoaZones, validAoaZones,
 } from "../panels/hud/aoaZones";
+import "./layout.css";
 
 const LABEL: Record<keyof AoaZones, string> = { green: "Green", yellow: "Yellow", red: "Red" };
 

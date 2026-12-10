@@ -8,6 +8,7 @@ import { HudLayoutEditor } from "../layout/HudLayoutEditor";
 import { ActionsLayoutEditor } from "../layout/ActionsLayoutEditor";
 import { ConfirmationsEditor } from "../layout/ConfirmationsEditor";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
+import "../layout/layout.css";
 
 // Not needed at startup: loaded when the page is first opened.
 const ProfilesEditor = lazy(() => import("../layout/ProfilesEditor").then((m) => ({ default: m.ProfilesEditor })));

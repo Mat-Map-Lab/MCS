@@ -17,6 +17,8 @@ import {
 } from "../profiles/profile";
 import { MAX_NAME, MAX_PRESETS, type Preset, deletePreset, presetsStore, renamePreset, savePreset } from "../profiles/presets";
 import { screensStore } from "../shell/screens";
+import "./layoutPage.css";
+import "./profiles.css";
 
 const FILTERS = [{ name: "MCS UI profile", extensions: [PROFILE_EXT] }];
 const GROUPS: PartGroup[] = ["Screens", "Layout and look", "Settings", "This computer"];

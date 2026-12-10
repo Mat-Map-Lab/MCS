@@ -14,6 +14,8 @@ import { AllowArmedField, ConfirmStyleFields } from "../layout/ConfirmationsEdit
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { openSystemPage } from "../shell/navigation";
 import { ActionOptions, ActionRow, useChoiceEnv } from "./LogicFunctions";
+import "./logic.css";
+import "./system.css";
 
 const act = (kind: ActionKind, params: Action["params"] = {}): Action => {
   const a = defaultAction(kind);

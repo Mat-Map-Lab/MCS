@@ -6,6 +6,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { TLOG_DIR_KEY, TLOG_RECORD_DEFAULT, TLOG_RECORD_KEY, setTlogDir, setTlogRecording, tlogFolderStore, tlogStore } from "../core/tlog";
+import "./system.css";
 
 export function TlogSetting() {
   const [record] = useSetting(TLOG_RECORD_KEY, TLOG_RECORD_DEFAULT);

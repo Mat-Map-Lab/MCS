@@ -38,6 +38,7 @@ import {
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
 // Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
+// Only this theme's CSS is built (DOCKVIEW_THEME in vite.config.ts): change both together.
 const DOCK_THEME = { ...themeAbyss, dndTabIndicator: "line" as const };
 
 const EmptyContext = createContext<{ label?: string; openAddMenu: (button: HTMLElement) => void }>({ openAddMenu: () => {} });

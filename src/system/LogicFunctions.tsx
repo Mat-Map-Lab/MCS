@@ -26,6 +26,7 @@ import { UnitInput } from "../shell/UnitInput";
 import { toast } from "../shell/toast";
 import { openSystemPage } from "../shell/navigation";
 import { COMMON_COMMANDS, commonCommandOf } from "../logic/commonCommands";
+import "./logic.css";
 
 // ------------------------------------------------------------------ choices (modes, commands)
 
