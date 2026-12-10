@@ -60,6 +60,23 @@ describe("the parameters behind the bands", () => {
     expect(sp.limitSpeeds().max).toBe(18);
   });
 
+  it("a new link reads them again, even for the same vehicle", async () => {
+    const { app, asked } = await connect({ AIRSPEED_STALL: 9, AIRSPEED_MIN: 12, AIRSPEED_MAX: 28 });
+    await (await import("../../vehicle/paramStore")).startParams(); // drops the last link's values
+    await app.emit("link-status", { link: 2, connected: true, description: "mock", error: null, playback: false, reconnecting: false });
+    await app.sendTelemetry(vehicle());
+    for (let i = 0; i < 20; i++) await settle();
+    expect(asked()).toHaveLength(6);
+  });
+
+  it("a null saved style (an edited profile) is the default one", async () => {
+    const { style } = await connect({});
+    const defaults = [style.getSpeedBands(), style.getTargetStyles()];
+    localStorage.setItem("mcs.hud.speedBands.v1", "null");
+    localStorage.setItem("mcs.hud.targets.v1", "null");
+    expect([style.getSpeedBands(), style.getTargetStyles()]).toEqual(defaults);
+  });
+
   it("a choice made under the old name works on 4.5 and later", async () => {
     const { sp } = await connect({ AIRSPEED_MIN: 12 });
     expect(sp.currentName("ARSPD_FBW_MIN")).toBe("AIRSPEED_MIN");

@@ -377,14 +377,17 @@ fn watched_sources_are_in_the_snapshot() {
     invoke(&webview, "watch_sources", json!({ "ids": ["cpuLoad", "gps2Sats", "named:tank"] })).unwrap();
     let found = wait_until(Duration::from_secs(3), || {
         let _ = v.send(&H, &battery(50));
-        let _ = v.send(&H, &MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { time_boot_ms: 1, value: 2.5, name: "tank".into() }));
-        hub.snapshot().vehicles[0].sources.len() == 2
+        for name in ["other", "tank"] {
+            let _ = v.send(&H, &MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { time_boot_ms: 1, value: 2.5, name: name.into() }));
+        }
+        hub.snapshot().vehicles[0].sources.contains_key("named:tank") && hub.named_values(1).len() == 2
     });
     let sources = serde_json::to_value(&hub.snapshot().vehicles[0]).unwrap()["sources"].clone();
     assert!(found, "{sources}");
     assert_eq!(sources["named:tank"], json!(2.5));
     assert!(sources["cpuLoad"].is_number() && sources.get("gps2Sats").is_none(), "{sources}");
-    assert_eq!(invoke(&webview, "named_values", json!({ "sysid": 1 })).unwrap(), json!(["tank"]));
+    assert!(sources.get("named:other").is_none(), "heard, not watched: {sources}");
+    assert_eq!(invoke(&webview, "named_values", json!({ "sysid": 1 })).unwrap(), json!(["other", "tank"]));
 }
 
 #[test]

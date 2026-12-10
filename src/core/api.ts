@@ -47,6 +47,8 @@ export const api = {
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
   /** Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
+  /** Stop waiting for a dropped link; one that is open again by now stays open. */
+  stopReconnecting: () => call("stop_reconnecting"),
   /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
   setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),

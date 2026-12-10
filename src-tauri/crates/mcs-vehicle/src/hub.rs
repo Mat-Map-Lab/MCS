@@ -229,6 +229,13 @@ fn clear_state(shared: &Shared) {
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Where a link being opened is: its reader runs before it is announced.
+enum Opening {
+    Pending,
+    Failed(String),
+    Announced,
+}
+
 pub struct Hub {
     shared: Arc<Shared>,
     link: LinkSlot,
@@ -358,8 +365,23 @@ impl Hub {
         let description = config.describe();
         let shared = self.shared.clone();
         let slot = self.link.clone();
-        let desc_for_cb = description.clone();
-        let (reconnect, config_for_cb) = (self.reconnect.clone(), config.clone());
+        let lost = {
+            let (shared, description, reconnect, config) = (self.shared.clone(), description.clone(), self.reconnect.clone(), config.clone());
+            let playback = config.is_playback();
+            move |err: String| {
+                emit_link(&shared, LinkStatus {
+                    link: 0, // set by emit_link
+                    connected: false,
+                    description: description.clone(),
+                    error: Some(err),
+                    playback,
+                    reconnecting: reconnect.link_lost(&config),
+                })
+            }
+        };
+        // A link that fails before it is announced: reported after "connected", never before it.
+        let opening = Arc::new(Mutex::new(Opening::Pending));
+        let (lost_for_cb, opening_for_cb) = (lost.clone(), opening.clone());
         let (inspector, sent_to) = (self.inspector.clone(), self.inspector.clone());
         // A new link starts with an empty inspector (the old one's messages stay until then).
         self.inspector.clear();
@@ -378,15 +400,15 @@ impl Hub {
                     inspector.record(&h, &m);
                     handle_message(&shared, &slot, &h, &m)
                 }
-                LinkEvent::Failed(err) => emit_link(&shared, LinkStatus {
-                    link: 0, // set by emit_link
-                    connected: false,
-                    description: desc_for_cb.clone(),
-                    error: Some(err),
-                    playback,
-                    reconnecting: reconnect.link_lost(&config_for_cb),
-                }),
+                LinkEvent::Failed(err) => {
+                    let mut opening = opening_for_cb.lock().unwrap();
+                    match *opening {
+                        Opening::Announced => lost_for_cb(err),
+                        _ => *opening = Opening::Failed(err),
+                    }
+                }
                 LinkEvent::Restart => clear_state(&shared),
+                LinkEvent::History(h, m) => shared.sources.lock().unwrap().history(&h, &m),
             },
             Arc::new(move |h, m| {
                 if let Some(r) = &rec_out {
@@ -416,6 +438,7 @@ impl Hub {
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
         }
         *self.recorder.lock().unwrap() = recorder;
+        let mut opening = opening.lock().unwrap();
         emit_link(&self.shared, LinkStatus {
             link: 0,
             connected: true,
@@ -424,6 +447,9 @@ impl Hub {
             playback,
             reconnecting: false,
         });
+        if let Opening::Failed(err) = std::mem::replace(&mut *opening, Opening::Announced) {
+            lost(err);
+        }
         Ok(())
     }
 
@@ -470,6 +496,14 @@ impl Hub {
         self.reconnect.set_enabled(on);
     }
 
+    /// Stop waiting for a link that dropped. One that is open again by now stays open.
+    pub fn stop_reconnecting(&self) {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        if self.reconnect.waiting().is_some() {
+            self.disconnect_now();
+        }
+    }
+
     /// One look of the reconnect thread. `seen`: the telemetry version at its last look.
     pub(crate) fn reconnect_tick(&self, give_up: Duration, seen: &mut u64) {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
@@ -487,6 +521,12 @@ impl Hub {
             self.emit_closed(description, None, false);
             return;
         }
+        if lost.since.elapsed() >= give_up {
+            self.reconnect.take();
+            let error = format!("not back after {} s: press CONNECT to try again", give_up.as_secs());
+            self.emit_closed(description, Some(error), false);
+            return;
+        }
         let due = lost.tried.is_none_or(|t| t.elapsed() >= reconnect::RETRY);
         if due && reconnect::port_present(&lost.config) {
             // Taken before opening: a link that drops again at once is a new wait.
@@ -497,11 +537,7 @@ impl Hub {
                 return;
             }
             // Not ready yet, or another program took it.
-            self.reconnect.put_back(Lost { tried: Some(Instant::now()), ..lost.clone() });
-        }
-        if lost.since.elapsed() >= give_up && self.reconnect.take().is_some() {
-            let error = format!("not back after {} s: press CONNECT to try again", give_up.as_secs());
-            self.emit_closed(description, Some(error), false);
+            self.reconnect.put_back(Lost { tried: Some(Instant::now()), ..lost });
         }
     }
 
@@ -617,14 +653,26 @@ impl Hub {
         self.shared.missions.lock().unwrap().insert(sysid, commands);
     }
 
+    /// Take this before reading what [`Hub::remember_fence`] / [`Hub::remember_param`] note: a
+    /// link change or a jump in a played log meanwhile makes them do nothing.
+    pub fn sources_epoch(&self) -> u64 {
+        self.shared.sources.lock().unwrap().epoch()
+    }
+
     /// Note the geofence now on a vehicle (after reading or writing it): the distance to it.
-    pub fn remember_fence(&self, sysid: u8, items: &[mcs_mission::MissionItem]) {
-        self.shared.sources.lock().unwrap().fence(sysid, items);
+    pub fn remember_fence(&self, epoch: u64, sysid: u8, items: &[mcs_mission::MissionItem]) {
+        let mut sources = self.shared.sources.lock().unwrap();
+        if sources.epoch() == epoch {
+            sources.fence(sysid, items);
+        }
     }
 
     /// Note a parameter read while a log plays (one from a vehicle is heard as it arrives).
-    pub fn remember_param(&self, sysid: u8, name: &str, value: f64) {
-        self.shared.sources.lock().unwrap().param(sysid, name, value);
+    pub fn remember_param(&self, epoch: u64, sysid: u8, name: &str, value: f64) {
+        let mut sources = self.shared.sources.lock().unwrap();
+        if sources.epoch() == epoch {
+            sources.param(sysid, name, value);
+        }
     }
 
     /// The command of the mission item the vehicle is executing (`current_wp`, vehicle
@@ -1083,6 +1131,8 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
                 if matches!(m, MavMessage::HEARTBEAT(_)) && v.firmware_version.is_none() && v.firmware != Firmware::Unknown {
                     need_version = Some((v.compid, v.firmware));
                 }
+            } else if shared.sources.lock().unwrap().record_gimbal(sysid, h.component_id, m) {
+                shared.version.fetch_add(1, Ordering::Relaxed);
             }
         }
         if found {

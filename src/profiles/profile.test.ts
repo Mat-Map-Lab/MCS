@@ -147,6 +147,21 @@ describe("export and import", () => {
     expect(get("theme.current.v1")).toEqual({ name: "Mine" }); // not chosen
   });
 
+  it("HUD user items: the profile's by id, and the ones made here are kept", async () => {
+    const item = (id: string, text: string) => ({ id, text });
+    put("hud.userItems.v1", [item("user:a", "mine"), item("user:b", "only here")]);
+    await boot();
+    const hud = (settings: object) => ({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      { id: "hud", label: "HUD layout", settings, knows: ["hud.layout.v1", "hud.userItems.v1"] },
+    ] });
+    await importAll(hud({ "hud.userItems.v1": [item("user:a", "theirs"), item("user:c", "new")] }), ["hud"]);
+    const merged = [item("user:a", "theirs"), item("user:c", "new"), item("user:b", "only here")];
+    expect(get("hud.userItems.v1")).toEqual(merged);
+    await importAll(hud({}), ["hud"]);
+    await importAll(hud({ "hud.userItems.v1": null }), ["hud"]);
+    expect(get("hud.userItems.v1")).toEqual(merged);
+  });
+
   it("replaces a screen's layout and forgets the copies it had", async () => {
     put("layout.flightData.v2", layout("hud", "quick~old"));
     put("quick.fields@quick~old", ["x"]);

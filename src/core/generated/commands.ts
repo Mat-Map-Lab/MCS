@@ -139,6 +139,7 @@ export interface Commands {
   sitl_stop: { args: { }; result: void };
   startup_report: { args: { ui: Array<StartupMark> }; result: void };
   startup_screen: { args: { }; result: string | null };
+  stop_reconnecting: { args: { }; result: void };
   system_log: { args: { after?: number | null }; result: Array<LogLine> };
   system_log_write: { args: { level: LogLevel; text: string }; result: void };
   terrain_at: { args: { lat: number; lon: number; fetch: boolean }; result: TerrainAt };

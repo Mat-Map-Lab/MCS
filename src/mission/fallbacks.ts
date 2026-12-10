@@ -8,7 +8,7 @@
 // reading just these parameters by name when a vehicle connects (never the full list:
 // .agents/skills/mcs-params/SKILL.md).
 import { useMemo } from "react";
-import { autopilotParamValue, paramStore, readParamsByName, singleParamStore } from "../vehicle/paramStore";
+import { autopilotParamValue, onThisLink, paramStore, readParamsByName, singleParamStore } from "../vehicle/paramStore";
 import { useStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { MissionItem } from "../core/types";
@@ -170,7 +170,7 @@ export function startFallbackReads() {
     if (family === null) return; // not known yet (the first heartbeat)
     readFor = v.sysid;
     const list = paramStore.get();
-    const have = list.sysid === v.sysid && list.component === null ? list.byName : new Map();
+    const have = list.sysid === v.sysid && list.component === null && onThisLink(list) ? list.byName : new Map();
     readParamsByName(v.sysid, fallbackParams(family).filter((n) => !have.has(n))).catch(() => {});
   });
 }

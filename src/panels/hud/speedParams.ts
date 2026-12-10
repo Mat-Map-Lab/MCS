@@ -2,7 +2,7 @@
 // when it was read, else each is read by name, once per connection (never the full list:
 // .agents/skills/mcs-params/SKILL.md).
 import { subscribeSetting } from "../../core/settings";
-import { vehicleStore } from "../../core/telemetry";
+import { linkStore, vehicleStore } from "../../core/telemetry";
 import type { Firmware } from "../../core/types";
 import { autopilotParamValue, readParamsByName, singleParamStore } from "../../vehicle/paramStore";
 import { DEFAULT_SPEED_BANDS, LIMITS, type LimitSpeeds, SPEED_BANDS_KEY, getSpeedBands } from "./tapeStyle";
@@ -64,6 +64,7 @@ export function startSpeedParamReads() {
   if (started) return;
   started = true;
   let sysid: number | null = null;
+  let link = linkStore.get().link;
   let tried = new Set<string>();
   let busy = false;
   const check = async () => {
@@ -73,9 +74,10 @@ export function startSpeedParamReads() {
       return;
     }
     if (busy || !["plane", "vtol"].includes(v.vehicleClass)) return;
-    // Another vehicle, or the values were dropped (disconnected): start over.
-    if (sysid !== v.sysid || (tried.size > 0 && singleParamStore.get().sysid !== v.sysid)) {
+    // Another vehicle or link, or the values were dropped (disconnected): start over.
+    if (sysid !== v.sysid || link !== linkStore.get().link || (tried.size > 0 && singleParamStore.get().sysid !== v.sysid)) {
       sysid = v.sysid;
+      link = linkStore.get().link;
       tried = new Set();
     }
     busy = true;

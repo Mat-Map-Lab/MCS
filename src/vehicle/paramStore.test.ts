@@ -21,6 +21,36 @@ function docs(version: string | null, over: Partial<MetaSet> = {}): MetaSet {
 
 const settle = () => new Promise((r) => setTimeout(r, 20));
 
+describe("a parameter list read before the link changed", () => {
+  it("is neither used nor written, though the same ids are back, until read again", async () => {
+    const p = { name: "WP_LOITER_RAD", value: 80, ptype: 9, default: null };
+    const app = await startApp({
+      reply: (cmd) => (cmd === "params_download" ? { params: [p], hasDefaults: false, via: "ftp" } : cmd === "param_set" ? 90 : undefined),
+    });
+    const ps = await import("./paramStore");
+    await app.sendTelemetry(vehicle());
+    const v = app.telemetry.snapshotStore.get().vehicles[0];
+    await ps.refreshParams();
+    expect(ps.findParam(1, ["WP_LOITER_RAD"])?.value).toBe(80);
+    ps.paramStore.set({ ...ps.paramStore.get(), pending: new Map([["WP_LOITER_RAD", 90]]) });
+
+    const status = { link: 2, connected: true, description: "mock", error: null, playback: false, reconnecting: false };
+    await app.emit("link-status", status);
+    await app.sendTelemetry(vehicle());
+    expect(ps.findParam(1, ["WP_LOITER_RAD"])).toBeUndefined();
+    expect(ps.autopilotParamValue("WP_LOITER_RAD")).toBeUndefined();
+    expect(ps.fromAutopilot(ps.paramStore.get(), v)).toBe(false);
+    await expect(ps.writePending()).rejects.toThrow(/earlier connection/);
+    await expect(ps.commitToFlash()).rejects.toThrow(/earlier connection/);
+    expect(app.commands().map((c) => c.cmd)).not.toContain("param_set");
+
+    await ps.refreshParams();
+    expect(ps.fromAutopilot(ps.paramStore.get(), v)).toBe(true);
+    expect(ps.paramStore.get().pending.get("WP_LOITER_RAD")).toBe(90); // still the user's to write
+    expect((await ps.writePending()).written).toHaveLength(1);
+  });
+});
+
 describe("parameter dictionary", () => {
   it("switch to the vehicle's release when it reports its version", async () => {
     const app = await startApp({

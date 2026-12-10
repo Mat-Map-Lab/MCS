@@ -114,7 +114,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         SI, forgotten after 60 s (at most 500); the telemetry pump sends it as the
                         "adsb" event every 0.5 s while there is any
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
-                        values…): one row each; snapshots carry only the watched ones
+                        values…): one row each; snapshots carry only the watched ones; `clear()` starts a
+                        new epoch, so an answer asked for on the last link isn't kept
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
                         component, in (reader) and out (Link's sent hook, as 255/190); field text
                         from the messages' serde form, only for the ones the panel has open
@@ -124,7 +125,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/playback.rs       playing a .tlog as a link (`LinkConfig::Tlog`, nothing sent): the log indexed
                         once (mission / fence / rally transfers and parameters, PARAM_VALUE and FTP
                         param.pck, found in it answer the usual reads), the Player thread (pace,
-                        speed, seek: Restart + the latest state before the new moment)
+                        speed, seek: Restart + the latest state before the new moment; messages that add up,
+                        such as a text, come as `LinkEvent::History`)
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline

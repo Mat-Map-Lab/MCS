@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
-use mavlink::Message;
+use mavlink::{MavHeader, Message};
 use serde::Serialize;
 
 use crate::mission::MissionItem;
@@ -284,8 +284,8 @@ fn build() -> Table {
         t.add(t.field(id("Sats"), label("satellites"), &at("satellites_visible")).none(255));
         t.add(t.field(id("Hdop"), label("HDOP"), &at("eph")).scale(0.01).none(U16_NONE).decimals(2));
         t.add(t.field(id("Vdop"), label("VDOP"), &at("epv")).scale(0.01).none(U16_NONE).decimals(2));
-        t.add(t.field(id("Lat"), label("latitude"), &at("lat")).scale(1e-7).none(0).decimals(7));
-        t.add(t.field(id("Lon"), label("longitude"), &at("lon")).scale(1e-7).none(0).decimals(7));
+        t.add(t.calc(id("Lat"), label("latitude"), g, |c, g| num(c.gps_position(g)?.0)).decimals(7));
+        t.add(t.calc(id("Lon"), label("longitude"), g, |c, g| num(c.gps_position(g)?.1)).decimals(7));
         t.add(t.field(id("Alt"), label("altitude (MSL)"), &at("alt")).scale(1e-3).quantity(Alt).decimals(1));
         t.add(t.field(id("Speed"), label("ground speed"), &at("vel")).scale(0.01).none(U16_NONE).quantity(Speed).decimals(1));
         t.add(t.field(id("Course"), label("course"), &at("cog")).scale(0.01).none(U16_NONE).unit("°"));
@@ -305,8 +305,8 @@ fn build() -> Table {
     t.add(t.field("ahrs2Pitch", "AHRS2 pitch", "AHRS2.pitch").scale(180.0 / std::f64::consts::PI).unit("°").decimals(1));
     t.add(t.calc("ahrs2Yaw", "AHRS2 yaw", 0, |c, _| num(c.number("AHRS2", 0, "yaw")?.to_degrees().rem_euclid(360.0))).unit("°"));
     t.add(t.field("ahrs2Alt", "AHRS2 altitude (MSL)", "AHRS2.altitude").quantity(Alt).decimals(1));
-    t.add(t.field("ahrs2Lat", "AHRS2 latitude", "AHRS2.lat").scale(1e-7).none(0).decimals(7));
-    t.add(t.field("ahrs2Lon", "AHRS2 longitude", "AHRS2.lng").scale(1e-7).none(0).decimals(7));
+    t.add(t.calc("ahrs2Lat", "AHRS2 latitude", 0, |c, _| num(c.ahrs2_position()?.0)).decimals(7));
+    t.add(t.calc("ahrs2Lon", "AHRS2 longitude", 0, |c, _| num(c.ahrs2_position()?.1)).decimals(7));
     t.add(t.field("posNorth", "Position north of the origin", "LOCAL_POSITION_NED.x").quantity(Short).decimals(1));
     t.add(t.field("posEast", "Position east of the origin", "LOCAL_POSITION_NED.y").quantity(Short).decimals(1));
     t.add(t.field("posDown", "Position below the origin", "LOCAL_POSITION_NED.z").quantity(Short).decimals(1));
@@ -550,7 +550,7 @@ fn build() -> Table {
     }
 
     // Read by the `calc` rows (a `field` row keeps its own message).
-    for m in ["EXTENDED_SYS_STATE", "SYSTEM_TIME", "BATTERY_STATUS", "MEMINFO", "SCALED_PRESSURE", "GENERATOR_STATUS", "UAVIONIX_ADSB_OUT_STATUS", "GIMBAL_DEVICE_ATTITUDE_STATUS", "MOUNT_STATUS", "MOUNT_ORIENTATION"] {
+    for m in ["EXTENDED_SYS_STATE", "SYSTEM_TIME", "GPS_RAW_INT", "GPS2_RAW", "AHRS2", "BATTERY_STATUS", "MEMINFO", "SCALED_PRESSURE", "GENERATOR_STATUS", "UAVIONIX_ADSB_OUT_STATUS", "GIMBAL_DEVICE_ATTITUDE_STATUS", "MOUNT_STATUS", "MOUNT_ORIENTATION"] {
         if let Some(id) = MavMessage::message_id_from_name(m) {
             b.messages.insert(id);
         }
@@ -582,12 +582,13 @@ fn bearing(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
 
 /// Which of several senders of one message type this is (battery, distance sensor, PID axis…);
 /// 0 for a message there is one of.
-fn instance(m: &MavMessage) -> u8 {
+pub(crate) fn instance(m: &MavMessage) -> u8 {
     match m {
         MavMessage::BATTERY_STATUS(x) => x.id,
         MavMessage::DISTANCE_SENSOR(x) => x.id,
         MavMessage::HYGROMETER_SENSOR(x) => x.id,
         MavMessage::AIRSPEED(x) => x.id,
+        MavMessage::SERVO_OUTPUT_RAW(x) => x.port,
         MavMessage::PID_TUNING(x) => x.axis as u8,
         _ => 0,
     }
@@ -713,23 +714,188 @@ impl Zone {
         let inside = match &self.shape {
             Shape::Circle { lat, lon, radius } => radius - distance_m(at.0, at.1, *lat, *lon),
             Shape::Polygon(corners) => {
-                // Meters east and north of the vehicle, which is then the origin.
-                let flat: Vec<_> = corners.iter().map(|&(lat, lon)| ((lon - at.1) * at.0.to_radians().cos() * M_PER_DEG, (lat - at.0) * M_PER_DEG)).collect();
-                let (mut nearest, mut within) = (f64::INFINITY, false);
-                for (i, &(x2, y2)) in flat.iter().enumerate() {
-                    let (x1, y1) = flat[(i + flat.len() - 1) % flat.len()];
-                    let (dx, dy) = (x2 - x1, y2 - y1);
-                    let len2 = dx * dx + dy * dy;
-                    let t = if len2 > 0.0 { (-(x1 * dx + y1 * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
-                    nearest = nearest.min((x1 + t * dx).hypot(y1 + t * dy));
-                    if (y1 > 0.0) != (y2 > 0.0) && x1 - y1 * dx / dy > 0.0 {
-                        within = !within;
-                    }
-                }
-                if within { nearest } else { -nearest }
+                let corners = plane::polygon(corners, at);
+                let nearest = plane::edges(&corners).map(|(a, b)| plane::distance_to(a, b)).fold(f64::INFINITY, f64::min);
+                if plane::Area::Polygon(corners).contains((0.0, 0.0)) { nearest } else { -nearest }
             }
         };
         if self.inclusion { inside } else { -inside }
+    }
+}
+
+/// Meters from `at` to the edge of the inclusion areas taken together (being in any one of them is
+/// enough); negative outside them all. An edge inside another of the areas is no edge.
+fn union_margin(areas: &[&Zone], at: (f64, f64)) -> Option<f64> {
+    let nearest = areas.iter().map(|z| z.margin(at)).reduce(f64::max)?;
+    if nearest < 0.0 || areas.len() < 2 {
+        return Some(nearest);
+    }
+    let flat: Vec<plane::Area> = areas
+        .iter()
+        .map(|z| match &z.shape {
+            Shape::Polygon(corners) => plane::Area::Polygon(plane::polygon(corners, at)),
+            Shape::Circle { lat, lon, radius } => plane::Area::Circle(plane::polygon(&[(*lat, *lon)], at)[0], *radius),
+        })
+        .collect();
+    Some(plane::union_edge(&flat).unwrap_or(nearest))
+}
+
+/// Areas on a flat map around the vehicle, which is at 0, 0: meters east and north of it.
+mod plane {
+    use super::M_PER_DEG;
+    use std::f64::consts::{PI, TAU};
+
+    pub type Point = (f64, f64);
+    /// How far to each side of an edge to look for what is there, m.
+    const SIDE: f64 = 0.01;
+
+    pub enum Area {
+        Polygon(Vec<Point>),
+        Circle(Point, f64),
+    }
+
+    /// Corners (lat, lon) seen from `at`. Each follows on from the one before, the short way, so
+    /// an area across the 180° meridian stays in one piece.
+    pub fn polygon(corners: &[Point], at: Point) -> Vec<Point> {
+        let short = |d: f64| if d > 180.0 { d - 360.0 } else if d < -180.0 { d + 360.0 } else { d };
+        let (mut before, mut east) = (at.1, 0.0);
+        let per_lon = at.0.to_radians().cos() * M_PER_DEG;
+        corners
+            .iter()
+            .map(|&(lat, lon)| {
+                east += short(lon - before);
+                before = lon;
+                (east * per_lon, (lat - at.0) * M_PER_DEG)
+            })
+            .collect()
+    }
+
+    pub fn edges(corners: &[Point]) -> impl Iterator<Item = (Point, Point)> + '_ {
+        (0..corners.len()).map(|i| (corners[(i + corners.len() - 1) % corners.len()], corners[i]))
+    }
+
+    fn along((a, b): (Point, Point), t: f64) -> Point {
+        (a.0 + t * (b.0 - a.0), a.1 + t * (b.1 - a.1))
+    }
+
+    /// From the vehicle to the nearest point between `a` and `b`.
+    pub fn distance_to(a: Point, b: Point) -> f64 {
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len2 = dx * dx + dy * dy;
+        let t = if len2 > 0.0 { (-(a.0 * dx + a.1 * dy) / len2).clamp(0.0, 1.0) } else { 0.0 };
+        let p = along((a, b), t);
+        p.0.hypot(p.1)
+    }
+
+    /// Where between `a` (0) and `b` (1) the edge crosses the circle.
+    fn line_circle((a, b): (Point, Point), c: Point, r: f64) -> Vec<f64> {
+        let (dx, dy, fx, fy) = (b.0 - a.0, b.1 - a.1, a.0 - c.0, a.1 - c.1);
+        let (qa, qb, qc) = (dx * dx + dy * dy, 2.0 * (fx * dx + fy * dy), fx * fx + fy * fy - r * r);
+        let root = qb * qb - 4.0 * qa * qc;
+        if qa == 0.0 || root < 0.0 {
+            return Vec::new();
+        }
+        [-1.0, 1.0].map(|s| (-qb + s * root.sqrt()) / (2.0 * qa)).into_iter().filter(|t| (0.0..=1.0).contains(t)).collect()
+    }
+
+    impl Area {
+        pub fn contains(&self, p: Point) -> bool {
+            match self {
+                Area::Circle(c, r) => (p.0 - c.0).hypot(p.1 - c.1) < *r,
+                Area::Polygon(corners) => edges(corners).fold(false, |within, (a, b)| {
+                    let crosses = (a.1 > p.1) != (b.1 > p.1) && a.0 + (p.1 - a.1) * (b.0 - a.0) / (b.1 - a.1) > p.0;
+                    within != crosses
+                }),
+            }
+        }
+
+        /// Where the edge `e` crosses this area's: 0 to 1 along it.
+        fn cuts(&self, e: (Point, Point)) -> Vec<f64> {
+            match self {
+                Area::Circle(c, r) => line_circle(e, *c, *r),
+                Area::Polygon(corners) => edges(corners)
+                    .filter_map(|(c, d)| {
+                        let (r, s, q) = ((e.1.0 - e.0.0, e.1.1 - e.0.1), (d.0 - c.0, d.1 - c.1), (c.0 - e.0.0, c.1 - e.0.1));
+                        let cross = r.0 * s.1 - r.1 * s.0;
+                        let (t, u) = ((q.0 * s.1 - q.1 * s.0) / cross, (q.0 * r.1 - q.1 * r.0) / cross);
+                        (cross != 0.0 && (0.0..=1.0).contains(&t) && (0.0..=1.0).contains(&u)).then_some(t)
+                    })
+                    .collect(),
+            }
+        }
+
+        /// Where on the circle (`c`, `r`) this area's edge crosses it: angles, 0 to 2π.
+        fn cuts_circle(&self, c: Point, r: f64) -> Vec<f64> {
+            match self {
+                Area::Polygon(corners) => edges(corners)
+                    .flat_map(|e| line_circle(e, c, r).into_iter().map(move |t| along(e, t)))
+                    .map(|p| (p.1 - c.1).atan2(p.0 - c.0).rem_euclid(TAU))
+                    .collect(),
+                Area::Circle(o, or) => {
+                    let (dx, dy) = (o.0 - c.0, o.1 - c.1);
+                    let d = dx.hypot(dy);
+                    let half = (d * d + r * r - or * or) / (2.0 * d * r);
+                    if d == 0.0 || half.abs() > 1.0 {
+                        return Vec::new();
+                    }
+                    [-1.0, 1.0].map(|s| (dy.atan2(dx) + s * half.acos()).rem_euclid(TAU)).to_vec()
+                }
+            }
+        }
+    }
+
+    /// From the vehicle to the nearest edge of all the areas taken together.
+    pub fn union_edge(areas: &[Area]) -> Option<f64> {
+        let inside = |p: Point| areas.iter().any(|a| a.contains(p));
+        // An edge between two of the areas, or inside one, has an area on both sides.
+        let outer = |p: Point, side: Point| !(inside((p.0 + side.0, p.1 + side.1)) && inside((p.0 - side.0, p.1 - side.1)));
+        let mut nearest = f64::INFINITY;
+        for (i, area) in areas.iter().enumerate() {
+            let others = || areas.iter().enumerate().filter(move |(j, _)| *j != i).map(|(_, a)| a);
+            match area {
+                Area::Polygon(corners) => {
+                    for e in edges(corners) {
+                        let (dx, dy) = (e.1.0 - e.0.0, e.1.1 - e.0.1);
+                        let len = dx.hypot(dy);
+                        let side = (-dy / len * SIDE, dx / len * SIDE);
+                        let mut at: Vec<f64> = others().flat_map(|o| o.cuts(e)).chain([0.0, 1.0]).collect();
+                        at.sort_by(f64::total_cmp);
+                        for w in at.windows(2).filter(|w| (w[1] - w[0]) * len > SIDE) {
+                            if outer(along(e, (w[0] + w[1]) / 2.0), side) {
+                                nearest = nearest.min(distance_to(along(e, w[0]), along(e, w[1])));
+                            }
+                        }
+                    }
+                }
+                Area::Circle(c, r) => {
+                    let on = |a: f64| (c.0 + r * a.cos(), c.1 + r * a.sin());
+                    let mut at: Vec<f64> = others().flat_map(|o| o.cuts_circle(*c, *r)).collect();
+                    at.sort_by(f64::total_cmp);
+                    // The last arc goes round to the first cut; no cuts: the whole circle.
+                    let first = at.first().copied().unwrap_or(0.0);
+                    at.push(first + TAU);
+                    if at.len() == 1 {
+                        at.insert(0, 0.0);
+                    }
+                    // The point of the circle nearest to the vehicle.
+                    let facing = if *c == (0.0, 0.0) { 0.0 } else { (-c.1).atan2(-c.0) };
+                    for w in at.windows(2).filter(|w| (w[1] - w[0]) * r > SIDE) {
+                        let (mid, half) = ((w[0] + w[1]) / 2.0, (w[1] - w[0]) / 2.0);
+                        if !outer(on(mid), (mid.cos() * SIDE, mid.sin() * SIDE)) {
+                            continue;
+                        }
+                        let off = ((facing - mid + PI).rem_euclid(TAU) - PI).abs();
+                        let d = if off <= half {
+                            (c.0.hypot(c.1) - r).abs()
+                        } else {
+                            [w[0], w[1]].map(|a| on(a).0.hypot(on(a).1)).into_iter().fold(f64::INFINITY, f64::min)
+                        };
+                        nearest = nearest.min(d);
+                    }
+                }
+            }
+        }
+        nearest.is_finite().then_some(nearest)
     }
 }
 
@@ -753,6 +919,11 @@ impl Vehicle<'_> {
     fn number(&self, name: &str, inst: u8, path: &str) -> Option<f64> {
         field(self.message(name, inst)?, path)?.as_f64()
     }
+    /// A gimbal message: the autopilot's own, else one from a gimbal on the same vehicle.
+    fn gimbal_message(&self, name: &str) -> Option<&MavMessage> {
+        let id = MavMessage::message_id_from_name(name)?;
+        self.latest.iter().filter(|((m, _), _)| *m == id).min_by_key(|((_, from), _)| *from).map(|(_, m)| m)
+    }
     /// The length of a vector of three fields.
     fn length(&self, name: &str, axes: [&str; 3]) -> Option<f64> {
         let mut sum = 0.0;
@@ -760,6 +931,20 @@ impl Vehicle<'_> {
             sum += self.number(name, 0, a)?.powi(2);
         }
         Some(sum.sqrt())
+    }
+    /// Where GPS 1 or 2 says it is, while it has a fix. Only 0, 0 together means "nowhere": on the
+    /// equator or the Greenwich meridian one of them is rightly 0.
+    fn gps_position(&self, gps: usize) -> Option<(f64, f64)> {
+        let (fix, lat, lon) = match (gps, self.message("GPS_RAW_INT", 0), self.message("GPS2_RAW", 0)) {
+            (1, Some(MavMessage::GPS_RAW_INT(x)), _) => (x.fix_type as u8, x.lat, x.lon),
+            (2, _, Some(MavMessage::GPS2_RAW(x))) => (x.fix_type as u8, x.lat, x.lon),
+            _ => return None,
+        };
+        (fix >= 2 && (lat, lon) != (0, 0)).then(|| (f64::from(lat) * 1e-7, f64::from(lon) * 1e-7))
+    }
+    fn ahrs2_position(&self) -> Option<(f64, f64)> {
+        let Some(MavMessage::AHRS2(x)) = self.message("AHRS2", 0) else { return None };
+        ((x.lat, x.lng) != (0, 0)).then(|| (f64::from(x.lat) * 1e-7, f64::from(x.lng) * 1e-7))
     }
     fn battery(&self, i: usize) -> Option<&crate::calibration::Battery> {
         self.v.batteries.iter().find(|b| usize::from(b.id) == i)
@@ -788,7 +973,8 @@ impl Vehicle<'_> {
         let areas = if kinds & 4 != 0 { &self.fence[..] } else { &[] };
         // In any one of the inclusion areas (PX4, or ArduPilot's option), or in all of them.
         let any = self.v.firmware == Firmware::Px4 || self.param("FENCE_OPTIONS").is_some_and(|o| o as u32 & 2 != 0);
-        let inclusion = areas.iter().filter(|z| z.inclusion).map(|z| z.margin(at)).reduce(if any { f64::max } else { f64::min });
+        let inclusion: Vec<&Zone> = areas.iter().filter(|z| z.inclusion).collect();
+        let inclusion = if any { union_margin(&inclusion, at) } else { inclusion.iter().map(|z| z.margin(at)).reduce(f64::min) };
         let exclusion = areas.iter().filter(|z| !z.inclusion).map(|z| z.margin(at));
         let radius = if kinds & 2 != 0 { self.param("FENCE_RADIUS") } else { self.param("GF_MAX_HOR_DIST") };
         let circle = radius.filter(|&r| r > 0.0).and_then(|r| Some(r - self.home_distance()?));
@@ -822,7 +1008,7 @@ impl Vehicle<'_> {
             let (p, y) = (pitch.to_radians(), yaw.to_radians());
             [p.cos() * y.cos(), p.cos() * y.sin(), -p.sin()]
         };
-        let ([x, y, z], from_nose) = if let Some(MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(g)) = self.message("GIMBAL_DEVICE_ATTITUDE_STATUS", 0) {
+        let ([x, y, z], from_nose) = if let Some(MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(g)) = self.gimbal_message("GIMBAL_DEVICE_ATTITUDE_STATUS") {
             use apm::GimbalDeviceFlags as F;
             let [w, x, y, z] = g.q.map(f64::from);
             // The flags say what the yaw is from; gimbals from before those two: north when locked.
@@ -851,7 +1037,7 @@ impl Vehicle<'_> {
     /// The gimbal's roll, pitch, yaw in degrees, from whichever message the autopilot sends.
     #[allow(deprecated)] // MOUNT_ORIENTATION: what older gimbals still send
     fn gimbal(&self) -> Option<[f64; 3]> {
-        if let Some(MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(g)) = self.message("GIMBAL_DEVICE_ATTITUDE_STATUS", 0) {
+        if let Some(MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(g)) = self.gimbal_message("GIMBAL_DEVICE_ATTITUDE_STATUS") {
             let [w, x, y, z] = g.q.map(f64::from);
             return Some([
                 (2.0 * (w * x + y * z)).atan2(1.0 - 2.0 * (x * x + y * y)).to_degrees(),
@@ -859,10 +1045,10 @@ impl Vehicle<'_> {
                 (2.0 * (w * z + x * y)).atan2(1.0 - 2.0 * (y * y + z * z)).to_degrees(),
             ]);
         }
-        if let Some(MavMessage::MOUNT_STATUS(m)) = self.message("MOUNT_STATUS", 0) {
+        if let Some(MavMessage::MOUNT_STATUS(m)) = self.gimbal_message("MOUNT_STATUS") {
             return Some([m.pointing_b, m.pointing_a, m.pointing_c].map(|x| f64::from(x) / 100.0));
         }
-        match self.message("MOUNT_ORIENTATION", 0) {
+        match self.gimbal_message("MOUNT_ORIENTATION") {
             Some(MavMessage::MOUNT_ORIENTATION(m)) => Some([m.roll, m.pitch, m.yaw].map(f)),
             _ => None,
         }
@@ -902,6 +1088,10 @@ fn chars(bytes: &[u8]) -> String {
 pub struct Sources {
     watched: BTreeSet<String>,
     vehicles: BTreeMap<u8, Heard>,
+    /// The vehicles as [`Sources::history`] goes through a log's past.
+    past: BTreeMap<u8, VehicleState>,
+    /// Counts [`Sources::clear`]s.
+    epoch: u64,
 }
 
 impl Sources {
@@ -934,13 +1124,45 @@ impl Sources {
             }
             MavMessage::HEARTBEAT(_) => h.track.armed(v.armed),
             MavMessage::GLOBAL_POSITION_INT(p) => h.track.position(v, p.time_boot_ms),
-            MavMessage::CAMERA_FEEDBACK(_) => h.track.photo_at = h.track.boot_ms,
+            // Not the one already heard again (a played log repeats the last one after a jump).
+            MavMessage::CAMERA_FEEDBACK(_) if h.latest.get(&(m.message_id(), 0)) != Some(m) => h.track.photo_at = h.track.boot_ms,
             _ => {}
         }
         let id = m.message_id();
         if table().messages.contains(&id) {
             h.latest.insert((id, instance(m)), m.clone());
         }
+    }
+
+    /// Note what a gimbal that is a component of its own says (the autopilot's other messages
+    /// must come from the autopilot). True when it was one.
+    #[allow(deprecated)] // MOUNT_ORIENTATION: what older gimbals still send
+    pub fn record_gimbal(&mut self, sysid: u8, compid: u8, m: &MavMessage) -> bool {
+        let gimbal = matches!(m, MavMessage::GIMBAL_DEVICE_ATTITUDE_STATUS(_) | MavMessage::MOUNT_STATUS(_) | MavMessage::MOUNT_ORIENTATION(_));
+        if gimbal {
+            self.vehicles.entry(sysid).or_default().latest.insert((m.message_id(), compid), m.clone());
+        }
+        gimbal
+    }
+
+    /// Note a message from a played log's past, after a jump: what adds up over the flight can't
+    /// be had from the last messages alone.
+    pub fn history(&mut self, h: &MavHeader, m: &MavMessage) {
+        let Ok(sysid) = u8::try_from(h.system_id) else { return };
+        if !self.past.contains_key(&sysid) && matches!(m, MavMessage::HEARTBEAT(hb) if crate::vehicle::is_vehicle_heartbeat(hb)) {
+            self.past.insert(sysid, VehicleState::new(sysid, h.component_id));
+        }
+        let Some(mut v) = self.past.remove(&sysid) else { return };
+        if v.compid == h.component_id {
+            v.update(h, m);
+            self.record(&v, m);
+        }
+        self.past.insert(sysid, v);
+    }
+
+    /// Changes when the vehicles are forgotten: what was read before then is not for now.
+    pub fn epoch(&self) -> u64 {
+        self.epoch
     }
 
     /// Note a parameter of `sysid`'s autopilot, if a source uses it.
@@ -971,6 +1193,8 @@ impl Sources {
     /// Forget the vehicles (the link closed); what the UI shows stays.
     pub fn clear(&mut self) {
         self.vehicles.clear();
+        self.past.clear();
+        self.epoch += 1;
     }
 }
 
@@ -1048,7 +1272,7 @@ mod tests {
     fn formulas_read_messages_that_are_kept() {
         let src = include_str!("sources.rs");
         let src = &src[..src.find("#[cfg(test)]").unwrap()];
-        for call in ["c.number(\"", "c.length(\"", "c.message(\"", "self.message(\""] {
+        for call in ["c.number(\"", "c.length(\"", "c.message(\"", "self.message(\"", "self.gimbal_message(\""] {
             for rest in src.split(call).skip(1) {
                 let name = rest.split('"').next().unwrap();
                 let id = MavMessage::message_id_from_name(name).unwrap_or_else(|| panic!("no message {name}"));
@@ -1206,6 +1430,93 @@ mod tests {
     }
 
     #[test]
+    fn a_geofence_across_the_180_meridian() {
+        let mut r = Rig::new();
+        (r.v.lat, r.v.lon, r.v.has_position) = (10.0, 180.0, true);
+        let item = |lat, lon| MissionItem { command: 5001, param1: 4.0, ..MissionItem::home(lat, lon, 0.0) };
+        r.s.fence(1, &[item(9.99, 179.99), item(10.01, 179.99), item(10.01, -179.99), item(9.99, -179.99)]);
+        let east = 0.01 * M_PER_DEG * 10f64.to_radians().cos();
+        assert!((r.number("fenceDist") - east).abs() < 1.0);
+        r.v.lon = -179.98;
+        assert!((r.number("fenceDist") + east).abs() < 1.0);
+    }
+
+    /// In any of the areas is enough: an edge inside another one is no edge.
+    #[test]
+    fn areas_taken_together() {
+        use plane::{Area, union_edge};
+        let near = |areas: &[Area], d: f64| {
+            let got = union_edge(areas).unwrap();
+            assert!((got - d).abs() < 0.02, "{got}, not {d}");
+        };
+        let square = |x: f64, y: f64, half: f64| Area::Polygon(vec![(x - half, y - half), (x - half, y + half), (x + half, y + half), (x + half, y - half)]);
+        // Between the centers, 150 m apart: the edge is where the circles meet.
+        near(&[Area::Circle((-75.0, 0.0), 100.0), Area::Circle((75.0, 0.0), 100.0)], (100f64.powi(2) - 75f64.powi(2)).sqrt());
+        near(&[Area::Circle((0.0, 0.0), 10.0), Area::Circle((0.0, 0.0), 100.0)], 100.0);
+        // Two squares side by side: not the edge they share. The same one twice: one.
+        near(&[square(-40.0, 0.0, 50.0), square(60.0, 0.0, 50.0)], 50.0);
+        near(&[square(20.0, 0.0, 50.0), square(20.0, 0.0, 50.0)], 30.0);
+        // Overlapping squares; a circle over an edge.
+        near(&[square(-40.0, 0.0, 50.0), square(40.0, 10.0, 50.0)], 10f64.hypot(40.0));
+        near(&[square(-40.0, 0.0, 50.0), Area::Circle((10.0, 0.0), 30.0)], 10f64.hypot(30.0));
+        // The whole way: PX4, two circles 150 m apart.
+        let mut r = Rig::new();
+        r.at(1000, 418_500_000, 50_000);
+        let off = 75.0 / M_PER_DEG;
+        let circle = |lat| MissionItem { command: 5003, param1: 100.0, ..MissionItem::home(lat, -87.6, 0.0) };
+        r.s.fence(1, &[circle(41.85 - off), circle(41.85 + off)]);
+        r.s.param(1, "FENCE_OPTIONS", 2.0);
+        assert!((r.number("fenceDist") - 66.1).abs() < 0.5);
+    }
+
+    #[test]
+    fn positions_on_the_equator_and_the_greenwich_meridian() {
+        let mut r = Rig::new();
+        let gps = |fix_type, lat, lon| MavMessage::GPS_RAW_INT(apm::GPS_RAW_INT_DATA { fix_type, lat, lon, ..Default::default() });
+        r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 0, 300_000_000));
+        assert_eq!((r.number("gps1Lat"), r.number("gps1Lon")), (0.0, 30.0));
+        r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 0, 0));
+        assert_eq!((r.get("gps1Lat"), r.get("gps1Lon")), (None, None));
+        r.hear(gps(apm::GpsFixType::GPS_FIX_TYPE_NO_FIX, 10, 300_000_000));
+        assert_eq!(r.get("gps1Lon"), None);
+        r.hear(MavMessage::AHRS2(apm::AHRS2_DATA { lat: 515_000_000, lng: 0, ..Default::default() }));
+        assert_eq!((r.number("ahrs2Lat"), r.number("ahrs2Lon")), (51.5, 0.0));
+    }
+
+    /// After a jump in a played log, going through its past gives the totals playing it gives.
+    #[test]
+    fn history_rebuilds_the_flights_totals() {
+        let heartbeat = |armed| MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            base_mode: if armed { apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { apm::MavModeFlag::empty() },
+            ..Default::default()
+        });
+        let position = |s: u32| MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { time_boot_ms: s * 1000, lat: 418_500_000 + s as i32 * 1000, lon: -876_000_000, relative_alt: 50_000, ..Default::default() });
+        let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let mut r = Rig::new();
+        r.s.history(&h, &heartbeat(false));
+        r.s.history(&h, &position(1));
+        r.s.history(&h, &heartbeat(true));
+        let photo = MavMessage::CAMERA_FEEDBACK(apm::CAMERA_FEEDBACK_DATA { img_idx: 4, ..Default::default() });
+        for s in 2..=101 {
+            r.s.history(&h, &position(s));
+            if s == 91 {
+                r.s.history(&h, &photo);
+            }
+        }
+        // Then the last message of each kind, as the state is caught up.
+        for m in [heartbeat(true), photo, position(101)] {
+            r.hear(m);
+        }
+        assert_eq!((r.text("flightTime"), r.text("photoAge")), ("1:40".into(), "0:10".into()));
+        assert!((r.number("distTraveled") - 1112.0).abs() < 15.0);
+        let epoch = r.s.epoch();
+        r.s.clear();
+        assert!(r.s.epoch() != epoch && r.get("flightTime").is_none());
+    }
+
+    #[test]
     fn gimbal_ground_point() {
         let mut r = Rig::new();
         r.at(1000, 418_500_000, 100_000);
@@ -1228,6 +1539,13 @@ mod tests {
         r.hear(device(apm::GimbalDeviceFlags::GIMBAL_DEVICE_FLAGS_YAW_LOCK));
         near(offset(&mut r), (100.0, 0.0));
         assert!((r.number("gimbalPitch") + 45.0).abs() < 0.01);
+        // From a gimbal that is a component of its own: used until the autopilot says it itself.
+        let mut r = Rig::new();
+        assert!(r.s.record_gimbal(1, 154, &mount(-30.0, 0.0)));
+        assert!(!r.s.record_gimbal(1, 154, &MavMessage::HEARTBEAT(Default::default())));
+        assert_eq!(r.number("gimbalPitch"), -30.0);
+        r.hear(mount(-60.0, 0.0));
+        assert_eq!(r.number("gimbalPitch"), -60.0);
     }
 
     #[test]

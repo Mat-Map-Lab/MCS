@@ -177,6 +177,44 @@ mod tests {
     }
 
     #[test]
+    fn stopping_the_wait_leaves_a_link_that_is_back_alone() {
+        let (hub, rx) = setup(WAIT);
+        let (_port, _board, _) = plug_in(&hub);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        hub.stop_reconnecting();
+        assert!(hub.is_connected());
+        assert!(rx.recv_timeout(Duration::from_millis(100)).is_err());
+    }
+
+    #[test]
+    fn a_port_back_too_late_isnt_opened() {
+        let (hub, rx) = setup(Duration::ZERO);
+        let (_port, board, _) = plug_in(&hub); // the port stays: it could be opened
+        drop(board);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        assert!(rx.recv_timeout(WAIT).unwrap().error.unwrap().contains("CONNECT"));
+        assert!(!hub.is_connected());
+    }
+
+    /// The reader may fail before `connect` has announced the link.
+    #[test]
+    fn a_link_that_fails_as_it_opens_is_never_left_connected() {
+        for _ in 0..20 {
+            let (hub, rx) = setup(WAIT);
+            hub.set_auto_reconnect(false);
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = l.local_addr().unwrap().port();
+            let board = std::thread::spawn(move || drop(l.accept()));
+            hub.connect(LinkConfig::TcpOut { host: "127.0.0.1".into(), port }).unwrap();
+            board.join().unwrap();
+            assert!(rx.recv_timeout(WAIT).unwrap().connected);
+            assert!(!rx.recv_timeout(WAIT).unwrap().connected);
+            assert!(!hub.link_status().connected);
+        }
+    }
+
+    #[test]
     fn it_gives_up_after_a_while() {
         let (hub, rx) = setup(Duration::from_millis(100));
         let (port, board, _) = plug_in(&hub);

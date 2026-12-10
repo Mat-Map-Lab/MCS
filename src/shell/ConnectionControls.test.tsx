@@ -21,7 +21,8 @@ describe("reconnecting after a serial link drops", () => {
     expect(app.telemetry.messagesStore.get()[0].text).toMatch(/Link lost \(COM9 @ 115200\): gone\. Reconnecting/);
     fireEvent.click(button);
     await settle();
-    expect(app.commands().map((c) => c.cmd)).toContain("disconnect");
+    expect(app.commands().map((c) => c.cmd)).toContain("stop_reconnecting");
+    expect(app.commands().map((c) => c.cmd)).not.toContain("disconnect");
     await act(() => app.emit("link-status", { ...status, error: null, reconnecting: false }));
     expect(screen.getByRole("button", { name: /CONNECT/ })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /RECONNECTING/ })).toBeNull();

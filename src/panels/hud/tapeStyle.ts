@@ -53,7 +53,7 @@ type Saved<T> = { [K in keyof T]?: T[K] extends object ? Saved<T[K]> : T[K] };
 
 /** The saved bands over the defaults (anything unusable in a saved file falls back too). */
 export function getSpeedBands(): SpeedBands {
-  const s = getSetting<Saved<SpeedBands>>(SPEED_BANDS_KEY, {});
+  const s = getSetting<Saved<SpeedBands> | null>(SPEED_BANDS_KEY, {}) ?? {}; // null: an edited profile
   const d = DEFAULT_SPEED_BANDS;
   const limit = (k: Limit): LimitSource => {
     const l = s.limits?.[k];
@@ -128,7 +128,7 @@ export const DEFAULT_TARGETS: TargetStyles = {
 };
 
 export function getTargetStyles(): TargetStyles {
-  const s = getSetting<Saved<TargetStyles>>(TARGETS_KEY, {});
+  const s = getSetting<Saved<TargetStyles> | null>(TARGETS_KEY, {}) ?? {};
   const one = (t: Tape): TargetStyle => ({
     showMarker: s[t]?.showMarker !== false,
     showBar: s[t]?.showBar !== false,

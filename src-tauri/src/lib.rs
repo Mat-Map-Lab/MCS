@@ -184,6 +184,13 @@ async fn named_values(state: State<'_, AppState>, sysid: u8) -> Result<Vec<Strin
     Ok(state.hub.named_values(sysid))
 }
 
+/// Stop waiting for a dropped link to come back; does nothing when it is open again.
+#[tauri::command]
+async fn stop_reconnecting(state: State<'_, AppState>) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.stop_reconnecting()).await.map_err(|e| e.to_string())
+}
+
 /// Open a serial link again by itself after it drops (SYSTEM > Settings setting, sent by the UI at
 /// start and when changed).
 #[tauri::command]
@@ -787,6 +794,7 @@ pub fn run() {
             set_map_online,
             set_keep_awake,
             set_auto_reconnect,
+            stop_reconnecting,
             map_cache_dir,
             chart_status,
             loop_status,

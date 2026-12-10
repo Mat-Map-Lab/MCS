@@ -256,13 +256,14 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
 /// list the log shows the vehicle had at the moment shown (empty when the log has none).
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
+    let epoch = hub.sources_epoch();
     if let Some(player) = hub.playback() {
         let mission = player.mission(sysid, kind);
         if kind == MissionKind::Mission {
             hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
         }
         if kind == MissionKind::Fence {
-            hub.remember_fence(sysid, &mission.items);
+            hub.remember_fence(epoch, sysid, &mission.items);
         }
         return Ok(mission);
     }
@@ -328,19 +329,20 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
         hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
     }
     if kind == MissionKind::Fence {
-        hub.remember_fence(sysid, &items);
+        hub.remember_fence(epoch, sysid, &items);
     }
     Ok(Mission { home, items })
 }
 
 /// Replace the vehicle's mission, fence or rally list.
 pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
+    let epoch = hub.sources_epoch();
     upload_list(hub, sysid, kind, mission, progress)?;
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
     }
     if kind == MissionKind::Fence {
-        hub.remember_fence(sysid, &mission.items);
+        hub.remember_fence(epoch, sysid, &mission.items);
     }
     Ok(())
 }

@@ -7,7 +7,7 @@ import { api } from "../../core/api";
 import { FIELDS, FIELD_BY_ID, type FieldDef, fieldUnit } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
-import { vehicleStore } from "../../core/telemetry";
+import { linkStore, vehicleStore } from "../../core/telemetry";
 import { tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
 import { METRIC, type Units, convert, decimalsFor } from "../../core/units";
@@ -147,11 +147,14 @@ export function startSourceWatch() {
  *  (and again when a telemetry log jumps). Rust notes the values as they arrive. */
 function startSourceParamReads() {
   let sysid: number | null = null;
+  let link = linkStore.get().link;
   let tried = new Set<string>();
   let busy = false;
   const check = async () => {
     const v = vehicleStore.get();
-    if (!v?.connected || v.sysid !== sysid) {
+    // Rust forgets the values with the link, even when the same vehicle is back at once.
+    if (!v?.connected || v.sysid !== sysid || link !== linkStore.get().link) {
+      link = linkStore.get().link;
       sysid = v?.connected ? v.sysid : null;
       tried = new Set();
     }

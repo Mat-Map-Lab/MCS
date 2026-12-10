@@ -15,6 +15,9 @@ export interface ParamState {
   sysid: number | null;
   /** Component of `sysid` the list came from (picked in the connection bar). */
   compid: number | null;
+  /** The link it was read on (`LinkStatus.link`): on another one, the same ids may be another
+   *  vehicle, so the list is neither used for it nor written to it until read again. */
+  link: number;
   /** "1-ADSB" when the list is from a component other than the vehicle's autopilot (an ADS-B
    *  receiver, an mLRS radio): no parameter dictionary, and the vehicle's pages don't use it. */
   component: string | null;
@@ -37,6 +40,7 @@ export interface ParamState {
 const empty: ParamState = {
   sysid: null,
   compid: null,
+  link: 0,
   component: null,
   firmware: null,
   params: [],
@@ -82,15 +86,18 @@ export const listMeta = (meta: MetaState | null, s: ParamState = paramStore.get(
 
 export const metaFor = (name: string): ParamMeta | undefined => listMeta(metaStore.get())?.params[name];
 
+/** The list was read on the link open now. */
+export const onThisLink = (s: ParamState): boolean => s.link === linkStore.get().link;
+
 /** The list came from the autopilot of `v`, which is connected: the vehicle's own pages
  *  (VEHICLE pages, Actions, the map) may use and write it. */
 export function fromAutopilot(s: ParamState, v: VehicleState | null | undefined): boolean {
-  return s.sysid !== null && s.component === null && !!v?.connected && v.sysid === s.sysid;
+  return s.sysid !== null && s.component === null && !!v?.connected && v.sysid === s.sysid && onThisLink(s);
 }
 
 /** The component the list came from is still on the link: it can be written / committed. */
 export function fromLink(s: ParamState, snap: Snapshot = snapshotStore.get()): boolean {
-  if (s.sysid === null || s.compid === null) return false;
+  if (s.sysid === null || s.compid === null || !onThisLink(s)) return false;
   if (s.component === null) return snap.vehicles.some((v) => v.sysid === s.sysid && v.connected);
   return snap.components.some((c) => c.sysid === s.sysid && c.compid === s.compid);
 }
@@ -108,7 +115,7 @@ export function isIntegerParam(p: Param): boolean {
 /** The first of `names` this vehicle's autopilot has (its parameters must have been read). */
 export function findParam(sysid: number, names: string[]): Param | undefined {
   const s = paramStore.get();
-  if (s.sysid !== sysid || s.component !== null) return undefined;
+  if (s.sysid !== sysid || s.component !== null || !onThisLink(s)) return undefined;
   for (const n of names) {
     const p = s.byName.get(n);
     if (p) return p;
@@ -161,7 +168,7 @@ export function autopilotParamValue(name: string): number | undefined {
   const s = paramStore.get();
   const v = vehicleStore.get();
   if (!v?.connected) return s.component === null ? s.byName.get(name)?.value : undefined;
-  if (s.sysid === v.sysid && s.component === null) {
+  if (s.sysid === v.sysid && s.component === null && onThisLink(s)) {
     const p = s.byName.get(name);
     if (p) return p.value;
   }
@@ -197,6 +204,7 @@ export async function refreshParams(target: ComponentId | null = selectedCompone
   const component = isAutopilot ? null : onLink ? componentLabel(onLink) : `${sysid}-COMPONENT ${compid}`;
   const firmware = isAutopilot ? vehicle.firmware : null;
   if (isAutopilot) fetched.add(sysid);
+  const link = linkStore.get().link;
   const waiting = paramStore.get().waitingForDisarm;
   update({ loading: { done: 0, total: 0 }, error: null, waitingForDisarm: isAutopilot && waiting === sysid ? null : waiting });
   try {
@@ -206,6 +214,7 @@ export async function refreshParams(target: ComponentId | null = selectedCompone
     setParams(set.params, {
       sysid,
       compid,
+      link,
       component,
       firmware,
       hasDefaults: set.hasDefaults,
@@ -334,12 +343,16 @@ export interface WriteResult {
   enabledFeature: boolean;
 }
 
+/** Why a list read before the link changed isn't written. */
+const READ_AGAIN = "These parameters were read on an earlier connection: press Refresh Params first";
+
 /** Write every pending edit (…_ENABLE last, as Mission Planner does, so a feature is set up
  *  before it's switched on). Each is confirmed by the value the vehicle reports back. */
 export async function writePending(): Promise<WriteResult> {
   const s = paramStore.get();
   if (s.writing) throw new Error("A write is already running");
   if (s.sysid === null) throw new Error("These parameters aren't from a connected vehicle");
+  if (!onThisLink(s)) throw new Error(READ_AGAIN);
   if (!fromLink(s)) throw new Error(s.component ? `${s.component} is no longer on the link` : "Vehicle not connected");
   const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));
   const result: WriteResult = { written: [], failed: [], rebootNeeded: [], enabledFeature: false };
@@ -348,6 +361,10 @@ export async function writePending(): Promise<WriteResult> {
     const p = paramStore.get().byName.get(name);
     const value = paramStore.get().pending.get(name);
     if (!p || value === undefined) continue;
+    if (!onThisLink(s)) {
+      result.failed.push(`${name}: the link dropped`);
+      continue;
+    }
     try {
       const got = await api.paramSet(s.sysid, s.compid, name, value, p.ptype);
       const cur = paramStore.get();
@@ -374,6 +391,7 @@ export async function writePending(): Promise<WriteResult> {
 export async function commitToFlash() {
   const s = paramStore.get();
   if (s.sysid === null) throw new Error("No vehicle");
+  if (!onThisLink(s)) throw new Error(READ_AGAIN);
   await api.paramsCommit(s.sysid, s.compid);
 }
 
@@ -505,8 +523,11 @@ export async function startParams() {
       }, 3000);
     }
   });
+  let lastLink = linkStore.get().link;
   linkStore.subscribe(() => {
-    if (!linkStore.get().connected) {
+    const { link, connected } = linkStore.get();
+    if (!connected || link !== lastLink) {
+      lastLink = link;
       fetched.clear();
       if (singleParamStore.get().sysid !== null) singleParamStore.set({ sysid: null, values: new Map() });
       if (paramStore.get().waitingForDisarm !== null) update({ waitingForDisarm: null });

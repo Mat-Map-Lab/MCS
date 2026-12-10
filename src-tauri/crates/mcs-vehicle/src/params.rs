@@ -321,11 +321,12 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     if !valid_name(name) {
         return Err(format!("invalid parameter name {name:?}"));
     }
+    let epoch = hub.sources_epoch();
     if let Some(player) = hub.playback() {
         let set = player.params(sysid, compid);
         let p = set.params.into_iter().find(|p| p.name == name);
         if let Some(p) = &p {
-            hub.remember_param(sysid, name, p.value);
+            hub.remember_param(epoch, sysid, name, p.value);
         }
         return p.map(|p| (p.value, p.ptype)).ok_or_else(|| format!("{name} isn't in the telemetry log"));
     }

@@ -402,6 +402,7 @@ export function HudLayoutEditor() {
                 <button onClick={() => update(sel.id, { visible: !selP.visible })}>{selP.visible ? "Hide" : "Show"}</button>
                 {isUserItem ? (
                   <ConfirmButton
+                    key={sel.id} // another item: asks again
                     confirmId="delete"
                     label="Delete item"
                     confirmLabel="Delete it?"

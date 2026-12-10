@@ -28,7 +28,7 @@ import { UNIT_CHOICES } from "../core/units";
 import { type CleanLogic, cleanLogic, controlsStore, rulesStore, saveControls, saveRules } from "../logic/engine";
 import { TILE_BY_TYPE } from "../panels/actions/actionTiles";
 import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
-import { USER_PREFIX } from "../panels/hud/userItems";
+import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "../shell/screens";
@@ -484,9 +484,10 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       }
     }
     // Keys the profile doesn't carry: the ones its writer knew were at their default there, so
-    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value.
+    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value,
+    // and so do the HUD items the user made here (mergeItems).
     const knows = new Set(strings(part.knows));
-    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && all.includes(k)) plan.writes.push([k, undefined]);
+    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && k !== USER_ITEMS_KEY && all.includes(k)) plan.writes.push([k, undefined]);
     plan.applied.push(cat.label);
   }
 
@@ -547,8 +548,15 @@ const knownUnit = (q: string, id: unknown) => !!(UNIT_CHOICES as Record<string, 
 /** A setting made of named items (ITEM_SETTINGS), merged item by item over this computer's: the
  *  items the profile's writer knew are the profile's (one it doesn't carry was at its default
  *  there); items it didn't know, newer than that MCS, keep their value here. A unit this version
- *  doesn't have keeps yours. Other settings: the profile's value as it is. */
+ *  doesn't have keeps yours. HUD user items (a list): the profile's, and yours it doesn't have.
+ *  Other settings: the profile's value as it is. */
 function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
+  if (key === USER_ITEMS_KEY) {
+    const here = savedValue(key);
+    const theirs = Array.isArray(v) ? v : [];
+    const ids = new Set(theirs.map((i) => i?.id));
+    return [...theirs, ...(Array.isArray(here) ? here.filter((i) => !ids.has(i?.id)) : [])];
+  }
   if (!(key in ITEM_SETTINGS) || !isObj(v)) return v;
   const current = savedValue(key);
   const out: Record<string, unknown> = isObj(current) ? { ...current } : {};

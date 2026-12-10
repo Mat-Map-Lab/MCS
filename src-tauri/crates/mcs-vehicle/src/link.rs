@@ -134,6 +134,9 @@ pub enum LinkEvent {
     /// A log being played jumped to another moment: forget the vehicles' state (the messages
     /// that follow rebuild it).
     Restart,
+    /// After a [`LinkEvent::Restart`]: a message from before the moment shown, for what adds up
+    /// over the flight only (the state itself follows as messages).
+    History(MavHeader, MavMessage),
 }
 
 /// Told about every message MCS sends (header, message); runs on the sending thread, so it must
@@ -184,9 +187,10 @@ impl Link {
             let conn = conn.clone();
             let stop = stop.clone();
             let serial = config.is_serial();
+            let udp = matches!(config, LinkConfig::UdpIn { .. } | LinkConfig::UdpOut { .. });
             std::thread::Builder::new()
                 .name("mav-reader".into())
-                .spawn(move || reader_loop(conn, stop, serial, on_event))?
+                .spawn(move || reader_loop(conn, stop, serial, udp, on_event))?
         };
         let heartbeat = {
             let conn = conn.clone();
@@ -244,7 +248,7 @@ impl Drop for Link {
     }
 }
 
-fn reader_loop<F>(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, serial: bool, mut on_event: F)
+fn reader_loop<F>(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, serial: bool, udp: bool, mut on_event: F)
 where
     F: FnMut(LinkEvent),
 {
@@ -269,10 +273,14 @@ where
             Err(MessageReadError::Io(e)) if is_timeout(&e) => {}
             Err(MessageReadError::Io(e)) => {
                 // UDP on Windows reports ConnectionReset when a previous send hit a closed port;
-                // that's harmless. Serial/TCP errors that persist mean the link is gone.
+                // that's harmless. On TCP it is the end (the vehicle's side closed with our data
+                // unread). Other serial/TCP errors that persist mean the link is gone.
                 io_errors_since_ok += 1;
-                let fatal = !matches!(e.kind(), io::ErrorKind::ConnectionReset)
-                    && (e.kind() == io::ErrorKind::UnexpectedEof || io_errors_since_ok > 20);
+                let fatal = match e.kind() {
+                    io::ErrorKind::ConnectionReset => !udp,
+                    io::ErrorKind::UnexpectedEof => true,
+                    _ => io_errors_since_ok > 20,
+                };
                 if fatal {
                     let _ = catch_unwind(AssertUnwindSafe(|| {
                         on_event(LinkEvent::Failed(e.to_string()))

@@ -244,7 +244,7 @@ describe("where the parameter and file pages are", () => {
     fireEvent.change(screen.getByPlaceholderText("Search name or description…"), { target: { value: "ARSPD" } });
     // A write is running (it goes on while VEHICLE isn't shown), with edits still to write.
     await app.sendTelemetry(vehicle());
-    paramStore.set({ ...paramStore.get(), sysid: 1, compid: 1, component: null, pending: new Map([["ARSPD_USE", 1]]), writing: { done: 1, total: 3 } });
+    paramStore.set({ ...paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, pending: new Map([["ARSPD_USE", 1]]), writing: { done: 1, total: 3 } });
     setup.unmount();
     setup = render(<VehicleView />);
     await waitFor(() => expect(screen.getByText("⟳ Refresh Params")).toBeInTheDocument());

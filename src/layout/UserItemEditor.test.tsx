@@ -57,6 +57,27 @@ describe("HUD user items", () => {
     expect(items.getUserItems()[0].source).toBe("named:rangeL");
   });
 
+  it("another vehicle or link: its own named values, and a late answer for the last one is ignored", async () => {
+    const answers: ((names: string[]) => void)[] = [];
+    const app = await startApp({ reply: (cmd) => (cmd === "named_values" ? new Promise((r) => answers.push(r)) : undefined) });
+    const editor = await import("./UserItemEditor");
+    const items = await import("../panels/hud/userItems");
+    await app.sendTelemetry(vehicle());
+    render(<editor.UserItemEditor id={items.addUserItem()} />);
+    fireEvent.click(screen.getByRole("button", { name: /text only/ }));
+    await act(() => app.sendTelemetry(vehicle({ airspeed: 5 }))); // same vehicle: not asked again
+    expect(answers).toHaveLength(1);
+    await act(() => app.sendTelemetry(vehicle({ sysid: 2 })));
+    expect(answers).toHaveLength(2);
+    await act(async () => answers[1](["two"]));
+    await act(async () => answers[0](["one"]));
+    expect(screen.getByRole("button", { name: "two" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "one" })).toBeNull();
+    await act(() => app.emit("link-status", { ...app.telemetry.linkStore.get(), link: 2 }));
+    expect(answers).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: "two" })).toBeNull();
+  });
+
   it("Rust is asked for the extra sources in use, only when they change", async () => {
     const { app, items } = await open();
     const asked = () => app.calls.filter((c) => c.cmd === "watch_sources").map((c) => c.args.ids);
@@ -90,6 +111,10 @@ describe("HUD user items", () => {
     await app.sendTelemetry(vehicle({ connected: false }));
     await app.sendTelemetry(vehicle());
     await waitFor(() => expect(read()).toEqual([...names, ...names]));
+    // Another link with no drop seen between: Rust has forgotten the values.
+    await app.emit("link-status", { ...app.telemetry.linkStore.get(), link: 2 });
+    await app.sendTelemetry(vehicle());
+    await waitFor(() => expect(read()).toEqual([...names, ...names, ...names]));
   });
 
   it("presets keep user items' places; ones made later are hidden, never deleted", async () => {
@@ -145,6 +170,18 @@ describe("LAYOUT > AHRS / HUD", () => {
     expect(screen.getByLabelText("Text")).toHaveValue("Payload");
     fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
     expect(screen.getAllByText("Payload").length).toBeGreaterThan(0); // in the element list
+    // Selecting another item takes the question back.
+    let other = "";
+    act(() => {
+      other = items.addUserItem();
+      items.changeUserItem(other, { text: "Other" });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
+    expect(screen.getByRole("button", { name: /Delete it\?/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Other"));
+    expect(screen.queryByRole("button", { name: /Delete it\?/ })).toBeNull();
+    act(() => items.deleteUserItem(other));
+    fireEvent.click(screen.getAllByText("Payload")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
     expect(items.getUserItems()).toHaveLength(1); // asks first
     await act(() => new Promise((r) => setTimeout(r, 400)));

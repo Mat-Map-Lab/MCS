@@ -59,8 +59,9 @@ cargo run -p mcs-vehicle --example sim_vehicle
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
   armed). **Load file / Save file** use Mission Planner's `.waypoints` format.
 - **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
-- A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back;
-  **RECONNECTING** meanwhile, click it to stop (SYSTEM > Settings turns this off).
+- A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
+  within 60 seconds; after that, press **CONNECT**. **RECONNECTING** meanwhile, click it to stop
+  (SYSTEM > Settings turns this off).
 - When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
   PLAN if you aren't already editing something).
 

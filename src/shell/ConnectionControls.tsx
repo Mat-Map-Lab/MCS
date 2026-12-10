@@ -43,10 +43,11 @@ export function ConnectionControls() {
     }
   };
 
-  const run = async (what: "Connect" | "Disconnect") => {
+  const run = async (what: "Connect" | "Disconnect" | "Stop waiting") => {
     setBusy(true);
     try {
       if (what === "Disconnect") await api.disconnect();
+      else if (what === "Stop waiting") await api.stopReconnecting();
       else await api.connect(config());
     } catch (e) {
       logMessage(`${what} failed: ${e}`, 3);
@@ -129,7 +130,7 @@ export function ConnectionControls() {
         <button
           key="reconnecting"
           className="conn-button reconnecting"
-          onClick={() => run("Disconnect")}
+          onClick={() => run("Stop waiting")}
           disabled={busy}
           title={`${link.description} dropped: MCS connects again when its port is back. Click to stop waiting.`}
         >

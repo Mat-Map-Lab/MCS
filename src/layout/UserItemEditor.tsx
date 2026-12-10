@@ -1,10 +1,10 @@
 // LAYOUT > AHRS / HUD: the settings of one user item (a line of text with a live value), shown with
 // its size and place when it is selected. The source list opens inside the panel.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { linkStore, vehicleStore } from "../core/telemetry";
 import {
   type ItemAlign, MAX_DECIMALS, MAX_TEXT, NAMED_PREFIX, type SourceInfo, USER_ITEMS_KEY, VALUE_MARK, allSources,
   changeUserItem, extraSourcesStore, getUserItems, loadExtraSources, sourceInfo,
@@ -92,10 +92,17 @@ function SourcePicker({ current, onPick }: { current: string; onPick: (id: strin
   const [find, setFind] = useState("");
   const [named, setNamed] = useState<string[]>([]);
   const [name, setName] = useState("");
+  // The vehicle shown, on this link: its names, asked for again when another one is shown.
+  const link = useStore(linkStore).link;
+  const sysid = useSyncExternalStore(vehicleStore.subscribe, () => vehicleStore.get()?.sysid);
   useEffect(() => {
-    const v = vehicleStore.get();
-    if (v) api.namedValues(v.sysid).then((n) => setNamed(n ?? []), () => {});
-  }, []);
+    let current = true;
+    setNamed([]);
+    if (sysid !== undefined) api.namedValues(sysid).then((n) => current && setNamed(n ?? []), () => {});
+    return () => {
+      current = false;
+    };
+  }, [link, sysid]);
   const words = find.toLowerCase().split(/\s+/).filter(Boolean);
   const groups = useMemo(() => {
     const out = new Map<string, SourceInfo[]>();
