@@ -14,5 +14,5 @@ declare const __MCS_SITL_COMMITS__: string[];
 declare const __MCS_WEB__: boolean;
 /** The web demo build (`npm run build:demo`): a browser build with a pretend vehicle (src/demo/). */
 declare const __MCS_DEMO__: boolean;
-/** MCS's version (package.json), for the web planner's About (the desktop app asks Tauri). */
+/** MCS's version (package.json, where Tauri takes it from too): the window title, the web planner's About. */
 declare const __MCS_VERSION__: string;

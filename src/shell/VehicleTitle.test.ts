@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { VehicleState } from "../core/types";
 import { vehicle } from "../test/harness";
-import { vehicleIdent, windowTitle } from "./VehicleTitle";
+import { buildLabel, vehicleIdent, windowTitle } from "./VehicleTitle";
 
 const v = (o: Partial<VehicleState>) => vehicle(o);
 
@@ -22,11 +22,20 @@ describe("vehicleIdent", () => {
   });
 });
 
+describe("buildLabel", () => {
+  it("is the version and the commit, marked when built with local changes", () => {
+    expect(buildLabel("0.3.0", "669ebe4d1c0ffee", false)).toBe("V0.3.0 (669ebe4)");
+    expect(buildLabel("0.3.1-nightly.20261209", "669ebe4d1c0ffee", true)).toBe("V0.3.1-nightly.20261209 (669ebe4+)");
+    expect(buildLabel("0.3.0", "", false)).toBe("V0.3.0"); // built without git
+  });
+});
+
 describe("windowTitle", () => {
-  it("puts the vehicle after the app's name", () => {
-    expect(windowTitle(null)).toBe("MCS - Mission Control System");
+  it("puts the app's version, then the vehicle, after the app's name", () => {
+    const app = `MCS - Mission Control System ${buildLabel(__MCS_VERSION__, __MCS_COMMIT__, __MCS_DIRTY__)}`;
+    expect(windowTitle(null)).toBe(app);
     expect(windowTitle(vehicle({ firmwareVersion: { major: 4, minor: 5, patch: 7, release: "official", git: "0358a9c2" }, board: "CubeOrange 0035003B 34395106 35333839" }))).toBe(
-      "MCS - Mission Control System - ArduPlane V4.5.7 (0358a9c2) on CubeOrange 0035003B 34395106 35333839",
+      `${app} - ArduPlane V4.5.7 (0358a9c2) on CubeOrange 0035003B 34395106 35333839`,
     );
   });
 });
