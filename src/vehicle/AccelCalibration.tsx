@@ -7,9 +7,15 @@ import { useEffect, useRef, useState } from "react";
 import { useSetting } from "../core/settings";
 import type { AccelCalStep, AccelPosition } from "../core/types";
 import { HOLD_MS, POSITIONS, POSITION_TEXT, type AttitudeSample, heldStill, imuStatus, inPosition } from "./accelCal";
+import { noteReboot } from "./setupParams";
 import { CommandResult, ParamField, Px4Note, RebootBanner, RebootButton, SetupSection, SetupToolbar, VehicleMessages, calBlocked, useParamWriter, useSetupCommand, useSetupState } from "./setupKit";
 
 export const AUTO_CONTINUE_KEY = "setup.accel.autoContinue";
+
+/** Vehicles (system id) whose reported success has been noted as needing a reboot. Kept outside the
+ *  page: the vehicle state still says "success" after the reboot, and opening the page again must
+ *  not ask for another. */
+const successNoted = new Set<number>();
 
 export function AccelCalibration() {
   const st = useSetupState(50); // attitude for the position check
@@ -17,11 +23,23 @@ export function AccelCalibration() {
   const cmd = useSetupCommand(st);
   const [since, setSince] = useState<number | null>(null);
   const [auto, setAuto] = useSetting<boolean>(AUTO_CONTINUE_KEY, false);
+  const v = st.vehicle;
+  const step = st.live ? v?.accelCal ?? null : null;
+  // ArduPilot won't arm after the six-position calibration until it has rebooted, as with the
+  // compasses (the one-position, level, gyro and barometer ones need no reboot).
+  const sysid = st.live ? v?.sysid : undefined;
+  const success = step?.kind === "success";
+  useEffect(() => {
+    if (sysid === undefined) return;
+    if (!success) successNoted.delete(sysid);
+    else if (!successNoted.has(sysid)) {
+      successNoted.add(sysid);
+      noteReboot(sysid, "Accelerometer calibration");
+    }
+  }, [success, sysid]);
   if (st.firmware === "Px4") return <Px4Note what="Accelerometer calibration" />;
 
-  const v = st.vehicle;
   const blocked = calBlocked(st);
-  const step = st.live ? v?.accelCal ?? null : null;
   const running = !!step && step.kind !== "success" && step.kind !== "failed";
   const get = (name: string) => st.s.byName.get(name)?.value;
   const imus = imuStatus(get);
