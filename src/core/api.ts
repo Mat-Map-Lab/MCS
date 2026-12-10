@@ -47,6 +47,10 @@ export const api = {
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
   /** Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
+  /** Stop waiting for a dropped link; one that is open again by now stays open. */
+  stopReconnecting: () => call("stop_reconnecting"),
+  /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
+  setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
@@ -88,8 +92,9 @@ export const api = {
   // VEHICLE: parameters
   // `compid`: the component of `sysid` (connection bar); null means its autopilot.
   paramsDownload: (sysid: number, compid: number | null) => call("params_download", { sysid, compid }),
-  paramSet: (sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
-    call("param_set", { sysid, compid, name, value, ptype }),
+  /** `link`: `LinkStatus.link` the value was chosen on; fails once another link is open. */
+  paramSet: (link: number, sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
+    call("param_set", { link, sysid, compid, name, value, ptype }),
   paramsCommit: (sysid: number, compid: number | null) => call("params_commit", { sysid, compid }),
   /** One parameter of `sysid`'s autopilot by name (not the full list; mission/fallbacks.ts). */
   paramRead: (sysid: number, name: string) => call("param_read", { sysid, name }),
@@ -167,6 +172,10 @@ export const api = {
   /** Add a line from the UI to the system log (panel crashes, uncaught errors). */
   systemLogWrite: (level: LogLevel, text: string) => call("system_log_write", { level, text }),
   debugInfo: () => call("debug_info"),
+  /** The extra value sources telemetry carries from now on (VehicleState.sources; generated/sources.ts). */
+  watchSources: (ids: string[]) => call("watch_sources", { ids }),
+  /** Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT). */
+  namedValues: (sysid: number) => call("named_values", { sysid }),
   /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 

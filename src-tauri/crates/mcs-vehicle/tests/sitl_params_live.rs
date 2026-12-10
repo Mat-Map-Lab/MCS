@@ -66,10 +66,10 @@ fn real_arduplane_parameters() {
     for name in ["AIRSPEED_MAX", "ARSPD_FBW_MAX", "SCALING_SPEED", "TECS_CLMB_MAX"] {
         let Some(p) = ftp.params.iter().find(|p| p.name == name) else { continue };
         let new = if p.ptype == 9 { p.value + 1.5 } else { p.value + 1.0 };
-        let got = params::set(&hub, 1, None, name, new, p.ptype).expect("set");
+        let got = params::set(&hub, hub.link_id(), 1, None, name, new, p.ptype).expect("set");
         println!("{name}: {} -> {got} (type {})", p.value, p.ptype);
         assert!((got - new).abs() < 1e-3, "{name} set to {new}, vehicle reports {got}");
-        let back = params::set(&hub, 1, None, name, p.value, p.ptype).expect("restore");
+        let back = params::set(&hub, hub.link_id(), 1, None, name, p.value, p.ptype).expect("restore");
         assert!((back - p.value).abs() < 1e-3);
         tested += 1;
     }

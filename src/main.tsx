@@ -14,6 +14,7 @@ import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startPluginServices } from "./plugins/pluginServices";
+import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyKeepAwake } from "./core/keepAwake";
 import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
@@ -72,6 +73,7 @@ if (!WEB) {
   startLogic();
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();
+  applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
   applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
   // Telemetry logs: what is recorded / played (events), and whether and where to record.
   startTlog().catch((e) => console.error("telemetry log listener failed", e));

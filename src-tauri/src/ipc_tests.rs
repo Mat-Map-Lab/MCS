@@ -51,6 +51,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .invoke_handler(tauri::generate_handler![
             super::send_command,
             super::mavlink_inspector,
+            super::watch_sources,
+            super::named_values,
             super::link_status,
             super::arm,
             super::logic::logic_state,
@@ -364,6 +366,28 @@ fn mavlink_inspector_lists_messages_in_and_out() {
     assert_eq!((&ours["ours"], &ours["gcs"]), (&json!(true), &json!(true)));
     let autopilot = snap["components"].as_array().unwrap().iter().find(|c| c["sysid"] == 1).unwrap();
     assert_eq!((&autopilot["component"], &autopilot["mavType"]), (&json!("AUTOPILOT1"), &json!("FIXED_WING")));
+}
+
+/// Telemetry carries only the extra sources the HUD's user items show.
+#[test]
+fn watched_sources_are_in_the_snapshot() {
+    let (_app, webview, hub, port) = app();
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    invoke(&webview, "watch_sources", json!({ "ids": ["cpuLoad", "gps2Sats", "named:tank"] })).unwrap();
+    let found = wait_until(Duration::from_secs(3), || {
+        let _ = v.send(&H, &battery(50));
+        for name in ["other", "tank"] {
+            let _ = v.send(&H, &MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { time_boot_ms: 1, value: 2.5, name: name.into() }));
+        }
+        hub.snapshot().vehicles[0].sources.contains_key("named:tank") && hub.named_values(1).len() == 2
+    });
+    let sources = serde_json::to_value(&hub.snapshot().vehicles[0]).unwrap()["sources"].clone();
+    assert!(found, "{sources}");
+    assert_eq!(sources["named:tank"], json!(2.5));
+    assert!(sources["cpuLoad"].is_number() && sources.get("gps2Sats").is_none(), "{sources}");
+    assert!(sources.get("named:other").is_none(), "heard, not watched: {sources}");
+    assert_eq!(invoke(&webview, "named_values", json!({ "sysid": 1 })).unwrap(), json!(["other", "tank"]));
 }
 
 #[test]

@@ -191,6 +191,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: var(--connect-bg); border-color: var(--accent-dim);
 }
 .conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
+/* Waiting for a dropped serial link's port: click to stop. */
+.conn-button.reconnecting { border-color: var(--warn); padding: 0; }
+/* Asking (DISCONNECT): button.confirm's look, over .connected. */
+.conn-button.connected.confirm { background: var(--danger); border-color: #ff8080; }
+.conn-button .confirm-stack { align-items: center; }
+.conn-label { display: flex; flex-direction: column; align-items: center; }
 .conn-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
 /* The web planner's top-bar corner (src/web/WebPlannerBar.tsx), where the connection controls are. */
 .web-planner-bar { gap: 12px; padding-right: 8px; }

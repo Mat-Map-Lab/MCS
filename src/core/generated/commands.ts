@@ -88,6 +88,7 @@ export interface Commands {
   mission_upload: { args: { sysid: number; kind: MissionKind; mission: Mission }; result: void };
   modes_for: { args: { firmware: Firmware }; result: Array<ModeInfo> };
   move_cursor_by: { args: { dx: number; dy: number }; result: void };
+  named_values: { args: { sysid: number }; result: Array<string> };
   param_docs_catalog: { args: { }; result: Array<DocsCatalog> };
   param_docs_download: { args: { firmware: Firmware; version?: string | null }; result: void };
   param_docs_export: { args: { }; result: Array<DocsFile> };
@@ -95,7 +96,7 @@ export interface Commands {
   param_docs_remove: { args: { firmware: Firmware; version?: string | null }; result: void };
   param_meta: { args: { firmware: Firmware; sysid?: number | null }; result: MetaSet };
   param_read: { args: { sysid: number; name: string }; result: number };
-  param_set: { args: { sysid: number; compid?: number | null; name: string; value: number; ptype: number }; result: number };
+  param_set: { args: { link: number; sysid: number; compid?: number | null; name: string; value: number; ptype: number }; result: number };
   params_commit: { args: { sysid: number; compid?: number | null }; result: void };
   params_download: { args: { sysid: number; compid?: number | null }; result: ParamSet };
   params_load_file: { args: { path: string }; result: Array<[string, number]> };
@@ -122,6 +123,7 @@ export interface Commands {
   rtl: { args: { sysid: number }; result: void };
   run_prearm_checks: { args: { sysid: number }; result: void };
   send_command: { args: { sysid: number; command: number; params: [number, number, number, number, number, number, number] }; result: void };
+  set_auto_reconnect: { args: { enabled: boolean }; result: void };
   set_commercial_tiles: { args: { enabled: boolean }; result: TilePolicy };
   set_custom_tile_servers: { args: { servers: Array<CustomTileServer> }; result: void };
   set_data_dir: { args: { dir?: string | null }; result: DataDirInfo };
@@ -137,6 +139,7 @@ export interface Commands {
   sitl_stop: { args: { }; result: void };
   startup_report: { args: { ui: Array<StartupMark> }; result: void };
   startup_screen: { args: { }; result: string | null };
+  stop_reconnecting: { args: { }; result: void };
   system_log: { args: { after?: number | null }; result: Array<LogLine> };
   system_log_write: { args: { level: LogLevel; text: string }; result: void };
   terrain_at: { args: { lat: number; lon: number; fetch: boolean }; result: TerrainAt };
@@ -149,4 +152,5 @@ export interface Commands {
   tlog_set_playing: { args: { playing: boolean }; result: void };
   tlog_set_speed: { args: { speed: number }; result: void };
   tlog_state: { args: { }; result: TlogState };
+  watch_sources: { args: { ids: Array<string> }; result: void };
 }

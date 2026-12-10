@@ -29,6 +29,7 @@ use crate::link::LinkEvent;
 use crate::mission::{self, Mission, MissionItem, MissionKind};
 use crate::modes::Firmware;
 use crate::params::{self, Param, ParamSet, ParamSource};
+use crate::sources::instance;
 use crate::tlog;
 
 /// What the user sees while a log plays.
@@ -90,6 +91,19 @@ const EVENT_IDS: &[u32] = &[
     253, // STATUSTEXT
 ];
 
+/// Messages whose whole past counts after a seek, not only the last one: the flight time and
+/// distance, values by name, the last text and photo (`Sources::history`).
+const HISTORY_IDS: &[u32] = &[
+    0,   // HEARTBEAT
+    33,  // GLOBAL_POSITION_INT
+    74,  // VFR_HUD
+    180, // CAMERA_FEEDBACK
+    245, // EXTENDED_SYS_STATE
+    251, // NAMED_VALUE_FLOAT
+    252, // NAMED_VALUE_INT
+    253, // STATUSTEXT
+];
+
 #[derive(Debug, Clone, Copy)]
 struct Entry {
     time_us: u64,
@@ -97,6 +111,8 @@ struct Entry {
     sysid: u8,
     compid: u8,
     msg_id: u32,
+    /// Which battery, sensor… of those sharing the message.
+    instance: u8,
     /// Sent by a ground station (this MCS or another), not a vehicle.
     from_gcs: bool,
 }
@@ -149,7 +165,7 @@ impl LogFile {
             last_time = time_us;
             let from_gcs = scan.note_sender(sysid, compid, msg);
             scan.take(time_us, sysid, compid, from_gcs, msg);
-            entries.push(Entry { time_us, offset: f.offset, sysid, compid, msg_id: f.msg_id, from_gcs });
+            entries.push(Entry { time_us, offset: f.offset, sysid, compid, msg_id: f.msg_id, instance: instance(msg), from_gcs });
         }
         scan.changes.sort_unstable();
         LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes }
@@ -185,15 +201,15 @@ impl LogFile {
         Some((f.header, f.msg?))
     }
 
-    /// Before message `idx`: the latest message of each kind from each vehicle component, in log
-    /// order (the state the vehicles were in), events left out.
+    /// Before message `idx`: the latest message of each kind (and instance: each battery's) from
+    /// each vehicle component, in log order (the state the vehicles were in), events left out.
     fn catch_up(&self, idx: usize) -> Vec<usize> {
         let mut seen = HashSet::new();
         let mut out: Vec<usize> = (0..idx)
             .rev()
             .filter(|&i| {
                 let e = &self.entries[i];
-                !e.from_gcs && !EVENT_IDS.contains(&e.msg_id) && seen.insert((e.sysid, e.compid, e.msg_id))
+                !e.from_gcs && !EVENT_IDS.contains(&e.msg_id) && seen.insert((e.sysid, e.compid, e.msg_id, e.instance))
             })
             .collect();
         out.reverse();
@@ -583,11 +599,17 @@ impl Player {
         while !self.stop.load(Ordering::Relaxed) {
             let mut c = self.ctl.lock().unwrap();
             if let Some(t) = c.seek.take() {
+                // Before the restart: what is read from the log after it is of the new moment.
+                c.now_us = t;
                 drop(c);
                 let idx = self.log.index_at(t);
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
                 self.heartbeats.lock().unwrap().clear();
                 self.nav_outputs.lock().unwrap().clear();
+                for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
+                    let Some((h, m)) = self.log.message(i) else { continue };
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));
+                }
                 for i in self.log.catch_up(idx) {
                     self.feed(i, &mut on_event);
                 }
@@ -823,6 +845,13 @@ mod tests {
     }
 
     #[test]
+    fn catching_up_sends_each_battery() {
+        let battery = |id: u8| MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { id, ..Default::default() });
+        let l = log(&[(0, VEHICLE, hb(1)), (10, VEHICLE, battery(0)), (20, VEHICLE, battery(1)), (30, VEHICLE, battery(1))]);
+        assert_eq!(l.catch_up(4), vec![0, 1, 3]);
+    }
+
+    #[test]
     fn the_player_feeds_the_log_and_seeks() {
         let l = log(&[(0, VEHICLE, hb(1)), (1, VEHICLE, hb(2)), (2, VEHICLE, hb(3))]);
         let (tx, rx) = std::sync::mpsc::channel();
@@ -848,7 +877,8 @@ mod tests {
         // Seek to the last message: a restart, then the state before it, then it (playing again).
         player.seek(0.002);
         player.set_playing(true);
-        assert_eq!((next(), next(), next()), (-1, 2, 3));
+        // (-2: its history, the two heartbeats before.)
+        assert_eq!((next(), next(), next(), next(), next()), (-1, -2, -2, 2, 3));
         player.stop();
     }
 

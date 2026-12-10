@@ -105,7 +105,7 @@ export function ServoOutput() {
   let note: React.ReactNode = null;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
   else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
-  else if (!connected) note = <span className="warn-text">These parameters aren't from the connected vehicle ({s.source}): shown only, not written.</span>;
+  else if (!connected) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
 
   return (

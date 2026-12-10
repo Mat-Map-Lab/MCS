@@ -56,7 +56,7 @@ describe("guided target store", () => {
     const { guidedLoiterRadius } = await import("./guidedTarget");
     expect(guidedLoiterRadius(1)).toBeNull(); // parameters not read
     const p = { name: "WP_LOITER_RAD", value: -80, ptype: 4, default: 80 };
-    paramStore.set({ ...paramStore.get(), sysid: 1, params: [p], byName: new Map([[p.name, p]]) });
+    paramStore.set({ ...paramStore.get(), sysid: 1, link: 1, params: [p], byName: new Map([[p.name, p]]) });
     expect(guidedLoiterRadius(1)).toBe(80);
     expect(guidedLoiterRadius(2)).toBeNull(); // another vehicle's list
   });
@@ -67,7 +67,7 @@ describe("guided target store", () => {
     const { guidedLoiterDirection } = await import("./guidedTarget");
     const set = (name: string, value: number) => {
       const p = { name, value, ptype: 4, default: 80 };
-      paramStore.set({ ...paramStore.get(), sysid: 1, params: [p], byName: new Map([[p.name, p]]) });
+      paramStore.set({ ...paramStore.get(), sysid: 1, link: 1, params: [p], byName: new Map([[p.name, p]]) });
     };
     expect(guidedLoiterDirection(1)).toBeNull();
     set("WP_LOITER_RAD", -80);

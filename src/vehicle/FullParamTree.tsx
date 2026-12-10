@@ -16,6 +16,7 @@ import {
   discardPending,
   docsName,
   fromLink,
+  onThisLink,
   isIntegerParam,
   loadFile,
   listMeta,
@@ -268,7 +269,7 @@ export function FullParamTree() {
         ) : s.params.length ? (
           <span>
             {s.params.length} parameters · {s.component ? `${s.component} via ${s.source}` : s.sysid !== null ? `vehicle ${s.sysid} via ${s.source}` : s.source}
-            {s.sysid !== null && !connected && <span className="bad-text"> · not connected (values may be stale)</span>}
+            {s.sysid !== null && !connected && <span className="bad-text"> · {onThisLink(s) ? "not connected" : "read on an earlier connection: Refresh Params"} (values may be stale)</span>}
           </span>
         ) : s.waitingForDisarm !== null ? null : (
           <span className="muted">{canRead ? "No parameters read yet: Refresh Params." : "Connect a vehicle to read its parameters, or Load from file to view one offline."}</span>

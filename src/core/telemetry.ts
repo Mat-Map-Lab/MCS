@@ -54,7 +54,7 @@ function refreshSelectedComponent() {
 }
 /** The selected vehicle's latest state, or null. */
 export const vehicleStore = createStore<VehicleState | null>(null);
-export const linkStore = createStore<LinkStatus>({ link: 0, connected: false, description: "", error: null, playback: false });
+export const linkStore = createStore<LinkStatus>({ link: 0, connected: false, description: "", error: null, playback: false, reconnecting: false });
 
 export type MessageSource = "vehicle" | "gcs";
 export interface LogMessage {
@@ -106,7 +106,7 @@ export async function startTelemetry() {
   });
   await onEvent("link-status", (l) => {
     linkStore.set(l);
-    if (l.error) logMessage(`Link lost (${l.description}): ${l.error}`, 2);
+    if (l.error) logMessage(`Link lost (${l.description}): ${l.error}${l.reconnecting ? ". Reconnecting when the port is back…" : ""}`, 2);
     else logMessage(l.connected ? `Connected: ${l.description}` : `Disconnected: ${l.description}`);
   });
   await onEvent("vehicle-found", (sysid) => logMessage(`Vehicle found: system id ${sysid}`));

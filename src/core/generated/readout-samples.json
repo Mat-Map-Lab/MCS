@@ -87,6 +87,7 @@
       "xtrackError": 0.0,
       "yaw": 0.0
     },
+    "sources": {},
     "batteries": [],
     "magField": [],
     "accelCal": null,
@@ -207,6 +208,7 @@
       "xtrackError": -2.4,
       "yaw": 269.5
     },
+    "sources": {},
     "batteries": [],
     "magField": [],
     "accelCal": null,
@@ -319,6 +321,7 @@
       "xtrackError": -2.4,
       "yaw": 359.9
     },
+    "sources": {},
     "batteries": [],
     "magField": [],
     "accelCal": null,
@@ -418,6 +421,7 @@
       "xtrackError": -2.4,
       "yaw": 0.0
     },
+    "sources": {},
     "batteries": [],
     "magField": [],
     "accelCal": null,

@@ -1,0 +1,65 @@
+// Component test: LAYOUT > AHRS / HUD > Airspeed colors and Target markers save what the HUD draws.
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { startApp, vehicle } from "../test/harness";
+
+beforeEach(() => localStorage.clear());
+
+async function open() {
+  const app = await startApp();
+  const editor = await import("./TapesEditor");
+  const style = await import("../panels/hud/tapeStyle");
+  const ps = await import("../vehicle/paramStore");
+  return { app, editor, style, ps };
+}
+
+describe("LAYOUT > Airspeed colors", () => {
+  it("a limit from a parameter, or your own speed in your units; bands on and off; default", async () => {
+    localStorage.setItem("mcs.units.v2", JSON.stringify({ speed: "kph" }));
+    const { app, editor, style, ps } = await open();
+    // ArduPlane 4.4: the list shows the vehicle's names, the setting keeps the current ones.
+    await app.sendTelemetry(vehicle());
+    ps.singleParamStore.set({ sysid: 1, values: new Map([["ARSPD_FBW_MIN", 12]]) });
+    const { container } = render(<editor.SpeedBandsEditor />);
+    const min = screen.getByLabelText("Minimum speed from") as HTMLSelectElement;
+    expect(min.selectedOptions[0].textContent).toBe("ARSPD_FBW_MIN");
+    expect(min.value).toBe("AIRSPEED_MIN");
+
+    fireEvent.change(min, { target: { value: "(own value)" } });
+    expect(style.getSpeedBands().limits.min).toMatchObject({ from: "value", value: 12 }); // starts where it was
+    const input = container.querySelector(".speed-limit input") as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "54" } });
+    fireEvent.blur(input);
+    expect(style.getSpeedBands().limits.min.value).toBeCloseTo(15); // 54 kph
+
+    fireEvent.click(screen.getByLabelText("Green, minimum to maximum"));
+    fireEvent.change(screen.getByLabelText("Airspeed colors width"), { target: { value: "9" } });
+    expect(style.getSpeedBands()).toMatchObject({ show: { low: true, caution: true, normal: false, high: true }, width: 9 });
+
+    fireEvent.click(screen.getByRole("button", { name: "Default airspeed colors", hidden: true }));
+    expect(style.getSpeedBands()).toEqual(style.DEFAULT_SPEED_BANDS);
+  });
+});
+
+describe("LAYOUT > Target markers", () => {
+  it("each tape has its own style, marker size and bar width", async () => {
+    const { editor, style } = await open();
+    render(<editor.TargetMarkersEditor />);
+    fireEvent.change(screen.getByLabelText("Altitude target style"), { target: { value: "chevron" } });
+    fireEvent.change(screen.getByLabelText("Airspeed target bar width"), { target: { value: "14" } });
+    fireEvent.change(screen.getByLabelText("Airspeed target marker size"), { target: { value: "8" } });
+    expect(style.getTargetStyles()).toEqual({
+      speed: { showMarker: true, showBar: true, shape: "tick", size: 8, width: 14 },
+      alt: { showMarker: true, showBar: true, shape: "chevron", size: 12, width: 5 },
+    });
+    fireEvent.click(screen.getByLabelText("Show airspeed target bar"));
+    fireEvent.click(screen.getByLabelText("Show altitude target marker"));
+    expect(style.getTargetStyles()).toMatchObject({ speed: { showMarker: true, showBar: false }, alt: { showMarker: false, showBar: true } });
+    expect(screen.getByLabelText("Airspeed target bar width")).toBeDisabled();
+    expect(screen.getByLabelText("Airspeed target marker size")).toBeEnabled();
+    // Never over 15 px, whatever a profile brings.
+    style.setTargetStyle("alt", { size: 30 });
+    expect(style.getTargetStyles().alt.size).toBe(15);
+  });
+});

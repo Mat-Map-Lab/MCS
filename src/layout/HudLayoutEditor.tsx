@@ -5,19 +5,24 @@ import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { HorizonEditor } from "./HorizonEditor";
 import { AoaZonesEditor } from "./AoaZonesEditor";
+import { SpeedBandsEditor, TargetMarkersEditor } from "./TapesEditor";
 import { HudPresets } from "./HudPresets";
+import { UserItemEditor } from "./UserItemEditor";
+import { ConfirmButton } from "../shell/ConfirmButton";
+import { USER_ITEMS_KEY, USER_PREFIX, addUserItem, deleteUserItem, extraSourcesStore } from "../panels/hud/userItems";
 import { HudCanvas, dataHudSizeStore } from "../panels/hud/HudCanvas";
 import {
   HUD_LAYOUT_KEY,
-  HUD_WIDGETS,
   type HudLayout,
-  WIDGET_BY_ID,
   type WidgetPlacement,
   getHudLayout,
+  hudWidgets,
   resetHudLayout,
   setHudLayout,
   widgetBox,
+  widgetById,
 } from "../panels/hud/hudWidgets";
+import { isUiLocked, useUiLocked } from "../shell/uiLock";
 import "./layout.css";
 
 /** "match" previews at the DATA screen HUD's exact size (zoomed to fit), so it is 1:1. */
@@ -30,6 +35,8 @@ const ASPECTS: { id: string; label: string; ratio: number }[] = [
 ];
 const MIN_SCALE = 0.4;
 const MAX_SCALE = 3;
+/** For elements with their own width (the climb rate bar is thin: more room to widen it). */
+const MAX_WIDTH_SCALE = 6;
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
 // ---------------------------------------------------------------------------------------------
@@ -107,14 +114,22 @@ function snapAxis(lo: number, size: number, targets: Target[], threshold: number
   return { delta, guides };
 }
 
+const LOCKED = "Screens and panels are locked (🔓 in the top bar unlocks them)";
+
 export function HudLayoutEditor() {
   // Re-render on any layout change; read the merged layout (defaults + saved).
   useSetting(HUD_LAYOUT_KEY, {});
+  useSetting(USER_ITEMS_KEY, []);
+  useStore(extraSourcesStore); // names user items without a text
+  const locked = useUiLocked();
   const layout = getHudLayout();
+  const widgets = hudWidgets();
   const [source, setSource] = useSetting<"demo" | "live">("layout.hud.preview", "demo");
   const [aspect, setAspect] = useSetting<string>("layout.hud.shape", "match");
   const dataHud = useStore(dataHudSizeStore);
   const [selected, setSelected] = useState<string | null>(null);
+  /** The element list is shown; the selected element's settings stay either way. */
+  const [listOpen, setListOpen] = useState(true);
   /** The HUD's logical size (layout is computed at this size) and the zoom it is shown at. */
   const [frame, setFrame] = useState({ w: 0, h: 0, zoom: 1 });
   const stageRef = useRef<HTMLDivElement>(null);
@@ -159,7 +174,7 @@ export function HudLayoutEditor() {
   /** Where an element's box is actually drawn, as a center fraction (it may be pushed in from
    *  an edge), so dragging/nudging starts from what you see. */
   const drawnCenter = (id: string) => {
-    const b = widgetBox(WIDGET_BY_ID.get(id)!, getHudLayout()[id], frame.w, frame.h);
+    const b = widgetBox(widgetById(id)!, getHudLayout()[id], frame.w, frame.h);
     return { x: (b.x + b.w / 2) / frame.w, y: (b.y + b.h / 2) / frame.h };
   };
 
@@ -177,7 +192,7 @@ export function HudLayoutEditor() {
     const c = drawnCenter(id);
     // The other elements don't move during the drag, so their snap targets are fixed now.
     const cur = getHudLayout();
-    const others = HUD_WIDGETS.filter((w) => w.id !== id && cur[w.id].visible).map((w) =>
+    const others = widgets.filter((w) => w.id !== id && cur[w.id].visible).map((w) =>
       widgetBox(w, cur[w.id], frame.w, frame.h),
     );
     drag.current = {
@@ -199,7 +214,7 @@ export function HudLayoutEditor() {
     let found: Guide[] = [];
     if (snapOn && !e.altKey) {
       // Snap the box as it will be drawn (it may be pushed in from an edge).
-      const b = widgetBox(WIDGET_BY_ID.get(d.id)!, { ...getHudLayout()[d.id], x, y }, frame.w, frame.h);
+      const b = widgetBox(widgetById(d.id)!, { ...getHudLayout()[d.id], x, y }, frame.w, frame.h);
       const threshold = SNAP_PX / frame.zoom;
       const sx = snapAxis(b.x, b.w, d.tx, threshold, "x");
       const sy = snapAxis(b.y, b.h, d.ty, threshold, "y");
@@ -217,7 +232,10 @@ export function HudLayoutEditor() {
 
   const onWheel = (e: React.WheelEvent, id: string) => {
     const p = getHudLayout()[id];
-    update(id, { scale: clamp(+(p.scale * (e.deltaY < 0 ? 1.06 : 1 / 1.06)).toFixed(3), MIN_SCALE, MAX_SCALE) });
+    const step = (n: number, max: number) => clamp(+(n * (e.deltaY < 0 ? 1.06 : 1 / 1.06)).toFixed(3), MIN_SCALE, max);
+    // The wheel resizes the whole element; one with its own width keeps its shape.
+    const own = widgetById(id)?.ownWidth ? { widthScale: step(p.widthScale ?? p.scale, MAX_WIDTH_SCALE) } : {};
+    update(id, { scale: step(p.scale, MAX_SCALE), ...own });
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -232,8 +250,25 @@ export function HudLayoutEditor() {
     } else if (e.key === "Escape") setSelected(null);
   };
 
-  const sel = selected ? WIDGET_BY_ID.get(selected) : undefined;
+  const sel = widgets.find((w) => w.id === selected);
   const selP = selected ? layout[selected] : undefined;
+  const isUserItem = sel?.id.startsWith(USER_PREFIX);
+
+  // The list is long: show the selected element's row (a new user item is at the end).
+  const selectedRow = useRef<HTMLLabelElement>(null);
+  useEffect(() => {
+    // In braces: scrollIntoView returns a promise in newer WebView2s, which React would take for a cleanup.
+    selectedRow.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selected, listOpen]);
+
+  /** A new user item, shown in the middle under the horizon (each a line lower than the last). */
+  const addItem = () => {
+    if (isUiLocked()) return;
+    const line = widgets.filter((w) => w.id.startsWith(USER_PREFIX)).length % 6;
+    const id = addUserItem();
+    update(id, { x: 0.5, y: 0.6 + line * 0.05, visible: true });
+    setSelected(id);
+  };
 
   return (
     <div className="hud-editor">
@@ -284,7 +319,7 @@ export function HudLayoutEditor() {
                 <GuideLayer w={frame.w} h={frame.h} zoom={matching ? frame.zoom : 1} grid={grid} guides={guides} />
               )}
               {frame.w > 0 &&
-                HUD_WIDGETS.filter((w) => layout[w.id].visible).map((def) => {
+                widgets.filter((w) => layout[w.id].visible).map((def) => {
                   const b = widgetBox(def, layout[def.id], frame.w, frame.h);
                   return (
                     <div
@@ -310,63 +345,108 @@ export function HudLayoutEditor() {
 
       <aside className="hud-editor-side">
         <HudPresets onLoaded={() => setSelected(null)} />
-        <div className="side-head">
-          <span>HUD elements</span>
-          <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size">
-            Reset HUD
-          </button>
-        </div>
-        <div className="hud-element-list">
-          {HUD_WIDGETS.map((def) => (
-            <label key={def.id} className={`hud-element ${selected === def.id ? "selected" : ""}`} title={def.hint}>
-              <input
-                type="checkbox"
-                checked={layout[def.id].visible}
-                onChange={(e) => update(def.id, { visible: e.target.checked })}
-              />
-              <span onClick={(e) => { e.preventDefault(); setSelected(def.id); }}>{def.label}</span>
-            </label>
-          ))}
-        </div>
-        {sel && selP && (
-          <div className="hud-element-detail">
-            <div className="detail-title">{sel.label}</div>
-            <div className="muted small">{sel.hint}</div>
-            <label className="size-row">
-              Size
-              <input
-                type="range"
-                min={MIN_SCALE}
-                max={MAX_SCALE}
-                step={0.05}
-                value={selP.scale}
-                onChange={(e) => update(sel.id, { scale: Number(e.target.value) })}
-              />
-              <span>{Math.round(selP.scale * 100)}%</span>
-            </label>
-            <div className="position-row">
-              <span>Position</span>
-              <PercentInput label="X" value={selP.x} onChange={(x) => update(sel.id, { x })} />
-              <PercentInput label="Y" value={selP.y} onChange={(y) => update(sel.id, { y })} />
-            </div>
-            <div className="detail-actions">
-              <button onClick={() => update(sel.id, { x: 0.5 })} title="Center on the HUD's vertical center line (left-right)">
-                Center ↔
-              </button>
-              <button onClick={() => update(sel.id, { y: 0.5 })} title="Center on the horizon line (up-down)">
-                Center ↕
-              </button>
-            </div>
-            <div className="detail-actions">
-              <button onClick={() => update(sel.id, { visible: !selP.visible })}>{selP.visible ? "Hide" : "Show"}</button>
-              <button onClick={() => resetHudLayout(sel.id)}>Reset element</button>
-            </div>
+        <div className={`hud-elements-section ${listOpen ? "open" : ""}`}>
+          <div className="side-head">
+            <button className="hud-elements-toggle" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} title={listOpen ? "Hide the list" : "Show the list"}>
+              <span className="tri">▶</span> HUD elements
+            </button>
+            <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size; your own items are hidden, not deleted">
+              Reset HUD
+            </button>
           </div>
-        )}
+          {listOpen && (
+            <>
+              <div className="hud-element-list">
+                {widgets.map((def) => (
+                  <label key={def.id} ref={selected === def.id ? selectedRow : undefined} className={`hud-element ${selected === def.id ? "selected" : ""}`} title={def.hint}>
+                    <input
+                      type="checkbox"
+                      checked={layout[def.id].visible}
+                      onChange={(e) => update(def.id, { visible: e.target.checked })}
+                    />
+                    <span onClick={(e) => { e.preventDefault(); setSelected(def.id); }}>{def.label}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="hud-add-item">
+                <button
+                  onClick={addItem}
+                  disabled={locked}
+                  title={locked ? LOCKED : "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"}
+                >
+                  Add user item
+                </button>
+              </div>
+            </>
+          )}
+          {sel && selP && (
+            <div className="hud-element-detail">
+              <div className="detail-title">{sel.label}</div>
+              <div className="muted small">{sel.hint}</div>
+              {isUserItem && <UserItemEditor key={sel.id} id={sel.id} />}
+              <ScaleRow
+                label={sel.ownWidth ? "Height" : "Size"}
+                value={selP.scale}
+                max={MAX_SCALE}
+                // A width that still follows the height is fixed first, so only the height changes.
+                onChange={(scale) => update(sel.id, sel.ownWidth ? { scale, widthScale: selP.widthScale ?? selP.scale } : { scale })}
+              />
+              {sel.ownWidth && (
+                <ScaleRow label="Width" value={selP.widthScale ?? selP.scale} max={MAX_WIDTH_SCALE} onChange={(widthScale) => update(sel.id, { widthScale })} />
+              )}
+              <div className="position-row">
+                <span>Position</span>
+                <PercentInput label="X" value={selP.x} onChange={(x) => update(sel.id, { x })} />
+                <PercentInput label="Y" value={selP.y} onChange={(y) => update(sel.id, { y })} />
+              </div>
+              <div className="detail-actions">
+                <button onClick={() => update(sel.id, { x: 0.5 })} title="Center on the HUD's vertical center line (left-right)">
+                  Center ↔
+                </button>
+                <button onClick={() => update(sel.id, { y: 0.5 })} title="Center on the horizon line (up-down)">
+                  Center ↕
+                </button>
+              </div>
+              <div className="detail-actions">
+                <button onClick={() => update(sel.id, { visible: !selP.visible })}>{selP.visible ? "Hide" : "Show"}</button>
+                {isUserItem ? (
+                  <ConfirmButton
+                    key={sel.id} // another item: asks again
+                    confirmId="delete"
+                    label="Delete item"
+                    confirmLabel="Delete it?"
+                    disabled={locked}
+                    title={locked ? LOCKED : "Delete this item (Hide keeps it for later)"}
+                    onConfirm={() => {
+                      if (isUiLocked()) return;
+                      setSelected(null);
+                      deleteUserItem(sel.id);
+                      resetHudLayout(sel.id);
+                    }}
+                  />
+                ) : (
+                  <button onClick={() => resetHudLayout(sel.id)}>Reset element</button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
         <HorizonEditor />
         <AoaZonesEditor />
+        <SpeedBandsEditor />
+        <TargetMarkersEditor />
       </aside>
     </div>
+  );
+}
+
+function ScaleRow({ label, value, max, onChange }: { label: string; value: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <label className="size-row">
+      {label}
+      <input type="range" min={MIN_SCALE} max={max} step={0.05} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      <span>{Math.round(value * 100)}%</span>
+    </label>
   );
 }
 

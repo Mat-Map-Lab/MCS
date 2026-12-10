@@ -7,8 +7,8 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 
 `src-tauri/crates/mcs-vehicle/`: `link.rs` (transports, reader + GCS heartbeat threads,
 `LinkConfig`), `hub.rs` (owns the link, per-vehicle state, commands, events), `vehicle.rs`
-(`VehicleState`: telemetry decoded into SI), `modes.rs` (flight modes per firmware). The whole
-map: `docs/architecture.md`.
+(`VehicleState`: telemetry decoded into SI), `modes.rs` (flight modes per firmware). Map:
+`docs/architecture.md`.
 
 ## Rules
 - **Data flows one way:** link thread → `Hub` → snapshot at a fixed 30 Hz → UI. The UI never
@@ -24,6 +24,9 @@ map: `docs/architecture.md`.
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before
   it has a position).
+
+- A dropped serial link is opened again by `reconnect.rs`: same COM port only, dead handle closed
+  first; any `connect` / `disconnect` ends the wait.
 
 ## Terrain requests (`terrain.rs`)
 - MCS answers ArduPilot's TERRAIN_REQUEST with TERRAIN_DATA from a `TerrainSource` the app
@@ -56,6 +59,5 @@ map: `docs/architecture.md`.
 - No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
   or real SITL from the SIMULATION screen.
 - `cargo run -p mcs-vehicle --example vehicle_lists` dumps mission / fence / rally as stored on the
-  vehicle (SITL's second port 127.0.0.1:5762, so MCS can stay on 5760).
-- Mission Planner often holds UDP 14550: use another port (e.g. 14560) when testing.
-- Tests and the fake vehicle bind 127.0.0.1 only: `mcs-tests`.
+  vehicle (SITL's second port 127.0.0.1:5762, MCS stays on 5760).
+- Mission Planner often holds UDP 14550: test on another port (14560).

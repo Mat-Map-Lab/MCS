@@ -27,7 +27,8 @@ import { freezeSettings, savedKeys, savedValue, writeSettings } from "../core/se
 import { UNIT_CHOICES } from "../core/units";
 import { type CleanLogic, cleanLogic, controlsStore, rulesStore, saveControls, saveRules } from "../logic/engine";
 import { TILE_BY_TYPE } from "../panels/actions/actionTiles";
-import { WIDGET_BY_ID } from "../panels/hud/hudWidgets";
+import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
+import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "../shell/screens";
@@ -91,8 +92,8 @@ interface SettingsCategory {
 export const CATEGORIES: SettingsCategory[] = [
   { id: "screenList", label: "Screen list", hint: "Order, names and icons of the screens; hidden built-in screens", group: "Layout and look", keys: ["screens.v1"], defaultOn: true },
   {
-    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
-    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
+    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, airspeed colors, target markers, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
+    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
   },
   { id: "actions", label: "Actions tab", hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
@@ -109,7 +110,7 @@ export const CATEGORIES: SettingsCategory[] = [
   },
   { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by", group: "Settings", keys: ["plan.clearance"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
-  { id: "system", label: "Other system settings", hint: "Pull params on connect; layout lock; keeping Windows awake while connected; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "ui.locked", "system.keepAwake", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
+  { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
   { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
   { id: "tlogDir", label: "Telemetry log folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["tlog.dir"], defaultOn: false },
@@ -235,7 +236,7 @@ const screenKeys = (ws: string) => [`layout.${ws}.hudAspect`, `layout.${ws}.intr
 /** Settings made of named items, each item on its own (HUD elements, confirmation buttons, unit
  *  quantities): an import merges them item by item. The ids this version knows: */
 const ITEM_SETTINGS: Record<string, () => string[]> = {
-  "hud.layout.v1": () => [...WIDGET_BY_ID.keys()],
+  "hud.layout.v1": () => hudWidgets().map((w) => w.id),
   "confirm.styles.v1": () => [...CONFIRMABLE_BY_ID.keys()],
   "units.v2": () => Object.keys(UNIT_CHOICES),
 };
@@ -483,9 +484,10 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       }
     }
     // Keys the profile doesn't carry: the ones its writer knew were at their default there, so
-    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value.
+    // back to default; the ones it didn't know (newer than that MCS) keep this computer's value,
+    // and so do the HUD items the user made here (mergeItems).
     const knows = new Set(strings(part.knows));
-    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && all.includes(k)) plan.writes.push([k, undefined]);
+    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && k !== USER_ITEMS_KEY && all.includes(k)) plan.writes.push([k, unknownItems(k, part)]);
     plan.applied.push(cat.label);
   }
 
@@ -546,8 +548,15 @@ const knownUnit = (q: string, id: unknown) => !!(UNIT_CHOICES as Record<string, 
 /** A setting made of named items (ITEM_SETTINGS), merged item by item over this computer's: the
  *  items the profile's writer knew are the profile's (one it doesn't carry was at its default
  *  there); items it didn't know, newer than that MCS, keep their value here. A unit this version
- *  doesn't have keeps yours. Other settings: the profile's value as it is. */
+ *  doesn't have keeps yours. HUD user items (a list): the profile's, and yours it doesn't have.
+ *  Other settings: the profile's value as it is. */
 function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
+  if (key === USER_ITEMS_KEY) {
+    const here = savedValue(key);
+    const theirs = Array.isArray(v) ? v : [];
+    const ids = new Set(theirs.map((i) => i?.id));
+    return [...theirs, ...(Array.isArray(here) ? here.filter((i) => !ids.has(i?.id)) : [])];
+  }
   if (!(key in ITEM_SETTINGS) || !isObj(v)) return v;
   const current = savedValue(key);
   const out: Record<string, unknown> = isObj(current) ? { ...current } : {};
@@ -558,13 +567,24 @@ function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
   return out;
 }
 
+/** A setting the profile doesn't carry (it was at its default there): undefined, or this computer's
+ *  items the profile's writer didn't know (the place of a HUD item made here). A profile from
+ *  before they listed items knew no user items. */
+function unknownItems(key: string, part: ProfilePart): unknown {
+  const here = savedValue(key);
+  if (!(key in ITEM_SETTINGS) || !isObj(here)) return undefined;
+  const listed = isObj(part.knowsItems) && Array.isArray(part.knowsItems[key]) ? new Set(strings(part.knowsItems[key])) : null;
+  const mine = Object.entries(here).filter(([id]) => (listed ? !listed.has(id) : id.startsWith(USER_PREFIX)));
+  return mine.length ? Object.fromEntries(mine) : undefined;
+}
+
 /** Things inside a setting that this version may not have (HUD elements, Actions tiles…). */
 function checkContent(label: string, key: string, v: unknown, warnings: string[]) {
   const unknown = (ids: string[], what: string) => {
     const u = [...new Set(ids)];
     if (u.length) warnings.push(`${label}: ${plural(u.length, what)} not in this version (${list(u)}) left out.`);
   };
-  if (key === "hud.layout.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !WIDGET_BY_ID.has(id)), "HUD element");
+  if (key === "hud.layout.v1" && v && typeof v === "object") unknown(Object.keys(v).filter((id) => !WIDGET_BY_ID.has(id) && !id.startsWith(USER_PREFIX)), "HUD element");
   const tileTypes = (grid: unknown): string[] => {
     const tiles = (grid as { tiles?: { type?: string }[] } | null)?.tiles;
     return Array.isArray(tiles) ? tiles.map((t) => String(t?.type)) : [];

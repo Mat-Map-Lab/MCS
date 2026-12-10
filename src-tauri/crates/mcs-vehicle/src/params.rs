@@ -111,7 +111,7 @@ fn param_type(n: u8) -> MavParamType {
     MavParamType::from_u8(n).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32)
 }
 
-fn id_str(id: &mavlink::types::CharArray<16>) -> String {
+pub(crate) fn id_str(id: &mavlink::types::CharArray<16>) -> String {
     id.to_str().unwrap_or("").trim_end_matches('\0').to_string()
 }
 
@@ -321,9 +321,13 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     if !valid_name(name) {
         return Err(format!("invalid parameter name {name:?}"));
     }
+    let epoch = hub.sources_epoch();
     if let Some(player) = hub.playback() {
         let set = player.params(sysid, compid);
         let p = set.params.into_iter().find(|p| p.name == name);
+        if let Some(p) = &p {
+            hub.remember_param(epoch, sysid, name, p.value);
+        }
         return p.map(|p| (p.value, p.ptype)).ok_or_else(|| format!("{name} isn't in the telemetry log"));
     }
     let wanted = name.to_string();
@@ -346,8 +350,10 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
 }
 
 /// Set one parameter of a component of system `sysid` (None: its autopilot); returns the value
-/// it now reports (it may refuse or clamp).
-pub fn set(hub: &Hub, sysid: u8, compid: Option<u8>, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
+/// it now reports (it may refuse or clamp). `link`: the link the vehicle was picked on
+/// ([`Hub::link_id`]); once another is open, nothing more is sent and no answer counts (the same
+/// ids may be another vehicle).
+pub fn set(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, value: f64, ptype: u8) -> Result<f64, String> {
     let (compid, fw) = hub.component_target(sysid, compid)?;
     if name.is_empty() || name.len() > 16 {
         return Err(format!("invalid parameter name {name:?}"));
@@ -365,8 +371,11 @@ pub fn set(hub: &Hub, sysid: u8, compid: Option<u8>, name: &str, value: f64, pty
         param_type: t,
     });
     for _ in 0..RETRIES {
-        hub.send(&msg)?;
+        hub.send_on(link, &msg)?;
         if let Some((_, MavMessage::PARAM_VALUE(p))) = sub.recv_timeout(SET_TIMEOUT) {
+            if hub.link_id() != link {
+                return Err("the link changed".into());
+            }
             return Ok(decode_value(fw, p.param_value, p.param_type));
         }
     }

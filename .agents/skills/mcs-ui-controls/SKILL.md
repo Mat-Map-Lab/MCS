@@ -17,8 +17,9 @@ User requirements that apply to every panel.
   "Click twice" (default), "Click, then hold" (default for safing the servos, 3 s), "Confirm
   window" (plain-DOM modal, works in pop-outs) or "No confirmation"; LAYOUT > Confirmations lists
   them with "Try it". Each also has "Allow while armed" (`allowArmed`, on by default; not for Arm
-  / Disarm; user buttons keep it in Rust `LogicControl.allow_armed`): off, it works only while
-  disarmed, checked again just before it runs. A one-vehicle button passes `armed={v.armed}`.
+  / Disarm / DISCONNECT; user buttons keep it in Rust `LogicControl.allow_armed`): off, it works only while
+  disarmed, checked again just before it runs. "Ask only while armed" (`onlyArmed`): only where the default sets it
+  (DISCONNECT). A one-vehicle button passes `armed={v.armed}`.
 - **Units (user requirement):** everything internal is SI (telemetry, plans, files, all sent to
   the vehicle). Convert only where a value is shown or typed in, via `core/units.ts` (`useUnits`,
   `convert`/`toSI`, `formatQ`, `decimalsFor`; SYSTEM > Settings, `units.v2`; typed-in values:

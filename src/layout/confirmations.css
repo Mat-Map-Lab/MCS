@@ -3,7 +3,7 @@
 .confirm-table { display: flex; flex-direction: column; gap: 14px; }
 .confirm-group { display: flex; flex-direction: column; gap: 4px; }
 .confirm-group-title { font-weight: 600; padding-bottom: 3px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
-.confirm-row { display: grid; grid-template-columns: minmax(150px, 1fr) 150px 74px 76px 260px 72px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--row-line); }
+.confirm-row { display: grid; grid-template-columns: minmax(150px, 1fr) 150px 74px 76px 76px 260px 72px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--row-line); }
 .confirm-head { font-weight: 600; color: var(--text-muted); font-size: 12px; border-bottom: 1px solid var(--border); }
 .confirm-try { display: flex; align-items: center; gap: 6px; }
 .confirm-tried { color: var(--accent); font-weight: 700; font-size: 16px; opacity: 0; transition: opacity 0.15s; }

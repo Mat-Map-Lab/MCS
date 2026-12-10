@@ -5,6 +5,8 @@
 import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
+import { BAND_COLOR, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type TargetStyle, type TargetStyles, bandSegments } from "./tapeStyle";
+import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
 import type { VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
 
@@ -15,6 +17,9 @@ export interface WidgetPlacement {
   y: number;
   /** Size factor (1 = default size). */
   scale: number;
+  /** Width factor of an element whose width is set apart from its height (`ownWidth`; `scale` is
+   *  then its height). Missing: the same as `scale`. */
+  widthScale?: number;
   visible: boolean;
 }
 
@@ -32,6 +37,12 @@ export interface HudData {
   logicTexts?: { text: string; color: string; large: boolean }[];
   /** Color zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
   aoaZones?: AoaZones;
+  /** The speed tape's color bands (LAYOUT > Airspeed colors) and their limits' speeds. */
+  speedBands?: { style: SpeedBands; speeds: LimitSpeeds };
+  /** The tapes' target markers (LAYOUT > Target markers). */
+  targets?: TargetStyles;
+  /** `v` is the layout editor's sample vehicle: user items show sample values. */
+  sample?: boolean;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
   editing: boolean;
   /** Sky / ground colors, horizon line and optional background image (LAYOUT > Horizon). */
@@ -48,8 +59,10 @@ export interface WidgetDef {
   defaults: WidgetPlacement;
   /** Clicking it on the DATA screen opens a details popup. */
   clickable?: boolean;
+  /** Its width and height are set separately on LAYOUT (`WidgetPlacement.widthScale`). */
+  ownWidth?: true;
   /** Box size in px. `k` = HUD unit size x the widget's scale. */
-  size(W: number, H: number, k: number, scale: number): { w: number; h: number };
+  size(W: number, H: number, k: number, scale: number, widthScale: number): { w: number; h: number };
   /** Draw into the box (0,0)-(w,h). Return false if there was nothing to draw (no hit box). */
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, k: number, d: HudData): boolean | void;
 }
@@ -208,14 +221,33 @@ const rollArc: WidgetDef = {
   },
 };
 
+/** The target marker at (0, y) on a tape's outside edge, pointing inward (+x), `w` long. */
+function targetMarker(ctx: CanvasRenderingContext2D, y: number, w: number, halfH: number, shape: TargetStyle["shape"]) {
+  ctx.fillStyle = TARGET;
+  ctx.strokeStyle = "rgba(0,0,0,0.7)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (shape === "chevron") {
+    ctx.moveTo(0, y - halfH);
+    ctx.lineTo(w * 0.45, y - halfH);
+    ctx.lineTo(w, y);
+    ctx.lineTo(w * 0.45, y + halfH);
+    ctx.lineTo(0, y + halfH);
+    ctx.lineTo(w * 0.55, y);
+    ctx.closePath();
+  } else ctx.rect(0, y - halfH, w, 2 * halfH);
+  ctx.fill();
+  ctx.stroke();
+}
+
 function tape(id: "speed" | "alt"): WidgetDef {
   const left = id === "speed";
   return {
     id,
     label: left ? "Speed tape" : "Altitude tape",
     hint: left
-      ? "Airspeed (planes) or ground speed; green bar = the airspeed the autopilot is holding"
-      : "Altitude above home; green bar = the altitude the autopilot is flying to",
+      ? "Airspeed (planes) or ground speed; inside edge = the airspeed limits (colors under \"Airspeed colors\" below), green bar on the outside edge = the airspeed the autopilot is holding (\"Target markers\")"
+      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Target markers\" below)",
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
@@ -234,12 +266,22 @@ function tape(id: "speed" | "alt"): WidgetDef {
       ctx.beginPath();
       ctx.rect(0, 0, w, h);
       ctx.clip();
+      // Airspeed limits: color bands along the inside edge (toward the horizon), as on an
+      // airspeed indicator. The scale moves over to make room for them.
+      const bands = left && speedIsAir && d.speedBands ? bandSegments(d.speedBands.speeds).filter((b) => d.speedBands!.style.show[b.band]) : [];
+      const bandW = bands.length ? d.speedBands!.style.width * k : 0;
+      const yOf = (si: number) => Math.max(0, Math.min(h, cy - (convert(left ? "speed" : "alt", si, d.units) - value) * ppu));
+      for (const b of bands) {
+        const top = yOf(b.to);
+        ctx.fillStyle = BAND_COLOR[b.band];
+        ctx.fillRect(w - bandW, top, bandW, yOf(b.from) - top);
+      }
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 1.5;
       ctx.font = font(k, 11);
       const step = major / (minorDiv * 2);
       const start = Math.floor((value - range / 2) / step) * step;
-      const edge = left ? w : 0;
+      const edge = left ? w - bandW : 0;
       const dir = left ? -1 : 1;
       ctx.textAlign = left ? "right" : "left";
       for (let t = start; t <= value + range / 2; t += step) {
@@ -251,18 +293,20 @@ function tape(id: "speed" | "alt"): WidgetDef {
         ctx.stroke();
         if (isMajor) text(ctx, String(Math.round(t)), edge + dir * 13 * k, ty);
       }
-      // What the autopilot is flying to (Mission Planner's green bars): a bar along the tick
+      // What the autopilot is flying to (Mission Planner's green bars): a bar along the outside
       // edge from the current value to the target. A target off the tape runs the bar to the
       // end, so it still shows which way.
       const target = left ? (speedIsAir ? v?.targetAirspeed : null) : v?.targetAltRel;
       const targetY = target === null || target === undefined ? null : cy - (convert(left ? "speed" : "alt", target, d.units) - value) * ppu;
-      if (targetY !== null) {
-        const bw = 5 * k;
+      const style = (d.targets ?? DEFAULT_TARGETS)[id];
+      if (targetY !== null && style.showBar) {
+        const bw = style.width * k;
         ctx.fillStyle = TARGET;
-        ctx.fillRect(left ? w - bw : 0, Math.min(cy, targetY), bw, Math.abs(targetY - cy));
+        ctx.fillRect(left ? 0 : w - bw, Math.min(cy, targetY), bw, Math.abs(targetY - cy));
       }
       ctx.restore();
       const bh = 22 * k;
+      // The value box is in front of the color bands and always the same size.
       ctx.fillStyle = "#000";
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 1;
@@ -290,14 +334,15 @@ function tape(id: "speed" | "alt"): WidgetDef {
       ctx.fillText(u, w / 2, uy + 6.5 * k);
       // The target itself, on top of the value box so it shows when the vehicle is close to it
       // (the usual case), held at the tape's end when off the scale.
-      if (targetY !== null) {
-        const mw = 12 * k;
-        const mh = 3 * k;
-        const my = Math.min(h - mh / 2, Math.max(mh / 2, targetY));
-        ctx.fillStyle = TARGET;
-        ctx.strokeStyle = "rgba(0,0,0,0.7)";
-        ctx.fillRect(left ? w - mw : 0, my - mh / 2, mw, mh);
-        ctx.strokeRect(left ? w - mw : 0, my - mh / 2, mw, mh);
+      if (targetY !== null && style.showMarker) {
+        const halfH = style.size * (style.shape === "chevron" ? 0.54 : 0.125) * k;
+        const my = Math.min(h - halfH, Math.max(halfH, targetY));
+        if (!left) {
+          // The altitude tape's outside edge is its right one: mirrored.
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
+        targetMarker(ctx, my, style.size * k, halfH, style.shape);
       }
     },
   };
@@ -308,7 +353,8 @@ const vsi: WidgetDef = {
   label: "Climb rate bar",
   hint: "Vertical speed, ±5 m/s full scale",
   defaults: { x: 0.876, y: 0.5, scale: 1, visible: true },
-  size: (_W, H, k, scale) => ({ w: 8 * k, h: H * 0.5 * scale }),
+  ownWidth: true,
+  size: (_W, H, k, scale, widthScale) => ({ w: (8 * k * widthScale) / scale, h: H * 0.5 * scale }),
   draw(ctx, w, h, _k, d) {
     const climb = d.v?.climb ?? 0;
     const half = h / 2;
@@ -636,7 +682,28 @@ const logicText: WidgetDef = {
   },
 };
 
-/** All widgets, in drawing order (later ones draw on top). */
+/** A user item (userItems.ts): the user's text with a live value. Text longer or
+ *  shorter than usual grows from the end it is aligned to; the box itself keeps its size. */
+function userWidget(item: UserItem): WidgetDef {
+  const chars = Math.max(6, typicalText(item).length);
+  return {
+    id: item.id,
+    label: itemLabel(item),
+    hint: "Your own text and value",
+    // Hidden unless the layout places it: a preset or profile from before it doesn't show it.
+    defaults: { x: 0.5, y: 0.7, scale: 1, visible: false },
+    size: (_W, _H, k) => ({ w: chars * 7.6 * k, h: 20 * k }),
+    draw(ctx, w, h, k, d) {
+      const s = itemText(item, d.v, d.units, d.sample) || (d.editing ? "New item" : "");
+      if (!s) return false;
+      ctx.font = font(k, 14);
+      ctx.textAlign = item.align;
+      text(ctx, s, item.align === "left" ? 0 : item.align === "right" ? w : w / 2, h / 2, item.color);
+    },
+  };
+}
+
+/** MCS's own widgets, in drawing order (later ones draw on top). */
 export const HUD_WIDGETS: WidgetDef[] = [
   rollArc,
   headingTape,
@@ -661,6 +728,11 @@ export const HUD_WIDGETS: WidgetDef[] = [
 
 export const WIDGET_BY_ID = new Map(HUD_WIDGETS.map((w) => [w.id, w]));
 
+/** Every widget there is now: MCS's, then the user's items. */
+export const hudWidgets = (): WidgetDef[] => [...HUD_WIDGETS, ...getUserItems().map(userWidget)];
+
+export const widgetById = (id: string): WidgetDef | undefined => WIDGET_BY_ID.get(id) ?? hudWidgets().find((w) => w.id === id);
+
 // ---------------------------------------------------------------------------------------------
 // Layout (persisted)
 // ---------------------------------------------------------------------------------------------
@@ -671,7 +743,7 @@ export const HUD_LAYOUT_KEY = "hud.layout.v1";
 export function getHudLayout(): HudLayout {
   const saved = getSetting<HudLayout>(HUD_LAYOUT_KEY, {});
   const out: HudLayout = {};
-  for (const w of HUD_WIDGETS) out[w.id] = { ...w.defaults, ...saved[w.id] };
+  for (const w of hudWidgets()) out[w.id] = { ...w.defaults, ...saved[w.id] };
   return out;
 }
 
@@ -697,7 +769,7 @@ export interface WidgetBox {
 /** Where a widget sits on a W x H HUD (top-left + size, in px). */
 export function widgetBox(def: WidgetDef, p: WidgetPlacement, W: number, H: number): WidgetBox {
   const u = hudUnit(W, H);
-  const { w, h } = def.size(W, H, u * p.scale, p.scale);
+  const { w, h } = def.size(W, H, u * p.scale, p.scale, p.widthScale ?? p.scale);
   // Keep the whole box on the HUD (not just its center), so an element placed near an edge is
   // never clipped, whatever the HUD's size or shape.
   const inside = (c: number, size: number, span: number) => (size >= span ? (span - size) / 2 : Math.min(span - size, Math.max(0, c - size / 2)));

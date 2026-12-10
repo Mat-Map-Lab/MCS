@@ -41,10 +41,11 @@ pub async fn params_download(app: AppHandle, state: State<'_, AppState>, sysid: 
 }
 
 /// Set one parameter of a component (None: the autopilot); returns the value it reports back.
+/// `link`: `LinkStatus.link` when the value was chosen; fails once another link is open.
 #[tauri::command]
-pub async fn param_set(state: State<'_, AppState>, sysid: u8, compid: Option<u8>, name: String, value: f64, ptype: u8) -> Result<f64, String> {
+pub async fn param_set(state: State<'_, AppState>, link: u64, sysid: u8, compid: Option<u8>, name: String, value: f64, ptype: u8) -> Result<f64, String> {
     let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || params::set(&hub, sysid, compid, &name, value, ptype))
+    tauri::async_runtime::spawn_blocking(move || params::set(&hub, link, sysid, compid, &name, value, ptype))
         .await
         .map_err(|e| e.to_string())?
 }

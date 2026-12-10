@@ -61,9 +61,9 @@ describe("every setting has a place", () => {
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "confirm.styles.v1", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
-      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "layout.hud.grid", "layout.hud.preview",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
       "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
@@ -145,6 +145,34 @@ describe("export and import", () => {
     await importAll(profile, ["hud"]);
     expect(get("hud.aoaZones.v1")).toBeUndefined(); // the profile's HUD had default zones
     expect(get("theme.current.v1")).toEqual({ name: "Mine" }); // not chosen
+  });
+
+  it("HUD user items: the profile's by id, and the ones made here are kept", async () => {
+    const item = (id: string, text: string) => ({ id, text });
+    put("hud.userItems.v1", [item("user:a", "mine"), item("user:b", "only here")]);
+    await boot();
+    const hud = (settings: object) => ({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+      { id: "hud", label: "HUD layout", settings, knows: ["hud.layout.v1", "hud.userItems.v1"] },
+    ] });
+    await importAll(hud({ "hud.userItems.v1": [item("user:a", "theirs"), item("user:c", "new")] }), ["hud"]);
+    const merged = [item("user:a", "theirs"), item("user:c", "new"), item("user:b", "only here")];
+    expect(get("hud.userItems.v1")).toEqual(merged);
+    await importAll(hud({}), ["hud"]);
+    await importAll(hud({ "hud.userItems.v1": null }), ["hud"]);
+    expect(get("hud.userItems.v1")).toEqual(merged);
+  });
+
+  it("a profile at the default HUD layout resets it, but not the place of items made here", async () => {
+    const mine = { x: 0.2, y: 0.3, scale: 1, visible: true };
+    for (const knowsItems of [{ "hud.layout.v1": ["roll", "user:theirs"] }, undefined]) {
+      put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 2 }, "user:b": mine });
+      put("hud.userItems.v1", [{ id: "user:b", text: "only here" }]);
+      await boot();
+      await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+        { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"], ...(knowsItems ? { knowsItems } : {}) },
+      ] }, ["hud"]);
+      expect(get("hud.layout.v1")).toEqual({ "user:b": mine });
+    }
   });
 
   it("replaces a screen's layout and forgets the copies it had", async () => {

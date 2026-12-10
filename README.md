@@ -11,7 +11,7 @@ without the simulator. Working screens:
 - **VEHICLE:** calibrations, servo output, battery monitor, full parameter tree, parameter groups,
   MAVFTP file browser: everything that talks to the vehicle.
 - **SYSTEM:** buttons and switches, logic functions, plugins, MCS's own settings.
-- **LAYOUT:** HUD, Actions tab and confirmation editors.
+- **LAYOUT:** HUD (with your own text and value items), Actions tab and confirmation editors.
 - **SIMULATION:** runs ArduPilot's simulator (SITL) and connects to it.
 - Your own screens, built from any of the panels.
 
@@ -59,6 +59,9 @@ cargo run -p mcs-vehicle --example sim_vehicle
 - **Read / Write** transfer the mission to/from the vehicle (Write asks again if the vehicle is
   armed). **Load file / Save file** use Mission Planner's `.waypoints` format.
 - **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
+- A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
+  within 60 seconds; after that, press **CONNECT**. **RECONNECTING** meanwhile, click it to stop
+  (SYSTEM > Settings turns this off).
 - When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
   PLAN if you aren't already editing something).
 
