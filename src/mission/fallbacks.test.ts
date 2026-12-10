@@ -43,7 +43,7 @@ describe("fallbackParam", () => {
     expect(fallbackParam(EXCLUSION_CIRCLE, "radius", PLANE)).toBeUndefined(); // a fence circle's 0 is just 0
     expect(fallbackParam(LOITER_TURNS, "radius", COPTER)).toBeUndefined();
     expect(fallbackParams(PLANE).sort()).toEqual(["ALT_HOLD_RTL", "ALT_SLOPE_MIN", "RALLY_INCL_HOME", "RALLY_LIMIT_KM", "TERRAIN_ENABLE", "WP_LOITER_RAD", "WP_RADIUS"]);
-    expect(fallbackParams(COPTER).sort()).toEqual(expect.arrayContaining(["RALLY_INCL_HOME", "RALLY_LIMIT_KM", "RTL_ALT", "RTL_ALT_M", "RTL_CLIMB_MIN", "RTL_CLIMB_MIN_M", "RTL_CONE_SLOPE", "TERRAIN_ENABLE", "WPNAV_RFND_USE"]));
+    expect(fallbackParams(COPTER).sort()).toEqual(expect.arrayContaining(["RALLY_INCL_HOME", "RALLY_LIMIT_KM", "RTL_ALT", "RTL_ALT_M", "RTL_ALT_TYPE", "RTL_CLIMB_MIN", "RTL_CLIMB_MIN_M", "RTL_CONE_SLOPE", "TERRAIN_ENABLE", "WPNAV_RFND_USE"]));
   });
 });
 

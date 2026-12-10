@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { buildGraph, niceTicks, routeMarks, terrainAssumption } from "../panels/graph/graphs";
+import { PLANE } from "./catalog";
 import { climbAngles, distanceFromHome, elevationFromHome, heightAboveGround, routeLegs, routeProfile } from "./profile";
 import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
@@ -28,7 +29,7 @@ describe("routeProfile", () => {
   it("takes each DO_JUMP once: the jump is a leg, the loop is flown again, then the route goes on", () => {
     // 0, 1, 2 waypoints; 3 jumps back to 0; 4 after the loop.
     const items = [wp(40, -86.99, 100), wp(40, -86.98, 100), wp(40.01, -86.98, 100), { ...wp(0, 0, 0), command: 177 }, wp(40.02, -86.98, 100)];
-    const jump = { index: 3, from: { lat: 40.01, lon: -86.98 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 1 };
+    const jump = { index: 3, from: { lat: 40.01, lon: -86.98 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, targetIndex: 0, target: 1, repeat: 1 };
     const legs = routeLegs(home, items, [jump]);
     expect(legs.map((l) => [l.from, l.to, l.jump])).toEqual([
       [-1, 0, undefined], [0, 1, undefined], [1, 2, undefined],
@@ -46,7 +47,7 @@ describe("routeProfile", () => {
   it("a jump into ground on the way back shows in the height above terrain", () => {
     // A triangle 0, 1, 2; the jump from 2 back to 0 is the only leg over the hill.
     const items = [wp(40, -86.99, 100), wp(40.02, -86.99, 100), wp(40.02, -86.95, 100), { ...wp(0, 0, 0), command: 177 }];
-    const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 1 };
+    const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, targetIndex: 0, target: 1, repeat: 1 };
     const hill = (lat: number, lon: number) => (lat < 40.015 && lon > -86.975 ? 600 : 150);
     const noJump = routeProfile(routeLegs(home, items), 200, hill, null);
     const withJump = routeProfile(routeLegs(home, items, [jump]), 200, hill, null);
@@ -335,5 +336,15 @@ describe("routeMarks: the ground check's marks on the route", () => {
     const r = routeMarks(q, new Map([[1, [{ level: "warn" as const, text: "", kind: "leg" as const, lat: 0, lon: 180 }]]]));
     const at = q.points[r[0].point];
     expect(Math.abs(Math.abs(at.lon) - 180)).toBeLessThan(0.001);
+  });
+});
+
+describe("routeLegs: the leg back after an RTL", () => {
+  it("takes a plane's small descent at once, as the ground check does", () => {
+    const it0 = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
+      command, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z, autocontinue: true,
+    });
+    const legs = routeLegs(it0(40, -87, 200, 0), [it0(40, -86.99, 110), it0(0, 0, 0, 0, 20)], [], new Map(), { family: PLANE, param: () => undefined });
+    expect(legs.find((l) => l.rtl)).toMatchObject({ slopeDrop: true });
   });
 });

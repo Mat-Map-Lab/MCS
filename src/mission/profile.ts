@@ -74,7 +74,8 @@ export function routeLegs(
     const samples = visitSamples(v);
     out.push({
       from: v.from, to: v.to, a: v.a, b: v.b, samples, s0, sloped: legIsSloped(it),
-      slopeDrop: !v.rtl && !ground && !fromGround && it.frame !== FRAME_TERRAIN,
+      // The leg back after an RTL as the ground check takes it (straightClearance): its own end.
+      slopeDrop: v.rtl ? !v.b.hold && v.b.frame !== FRAME_TERRAIN : !ground && !fromGround && it.frame !== FRAME_TERRAIN,
       ...(v.jump === undefined ? {} : { jump: v.jump }),
       ...(v.rtl ? { rtl: true } : {}),
     });

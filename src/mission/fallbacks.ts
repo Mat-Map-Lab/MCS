@@ -150,6 +150,7 @@ const ALSO_READ: { family: Family; param: string }[] = [
   { family: COPTER, param: "RTL_CLIMB_MIN" },
   { family: COPTER, param: "RTL_CLIMB_MIN_M" },
   { family: COPTER, param: "RTL_CONE_SLOPE" },
+  { family: COPTER, param: "RTL_ALT_TYPE" },
   { family: COPTER, param: "RALLY_INCL_HOME" },
   { family: COPTER, param: "RALLY_LIMIT_KM" },
 ];

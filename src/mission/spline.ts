@@ -144,3 +144,41 @@ export function pathCurves(
   });
   return out;
 }
+
+/** A DO_JUMP's leg as a copter flies it when it jumps to a spline waypoint: a curve from the
+ *  waypoint it jumps from (arriving as it does along the path before it) to the target, aimed on at
+ *  the point after the target; as terrainLegs.flownVisits curves it. Null when the target isn't a
+ *  spline waypoint, or not a copter. `path`: geo.ts's missionPath. */
+export function jumpCurve(
+  path: readonly { index: number; lat: number; lon: number }[],
+  items: readonly MissionItem[],
+  jump: { fromIndex: number; toIndex: number },
+  copter: boolean,
+): Pt[] | null {
+  if (!copter || items[jump.toIndex]?.command !== SPLINE_WAYPOINT) return null;
+  const kFrom = path.findIndex((p) => p.index === jump.fromIndex);
+  const kTo = path.findIndex((p) => p.index === jump.toIndex);
+  if (kFrom < 0 || kTo < 0) return null;
+  const endAt = (k: number): SplineEnd => {
+    const it = path[k].index >= 0 ? items[path[k].index] : null;
+    return { lat: path[k].lat, lon: path[k].lon, spline: it?.command === SPLINE_WAYPOINT, through: flownThrough(it), terrain: it?.frame === TERRAIN };
+  };
+  const ends = [...(kFrom > 0 ? [endAt(kFrom - 1)] : []), endAt(kFrom), endAt(kTo), ...(kTo + 1 < path.length ? [endAt(kTo + 1)] : [])];
+  return splineCurve(ends, kFrom > 0 ? 2 : 1);
+}
+
+/** A curve's points as [lon, lat], each longitude within 180° of the one before (continuous across
+ *  the antimeridian, as a map line needs before it is split there). */
+export function curveLonLat(curve: readonly Pt[]): [number, number][] {
+  const out: [number, number][] = [];
+  let shift = 0;
+  curve.forEach((p, k) => {
+    if (k) {
+      const d = p.lon + shift - out[k - 1][0];
+      if (d > 180) shift -= 360;
+      else if (d < -180) shift += 360;
+    }
+    out.push([p.lon + shift, p.lat]);
+  });
+  return out;
+}

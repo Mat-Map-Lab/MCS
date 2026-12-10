@@ -6,10 +6,13 @@ import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
 import {
   type LegEnd, type VehicleModel, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
-  loitersOf, lowestClearance, rtlLeg, rtlTarget, straightClearance,
+  flownVisits, loitersOf, lowestClearance, reachedItems, rtlLeg, rtlTarget, straightClearance,
 } from "./terrainLegs";
 import { COPTER, type Family, PLANE } from "./catalog";
 import { routeLegs } from "./profile";
+import type { JumpLine } from "./jumps";
+import { jumpCurve } from "./spline";
+import { missionPath } from "./geo";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -147,7 +150,7 @@ describe("legsOf: DO_JUMP legs", () => {
   const home = wp(40, -87, 200, 0);
   // 0, 1, 2 waypoints; 3 jumps from 2 back to 0.
   const items = [wp(40, -86.99, 100), wp(40.02, -86.99, 100), wp(40.02, -86.95, 100), { ...wp(0, 0, 0), command: 177 }];
-  const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, target: 1, repeat: 2 };
+  const jump = { index: 3, from: { lat: 40.02, lon: -86.95 }, to: { lat: 40, lon: -86.99 }, fromIndex: 2, toIndex: 0, targetIndex: 0, target: 1, repeat: 2 };
 
   it("checks the jump as a leg of its own, on the DO_JUMP's row", () => {
     const j = legsOf(home, items, true, [jump]).find((w) => w.to === 3)!;
@@ -158,7 +161,7 @@ describe("legsOf: DO_JUMP legs", () => {
 
   it("not when it never jumps (repeat 0), goes nowhere, or leaves or reaches the ground", () => {
     expect(legsOf(home, items, true, [{ ...jump, repeat: 0 }]).some((w) => w.to === 3)).toBe(false);
-    expect(legsOf(home, items, true, [{ ...jump, toIndex: 2 }]).some((w) => w.to === 3)).toBe(false);
+    expect(legsOf(home, items, true, [{ ...jump, toIndex: 2, targetIndex: 2 }]).some((w) => w.to === 3)).toBe(false);
     const land = items.map((it, i) => (i === 0 ? { ...it, command: 21 } : it));
     expect(legsOf(home, land, true, [jump]).find((w) => w.to === 3)).toBeUndefined();
     // Not checked (copter / plane only), but a Terrain target still gets its slope.
@@ -234,7 +237,7 @@ describe("loiter circles against the ground", () => {
   it("LOITER_TO_ALT also counts the altitude a DO_JUMP to it arrives from", () => {
     // 0 Rel 50, 1 jumps to 3, 2 Rel 200 (skipped by the jump), 3 LOITER_TO_ALT Rel 150.
     const items = [wp(40, -86.97, 50), { ...wp(0, 0, 0), command: 177 }, wp(40, -86.98, 200), wp(40, -86.99, 150, 3, 31)];
-    const jump = { index: 1, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 0, toIndex: 3, target: 4, repeat: 1 };
+    const jump = { index: 1, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 0, toIndex: 3, targetIndex: 3, target: 4, repeat: 1 };
     const flat = (w: ReturnType<typeof loitersOf>[number]) => loiterClearance(w, w.samples.map(() => 280), 200)!.m;
     // In order it arrives at Rel 200 (400 AMSL); by the jump at Rel 50 (250 AMSL): into the 280 m hill.
     expect(flat(loitersOf(home, items, [circle(3, items[3])])[0])).toBeCloseTo(70, 6);
@@ -284,7 +287,7 @@ describe("loiter circles against the ground", () => {
   it("a DO_JUMP back to a loiter with no exit tangent: its departure from the jump's side is checked too", () => {
     // W, L (loiter), N, E, then a jump from E back to L: the second visit enters L from the east.
     const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.02, -86.99, 100), wp(40, -86.97, 100), { ...wp(0, 0, 0), command: 177 }];
-    const jump = { index: 4, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 3, toIndex: 1, target: 2, repeat: 1 };
+    const jump = { index: 4, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 3, toIndex: 1, targetIndex: 1, target: 2, repeat: 1 };
     const loiters = new Map([[1, { circle: circle(1, items[1], 500) }]]);
     const legs = legsOf(home, items, true, [jump], loiters).filter((w) => w.to === 2);
     expect(legs).toHaveLength(2);
@@ -302,7 +305,7 @@ describe("loiter circles against the ground", () => {
     // W, L1, L2 (loiters), N, E, then a jump from E back to L1: L1 and then L2 are reached from
     // other sides, so the second L2 → N leg starts somewhere else too.
     const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.03, -86.99, 100, 3, 18), wp(40.05, -86.99, 100), wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }];
-    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, target: 2, repeat: 1 };
+    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, targetIndex: 1, target: 2, repeat: 1 };
     const loiters = new Map([1, 2].map((i) => [i, { circle: circle(i, items[i], 500) }]));
     const starts = (legs: { a: { lat: number; lon: number } }[]) => legs.map((l) => [l.a.lat, l.a.lon]).sort((x, y) => x[1] - y[1]);
     const checked = legsOf(home, items, true, [jump], loiters).filter((w) => w.to === 3);
@@ -319,7 +322,7 @@ describe("loiter circles against the ground", () => {
     // W, L1 (Terrain 50, no exit tangent), L2 (LOITER_TO_ALT Relative 200), N, E, then a jump from
     // E back to L1. Home 200; ground 400 under L1's west side, 200 under its east, 300 round L2.
     const items = [wp(40, -87.01, 100), wp(40, -86.99, 50, 10, 18), wp(40.03, -86.99, 200, 3, 31), wp(40.05, -86.99, 100), wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }];
-    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, target: 2, repeat: 1 };
+    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, targetIndex: 1, target: 2, repeat: 1 };
     const circles = [circle(1, items[1], 500), circle(2, items[2], 500)];
     const w = loitersOf(home, items, circles, [jump]).find((l) => l.index === 2)!;
     expect(w.from).toHaveLength(2);
@@ -338,7 +341,7 @@ describe("loiter circles against the ground", () => {
       wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }, wp(40.03, -86.99, 100),
     ];
     const jump = (index: number, fromIndex: number, toIndex: number) => ({
-      index, from: { lat: items[fromIndex].x, lon: items[fromIndex].y }, to: { lat: items[toIndex].x, lon: items[toIndex].y }, fromIndex, toIndex, target: toIndex + 1, repeat: 1,
+      index, from: { lat: items[fromIndex].x, lon: items[fromIndex].y }, to: { lat: items[toIndex].x, lon: items[toIndex].y }, fromIndex, toIndex, targetIndex: toIndex, target: toIndex + 1, repeat: 1,
     });
     const jumps = [jump(2, 1, 4), jump(3, 1, 6), jump(5, 4, 1)];
     const loiters = new Map([[1, { circle: circle(1, items[1], 500) }]]);
@@ -353,7 +356,7 @@ describe("loiter circles against the ground", () => {
   it("a loiter a forward DO_JUMP always skips isn't checked", () => {
     // 0 W, 1 jump to 3 (skips 2), 2 a loiter, 3 N.
     const items = [wp(40, -87.01, 100), { ...wp(0, 0, 0), command: 177 }, wp(40, -86.99, 100, 3, 18), wp(40.02, -86.99, 100)];
-    const jump = { index: 1, from: { lat: 40, lon: -87.01 }, to: { lat: 40.02, lon: -86.99 }, fromIndex: 0, toIndex: 3, target: 4, repeat: 1 };
+    const jump = { index: 1, from: { lat: 40, lon: -87.01 }, to: { lat: 40.02, lon: -86.99 }, fromIndex: 0, toIndex: 3, targetIndex: 3, target: 4, repeat: 1 };
     const circles = [circle(2, items[2], 500)];
     expect(loitersOf(home, items, circles)).toHaveLength(1);
     expect(loitersOf(home, items, circles, [jump])).toEqual([]);
@@ -492,5 +495,88 @@ describe("loiter circles against the ground", () => {
     const graph = routeLegs(home, items, [], new Map([[1, { circle: c }]]));
     expect([graph[1].b.lat, graph[1].b.lon]).toEqual([inn.b.lat, inn.b.lon]);
     expect([graph[3].a.lat, graph[3].a.lon]).toEqual([out.a.lat, out.a.lon]);
+  });
+});
+
+describe("the walk as flown (CodeRabbit's eighth review)", () => {
+  const wp = (lat: number, lon: number, z: number, frame = 3, command = 16): MissionItem => ({
+    command, frame, param1: 0, param2: 0, param3: 0, param4: 0, x: lat, y: lon, z, autocontinue: true,
+  });
+  const home = wp(40, -87, 200, 0);
+  const cmd = (command: number) => ({ ...wp(0, 0, 0), command });
+  const jumpOf = (items: MissionItem[], index: number, fromIndex: number, targetIndex: number, toIndex = targetIndex): JumpLine => ({
+    index, from: { lat: items[fromIndex].x, lon: items[fromIndex].y }, to: { lat: items[toIndex]?.x ?? 0, lon: items[toIndex]?.y ?? 0 },
+    fromIndex, toIndex, targetIndex, target: targetIndex + 1, repeat: 1,
+  });
+  const copter: VehicleModel = { family: COPTER, param: () => undefined };
+
+  it("a copter mission may end on a spline waypoint", () => {
+    const items = [wp(40.01, -87, 100), wp(40.01, -86.98, 100, 3, 82)];
+    const legs = legsOf(home, items, true, [], new Map(), copter);
+    expect(legs.find((w) => w.to === 1)!.samples.length).toBeGreaterThan(2);
+  });
+
+  it("a DO_JUMP to a RETURN_TO_LAUNCH returns from where it jumps, and the mission ends", () => {
+    // 0 W, 1 DO_JUMP to 3, 2 W (skipped), 3 RTL, 4 W (never flown).
+    const items = [wp(40, -86.99, 100), cmd(177), wp(40.02, -86.99, 100), cmd(20), wp(40.03, -86.99, 100)];
+    const jump = jumpOf(items, 1, 0, 3, 4);
+    const v = flownVisits(home, items, [jump], new Map(), { family: PLANE, param: () => undefined });
+    expect(v.map((x) => [x.from, x.to, !!x.rtl])).toEqual([[-1, 0, false], [0, 3, true]]);
+  });
+
+  it("without home, a loiter after a RETURN_TO_LAUNCH isn't reached", () => {
+    const items = [cmd(20), wp(40, -86.99, 100, 0, 18)];
+    expect(reachedItems(null, items, flownVisits(null, items)).has(1)).toBe(false);
+    expect(reachedItems(null, [items[1]], []).has(0)).toBe(true);
+  });
+
+  it("a spline flown again another way (after a jump) is checked again, and its marks know which curve", () => {
+    // 0 X south, 1 A, 2 S east of A (spline), 3 C north, 4 DO_JUMP back to 1: A → S again, aimed from C.
+    const items = [wp(39.99, -87, 100), wp(40, -87, 100), wp(40, -86.98, 100, 3, 82), wp(40.02, -86.98, 100), cmd(177)];
+    const jump = jumpOf(items, 4, 3, 1);
+    const toS = legsOf(home, items, true, [jump], new Map(), copter).filter((w) => w.to === 2);
+    expect(toS).toHaveLength(2);
+    expect(toS[0].via).toBeDefined();
+    expect(toS[0].via).not.toEqual(toS[1].via);
+  });
+
+  it("a DO_JUMP to a spline waypoint: the map's jump curve is the one checked", () => {
+    // 0 W, 1 W, 2 S (spline), 3 W, 4 DO_JUMP back to 2 (from 3).
+    const items = [wp(40, -87.01, 100), wp(40, -87, 100), wp(40.01, -86.99, 100, 3, 82), wp(40.02, -86.98, 100), cmd(177)];
+    const jump = jumpOf(items, 4, 3, 2);
+    const checked = legsOf(home, items, true, [jump], new Map(), copter).find((w) => w.to === 4)!;
+    const drawn = jumpCurve(missionPath(home, items), items, jump, true)!;
+    expect(checked.samples[0]).toMatchObject(drawn[0]);
+    expect(checked.samples[checked.samples.length - 1]).toMatchObject(drawn[drawn.length - 1]);
+    const mid = drawn[Math.floor(drawn.length / 2)];
+    expect(Math.min(...checked.samples.map((p) => distanceM(p.lat, p.lon, mid.lat, mid.lon)))).toBeLessThan(20);
+    expect(jumpCurve(missionPath(home, items), items, jump, false)).toBeNull();
+  });
+
+  it("a copter with RTL_ALT_TYPE 1 follows the ground home at RTL_ALT_M", () => {
+    const from: LegEnd = { lat: 40, lon: -86.98, alt: 50, frame: 3 };
+    const leg = rtlLeg(from, { lat: 40, lon: -87, alt: 200, frame: 0 }, { family: COPTER, param: (n) => ({ RTL_ALT_TYPE: 1, RTL_ALT_M: 40 } as Record<string, number>)[n] })!;
+    expect([leg.a.frame, leg.b.frame, leg.a.alt, leg.b.alt]).toEqual([10, 10, 40, 40]);
+    const items = [wp(40, -86.98, 50), cmd(20)];
+    const w = legsOf(home, items, true, [], new Map(), { family: COPTER, param: (n) => (n === "RTL_ALT_TYPE" ? 1 : undefined) }).find((x) => x.to === 1)!;
+    expect(w).toMatchObject({ follows: true, checked: false });
+  });
+
+  it("legs that meet or leave a loiter of an assumed radius say so", () => {
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.02, -86.99, 100)];
+    const c: RadiusCircle = { index: 1, lat: 40, lon: -86.99, radius: 60, kind: "loiter", direction: "cw", fromParam: true, assumed: true };
+    const legs = legsOf(home, items, true, [], new Map([[1, { circle: c }]]));
+    expect(legs.filter((w) => w.assumed).map((w) => w.to)).toEqual([1, 2]);
+    expect(legs.some((w) => w.to === 0 && w.assumed)).toBe(false);
+  });
+
+  it("a stretch into the ground across a circle's first sample is one impact", () => {
+    const n = 8;
+    const samples = Array.from({ length: n }, (_, k) => ({ lat: 40, lon: -87 + k * 1e-4, s: k * 10 }));
+    const z = samples.map(() => 100);
+    const ground = [120, 50, 50, 50, 50, 50, 50, 120]; // under at both ends: one ridge across north
+    expect(lowestClearance(samples, z, ground, true).impacts).toHaveLength(1);
+    expect(lowestClearance(samples, z, ground).impacts).toHaveLength(2); // a straight leg: two
+    expect(lowestClearance(samples, z, samples.map(() => 150), true).impacts).toHaveLength(1); // all under
   });
 });

@@ -264,10 +264,12 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
             best = k;
           }
         }
-        // A leg mark that says which leg (where it starts) goes on that leg's passes only, wherever
-        // its point; one that doesn't, on a pass near it.
+        // A leg mark that says which leg (where it starts; a spline's, also the middle of its curve)
+        // goes on that leg's passes only, wherever its point; one that doesn't, on a pass near it.
+        const mid = leg.samples[Math.floor(leg.samples.length / 2)];
+        const sameCurve = !mark.via || (!!mid && distanceM(mid.lat, mid.lon, mark.via.lat, mark.via.lon) < 1);
         const placed = mark.kind === "loiter" || (mark.start
-          ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1
+          ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1 && sameCurve
           : Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M);
         if (placed) out.push({ point: best, index, mark });
       });

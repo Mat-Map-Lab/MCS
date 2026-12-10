@@ -1210,7 +1210,11 @@ function ListTable() {
               {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (pos, record) => editPoint("home", pos, record))}
               <td {...cell("alt")}>
                 <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} {...altWheel(0)} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
-                  onCommit={(v, continuing) => setHome(plan.home?.x ?? 0, plan.home?.y ?? 0, v / altFactor, !continuing)} />
+                  onCommit={(v, continuing) => {
+                    // The latest home (`plan` is throttled: a position wheeled just before may not be in it yet).
+                    const h = activePlanStore.get().home;
+                    setHome(h?.x ?? 0, h?.y ?? 0, v / altFactor, !continuing);
+                  }} />
               </td>
               <td {...cell("frame", "na frame")}>Abs</td>
               <td />

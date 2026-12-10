@@ -5,7 +5,7 @@ import { distanceM } from "../core/fields";
 import { COPTER, PLANE } from "./catalog";
 import { missionPath } from "./geo";
 import { routeLegs } from "./profile";
-import { type Pt, type SplineEnd, pathCurves, splineCurve, splineStops } from "./spline";
+import { type Pt, type SplineEnd, curveLonLat, pathCurves, splineCurve, splineStops } from "./spline";
 import { type VehicleModel, legsOf } from "./terrainLegs";
 
 const end = (lat: number, lon: number, spline = true, through = true): SplineEnd => ({ lat, lon, spline, through });
@@ -133,5 +133,11 @@ describe("splineStops: where a copter stops on its spline path for a frame chang
     const held = items.map((it, i) => (i === 1 ? { ...it, param1: 5 } : it));
     expect([...splineStops(missionPath(home, held), held, true)]).toEqual([3]);
     expect(splineStops(missionPath(home, items), items, false).size).toBe(0);
+  });
+});
+
+describe("curveLonLat", () => {
+  it("keeps longitudes continuous across the antimeridian", () => {
+    expect(curveLonLat([{ lat: 0, lon: 179.9 }, { lat: 0, lon: -179.9 }, { lat: 0, lon: -179.8 }])).toEqual([[179.9, 0], [180.1, 0], [180.2, 0]]);
   });
 });
