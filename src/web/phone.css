@@ -1,0 +1,69 @@
+/* The web planner on a phone (core/platform PHONE): the phone shell (PhoneApp.tsx, which imports
+   this file, so it loads only on a phone, never with the startup CSS) and the phone's versions of
+   the PLAN panels (`html.phone`, set in main.tsx). Touch rules shared with tablets are in
+   touch.css (`html.touch`). */
+/* "More" / "Less" on a phone's folded toolbars (map, Mission): one width, so it never resizes. */
+.tools-toggle { width: 64px; }
+/* The Mission panel's controls: the everyday groups; "More" shows the rest (PlanMapPanel,
+   WaypointTablePanel). */
+html.phone .wp-toolbar { column-gap: 8px; }
+html.phone .wp-toolbar:not(.more) .tb-extra { display: none; }
+/* The table scrolling sideways keeps # and Command in place. */
+/* The # column's width comes from the table's own sizing (~30 px): Command starts at 28 px, over
+   #'s right padding, and # paints a strip to its right, so nothing scrolls through between them. */
+html.phone .wp-table { --pin-bg: var(--bg-panel); }
+html.phone .wp-table [data-col="idx"] { position: sticky; left: 0; z-index: 1; box-shadow: 12px 0 0 var(--pin-bg); }
+html.phone .wp-table [data-col="command"] { position: sticky; left: 28px; z-index: 2; box-shadow: inset -1px 0 var(--border); }
+html.phone .wp-table th:is([data-col="idx"], [data-col="command"]) { --pin-bg: var(--bg-bar); z-index: 3; }
+html.phone .wp-table th[data-col="command"] { z-index: 4; }
+html.phone .wp-table tr.selected { --pin-bg: color-mix(in srgb, var(--accent) 16%, var(--bg-panel)); }
+html.phone .wp-table tr.home-row { --pin-bg: color-mix(in srgb, var(--bg-panel), var(--bg-bar)); }
+/* (:not()s: outranks the row tints of .wp-table tr.selected / :hover, which are see-through.) */
+html.phone .wp-table td:is([data-col="idx"], [data-col="command"]):not(.leg):not(.leg-gap) { background: var(--pin-bg); }
+/* (The menus' wrapper, rendered only on a phone, lays them out as if it weren't there.) */
+.map-toolbar > .map-toolbar-extra:not(.area-tools) { display: contents; }
+.map-toolbar.collapsed > .map-toolbar-extra { display: none; }
+html.phone .map-toolbar { right: 56px; flex-wrap: wrap; row-gap: 4px; }
+html.phone .map-toolbar.collapsed { right: auto; }
+html.phone .maptype-stack select.map-source { width: 140px; }
+/* The attribution stays shown in full, just small: a narrow font, and wider so it takes fewer lines. */
+html.phone .maplibregl-ctrl-bottom-left { right: 56px; }
+html.phone .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib { font: 8px/1.25 var(--font); padding: 1px 4px; margin-bottom: 4px; opacity: 0.85; }
+
+/* ---------- the web planner's phone shell (src/web/PhoneApp.tsx) ---------- */
+.phone-app { display: flex; flex-direction: column; }
+.phone-bar {
+  flex: none; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 6px 0 12px;
+  background: linear-gradient(var(--topbar-top), var(--topbar-bottom)); border-bottom: 1px solid #000;
+}
+.phone-bar a { color: var(--accent); white-space: nowrap; }
+.phone-spacer { flex: 1; }
+.phone-icon-button { width: 40px; height: 40px; padding: 0; font-size: 20px; line-height: 1; }
+.phone-body { flex: 1; min-height: 0; flex-direction: column; }
+.phone-map { flex: 1; min-height: 0; position: relative; }
+.phone-page { flex: 1; min-height: 0; overflow: auto; }
+/* Settings is the planner's only System page: no page list beside it, and the page uses the width. */
+.phone-page .layout-nav { display: none; }
+.phone-page .layout-body { flex: 1; min-width: 0; }
+.phone-page .layout-page { padding: 12px 12px 40px; }
+/* Along the bottom edge; the map above it shrinks as it opens (never a floating window). */
+.phone-drawer {
+  flex: none; display: flex; flex-direction: column; background: var(--bg-panel);
+  border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0,0,0,0.4); transition: height 0.2s ease;
+}
+.phone-drawer.peek { height: 52px; }
+.phone-drawer.half { height: 45%; }
+.phone-drawer.full { height: calc(100% - 72px); }
+.phone-drawer.dragging { transition: none; }
+/* The tab row is also the grip: drag it up or down, or tap it. */
+.phone-drawer-head {
+  flex: none; position: relative; display: flex; align-items: center; gap: 6px; height: 52px; padding: 6px 8px 0;
+  touch-action: none; cursor: grab; border-bottom: 1px solid var(--border);
+}
+.phone-drawer-grip {
+  position: absolute; top: 5px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px;
+  background: var(--text-muted); opacity: 0.6; pointer-events: none;
+}
+.phone-tab { min-width: 84px; }
+.phone-drawer-body { flex: 1; min-height: 0; position: relative; }
+.phone-drawer-page { position: absolute; inset: 0; }

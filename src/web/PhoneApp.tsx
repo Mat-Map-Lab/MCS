@@ -8,6 +8,8 @@ import { DOWNLOAD_URL } from "../core/platform";
 import { PanelInstanceContext } from "../panels/instances";
 import { MODULES } from "../panels/registry";
 import { PanelErrorBoundary } from "../shell/PanelErrorBoundary";
+// The phone's styles: loaded with this shell, never with the startup CSS.
+import "./phone.css";
 
 const SystemView = lazy(() => import("../shell/SystemView").then((m) => ({ default: m.SystemView })));
 

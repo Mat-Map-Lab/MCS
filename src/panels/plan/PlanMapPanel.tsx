@@ -526,9 +526,13 @@ export function PlanMapPanel() {
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
       <div className={`map-toolbar ${PHONE && !toolsOpen ? "collapsed" : ""}`}>
-        <div className="map-toolbar-extra">
+        {PHONE ? (
+          <div className="map-toolbar-extra">
+            <MapTypeControls />
+          </div>
+        ) : (
           <MapTypeControls />
-        </div>
+        )}
         {mode !== "overlay" && <label title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : "a rally point"}`}>
           <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
           {mode === "mission" ? "WP" : mode === "fence" ? "fence" : "rally point"}

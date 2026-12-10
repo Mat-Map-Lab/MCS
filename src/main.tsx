@@ -55,10 +55,15 @@ if (!WEB) {
 
 // In a browser on a touch screen: finger-sized controls, the phone layout's styles (styles.css,
 // html.touch / html.phone) and long-press for the right-click menus. The desktop app never.
+// Its styles (web/touch.css) load only there, not with the startup CSS; the first render waits for
+// them (below), so controls never start desktop-sized.
+let touchStyles: Promise<unknown> = Promise.resolve();
 if (WEB) {
   const root = document.documentElement;
-  root.classList.toggle("touch", matchMedia("(pointer: coarse)").matches);
+  const touch = matchMedia("(pointer: coarse)").matches;
+  root.classList.toggle("touch", touch);
   root.classList.toggle("phone", PHONE);
+  if (touch) touchStyles = import("./web/touch.css").catch((e) => console.error("touch styles failed", e));
   installLongPress(document);
 }
 
@@ -75,7 +80,7 @@ const mapsReady = Promise.all([
   applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
   applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
 ]);
-Promise.race([mapsReady, new Promise((r) => setTimeout(r, 2000))]).then(() => {
+Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <React.StrictMode>
