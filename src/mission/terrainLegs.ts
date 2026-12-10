@@ -31,6 +31,10 @@ export interface LegEnd {
   lon: number;
   alt: number;
   frame: number;
+  /** As the end of a leg: the vehicle keeps the altitude it starts the leg at (the approach to a
+   *  LOITER_TO_ALT, which climbs or descends in its circle). That altitude is the start's, worked
+   *  out over the ground at the start, whatever this end's own altitude and frame. */
+  hold?: boolean;
 }
 
 /** Ground samples along a leg: SRTM1 is ~30 m; long legs get at most MAX_SAMPLES. */
@@ -78,6 +82,7 @@ export function flownProfile(a: LegEnd, b: LegEnd, samples: readonly Sample[], g
     p.frame === FRAME_ABS ? p.alt : p.frame === FRAME_REL ? (homeAlt === null ? null : p.alt + homeAlt) : p.frame === FRAME_TERRAIN ? p.alt + g : null;
   const za = amsl(a, ground[0]);
   if (za === null) return null;
+  if (b.hold) return samples.map(() => za);
   const t = (k: number) => (d > 0 ? samples[k].s / d : 1);
   if (b.frame === FRAME_TERRAIN) {
     // Following the ground: the height above it blends from the start's to the waypoint's.
@@ -244,6 +249,9 @@ export interface LoiterWant {
    *  waypoint each DO_JUMP to it jumps from); its circle is flown between that and its own, so the
    *  lowest is checked. Empty for other loiters. */
   from: LegEnd[];
+  /** Where each of `from` is, on the sample grid: a Terrain arrival's altitude is worked out
+   *  over the ground there (where the vehicle was), not over the circle. */
+  sources: Sample[];
   samples: Sample[];
   /** Absolute or Relative (or arriving from one): checked as flown. A Terrain loiter follows the
    *  ground with terrain data on board; it is checked only as flown above home (`aboveHome`). */
@@ -278,7 +286,7 @@ export function loitersOf(home: MissionItem | null, items: readonly MissionItem[
     }
     const ends = [at, ...from];
     out.push({
-      index: c.index, at, from, samples: circleSamples(c.lat, c.lon, c.radius),
+      index: c.index, at, from, sources: from.map((e) => legSamples(e, e)[0]), samples: circleSamples(c.lat, c.lon, c.radius),
       checked: ends.some((e) => e.frame === FRAME_ABS || e.frame === FRAME_REL),
       terrain: ends.some((e) => e.frame === FRAME_TERRAIN),
     });
@@ -288,21 +296,27 @@ export function loitersOf(home: MissionItem | null, items: readonly MissionItem[
 
 /** The lowest point of a loiter circle over the ground, or null when an end can't be placed
  *  (Relative without home, an unknown frame). `aboveHome`: Terrain altitudes taken above home (a
- *  plane with TERRAIN_ENABLE 0, as aboveHomeLeg); else a Terrain altitude follows the ground. */
-export function loiterClearance(w: LoiterWant, ground: readonly number[], homeAlt: number | null, aboveHome = false): Clearance | null {
+ *  plane with TERRAIN_ENABLE 0, as aboveHomeLeg); else the loiter's own Terrain altitude follows
+ *  the ground round the circle, and a Terrain arrival is taken over `sourceGround` (the ground at
+ *  each of `w.sources`; by default the circle's, for tests of other frames). */
+export function loiterClearance(w: LoiterWant, ground: readonly number[], homeAlt: number | null, aboveHome = false, sourceGround: readonly number[] = []): Clearance | null {
   const amsl = (p: LegEnd, g: number) => {
     const frame = aboveHome && p.frame === FRAME_TERRAIN ? FRAME_REL : p.frame;
     return frame === FRAME_ABS ? p.alt : frame === FRAME_REL ? (homeAlt === null ? null : p.alt + homeAlt) : frame === FRAME_TERRAIN ? p.alt + g : null;
   };
   const z: number[] = [];
+  // The arrivals' altitudes, each over the ground where it was (the same all round the circle).
+  const arrivals: number[] = [];
+  for (let i = 0; i < w.from.length; i++) {
+    const h = amsl(w.from[i], sourceGround[i] ?? ground[0]);
+    if (h === null) return null;
+    arrivals.push(h);
+  }
+  const lowArrival = arrivals.length ? Math.min(...arrivals) : Infinity;
   for (let k = 0; k < w.samples.length; k++) {
-    let low: number | null = null;
-    for (const e of [w.at, ...w.from]) {
-      const h = amsl(e, ground[k]);
-      if (h === null) return null;
-      low = low === null ? h : Math.min(low, h);
-    }
-    z.push(low!);
+    const h = amsl(w.at, ground[k]);
+    if (h === null) return null;
+    z.push(Math.min(h, lowArrival));
   }
   return lowestClearance(w.samples, z, ground);
 }
@@ -340,7 +354,7 @@ export function useLoiterClearances(
 ): Map<number, LoiterState> {
   const wants = useMemo(() => (enabled ? loitersOf(home, items, circles, jumps) : []), [home, items, circles, enabled, jumps]);
   const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : null;
-  const points = useMemo(() => wants.flatMap((w) => w.samples), [wants]);
+  const points = useMemo(() => wants.flatMap((w) => [...w.samples, ...w.sources]), [wants]);
   const version = useGroundLookup(points);
   return useMemo(() => {
     const out = new Map<number, LoiterState>();
@@ -348,14 +362,18 @@ export function useLoiterClearances(
     for (const w of wants) {
       const base = { checked: w.checked, terrain: w.terrain };
       const g: number[] = [];
+      const sg: number[] = [];
       let status: LoiterState["status"] = "ok";
-      for (const p of w.samples) {
-        const h = groundAt(p.lat, p.lon, now);
-        if (typeof h !== "number") {
-          status = h;
-          break;
+      for (const [list, into] of [[w.samples, g], [w.sources, sg]] as const) {
+        for (const p of list) {
+          const h = groundAt(p.lat, p.lon, now);
+          if (typeof h !== "number") {
+            status = h;
+            break;
+          }
+          into.push(h);
         }
-        g.push(h);
+        if (status !== "ok") break;
       }
       if (status !== "ok") {
         out.set(w.index, { ...base, status, clearance: null, aboveHome: null });
@@ -364,8 +382,8 @@ export function useLoiterClearances(
       const onCircle = (c: Clearance | null): CircleClearance | null => (c ? { ...c, bearing: circleBearing(w, c) } : null);
       out.set(w.index, {
         ...base, status,
-        clearance: w.checked ? onCircle(loiterClearance(w, g, homeAlt)) : null,
-        aboveHome: w.terrain ? onCircle(loiterClearance(w, g, homeAlt, true)) : null,
+        clearance: w.checked ? onCircle(loiterClearance(w, g, homeAlt, false, sg)) : null,
+        aboveHome: w.terrain ? onCircle(loiterClearance(w, g, homeAlt, true, sg)) : null,
       });
     }
     return out;
@@ -546,6 +564,10 @@ export interface Want {
   terrain: boolean;
   follows: boolean;
   checked: boolean;
+  /** A second departure toward `to` (from a loiter a DO_JUMP comes back to without an exit
+   *  tangent: it leaves from where the jump reached its circle): its clearance counts for `to`'s
+   *  row too, the worse of the two shown. */
+  extra?: boolean;
 }
 
 /** Takeoff and land items: their legs leave or reach the ground on purpose (NAV_LAND,
@@ -568,12 +590,24 @@ export function legsOf(
 ): Want[] {
   const out: Want[] = [];
   const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
-  /** A leg to item `i` from `from`: ends on its loiter circle (loiterEntry), if it has one. */
+  /** A leg to item `i` from `from`: ends on its loiter circle (loiterEntry), if it has one; to a
+   *  LOITER_TO_ALT, at the altitude it starts at (`hold`), as the Mission Graph draws it. */
   const arrive = (i: number, end: LegEnd, from: LegEnd | null): LegEnd => {
     const l = loiters.get(i);
-    if (!l || !from) return end;
+    const hold = items[i]?.command === LOITER_TO_ALT ? { hold: true } : {};
+    if (!l || !from) return { ...end, ...hold };
     const e = loiterEntry(l.circle, from);
-    return { ...end, lat: e.lat, lon: e.lon };
+    return { ...end, lat: e.lat, lon: e.lon, ...hold };
+  };
+  /** Whether a leg from `a` to `b` gets the straight-line check (`check`: its ends allow one), and
+   *  whether it follows the ground: a held altitude (`hold`) is flown level, whatever its frame. */
+  const kind = (a: LegEnd, b: LegEnd, check: boolean) => {
+    const follows = !b.hold && b.frame === FRAME_TERRAIN;
+    return {
+      terrain: a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN,
+      follows,
+      checked: check && !follows && (!!b.hold || b.frame === FRAME_ABS || b.frame === FRAME_REL),
+    };
   };
   /** Where the leg after item `i` starts: a loiter's exit point, or where the circle was reached
    *  (once round, as the Mission Graph flies it); else the item. */
@@ -592,9 +626,8 @@ export function legsOf(
     const ground = GROUND_ENDS.has(it.command);
     const b = arrive(i, cur, prev);
     if (prev) {
-      const terrain = prev.frame === FRAME_TERRAIN || cur.frame === FRAME_TERRAIN;
-      const checked = check && !fromHome && !ground && !prevGround && cur.frame !== FRAME_TERRAIN && (cur.frame === FRAME_ABS || cur.frame === FRAME_REL);
-      if (terrain || checked) out.push({ to: i, a: prev, b, samples: legSamples(prev, b), terrain, follows: cur.frame === FRAME_TERRAIN, checked });
+      const k = kind(prev, b, check && !fromHome && !ground && !prevGround);
+      if (k.terrain || k.checked) out.push({ to: i, a: prev, b, samples: legSamples(prev, b), ...k });
     }
     prev = leave(i, cur, b);
     leaving.set(i, prev);
@@ -608,12 +641,43 @@ export function legsOf(
     const a: LegEnd | null = f ? leaving.get(j.fromIndex) ?? { lat: f.x, lon: f.y, alt: f.z, frame: f.frame } : homeEnd;
     const t = items[j.toIndex];
     if (!a || !t) continue;
-    const b: LegEnd = arrive(j.toIndex, { lat: t.x, lon: t.y, alt: t.z, frame: t.frame }, a);
-    const terrain = a.frame === FRAME_TERRAIN || b.frame === FRAME_TERRAIN;
-    const checked = check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command) && (b.frame === FRAME_ABS || b.frame === FRAME_REL);
-    if (terrain || checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), terrain, follows: b.frame === FRAME_TERRAIN, checked });
+    const tEnd: LegEnd = { lat: t.x, lon: t.y, alt: t.z, frame: t.frame };
+    const b: LegEnd = arrive(j.toIndex, tEnd, a);
+    const k = kind(a, b, check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command));
+    if (k.terrain || k.checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), ...k });
+    // Back to a loiter with no exit tangent: it leaves from where the jump reached its circle, a
+    // departure the waypoints in order don't fly (the Mission Graph draws it after the jump).
+    const l = loiters.get(j.toIndex);
+    if (l && !l.exit) {
+      let next = -1;
+      for (let n = j.toIndex + 1; n < items.length && next < 0; n++) if (isPositional(items[n])) next = n;
+      if (next < 0) continue;
+      const nt = items[next];
+      const a2: LegEnd = { ...tEnd, lat: b.lat, lon: b.lon };
+      const b2 = arrive(next, { lat: nt.x, lon: nt.y, alt: nt.z, frame: nt.frame }, a2);
+      const k2 = kind(a2, b2, check && !GROUND_ENDS.has(t.command) && !GROUND_ENDS.has(nt.command));
+      if (k2.terrain || k2.checked) out.push({ to: next, a: a2, b: b2, samples: legSamples(a2, b2), ...k2, extra: true });
+    }
   }
   return out;
+}
+
+const STATUS_RANK = { ok: 0, loading: 1, missing: 2 } as const;
+const lower = (x: Clearance | null, y: Clearance | null) => (!x ? y : !y ? x : y.m < x.m ? y : x);
+
+/** A row's leg and a second departure toward it (Want.extra): the row's slope stays its own leg's;
+ *  its clearance is the worse of the two, its status the less known. */
+function mergeDeparture(had: TerrainLegState, extra: TerrainLegState): TerrainLegState {
+  return {
+    ...had,
+    status: STATUS_RANK[extra.status] > STATUS_RANK[had.status] ? extra.status : had.status,
+    terrain: had.terrain || extra.terrain,
+    checked: had.checked || extra.checked,
+    clearance: lower(had.clearance, extra.clearance),
+    aboveHome: had.aboveHome && extra.aboveHome
+      ? { ...had.aboveHome, clearance: lower(had.aboveHome.clearance, extra.aboveHome.clearance) }
+      : had.aboveHome ?? extra.aboveHome,
+  };
 }
 
 /** Every leg's slope over the ground (a Terrain end) and clearance (flown straight), by the index
@@ -663,13 +727,16 @@ export function useTerrainLegs(
       const above = w.terrain ? aboveHomeLeg(w.a, w.b, w.samples, known ? g : null, homeAlt) : null;
       const clearance = known && w.checked ? straightClearance(w.a, w.b, w.samples, g, homeAlt, slopeMin) : null;
       const z = known && w.terrain ? flownProfile(w.a, w.b, w.samples, g, homeAlt) : null;
+      let st: TerrainLegState;
       if (known) {
         // Relative without home: follow null.
         const leg = z ? legSlopes(w.samples, z) : null;
-        if (leg) last.current.set(w.to, leg);
-        out.set(w.to, { ...base, status: "ok", follow: leg, aboveHome: above, clearance });
-      } else if (noGround) out.set(w.to, { ...base, status: "missing", follow: null, aboveHome: above, clearance: null });
-      else out.set(w.to, { ...base, status: "loading", follow: w.terrain ? last.current.get(w.to) ?? null : null, aboveHome: above, clearance: null });
+        if (leg && !w.extra) last.current.set(w.to, leg);
+        st = { ...base, status: "ok", follow: leg, aboveHome: above, clearance };
+      } else if (noGround) st = { ...base, status: "missing", follow: null, aboveHome: above, clearance: null };
+      else st = { ...base, status: "loading", follow: w.terrain && !w.extra ? last.current.get(w.to) ?? null : null, aboveHome: above, clearance: null };
+      const had = w.extra ? out.get(w.to) : undefined;
+      out.set(w.to, had ? mergeDeparture(had, st) : st);
     }
     return out;
     // `version` (an answer arrived) changes what `ground` holds.

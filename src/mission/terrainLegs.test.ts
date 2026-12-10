@@ -229,6 +229,47 @@ describe("loiter circles against the ground", () => {
     expect(flat(loitersOf(home, items, [circle(3, items[3])], [{ ...jump, repeat: 0 }])[0])).toBeCloseTo(70, 6);
   });
 
+  it("a Terrain arrival's altitude is taken over the ground where it was, not over the circle", () => {
+    // Terrain 50 over 200 m ground (250 AMSL) to a Relative 200 LOITER_TO_ALT (400 AMSL, home 200):
+    // a 300 m hill on the circle is 50 m above the altitude it arrives at.
+    const items = [wp(40, -86.97, 50, 10), wp(40, -86.99, 200, 3, 31)];
+    const [w] = loitersOf(home, items, [circle(1, items[1])]);
+    expect(w.sources).toHaveLength(1);
+    const hill = w.samples.map(() => 300);
+    expect(loiterClearance(w, hill, 200, false, [200])!.m).toBeCloseTo(-50, 6);
+  });
+
+  it("the leg to a LOITER_TO_ALT holds the altitude it starts at (as the Mission Graph draws it)", () => {
+    const items = [wp(40, -87.01, 50), wp(40, -86.99, 300, 3, 31)];
+    const leg = legsOf(home, items, true, [], new Map([[1, { circle: circle(1, items[1], 300) }]])).find((w) => w.to === 1)!;
+    expect(leg).toMatchObject({ checked: true, follows: false });
+    expect(leg.b.hold).toBe(true);
+    // Flown level at Rel 50 (250 AMSL), not climbing to 500: a 240 m rise before the circle is 10 m below it.
+    const z = flownProfile(leg.a, leg.b, leg.samples, leg.samples.map(() => 240), 200)!;
+    expect(Math.max(...z)).toBeCloseTo(250, 6);
+    // From a Terrain start: its height over the ground there, kept.
+    const ter = legsOf(home, [wp(40, -87.01, 50, 10), items[1]], true, [], new Map([[1, { circle: circle(1, items[1], 300) }]])).find((w) => w.to === 1)!;
+    const g = ter.samples.map((_, k) => (k === 0 ? 200 : 400));
+    expect(flownProfile(ter.a, ter.b, ter.samples, g, 200)!.at(-1)).toBeCloseTo(250, 6);
+  });
+
+  it("a DO_JUMP back to a loiter with no exit tangent: its departure from the jump's side is checked too", () => {
+    // W, L (loiter), N, E, then a jump from E back to L: the second visit enters L from the east.
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.02, -86.99, 100), wp(40, -86.97, 100), { ...wp(0, 0, 0), command: 177 }];
+    const jump = { index: 4, from: { lat: 40, lon: -86.97 }, to: { lat: 40, lon: -86.99 }, fromIndex: 3, toIndex: 1, target: 2, repeat: 1 };
+    const loiters = new Map([[1, { circle: circle(1, items[1], 500) }]]);
+    const legs = legsOf(home, items, true, [jump], loiters).filter((w) => w.to === 2);
+    expect(legs).toHaveLength(2);
+    const [inOrder, again] = legs;
+    expect(inOrder.extra).toBeUndefined();
+    expect(inOrder.a.lon).toBeLessThan(-86.99); // left from the west side
+    expect(again.extra).toBe(true);
+    expect(again.a.lon).toBeGreaterThan(-86.99); // and from the east, after the jump
+    // With an exit tangent both visits leave from the same point: nothing more to check.
+    const tangent = new Map([[1, { circle: circle(1, items[1], 500), exit: { lat: 40.004, lon: -86.99 } }]]);
+    expect(legsOf(home, items, true, [jump], tangent).filter((w) => w.to === 2)).toHaveLength(1);
+  });
+
   it("a Terrain loiter follows the ground; checked above home only", () => {
     const items = [wp(40, -86.99, 60, 10, 17)];
     const [w] = loitersOf(home, items, [circle(0, items[0])]);

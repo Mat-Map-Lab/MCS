@@ -164,7 +164,7 @@ export function PlanMapPanel() {
     };
   }, [map]);
   useEffect(
-    () => groundMarkers.current?.set(groundMarks, missionPlan.items.map((it) => it.uid), (i) => String(i + 1)),
+    () => groundMarkers.current?.set(groundMarks, missionPlan.items, (i) => String(i + 1)),
     [groundMarks, missionPlan.items, map],
   );
 

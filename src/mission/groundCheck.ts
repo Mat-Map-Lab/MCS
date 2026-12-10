@@ -140,7 +140,12 @@ export function useGroundCheck(home: MissionItem | null, items: MissionItem[], f
   // DO_JUMPs as legs of their own, on the DO_JUMP's row; a LOITER_TO_ALT one jumps to can also be
   // arrived at from where the jump leaves.
   const legs = useTerrainLegs(home, items, enabled, aircraft, slopeMin, { family, firstSeq: seq0 }, circles);
-  const jumps = useMemo(() => (enabled ? missionJumps(home, items, family, seq0) : []), [home, items, family, seq0, enabled]);
+  const jumps = useMemo(
+    () => (enabled ? missionJumps(home, items, family, seq0) : []),
+    // `catalog`: which column is a jump's target (getField).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [home, items, family, seq0, enabled, catalog],
+  );
   const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps);
   const terrainOffPlane = !!terrainOff?.plane;
   const marks = useMemo(

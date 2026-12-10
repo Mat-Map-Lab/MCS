@@ -217,6 +217,18 @@ describe("routeLegs: loiter circles", () => {
     expect(lap.samples.at(-1)!.s / once.samples.at(-1)!.s).toBeCloseTo(1.5, 1);
   });
 
+  it("LOITER_TO_ALT from a Terrain waypoint: arrives at that height over the ground where it was", () => {
+    // Terrain 50 over 200 m ground (250 AMSL), then a Relative 200 LOITER_TO_ALT (400 AMSL) over 400 m ground.
+    const toAlt = [wp(40, -86.99, 50, 10), wp(40, -86.98, 200, 3, 31)];
+    const ground = (_lat: number, lon: number) => (lon < -86.985 ? 200 : 400);
+    const p = routeProfile(routeLegs(home, toAlt, [], paths([circle(1, toAlt[1])])), 200, ground, null);
+    const inn = p.points.filter((q) => q.leg === 1);
+    expect(inn.at(-1)!.alt).toBeCloseTo(250, 6); // held, not 450
+    const lap = p.points.filter((q) => q.leg === 2);
+    expect(lap.at(-1)!.alt).toBeCloseTo(400, 6);
+    expect(Math.min(...lap.map((q) => q.alt!))).toBeGreaterThan(249); // climbs from 250
+  });
+
   it("LOITER_TO_ALT arrives at the altitude it comes from and changes it over the lap", () => {
     const toAlt = [wp(40, -86.99, 50), wp(40, -86.98, 150, 3, 31)];
     const legs = routeLegs(home, toAlt, [], paths([circle(1, toAlt[1])]));
@@ -253,6 +265,18 @@ describe("routeMarks: the ground check's marks on the route", () => {
     expect(buildGraph("agl", p, null).markSeries).toBe(0);
     expect(buildGraph("alt", p, null).series[buildGraph("alt", p, null).markSeries!].name).toBe("Flown");
     expect(buildGraph("angle", p, null).markSeries).toBeUndefined();
+  });
+
+  it("a mark at a leg's start is placed there (the point it shares with the leg before)", () => {
+    const q = routeProfile(routeLegs(home, [wp(40, -86.99, 100), wp(40, -86.98, 100)]), 200, flat(150), null);
+    const start = q.legs[1];
+    const r = routeMarks(q, new Map([[1, [{ level: "danger" as const, text: "", kind: "leg" as const, lat: start.a.lat, lon: start.a.lon }]]]));
+    expect(q.points[r[0].point].s).toBeCloseTo(start.s0, 6);
+  });
+
+  it("a mark goes only on a pass of its leg that goes near it", () => {
+    const far = new Map([[1, [{ level: "warn" as const, text: "", kind: "leg" as const, lat: 40.5, lon: -86.98 }]]]);
+    expect(routeMarks(p, far)).toEqual([]);
   });
 
   it("measures across the antimeridian the short way round", () => {

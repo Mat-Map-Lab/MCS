@@ -43,14 +43,18 @@ describe("NumCell: the mouse wheel", () => {
     expect(onCommit).toHaveBeenLastCalledWith(101, false);
   });
 
-  it("typing, focusing again or an undo / load ends the burst: the next tick starts from the value shown", () => {
+  it("typing, focusing again or an undo / load ends the burst; a number typed is where the wheel goes on from", () => {
     const { input, onCommit } = setup();
     act(() => input.focus());
     fireEvent.wheel(input, { deltaY: -100 }); // 101
     fireEvent.change(input, { target: { value: "200" } });
     now += 100;
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(101, false); // from the shown 100, not the 101 ticked
+    expect(onCommit).toHaveBeenLastCalledWith(201, false); // from the 200 typed, a new edit
+    fireEvent.change(input, { target: { value: "abc" } });
+    now += 100;
+    fireEvent.wheel(input, { deltaY: -100 });
+    expect(onCommit).toHaveBeenLastCalledWith(101, false); // not a number: from the value shown
     act(() => input.blur());
     act(() => input.focus());
     now += 100;

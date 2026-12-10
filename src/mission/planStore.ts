@@ -788,7 +788,8 @@ export function editPoint(key: RowKey, values: { lat?: number; lon?: number; alt
   // Home's position typed: its altitude follows the ground there.
   const homeMoved = key === "home" && (values.lat !== undefined || values.lon !== undefined);
   if (r === "off-path") {
-    if (key === "home") setHome(values.lat ?? planStore.get().home?.x ?? 0, values.lon ?? planStore.get().home?.y ?? 0, values.alt);
+    // `record` too: a wheel burst that passes through an unset home stays one undo step.
+    if (key === "home") setHome(values.lat ?? planStore.get().home?.x ?? 0, values.lon ?? planStore.get().home?.y ?? 0, values.alt, record);
     else updateItem(key, (it) => ({ ...it, x: values.lat ?? it.x, y: values.lon ?? it.y, z: values.alt ?? it.z }), record, "mission");
     if (homeMoved) groundHome();
     return true;

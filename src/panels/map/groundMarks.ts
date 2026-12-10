@@ -6,32 +6,44 @@
 import { type Map as MlMap, Marker } from "maplibre-gl";
 import type { GroundMark } from "../../mission/groundCheck";
 
+/** A mark this close (m) to a waypoint is at it (the leg's lowest point is its end): shown as a
+ *  badge on the waypoint's corner, above it, so the waypoint neither hides it nor stops being
+ *  draggable by its middle. */
+const AT_WAYPOINT_M = 25;
+/** Where the badge sits from the waypoint's center (px): its top-right corner. */
+const BADGE_OFFSET: [number, number] = [13, -13];
+
 export class GroundMarkers {
   private markers: Marker[] = [];
   private key = "";
 
   constructor(private map: MlMap, private onSelect: (uid: number) => void) {}
 
-  /** Shows `marks` (by item index, in `uids`' mission: the uid of each item, from the same
-   *  snapshot); `row` names an item as the table numbers it. */
-  set(marks: ReadonlyMap<number, readonly GroundMark[]>, uids: readonly number[], row: (index: number) => string) {
+  /** Shows `marks` (by item index, in `items`' mission: its items, from the same snapshot, for
+   *  their uids and where the waypoints are); `row` names an item as the table numbers it. */
+  set(marks: ReadonlyMap<number, readonly GroundMark[]>, items: readonly { uid: number; x: number; y: number }[], row: (index: number) => string) {
+    const atWaypoint = (lat: number, lon: number) => {
+      const cos = Math.cos((lat * Math.PI) / 180);
+      return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
+    };
     const shown = [...marks].flatMap(([index, ms]) =>
-      ms.filter((m) => m.lat !== undefined && m.lon !== undefined).map((m) => ({ index, uid: uids[index], ...m, lat: m.lat!, lon: m.lon! })),
+      ms.filter((m) => m.lat !== undefined && m.lon !== undefined)
+        .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!) })),
     );
-    const key = JSON.stringify(shown.map((m) => [m.index, m.uid, m.level, m.lat, m.lon, m.text, row(m.index)]));
+    const key = JSON.stringify(shown.map((m) => [m.index, m.uid, m.level, m.lat, m.lon, m.badge, m.text, row(m.index)]));
     if (key === this.key) return;
     this.key = key;
     this.clear();
     for (const m of shown) {
       const el = document.createElement("div");
-      el.className = `ground-mark ${m.level}`;
+      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}`;
       el.textContent = "!";
       el.title = `Item ${row(m.index)}: ${m.text}`;
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         if (m.uid !== undefined) this.onSelect(m.uid);
       });
-      this.markers.push(new Marker({ element: el }).setLngLat([m.lon, m.lat]).addTo(this.map));
+      this.markers.push(new Marker({ element: el, ...(m.badge ? { offset: BADGE_OFFSET } : {}) }).setLngLat([m.lon, m.lat]).addTo(this.map));
     }
   }
 

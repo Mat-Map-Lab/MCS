@@ -150,6 +150,9 @@ export function NumCell(props: {
   const inputRef = useRef<HTMLInputElement>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  /** The text being typed (the wheel steps from a valid draft rather than throwing it away). */
+  const textRef = useRef(text);
+  textRef.current = text;
   /** The last value the wheel set, when, and in which history (the shown value may not have
    *  re-rendered yet). Forgotten when the cell is typed in or focused again, or after an undo /
    *  redo / load (historyEpoch): the next tick starts from the value shown, as a new undo step. */
@@ -165,7 +168,10 @@ export function NumCell(props: {
       const now = performance.now();
       const last = wheeled.current;
       const continuing = !!last && now - last.at < WHEEL_BURST_MS && last.epoch === historyEpoch();
-      const from = continuing ? last.value : p.value;
+      // A new edit starts from a number typed and not yet committed, else from the value shown.
+      const draft = textRef.current?.trim() ?? "";
+      const typed = draft !== "" && draft !== initial.current.trim() ? Number(draft.replace(",", ".")) : NaN;
+      const from = continuing ? last.value : Number.isFinite(typed) ? typed : p.value;
       const base = p.wheelScaled && Math.abs(from) > 0 ? Math.max(p.wheelStep, 10 ** (Math.floor(Math.log10(Math.abs(from))) - 2)) : p.wheelStep;
       const step = base * (e.shiftKey ? 10 : e.ctrlKey ? 0.1 : 1);
       // To the next whole step up or down (133.4 → 134 → 135).
