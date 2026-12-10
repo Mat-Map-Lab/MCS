@@ -1,11 +1,49 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { type Plugin, defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import postcss from "postcss";
 import process from "node:process";
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const host = process.env.TAURI_DEV_HOST;
+
+/** The one dockview theme MCS uses (DOCK_THEME in src/shell/Workspace.tsx; src/styles.css sets
+ *  its colors from the MCS theme). */
+const DOCKVIEW_THEME = "abyss";
+
+/**
+ * dockview.css carries every dockview theme (dark, light, dracula, nord, the "-spaced" ones, …):
+ * about 100 kB of the startup CSS that no element ever matches. This drops the rules of every
+ * theme but DOCKVIEW_THEME, and fails the build rather than ship a workspace without its theme.
+ */
+function dockviewOneTheme(): Plugin {
+  const name = DOCKVIEW_THEME[0].toUpperCase() + DOCKVIEW_THEME.slice(1);
+  return {
+    name: "mcs-dockview-one-theme",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/[\\/]dockview[\w-]*[\\/]dist[\\/]styles[\\/]dockview\.css$/.test(id.split("?")[0])) return null;
+      if (!readFileSync("src/shell/Workspace.tsx", "utf8").includes(`theme${name}`)) {
+        this.error(`Workspace.tsx no longer uses theme${name}: update DOCKVIEW_THEME in vite.config.ts`);
+      }
+      const root = postcss.parse(code);
+      let kept = 0;
+      root.walkRules((rule) => {
+        const themes = (s: string) => [...s.matchAll(/\.dockview-theme-([\w-]+)/g)].map((m) => m[1]);
+        const keep = rule.selectors.filter((s) => themes(s).every((t) => t === DOCKVIEW_THEME));
+        kept += rule.selectors.filter((s) => themes(s).includes(DOCKVIEW_THEME)).length;
+        if (!keep.length) rule.remove();
+        else if (keep.length < rule.selectors.length) rule.selectors = keep;
+      });
+      root.walkAtRules((at) => {
+        if (at.nodes && !at.nodes.length) at.remove();
+      });
+      if (!kept) this.error(`dockview.css has no .dockview-theme-${DOCKVIEW_THEME} rules: update DOCKVIEW_THEME in vite.config.ts`);
+      return { code: root.toString(), map: null };
+    },
+  };
+}
 
 /** The browser builds, both with a relative base ("./") so they run from any path:
  *  - the web planner (`--mode web`; the GitHub Pages site at /MCS/plan/, the container image at /,
@@ -51,7 +89,7 @@ function sitlCommits(): string[] {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
-  plugins: [react()],
+  plugins: [react(), dockviewOneTheme()],
   ...(mode in BROWSER_MODES ? { base: WEB_BASE, resolve: { alias: browserAliases(mode) } } : {}),
   // Build stamp shown on the HELP page: the commit this build was made from (when Vite started,
   // in dev), its date, and whether there were uncommitted changes.
