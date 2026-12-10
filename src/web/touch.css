@@ -17,8 +17,10 @@ html.touch body { -webkit-touch-callout: none; }
 html.touch button, html.touch select,
 html.touch input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 34px; }
 html.touch input[type="checkbox"], html.touch input[type="radio"] { width: 20px; height: 20px; }
-/* Except in the Full Parameter Tree's rows: they sit a fixed 28 px apart (FullParamTree ROW_H). */
-html.touch .param-row :is(button, select, input) { min-height: 0; }
+/* Except where a fixed layout sets the height: the Full Parameter Tree's rows (28 px apart,
+   FullParamTree ROW_H) and the Actions tiles (each fills its grid cell; a bigger cell is the
+   tab's own grid setting). */
+html.touch :is(.param-row, .act-grid) :is(button, select, input) { min-height: 0; }
 html.touch .wp-table { font-size: 13px; }
 html.touch .wp-table td { padding: 3px 4px; }
 html.touch .wp-table th .col-resizer { width: 16px; }

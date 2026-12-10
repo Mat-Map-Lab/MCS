@@ -53,7 +53,9 @@ function Drawer() {
   };
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("button") || !ref.current) return;
+    // One finger owns a drag: a second one landing on the head is ignored (its lift would end
+    // the first's drag and leave the drawer at the dragged height).
+    if (drag.current || (e.target as HTMLElement).closest("button") || !ref.current) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, y: e.clientY, h: ref.current.getBoundingClientRect().height, moved: false };
   };

@@ -42,6 +42,7 @@ export function installLongPress(doc: Document): () => void {
       return;
     }
     cancel(); // a second finger (pinch) ends the first finger's press
+    win.clearTimeout(expire); // the last press's guard must not end during this one
     opened = false;
     if (!e.isPrimary || (e.target as Element | null)?.closest?.(".confirm-holdable")) return;
     start = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target };

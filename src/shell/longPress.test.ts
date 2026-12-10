@@ -94,4 +94,18 @@ describe("long press", () => {
     el.click(); // Enter on a button
     expect(clicks).toBe(1);
   });
+
+  it("the last press's guard doesn't end during the next press: its lift is still dropped", () => {
+    pointer("pointerdown", el);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    pointer("pointerup", el);
+    el.click(); // the first lift
+    pointer("pointerdown", el); // soon after: held until its own menu opens
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    vi.advanceTimersByTime(400); // past the first press's guard
+    pointer("pointerup", el);
+    el.click();
+    expect(menus).toHaveLength(2);
+    expect(clicks).toBe(0);
+  });
 });
