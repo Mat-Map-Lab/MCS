@@ -85,6 +85,12 @@ jobs:
         with:
           name: linux
           path: assets
+      # Both .dmgs (macos-aarch64, macos-x64) in dmg/, beside nsis/, deb/, rpm/.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-*
+          merge-multiple: true
+          path: assets/dmg
       - uses: actions/download-artifact@v8
         with:
           name: sitl-version
@@ -100,6 +106,7 @@ jobs:
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo "- **macOS**: \`MCS_${VERSION}_aarch64.dmg\` (Apple Silicon: M1 and newer) or \`MCS_${VERSION}_x64.dmg\` (Intel). Not signed by Apple yet: the first time, open it from System Settings > Privacy & Security (**Open Anyway**). Untested, no simulators yet."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo
@@ -120,6 +127,7 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
+            assets/dmg/*.dmg
       - name: Move the tag, upload the new files, remove the old ones
         env:
           GH_TOKEN: ${{ github.token }}
@@ -133,7 +141,7 @@ jobs:
             gh release create nightly --prerelease --latest=false --verify-tag \
               --title "MCS nightly" --notes-file notes.md
           fi
-          # Every file (the artifacts keep their folders: nsis/, portable/, deb/, rpm/,
+          # Every file (the artifacts keep their folders: nsis/, portable/, deb/, rpm/, dmg/,
           # third-party-source/). Uploaded first, so the release is never without a build.
           mapfile -t files < <(find assets -type f)
           gh release upload nightly --clobber "${files[@]}"

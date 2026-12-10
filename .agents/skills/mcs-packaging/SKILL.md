@@ -1,6 +1,6 @@
 ---
 name: mcs-packaging
-description: "Use when changing the installer, the Linux packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency's license, or the release / nightly workflows; also when SITL start / stop code changes."
+description: "Use when changing the installer, the Linux / macOS packages, the bundled ArduPilot SITL simulators, licenses, third-party notices, a dependency's license, or the release / nightly workflows; also when SITL start / stop code changes."
 ---
 
 # Installer, simulators, licenses
@@ -11,7 +11,7 @@ description: "Use when changing the installer, the Linux packages, the bundled A
   files (gnu.org; GCC's COPYING.RUNTIME and libquadmath COPYING.LIB); `CONTRIBUTING.md` quotes the
   (optional) DCO from developercertificate.org. Fetch a new text from its official source.
 - `THIRD-PARTY-NOTICES.txt` is generated from the dependencies' own license files by
-  `scripts/third-party-notices.mjs` (Windows and Linux crates); `npm run check:notices` fails when a dependency changed:
+  `scripts/third-party-notices.mjs` (every platform's crates); `npm run check:notices` fails when a dependency changed:
   run the script. A package published without a license file gets one from
   `licenses/third-party/` (text from its exact source commit, recorded in `sources.json` with the
   versions it covers; a new version is reported missing until rechecked).
@@ -28,9 +28,10 @@ decision; providers' terms). **WebView2 is NOT included** (`webviewInstallMode:
 embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). An offline installer (`offlineInstaller`, +130 MB, air-gapped PCs): user decided against it
 for now.
 
-## Linux packages
-`.deb` / `.rpm` (`src-tauri/tauri.linux.conf.json`), built on Ubuntu 22.04. **No simulators**,
-so no source packages. No AppImage (it bundles LGPL GTK / WebKitGTK: we'd owe the source).
+## Linux and macOS
+`.deb` / `.rpm` (Ubuntu 22.04; no AppImage: it bundles LGPL GTK, we'd owe the source), a
+`.dmg` per CPU (ad hoc signed, unnotarized): `tauri.<os>.conf.json`. **No simulators**, so
+no source packages.
 
 ## Bundled SITL
 The stable ArduPlane / ArduCopter / ArduRover SITL ship as resources (`src-tauri/sitl-bundle/`

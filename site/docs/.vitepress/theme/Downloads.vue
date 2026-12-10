@@ -20,6 +20,8 @@ const kind = (a: Asset) =>
   : a.name.endsWith('-portable.zip') ? 'Windows portable (zip, no install)'
   : a.name.endsWith('.deb') ? 'Linux .deb (untested)'
   : a.name.endsWith('.rpm') ? 'Linux .rpm (untested)'
+  : a.name.endsWith('_aarch64.dmg') ? 'macOS, Apple Silicon (untested)'
+  : a.name.endsWith('_x64.dmg') ? 'macOS, Intel (untested)'
   : a.name
 const order = (a: Asset) => ['Windows installer', 'Windows portable (zip, no install)'].indexOf(kind(a)) >>> 0
 const mb = (n: number) => (n / 1048576).toFixed(1) + ' MB'

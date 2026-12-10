@@ -16,6 +16,8 @@
 // Pure, except `useTerrainLegs` at the end, which looks the ground up (SRTM, as the Ground readout).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../core/api";
+import { mapsOnlineAgainStore } from "../core/mapOnline";
+import { useStore } from "../core/store";
 import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
@@ -713,6 +715,9 @@ const ground = new Map<string, number>();
 /** 1° squares with no data (offline, none on the server): until this time, then asked again. */
 const noData = new Map<string, number>();
 const NO_DATA_MS = 30_000;
+// Back online: what was missing may download now (subscribed before any hook, so it is
+// forgotten before they look again).
+mapsOnlineAgainStore.subscribe(() => noData.clear());
 /** While a square downloads, ask again this often (as the Ground readout). */
 const RETRY_MS = 1500;
 /** Every mounted useGroundLookup: told when an answer lands in the cache, so a view whose own
@@ -760,6 +765,8 @@ export function groundNear(lat: number, lon: number): number | null {
 export function useGroundLookup(points: readonly { lat: number; lon: number }[]): number {
   /** Bumped when an answer arrives, to work the legs out again. */
   const [version, setVersion] = useState(0);
+  /** Bumped when the maps go back online: look again at what was missing. */
+  const onlineAgain = useStore(mapsOnlineAgainStore);
   const busy = useRef(false);
   const mounted = useRef(true);
   /** Asks again in RETRY_MS (a square is downloading); cancelled when the user closes. */
@@ -792,6 +799,10 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
     if (!missing.size) return;
     busy.current = true;
     const asked = [...missing.values()];
+    // An answer asked for before the maps went back online may say "offline": not kept as no
+    // data (it would hide the square again after the clear), and the points are looked at again.
+    const askedOnline = mapsOnlineAgainStore.get();
+    const markNoData = (sq: string) => mapsOnlineAgainStore.get() === askedOnline && noData.set(sq, Date.now() + NO_DATA_MS);
     (async () => {
       let retry = false;
       const before = ground.size;
@@ -807,22 +818,24 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
         for (const [sq, [lat, lon]] of unknown) {
           const t = await api.terrainAt(lat, lon, true);
           if (t.status === "downloading") retry = true;
-          else if (t.elevation === null) noData.set(sq, Date.now() + NO_DATA_MS);
+          else if (t.elevation === null) markNoData(sq);
           else ground.set(keyOf(lat, lon), t.elevation);
         }
       } catch {
         // Not running in the app (tests) or the lookup failed: treat as no data for a while.
-        for (const [lat, lon] of asked) noData.set(squareOf(lat, lon), Date.now() + NO_DATA_MS);
+        for (const [lat, lon] of asked) markNoData(squareOf(lat, lon));
       }
       busy.current = false;
       // New ground: every view looks again (this one too, if still open).
       if (ground.size > before) for (const l of cacheListeners) l();
       if (!mounted.current) return;
-      if (retry) retryLater.current();
+      // Still downloading: ask again soon, unless the maps went back online meanwhile (then now).
+      // Ground arrived: the listeners above already looked again.
+      if (retry && mapsOnlineAgainStore.get() === askedOnline) retryLater.current();
       else if (ground.size === before) setVersion((v) => v + 1);
     })();
-  }, [points, version]);
-  return version;
+  }, [points, version, onlineAgain]);
+  return version + onlineAgain;
 }
 
 export interface Want {

@@ -7,7 +7,7 @@ import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
 import type { Catalog, Mission, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
-import { terrainAt } from "./terrain";
+import { setTerrainOnline, terrainAt } from "./terrain";
 import { wasmCall } from "./wasm";
 
 type Cmd = keyof Commands;
@@ -29,8 +29,9 @@ const handlers: Handlers = {
   terrain_at: ({ lat, lon, fetch }) => terrainAt(lat, lon, fetch),
   terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
 
-  // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl); nothing to set up.
-  set_map_online: () => undefined,
+  // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl). Terrain downloads
+  // follow the Online box, as on the desktop app.
+  set_map_online: ({ online }) => setTerrainOnline(online),
   tile_policy: () => NO_COMMERCIAL,
   set_commercial_tiles: () => NO_COMMERCIAL,
   set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly("Your own tile servers")) : undefined),
