@@ -317,6 +317,26 @@ describe("loiter circles against the ground", () => {
     expect(loiterClearance(w, w.samples.map(() => 300), 200, false, sourceGround)!.m).toBeCloseTo(-50, 6);
   });
 
+  it("a DO_JUMP first taken after another leaves a loiter from the side the plane last reached it", () => {
+    // 0 W, 1 L (no exit tangent), 2 jump A to 4 (skips 3), 3 jump C to 6, 4 E, 5 jump B back to 1, 6 S.
+    // Flown: W, L (from the west), A to E, B back to L (from the east), A passed, C from L to S.
+    const items = [
+      wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), { ...wp(0, 0, 0), command: 177 }, { ...wp(0, 0, 0), command: 177 },
+      wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }, wp(40.03, -86.99, 100),
+    ];
+    const jump = (index: number, fromIndex: number, toIndex: number) => ({
+      index, from: { lat: items[fromIndex].x, lon: items[fromIndex].y }, to: { lat: items[toIndex].x, lon: items[toIndex].y }, fromIndex, toIndex, target: toIndex + 1, repeat: 1,
+    });
+    const jumps = [jump(2, 1, 4), jump(3, 1, 6), jump(5, 4, 1)];
+    const loiters = new Map([[1, { circle: circle(1, items[1], 500) }]]);
+    const c = legsOf(home, items, true, jumps, loiters).filter((w) => w.to === 3);
+    expect(c).toHaveLength(1);
+    expect(c[0].a.lon).toBeGreaterThan(-86.99); // the east side, where jump B brought it
+    // The Mission Graph flies the same leg.
+    const drawn = routeLegs(home, items, jumps, loiters).find((l) => l.jump === 3)!;
+    expect([drawn.a.lat, drawn.a.lon]).toEqual([c[0].a.lat, c[0].a.lon]);
+  });
+
   it("a Terrain loiter follows the ground; checked above home only", () => {
     const items = [wp(40, -86.99, 60, 10, 17)];
     const [w] = loitersOf(home, items, [circle(0, items[0])]);

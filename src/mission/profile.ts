@@ -8,15 +8,13 @@
 // reaches the circle; on to the exit point when it leaves on the exit tangent).
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
 import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
-import { destination } from "./radii";
-import { type LegEnd, type LoiterPath, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, legSamples, loiterEntry } from "./terrainLegs";
+import {
+  GROUND_ENDS, type LegEnd, type LoiterPath, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, flownVisits, legSamples,
+} from "./terrainLegs";
 
-/** Takeoff and land items (as terrainLegs: their legs leave or reach the ground on purpose). */
-const GROUND_ENDS = new Set([21, 22, 84, 85]);
 /** LOITER_TO_ALT: arrives at the altitude it was at and climbs or descends in its circle. */
 const LOITER_TO_ALT = 31;
 const RAD = Math.PI / 180;
@@ -62,69 +60,37 @@ export function routeLegs(
   loiters: ReadonlyMap<number, LoiterPath> = new Map(),
 ): RouteLeg[] {
   const out: RouteLeg[] = [];
-  let prev: { i: number; end: LegEnd; ground: boolean } | null =
-    home && (home.x !== 0 || home.y !== 0) ? { i: -1, end: { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS }, ground: true } : null;
-  if (!prev) return out;
+  if (!home || (home.x === 0 && home.y === 0)) return out;
   let s0 = 0;
-  const jumpAt = new Map(jumps.filter((j) => j.repeat !== 0).map((j) => [j.index, j]));
-  const taken = new Set<number>();
-  const flyTo = (i: number, jump?: number) => {
-    const it = items[i];
-    const end: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
+  // The legs as the ground check walks them (one list: they check and draw the same legs).
+  for (const v of flownVisits(home, items, jumps, loiters)) {
+    const it = items[v.to];
     const ground = GROUND_ENDS.has(it.command);
-    const loiter = loiters.get(i);
-    const c = loiter?.circle;
-    const from = prev!.end;
-    // A loiter: the leg in ends on its circle (a LOITER_TO_ALT's at the altitude it comes from).
-    // A LOITER_TO_ALT's is flown at the altitude the leg starts at (terrainLegs `hold`), even
-    // when its radius is unknown and the leg ends at the center.
-    let entry: LegEnd = it.command === LOITER_TO_ALT ? { ...end, hold: true } : end;
-    let bearing = 0;
-    if (c) {
-      const e = loiterEntry(c, from);
-      bearing = e.bearing;
-      entry = { ...entry, lat: e.lat, lon: e.lon };
-    }
-    const samples = legSamples(from, entry);
+    // Home counts as on the ground (the vehicle takes off from it).
+    const fromGround = v.from < 0 || GROUND_ENDS.has(items[v.from].command);
+    const samples = legSamples(v.a, v.b);
     out.push({
-      from: prev!.i, to: i, a: from, b: entry, samples, s0, sloped: legIsSloped(it),
-      slopeDrop: !ground && !prev!.ground && end.frame !== FRAME_TERRAIN,
-      ...(jump === undefined ? {} : { jump }),
+      from: v.from, to: v.to, a: v.a, b: v.b, samples, s0, sloped: legIsSloped(it),
+      slopeDrop: !ground && !fromGround && it.frame !== FRAME_TERRAIN,
+      ...(v.jump === undefined ? {} : { jump: v.jump }),
     });
     s0 += samples[samples.length - 1].s;
-    prev = { i, end, ground };
-    if (!c) return;
+    const loiter = loiters.get(v.to);
+    if (!loiter || v.bearing === undefined) continue;
     // Once round, in the direction flown; on to the exit point.
+    const c = loiter.circle;
     const dir = c.direction === "ccw" ? -1 : 1;
-    const exit = loiter!.exit;
     let extra = 0;
-    if (exit) {
-      const delta = (dir * (bearingDeg(c.lat, c.lon, exit.lat, exit.lon) * RAD - bearing)) % (2 * Math.PI);
+    if (loiter.exit) {
+      const delta = (dir * (bearingDeg(c.lat, c.lon, loiter.exit.lat, loiter.exit.lon) * RAD - v.bearing)) % (2 * Math.PI);
       extra = delta < 0 ? delta + 2 * Math.PI : delta;
     }
-    const sweep = dir * (2 * Math.PI + extra);
-    const [lon, lat] = destination(c.lat, c.lon, c.radius, bearing + sweep);
-    const leave: LegEnd = { ...end, lat, lon };
-    const lap = arcSamples(c.lat, c.lon, c.radius, bearing, sweep);
+    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, dir * (2 * Math.PI + extra));
     out.push({
-      from: i, to: i, a: entry, b: leave, samples: lap, s0, sloped: false, slopeDrop: false, loiter: i,
+      from: v.to, to: v.to, a: v.b, b: v.leave, samples: lap, s0, sloped: false, slopeDrop: false, loiter: v.to,
       ...(it.command === LOITER_TO_ALT ? { fromArrival: true } : {}),
     });
     s0 += lap[lap.length - 1].s;
-    prev = { i, end: leave, ground };
-  };
-  // Each jump is taken at most once, so this ends within (jumps + 1) × items steps.
-  for (let i = 0; i < items.length; ) {
-    const j = jumpAt.get(i);
-    if (j && !taken.has(i)) {
-      taken.add(i);
-      // Back to the waypoint it is at: nothing to fly.
-      if (j.toIndex !== prev.i) flyTo(j.toIndex, i);
-      i = j.toIndex + 1;
-      continue;
-    }
-    if (isPositional(items[i])) flyTo(i);
-    i++;
   }
   return out;
 }

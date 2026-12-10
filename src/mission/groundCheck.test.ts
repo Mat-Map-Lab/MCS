@@ -75,7 +75,16 @@ describe("groundMarksOf", () => {
     expect(missing[1].text).toContain("no terrain data");
   });
 
-  it("with TERRAIN_ENABLE 0,a Terrain leg is checked as flown above home", () => {
+  it("a row flown to two ways (after a DO_JUMP) marks each leg into the ground where it is, worst first", () => {
+    const pass = (m: number, lat: number) => ({ clearance: { m, at: 50, lat, lon: -87 }, aboveHome: null });
+    const ter = leg(-20, { passes: [pass(-5, 40.01), pass(-20, 40.02), pass(80, 40.03)] });
+    const marks = groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).get(0)!;
+    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.01], ["danger", 40.02]]);
+    const warn = leg(10, { passes: [pass(10, 40.01), pass(-3, 40.02)] });
+    expect(groundMarksOf(items, PLANE, new Map([[0, warn]]), new Map(), opts).get(0)!.map((m) => m.level)).toEqual(["danger", "warn"]);
+  });
+
+  it("with TERRAIN_ENABLE 0, a Terrain leg is checked as flown above home", () => {
     const ter = leg(50, { terrain: true, checked: false, clearance: null, aboveHome: { aoc: 0, clearance: { m: -3, at: 0, lat: 40, lon: -87 } } });
     expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).size).toBe(0);
     expect(groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), { ...opts, terrainOffPlane: true }).get(0)![0].text).toContain("Flown above home");

@@ -73,10 +73,17 @@ export function groundMarksOf(
     if (!ter) return [];
     // A known clearance is marked whatever the status: a row with a second departure (after a
     // DO_JUMP) can know one and still be loading or missing the other.
-    const m = ter.terrain && terrainOffPlane
-      ? clearanceMark("leg", ter.aboveHome?.clearance ?? null, "Flown above home", leg)
-      : ter.checked ? clearanceMark("leg", ter.clearance, "Flown straight", leg) : null;
-    const out = m ? [m] : [];
+    // A row flown to more than one way (after a DO_JUMP): a mark for each leg, where it is.
+    const passes = ter.passes ?? [{ clearance: ter.clearance, aboveHome: ter.aboveHome?.clearance ?? null }];
+    const out: GroundMark[] = [];
+    for (const p of passes) {
+      const m = ter.terrain && terrainOffPlane
+        ? clearanceMark("leg", p.aboveHome, "Flown above home", leg)
+        : ter.checked ? clearanceMark("leg", p.clearance, "Flown straight", leg) : null;
+      if (m) out.push(m);
+    }
+    // The worst first (the table's Alt cell reads them in order).
+    out.sort((x, y) => (x.level === y.level ? 0 : x.level === "danger" ? -1 : 1));
     if (ter.status === "missing" && (ter.terrain || ter.checked)) {
       out.push({ level: "warn", kind: "leg", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` });
     }
