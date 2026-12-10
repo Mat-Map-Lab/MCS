@@ -99,3 +99,27 @@ describe("useTerrainLegs", () => {
     expect(leg.aboveHome!.clearance).toBeNull();
   });
 });
+
+describe("useLoiterClearances", () => {
+  it("marks what it knows of a circle while the rest of its ground is missing", async () => {
+    // A Relative 100 loiter (300 m AMSL, home 200): ground 310 m on its west half, none on its east.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.99 ? 310 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useLoiterClearances } = await import("./terrainLegs");
+    const items = [{ ...wp(-86.99, 3), command: 18 }];
+    const circles = [{ index: 0, lat: 40, lon: -86.99, radius: 300, kind: "loiter" as const, fromParam: false, direction: "cw" as const }];
+    const { result } = renderHook(() => useLoiterClearances(home, items, circles, true));
+    await settle();
+    await settle();
+    const l = result.current.get(0)!;
+    expect(l.status).toBe("missing");
+    expect(l.clearance!.m).toBeCloseTo(-10, 6);
+    expect(l.clearance!.lon).toBeLessThan(-86.99);
+  });
+});

@@ -12,7 +12,7 @@ import { useFallbackValues } from "./fallbacks";
 import { missionJumps } from "./jumps";
 import { missionRadii } from "./radii";
 import {
-  ALT_SLOPE_MIN_DEFAULT, type CircleClearance, type Clearance, type LoiterState, type TerrainLegState, useClearance, useLoiterClearances,
+  ALT_SLOPE_MIN_DEFAULT, type CircleClearance, type Clearance, type LoiterState, type TerrainLegState, loiterPaths, useClearance, useLoiterClearances,
   useTerrainLegs,
 } from "./terrainLegs";
 import { terrainOffStore } from "./terrainOff";
@@ -86,13 +86,16 @@ export function groundMarksOf(
    *  the lower of the altitude it arrives at and its own). */
   const loiterMarks = (l: LoiterState | undefined): GroundMark[] => {
     if (!l) return [];
-    if (l.status === "missing") return [{ level: "warn", kind: "loiter", text: "MCS has no terrain data around this loiter circle (offline, or none for this area), so it can't check it against the ground." }];
-    if (l.status !== "ok") return [];
+    // As legMarks: what is known is marked, whatever the status.
     const side = (c: CircleClearance | null) => (c ? `on its ${COMPASS[Math.round(c.bearing / 45) % 8]} side` : undefined);
     const m = terrainOffPlane && l.terrain
       ? clearanceMark("loiter", l.aboveHome, "Flown above home", "the loiter circle", side(l.aboveHome))
       : l.checked ? clearanceMark("loiter", l.clearance, "Loitering", "the circle", side(l.clearance)) : null;
-    return m ? [m] : [];
+    const out = m ? [m] : [];
+    if (l.status === "missing") {
+      out.push({ level: "warn", kind: "loiter", text: "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground." });
+    }
+    return out;
   };
   const out = new Map<number, GroundMark[]>();
   items.forEach((it, i) => {
@@ -146,7 +149,9 @@ export function useGroundCheck(home: MissionItem | null, items: MissionItem[], f
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [home, items, family, seq0, enabled, catalog],
   );
-  const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps);
+  // Where each loiter is left (its exit tangent), for the arrivals at a LOITER_TO_ALT after it.
+  const paths = useMemo(() => loiterPaths(items, family, circles), [items, family, circles]);
+  const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps, paths);
   const terrainOffPlane = !!terrainOff?.plane;
   const marks = useMemo(
     () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units }),

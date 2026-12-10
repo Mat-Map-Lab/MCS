@@ -239,6 +239,21 @@ describe("loiter circles against the ground", () => {
     expect(loiterClearance(w, hill, 200, false, [200])!.m).toBeCloseTo(-50, 6);
   });
 
+  it("a Terrain arrival from a loiter before it is taken where that circle is left, not at its center", () => {
+    // 0 a Terrain 50 loiter, 1 a LOITER_TO_ALT east of it.
+    const items = [wp(40, -86.99, 50, 10, 18), wp(40, -86.97, 200, 3, 31)];
+    const circles = [circle(0, items[0], 300), circle(1, items[1])];
+    const [, w] = loitersOf(home, items, circles);
+    // Once round: left where it was reached from home (west of its center), on its circle.
+    expect(distanceM(40, -86.99, w.sources[0].lat, w.sources[0].lon)).toBeCloseTo(300, -1);
+    expect(w.sources[0].lon).toBeLessThan(-86.99);
+    // Left on its exit tangent: from there.
+    const exit = { lat: 40, lon: -86.99 + 0.0035 };
+    const paths = new Map(circles.map((c) => [c.index, c.index === 0 ? { circle: c, exit } : { circle: c }]));
+    const [, v] = loitersOf(home, items, circles, [], paths);
+    expect(distanceM(exit.lat, exit.lon, v.sources[0].lat, v.sources[0].lon)).toBeLessThan(15);
+  });
+
   it("the leg to a LOITER_TO_ALT holds the altitude it starts at (as the Mission Graph draws it)", () => {
     const items = [wp(40, -87.01, 50), wp(40, -86.99, 300, 3, 31)];
     const leg = legsOf(home, items, true, [], new Map([[1, { circle: circle(1, items[1], 300) }]])).find((w) => w.to === 1)!;
