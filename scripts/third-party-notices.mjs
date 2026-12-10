@@ -1,5 +1,5 @@
 // Writes THIRD-PARTY-NOTICES.txt: every third-party package compiled into MCS (Rust crates built
-// for Windows or Linux, one file for both; npm production dependencies) with its license, and
+// for Windows, Linux or macOS, one file for all; npm production dependencies) with its license, and
 // the license files each package ships, copied verbatim (identical texts printed once, under every package that uses them).
 // Nothing here is written from memory: a package without a license file is listed as such.
 //
@@ -28,8 +28,8 @@ function licenseFiles(dir) {
 }
 
 // Rust: the crates `cargo tree` builds for the released targets (normal dependencies only): the
-// Windows and Linux builds of .github/workflows/release.yml.
-const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu"];
+// Windows, Linux and macOS (universal: both architectures) builds of .github/workflows/build.yml.
+const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-apple-darwin", "x86_64-apple-darwin"];
 const cargoDir = path.join(ROOT, "src-tauri");
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
 const built = new Set(

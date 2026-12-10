@@ -45,7 +45,7 @@ description: "Use when writing, placing or running tests in MCS: UI tests (Vites
 
 ## Running everything: CI does it
 CI (`.github/workflows/check.yml`) runs the checks of `npm run check` on every PR as parallel
-jobs, each check a named step (Rust tests on Windows and Linux). A new check goes in both.
+jobs, each check a named step (Rust tests on Windows, Linux and macOS). A new check goes in both.
 
 - Don't run `npm run check` before a commit or PR, or wait for CI, unless asked (except
   `check:agents` after editing a skill: `mcs-skills`). A failing step's name says which check.

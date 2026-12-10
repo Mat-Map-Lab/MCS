@@ -1,12 +1,13 @@
 # Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md):
 # the Windows installer and portable zip with the bundled SITL simulators, the Cygwin source
-# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's and
-# web demo's zips.
-# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the
-# notes) of the calling run.
+# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, the macOS .dmgs, and the
+# web planner's and web demo's zips.
+# Uploads them as the artifacts `windows`, `linux`, `macos-aarch64`, `macos-x64`, `web` and
+# `sitl-version` (VERSION.txt, for the notes) of the calling run.
 #
-# Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
-# bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
+# The Linux and macOS packages carry no simulators (ArduPilot publishes only Windows SITL builds
+# for MCS to bundle; src-tauri/tauri.linux.conf.json and tauri.macos.conf.json leave them out), so
+# they need no source packages.
 name: build
 
 on:
@@ -101,6 +102,45 @@ jobs:
           path: |
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/rpm/*.rpm
+
+  macos:
+    name: macOS app (${{ matrix.name }})
+    # One .dmg per architecture (user decision, 2026-12-10), both on the Apple Silicon runner: the
+    # Intel one is cross-compiled. Tauri names them MCS_<version>_aarch64.dmg and _x64.dmg.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-apple-darwin, arch: aarch64, name: Apple Silicon }
+          - { target: x86_64-apple-darwin, arch: x64, name: Intel }
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: npm ci
+      - name: Version ${{ inputs.version }}
+        if: ${{ inputs.version != '' }}
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm run set-version -- "$VERSION"
+      # Signed ad hoc only (tauri.macos.conf.json: `signingIdentity: "-"`), not with an Apple
+      # Developer ID nor notarized: macOS asks the user to allow it once (RELEASING.md).
+      - name: Build (.dmg; src-tauri/tauri.macos.conf.json)
+        env:
+          TARGET: ${{ matrix.target }}
+        run: npx tauri build --target "$TARGET"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-${{ matrix.arch }}
+          if-no-files-found: error
+          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
 
   # The web planner (npm run build:web: MCS's PLAN screen in a browser, its Rust side as
   # WebAssembly) and the web demo (npm run build:demo: the whole UI in a browser with a pretend

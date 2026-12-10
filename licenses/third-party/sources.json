@@ -21,6 +21,10 @@
       "packages": { "dlopen2": "0.8.2", "dlopen2_derive": "0.4.3" },
       "from": "https://github.com/OpenByteDev/dlopen2/blob/cc80e4a0a90d499b677fdf7743699b4b3a43a989/LICENSE (the commit both crates were published from, .cargo_vcs_info.json)"
     },
+    "objc2": {
+      "packages": { "objc2": "0.6.5", "objc2-encode": "4.1.0", "objc2-exception-helper": "0.1.1", "objc2-foundation": "0.3.2", "objc2-app-kit": "0.3.2", "objc2-core-foundation": "0.3.2", "objc2-quartz-core": "0.3.2", "objc2-uniform-type-identifiers": "0.3.2", "objc2-web-kit": "0.3.2", "block2": "0.6.2", "dispatch2": "0.3.1" },
+      "from": "LICENSE.md: https://github.com/madsmtm/objc2/blob/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md (the same file, blob 540ae4c8, at every commit these crates were published from, .cargo_vcs_info.json: 7b1abfd7, 8d214f54, d7d2fa23, b4167b58, 8852b424). It names the licenses but holds no text and no copyright line; every one of these crates offers MIT, whose text LICENSE-MIT is from the link LICENSE.md gives, https://opensource.org/license/MIT (macOS build only)"
+    },
     "murmurhash-js": {
       "packages": { "murmurhash-js": "1.0.0" },
       "from": "The 'License (MIT)' section of README.md in the published murmurhash-js 1.0.0 package, copied verbatim"

@@ -10,7 +10,7 @@
 #
 # Where each runs: the UI checks on Linux (same results, a fraction of the setup time); the
 # contract and the Rust tests on Windows, the platform MCS ships for first; the Rust tests on
-# Linux too, so the Linux build of release.yml can't break unnoticed.
+# Linux and macOS too, so their builds in build.yml can't break unnoticed.
 name: check
 
 on:
@@ -101,11 +101,14 @@ jobs:
       - run: npm run check:contract
 
   rust:
-    name: Rust tests (${{ matrix.os == 'windows-latest' && 'Windows' || 'Linux' }})
+    name: Rust tests (${{ matrix.name }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        include:
+          - { os: windows-latest, name: Windows }
+          - { os: ubuntu-latest, name: Linux }
+          - { os: macos-latest, name: macOS }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -117,7 +120,8 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test --workspace --locked
+      # Every test binary runs even after one fails, so the PR shows all failures at once.
+      - run: cargo test --workspace --locked --no-fail-fast
         working-directory: src-tauri
 
   check:

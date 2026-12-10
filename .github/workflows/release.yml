@@ -1,7 +1,8 @@
 # Builds a release when a version tag is pushed (`git tag v<version>`, `git push origin v<version>`;
 # RELEASING.md): build.yml makes the Windows installer with the bundled SITL simulators, the Linux
-# .deb and .rpm, and the Cygwin source packages the GPL / LGPL requires beside the installer. It
-# creates a *draft* GitHub Release with all of them: read the notes, then publish it by hand.
+# .deb and .rpm, the macOS .dmgs, and the Cygwin source packages the GPL / LGPL requires beside the
+# installer. It creates a *draft* GitHub Release with all of them: read the notes, then publish it
+# by hand.
 # (Nightly builds: nightly.yml, the `nightly` tag, which this trigger doesn't match.)
 name: release
 
@@ -64,6 +65,12 @@ jobs:
         with:
           name: linux
           path: assets
+      # Both .dmgs (macos-aarch64, macos-x64) in dmg/, beside nsis/, deb/, rpm/.
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-*
+          merge-multiple: true
+          path: assets/dmg
       - uses: actions/download-artifact@v8
         with:
           name: web
@@ -79,6 +86,7 @@ jobs:
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\` (installer), or \`MCS_${GITHUB_REF_NAME#v}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
+            echo "- **macOS**: \`MCS_${GITHUB_REF_NAME#v}_aarch64.dmg\` (Apple Silicon: M1 and newer) or \`MCS_${GITHUB_REF_NAME#v}_x64.dmg\` (Intel). Not signed by Apple yet: the first time, open it from System Settings > Privacy & Security (**Open Anyway**). Untested, no simulators yet."
             echo "- **Web planner**: \`mcs-web-planner-${GITHUB_REF_NAME#v}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
             echo "- **Web demo**: \`mcs-web-demo-${GITHUB_REF_NAME#v}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
             echo
@@ -102,12 +110,13 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
+            assets/dmg/*.dmg
             assets/web/*.zip
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, web/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, dmg/, web/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \

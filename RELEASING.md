@@ -2,7 +2,7 @@
 
 A release is built by GitHub Actions (`.github/workflows/release.yml`) when a version tag is
 pushed: the Windows installer (with the ArduPilot SITL simulators), the Linux `.deb` and `.rpm`,
-and the source of the GPL / LGPL binaries the installer ships. It ends as a **draft** GitHub
+the macOS `.dmg`s, and the source of the GPL / LGPL binaries the installer ships. It ends as a **draft** GitHub
 Release that you read and publish.
 
 1. **Version:** `npm run set-version -- <version>` (e.g. `0.2.0`) sets it in `package.json`
@@ -26,11 +26,15 @@ Release that you read and publish.
      licenses and `sitl\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
-   - attests the installer, the portable zip and the Linux packages
+   - **macOS** (`macos-latest`): `npm run tauri build -- --target <target>` with
+     `src-tauri/tauri.macos.conf.json` makes a `.dmg` for Apple Silicon (`aarch64-apple-darwin`)
+     and one for Intel (`x86_64-apple-darwin`, cross-compiled), without simulators, signed ad hoc only (no Apple Developer ID, not notarized: users allow it once in
+     Privacy & Security, `site/docs/download.md`);
+   - attests the installer, the portable zip, the Linux packages and the `.dmg`s
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
      each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);
    - drafts the GitHub Release for the tag with the installer, the portable zip, the Linux
-     packages **and the Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
+     packages, the `.dmg`s **and the Cygwin source packages as separate assets**, and notes that link the ArduPilot commit of the
      simulators, followed by the merged pull requests.
 5. **Publish:** open the draft (Releases), read the notes, add what users should know, and
    publish it. Screenshots in release notes: only open map sources (Sentinel-2, USGS,
@@ -81,4 +85,7 @@ and source packages are removed together. Nothing to do by hand (don't remove th
 `src-tauri/target/release/bundle/nsis/`, the source packages in
 `src-tauri/target/release/bundle/third-party-source/`. On Linux, install the packages in
 `.github/actions/linux-deps/action.yml` first; the packages are in
-`src-tauri/target/release/bundle/deb/` and `rpm/`.
+`src-tauri/target/release/bundle/deb/` and `rpm/`. On macOS (Xcode command line tools):
+`npm run tauri build` makes the `.dmg` for your Mac in `src-tauri/target/release/bundle/dmg/`;
+for the other one, `rustup target add <target>` and `npm run tauri build -- --target <target>`
+(in `src-tauri/target/<target>/release/bundle/dmg/`).
