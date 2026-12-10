@@ -6,6 +6,7 @@
 //   dialog: a window with Confirm / Cancel
 //   none:   runs on the first click
 import { getSetting, setSetting, useSetting } from "../core/settings";
+import { REBOOT_COLOR } from "./buttonColor";
 
 export type ConfirmMode = "double" | "hold" | "dialog" | "none";
 
@@ -32,7 +33,7 @@ export interface ConfirmableDef {
    *  vehicle was armed must still close, to connect again). */
   alwaysAllowArmed?: true;
   /** The button as it looks in MCS (for the "Try it" sample on LAYOUT > Confirmations). */
-  sample: { label: string; confirmLabel?: string; className?: string };
+  sample: { label: string; confirmLabel?: string; className?: string; color?: string };
 }
 
 const DOUBLE: ConfirmStyle = { mode: "double", holdMs: 3000 };
@@ -54,6 +55,15 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   {
     id: "restartMission", label: "Restart Mission", where: "Actions tab", hint: "Makes mission item 1 the current one", def: DOUBLE,
     sample: { label: "Restart Mission", confirmLabel: "Restart from 1?" },
+  },
+  {
+    id: "rebootVehicle", label: "Reboot Vehicle", where: "Actions tab", hint: "Restarts the autopilot, which refuses while armed",
+    def: { mode: "dialog", holdMs: 3000 },
+    sample: { label: "Reboot Vehicle", confirmLabel: "Reboot now?", color: REBOOT_COLOR },
+  },
+  {
+    id: "doAction", label: "Do Action", where: "Actions tab", hint: "Sends the action picked in the list; some stop the motors", def: DOUBLE,
+    sample: { label: "Do Action", confirmLabel: "Confirm?" },
   },
   {
     id: "flyToHere", label: "Fly To Here (map right-click)", where: "Flight map",

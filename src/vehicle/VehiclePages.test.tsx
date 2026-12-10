@@ -55,6 +55,28 @@ describe("Accelerometer page", () => {
     expect(screen.getByText("Calibrate again")).toBeInTheDocument();
   });
 
+  it("offers the reboot a successful calibration needs, once", async () => {
+    await start(params, copter());
+    const { AccelCalibration } = await import("./AccelCalibration");
+    const page = render(<AccelCalibration />);
+    await app.sendTelemetry(copter({ accelCal: { kind: "sampling", position: "back" } }));
+    await waitFor(() => expect(screen.getByText(/can't be stopped/)).toBeInTheDocument());
+    expect(screen.queryByText(/Reboot needed/)).not.toBeInTheDocument();
+    await app.sendTelemetry(copter({ accelCal: { kind: "success" } }));
+    await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
+    expect(screen.getByText("Accelerometer calibration", { exact: false, selector: ".setup-banner span" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("⟳ Reboot autopilot"));
+    fireEvent.click(screen.getByText("Reboot now?"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "reboot" }));
+    await waitFor(() => expect(screen.queryByText(/Reboot needed/)).not.toBeInTheDocument());
+
+    // The state still says success: opening the page again doesn't ask again.
+    page.unmount();
+    render(<AccelCalibration />);
+    await waitFor(() => expect(screen.getByText("Calibrate again")).toBeInTheDocument());
+    expect(screen.queryByText(/Reboot needed/)).not.toBeInTheDocument();
+  });
+
   it("won't calibrate while armed", async () => {
     await start(params, copter({ armed: true }));
     const { AccelCalibration } = await import("./AccelCalibration");

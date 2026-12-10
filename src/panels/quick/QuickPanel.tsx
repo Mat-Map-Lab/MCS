@@ -7,11 +7,12 @@ import { usePanelSetting } from "../instances";
 import { useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
 import { useUnits } from "../../core/units";
+import { ColorPicker } from "../../shell/ColorPicker";
 
 const DEFAULT_FIELDS = ["altRel", "groundspeed", "wpDist", "yaw", "climb", "distHome"];
 const COLORS = ["#e8e05a", "#6fd3ff", "#ff9a5a", "#9cff6f", "#ff7ad9", "#c9a6ff"];
 /** Swatches offered by "Change color…" (the defaults first, then a few more). */
-const SWATCHES = [...COLORS, "#ffffff", "#ff5a5a", "#5aff9c", "#5a8cff", "#ffd700", "#a0a0a0"];
+const SWATCHES = [...COLORS, "#ffffff", "#ff5a5a", "#5aff9c", "#5a8cff", "#ffd700", "#a0a0a0"].map((color) => ({ color, label: color }));
 const MAX_COLUMNS = 6;
 const MAX_ROWS = 12;
 
@@ -168,6 +169,7 @@ export function QuickPanel() {
 
           {menu.view === "color" && menu.cell !== null && (
             <ColorPicker
+              swatches={SWATCHES}
               value={colorOf(menu.cell)}
               onPick={(c) => setColor(menu.cell!, c)}
               onDefault={() => setColor(menu.cell!, null)}
@@ -187,31 +189,6 @@ function GridStepper(props: { label: string; value: number; max: number; onChang
       <button onClick={() => onChange(value - 1)} disabled={value <= 1} title={`Fewer ${label.toLowerCase()}`}>−</button>
       <input type="number" min={1} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       <button onClick={() => onChange(value + 1)} disabled={value >= max} title={`More ${label.toLowerCase()}`}>+</button>
-    </div>
-  );
-}
-
-function ColorPicker(props: { value: string; onPick: (c: string) => void; onDefault: () => void }) {
-  const { value, onPick, onDefault } = props;
-  return (
-    <div className="win-menu-form">
-      <div className="color-swatches">
-        {SWATCHES.map((c) => (
-          <button
-            key={c}
-            className={`color-swatch${c.toLowerCase() === value.toLowerCase() ? " selected" : ""}`}
-            style={{ background: c }}
-            onClick={() => onPick(c)}
-            title={c}
-          />
-        ))}
-      </div>
-      <div className="color-actions">
-        <label title="Any color">
-          Custom <input type="color" value={value} onChange={(e) => onPick(e.target.value)} />
-        </label>
-        <button onClick={onDefault}>Default</button>
-      </div>
     </div>
   );
 }

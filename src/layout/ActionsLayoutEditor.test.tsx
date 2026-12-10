@@ -35,9 +35,9 @@ describe("LAYOUT > Actions tab: button bank", () => {
     act(() => setGrid({ ...g, tiles: g.tiles.filter((t) => t.type !== "arm" && t.mode !== "quick:2") }));
     expect(bankItems()).toEqual(["Heading", "Arm / Disarm", "Quick mode 3", "Current mode"]);
 
-    // Double-click adds it in the first free place (Arm's old cell) and it leaves the bank again.
+    // Double-click adds it in the first free place (beside Reboot Vehicle) and it leaves the bank again.
     fireEvent.doubleClick(screen.getByText("Arm / Disarm"));
-    expect(getGrid().tiles.find((t) => t.type === "arm")).toMatchObject({ x: 0, y: 1, w: 1, h: 1 });
+    expect(getGrid().tiles.find((t) => t.type === "arm")).toMatchObject({ x: 2, y: 0, w: 1, h: 1 });
     expect(bankItems()).toEqual(["Heading", "Quick mode 3", "Current mode"]);
 
     // A heading can be added again and again.
@@ -55,10 +55,9 @@ describe("LAYOUT > Actions tab: button bank", () => {
     expect(within(bank).getByText("Your buttons & switches")).toBeInTheDocument();
     expect(bankItems()).toEqual(expect.arrayContaining(["Camera", "Lights"]));
 
-    // Make room, then add Camera: a tile for that control.
-    act(() => g.setGrid({ ...g.getGrid(), tiles: g.getGrid().tiles.filter((t) => t.type !== "arm") }));
+    // Add Camera: a tile for that control.
     fireEvent.doubleClick(within(bank).getByText("Camera"));
-    expect(g.getGrid().tiles.filter((t) => t.type === "control")).toMatchObject([{ control: "cam", x: 0, y: 1 }]);
+    expect(g.getGrid().tiles.filter((t) => t.type === "control")).toMatchObject([{ control: "cam", x: 2, y: 0 }]);
     fireEvent.click(screen.getByLabelText("Hide used"));
     expect(bankItems()).not.toContain("Camera");
     expect(bankItems()).toContain("Lights");

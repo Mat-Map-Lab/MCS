@@ -127,6 +127,13 @@ function setMode(sysid: number, mode: number) {
   ack("DO_SET_MODE", true);
 }
 
+function reboot(sysid: number) {
+  const refused = vehicle(sysid).armed;
+  ack("PREFLIGHT_REBOOT_SHUTDOWN", !refused);
+  if (refused) throw "Reboot refused: the vehicle is armed";
+  say("Demo vehicle: reboot is pretend, nothing restarts");
+}
+
 function arm(sysid: number, on: boolean, force: boolean) {
   const refused = vehicle(sysid).arm(on, force);
   ack("COMPONENT_ARM_DISARM", !refused, refused ? "DENIED" : "ACCEPTED");
@@ -189,15 +196,19 @@ const handlers: Handlers = {
       case 178:
         if (params[1] > 0) setParam("AIRSPEED_CRUISE", params[1]);
         break;
+      case 17:
+        return setMode(sysid, MODE.LOITER);
       case 246:
-        if (p.armed) {
-          ack(name, false);
-          throw "Reboot refused: the vehicle is armed";
-        }
-        say("Demo vehicle: reboot is pretend, nothing restarts");
-        break;
+        return reboot(sysid);
     }
     ack(name, true);
+  },
+
+  // The Actions tab's Reboot Vehicle (the demo has no VEHICLE setup pages).
+  setup_command: ({ sysid, command }) => {
+    if (command.kind !== "reboot") throw "not in the web demo";
+    reboot(sysid);
+    return "accepted";
   },
 
   // Mission, fence and rally points on the vehicle.

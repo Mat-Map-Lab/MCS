@@ -5,6 +5,7 @@
 // size. Every outcome is also in the Messages tab.
 import type { ReactNode } from "react";
 import { useStore } from "../core/store";
+import { buttonColor } from "../shell/buttonColor";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { type ControlResult, controlResultStore, pressButton, setSwitch, switchStore } from "./engine";
 import { ACTION_BY_KIND, type LogicControl } from "./model";
@@ -39,9 +40,11 @@ export function ControlButton(props: {
     </span>
   );
   const title = shown?.all || (c.type === "button" ? c.name : `${c.name}: ${on ? "ON, click to turn off" : "OFF, click to turn on"}`);
+  const color = buttonColor(c.color);
   return (
     <ConfirmButton
-      className={`ctl-button ${c.type} ${on ? "on" : ""} ${props.className ?? ""}`}
+      className={`ctl-button ${c.type} ${on ? "on" : ""} ${props.className ?? ""} ${color.className}`}
+      style={color.style}
       label={label}
       confirmLabel={c.type === "button" ? `${c.name}?` : `Turn ${on ? "off" : "on"}?`}
       title={title}

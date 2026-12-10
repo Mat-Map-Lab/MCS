@@ -11,6 +11,7 @@ import { controlsStore, rulesStore, saveControls, saveRules } from "../logic/eng
 import { type Action, type ActionKind, type LogicControl, defaultAction, newControl } from "../logic/model";
 import { presetsWithControl, removeControlTiles } from "../panels/actions/actionsGrid";
 import { AllowArmedField, ConfirmStyleFields } from "../layout/ConfirmationsEditor";
+import { ButtonColorField } from "../shell/ColorPicker";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { openSystemPage } from "../shell/navigation";
 import { ActionOptions, ActionRow, useChoiceEnv } from "./LogicFunctions";
@@ -135,6 +136,8 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
         <span className="muted small">only when it sends something to the vehicle (also on LAYOUT › Confirmations)</span>
         <AllowArmedField withText style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }} onChange={(s) => onChange({ ...c, allowArmed: s.allowArmed !== false })} />
       </div>
+
+      <ButtonColorField value={c.color} onChange={(color) => onChange({ ...c, color })} />
 
       <ActionList title={isSwitch ? "When turned on" : "When pressed"} actions={c.actions} env={env} onChange={(actions) => onChange({ ...c, actions })} />
       {isSwitch && <ActionList title="When turned off" actions={c.offActions} env={env} onChange={(offActions) => onChange({ ...c, offActions })} />}

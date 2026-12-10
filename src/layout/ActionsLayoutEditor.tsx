@@ -11,7 +11,7 @@ import { useStore, useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { Firmware, VehicleClass } from "../core/types";
 import { DEMO_VEHICLE } from "../panels/hud/hudDemo";
-import { controlsStore } from "../logic/engine";
+import { controlsStore, saveControls } from "../logic/engine";
 import { ActionsGridView } from "../panels/actions/ActionsPanel";
 import {
   type ActionsGrid, type ActionsPresets, DEFAULT_GRID, type GridTile, MAIN, MAX_COLS, MAX_PRESETS, MAX_ROWS, PRESET_VEHICLES, addPreset,
@@ -19,6 +19,7 @@ import {
   usePresets, vehiclesOf,
 } from "../panels/actions/actionsGrid";
 import { QUICK_MODES, QUICK_SLOTS, TILE_BY_TYPE, tileName, useModes } from "../panels/actions/actionTiles";
+import { ButtonColorField } from "../shell/ColorPicker";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { BANK_GROUPS, type BankItem, bankItems, tileFor, tilesOf } from "./actionsBank";
@@ -107,6 +108,9 @@ export function ActionsLayoutEditor() {
   const stageRef = useRef<HTMLDivElement>(null);
   const bankRef = useRef<HTMLElement>(null);
   const sel = grid.tiles.find((t) => t.key === selected) ?? null;
+  const controls = useStore(controlsStore);
+  /** The user's button / switch on the selected tile. */
+  const selControl = sel?.type === "control" ? controls.find((c) => c.id === sel.control) : undefined;
   const locked = grid.locked;
 
   const save = (g: ActionsGrid) => {
@@ -283,6 +287,20 @@ export function ActionsLayoutEditor() {
                       </select>
                     </label>
                   </>
+                )}
+                {TILE_BY_TYPE.get(sel.type)?.color && (
+                  <ButtonColorField value={sel.color} defaultColor={TILE_BY_TYPE.get(sel.type)?.defaultColor} disabled={locked} onChange={(c) => update({ ...sel, color: c ?? undefined })} />
+                )}
+                {/* The button's own color, the same wherever it is pressed (SYSTEM > Buttons & Switches). */}
+                {selControl && (
+                  <ButtonColorField
+                    value={selControl.color}
+                    disabled={locked}
+                    onChange={(color) => saveControls(controlsStore.get().map((c) => (c.id === selControl.id ? { ...c, color } : c)))}
+                  />
+                )}
+                {(sel.type === "arm" || sel.type === "safety") && (
+                  <div className="muted small">Its color shows the vehicle's state, so it can't be changed.</div>
                 )}
                 <div className="muted small act-detail-row">
                   {sel.w} × {sel.h} cell{sel.w * sel.h === 1 ? "" : "s"}, column {sel.x + 1}, row {sel.y + 1}
