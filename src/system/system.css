@@ -95,7 +95,7 @@
 .plugins-log-line.err { color: var(--warn); }
 .plugins-log-line.mcs { color: var(--accent); }
 .param-dict-type { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.param-dict-choice { grid-template-columns: 18px 150px 1fr; margin-left: 18px; }
+.profiles-choice.param-dict-choice { grid-template-columns: 18px 150px 1fr; margin-left: 18px; }
 .param-dict-count { align-self: center; }
 /* SYSTEM > Buttons & Switches */
 .ctl-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }

@@ -15,8 +15,8 @@
 .servo-rev { text-align: center; }
 .servo-func { width: 200px; padding: 2px 6px; line-height: 1.25; }
 .servo-num { width: 70px; text-align: right; }
-.servo-num.bad { border-color: var(--danger); color: #ff9a9a; }
-.servo-num.pending { border-color: var(--warn); color: #ffe08a; }
+.servo-num.bad { border-color: var(--danger); color: var(--danger); }
+.servo-num.pending { border-color: var(--warn); color: var(--warn); }
 .servo-spin { display: inline-flex; align-items: stretch; height: 22px; }
 .servo-spin .servo-num { height: 22px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .servo-spin-btns { display: flex; flex-direction: column; width: 16px; flex: none; }
@@ -37,7 +37,7 @@
 }
 .servo-step input + input { border-left: 1px solid var(--border); }
 .servo-step input:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
-.servo-step input.bad { outline: 1px solid var(--danger); outline-offset: -1px; color: #ff9a9a; }
+.servo-step input.bad { outline: 1px solid var(--danger); outline-offset: -1px; color: var(--danger); }
 .servo-step.editing { border-color: var(--accent-dim); }
 .servo-step-edit { width: 28px; padding: 3px 0; text-align: center; flex: none; }
 .servo-bar { position: relative; width: 240px; height: 18px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
