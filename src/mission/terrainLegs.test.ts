@@ -285,6 +285,23 @@ describe("loiter circles against the ground", () => {
     expect(legsOf(home, items, true, [jump], tangent).filter((w) => w.to === 2)).toHaveLength(1);
   });
 
+  it("after a DO_JUMP back, each loiter in a row with no exit tangent is left from its new side, as the graph flies it", () => {
+    // W, L1, L2 (loiters), N, E, then a jump from E back to L1: L1 and then L2 are reached from
+    // other sides, so the second L2 → N leg starts somewhere else too.
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), wp(40.03, -86.99, 100, 3, 18), wp(40.05, -86.99, 100), wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }];
+    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, target: 2, repeat: 1 };
+    const loiters = new Map([1, 2].map((i) => [i, { circle: circle(i, items[i], 500) }]));
+    const starts = (legs: { a: { lat: number; lon: number } }[]) => legs.map((l) => [l.a.lat, l.a.lon]).sort((x, y) => x[1] - y[1]);
+    const checked = legsOf(home, items, true, [jump], loiters).filter((w) => w.to === 3);
+    expect(checked).toHaveLength(2);
+    const drawn = routeLegs(home, items, [jump], loiters).filter((l) => l.to === 3 && l.loiter === undefined);
+    expect(drawn).toHaveLength(2);
+    starts(checked).forEach(([lat, lon], k) => {
+      expect(distanceM(lat, lon, starts(drawn)[k][0], starts(drawn)[k][1])).toBeLessThan(1);
+    });
+    expect(distanceM(checked[0].a.lat, checked[0].a.lon, checked[1].a.lat, checked[1].a.lon)).toBeGreaterThan(50);
+  });
+
   it("a Terrain loiter follows the ground; checked above home only", () => {
     const items = [wp(40, -86.99, 60, 10, 17)];
     const [w] = loitersOf(home, items, [circle(0, items[0])]);

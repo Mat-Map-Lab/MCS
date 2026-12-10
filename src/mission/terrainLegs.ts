@@ -428,13 +428,16 @@ export function useLoiterClearances(
         sg.push(h);
       });
       const known: LoiterWant = { ...w, samples, from, sources };
+      // Above home, a Terrain arrival is Relative: its ground isn't needed, so every arrival counts.
+      const allArrivals: LoiterWant = { ...w, samples };
       // Where on the circle: from the whole circle's samples.
       const onCircle = (c: Clearance | null): CircleClearance | null => (c ? { ...c, bearing: circleBearing(w, c) } : null);
-      const clear = (aboveHome: boolean) => (samples.length ? onCircle(loiterClearance(known, g, homeAlt, aboveHome, sg)) : null);
+      const clear = (want: LoiterWant, aboveHome: boolean, sourceGround: readonly number[]) =>
+        (samples.length ? onCircle(loiterClearance(want, g, homeAlt, aboveHome, sourceGround)) : null);
       out.set(w.index, {
         checked: w.checked, terrain: w.terrain, status,
-        clearance: w.checked ? clear(false) : null,
-        aboveHome: w.terrain ? clear(true) : null,
+        clearance: w.checked ? clear(known, false, sg) : null,
+        aboveHome: w.terrain ? clear(allArrivals, true, w.from.map(() => 0)) : null,
       });
     }
     return out;
@@ -690,17 +693,23 @@ export function legsOf(
     const k = kind(a, b, check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command));
     if (k.terrain || k.checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), ...k });
     // Back to a loiter with no exit tangent: it leaves from where the jump reached its circle, a
-    // departure the waypoints in order don't fly (the Mission Graph draws it after the jump).
-    const l = loiters.get(j.toIndex);
-    if (l && !l.exit) {
+    // departure the waypoints in order don't fly (the Mission Graph draws it after the jump). The
+    // next loiter with none is then reached from another side too, and so on: until a waypoint
+    // that isn't one, from which the legs are those already checked.
+    let at = j.toIndex;
+    let reached = b;
+    while (loiters.get(at) && !loiters.get(at)!.exit) {
       let next = -1;
-      for (let n = j.toIndex + 1; n < items.length && next < 0; n++) if (isPositional(items[n])) next = n;
-      if (next < 0) continue;
+      for (let n = at + 1; n < items.length && next < 0; n++) if (isPositional(items[n])) next = n;
+      if (next < 0) break;
+      const from = items[at];
       const nt = items[next];
-      const a2: LegEnd = { ...tEnd, lat: b.lat, lon: b.lon };
+      const a2: LegEnd = { lat: reached.lat, lon: reached.lon, alt: from.z, frame: from.frame };
       const b2 = arrive(next, { lat: nt.x, lon: nt.y, alt: nt.z, frame: nt.frame }, a2);
-      const k2 = kind(a2, b2, check && !GROUND_ENDS.has(t.command) && !GROUND_ENDS.has(nt.command));
+      const k2 = kind(a2, b2, check && !GROUND_ENDS.has(from.command) && !GROUND_ENDS.has(nt.command));
       if (k2.terrain || k2.checked) out.push({ to: next, a: a2, b: b2, samples: legSamples(a2, b2), ...k2, extra: true });
+      at = next;
+      reached = b2;
     }
   }
   return out;

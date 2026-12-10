@@ -122,4 +122,28 @@ describe("useLoiterClearances", () => {
     expect(l.clearance!.m).toBeCloseTo(-10, 6);
     expect(l.clearance!.lon).toBeLessThan(-86.99);
   });
+
+  it("above home, a Terrain arrival counts even before the ground where it was is known", async () => {
+    // Home 200; a Terrain 50 waypoint (250 m above home) to a Relative 200 LOITER_TO_ALT over 280 m
+    // ground. The waypoint's ground never comes; above home it isn't needed: 250 - 280 = -30.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.98 ? 280 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useLoiterClearances } = await import("./terrainLegs");
+    const items = [wp(-86.97, 10, 50), { ...wp(-86.99, 3, 200), command: 31 }];
+    const circles = [{ index: 1, lat: 40, lon: -86.99, radius: 300, kind: "loiter" as const, fromParam: false, direction: "cw" as const }];
+    const { result } = renderHook(() => useLoiterClearances(home, items, circles, true));
+    await settle();
+    await settle();
+    const l = result.current.get(1)!;
+    expect(l.status).toBe("missing");
+    expect(l.aboveHome!.m).toBeCloseTo(-30, 6);
+    // As flown the arrival can't be placed yet: the circle at its own altitude (400 - 280).
+    expect(l.clearance!.m).toBeCloseTo(120, 6);
+  });
 });
