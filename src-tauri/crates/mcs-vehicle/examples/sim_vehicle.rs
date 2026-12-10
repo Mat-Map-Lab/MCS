@@ -1,7 +1,8 @@
 //! A tiny fake vehicle for developing MCS without hardware or SITL.
 //!
 //! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic
-//! (from an ADS-B receiver component, 156, that has two parameters of its own). Its autopilot
+//! (from an ADS-B receiver component, 156, that has two parameters of its own). It has three IMUs,
+//! the third with an X gyro that drifts (DATA > Gyro / Accel). Its autopilot
 //! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports).
 //!
 //!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
@@ -149,6 +150,25 @@ fn main() {
             throttle: if flying { 55 } else { 0 },
         }));
 
+        // Three IMUs shaken by the flight, in mG and mrad/s. The third's X gyro drifts 1 °/s a minute.
+        let shake = |k: f32| if flying { 30.0 * (t * 37.0 * k).sin() } else { 2.0 * (t * 11.0 * k).sin() };
+        let drift = 0.29 * t;
+        send(MavMessage::RAW_IMU(apm::RAW_IMU_DATA {
+            xacc: shake(1.0) as i16, yacc: shake(1.3) as i16, zacc: -1000 + shake(1.7) as i16,
+            xgyro: shake(0.7) as i16, ygyro: shake(0.9) as i16, zgyro: shake(1.1) as i16,
+            ..Default::default()
+        }));
+        send(MavMessage::SCALED_IMU2(apm::SCALED_IMU2_DATA {
+            xacc: 5 + shake(1.1) as i16, yacc: shake(1.2) as i16, zacc: -995 + shake(1.6) as i16,
+            xgyro: 2 + shake(0.8) as i16, ygyro: shake(1.0) as i16, zgyro: shake(1.2) as i16,
+            ..Default::default()
+        }));
+        send(MavMessage::SCALED_IMU3(apm::SCALED_IMU3_DATA {
+            xacc: shake(1.2) as i16, yacc: 8 + shake(1.4) as i16, zacc: -1004 + shake(1.5) as i16,
+            xgyro: (drift + shake(0.75)) as i16, ygyro: shake(0.95) as i16, zgyro: shake(1.15) as i16,
+            ..Default::default()
+        }));
+
         if tick % 2 == 0 {
             send(MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
                 time_boot_ms: (t * 1000.0) as u32,
@@ -160,6 +180,8 @@ fn main() {
                 ..Default::default()
             }));
             send(MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA {
+                nav_roll: if flying { -25.0 } else { 0.0 },
+                nav_pitch: if flying { 3.0 + 2.0 * (t * 0.9 + 0.4).sin() } else { 0.0 },
                 nav_bearing: heading as i16,
                 target_bearing: heading as i16,
                 wp_dist: if flying { 180 } else { 0 },

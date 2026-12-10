@@ -13,13 +13,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::OnceLock;
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
-use mavlink::{MavHeader, Message};
+use mavlink::{MavHeader, Message, MessageData};
 use serde::Serialize;
 
 use crate::mission::MissionItem;
 use crate::modes::Firmware;
 use crate::params::{decode_value, id_str};
-use crate::readouts::{distance_m, f, Quantity, ReadoutValue, GPS_FIX};
+use crate::readouts::{self, distance_m, f, Quantity, ReadoutValue, GPS_FIX};
 use crate::vehicle::VehicleState;
 
 /// A source as the UI lists it.
@@ -1091,6 +1091,105 @@ fn value(id: &str, v: &Vehicle) -> Option<ReadoutValue> {
     }
 }
 
+/// What brings a new value of a readout or source: when a graph samples it, and what makes it come
+/// more often (crate::graphs).
+enum Carrier<'a> {
+    /// Any of these messages (PX4 and ArduPilot differ), from this sender when there are several.
+    Messages(&'static [u32], Option<u8>),
+    /// One message's field.
+    Field(u32, u8),
+    /// A value sent by name.
+    Named(&'a str),
+    /// Worked out from several messages, or seldom sent.
+    Various,
+}
+
+const IMU: [&[u32]; 3] = [&[apm::RAW_IMU_DATA::ID, apm::SCALED_IMU_DATA::ID], &[apm::SCALED_IMU2_DATA::ID], &[apm::SCALED_IMU3_DATA::ID]];
+/// Messages only PX4 sends, and the ones ArduPilot sends in their place.
+const PX4_ONLY: &[u32] = &[apm::SCALED_IMU_DATA::ID, apm::WIND_COV_DATA::ID, apm::ESTIMATOR_STATUS_DATA::ID];
+const NOT_PX4: &[u32] = &[apm::RAW_IMU_DATA::ID, apm::WIND_DATA::ID, apm::EKF_STATUS_REPORT_DATA::ID];
+
+/// The messages that bring a value. A source not read straight from a message field belongs here
+/// too, or graphs sample it only when it changes and can't ask for it faster.
+fn carrier(id: &str) -> Carrier<'_> {
+    if let Some(name) = id.strip_prefix(NAMED_PREFIX) {
+        return Carrier::Named(name);
+    }
+    let t = table();
+    if let Some(From::Field { msg, inst, .. }) = t.by_id.get(id).map(|&i| &t.sources[i].from) {
+        // IMU 1 comes in another message from PX4.
+        return if *msg == apm::RAW_IMU_DATA::ID { Carrier::Messages(IMU[0], None) } else { Carrier::Field(*msg, *inst) };
+    }
+    /// The number after `prefix`, from 1 ("batt2Voltage": 2).
+    fn nth(id: &str, prefix: &str) -> Option<usize> {
+        let rest = id.strip_prefix(prefix)?;
+        let end = rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len());
+        rest[..end].parse().ok().filter(|&n| n > 0)
+    }
+    let one = |messages| Carrier::Messages(messages, None);
+    match id {
+        "roll" | "pitch" | "yaw" | "turnRate" | "turnRadius" | "loadFactor" => one(&[apm::ATTITUDE_DATA::ID]),
+        "altRel" | "altMsl" | "lat" | "lon" | "speed3d" => one(&[apm::GLOBAL_POSITION_INT_DATA::ID]),
+        "groundspeed" | "airspeed" | "climb" | "throttle" | "heading" | "glideRatio" => one(&[apm::VFR_HUD_DATA::ID]),
+        "wpDist" | "navBearing" | "targetBearing" | "xtrackError" | "altError" | "aspdError" | "targetAlt" | "targetAirspeed" => {
+            one(&[apm::NAV_CONTROLLER_OUTPUT_DATA::ID])
+        }
+        "batteryVoltage" | "batteryCurrent" | "batteryRemaining" => one(&[apm::SYS_STATUS_DATA::ID]),
+        "windSpeed" | "windDir" | "windVertical" => one(&[apm::WIND_DATA::ID, apm::WIND_COV_DATA::ID]),
+        "aoa" | "ssa" => one(&[apm::AOA_SSA_DATA::ID]),
+        "gpsSats" | "gpsHdop" | "gps1Lat" | "gps1Lon" | "gps1Yaw" => one(&[apm::GPS_RAW_INT_DATA::ID]),
+        "gps2Lat" | "gps2Lon" | "gps2Yaw" => one(&[apm::GPS2_RAW_DATA::ID]),
+        "ahrs2Yaw" | "ahrs2Lat" | "ahrs2Lon" => one(&[apm::AHRS2_DATA::ID]),
+        "ekf0" | "ekf1" | "ekf2" | "ekf3" | "ekf4" | "ekfFlags" => one(&[apm::EKF_STATUS_REPORT_DATA::ID, apm::ESTIMATOR_STATUS_DATA::ID]),
+        "ch3percent" => one(&[apm::RC_CHANNELS_DATA::ID]),
+        _ => {
+            if let Some(n) = nth(id, "batt") {
+                Carrier::Messages(&[apm::BATTERY_STATUS_DATA::ID], Some((n - 1) as u8))
+            } else if let Some(n) = nth(id, "servo") {
+                Carrier::Messages(&[apm::SERVO_OUTPUT_RAW_DATA::ID], Some(((n - 1) / 16) as u8))
+            } else if let Some(messages) = nth(id, "imu").and_then(|n| IMU.get(n - 1)) {
+                one(messages)
+            } else if nth(id, "rcIn").is_some() {
+                one(&[apm::RC_CHANNELS_DATA::ID])
+            } else {
+                Carrier::Various
+            }
+        }
+    }
+}
+
+/// A number that can be graphed (known, and not words).
+pub(crate) fn is_graphed(id: &str) -> bool {
+    let t = table();
+    id.starts_with(NAMED_PREFIX)
+        || t.by_id.get(id).is_some_and(|&i| !t.sources[i].def.text)
+        || readouts::READOUTS.iter().any(|r| r.id == id && !r.text)
+}
+
+/// Whether `m` brings a new value of `id`; None: it is worked out from several messages.
+pub(crate) fn carries(m: &MavMessage, id: &str) -> Option<bool> {
+    match carrier(id) {
+        Carrier::Messages(all, inst) => Some(all.contains(&m.message_id()) && inst.is_none_or(|i| i == instance(m))),
+        Carrier::Field(msg, inst) => Some(msg == m.message_id() && inst == instance(m)),
+        Carrier::Named(name) => Some(match m {
+            MavMessage::NAMED_VALUE_FLOAT(n) => chars(&n.name[..]) == name,
+            MavMessage::NAMED_VALUE_INT(n) => chars(&n.name[..]) == name,
+            _ => false,
+        }),
+        Carrier::Various => None,
+    }
+}
+
+/// The messages to ask `firmware` for to get `id` more often (none when no single one has it).
+pub(crate) fn messages_of(id: &str, firmware: Firmware) -> Vec<u32> {
+    let other = if firmware == Firmware::Px4 { NOT_PX4 } else { PX4_ONLY };
+    match carrier(id) {
+        Carrier::Messages(all, _) => all.iter().copied().filter(|m| !other.contains(m)).collect(),
+        Carrier::Field(msg, _) => vec![msg],
+        Carrier::Named(_) | Carrier::Various => Vec::new(),
+    }
+}
+
 /// The text of a MAVLink char array (ended by a NUL when shorter).
 fn chars(bytes: &[u8]) -> String {
     let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
@@ -1141,6 +1240,24 @@ impl Sources {
             // Not the one already heard again (a played log repeats the last one after a jump).
             MavMessage::CAMERA_FEEDBACK(_) if h.latest.get(&(m.message_id(), 0)) != Some(m) => h.track.photo_at = h.track.boot_ms,
             _ => {}
+        }
+        // PX4 sends its first IMU as SCALED_IMU (the same fields and units), never RAW_IMU.
+        if let (MavMessage::SCALED_IMU(x), Firmware::Px4) = (m, v.firmware) {
+            let raw = apm::RAW_IMU_DATA {
+                time_usec: u64::from(x.time_boot_ms) * 1000,
+                xacc: x.xacc,
+                yacc: x.yacc,
+                zacc: x.zacc,
+                xgyro: x.xgyro,
+                ygyro: x.ygyro,
+                zgyro: x.zgyro,
+                xmag: x.xmag,
+                ymag: x.ymag,
+                zmag: x.zmag,
+                temperature: x.temperature,
+                ..Default::default()
+            };
+            h.latest.insert((apm::RAW_IMU_DATA::ID, 0), MavMessage::RAW_IMU(raw));
         }
         let id = m.message_id();
         if table().messages.contains(&id) {
@@ -1197,6 +1314,23 @@ impl Sources {
         let vehicle = Vehicle { v, heard };
         let values = self.watched.iter().filter_map(|id| value(id, &vehicle).map(|x| (id.clone(), x))).collect();
         v.sources = values;
+    }
+
+    /// A readout's or source's value now, when it is a known number (crate::graphs). `v` is the
+    /// live state, not a snapshot.
+    pub fn number(&self, id: &str, v: &VehicleState) -> Option<f64> {
+        let x = if readouts::READOUTS.iter().any(|r| r.id == id) {
+            readouts::value(id, v)
+        } else {
+            let heard = self.vehicles.get(&v.sysid)?;
+            // Only a snapshot has the targets.
+            let targets = matches!(id, "targetAlt" | "targetAirspeed").then(|| v.snapshot());
+            value(id, &Vehicle { v: targets.as_ref().unwrap_or(v), heard })
+        };
+        match x? {
+            ReadoutValue::Number(x) => Some(x),
+            ReadoutValue::Text(_) => None,
+        }
     }
 
     /// Names of the values `sysid` sent by name (NAMED_VALUE_FLOAT / INT).
@@ -1298,6 +1432,75 @@ mod tests {
         for d in defs() {
             let _ = r.get(&d.id);
         }
+    }
+
+    /// Graphs sample a value when its message arrives: the messages named for it exist.
+    #[test]
+    fn graphed_values_know_their_messages() {
+        for id in readouts::READOUTS.iter().map(|r| r.id).chain(defs().map(|d| d.id.as_str())) {
+            for fw in [Firmware::ArduPlane, Firmware::Px4] {
+                for m in messages_of(id, fw) {
+                    let m = MavMessage::default_message_from_id(m).unwrap_or_else(|| panic!("{id}: no message {m}"));
+                    assert!(carries(&m, id).is_some(), "{id}");
+                }
+            }
+        }
+        let names = |id: &str, fw| messages_of(id, fw).iter().map(|&m| MavMessage::default_message_from_id(m).unwrap().message_name()).collect::<Vec<_>>();
+        let plane = Firmware::ArduPlane;
+        for (id, message) in [
+            ("pitch", "ATTITUDE"),
+            ("navPitch", "NAV_CONTROLLER_OUTPUT"),
+            ("throttle", "VFR_HUD"),
+            ("servo3", "SERVO_OUTPUT_RAW"),
+            ("servoVcc", "POWER_STATUS"),
+            ("rcIn3", "RC_CHANNELS"),
+            ("batteryVoltage", "SYS_STATUS"),
+            ("batt2Voltage", "BATTERY_STATUS"),
+            ("imu1GyroX", "RAW_IMU"),
+            ("imu1Gyro", "RAW_IMU"),
+            ("imu3AccZ", "SCALED_IMU3"),
+            ("pid2desired", "PID_TUNING"),
+            ("windSpeed", "WIND"),
+        ] {
+            assert_eq!(names(id, plane), [message], "{id}");
+        }
+        assert_eq!(names("imu1AccX", Firmware::Px4), ["SCALED_IMU"]);
+        assert_eq!(names("ekf0", Firmware::Px4), ["ESTIMATOR_STATUS"]);
+        assert!(names("distHome", plane).is_empty());
+        assert!(is_graphed("distHome") && is_graphed("named:x") && !is_graphed("modeName") && !is_graphed("gps1Fix"));
+        // Several senders of one message.
+        let batt = |id| MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { id, ..Default::default() });
+        assert_eq!([carries(&batt(0), "batt2Voltage"), carries(&batt(1), "batt2Voltage")], [Some(false), Some(true)]);
+        let servo = |port| MavMessage::SERVO_OUTPUT_RAW(apm::SERVO_OUTPUT_RAW_DATA { port, ..Default::default() });
+        assert_eq!([carries(&servo(0), "servo17"), carries(&servo(1), "servo17")], [Some(false), Some(true)]);
+        let named = MavMessage::NAMED_VALUE_FLOAT(apm::NAMED_VALUE_FLOAT_DATA { name: "tank".into(), ..Default::default() });
+        assert_eq!([carries(&named, "named:tank"), carries(&named, "named:other")], [Some(true), Some(false)]);
+    }
+
+    #[test]
+    fn px4_sends_its_first_imu_as_scaled_imu() {
+        let mut r = Rig::new();
+        r.v.firmware = Firmware::Px4;
+        r.hear(MavMessage::SCALED_IMU(apm::SCALED_IMU_DATA { zacc: -1000, xgyro: 1000, ..Default::default() }));
+        assert!((r.number("imu1AccZ") + G).abs() < 1e-9);
+        assert!((r.number("imu1GyroX") - 57.29578).abs() < 1e-4);
+    }
+
+    /// A graph reads the live state, not a snapshot: the targets too.
+    #[test]
+    fn graphed_numbers_from_the_live_state() {
+        let mut r = Rig::new();
+        r.hear(MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            base_mode: apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        }));
+        r.hear(MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { nav_pitch: 4.5, alt_error: 20.0, ..Default::default() }));
+        for (id, x) in [("navPitch", 4.5), ("targetAlt", 20.0), ("altError", 20.0)] {
+            assert_eq!(r.s.number(id, &r.v), Some(x), "{id}");
+        }
+        assert_eq!((r.s.number("modeName", &r.v), r.s.number("imu2AccX", &r.v)), (None, None));
     }
 
     #[test]

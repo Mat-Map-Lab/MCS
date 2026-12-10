@@ -52,6 +52,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::send_command,
             super::mavlink_inspector,
             super::watch_sources,
+            super::graph_samples,
             super::named_values,
             super::link_status,
             super::arm,
@@ -388,6 +389,30 @@ fn watched_sources_are_in_the_snapshot() {
     assert!(sources["cpuLoad"].is_number() && sources.get("gps2Sats").is_none(), "{sources}");
     assert!(sources.get("named:other").is_none(), "heard, not watched: {sources}");
     assert_eq!(invoke(&webview, "named_values", json!({ "sysid": 1 })).unwrap(), json!(["other", "tank"]));
+}
+
+/// A graph's value is recorded from its first request on; later ones get only what is new.
+#[test]
+fn graph_samples_are_recorded_once_asked_for() {
+    let (_app, webview, hub, port) = app();
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let ask = |after: u64| {
+        let request = json!({ "sysid": 1, "ids": ["batteryRemaining", "gpsFix"], "after": after, "hz": null });
+        invoke(&webview, "graph_samples", json!({ "request": request })).unwrap()
+    };
+    assert_eq!(ask(0)["series"], json!([{ "t": [], "v": [] }, { "t": [], "v": [] }]));
+    let count = |r: &Value| r["series"][0]["v"].as_array().unwrap().len();
+    let found = wait_until(Duration::from_secs(3), || {
+        let _ = v.send(&H, &battery(50));
+        count(&ask(0)) >= 2
+    });
+    let all = ask(0);
+    assert!(found, "{all}");
+    assert_eq!(all["series"][0]["v"][0].as_f64(), Some(50.0));
+    let last = all["series"][0]["t"].as_array().unwrap().last().unwrap().as_f64().unwrap();
+    assert!(last <= all["now"].as_f64().unwrap() + 1.0);
+    assert!(count(&ask(all["next"].as_u64().unwrap())) < count(&all), "only new ones");
 }
 
 #[test]

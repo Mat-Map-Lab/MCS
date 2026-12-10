@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, FtpEntryKind, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -176,6 +176,8 @@ export const api = {
   watchSources: (ids: string[]) => call("watch_sources", { ids }),
   /** Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT). */
   namedValues: (sysid: number) => call("named_values", { sysid }),
+  /** New samples of the values a live graph shows: asking is what records them (crates/mcs-vehicle graphs.rs). */
+  graphSamples: (request: GraphRequest) => call("graph_samples", { request }),
   /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 

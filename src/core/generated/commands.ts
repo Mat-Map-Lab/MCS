@@ -10,6 +10,8 @@ import type { DocsFile } from "./DocsFile";
 import type { Firmware } from "./Firmware";
 import type { FtpEntry } from "./FtpEntry";
 import type { FtpEntryKind } from "./FtpEntryKind";
+import type { GraphRequest } from "./GraphRequest";
+import type { GraphSamples } from "./GraphSamples";
 import type { InspectorKey } from "./InspectorKey";
 import type { InspectorSnapshot } from "./InspectorSnapshot";
 import type { LinkConfig } from "./LinkConfig";
@@ -66,6 +68,7 @@ export interface Commands {
   ftp_rename: { args: { sysid: number; compid?: number | null; link?: number | null; from: string; to: string }; result: void };
   ftp_upload: { args: { sysid: number; compid?: number | null; link?: number | null; source: string; path: string }; result: void };
   get_modes: { args: { sysid: number }; result: Array<ModeInfo> };
+  graph_samples: { args: { request: GraphRequest }; result: GraphSamples };
   kml_load_file: { args: { path: string }; result: Array<Shape> };
   link_status: { args: { }; result: LinkStatus };
   list_ports: { args: { }; result: Array<PortInfo> };

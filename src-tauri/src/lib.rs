@@ -178,6 +178,15 @@ async fn watch_sources(state: State<'_, AppState>, ids: Vec<String>) -> Result<(
     Ok(())
 }
 
+/// New samples of the values a live graph shows (DATA > Tuning, Gyro / Accel).
+#[tauri::command]
+async fn graph_samples(
+    state: State<'_, AppState>,
+    request: mcs_vehicle::graphs::GraphRequest,
+) -> Result<mcs_vehicle::graphs::GraphSamples, String> {
+    Ok(state.hub.graph_samples(&request))
+}
+
 /// Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT), for picking a source.
 #[tauri::command]
 async fn named_values(state: State<'_, AppState>, sysid: u8) -> Result<Vec<String>, String> {
@@ -526,7 +535,7 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         builder = builder.visible(true).focused(false).maximized(false).inner_size(1600.0, 900.0).always_on_bottom(true);
     }
     let main = builder
-        // Title from the page: "MCS - Mission Control System - <firmware> on <board>" (VehicleTitle.tsx).
+        // Title from the page: "MCS - Mission Control System <version> - <firmware> on <board>" (VehicleTitle.tsx).
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
         })
@@ -789,6 +798,7 @@ pub fn run() {
             mavlink_inspector,
             watch_sources,
             named_values,
+            graph_samples,
             text_file_read,
             text_file_write,
             set_map_online,

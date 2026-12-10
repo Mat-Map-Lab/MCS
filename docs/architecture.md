@@ -116,6 +116,10 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept
+  src/graphs.rs         live graphs (DATA > Tuning, Gyro / Accel): the last 10 minutes of the values the
+                        UI asks for, one sample per message carrying them (sources.rs `carrier`), at its
+                        arrival (a played log's time); the rate graphs want of the vehicle
+                        (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
                         component, in (reader) and out (Link's sent hook, as 255/190); field text
                         from the messages' serde form, only for the ones the panel has open
@@ -237,13 +241,19 @@ src/                    web UI (TypeScript/React)
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
+    tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Tuning": any values, one graph
+                        per unit; series.ts: the lines and the sets offered) and ImuPanel ("Gyro / Accel":
+                        each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
+                        from the middle one). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
+                        canvas outside React, controls.tsx: time shown, rate, pause
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
                         position slider; what is being recorded
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
-                        (the user's own text + value elements), drawHud
+                        (the user's own text + value elements), SourcePicker (the list of live values to
+                        pick from, also DATA > Tuning's), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)

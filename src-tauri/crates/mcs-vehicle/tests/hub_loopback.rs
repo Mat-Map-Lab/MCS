@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 mod common;
 
 use common::{fake_vehicle, gcs_config, listen, wait_for};
+use mcs_vehicle::graphs::GraphRequest;
 use mcs_vehicle::hub::{Hub, HubEvent};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
@@ -407,4 +408,58 @@ fn setup_calibrations() {
     assert!(hub.setup_command(3, SetupCommand::AccelPosition { position: AccelPosition::Level }).unwrap_err().contains("armed"));
     assert_eq!(confirmed.lock().unwrap().len(), sent_before);
     assert_eq!(hub.setup_command(3, SetupCommand::RcFast { fast: true }), Ok("accepted".into()));
+}
+
+/// A graph that wants a faster rate: the vehicle is asked for the message behind its value, and
+/// told to go back to its own rate when the link closes.
+#[test]
+fn graphs_raise_a_message_rate_and_put_it_back() {
+    let hub = Hub::new(|_| {});
+    let port = listen(&hub);
+    let vehicle = fake_vehicle(port);
+    let h = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
+    let heartbeat = || {
+        let hb = apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        };
+        vehicle.send(&h, &MavMessage::HEARTBEAT(hb)).unwrap();
+        vehicle.send(&h, &MavMessage::RAW_IMU(apm::RAW_IMU_DATA { xgyro: 1000, ..Default::default() })).unwrap();
+    };
+    let request = |hz| GraphRequest { sysid: 7, ids: vec!["imu1GyroX".into(), "imu1GyroY".into()], after: 0, hz };
+    // The intervals asked of the vehicle so far (message id, µs), each accepted.
+    let intervals = || {
+        let mut out = Vec::new();
+        while let Ok((_, m)) = vehicle.recv() {
+            if let MavMessage::COMMAND_LONG(c) = m
+                && c.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL
+            {
+                out.push((c.param1 as u32, c.param2));
+                vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, ..Default::default() })).unwrap();
+            }
+        }
+        out
+    };
+    assert!(wait_for(Duration::from_secs(3), || {
+        heartbeat();
+        !hub.graph_samples(&request(None)).series[0].v.is_empty()
+    }));
+    assert_eq!(intervals(), [], "no rate wanted");
+
+    let mut asked = Vec::new();
+    assert!(wait_for(Duration::from_secs(3), || {
+        hub.graph_samples(&request(Some(25)));
+        heartbeat();
+        asked.extend(intervals());
+        !asked.is_empty()
+    }));
+    for _ in 0..3 {
+        heartbeat();
+        asked.extend(intervals());
+    }
+    assert_eq!(asked, [(27, 40_000.0)], "RAW_IMU, once");
+
+    hub.disconnect();
+    assert_eq!(intervals(), [(27, 0.0)], "its own rate again");
 }
