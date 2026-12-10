@@ -312,6 +312,10 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
     if (!missing.size) return;
     busy.current = true;
     const asked = [...missing.values()];
+    // An answer asked for before the maps went back online may say "offline": not kept as no
+    // data (it would hide the square again after the clear), and the points are looked at again.
+    const askedOnline = mapsOnlineAgainStore.get();
+    const markNoData = (sq: string) => mapsOnlineAgainStore.get() === askedOnline && noData.set(sq, Date.now() + NO_DATA_MS);
     (async () => {
       let retry = false;
       try {
@@ -326,16 +330,16 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
         for (const [sq, [lat, lon]] of unknown) {
           const t = await api.terrainAt(lat, lon, true);
           if (t.status === "downloading") retry = true;
-          else if (t.elevation === null) noData.set(sq, Date.now() + NO_DATA_MS);
+          else if (t.elevation === null) markNoData(sq);
           else ground.set(keyOf(lat, lon), t.elevation);
         }
       } catch {
         // Not running in the app (tests) or the lookup failed: treat as no data for a while.
-        for (const [lat, lon] of asked) noData.set(squareOf(lat, lon), Date.now() + NO_DATA_MS);
+        for (const [lat, lon] of asked) markNoData(squareOf(lat, lon));
       }
       busy.current = false;
       if (!mounted.current) return;
-      if (retry) retryLater.current();
+      if (retry && mapsOnlineAgainStore.get() === askedOnline) retryLater.current();
       else setVersion((v) => v + 1);
     })();
   }, [points, version, onlineAgain]);

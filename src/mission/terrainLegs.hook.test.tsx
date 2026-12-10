@@ -122,4 +122,34 @@ describe("useTerrainLegs", () => {
     await settle();
     expect(result.current.get(1)?.status).toBe("ok");
   });
+
+  it("an offline answer arriving after the maps went back online doesn't hide the ground", async () => {
+    let online = false;
+    let answerOffline: (() => void) | null = null;
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as unknown[]).map(() => (online ? 150 : null));
+        if (cmd === "terrain_at") {
+          if (online) return { elevation: 150, status: "ok" };
+          // Decided offline, answered late: after the maps are back online.
+          return new Promise((r) => (answerOffline = () => r({ elevation: null, status: "offline" })));
+        }
+        return undefined;
+      },
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const { mapsOnlineAgainStore } = await import("../core/mapOnline");
+    // One leg, in one 1° square (not from home: it is in the next square).
+    const items = [wp(-86.5, 3), wp(-86.4, 10)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true));
+    await settle();
+    expect(answerOffline).not.toBeNull();
+    online = true;
+    await reactAct(async () => mapsOnlineAgainStore.update((n) => n + 1));
+    await reactAct(async () => answerOffline!());
+    await settle();
+    await settle();
+    expect(result.current.get(1)?.status).toBe("ok");
+  });
 });
