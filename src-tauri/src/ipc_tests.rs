@@ -446,8 +446,15 @@ fn telemetry_event_carries_what_logic_functions_read() {
 
     // Latency of this stage: vehicle packet → Hub → pump → event (the UI adds its own on top).
     let mut lat = Vec::new();
+    let mut heartbeat_at = Instant::now();
     for i in 0..40 {
         let pct = 10 + i;
+        // A heartbeat a second, as a vehicle sends: on a host that oversleeps, the loop outlasts
+        // the 3 s after which the vehicle would count as lost.
+        if heartbeat_at.elapsed() >= Duration::from_secs(1) {
+            heartbeat_at = Instant::now();
+            v.send(&H, &heartbeat()).unwrap();
+        }
         std::thread::sleep(Duration::from_millis(7 * (i as u64 % 5) + 20)); // don't lock to the pump
         let t0 = Instant::now();
         v.send(&H, &battery(pct as i8)).unwrap();
