@@ -568,7 +568,11 @@ export function PlanMapPanel() {
         )}
         <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
         {PHONE && (
-          <button className={`tools-toggle ${toolsOpen ? "active" : ""}`} onClick={() => setToolsOpen(!toolsOpen)}
+          <button className={`tools-toggle ${toolsOpen ? "active" : ""}`} onClick={() => {
+            // Less hides Box and Lasso: one left picked up would act with no button to put it down.
+            if (toolsOpen) setAreaTool(null);
+            setToolsOpen(!toolsOpen);
+          }}
             title={toolsOpen ? "Hide the map menus and select tools" : "Map type, source, overlay and select tools"}>
             {toolsOpen ? "Less" : "More"}
           </button>

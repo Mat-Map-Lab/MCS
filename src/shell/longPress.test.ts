@@ -73,4 +73,25 @@ describe("long press", () => {
     el.click();
     expect(clicks).toBe(1);
   });
+
+  it("a hold-to-confirm button is held, not long-pressed: its release click goes through", () => {
+    const hold = document.createElement("button");
+    hold.className = "confirm-holdable";
+    el.append(hold);
+    pointer("pointerdown", hold);
+    vi.advanceTimersByTime(LONG_PRESS_MS * 2);
+    pointer("pointerup", hold);
+    hold.click();
+    expect(menus).toHaveLength(0);
+    expect(clicks).toBe(1);
+  });
+
+  it("a press that ends with no click doesn't swallow a later keyboard click", () => {
+    pointer("pointerdown", el);
+    vi.advanceTimersByTime(LONG_PRESS_MS);
+    pointer("pointercancel", el);
+    vi.advanceTimersByTime(1000);
+    el.click(); // Enter on a button
+    expect(clicks).toBe(1);
+  });
 });

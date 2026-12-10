@@ -1,14 +1,17 @@
 // Long-press opens the right-click menu on a touch screen. iOS Safari never sends `contextmenu`,
 // so the menus of the PLAN map's markers and the waypoint table could not be opened there. A
 // finger held still for LONG_PRESS_MS sends a `contextmenu` event to what it pressed, so every
-// existing handler (marker listeners, React onContextMenu) works unchanged. The map itself has
-// MapLibre's own long-press, which ignores this one while a finger is down, so its menu doesn't
-// open twice. Browsers that send their own (Android Chrome) keep theirs and the press sends
+// existing handler (marker listeners, React onContextMenu) works unchanged. Hold-to-confirm
+// buttons (.confirm-holdable) are held on purpose, so a press on one is never a long-press. The
+// map itself has MapLibre's own long-press, which ignores this one while a finger is down, so its
+// menu doesn't open twice. Browsers that send their own (Android Chrome) keep theirs and the press sends
 // nothing more. Mouse and pen never take part.
 
 export const LONG_PRESS_MS = 500;
 /** A finger that moves farther than this (px) is panning or dragging, not pressing. */
 const SLOP_PX = 10;
+/** How long after the finger lifts its compatibility mouse events may still come (ms). */
+const COMPAT_MS = 800;
 
 /** Install on a document (main window or a pop-out), before any menu is open; returns the
  *  uninstall. Listens on the window in the capture phase, ahead of the menus' own listeners
@@ -20,6 +23,7 @@ export function installLongPress(doc: Document): () => void {
   // A menu opened for the current press (ours or the browser's).
   let opened = false;
   let sending = false;
+  let expire: number | undefined;
 
   const cancel = () => {
     if (timer !== undefined) win.clearTimeout(timer);
@@ -38,8 +42,8 @@ export function installLongPress(doc: Document): () => void {
       return;
     }
     cancel(); // a second finger (pinch) ends the first finger's press
-    if (!e.isPrimary) return;
     opened = false;
+    if (!e.isPrimary || (e.target as Element | null)?.closest?.(".confirm-holdable")) return;
     start = { id: e.pointerId, x: e.clientX, y: e.clientY, target: e.target };
     timer = win.setTimeout(() => {
       const s = start;
@@ -64,6 +68,13 @@ export function installLongPress(doc: Document): () => void {
 
   const onUp = (e: PointerEvent) => {
     if (start && e.pointerId === start.id) cancel();
+    // A touch can end with no compatibility click (a cancelled one sends none), and then nothing
+    // would clear `opened`: a later click (Enter on Undo) would be dropped. So it lasts only as
+    // long as the lift's own mouse events can take to come.
+    if (e.pointerType === "touch" && opened) {
+      win.clearTimeout(expire);
+      expire = win.setTimeout(() => { opened = false; }, COMPAT_MS);
+    }
   };
 
   // The browser's own long-press menu event: the first of the two wins.
@@ -96,6 +107,7 @@ export function installLongPress(doc: Document): () => void {
   for (const [type, f] of listeners) win.addEventListener(type, f as EventListener, true);
   return () => {
     cancel();
+    win.clearTimeout(expire);
     for (const [type, f] of listeners) win.removeEventListener(type, f as EventListener, true);
   };
 }

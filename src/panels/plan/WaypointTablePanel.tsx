@@ -427,9 +427,11 @@ function ListTable() {
   useMenuDismiss(posMenu !== null, () => setPosMenu(null), tableRef);
   // On a phone # and Command stay pinned while the table scrolls sideways (web/phone.css): Command
   // starts where # ends (--idx-w), kept up as # is resized or hidden (the table's width changes).
+  // The table first shows once the command list has loaded.
+  const hasCatalog = catalog !== null;
   useEffect(() => {
     const table = tableRef.current;
-    if (!PHONE || !table) return;
+    if (!PHONE || !hasCatalog || !table) return;
     const measure = () => {
       const w = table.querySelector<HTMLElement>('th[data-col="idx"]')?.offsetWidth ?? 0;
       table.style.setProperty("--idx-w", `${w}px`);
@@ -438,7 +440,7 @@ function ListTable() {
     const ro = new ResizeObserver(measure);
     ro.observe(table);
     return () => ro.disconnect();
-  }, []);
+  }, [hasCatalog]);
   const clampW = (w: number) => Math.round(Math.min(600, Math.max(28, w)));
   const setColWidth = (key: string, w: number) => setColWidths({ ...colWidths, [key]: clampW(w) });
   const widthOf = (key: string): number | undefined => colWidths[key] ?? fitWidths[key];

@@ -36,6 +36,21 @@ const phoneError = (e: Error) => (
   </div>
 );
 
+/** While the phone shell downloads; a Reload after a few seconds, for a download that stalls. */
+function PhoneLoading() {
+  const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="panel-empty">
+      <div>Loading…</div>
+      {slow && <button className="big" onClick={() => location.reload()}>Reload</button>}
+    </div>
+  );
+}
+
 startupMark("ui:modules-loaded");
 
 // The saved color theme, before anything is drawn (no flash of the default colors).
@@ -97,7 +112,7 @@ Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeo
     <React.StrictMode>
       {PHONE ? (
         <PanelErrorBoundary name="Planner" renderError={phoneError}>
-          <React.Suspense fallback={<div className="panel-empty">Loading…</div>}>
+          <React.Suspense fallback={<PhoneLoading />}>
             <PhoneApp />
           </React.Suspense>
         </PanelErrorBoundary>
