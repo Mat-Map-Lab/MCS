@@ -88,6 +88,8 @@ export class DemoPlane {
   /** The altitude (MSL) and airspeed guidance asks for; null while disarmed. */
   commanded: { alt: number; speed: number } | null = null;
   aspdError = 0;
+  /** The attitude it is steering to (degrees). */
+  demanded = { roll: 0, pitch: 0 };
 
   private lowBatterySaid = false;
 
@@ -235,6 +237,7 @@ export class DemoPlane {
     // Climb.
     if (!this.onGround) {
       if (!this.armed) wantClimb = -2; // engine off: glide down
+      this.demanded = { roll: wantRoll, pitch: deg(Math.atan2(wantClimb, Math.max(this.airspeed, 1))) + 2 };
       this.climb += clamp(clamp(wantClimb, -6, 5) - this.climb, -2 * dt, 2 * dt);
       this.alt += this.climb * dt;
       if (this.alt <= this.home.alt && this.climb < 0) this.touchdown();
@@ -243,6 +246,7 @@ export class DemoPlane {
     } else {
       this.climb = 0;
       this.pitch = 0;
+      this.demanded = { roll: 0, pitch: 0 };
     }
     if (!this.armed) this.throttle = 0;
     else if (this.onGround) this.throttle = target ? 100 : 0;

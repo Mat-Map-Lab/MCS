@@ -113,16 +113,7 @@
 .hud-add-item { padding: 6px 10px; border-top: 1px solid var(--border); }
 .hud-add-item button { width: 100%; }
 .user-item { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-.user-item-row { display: flex; align-items: center; gap: 8px; }
-.user-item-row > span:first-child { width: 58px; flex: none; }
-.user-item-row > input[type="text"], .user-item-row > select { flex: 1; min-width: 0; }
 .user-item-source { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-sources { display: flex; flex-direction: column; gap: 6px; }
-.user-source-list { height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 3px; padding: 2px; }
-.user-source-group { padding: 6px 6px 2px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
-.user-source { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 3px 6px 3px 12px; }
-.user-source:hover { background: var(--bg-raised); }
-.user-source.active { background: rgba(140,198,63,0.14); }
 .speed-limit { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 3px 6px; }
 .speed-limit select { min-width: 0; }
 .target-style { display: flex; flex-direction: column; gap: 4px; }

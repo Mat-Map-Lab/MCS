@@ -6,6 +6,7 @@ Mission Planner so it feels familiar.
 **Status:** early development, made for Windows; Linux packages are built too, untested and
 without the simulator. Working screens:
 - **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
+  live graphs of any telemetry value (Tuning) and of every onboard gyro and accelerometer compared,
   serial / UDP / TCP connections, multiple vehicles.
 - **PLAN:** mission, fence and rally editor with read/write to the vehicle and `.waypoints` files.
 - **VEHICLE:** calibrations, servo output, battery monitor, full parameter tree, parameter groups,

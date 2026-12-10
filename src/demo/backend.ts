@@ -10,6 +10,7 @@ import { emit } from "../web/tauri/event";
 import { wasmCall } from "../web/wasm";
 import { terrainAt } from "../web/terrain";
 import { META, MODES, MODE, paramList, paramValue, resetParams, setParam } from "./data";
+import { DemoGraphs, DemoSensors } from "./graphs";
 import { DemoPlane, DemoTraffic, SYSID, statusText } from "./vehicle";
 import missionFile from "../../samples/Meigs Field Mission.waypoints?raw";
 import fenceFile from "../../samples/Meigs geofence.waypoints?raw";
@@ -25,6 +26,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const plane = new DemoPlane(say);
 const traffic = new DemoTraffic();
+const sensors = new DemoSensors();
+const graphs = new DemoGraphs();
 
 // ---- the link ----------------------------------------------------------------------------------
 
@@ -36,6 +39,7 @@ function setConnected(connected: boolean) {
   link = { ...link, link: link.link + (connected ? 1 : 0), connected };
   send("link-status", link);
   if (connected) {
+    graphs.clear();
     send("vehicle-found", SYSID);
     say("ArduPlane V4.6.2 (demo)");
   } else {
@@ -58,16 +62,20 @@ setInterval(() => {
   let dt = Math.min((now - last) / 1000, 60) * speedup;
   last = now;
   if (!running) return;
+  const simulated = dt;
   while (dt > 0) {
     const s = Math.min(dt, 0.1);
     plane.step(s);
     traffic.step(s);
     dt -= s;
   }
+  const snapshot = plane.snapshot();
+  const sensed = sensors.values(plane, snapshot, simulated);
   if (!link.connected) return;
+  graphs.record(now, { ...snapshot.readouts, ...sensed });
   send("telemetry", {
     version: ++version,
-    vehicles: [plane.snapshot()],
+    vehicles: [snapshot],
     components: [{ sysid: SYSID, compid: 1, name: "FIXED_WING", autopilot: true }],
   });
   if (now - lastTraffic >= 500) {
@@ -132,6 +140,8 @@ const handlers: Handlers = {
   connect: () => setConnected(true),
   disconnect: () => setConnected(false),
   startup_screen: () => null,
+  // DATA > Tuning and Gyro / Accel.
+  graph_samples: ({ request }) => graphs.read(performance.now(), request),
   // HUD user items: the demo plane has the main readouts only.
   watch_sources: () => undefined,
   named_values: () => [],

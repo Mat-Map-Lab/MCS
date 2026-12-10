@@ -63,7 +63,8 @@ describe("every setting has a place", () => {
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
       "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
-      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "layout.hud.grid", "layout.hud.preview",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1",
+      "imu.rate", "imu.view", "imu.window", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
       "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
@@ -73,7 +74,8 @@ describe("every setting has a place", () => {
       "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "system.page", "theme.current.v1",
-      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record", "ui.locked", "units", "units.v2", "vehicle.page",
+      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record",
+      "tuning.rate", "tuning.series.v1", "tuning.window", "ui.locked", "units", "units.v2", "vehicle.page",
     ];
     // The Mission table's column choice: columns now show when some item uses them.
     const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];

@@ -1,0 +1,11 @@
+/* The source picker (SourcePicker.tsx) and the form rows around it. Imported by LAYOUT > AHRS / HUD,
+   put into the window showing a graph by tuning/controls.tsx. */
+.user-item-row { display: flex; align-items: center; gap: 8px; }
+.user-item-row > span:first-child { width: 58px; flex: none; }
+.user-item-row > input[type="text"], .user-item-row > select { flex: 1; min-width: 0; }
+.user-sources { display: flex; flex-direction: column; gap: 6px; }
+.user-source-list { height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 3px; padding: 2px; }
+.user-source-group { padding: 6px 6px 2px; font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.user-source { display: block; width: 100%; text-align: left; background: none; border-color: transparent; padding: 3px 6px 3px 12px; }
+.user-source:hover { background: var(--bg-raised); }
+.user-source.active { background: rgba(140,198,63,0.14); }

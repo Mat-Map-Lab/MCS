@@ -7,6 +7,7 @@
 
 pub mod adsb;
 pub mod calibration;
+pub mod graphs;
 pub mod hub;
 pub mod link;
 pub mod mission;

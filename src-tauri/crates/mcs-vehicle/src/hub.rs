@@ -19,6 +19,7 @@ use serde::Serialize;
 
 use crate::adsb::{AdsbAircraft, Traffic};
 use crate::calibration::{AccelCalStep, SetupCommand};
+use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
@@ -165,8 +166,19 @@ struct Shared {
     components: Mutex<ComponentTypes>,
     /// What the HUD's user items can show. Locked after `vehicles`, never before.
     sources: Mutex<Sources>,
+    /// Recent samples of the values the UI graphs. Locked after `sources`, never before.
+    graphs: Graphs,
+    /// What a live link's samples count their time from.
+    started: Instant,
     /// The vehicles' terrain requests and what was sent for them.
     terrain: TerrainServer,
+}
+
+impl Shared {
+    /// The samples' clock on a live link.
+    fn live_ms(&self) -> f64 {
+        self.started.elapsed().as_secs_f64() * 1000.0
+    }
 }
 
 /// How long [`Hub::recent_texts`] remembers a message.
@@ -225,6 +237,7 @@ fn clear_state(shared: &Shared) {
     shared.traffic.lock().unwrap().clear();
     shared.components.lock().unwrap().clear();
     shared.sources.lock().unwrap().clear();
+    shared.graphs.clear();
     shared.terrain.reset();
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
@@ -281,6 +294,8 @@ impl Hub {
                 traffic: Mutex::new(Traffic::new()),
                 components: Mutex::new(BTreeMap::new()),
                 sources: Mutex::default(),
+                graphs: Graphs::default(),
+                started: Instant::now(),
                 terrain: TerrainServer::default(),
             }),
             link: Arc::new(Mutex::new(None)),
@@ -404,7 +419,7 @@ impl Hub {
                         r.record(&h, &m);
                     }
                     inspector.record(&h, &m);
-                    handle_message(&shared, &slot, &h, &m)
+                    handle_message(&shared, &slot, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
                     let mut opening = opening_for_cb.lock().unwrap();
@@ -479,6 +494,13 @@ impl Hub {
             slot.take()
         };
         if let Some(link) = old {
+            // The vehicle's own message rates again: it may go on sending to a radio.
+            for (sysid, msg) in self.shared.graphs.take_raised() {
+                let (cmd, p) = graphs::rate_command(msg, 0);
+                if let Ok((compid, _)) = self.vehicle_target(sysid) {
+                    let _ = link.send(&command_long_msg(sysid, compid, cmd, p));
+                }
+            }
             let description = link.config.describe();
             let playback = link.config.is_playback();
             link.close();
@@ -618,6 +640,13 @@ impl Hub {
     pub fn watch_sources(&self, ids: Vec<String>) {
         self.shared.sources.lock().unwrap().watch(ids);
         self.shared.version.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// New samples of the values a graph shows; recorded (and sent by the vehicle at the rate it
+    /// wants) from its first request on. See [`crate::graphs`].
+    pub fn graph_samples(&self, req: &GraphRequest) -> GraphSamples {
+        let now = self.playback().map_or_else(|| self.shared.live_ms(), |p| p.now_ms());
+        self.shared.graphs.read(req, self.firmware_of(req.sysid), now)
     }
 
     /// Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT).
@@ -1045,7 +1074,7 @@ fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
 }
 
 /// Runs on the link's reader thread for every incoming message.
-fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavMessage) {
+fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
 
@@ -1103,12 +1132,19 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
         _ => {}
     }
 
+    // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
+    let at = if playback {
+        slot.lock().unwrap().as_ref().and_then(|l| l.player().map(|p| p.message_ms()))
+    } else {
+        Some(shared.live_ms())
+    };
     // A vehicle is created by its autopilot's heartbeat; after that only that component's
     // telemetry updates it (so a gimbal or companion computer can't overwrite the attitude).
     let mut found = false;
     let mut found_firmware = None;
     let mut need_streams = None;
     let mut need_version = None;
+    let mut next_rate = None;
     {
         let mut vehicles = shared.vehicles.write().unwrap();
         if let MavMessage::HEARTBEAT(hb) = m {
@@ -1130,7 +1166,24 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
             if v.compid == h.component_id {
                 v.count_packet(h.sequence);
                 v.update(h, m);
-                shared.sources.lock().unwrap().record(v, m);
+                let mut sources = shared.sources.lock().unwrap();
+                sources.record(v, m);
+                if let Some(at) = at {
+                    shared.graphs.record(sysid, m, at, |id| sources.number(id, v));
+                }
+                drop(sources);
+                // The message rates graphs want, one at a time: the next when the last is answered.
+                let answer = match m {
+                    MavMessage::COMMAND_ACK(a) if a.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL => Some(match a.result {
+                        apm::MavResult::MAV_RESULT_ACCEPTED => RateAnswer::Accepted,
+                        apm::MavResult::MAV_RESULT_DENIED => RateAnswer::Denied,
+                        _ => RateAnswer::Failed,
+                    }),
+                    _ => None,
+                };
+                if !playback && (matches!(m, MavMessage::HEARTBEAT(_)) || answer.is_some_and(|a| shared.graphs.acked(sysid, a))) {
+                    next_rate = shared.graphs.next_rate(sysid).map(|r| (v.compid, r));
+                }
                 shared.version.fetch_add(1, Ordering::Relaxed);
                 if matches!(m, MavMessage::HEARTBEAT(_)) && !v.telemetry_flowing() {
                     need_streams = Some((v.compid, v.firmware));
@@ -1149,6 +1202,13 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
     if found {
         log::info!("vehicle found: system id {sysid}, {:?}", found_firmware.unwrap_or(Firmware::Unknown));
         (shared.sink)(HubEvent::VehicleFound { sysid });
+    }
+
+    if let Some((compid, (msg, hz))) = next_rate {
+        let (cmd, p) = graphs::rate_command(msg, hz);
+        if let Some(link) = slot.lock().unwrap().as_ref() {
+            let _ = link.send(&command_long_msg(sysid, compid, cmd, p));
+        }
     }
 
     // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE).

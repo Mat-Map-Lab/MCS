@@ -79,6 +79,11 @@ const TlogPanel: FunctionComponent = () => createElement(Suspense, { fallback: n
 // Mission Graph: loads when the panel first shows (its code and graph.css), not at startup.
 const LazyMissionGraphPanel = lazy(() => import("./graph/MissionGraphPanel").then((m) => ({ default: m.MissionGraphPanel })));
 const MissionGraphPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyMissionGraphPanel));
+// The live graphs: their code loads when the tab first shows, not at startup.
+const LazyTuningPanel = lazy(() => import("./tuning/TuningPanel").then((m) => ({ default: m.TuningPanel })));
+const TuningPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTuningPanel));
+const LazyImuPanel = lazy(() => import("./tuning/ImuPanel").then((m) => ({ default: m.ImuPanel })));
+const ImuPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyImuPanel));
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
@@ -91,6 +96,10 @@ export const MODULES: PanelDef[] = [
   { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
   // Play back a telemetry log; what is being recorded.
   { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data" },
+  // Live graphs of any of the vehicle's values; each copy picks its own.
+  { id: "tuning", title: "Tuning", component: TuningPanel, home: "data", multi: true },
+  // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.
+  { id: "imu", title: "Gyro / Accel", component: ImuPanel, home: "data" },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
   { id: "prearm", title: "Pre-arm checks", component: PrearmPanel, home: "data" },
   { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },

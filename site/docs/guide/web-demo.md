@@ -10,7 +10,7 @@ Field in Chicago when the page opens. Everything it reports is made up.
 ## What you can try
 
 - **DATA:** the HUD, the map with the plane's mission, geofence and track, the Quick, Actions,
-  Messages and Status tabs, and other aircraft (simulated ADS-B traffic).
+  Messages and Status tabs, live graphs (Tuning, Gyro / Accel), and other aircraft (simulated ADS-B traffic).
 - **Flying the plane:** change its mode (Auto, RTL, Loiter, Guided…), right-click the map for
   **Fly To Here**, change its altitude, or jump to another mission item. Disarming in the air
   needs force, as on a real plane; a disarmed plane glides down.

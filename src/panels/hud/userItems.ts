@@ -143,9 +143,24 @@ export function startSourceWatch() {
   startSourceParamReads();
 }
 
+/** The sources each graph shows now (DATA > Tuning). */
+const graphedStore = createStore<ReadonlyMap<object, string[]>>(new Map());
+
+/** The sources graph `who` shows from now on (none: it closed): their parameters are read too. */
+export function setGraphedSources(who: object, ids: string[]) {
+  const next = new Map(graphedStore.get());
+  if (ids.length) next.set(who, ids);
+  else next.delete(who);
+  graphedStore.set(next);
+  startSourceParamReads();
+}
+
+let readingParams = false;
 /** Read the parameters the shown sources are worked out with, once per vehicle and connection
  *  (and again when a telemetry log jumps). Rust notes the values as they arrive. */
 function startSourceParamReads() {
+  if (readingParams) return;
+  readingParams = true;
   let sysid: number | null = null;
   let link = linkStore.get().link;
   let tried = new Set<string>();
@@ -160,7 +175,8 @@ function startSourceParamReads() {
     }
     const extra = extraSourcesStore.get();
     if (busy || !v || sysid === null || !extra) return;
-    const names = getUserItems().flatMap((i) => extra.byId.get(i.source)?.params ?? []).filter((n) => !tried.has(n));
+    const shown = [...getUserItems().map((i) => i.source), ...[...graphedStore.get().values()].flat()];
+    const names = shown.flatMap((id) => extra.byId.get(id)?.params ?? []).filter((n) => !tried.has(n));
     if (!names.length) return;
     busy = true;
     try {
@@ -173,6 +189,7 @@ function startSourceParamReads() {
   const run = () => void check().catch(() => {});
   vehicleStore.subscribe(run);
   subscribeSetting(USER_ITEMS_KEY, run);
+  graphedStore.subscribe(run);
   extraSourcesStore.subscribe(run);
   let generation = tlogStore.get().playback?.generation;
   tlogStore.subscribe(() => {

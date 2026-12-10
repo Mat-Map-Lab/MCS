@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -452,6 +452,8 @@ pub struct Player {
     heartbeats: Mutex<BTreeMap<u8, u64>>,
     /// Log time of each system's last NAV_CONTROLLER_OUTPUT (the HUD's targets, in log time).
     nav_outputs: Mutex<BTreeMap<u8, u64>>,
+    /// Log time of the message being fed.
+    feeding_us: AtomicU64,
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
@@ -481,6 +483,7 @@ impl Player {
             stop: AtomicBool::new(false),
             heartbeats: Mutex::new(BTreeMap::new()),
             nav_outputs: Mutex::new(BTreeMap::new()),
+            feeding_us: AtomicU64::new(start),
             thread: Mutex::new(None),
         });
         let runner = player.clone();
@@ -565,6 +568,21 @@ impl Player {
         Some(Duration::from_micros(self.now_us().saturating_sub(t)))
     }
 
+    /// The log time shown, ms after its start.
+    pub fn now_ms(&self) -> f64 {
+        self.since_start_ms(self.now_us())
+    }
+
+    /// When the message being handled now was recorded, ms after the log's start (asked by its
+    /// handler, on the player's thread).
+    pub fn message_ms(&self) -> f64 {
+        self.since_start_ms(self.feeding_us.load(Ordering::Relaxed))
+    }
+
+    fn since_start_ms(&self, us: u64) -> f64 {
+        us.saturating_sub(self.log.start_us()) as f64 / 1000.0
+    }
+
     fn now_us(&self) -> u64 {
         self.ctl.lock().unwrap().now_us
     }
@@ -584,6 +602,7 @@ impl Player {
     fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
         let (sysid, time_us) = (self.log.entries[i].sysid, self.log.entries[i].time_us);
+        self.feeding_us.store(time_us, Ordering::Relaxed);
         match m {
             MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
             MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
