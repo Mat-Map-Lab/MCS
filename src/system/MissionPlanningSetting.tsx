@@ -5,6 +5,7 @@
 import { UnitInput } from "../shell/UnitInput";
 import { formatQ, unit, useUnits } from "../core/units";
 import { CLEARANCE_M, CLEARANCE_MAX_M, setClearance, useClearance } from "../mission/terrainLegs";
+import "./system.css";
 
 export function MissionPlanningSetting() {
   const units = useUnits();

@@ -29,6 +29,7 @@ import {
 } from "./radioCal";
 import { barFraction } from "./servoParams";
 import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, calBlocked, useParamWriter, useSetupState, type ParamWriter } from "./setupKit";
+import "./servo.css";
 
 export const STICK_MODE_KEY = "setup.radio.stickMode";
 

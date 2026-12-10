@@ -5,6 +5,7 @@ import { KEEP_AWAKE_DEFAULT, KEEP_AWAKE_KEY, setKeepAwake } from "../core/keepAw
 import { useSetting } from "../core/settings";
 import { useThrottledStore } from "../core/store";
 import { snapshotStore } from "../core/telemetry";
+import "./system.css";
 
 export function KeepAwakeSetting() {
   const [on] = useSetting(KEEP_AWAKE_KEY, KEEP_AWAKE_DEFAULT);

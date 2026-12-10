@@ -13,6 +13,8 @@ import { ConfirmButton } from "../shell/ConfirmButton";
 import {
   CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, resetConfirmStyles, sameStyle, setConfirmStyle,
 } from "../shell/confirmStyles";
+import "./confirmations.css";
+import "./layoutPage.css";
 
 const HOLD_CHOICES = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
 const MODE_HINT: Record<ConfirmMode, string> = {

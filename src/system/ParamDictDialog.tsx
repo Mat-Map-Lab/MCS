@@ -4,6 +4,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DocsCatalog, DocsFile, Firmware } from "../core/types";
+import "../layout/profiles.css";
+import "./system.css";
 
 export const DICT_NAMES: Partial<Record<Firmware, string>> = {
   ArduPlane: "Plane",

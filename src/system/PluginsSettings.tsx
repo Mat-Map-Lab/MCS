@@ -10,6 +10,7 @@ import type { PluginInfo, PluginParam, PluginParamValue, PluginPermission } from
 import { convert, toSI, unit, useUnits } from "../core/units";
 import { servicesStore } from "../plugins/pluginServices";
 import { cancelPlugin, NO_RUN, pluginsStore, refreshPlugins, runPlugin, runsStore } from "../plugins/pluginStore";
+import "./system.css";
 
 const INPUT_LABEL: Record<string, string> = {
   mission: "the PLAN mission (unsaved edits included)",

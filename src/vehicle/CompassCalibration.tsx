@@ -22,6 +22,7 @@ import {
 } from "./compass";
 import { noteReboot } from "./setupParams";
 import { CommandResult, ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, VehicleMessages, calBlocked, useParamWriter, useSetupCommand, useSetupState, type ParamWriter } from "./setupKit";
+import "./servo.css";
 
 export const AUTOSAVE_KEY = "setup.compass.autosave";
 

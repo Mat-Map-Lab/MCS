@@ -1,0 +1,47 @@
+/* VEHICLE > Servo Output; Radio and Compass Calibration reuse its table, bars and spinners.
+   Loaded with those pages, not at startup. */
+/* VEHICLE > Servo Output */
+.servo-scroll { flex: 1; min-height: 0; overflow: auto; }
+.servo-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.servo-table th {
+  position: sticky; top: 0; z-index: 1; background: var(--bg-panel); color: var(--text-muted);
+  font-weight: 700; text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border);
+}
+.servo-table td { padding: 2px 8px; height: 28px; border-bottom: 1px solid var(--row-line); }
+.servo-table tr:hover td { background: var(--hover); }
+.servo-table tr.servo-disabled td { color: var(--text-muted); }
+.servo-table tr.servo-disabled :is(select, input[type="text"], input:not([type])) { opacity: 0.65; }
+.servo-n { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.servo-rev { text-align: center; }
+.servo-func { width: 200px; padding: 2px 6px; line-height: 1.25; }
+.servo-num { width: 70px; text-align: right; }
+.servo-num.bad { border-color: var(--danger); color: #ff9a9a; }
+.servo-num.pending { border-color: var(--warn); color: #ffe08a; }
+.servo-spin { display: inline-flex; align-items: stretch; height: 22px; }
+.servo-spin .servo-num { height: 22px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.servo-spin-btns { display: flex; flex-direction: column; width: 16px; flex: none; }
+.servo-spin-btn {
+  flex: 1; min-height: 0; width: 16px; padding: 0; font-size: 7px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; border-left: none; border-radius: 0;
+}
+.servo-spin-btn:first-child { border-top-right-radius: 3px; border-bottom: none; }
+.servo-spin-btn:last-child { border-bottom-right-radius: 3px; }
+.servo-spin-btn:active:not(:disabled) { background: var(--accent-dim); }
+/* Fixed width: the bold active label never resizes a button. */
+.servo-step button { width: 46px; padding: 3px 0; text-align: center; font-variant-numeric: tabular-nums; }
+.servo-step button.active { background: var(--accent); }
+/* Editing: the same cells as the buttons, as boxes (nothing moves). */
+.servo-step input {
+  width: 46px; height: 24px; padding: 0 4px; border: none; border-radius: 0; text-align: center;
+  background: var(--bg-input); font-variant-numeric: tabular-nums;
+}
+.servo-step input + input { border-left: 1px solid var(--border); }
+.servo-step input:focus { outline: 1px solid var(--accent); outline-offset: -1px; }
+.servo-step input.bad { outline: 1px solid var(--danger); outline-offset: -1px; color: #ff9a9a; }
+.servo-step.editing { border-color: var(--accent-dim); }
+.servo-step-edit { width: 28px; padding: 3px 0; text-align: center; flex: none; }
+.servo-bar { position: relative; width: 240px; height: 18px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+.servo-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-dim); }
+.servo-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-muted); opacity: 0.7; }
+.servo-tick.trim { background: var(--warn); opacity: 1; }
+.servo-pwm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; font-weight: 600; text-shadow: 0 0 3px #000; }

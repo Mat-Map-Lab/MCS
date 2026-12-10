@@ -18,6 +18,7 @@ import {
   setHudLayout,
   widgetBox,
 } from "../panels/hud/hudWidgets";
+import "./layout.css";
 
 /** "match" previews at the DATA screen HUD's exact size (zoomed to fit), so it is 1:1. */
 const ASPECTS: { id: string; label: string; ratio: number }[] = [

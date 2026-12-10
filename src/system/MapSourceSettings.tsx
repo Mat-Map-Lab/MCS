@@ -11,6 +11,7 @@ import { toast } from "../shell/toast";
 import { useUiLocked } from "../shell/uiLock";
 import { type CustomServer, DEFAULT_LOOP, type ServerKind, customServersStore, isOverlayKind, newServerId, saveCustomServers } from "../panels/map/customTiles";
 import { MAP_KINDS } from "../panels/map/mapTypes";
+import "./system.css";
 
 /** The Kind menu: the map kinds, then the two overlay kinds. */
 const SERVER_KINDS: { id: ServerKind; label: string }[] = [

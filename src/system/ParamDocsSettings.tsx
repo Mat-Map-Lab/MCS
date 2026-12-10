@@ -12,6 +12,7 @@ import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { DICT_NAMES as NAMES, ParamDictDialog } from "./ParamDictDialog";
 import { DICT_EXT, dictToText, parseDictText } from "./paramDictFile";
+import "./system.css";
 
 const FILTERS = [
   { name: "MCS parameter dictionary", extensions: [DICT_EXT] },

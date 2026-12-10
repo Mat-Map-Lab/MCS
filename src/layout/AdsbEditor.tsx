@@ -10,6 +10,8 @@ import {
 } from "../panels/map/adsb";
 import type { AdsbCategory } from "../core/types";
 import { UnitInput } from "../shell/UnitInput";
+import "./adsb.css";
+import "./layoutPage.css";
 
 /** One aircraft of each type for the icon preview. */
 const PREVIEW: { category: AdsbCategory; label: string }[] = [
