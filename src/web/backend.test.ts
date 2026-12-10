@@ -60,4 +60,28 @@ describe("web planner backend", () => {
   it("offers no Google / Bing", async () => {
     expect(await call("tile_policy", {})).toEqual({ commercialDownloads: false, lockedOff: true });
   });
+
+  it("fetches no terrain while the maps are offline (#126)", async () => {
+    // A network that fails every request: the lookup answers "offline" either way; what differs
+    // is whether it asked.
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      urls.push(url);
+      return Promise.reject(new TypeError("no network"));
+    });
+    vi.stubGlobal("createImageBitmap", () => Promise.reject(new Error("not reached")));
+    try {
+      await call("set_map_online", { online: false });
+      expect(await call("terrain_at", { lat: 47.6, lon: -122.3, fetch: true })).toEqual({ elevation: null, status: "offline" });
+      expect(await call("terrain_elevations", { points: [[47.6, -122.3]] })).toEqual([null]);
+      expect(urls).toEqual([]);
+
+      await call("set_map_online", { online: true });
+      await call("terrain_at", { lat: 47.6, lon: -122.3, fetch: true });
+      expect(urls.length).toBeGreaterThan(0);
+      expect(urls.every((u) => u.startsWith("https://s3.amazonaws.com/elevation-tiles-prod/"))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

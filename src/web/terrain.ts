@@ -4,6 +4,7 @@
 // PNGs, which allow it: SRTM and other national elevation models, ~38 m per pixel at the level
 // used here). Its attribution is on every web map (TERRAIN_ATTRIBUTION, baseMap.tsx).
 import type { TerrainAt } from "../core/generated";
+import { getSetting } from "../core/settings";
 
 const URL_OF = (z: number, x: number, y: number) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 /** Tile level looked up: 256 px tiles of ~38 m pixels at the equator (SRTM1 is ~30 m). */
@@ -23,6 +24,17 @@ const tiles = new Map<string, Float32Array>();
 const loading = new Map<string, Promise<Float32Array | null>>();
 /** Tiles that failed (key → when), not asked for again for a minute. */
 const failed = new Map<string, number>();
+
+/** Whether missing tiles are downloaded: the maps' Online box, as the desktop app's SRTM
+ *  downloads follow it (set_map_online). Until a map says, the saved box (baseMap.tsx
+ *  MAP_ONLINE_KEY; not imported, it would load MapLibre), so a lookup made before the map is up
+ *  doesn't fetch while it is off. Offline, a lookup answers from tiles already here. */
+let online = getSetting("map.online", true);
+
+export function setTerrainOnline(on: boolean): void {
+  online = on;
+  if (on) failed.clear(); // try again now, as the desktop app does
+}
 
 function decode(bitmap: ImageBitmap): Float32Array {
   const canvas = new OffscreenCanvas(SIZE, SIZE);
@@ -44,7 +56,7 @@ function tile(x: number, y: number, fetchIt: boolean): Float32Array | Promise<Fl
   }
   const pending = loading.get(key);
   if (pending) return pending;
-  if (!fetchIt || Date.now() - (failed.get(key) ?? 0) < 60_000) return null;
+  if (!fetchIt || !online || Date.now() - (failed.get(key) ?? 0) < 60_000) return null;
   const p = fetch(URL_OF(LEVEL, x, y))
     .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
     .then(createImageBitmap)

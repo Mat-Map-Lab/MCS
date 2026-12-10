@@ -12,6 +12,7 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { mapsOnlineAgainStore } from "../../core/mapOnline";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -337,12 +338,15 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
   const changeOnline = (on: boolean) => {
     setOnline(on);
-    // Going online: once the Rust side knows, reload the chart on every map (see createBaseMap)
-    // and ask for a loop overlay's newest frames.
+    // Going online: once the Rust side knows, look up again the terrain found missing, and (the
+    // desktop app: on the web only terrain was off) reload the chart on every map (see
+    // createBaseMap) and ask for a loop overlay's newest frames.
     if (on) {
       api
         .setMapOnline(true)
         .then(() => {
+          mapsOnlineAgainStore.update((n) => n + 1);
+          if (WEB) return;
           chartReloadStore.update((n) => n + 1);
           void refreshLoop();
         })
@@ -385,8 +389,13 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           )}
         </span>
       </span>
-      {/* The web planner has no cache: its tiles always come from the sources. */}
-      {!WEB && (
+      {/* The web planner has no cache: its tiles always come from the sources, so the same
+          setting there turns only terrain downloads on and off (web/terrain.ts, #126). */}
+      {WEB ? (
+        <label title="Download the ground heights not already loaded in this page (AWS Terrain Tiles), for the Ground readout, the slope and clearance checks and the Mission Graph. Off: nothing is asked for, so the provider doesn't see where you plan. Map tiles always load from their sources.">
+          <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Terrain
+        </label>
+      ) : (
         <label title="Download map tiles and terrain that are not in the cache (saved into it)">
           <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
         </label>
