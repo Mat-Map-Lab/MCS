@@ -11,6 +11,7 @@ import {
   resetHorizonColors,
   setHorizonStyle,
 } from "../panels/hud/horizonStyle";
+import "./layout.css";
 
 const COLORS: { key: keyof HorizonStyle; label: string }[] = [
   { key: "skyTop", label: "Sky (top)" },

@@ -11,7 +11,6 @@ import { UserItemEditor } from "./UserItemEditor";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { USER_ITEMS_KEY, USER_PREFIX, addUserItem, deleteUserItem, extraSourcesStore } from "../panels/hud/userItems";
 import { HudCanvas, dataHudSizeStore } from "../panels/hud/HudCanvas";
-import "./hudEditor.css";
 import {
   HUD_LAYOUT_KEY,
   type HudLayout,
@@ -23,6 +22,7 @@ import {
   widgetBox,
   widgetById,
 } from "../panels/hud/hudWidgets";
+import "./layout.css";
 
 /** "match" previews at the DATA screen HUD's exact size (zoomed to fit), so it is 1:1. */
 const ASPECTS: { id: string; label: string; ratio: number }[] = [

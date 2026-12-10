@@ -13,6 +13,7 @@ import type { DebugInfo } from "../core/types";
 import { logLinesStore, refreshSystemLog } from "../panels/debug/logStore";
 import { REPO_URL } from "../shell/AboutDialog";
 import { type ReportInput, newIssueUrl, reportText } from "./report";
+import "./reportIssue.css";
 
 /** Log lines attached to a report. */
 const REPORT_LINES = 100;

@@ -108,3 +108,5 @@
 .radio-axis { font-weight: 700; }
 /* The shared switch makes active text black; it needs a fill (as Servo Output's step selector). */
 .radio-stick-mode button.active { background: var(--accent); }
+
+.good-text { color: var(--accent); }

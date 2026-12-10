@@ -1,8 +1,8 @@
 {
-  "_about": "Startup budgets (AGENTS.md, .agents/skills/mcs-startup/SKILL.md). Raise one only on purpose, in the change that needs it, saying why in the commit. Baseline 2026-12-02 (dev PC, release build): startup JS 2,051,998 B, CSS 263,697 B; warm median window shown 515 ms, first frame 745 ms (cold 612 / 853).",
+  "_about": "Startup budgets (AGENTS.md, .agents/skills/mcs-startup/SKILL.md). Raise one only on purpose, in the change that needs it, saying why in the commit. Baseline 2026-12-02 (dev PC, release build): startup JS 2,051,998 B, CSS 263,697 B; warm median window shown 515 ms, first frame 745 ms (cold 612 / 853). 2026-12-09: startup CSS 173,487 B (only the Abyss dockview theme built; the CSS of pages loaded with import() split out of styles.css).",
   "bundle": {
     "startupJsBytes": 2200000,
-    "startupCssBytes": 290000
+    "startupCssBytes": 190000
   },
   "timing": {
     "windowShownWarmMedianMs": 700,

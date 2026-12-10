@@ -1,0 +1,67 @@
+/* SYSTEM > Logic Functions and Buttons & Switches (also .logic-spacer on SYSTEM > Theme and
+   LAYOUT > Actions tab). Loaded with those pages, not at startup. The DATA > Logic Controls tab
+   is on the first screen: its styles (.logic-panel-*, .ctl-*) stay in styles.css. */
+/* SYSTEM > Logic Functions */
+.logic-page { display: grid; grid-template-columns: 250px 1fr; height: 100%; min-height: 0; }
+.logic-list { border-right: 1px solid var(--border); padding: 12px 10px; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.logic-list-head h2 { margin: 2px 4px 10px; font-size: 18px; }
+.logic-list-item { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; background: transparent; border-color: transparent; }
+.logic-list-item.selected { background: var(--bg-raised); border-color: var(--accent); }
+.logic-list-item.disabled .logic-list-name { color: var(--text-muted); text-decoration: line-through; }
+.logic-list-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logic-list-buttons { display: flex; gap: 6px; margin-top: 10px; }
+.logic-examples { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.logic-example { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 6px 8px; }
+.logic-editor { overflow: auto; padding: 14px 20px 40px; min-width: 0; }
+.logic-intro { max-width: 620px; }
+.logic-intro h3 { margin: 4px 0 8px; font-size: 16px; }
+.logic-intro .logic-examples { margin: 14px 0; }
+.logic-rule { max-width: 1100px; }
+.logic-rule-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logic-name { font-size: 16px; font-weight: 600; width: 320px; max-width: 100%; }
+.logic-status { padding: 2px 10px; border-radius: 10px; background: var(--chip); color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+.logic-status.on { background: #1f5a2c; color: #b8f5c4; }
+.logic-status.wait { background: #5a4a1a; color: #ffe39a; }
+.logic-status.off { background: transparent; border: 1px solid var(--border); }
+.logic-enabled { white-space: nowrap; }
+.logic-spacer { flex: 1; }
+.logic-summary { margin: 10px 0 4px; padding: 8px 12px; background: var(--bg-panel); border-left: 3px solid var(--accent); border-radius: 3px; max-width: 900px; }
+.logic-section { margin: 18px 0 8px; font-size: 14px; display: flex; align-items: center; gap: 6px; }
+.logic-conditions, .logic-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.logic-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 5px 8px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 4px; width: 100%; }
+.logic-row.ok { border-color: #2f7a3e; }
+.logic-row.vehicle { border-left: 3px solid var(--warn); }
+.logic-join { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding-left: 12px; }
+.logic-input { min-width: 170px; }
+.logic-op { color: var(--text-muted); }
+.logic-values { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.logic-or { color: var(--text-muted); font-size: 12px; }
+.logic-or-add { padding: 1px 7px; font-size: 12px; }
+.logic-live { font-size: 12px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.logic-live.ok { color: #6be07f; }
+.logic-remove { padding: 1px 7px; background: transparent; border-color: transparent; color: var(--text-muted); }
+.logic-remove:hover { color: #fff; }
+.logic-remove.small { font-size: 11px; padding: 0 4px; }
+.logic-empty { padding: 4px 2px; }
+.logic-add { margin-top: 4px; }
+.logic-hold { margin-top: 10px; }
+.logic-vehicle { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px; }
+.logic-vehicle-idle { color: var(--warn); }
+.logic-param { display: inline-flex; align-items: center; gap: 4px; }
+.logic-when { white-space: nowrap; }
+.logic-ask-first { white-space: nowrap; color: var(--text-muted); font-size: 12px; }
+.logic-ask-first.off { color: var(--warn); font-weight: 600; }
+.logic-no-confirm { color: var(--warn); }
+.logic-summary-warn { color: var(--warn); font-weight: 600; }
+.logic-files, .logic-controls-edit { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.logic-files-title { font-weight: 600; color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 2px 2px; }
+.logic-files .logic-list-buttons, .logic-controls-edit .logic-list-buttons { margin-top: 2px; flex-wrap: wrap; }
+.logic-control-row { display: flex; align-items: center; gap: 6px; }
+.logic-control-row input { flex: 1; min-width: 0; }
+.logic-control-kind { width: 18px; text-align: center; color: var(--text-muted); }
+.logic-control-kind.on { color: #30d158; }
+.logic-point { width: 190px; font-family: monospace; }
+.logic-phrase { width: 210px; }
+.logic-point.bad { border-color: var(--danger); }
+.logic-control-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logic-common-cmd { max-width: 260px; }

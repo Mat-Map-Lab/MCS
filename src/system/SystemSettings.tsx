@@ -26,6 +26,7 @@ import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
 import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
+import "./system.css";
 
 const ROWS: { q: Quantity; label: string; hint: string; example: number; base: number }[] = [
   { q: "speed", label: "Speed", hint: "Air and ground speed, wind, mission speed changes", example: 25, base: 1 },

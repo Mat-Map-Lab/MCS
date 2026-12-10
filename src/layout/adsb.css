@@ -1,0 +1,21 @@
+/* Loaded with the page, not at startup. */
+/* LAYOUT > ADS-B traffic (layout/AdsbEditor.tsx). */
+.adsb-sections { display: flex; flex-direction: column; gap: 12px; max-width: 760px; }
+.adsb-section { border: 1px solid var(--border); border-radius: 4px; padding: 6px 12px 10px; margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.adsb-section legend { font-weight: 700; padding: 0 4px; }
+.adsb-section:disabled { opacity: 0.55; }
+.adsb-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adsb-key { min-width: 92px; }
+.adsb-row input.num { width: 80px; }
+.adsb-row input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; }
+.adsb-size { min-width: 34px; }
+.adsb-unit { margin-left: -4px; min-width: 22px; }
+.adsb-sub { padding-left: 100px; }
+.adsb-alt label { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.adsb-note { margin: 0; }
+.adsb-warn { margin: 0; color: var(--warn); }
+.adsb-types { display: flex; gap: 8px; align-items: flex-start; }
+.adsb-type-list { display: grid; grid-template-columns: repeat(2, minmax(220px, max-content)); gap: 4px 18px; }
+.adsb-preview { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 8px 10px; margin-top: 2px; border-radius: 4px; background: var(--bg-input); }
+.adsb-preview-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 56px; }
+.adsb-preview-icon { line-height: 0; filter: drop-shadow(0 0 2px rgba(0,0,0,0.9)); }

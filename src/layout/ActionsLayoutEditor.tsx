@@ -24,6 +24,9 @@ import { toast } from "../shell/toast";
 import { BANK_GROUPS, type BankItem, bankItems, tileFor, tilesOf } from "./actionsBank";
 import { loadModes } from "../system/LogicFunctions";
 import { ConfirmTable } from "./ConfirmationsEditor";
+import "./layout.css";
+import "./layoutPage.css";
+import "../system/logic.css";
 
 const STAGE_W = 620;
 /** Same as a full-size row on the tab (ActionsPanel ROW), so the preview looks like it. */

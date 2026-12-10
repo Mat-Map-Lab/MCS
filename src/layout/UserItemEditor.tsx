@@ -9,6 +9,7 @@ import {
   type ItemAlign, MAX_DECIMALS, MAX_TEXT, NAMED_PREFIX, type SourceInfo, USER_ITEMS_KEY, VALUE_MARK, allSources,
   changeUserItem, extraSourcesStore, getUserItems, loadExtraSources, sourceInfo,
 } from "../panels/hud/userItems";
+import "./layout.css";
 
 export function UserItemEditor({ id }: { id: string }) {
   useSetting(USER_ITEMS_KEY, []); // re-render on change

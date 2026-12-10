@@ -10,6 +10,8 @@ import {
 } from "../core/theme";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
+import "./logic.css";
+import "./system.css";
 
 const FILTERS = [{ name: "MCS theme", extensions: ["mcstheme", "json"] }];
 const GROUPS = [...new Set(THEME_VARS.map((v) => v.group))];

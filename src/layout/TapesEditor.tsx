@@ -12,6 +12,7 @@ import {
 } from "../panels/hud/tapeStyle";
 import { UnitInput } from "../shell/UnitInput";
 import { metaFor, metaStore, paramStore, singleParamStore } from "../vehicle/paramStore";
+import "./layout.css";
 
 const LIMIT_ROWS: { key: Limit; label: string; hint: string }[] = [
   { key: "max", label: "Maximum", hint: "Yellow above this speed" },

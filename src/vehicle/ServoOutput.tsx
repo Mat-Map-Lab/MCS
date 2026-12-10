@@ -11,6 +11,7 @@ import { ValueInput, fmt, stepValue } from "./FullParamTree";
 import { toast } from "../shell/toast";
 import { fromAutopilot, listMeta, loadMeta, metaStore, paramStore, refreshParams } from "./paramStore";
 import { DEFAULT_STEPS, MAX_STEP, STEP_INDEX_KEY, STEPS_KEY, type ServoRow, barFraction, parseStep, servoRows, validSteps, writeServoParam } from "./servoParams";
+import "./servo.css";
 
 
 /** How often the page redraws from the parameter list. */

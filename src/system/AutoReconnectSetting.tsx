@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { AUTO_RECONNECT_DEFAULT, AUTO_RECONNECT_KEY, setAutoReconnect } from "../core/autoReconnect";
 import { useSetting } from "../core/settings";
+import "./system.css";
 
 export function AutoReconnectSetting() {
   const [on] = useSetting(AUTO_RECONNECT_KEY, AUTO_RECONNECT_DEFAULT);

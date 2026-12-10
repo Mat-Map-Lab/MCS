@@ -21,7 +21,7 @@ The HUD is a canvas of movable widgets; LAYOUT edits it and other arrangements.
 - **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
   LAYOUT has: AHRS / HUD, Actions tab (the tile grid editor), Confirmations, ADS-B traffic
   (`layout/AdsbEditor.tsx`, `panels/map/adsb.ts`), Profiles (these two loaded with `lazy()`: not
-  needed at startup). The HUD editor's styles: `layout/hudEditor.css`, not `styles.css`.
+  needed at startup). The HUD editor's styles: `layout/layout.css`, not `styles.css`.
 - **UI profiles (LAYOUT > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
   the user's setup as one JSON document (`{ format: "mcs-ui-profile" }`, file `.mcsprofile`), made of
   *parts* with stable ids and the label the writer gave them: one per workspace screen
