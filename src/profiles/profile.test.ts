@@ -61,9 +61,9 @@ describe("every setting has a place", () => {
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "confirm.styles.v1", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
-      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "layout.hud.grid", "layout.hud.preview",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
       "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",

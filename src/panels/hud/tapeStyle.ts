@@ -1,0 +1,146 @@
+// How the HUD's speed and altitude tapes look (LAYOUT > AHRS / HUD): the airspeed color bands on
+// the speed tape's inside edge (toward the horizon), and the target marker on each tape's outside
+// edge. Settings and pure geometry only; parameter values come from speedParams.ts.
+import { getSetting, setSetting } from "../../core/settings";
+
+const clamped = (n: unknown, lo: number, hi: number, def: number) => (typeof n === "number" && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : def);
+const clampWidth = (n: unknown, def: number) => clamped(n, MIN_WIDTH, MAX_WIDTH, def);
+/** Widths are in px at Mission Planner's default HUD size; they scale with the tape. */
+export const MIN_WIDTH = 2;
+export const MAX_WIDTH = 16;
+/** Target marker sizes (how far it reaches into the tape). At most 15, so it stays clear of a
+ *  3-digit number when it is over the value box. */
+export const MIN_MARKER = 4;
+export const MAX_MARKER = 15;
+
+// ---------------------------------------------------------------------------------------------
+// Airspeed color bands
+// ---------------------------------------------------------------------------------------------
+
+export type Limit = "stall" | "min" | "max";
+export const LIMITS: Limit[] = ["stall", "min", "max"];
+
+/** Where a limit's speed comes from: a vehicle parameter (in m/s), or the user's own number. */
+export interface LimitSource {
+  from: "param" | "value";
+  param: string;
+  /** The user's own speed, m/s. */
+  value: number;
+}
+
+/** Bands from the bottom: low = red, caution = yellow, normal = green, high = yellow. */
+export type Band = "low" | "caution" | "normal" | "high";
+
+export interface SpeedBands {
+  limits: Record<Limit, LimitSource>;
+  show: Record<Band, boolean>;
+  width: number;
+}
+
+export const SPEED_BANDS_KEY = "hud.speedBands.v1";
+export const DEFAULT_SPEED_BANDS: SpeedBands = {
+  limits: {
+    stall: { from: "param", param: "AIRSPEED_STALL", value: 10 },
+    min: { from: "param", param: "AIRSPEED_MIN", value: 14 },
+    max: { from: "param", param: "AIRSPEED_MAX", value: 30 },
+  },
+  show: { low: true, caution: true, normal: true, high: true },
+  width: 5,
+};
+export const BAND_COLOR: Record<Band, string> = { low: "#e0281e", caution: "#f0c000", normal: "#27a33a", high: "#f0c000" };
+
+type Saved<T> = { [K in keyof T]?: T[K] extends object ? Saved<T[K]> : T[K] };
+
+/** The saved bands over the defaults (anything unusable in a saved file falls back too). */
+export function getSpeedBands(): SpeedBands {
+  const s = getSetting<Saved<SpeedBands>>(SPEED_BANDS_KEY, {});
+  const d = DEFAULT_SPEED_BANDS;
+  const limit = (k: Limit): LimitSource => {
+    const l = s.limits?.[k];
+    return {
+      from: l?.from === "value" ? "value" : "param",
+      param: typeof l?.param === "string" && l.param ? l.param : d.limits[k].param,
+      value: typeof l?.value === "number" && l.value > 0 ? l.value : d.limits[k].value,
+    };
+  };
+  const show = (b: Band) => s.show?.[b] !== false;
+  return {
+    limits: { stall: limit("stall"), min: limit("min"), max: limit("max") },
+    show: { low: show("low"), caution: show("caution"), normal: show("normal"), high: show("high") },
+    width: clampWidth(s.width, d.width),
+  };
+}
+
+export const setSpeedBands = (patch: Partial<SpeedBands>) => setSetting<SpeedBands>(SPEED_BANDS_KEY, { ...getSpeedBands(), ...patch });
+export const resetSpeedBands = () => setSetting(SPEED_BANDS_KEY, {});
+
+/** The limits' speeds, m/s; null = not known or not set. */
+export type LimitSpeeds = Record<Limit, number | null>;
+
+export interface BandSegment {
+  band: Band;
+  /** m/s; the outer ends are infinite (the tape cuts them off). */
+  from: number;
+  to: number;
+}
+
+/** The bands for these limits. A band whose limit isn't known is left out, except red: with no
+ *  stall speed (AIRSPEED_STALL = 0, or firmware without it) red goes up to the minimum, as
+ *  ArduPilot itself then takes the minimum as the stall speed. Never overlapping, even when the
+ *  limits are out of order. */
+export function bandSegments({ stall, min, max }: LimitSpeeds): BandSegment[] {
+  const out: BandSegment[] = [];
+  const add = (band: Band, from: number, to: number) => {
+    if (to > from) out.push({ band, from, to });
+  };
+  const redTop = stall ?? min;
+  if (redTop !== null) add("low", -Infinity, redTop);
+  if (stall !== null && min !== null) add("caution", stall, min);
+  const bottom = Math.max(stall ?? -Infinity, min ?? -Infinity);
+  if (min !== null && max !== null) add("normal", bottom, max);
+  if (max !== null) add("high", Math.max(max, bottom), Infinity);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Target markers
+// ---------------------------------------------------------------------------------------------
+
+export type Tape = "speed" | "alt";
+export type TargetShape = "tick" | "chevron";
+export interface TargetStyle {
+  /** Draw the tick / chevron at the target. */
+  showMarker: boolean;
+  /** Draw the bar from the current value to the target. */
+  showBar: boolean;
+  shape: TargetShape;
+  /** The tick's / chevron's size. */
+  size: number;
+  /** The width of the bar from the current value to the target. */
+  width: number;
+}
+export type TargetStyles = Record<Tape, TargetStyle>;
+
+export const TARGETS_KEY = "hud.targets.v1";
+export const DEFAULT_TARGETS: TargetStyles = {
+  speed: { showMarker: true, showBar: true, shape: "tick", size: 12, width: 5 },
+  alt: { showMarker: true, showBar: true, shape: "tick", size: 12, width: 5 },
+};
+
+export function getTargetStyles(): TargetStyles {
+  const s = getSetting<Saved<TargetStyles>>(TARGETS_KEY, {});
+  const one = (t: Tape): TargetStyle => ({
+    showMarker: s[t]?.showMarker !== false,
+    showBar: s[t]?.showBar !== false,
+    shape: s[t]?.shape === "chevron" ? "chevron" : "tick",
+    size: clamped(s[t]?.size, MIN_MARKER, MAX_MARKER, DEFAULT_TARGETS[t].size),
+    width: clampWidth(s[t]?.width, DEFAULT_TARGETS[t].width),
+  });
+  return { speed: one("speed"), alt: one("alt") };
+}
+
+export function setTargetStyle(tape: Tape, patch: Partial<TargetStyle>) {
+  const cur = getTargetStyles();
+  setSetting<TargetStyles>(TARGETS_KEY, { ...cur, [tape]: { ...cur[tape], ...patch } });
+}
+export const resetTargetStyles = () => setSetting(TARGETS_KEY, {});

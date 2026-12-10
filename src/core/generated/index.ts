@@ -120,6 +120,7 @@ export type { SitlOptions } from "./SitlOptions";
 export type { SitlStatus } from "./SitlStatus";
 export type { SitlVehicle } from "./SitlVehicle";
 export type { Snapshot } from "./Snapshot";
+export type { SourceDef } from "./SourceDef";
 export type { StartupMark } from "./StartupMark";
 export type { StatusText } from "./StatusText";
 export type { SwitchState } from "./SwitchState";

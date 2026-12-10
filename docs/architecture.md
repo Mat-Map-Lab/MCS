@@ -88,6 +88,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
                         every component heard but ground stations (`Snapshot.components`: the
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
+  src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
+                        COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SYSTEM > Settings)
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS
@@ -111,6 +113,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/adsb.rs           ADS-B traffic: ADSB_VEHICLE from any system on the link, per ICAO address, in
                         SI, forgotten after 60 s (at most 500); the telemetry pump sends it as the
                         "adsb" event every 0.5 s while there is any
+  src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
+                        values…): one row each; snapshots carry only the watched ones
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
                         component, in (reader) and out (Link's sent hook, as 255/190); field text
                         from the messages' serde form, only for the ones the panel has open
@@ -236,7 +240,8 @@ src/                    web UI (TypeScript/React)
                         position slider; what is being recorded
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
-    hud/                hudWidgets (every HUD element = movable widget + saved layout), drawHud
+    hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
+                        (the user's own text + value elements), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)

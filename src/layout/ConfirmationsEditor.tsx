@@ -11,7 +11,7 @@ import { ACTION_BY_KIND, type LogicControl } from "../logic/model";
 import { MAIN, getPresetGrid, usePresets } from "../panels/actions/actionsGrid";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import {
-  CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, resetConfirmStyles, sameStyle, setConfirmStyle,
+  CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, offersOnlyArmed, resetConfirmStyles, sameStyle, setConfirmStyle,
 } from "../shell/confirmStyles";
 
 const HOLD_CHOICES = [0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10];
@@ -62,10 +62,21 @@ export function AllowArmedField(props: { style: ConfirmStyle; onChange: (s: Conf
   );
 }
 
+const ONLY_ARMED_HINT = "Ask only while armed: checked, the button asks only while a vehicle is armed and runs on the first click while disarmed";
+
+/** The "Ask only while armed" cell of a confirmation row (buttons that offer it). */
+function OnlyArmedField({ style: s, onChange }: { style: ConfirmStyle; onChange: (s: ConfirmStyle) => void }) {
+  return (
+    <label className="confirm-allow-armed" title={ONLY_ARMED_HINT}>
+      <input type="checkbox" aria-label="Ask only while armed" checked={!!s.onlyArmed} onChange={(e) => onChange({ ...s, onlyArmed: e.target.checked })} />
+    </label>
+  );
+}
+
 function ConfirmRow(props: {
   label: string;
   hint?: string;
-  /** Always allowed while armed, no choice (Arm, Disarm). */
+  /** Always allowed while armed, no choice (Arm, Disarm, DISCONNECT). */
   alwaysAllowArmed?: boolean;
   style: ConfirmStyle;
   def: ConfirmStyle;
@@ -83,12 +94,13 @@ function ConfirmRow(props: {
       </span>
       <ConfirmStyleFields style={s} onChange={props.onChange} />
       {props.alwaysAllowArmed ? <span /> : <AllowArmedField style={s} onChange={props.onChange} />}
+      {offersOnlyArmed(def) ? <OnlyArmedField style={s} onChange={props.onChange} /> : <span />}
       <span className="confirm-try">
         {/* The real button's look and question; "✓" appears beside it, so it never changes size. */}
         <ConfirmButton
           label={props.sample.label}
           confirmLabel={props.sample.confirmLabel}
-          styleOverride={{ ...s, allowArmed: true }}
+          styleOverride={{ ...s, allowArmed: true, onlyArmed: false }}
           className={props.sample.className}
           title="Try this confirmation (does nothing)"
           onConfirm={() => {
@@ -118,6 +130,8 @@ export function ConfirmTable({ where }: { where?: ConfirmableDef["where"] }) {
         <span>Confirmation</span>
         <span>Hold</span>
         <span title={ALLOW_ARMED_HINT}>Allow while armed</span>
+        {/* The Actions tab page has no button that offers it. */}
+        {defs.some((d) => offersOnlyArmed(d.def)) ? <span title={ONLY_ARMED_HINT}>Ask only while armed</span> : <span />}
         <span title="The button as it looks in MCS: try its confirmation here (it does nothing)">Try it</span>
         <span />
       </div>
@@ -178,7 +192,8 @@ export function ConfirmationsEditor() {
         <b>Click, then hold</b>: click, then press and hold for the set time; letting go early cancels, so a double
         click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or Cancel.{" "}
         <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while
-        the vehicle is disarmed. Your own buttons and switches (SYSTEM › Buttons &amp; Switches)
+        the vehicle is disarmed. <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while
+        disarmed. Your own buttons and switches (SYSTEM › Buttons &amp; Switches)
         are at the end; theirs is saved with them.
       </p>
       <ConfirmTable />

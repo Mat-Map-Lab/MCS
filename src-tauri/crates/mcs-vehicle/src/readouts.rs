@@ -104,11 +104,11 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("terrainLoaded", "Terrain Loaded", None, None, 0),
 ];
 
-const GPS_FIX: [&str; 9] = ["No GPS", "No Fix", "2D", "3D", "DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
+pub(crate) const GPS_FIX: [&str; 9] = ["No GPS", "No Fix", "2D", "3D", "DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
 
 /// An `f32` as the UI reads it from JSON: its shortest decimal form (11.1, not 11.100000381…), so
 /// a logic condition "battery below 11.1 V" means the same here as on screen.
-fn f(x: f32) -> f64 {
+pub(crate) fn f(x: f32) -> f64 {
     if x.is_finite() { x.to_string().parse().unwrap_or(f64::NAN) } else { f64::NAN }
 }
 

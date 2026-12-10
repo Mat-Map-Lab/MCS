@@ -261,6 +261,9 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
         if kind == MissionKind::Mission {
             hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
         }
+        if kind == MissionKind::Fence {
+            hub.remember_fence(sysid, &mission.items);
+        }
         return Ok(mission);
     }
     let sub = hub.subscribe(from_vehicle(sysid));
@@ -324,6 +327,9 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
     }
+    if kind == MissionKind::Fence {
+        hub.remember_fence(sysid, &items);
+    }
     Ok(Mission { home, items })
 }
 
@@ -332,6 +338,9 @@ pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progre
     upload_list(hub, sysid, kind, mission, progress)?;
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
+    }
+    if kind == MissionKind::Fence {
+        hub.remember_fence(sysid, &mission.items);
     }
     Ok(())
 }

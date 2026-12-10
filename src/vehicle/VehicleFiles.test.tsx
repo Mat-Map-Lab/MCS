@@ -294,7 +294,7 @@ describe("VEHICLE > MAVFTP", () => {
     await settle();
     expect(rows()).toEqual(["@SYS", "APM"]);
     // Reconnected: another vehicle may answer with the same ids.
-    await reactAct(() => app.emit("link-status", { link: 2, connected: true, description: "mock", error: null, playback: false }));
+    await reactAct(() => app.emit("link-status", { link: 2, connected: true, description: "mock", error: null, playback: false, reconnecting: false }));
     await settle();
     expect(rows()).toEqual([]);
     expect(ftpCalls(app, "ftp_list").at(-1)).toEqual({ sysid: 1, compid: null, link: 2, path: "/" });

@@ -6,6 +6,7 @@
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
+//  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
 //  - Recording telemetry logs, and where (TlogSetting).
 //  - The parameter dictionary for offline use (ParamDocsSettings).
@@ -19,6 +20,7 @@ import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } f
 import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoordFormat } from "../core/coords";
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
+import { AutoReconnectSetting } from "./AutoReconnectSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
@@ -80,6 +82,7 @@ export function SystemSettings() {
       {/* The web planner: no PC to keep awake, no data folder, no Google / Bing, no vehicle. */}
       {!WEB && (
         <>
+          <AutoReconnectSetting />
           <KeepAwakeSetting />
           <TlogSetting />
           <DataFolderSection />

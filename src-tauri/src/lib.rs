@@ -170,6 +170,28 @@ async fn mavlink_inspector(
     Ok(state.hub.inspector().snapshot(&open))
 }
 
+/// The extra value sources telemetry carries from now on (VehicleState.sources): the ones the
+/// HUD's user items show.
+#[tauri::command]
+async fn watch_sources(state: State<'_, AppState>, ids: Vec<String>) -> Result<(), String> {
+    state.hub.watch_sources(ids);
+    Ok(())
+}
+
+/// Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT), for picking a source.
+#[tauri::command]
+async fn named_values(state: State<'_, AppState>, sysid: u8) -> Result<Vec<String>, String> {
+    Ok(state.hub.named_values(sysid))
+}
+
+/// Open a serial link again by itself after it drops (SYSTEM > Settings setting, sent by the UI at
+/// start and when changed).
+#[tauri::command]
+async fn set_auto_reconnect(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
+    state.hub.set_auto_reconnect(enabled);
+    Ok(())
+}
+
 /// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,
 /// sent by the UI at start and when changed). The telemetry pump holds or releases it.
 #[tauri::command]
@@ -696,6 +718,7 @@ pub fn run() {
             // Telemetry logs are recorded by default (Mission Planner does too); the UI sends the
             // user's choice (SYSTEM > Settings) as it starts.
             hub.set_log_dir(Some(tlog::default_dir(app.handle())));
+            mcs_vehicle::reconnect::start(&hub, Default::default());
             let keep_awake = Arc::new(KeepAwake::new());
             spawn_telemetry_pump(app.handle().clone(), hub.clone(), keep_awake.clone());
             plugin_services::spawn_pump(app.handle().clone(), hub.clone());
@@ -714,6 +737,7 @@ pub fn run() {
                             description: format!("auto-connect {description}"),
                             error: Some(e),
                             playback,
+                            reconnecting: false,
                         }));
                     }
                 });
@@ -756,10 +780,13 @@ pub fn run() {
             send_command,
             setup_command,
             mavlink_inspector,
+            watch_sources,
+            named_values,
             text_file_read,
             text_file_write,
             set_map_online,
             set_keep_awake,
+            set_auto_reconnect,
             map_cache_dir,
             chart_status,
             loop_status,

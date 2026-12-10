@@ -13,4 +13,8 @@ error: string | null,
 /**
  * The link is a telemetry log played back: nothing is sent, the vehicles are recorded ones.
  */
-playback: boolean, };
+playback: boolean, 
+/**
+ * The link dropped by itself and MCS opens it again when its port is back (`crate::reconnect`).
+ */
+reconnecting: boolean, };

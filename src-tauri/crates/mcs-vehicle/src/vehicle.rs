@@ -249,6 +249,9 @@ pub struct VehicleState {
     pub terrain_supply: Option<TerrainSupply>,
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
+    /// The extra sources the UI shows now (crate::sources, HUD user items), by id; filled in by
+    /// the hub, unknown ones absent.
+    pub sources: BTreeMap<String, ReadoutValue>,
 
     // --- VEHICLE setup (crate::calibration) ---
     /// Each battery monitor (BATTERY_STATUS), by instance; empty until reported.
@@ -351,6 +354,7 @@ impl VehicleState {
             terrain: None,
             terrain_supply: None,
             readouts: BTreeMap::new(),
+            sources: BTreeMap::new(),
             batteries: Vec::new(),
             mag_field: Vec::new(),
             accel_cal: None,

@@ -7,11 +7,15 @@ import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
 import { getUnits, subscribeUnits } from "../../core/units";
 import { hudTextStore } from "../../logic/engine";
+import { paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { AOA_ZONES_KEY, getAoaZones } from "./aoaZones";
 import { armedBannerVisible } from "./armTimer";
 import { drawHud } from "./drawHud";
-import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout } from "./hudWidgets";
+import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout, hudWidgets } from "./hudWidgets";
 import { DEMO_VEHICLE } from "./hudDemo";
+import { limitSpeeds, startSpeedParamReads } from "./speedParams";
+import { SPEED_BANDS_KEY, TARGETS_KEY, getSpeedBands, getTargetStyles } from "./tapeStyle";
+import { USER_ITEMS_KEY, extraSourcesStore, startSourceWatch } from "./userItems";
 import { HORIZON_KEY, type HorizonStyle, getHorizonStyle, horizonImage } from "./horizonStyle";
 
 const MESSAGE_SHOW_MS = 8000;
@@ -52,6 +56,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     let raf = 0;
     let size = { w: 0, h: 0 };
     let layout: HudLayout = getHudLayout();
+    let widgets = hudWidgets();
     let horizon: HorizonStyle = getHorizonStyle();
     let lastSecond = -1;
     let lastArmedBanner = false;
@@ -78,20 +83,30 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
 
     const markDirty = () => (dirty = true);
     markDirtyRef.current = markDirty;
+    startSpeedParamReads();
+    startSourceWatch();
+    const readLayout = () => {
+      layout = getHudLayout();
+      widgets = hudWidgets();
+      dirty = true;
+    };
     const unsubs = [
       vehicleStore.subscribe(markDirty),
       hudTextStore.subscribe(markDirty),
       messagesStore.subscribe(markDirty),
       subscribeUnits(markDirty),
       subscribeSetting(AOA_ZONES_KEY, markDirty),
+      subscribeSetting(SPEED_BANDS_KEY, markDirty),
+      subscribeSetting(TARGETS_KEY, markDirty),
+      paramStore.subscribe(markDirty),
+      singleParamStore.subscribe(markDirty),
       subscribeSetting(HORIZON_KEY, () => {
         horizon = getHorizonStyle();
         dirty = true;
       }),
-      subscribeSetting(HUD_LAYOUT_KEY, () => {
-        layout = getHudLayout();
-        dirty = true;
-      }),
+      subscribeSetting(HUD_LAYOUT_KEY, readLayout),
+      subscribeSetting(USER_ITEMS_KEY, readLayout),
+      extraSourcesStore.subscribe(readLayout),
     ];
 
     const frame = () => {
@@ -125,7 +140,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), editing, horizon, horizonImage: horizonImg });
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), sample: demo, editing, horizon, horizonImage: horizonImg }, widgets);
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     }
     const ro = new ResizeObserver(resize);

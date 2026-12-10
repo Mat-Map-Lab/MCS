@@ -22,7 +22,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     packetsReceived: 0, packetsLost: 0, linkQuality: 100,
     prearmOk: true, outputsActive: true, ekf: null, vibration: null, radio: null, wind: null, aoa: null, ssa: null,
     rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null, terrain: null, terrainSupply: null,
-    batteries: [], magField: [], accelCal: null, magCal: [],
+    batteries: [], magField: [], accelCal: null, magCal: [], sources: {},
     ...over,
   } as VehicleState;
   return over.readouts ? v : { ...v, readouts: referenceReadouts(v) };
@@ -75,7 +75,7 @@ export async function startApp(
       calls.push({ cmd, args: a });
       const custom = opts.reply?.(cmd, a);
       if (custom !== undefined) return custom;
-      if (cmd === "link_status") return { link: 1, connected: opts.connected ?? true, description: "mock", error: null, playback: opts.playback ?? false };
+      if (cmd === "link_status") return { link: 1, connected: opts.connected ?? true, description: "mock", error: null, playback: opts.playback ?? false, reconnecting: false };
       if (cmd === "logic_state") return { rules: [], controls: [], state: logicState(), stored: true, ...opts.logic };
       return null;
     },

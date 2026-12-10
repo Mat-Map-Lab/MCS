@@ -129,6 +129,11 @@ terrainSupply: TerrainSupply | null,
  */
 readouts: { [key in string]: ReadoutValue }, 
 /**
+ * The extra sources the UI shows now (crate::sources, HUD user items), by id; filled in by
+ * the hub, unknown ones absent.
+ */
+sources: { [key in string]: ReadoutValue }, 
+/**
  * Each battery monitor (BATTERY_STATUS), by instance; empty until reported.
  */
 batteries: Array<Battery>, 

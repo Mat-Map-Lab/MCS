@@ -1,0 +1,155 @@
+// Component test: LAYOUT > AHRS / HUD > user items (add, edit, source picker, presets, delete) and
+// the sources they ask Rust for.
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { startApp, vehicle } from "../test/harness";
+
+beforeEach(() => localStorage.clear());
+
+async function open() {
+  const app = await startApp({ reply: (cmd) => (cmd === "named_values" ? ["tank"] : undefined) });
+  const editor = await import("./UserItemEditor");
+  const items = await import("../panels/hud/userItems");
+  const hud = await import("../panels/hud/hudWidgets");
+  const presets = await import("./presetStore");
+  const { METRIC } = await import("../core/units");
+  return { app, editor, items, hud, presets, METRIC };
+}
+
+describe("HUD user items", () => {
+  it("text, source, decimals, unit; the value where {value} is", async () => {
+    const { app, editor, items, METRIC } = await open();
+    await app.sendTelemetry(vehicle());
+    const id = items.addUserItem();
+    render(<editor.UserItemEditor id={id} />);
+    const item = () => items.getUserItems()[0];
+
+    fireEvent.click(screen.getByRole("button", { name: /None \(text only\)/ }));
+    fireEvent.change(screen.getByLabelText("Find a source"), { target: { value: "gps 2 sat" } });
+    fireEvent.click(await screen.findByRole("button", { name: "GPS 2 satellites" }));
+    expect(item()).toMatchObject({ source: "gps2Sats", text: "GPS 2 satellites" });
+    const v = vehicle({ sources: { gps2Sats: 17 } });
+    expect(items.itemText(item(), v, METRIC)).toBe("GPS 2 satellites 17");
+    expect(items.itemText(item(), vehicle(), METRIC)).toBe("GPS 2 satellites --");
+
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "[{value} sats]" } });
+    fireEvent.change(screen.getByLabelText("Decimals"), { target: { value: "1" } });
+    expect(items.itemText(item(), v, METRIC)).toBe("[17.0 sats]");
+
+    items.changeUserItem(id, { source: "altRel", text: "Alt", decimals: null });
+    expect(items.itemText(item(), v, METRIC)).toBe("Alt 100.0 m");
+    expect(items.itemText(item(), v, { ...METRIC, alt: "ft" })).toMatch(/^Alt 328\S* ft$/);
+    items.changeUserItem(id, { showUnit: false });
+    expect(items.itemText(item(), v, METRIC)).toBe("Alt 100.0");
+  });
+
+  it("values the vehicle sends by name: heard ones are listed, others can be typed", async () => {
+    const { app, editor, items } = await open();
+    await app.sendTelemetry(vehicle());
+    const id = items.addUserItem();
+    render(<editor.UserItemEditor id={id} />);
+    fireEvent.click(screen.getByRole("button", { name: /text only/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "tank" }));
+    expect(items.getUserItems()[0]).toMatchObject({ source: "named:tank", text: "tank" });
+    fireEvent.click(screen.getByRole("button", { name: /tank/ }));
+    fireEvent.change(screen.getByLabelText("Named value"), { target: { value: "rangeL" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use" }));
+    expect(items.getUserItems()[0].source).toBe("named:rangeL");
+  });
+
+  it("Rust is asked for the extra sources in use, only when they change", async () => {
+    const { app, items } = await open();
+    const asked = () => app.calls.filter((c) => c.cmd === "watch_sources").map((c) => c.args.ids);
+    items.startSourceWatch();
+    expect(asked()).toEqual([]); // none in use: nothing to say at startup
+    const id = items.addUserItem();
+    items.changeUserItem(id, { source: "altRel" }); // a readout: always sent
+    expect(asked()).toEqual([]);
+    items.changeUserItem(id, { source: "esc3Rpm" });
+    items.changeUserItem(id, { text: "ESC" });
+    expect(asked()).toEqual([["esc3Rpm"]]);
+    items.deleteUserItem(id);
+    expect(asked()).toEqual([["esc3Rpm"], []]);
+  });
+
+  it("a source's parameters are read by name, once per connection, only while it is shown", async () => {
+    const { app, items } = await open();
+    const read = () => app.calls.filter((c) => c.cmd === "param_read").map((c) => c.args.name);
+    items.startSourceWatch();
+    await app.sendTelemetry(vehicle());
+    const id = items.addUserItem();
+    items.changeUserItem(id, { source: "gps2Sats" });
+    await waitFor(() => expect(items.extraSourcesStore.get()).not.toBeNull());
+    expect(read()).toEqual([]);
+    items.changeUserItem(id, { source: "ch3percent" });
+    const names = ["RC3_MIN", "RC3_MAX", "RC3_REVERSED", "RC3_REV"];
+    await waitFor(() => expect(read()).toEqual(names));
+    await app.sendTelemetry(vehicle());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(read()).toEqual(names);
+    await app.sendTelemetry(vehicle({ connected: false }));
+    await app.sendTelemetry(vehicle());
+    await waitFor(() => expect(read()).toEqual([...names, ...names]));
+  });
+
+  it("presets keep user items' places; ones made later are hidden, never deleted", async () => {
+    const { items, hud, presets } = await open();
+    const place = (id: string, x: number) => hud.setHudLayout({ ...hud.getHudLayout(), [id]: { x, y: 0.6, scale: 1, visible: true } });
+    const a = items.addUserItem();
+    place(a, 0.25);
+    presets.saveCurrentAsPreset(1);
+    const b = items.addUserItem();
+    place(b, 0.5);
+    expect(presets.matchingPresets()).toEqual([]);
+    presets.loadPreset("1");
+    expect(hud.getHudLayout()).toMatchObject({ [a]: { x: 0.25, visible: true }, [b]: { visible: false } });
+    expect(presets.matchingPresets()).toEqual(["1"]);
+    presets.loadPreset("default");
+    expect(hud.getHudLayout()[a].visible).toBe(false);
+    expect(items.getUserItems().map((i) => i.id)).toEqual([a, b]);
+  });
+
+  it("a damaged setting doesn't break the HUD", async () => {
+    const { items, hud } = await open();
+    localStorage.setItem("mcs.hud.userItems.v1", JSON.stringify([null, { id: "mode" }, { id: "user:a", color: "red", decimals: 99, text: 5 }, { id: "user:a" }]));
+    expect(items.getUserItems()).toEqual([{ ...items.NEW_ITEM, id: "user:a" }]);
+    expect(hud.hudWidgets().filter((w) => w.id === "user:a")).toHaveLength(1);
+  });
+});
+
+describe("LAYOUT > AHRS / HUD", () => {
+  it("adds an item, shows its settings, and deletes it", async () => {
+    const { items, hud } = await open();
+    const { HudLayoutEditor } = await import("./HudLayoutEditor");
+    // jsdom has no canvas: the preview draws into nothing.
+    const nothing = new Proxy({}, { get: () => () => nothing, set: () => true });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
+    render(<HudLayoutEditor />);
+    fireEvent.click(screen.getByRole("button", { name: "Add user item" }));
+    const [item] = items.getUserItems();
+    expect(hud.getHudLayout()[item.id]).toMatchObject({ visible: true });
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Payload" } });
+    // Selecting one element after another: the list scrolls to it (a promise in newer WebView2s).
+    Element.prototype.scrollIntoView = vi.fn(() => Promise.resolve()) as never;
+    fireEvent.click(screen.getByText("Clock"));
+    fireEvent.click(screen.getByRole("button", { name: "Add user item" }));
+    expect(screen.getByLabelText("Text")).toHaveValue("");
+    const second = items.getUserItems()[1].id;
+    items.deleteUserItem(second);
+    fireEvent.click(screen.getByText("Payload"));
+    expect(screen.getByLabelText("Text")).toHaveValue("Payload");
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    // Collapsed: the list goes, the selected element's settings stay.
+    fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
+    expect(screen.queryByText("Clock")).toBeNull();
+    expect(screen.getByLabelText("Text")).toHaveValue("Payload");
+    fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
+    expect(screen.getAllByText("Payload").length).toBeGreaterThan(0); // in the element list
+    fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
+    expect(items.getUserItems()).toHaveLength(1); // asks first
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    fireEvent.click(screen.getByText("Delete it?"));
+    await waitFor(() => expect(items.getUserItems()).toEqual([]));
+    expect(hud.getHudLayout()[item.id]).toBeUndefined();
+  });
+});

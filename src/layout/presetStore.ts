@@ -2,7 +2,7 @@
 // snapshot of every element's placement; loading one replaces the current layout (which itself
 // is always saved live under HUD_LAYOUT_KEY).
 import { getSetting, setSetting } from "../core/settings";
-import { HUD_WIDGETS, type HudLayout, getHudLayout, resetHudLayout, setHudLayout } from "../panels/hud/hudWidgets";
+import { type HudLayout, getHudLayout, hudWidgets, resetHudLayout, setHudLayout } from "../panels/hud/hudWidgets";
 
 export const PRESETS_KEY = "hud.presets.v1";
 export const USER_SLOTS = [1, 2, 3] as const;
@@ -22,27 +22,27 @@ export function getPresets(): PresetStore {
 /** The system default: every element at its built-in place. */
 function defaultLayout(): HudLayout {
   const out: HudLayout = {};
-  for (const w of HUD_WIDGETS) out[w.id] = { ...w.defaults };
+  for (const w of hudWidgets()) out[w.id] = { ...w.defaults };
   return out;
 }
 
 /** A preset's layout over the defaults (elements added since it was saved appear at their
- *  default place), or null for an empty slot. */
+ *  default place; user items made since are hidden), or null for an empty slot. */
 export function presetLayout(id: PresetId): HudLayout | null {
   if (id === "default") return defaultLayout();
   const saved = getPresets()[id];
   if (!saved) return null;
   const out: HudLayout = {};
-  for (const w of HUD_WIDGETS) out[w.id] = { ...w.defaults, ...saved.layout[w.id] };
+  for (const w of hudWidgets()) out[w.id] = { ...w.defaults, ...saved.layout[w.id] };
   return out;
 }
 
 /** Comparable form of a layout (tiny float differences don't count as changes). */
 function canonical(layout: HudLayout): string {
   return JSON.stringify(
-    HUD_WIDGETS.map((w) => {
+    hudWidgets().map((w) => {
       const p = layout[w.id];
-      return [w.id, p.x.toFixed(4), p.y.toFixed(4), p.scale.toFixed(3), p.visible];
+      return [w.id, p.x.toFixed(4), p.y.toFixed(4), p.scale.toFixed(3), (p.widthScale ?? p.scale).toFixed(3), p.visible];
     }),
   );
 }

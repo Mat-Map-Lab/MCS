@@ -1,14 +1,14 @@
 // Pure canvas drawing for the HUD (no React). The artificial horizon, pitch ladder and aircraft
 // symbol are the fixed background; everything else is a movable widget (hudWidgets.ts) placed
 // by the saved layout. Looks like Mission Planner's HUD by default so it reads the same.
-import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, font, hudUnit, text, widgetBox } from "./hudWidgets";
+import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, type WidgetDef, font, hudUnit, text, widgetBox } from "./hudWidgets";
 
 import { DEFAULT_HORIZON, type HorizonStyle } from "./horizonStyle";
 
 const deg = Math.PI / 180;
 
 /** Draws the HUD and returns the boxes of the widgets that drew something (for clicks). */
-export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, layout: HudLayout, d: HudData): WidgetBox[] {
+export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, layout: HudLayout, d: HudData, widgets: WidgetDef[] = HUD_WIDGETS): WidgetBox[] {
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   ctx.textBaseline = "middle";
@@ -20,7 +20,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   drawAircraftSymbol(ctx, W / 2, H / 2, u);
 
   const drawn: WidgetBox[] = [];
-  for (const def of HUD_WIDGETS) {
+  for (const def of widgets) {
     const p = layout[def.id];
     if (!p?.visible) continue;
     const box = widgetBox(def, p, W, H);

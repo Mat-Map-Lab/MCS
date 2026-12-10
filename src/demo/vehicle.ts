@@ -479,7 +479,7 @@ export class DemoPlane {
       fenceBreached: null, lastWpReached: this.lastReached, landedState: this.onGround ? 1 : 2,
       terrain: null, terrainSupply: null,
       batteries: [{ id: 0, voltage: cell * 4, cells: [cell, cell, cell, cell], current: this.current_A(), consumed: this.usedAh * 3600, remaining, temperature: 303 }],
-      magField: [5.2e-5], accelCal: null, magCal: [],
+      magField: [5.2e-5], accelCal: null, magCal: [], sources: {},
     } as Omit<VehicleState, "readouts">;
     return { ...v, readouts: referenceReadouts(v as VehicleState) } as VehicleState;
   }

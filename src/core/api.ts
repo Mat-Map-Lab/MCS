@@ -47,6 +47,8 @@ export const api = {
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
   /** Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
+  /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
+  setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
@@ -167,6 +169,10 @@ export const api = {
   /** Add a line from the UI to the system log (panel crashes, uncaught errors). */
   systemLogWrite: (level: LogLevel, text: string) => call("system_log_write", { level, text }),
   debugInfo: () => call("debug_info"),
+  /** The extra value sources telemetry carries from now on (VehicleState.sources; generated/sources.ts). */
+  watchSources: (ids: string[]) => call("watch_sources", { ids }),
+  /** Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT). */
+  namedValues: (sysid: number) => call("named_values", { sysid }),
   /** MAVLink Inspector: every message type on the link, with field values for the `open` ones. */
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
 

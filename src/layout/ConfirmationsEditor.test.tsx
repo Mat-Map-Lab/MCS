@@ -88,6 +88,60 @@ describe("LAYOUT > Confirmations: your buttons and switches", () => {
     expect(controlsStore.get()[0].allowArmed).toBe(false);
   });
 
+  it("DISCONNECT asks while armed; Ask only while armed unchecked, always; never for a played log", async () => {
+    for (const playback of [false, true]) {
+      localStorage.clear();
+      const app = await startApp({ playback, reply: (cmd) => (cmd === "list_ports" ? [] : undefined) });
+      const { ConfirmationsEditor } = await import("./ConfirmationsEditor");
+      const { ConnectionControls } = await import("../shell/ConnectionControls");
+      const { unmount, container } = render(<><ConnectionControls /><ConfirmationsEditor /></>);
+      const button = () => container.querySelector(".conn-button") as HTMLElement;
+      const sent = () => app.commands().filter((c) => c.cmd === "disconnect").length;
+      const click = async () => {
+        fireEvent.click(button());
+        await settle();
+      };
+      await settle();
+
+      await reactAct(() => app.sendTelemetry(vehicle({ armed: true })));
+      await click();
+      if (playback) {
+        expect(sent()).toBe(1);
+        unmount();
+        continue;
+      }
+      expect(sent()).toBe(0);
+      expect(button()).toHaveClass("confirm");
+      await click();
+      expect(sent()).toBe(1);
+
+      // Disarmed: the first click.
+      await reactAct(() => app.sendTelemetry(vehicle({ armed: false })));
+      await click();
+      expect(sent()).toBe(2);
+
+      // Disarms while asking: it stops asking.
+      await reactAct(() => app.sendTelemetry(vehicle({ armed: true })));
+      await click();
+      await reactAct(() => app.sendTelemetry(vehicle({ armed: false })));
+      expect(button()).not.toHaveClass("confirm");
+      expect(sent()).toBe(2);
+
+      const row = screen.getByText("DISCONNECT (top bar)").closest(".confirm-row") as HTMLElement;
+      expect(within(row).queryByLabelText("Allow while armed")).toBeNull();
+      expect(within(row).getByLabelText("Ask only while armed")).toBeChecked();
+      expect(screen.getAllByLabelText("Ask only while armed")).toHaveLength(1);
+      fireEvent.click(within(row).getByLabelText("Ask only while armed"));
+      await click();
+      expect(sent()).toBe(2);
+      await click();
+      expect(sent()).toBe(3);
+      fireEvent.click(within(row).getByRole("button", { name: "Default" }));
+      expect(within(row).getByLabelText("Ask only while armed")).toBeChecked();
+      unmount();
+    }
+  });
+
   it("the Actions tab page lists only the ones on the Actions tab", async () => {
     localStorage.clear();
     await startApp({ logic: { controls: [control("on", "On the tab", "button"), control("off", "Elsewhere", "button")] } });

@@ -13,6 +13,9 @@
 // vehicle arms between the first click and the confirmation. "The vehicle" is `armed` when given
 // (the button acts on one vehicle), else any vehicle on the link.
 //
+// "Ask only while armed" (the style's `onlyArmed`, e.g. DISCONNECT): while that vehicle is
+// disarmed the button runs on the first click.
+//
 // The button keeps its size while it asks (the labels share one grid cell, the hidden ones
 // invisible), so it never grows, wraps to the next row and moves away from the cursor before
 // the second click / the hold (user requirement).
@@ -44,19 +47,21 @@ export function ConfirmButton(props: {
   confirmId?: string;
   /** Force a style (the "Try it" buttons on LAYOUT, the user's own buttons / switches). */
   styleOverride?: ConfirmStyle;
-  /** Whether the vehicle this button acts on is armed (for "Allow while armed"); not given:
+  /** Whether the vehicle this button acts on is armed (for "Allow while armed" and
+   *  "Ask only while armed"); not given:
    *  any vehicle on the link. */
   armed?: boolean;
 }) {
   const saved = useConfirmStyle(props.confirmId);
   const style = props.styleOverride ?? saved;
-  const mode = (props.needsConfirm ?? true) ? style.mode : "none";
   const disarmedOnly = !allowsArmed(style);
   const anyArmed = useSyncExternalStore(
     snapshotStore.subscribe,
-    () => disarmedOnly && props.armed === undefined && snapshotStore.get().vehicles.some((v) => v.armed),
+    () => (disarmedOnly || !!style.onlyArmed) && props.armed === undefined && snapshotStore.get().vehicles.some((v) => v.armed),
   );
-  const off = disarmedOnly && (props.armed ?? anyArmed);
+  const armed = props.armed ?? anyArmed;
+  const off = disarmedOnly && armed;
+  const mode = (props.needsConfirm ?? true) && (armed || !style.onlyArmed) ? style.mode : "none";
   /** Checked again when it is about to run (the vehicle may have armed since the first click). */
   const offNow = useRef(off);
   offNow.current = off;
@@ -73,10 +78,10 @@ export function ConfirmButton(props: {
     },
     [],
   );
-  // Armed while it was asking: stop asking.
+  // Not allowed any more, or nothing to ask any more, while it was asking: stop asking.
   useEffect(() => {
-    if (off) reset();
-  }, [off]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (off || mode === "none") reset();
+  }, [off, mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const confirmText = props.confirmLabel ?? (typeof props.label === "string" ? `Confirm ${props.label}?` : "Confirm?");
   const holdSecs = Math.round((style.holdMs / 1000) * 10) / 10;

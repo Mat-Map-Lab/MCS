@@ -23,6 +23,8 @@ use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
 use crate::playback::Player;
+use crate::reconnect::{self, Lost, Reconnect};
+use crate::sources::Sources;
 use crate::terrain::{TerrainServer, TerrainSource};
 use crate::tlog::Recorder;
 use crate::vehicle::{self, VehicleState};
@@ -64,6 +66,8 @@ pub struct LinkStatus {
     pub error: Option<String>,
     /// The link is a telemetry log played back: nothing is sent, the vehicles are recorded ones.
     pub playback: bool,
+    /// The link dropped by itself and MCS opens it again when its port is back (`crate::reconnect`).
+    pub reconnecting: bool,
 }
 
 /// Events pushed to the UI as they happen.
@@ -159,6 +163,8 @@ struct Shared {
     traffic: Mutex<Traffic>,
     /// Every component heard (ground stations included, marked by their MAV_TYPE).
     components: Mutex<ComponentTypes>,
+    /// What the HUD's user items can show. Locked after `vehicles`, never before.
+    sources: Mutex<Sources>,
     /// The vehicles' terrain requests and what was sent for them.
     terrain: TerrainServer,
 }
@@ -218,6 +224,7 @@ fn clear_state(shared: &Shared) {
     shared.recent_texts.lock().unwrap().clear();
     shared.traffic.lock().unwrap().clear();
     shared.components.lock().unwrap().clear();
+    shared.sources.lock().unwrap().clear();
     shared.terrain.reset();
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
@@ -234,6 +241,7 @@ pub struct Hub {
     log_dir: Mutex<Option<PathBuf>>,
     /// The telemetry log of the open link, while one is recorded.
     recorder: Mutex<Option<Arc<Recorder>>>,
+    reconnect: Arc<Reconnect>,
 }
 
 impl Hub {
@@ -252,6 +260,7 @@ impl Hub {
                     description: String::new(),
                     error: None,
                     playback: false,
+                    reconnecting: false,
                 }),
                 subscribers: Mutex::new(Vec::new()),
                 next_sub_id: AtomicU64::new(1),
@@ -259,6 +268,7 @@ impl Hub {
                 missions: Mutex::new(BTreeMap::new()),
                 traffic: Mutex::new(Traffic::new()),
                 components: Mutex::new(BTreeMap::new()),
+                sources: Mutex::default(),
                 terrain: TerrainServer::default(),
             }),
             link: Arc::new(Mutex::new(None)),
@@ -266,6 +276,7 @@ impl Hub {
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
+            reconnect: Arc::default(),
         }
     }
 
@@ -339,10 +350,16 @@ impl Hub {
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
         self.disconnect_now();
+        self.open(config)
+    }
+
+    /// Open a link (`switching` held, no link open).
+    fn open(&self, config: LinkConfig) -> Result<(), String> {
         let description = config.describe();
         let shared = self.shared.clone();
         let slot = self.link.clone();
         let desc_for_cb = description.clone();
+        let (reconnect, config_for_cb) = (self.reconnect.clone(), config.clone());
         let (inspector, sent_to) = (self.inspector.clone(), self.inspector.clone());
         // A new link starts with an empty inspector (the old one's messages stay until then).
         self.inspector.clear();
@@ -367,6 +384,7 @@ impl Hub {
                     description: desc_for_cb.clone(),
                     error: Some(err),
                     playback,
+                    reconnecting: reconnect.link_lost(&config_for_cb),
                 }),
                 LinkEvent::Restart => clear_state(&shared),
             },
@@ -398,7 +416,14 @@ impl Hub {
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
         }
         *self.recorder.lock().unwrap() = recorder;
-        emit_link(&self.shared, LinkStatus { link: 0, connected: true, description, error: None, playback });
+        emit_link(&self.shared, LinkStatus {
+            link: 0,
+            connected: true,
+            description,
+            error: None,
+            playback,
+            reconnecting: false,
+        });
         Ok(())
     }
 
@@ -413,6 +438,7 @@ impl Hub {
     }
 
     fn disconnect_now(&self) {
+        let waited_for = self.reconnect.take();
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
         let old = {
@@ -424,11 +450,81 @@ impl Hub {
             let description = link.config.describe();
             let playback = link.config.is_playback();
             link.close();
-            emit_link(&self.shared, LinkStatus { link: 0, connected: false, description, error: None, playback });
+            self.reconnect.take(); // it may have dropped while it closed
+            self.emit_closed(description, None, playback);
+        } else if let Some(lost) = waited_for {
+            self.emit_closed(lost.config.describe(), None, false);
         }
         // After the link's threads stopped (nothing more to record), before the vehicles go.
         self.finish_recording();
         clear_state(&self.shared);
+    }
+
+    fn emit_closed(&self, description: String, error: Option<String>, playback: bool) {
+        emit_link(&self.shared, LinkStatus { link: 0, connected: false, description, error, playback, reconnecting: false });
+    }
+
+    /// Open a serial link again when its port comes back after it dropped (the board rebooted):
+    /// takes `reconnect::start`.
+    pub fn set_auto_reconnect(&self, on: bool) {
+        self.reconnect.set_enabled(on);
+    }
+
+    /// One look of the reconnect thread. `seen`: the telemetry version at its last look.
+    pub(crate) fn reconnect_tick(&self, give_up: Duration, seen: &mut u64) {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.notice_missing_port(seen);
+        let Some(lost) = self.reconnect.waiting() else { return };
+        // Close the link that dropped: its port can't come back while a handle to it is open.
+        let dead = self.link.lock().unwrap().take();
+        if let Some(link) = dead {
+            link.close();
+            self.finish_recording();
+        }
+        let description = lost.config.describe();
+        if !self.reconnect.enabled() {
+            self.reconnect.take();
+            self.emit_closed(description, None, false);
+            return;
+        }
+        let due = lost.tried.is_none_or(|t| t.elapsed() >= reconnect::RETRY);
+        if due && reconnect::port_present(&lost.config) {
+            // Taken before opening: a link that drops again at once is a new wait.
+            self.reconnect.take();
+            clear_state(&self.shared);
+            log::info!("{description} is back: reconnecting");
+            if self.open(lost.config.clone()).is_ok() {
+                return;
+            }
+            // Not ready yet, or another program took it.
+            self.reconnect.put_back(Lost { tried: Some(Instant::now()), ..lost.clone() });
+        }
+        if lost.since.elapsed() >= give_up && self.reconnect.take().is_some() {
+            let error = format!("not back after {} s: press CONNECT to try again", give_up.as_secs());
+            self.emit_closed(description, Some(error), false);
+        }
+    }
+
+    /// A driver may go on reporting silence, not an error, on a port that was unplugged: a serial
+    /// link with no telemetry since the last look whose port is gone has dropped.
+    fn notice_missing_port(&self, seen: &mut u64) {
+        let version = self.shared.version.load(Ordering::Relaxed);
+        if std::mem::replace(seen, version) != version || !self.reconnect.enabled() || self.reconnect.waiting().is_some() {
+            return;
+        }
+        let config = self.link.lock().unwrap().as_ref().map(|l| l.config.clone());
+        let Some(config @ LinkConfig::Serial { .. }) = config else { return };
+        if self.link_status().connected && !reconnect::port_present(&config) {
+            let reconnecting = self.reconnect.link_lost(&config);
+            emit_link(&self.shared, LinkStatus {
+                link: 0,
+                connected: false,
+                description: config.describe(),
+                error: Some("the port is gone".into()),
+                playback: false,
+                reconnecting,
+            });
+        }
     }
 
     pub fn is_connected(&self) -> bool {
@@ -471,7 +567,19 @@ impl Hub {
             }
             v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
         }
+        self.shared.sources.lock().unwrap().fill(&mut v); // last: it reads the targets
         v
+    }
+
+    /// The extra sources (crate::sources) snapshots carry from now on: the ones the UI shows.
+    pub fn watch_sources(&self, ids: Vec<String>) {
+        self.shared.sources.lock().unwrap().watch(ids);
+        self.shared.version.fetch_add(1, Ordering::Relaxed);
+    }
+
+    /// Names of the values a vehicle sent by name (NAMED_VALUE_FLOAT / INT).
+    pub fn named_values(&self, sysid: u8) -> Vec<String> {
+        self.shared.sources.lock().unwrap().named(sysid)
     }
 
     /// ADS-B traffic heard in the last minute (aircraft not heard since are forgotten here).
@@ -507,6 +615,16 @@ impl Hub {
     /// "mission command" input.
     pub fn remember_mission(&self, sysid: u8, commands: Vec<u16>) {
         self.shared.missions.lock().unwrap().insert(sysid, commands);
+    }
+
+    /// Note the geofence now on a vehicle (after reading or writing it): the distance to it.
+    pub fn remember_fence(&self, sysid: u8, items: &[mcs_mission::MissionItem]) {
+        self.shared.sources.lock().unwrap().fence(sysid, items);
+    }
+
+    /// Note a parameter read while a log plays (one from a vehicle is heard as it arrives).
+    pub fn remember_param(&self, sysid: u8, name: &str, value: f64) {
+        self.shared.sources.lock().unwrap().param(sysid, name, value);
     }
 
     /// The command of the mission item the vehicle is executing (`current_wp`, vehicle
@@ -957,6 +1075,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, h: &MavHeader, m: &MavM
             if v.compid == h.component_id {
                 v.count_packet(h.sequence);
                 v.update(h, m);
+                shared.sources.lock().unwrap().record(v, m);
                 shared.version.fetch_add(1, Ordering::Relaxed);
                 if matches!(m, MavMessage::HEARTBEAT(_)) && !v.telemetry_flowing() {
                     need_streams = Some((v.compid, v.firmware));

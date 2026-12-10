@@ -38,10 +38,11 @@ const handlers: Handlers = {
   move_cursor_by: () => undefined,
 
   // The app around PLAN.
-  link_status: () => ({ link: 0, connected: false, description: "", error: null, playback: false }),
+  link_status: () => ({ link: 0, connected: false, description: "", error: null, playback: false, reconnecting: false }),
   startup_screen: () => "plan",
   startup_report: () => undefined,
   set_keep_awake: () => undefined,
+  set_auto_reconnect: () => undefined,
   plugins_mission: () => undefined,
   system_log_write: ({ level, text }) => {
     (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(text);

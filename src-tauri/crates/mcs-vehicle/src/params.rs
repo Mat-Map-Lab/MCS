@@ -111,7 +111,7 @@ fn param_type(n: u8) -> MavParamType {
     MavParamType::from_u8(n).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32)
 }
 
-fn id_str(id: &mavlink::types::CharArray<16>) -> String {
+pub(crate) fn id_str(id: &mavlink::types::CharArray<16>) -> String {
     id.to_str().unwrap_or("").trim_end_matches('\0').to_string()
 }
 
@@ -324,6 +324,9 @@ pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {
     if let Some(player) = hub.playback() {
         let set = player.params(sysid, compid);
         let p = set.params.into_iter().find(|p| p.name == name);
+        if let Some(p) = &p {
+            hub.remember_param(sysid, name, p.value);
+        }
         return p.map(|p| (p.value, p.ptype)).ok_or_else(|| format!("{name} isn't in the telemetry log"));
     }
     let wanted = name.to_string();

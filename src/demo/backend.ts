@@ -29,7 +29,7 @@ const traffic = new DemoTraffic();
 // ---- the link ----------------------------------------------------------------------------------
 
 const DESCRIPTION = "Demo vehicle (simulated, in this browser)";
-let link: LinkStatus = { link: 1, connected: true, description: DESCRIPTION, error: null, playback: false };
+let link: LinkStatus = { link: 1, connected: true, description: DESCRIPTION, error: null, playback: false, reconnecting: false };
 let version = 0;
 
 function setConnected(connected: boolean) {
@@ -132,6 +132,9 @@ const handlers: Handlers = {
   connect: () => setConnected(true),
   disconnect: () => setConnected(false),
   startup_screen: () => null,
+  // HUD user items: the demo plane has the main readouts only.
+  watch_sources: () => undefined,
+  named_values: () => [],
   system_log: () => [],
 
   // Flying.

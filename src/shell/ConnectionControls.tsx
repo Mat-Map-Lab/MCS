@@ -6,6 +6,7 @@ import { useStore, useThrottledStore } from "../core/store";
 import { componentLabel, linkStore, logMessage, selectComponent, selectedComponentStore, snapshotStore } from "../core/telemetry";
 import { PULL_ON_CONNECT_KEY } from "../vehicle/paramStore";
 import type { LinkConfig, PortInfo } from "../core/types";
+import { ConfirmButton } from "./ConfirmButton";
 import { toast } from "./toast";
 
 const BAUDS = [9600, 19200, 38400, 57600, 111100, 115200, 230400, 460800, 500000, 921600, 1500000];
@@ -29,6 +30,8 @@ export function ConnectionControls() {
     refreshPorts();
   }, []);
 
+  // The link's own settings can't change while it is open or being waited for.
+  const open = link.connected || link.reconnecting;
   const isSerial = !NET.includes(port);
 
   const config = (): LinkConfig => {
@@ -40,13 +43,13 @@ export function ConnectionControls() {
     }
   };
 
-  const toggle = async () => {
+  const run = async (what: "Connect" | "Disconnect") => {
     setBusy(true);
     try {
-      if (link.connected) await api.disconnect();
+      if (what === "Disconnect") await api.disconnect();
       else await api.connect(config());
     } catch (e) {
-      logMessage(`Connect failed: ${e}`, 3);
+      logMessage(`${what} failed: ${e}`, 3);
       alertLater(String(e));
     } finally {
       setBusy(false);
@@ -84,7 +87,7 @@ export function ConnectionControls() {
             value={port}
             onChange={(e) => setPort(e.target.value)}
             onFocus={refreshPorts}
-            disabled={link.connected}
+            disabled={open}
             title={isSerial ? "Serial port" : "Protocol (or a serial port)"}
           >
             {NET.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -94,20 +97,20 @@ export function ConnectionControls() {
             {isSerial && !ports.some((p) => p.name === port) && <option value={port}>{port} (not found)</option>}
           </select>
           {isSerial ? (
-            <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={link.connected} title="Baud rate">
+            <select className="conn-baud" value={baud} onChange={(e) => setBaud(Number(e.target.value))} disabled={open} title="Baud rate">
               {BAUDS.map((b) => <option key={b} value={b}>{b}</option>)}
             </select>
           ) : (
             <>
               {port !== "UDP" && (
-                <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={link.connected} title="Host" />
+                <input className="conn-host" value={host} onChange={(e) => setHost(e.target.value)} disabled={open} title="Host" />
               )}
               <input
                 className="conn-portnum"
                 type="number"
                 value={port === "TCP" ? tcpPort : udpPort}
                 onChange={(e) => (port === "TCP" ? setTcpPort : setUdpPort)(Number(e.target.value))}
-                disabled={link.connected}
+                disabled={open}
                 title={port === "UDP" ? "Listen port" : "Port"}
               />
             </>
@@ -120,11 +123,44 @@ export function ConnectionControls() {
           <input type="checkbox" checked={pullParams} onChange={(e) => setPullParams(e.target.checked)} /> Pull params on connect
         </label>
       </div>
-      <button className={`conn-button ${link.connected ? "connected" : ""}`} onClick={toggle} disabled={busy}>
-        <span className="conn-icon">{link.connected ? "⏏" : "⇄"}</span>
-        {busy ? "…" : link.connected ? "DISCONNECT" : "CONNECT"}
-      </button>
+      {/* Two buttons (keys): a link that drops while DISCONNECT asks leaves no question behind on
+          CONNECT. A played-back log's vehicle isn't real, so ending it never asks. */}
+      {link.reconnecting ? (
+        <button
+          key="reconnecting"
+          className="conn-button reconnecting"
+          onClick={() => run("Disconnect")}
+          disabled={busy}
+          title={`${link.description} dropped: MCS connects again when its port is back. Click to stop waiting.`}
+        >
+          <ConnLabel icon="⟳" text={busy ? "…" : "RECONNECTING"} />
+        </button>
+      ) : link.connected ? (
+        <ConfirmButton
+          key="disconnect"
+          confirmId="disconnect"
+          className="conn-button connected"
+          label={<ConnLabel icon="⏏" text={busy ? "…" : "DISCONNECT"} />}
+          confirmLabel="DISCONNECT?"
+          needsConfirm={!link.playback}
+          onConfirm={() => run("Disconnect")}
+          disabled={busy}
+        />
+      ) : (
+        <button key="connect" className="conn-button" onClick={() => run("Connect")} disabled={busy}>
+          <ConnLabel icon="⇄" text={busy ? "…" : "CONNECT"} />
+        </button>
+      )}
     </div>
+  );
+}
+
+function ConnLabel({ icon, text }: { icon: string; text: string }) {
+  return (
+    <span className="conn-label">
+      <span className="conn-icon">{icon}</span>
+      {text}
+    </span>
   );
 }
 

@@ -190,6 +190,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: var(--connect-bg); border-color: var(--accent-dim);
 }
 .conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
+/* Waiting for a dropped serial link's port: click to stop. */
+.conn-button.reconnecting { border-color: var(--warn); padding: 0; }
+/* Asking (DISCONNECT): button.confirm's look, over .connected. */
+.conn-button.connected.confirm { background: var(--danger); border-color: #ff8080; }
+.conn-button .confirm-stack { align-items: center; }
+.conn-label { display: flex; flex-direction: column; align-items: center; }
 .conn-icon { font-size: 20px; line-height: 1; margin-bottom: 2px; }
 /* The web planner's top-bar corner (src/web/WebPlannerBar.tsx), where the connection controls are. */
 .web-planner-bar { gap: 12px; padding-right: 8px; }
@@ -1021,7 +1027,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .confirm-table { display: flex; flex-direction: column; gap: 14px; }
 .confirm-group { display: flex; flex-direction: column; gap: 4px; }
 .confirm-group-title { font-weight: 600; padding-bottom: 3px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
-.confirm-row { display: grid; grid-template-columns: minmax(150px, 1fr) 150px 74px 76px 260px 72px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--row-line); }
+.confirm-row { display: grid; grid-template-columns: minmax(150px, 1fr) 150px 74px 76px 76px 260px 72px; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--row-line); }
 .confirm-head { font-weight: 600; color: var(--text-muted); font-size: 12px; border-bottom: 1px solid var(--border); }
 .confirm-try { display: flex; align-items: center; gap: 6px; }
 .confirm-tried { color: var(--accent); font-weight: 700; font-size: 16px; opacity: 0; transition: opacity 0.15s; }
@@ -1056,44 +1062,15 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .profiles-choice:hover { background: var(--hover); }
 .profiles-choice.disabled { opacity: 0.6; }
 
-.hud-editor { display: flex; height: 100%; }
-.hud-editor-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.hud-editor-toolbar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.hud-editor-toolbar label { display: flex; align-items: center; gap: 4px; }
-.hud-editor-toolbar .sep { width: 1px; height: 18px; background: var(--border); }
-.hud-editor-toolbar .hint { margin-left: auto; font-size: 11px; }
-.hud-editor-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; outline: none; background: #15171a; }
-.hud-editor-frame { position: relative; box-shadow: 0 0 0 1px var(--border), 0 6px 20px rgba(0,0,0,0.5); }
-.hud-editor-overlay { position: absolute; inset: 0; }
-.hud-edit-box { position: absolute; border: 1px dashed rgba(255,255,255,0.45); cursor: move; touch-action: none; }
-.hud-edit-box:hover { border-color: #fff; background: rgba(255,255,255,0.06); }
-.hud-edit-box.selected { border: 2px solid var(--accent); background: rgba(140,198,63,0.12); }
-.hud-edit-label {
-  position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; padding: 1px 6px; white-space: nowrap;
-  font-size: 11px; font-weight: 700; color: #000; background: var(--accent); border-radius: 3px; pointer-events: none;
-}
-.hud-editor-side { width: 250px; flex: none; border-left: 1px solid var(--border); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
 .side-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--border); font-weight: 700; }
-.hud-element-list { flex: 1; overflow: auto; padding: 4px; }
-.hud-element { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
-.hud-element span { flex: 1; }
-.hud-element:hover { background: var(--bg-raised); }
-.hud-element.selected { background: rgba(140,198,63,0.14); }
-.hud-element-detail { border-top: 1px solid var(--border); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-.hud-presets { flex: none; border-bottom: 1px solid var(--border); }
-.hud-presets select { display: block; width: calc(100% - 20px); margin: 8px 10px 6px; }
-.preset-save { display: flex; align-items: center; gap: 4px; padding: 0 10px 8px; flex-wrap: wrap; }
-.preset-save button { flex: 1; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .detail-title { font-weight: 700; }
 .size-row { display: flex; align-items: center; gap: 8px; }
-.size-row input { flex: 1; }
-.size-row span { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.size-row input { flex: 1; min-width: 0; }
+.size-row span { width: 40px; flex: none; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 .detail-actions { display: flex; gap: 6px; }
 .position-row { display: flex; align-items: center; gap: 8px; }
 .position-row label { display: flex; align-items: center; gap: 3px; }
 .position-row input { width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
-.hud-guides { position: absolute; inset: 0; pointer-events: none; }
-.hud-guide { position: absolute; pointer-events: none; }
 
 /* A popped-out window showing a single panel needs no tab bar: the OS window is titled after the
    panel and its close button returns it to MCS. The bar comes back with a second tab or a split.
@@ -1262,7 +1239,6 @@ button.fav.on { color: #ffd040; }
 .compare-row.missing { color: var(--text-muted); }
 .param-row { height: 28px; }
 .col-options select, .param-value { height: 22px; padding-top: 0; padding-bottom: 0; line-height: 20px; }
-.hud-editor-zoom { position: relative; transform-origin: 0 0; }
 
 /* Waypoint table: number columns right-aligned, header and values on the same edge (8px =
    cell padding 3 + input border 1 + input padding 4), and a divider between columns. */
@@ -1378,20 +1354,9 @@ button.fav.on { color: #ffd040; }
 .wp-toolbar .tb-group:empty { display: none; }
 .default-num { width: 56px; text-align: right; }
 /* LAYOUT > Horizon (AHI): colors and background image. */
-.horizon-section { border-top: 1px solid var(--border); padding: 6px 10px 10px; flex: none; max-height: 55%; overflow: auto; }
-.horizon-section summary { font-weight: 700; cursor: pointer; padding: 4px 0; }
-.horizon-body { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
 .color-row { display: flex; align-items: center; gap: 8px; }
 /* LAYOUT > Angle of attack gauge */
-.aoa-row { gap: 6px; }
-.aoa-swatch { width: 14px; height: 14px; border: 1px solid #fff; flex: none; }
-.aoa-label { width: 82px; }
-.aoa-input { width: 56px; }
-.aoa-input.bad { border-color: var(--danger); }
-.aoa-error { color: var(--danger); }
-.aoa-unsaved { color: var(--danger); white-space: nowrap; }
 .color-row input[type="color"] { width: 34px; height: 22px; padding: 0; border: 1px solid var(--border); background: none; }
-.horizon-thumb { max-width: 100%; max-height: 110px; object-fit: contain; border: 1px solid var(--border); border-radius: 3px; align-self: flex-start; }
 
 /* ---------- Load KML dialog ---------- */
 .modal.kml-dialog { display: block; min-width: 360px; max-width: 480px; padding: 14px 16px; }
