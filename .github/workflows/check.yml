@@ -120,7 +120,8 @@ jobs:
         with:
           workspaces: src-tauri
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test --workspace --locked
+      # Every test binary runs even after one fails, so the PR shows all failures at once.
+      - run: cargo test --workspace --locked --no-fail-fast
         working-directory: src-tauri
 
   check:

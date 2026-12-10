@@ -456,13 +456,25 @@ fn telemetry_event_carries_what_logic_functions_read() {
         lat.push(at.duration_since(t0).as_secs_f64() * 1000.0);
     }
     lat.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    // The bound is one pump period as this host sleeps it (the pump's own `sleep`), plus 50 ms: on
+    // a PC that is the period, but hosted CI runners (GitHub's macOS ones) can oversleep it
+    // several times over, which is the host, not MCS.
+    let period = Duration::from_millis(1000 / super::TELEMETRY_HZ);
+    let slept = (0..5)
+        .map(|_| {
+            let t = Instant::now();
+            std::thread::sleep(period);
+            t.elapsed().as_secs_f64() * 1000.0
+        })
+        .fold(0.0, f64::max);
     println!(
-        "[ipc] vehicle packet -> telemetry event: median {:.1} ms, max {:.1} ms (pump period {:.1} ms)",
+        "[ipc] vehicle packet -> telemetry event: median {:.1} ms, max {:.1} ms (pump period {:.1} ms, slept as {:.1} ms here)",
         lat[lat.len() / 2],
         lat[lat.len() - 1],
-        1000.0 / super::TELEMETRY_HZ as f64
+        period.as_secs_f64() * 1000.0,
+        slept
     );
-    assert!(lat[lat.len() - 1] < 1000.0 / super::TELEMETRY_HZ as f64 + 50.0);
+    assert!(lat[lat.len() - 1] < slept + 50.0, "slower than a pump period ({slept:.1} ms here) + 50 ms");
 
     let (snap, _) = with(49)(&frames.lock().unwrap()).unwrap();
     let veh = &snap["vehicles"][0];
