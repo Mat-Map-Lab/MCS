@@ -305,7 +305,10 @@ export function PlanMapPanel() {
       overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered); // as the waypoint table
     };
     const redrawFence = () => fenceOverlay.update(fenceStore.get().items, selIndexes("fence"));
-    const redrawRally = () => rallyOverlay.update(rallyStore.get().items, selIndexes("rally"));
+    const redrawRally = () => {
+      rallyOverlay.update(rallyStore.get().items, selIndexes("rally"));
+      overlay.setRally(rallyStore.get().items);
+    };
 
     // ---- box / lasso select: the points of the list being edited inside the outline drawn.
     const area = new AreaSelect(m, {

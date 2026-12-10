@@ -14,6 +14,7 @@ import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../..
 import { circleRing, missionRadii } from "../../mission/radii";
 import { SPLINE_STOP_NOTE, type Pt, curveLonLat, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
 import { missionTangents } from "../../mission/tangents";
+import { flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
@@ -52,6 +53,8 @@ interface Slot {
 }
 
 /** ⊕ markers are hidden on legs shorter than this on screen (they'd sit on the waypoints). */
+/** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
+const RTL = 20;
 const MIN_LEG_PX = 48;
 /** How near (px) to a leg's line a right-click counts as on the leg. */
 const LEG_HIT_PX = 6;
@@ -82,6 +85,10 @@ export class MissionOverlay {
   private lastHome: MissionItem | null = null;
   private jumpMarkers: Marker[] = [];
   private lastItems: MissionItem[] = [];
+  /** The rally points a RETURN_TO_LAUNCH may go to (setRally). */
+  private rally: readonly MissionItem[] = [];
+  /** The leg back after a RETURN_TO_LAUNCH, as the ground check flies it (its item's index). */
+  private rtl: { index: number; line: LonLat[][] } | null = null;
   private onZoom = () => this.updateInsertVisibility();
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
@@ -290,7 +297,13 @@ export class MissionOverlay {
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
     const tangents = missionTangents(items, family, circles);
-    const key = JSON.stringify([circles, jumps, tangents, seq0]);
+    // The leg back after a RETURN_TO_LAUNCH: to home or the rally point the vehicle picks, from
+    // where the walk is when it runs (terrainLegs.flownVisits, as the ground check flies it).
+    const rtlVisit = items.some((it) => it.command === RTL)
+      ? flownVisits(home, items, jumps, loiterPaths(items, family, circles), { family, param: paramValue, rally: this.rally }).find((v) => v.rtl)
+      : undefined;
+    const rtl = rtlVisit ? { index: rtlVisit.to, a: { lat: rtlVisit.a.lat, lon: rtlVisit.a.lon }, b: { lat: rtlVisit.b.lat, lon: rtlVisit.b.lon }, rally: rtlVisit.rally } : null;
+    const key = JSON.stringify([circles, jumps, tangents, seq0, rtl]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     (this.map.getSource(`${this.opts.id}-radii`) as GeoJSONSource | undefined)?.setData({
@@ -309,7 +322,9 @@ export class MissionOverlay {
     const lines = [
       ...jumps.map((j) => ({ index: j.index, line: legLine(j.from, j.to, jumpCurves.get(j.index)) })),
       ...tangents.map((t) => ({ index: t.index, line: splitAntimeridian(greatCirclePath([t.from, t.to])) })),
+      ...(rtl ? [{ index: rtl.index, line: legLine(rtl.a, rtl.b) }] : []),
     ];
+    this.rtl = rtl ? { index: rtl.index, line: legLine(rtl.a, rtl.b) } : null;
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: lines.map((l) => ({
@@ -353,6 +368,32 @@ export class MissionOverlay {
           .addTo(this.map),
       );
     }
+
+    // The RETURN_TO_LAUNCH leg: labeled with where it goes, an arrowhead near that end.
+    if (rtl && (rtl.a.lat !== rtl.b.lat || rtl.a.lon !== rtl.b.lon)) {
+      const row = rtl.index + 1;
+      const label = document.createElement("div");
+      label.className = "jump-label";
+      label.textContent = `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`;
+      label.title = `RETURN_TO_LAUNCH (item ${row}): back to ${rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`}`;
+      const at = (f: number): [number, number] => [rtl.a.lon + (rtl.b.lon - rtl.a.lon) * f, rtl.a.lat + (rtl.b.lat - rtl.a.lat) * f];
+      const arrow = document.createElement("div");
+      arrow.className = "jump-arrow";
+      arrow.textContent = "▲";
+      this.jumpMarkers.push(
+        new Marker({ element: label }).setLngLat(at(0.5)).addTo(this.map),
+        new Marker({ element: arrow, rotation: bearingDeg(rtl.a.lat, rtl.a.lon, rtl.b.lat, rtl.b.lon), rotationAlignment: "map" })
+          .setLngLat(at(0.8))
+          .addTo(this.map),
+      );
+    }
+  }
+
+  /** The rally points a RETURN_TO_LAUNCH may go to: the PLAN's, or the vehicle's on the DATA map. */
+  setRally(rally: readonly MissionItem[]) {
+    if (rally === this.rally) return;
+    this.rally = rally;
+    this.updateExtras(this.lastHome, this.lastItems);
   }
 
   /** The leg under screen point `at` (map container pixels), as the index of the item it goes
@@ -419,6 +460,7 @@ export class MissionOverlay {
       for (const j of missionJumps(home, items, currentFamily(), firstSeq()))
         if (sel.has(j.index) || hov.has(j.index))
           legs.push({ line: legLine(j.from, j.to, jumpCurve(path, items, j, currentFamily() === COPTER)), selected: sel.has(j.index) });
+    if (this.rtl && (sel.has(this.rtl.index) || hov.has(this.rtl.index))) legs.push({ line: this.rtl.line, selected: sel.has(this.rtl.index) });
     (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: legs.map(({ line, selected: on }) => ({

@@ -138,7 +138,9 @@ export function MapPanel() {
       const f = vehicleListStore("fence").get();
       const r = vehicleListStore("rally").get();
       fenceOverlay.update(f && f.sysid === sel ? f.mission.items : [], null);
-      rallyOverlay.update(r && r.sysid === sel ? r.mission.items : [], null);
+      const rally = r && r.sysid === sel ? r.mission.items : [];
+      rallyOverlay.update(rally, null);
+      missionOverlay.setRally(rally);
     };
     drawLists();
     const unsubLists = [
