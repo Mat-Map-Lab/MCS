@@ -257,6 +257,49 @@ export function departures(home: MissionItem | null, items: readonly MissionItem
   return out;
 }
 
+/** A departure a DO_JUMP adds: the leg from item `from` to item `to` starts at `a`. */
+export interface Rejoin {
+  from: number;
+  to: number;
+  a: LegEnd;
+}
+
+/** The departures the waypoints in order don't fly, that DO_JUMPs add: back to a loiter with no
+ *  exit tangent, it is left from where the jump reached its circle; the next loiter with none is
+ *  then reached from another side too, and so on, until a waypoint that isn't one (from which the
+ *  legs are those flown in order). The Mission Graph flies them after the jump. legsOf checks
+ *  these legs; loitersOf counts those into a LOITER_TO_ALT as arrivals. `dep`: departures'. */
+export function jumpDepartures(
+  home: MissionItem | null,
+  items: readonly MissionItem[],
+  jumps: readonly JumpLine[],
+  loiters: ReadonlyMap<number, LoiterPath>,
+  dep: ReadonlyMap<number, LegEnd> = departures(home, items, loiters),
+): Rejoin[] {
+  const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
+  const out: Rejoin[] = [];
+  for (const j of jumps) {
+    // Repeat 0: never jumps (AP_Mission, PX4). Back to the waypoint it is at: no leg.
+    if (j.repeat === 0 || j.fromIndex === j.toIndex || !items[j.toIndex]) continue;
+    const f = j.fromIndex < 0 ? null : items[j.fromIndex];
+    let from: LegEnd | null = f ? dep.get(j.fromIndex) ?? { lat: f.x, lon: f.y, alt: f.z, frame: f.frame } : homeEnd;
+    let at = j.toIndex;
+    let l = loiters.get(at);
+    while (from && l && !l.exit) {
+      let next = -1;
+      for (let n = at + 1; n < items.length && next < 0; n++) if (isPositional(items[n])) next = n;
+      if (next < 0) break;
+      const reached = loiterEntry(l.circle, from);
+      const it = items[at];
+      from = { lat: reached.lat, lon: reached.lon, alt: it.z, frame: it.frame };
+      out.push({ from: at, to: next, a: from });
+      at = next;
+      l = loiters.get(at);
+    }
+  }
+  return out;
+}
+
 /** Loiter paths (once round, no exit tangents) for `circles`: loitersOf's when it isn't given
  *  loiterPaths'. */
 const pathsOf = (circles: readonly RadiusCircle[]) =>
@@ -296,6 +339,7 @@ export function loitersOf(
 ): LoiterWant[] {
   const homeEnd: LegEnd | null = home && (home.x !== 0 || home.y !== 0) ? { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS } : null;
   const dep = departures(home, items, paths);
+  const rejoins = jumpDepartures(home, items, jumps, paths, dep);
   const out: LoiterWant[] = [];
   for (const c of circles) {
     if (c.kind !== "loiter" || !c.direction) continue;
@@ -318,6 +362,8 @@ export function loitersOf(
         const e = endOf(j.fromIndex);
         if (e) from.push(e);
       }
+      // After a jump back, from the loiter before it left from another side (jumpDepartures).
+      for (const r of rejoins) if (r.to === c.index) from.push(r.a);
     }
     const ends = [at, ...from];
     out.push({
@@ -692,25 +738,13 @@ export function legsOf(
     const b: LegEnd = arrive(j.toIndex, tEnd, a);
     const k = kind(a, b, check && !!f && !GROUND_ENDS.has(f.command) && !GROUND_ENDS.has(t.command));
     if (k.terrain || k.checked) out.push({ to: j.index, a, b, samples: legSamples(a, b), ...k });
-    // Back to a loiter with no exit tangent: it leaves from where the jump reached its circle, a
-    // departure the waypoints in order don't fly (the Mission Graph draws it after the jump). The
-    // next loiter with none is then reached from another side too, and so on: until a waypoint
-    // that isn't one, from which the legs are those already checked.
-    let at = j.toIndex;
-    let reached = b;
-    while (loiters.get(at) && !loiters.get(at)!.exit) {
-      let next = -1;
-      for (let n = at + 1; n < items.length && next < 0; n++) if (isPositional(items[n])) next = n;
-      if (next < 0) break;
-      const from = items[at];
-      const nt = items[next];
-      const a2: LegEnd = { lat: reached.lat, lon: reached.lon, alt: from.z, frame: from.frame };
-      const b2 = arrive(next, { lat: nt.x, lon: nt.y, alt: nt.z, frame: nt.frame }, a2);
-      const k2 = kind(a2, b2, check && !GROUND_ENDS.has(from.command) && !GROUND_ENDS.has(nt.command));
-      if (k2.terrain || k2.checked) out.push({ to: next, a: a2, b: b2, samples: legSamples(a2, b2), ...k2, extra: true });
-      at = next;
-      reached = b2;
-    }
+  }
+  // The departures a jump back adds (jumpDepartures): each merged into its row.
+  for (const r of jumpDepartures(home, items, jumps, loiters, leaving)) {
+    const nt = items[r.to];
+    const b = arrive(r.to, { lat: nt.x, lon: nt.y, alt: nt.z, frame: nt.frame }, r.a);
+    const k = kind(r.a, b, check && !GROUND_ENDS.has(items[r.from].command) && !GROUND_ENDS.has(nt.command));
+    if (k.terrain || k.checked) out.push({ to: r.to, a: r.a, b, samples: legSamples(r.a, b), ...k, extra: true });
   }
   return out;
 }

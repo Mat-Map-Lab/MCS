@@ -302,6 +302,21 @@ describe("loiter circles against the ground", () => {
     expect(distanceM(checked[0].a.lat, checked[0].a.lon, checked[1].a.lat, checked[1].a.lon)).toBeGreaterThan(50);
   });
 
+  it("a LOITER_TO_ALT after a loiter a DO_JUMP comes back to also arrives from that loiter's new side", () => {
+    // W, L1 (Terrain 50, no exit tangent), L2 (LOITER_TO_ALT Relative 200), N, E, then a jump from
+    // E back to L1. Home 200; ground 400 under L1's west side, 200 under its east, 300 round L2.
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 50, 10, 18), wp(40.03, -86.99, 200, 3, 31), wp(40.05, -86.99, 100), wp(40, -86.96, 100), { ...wp(0, 0, 0), command: 177 }];
+    const jump = { index: 5, from: { lat: 40, lon: -86.96 }, to: { lat: 40, lon: -86.99 }, fromIndex: 4, toIndex: 1, target: 2, repeat: 1 };
+    const circles = [circle(1, items[1], 500), circle(2, items[2], 500)];
+    const w = loitersOf(home, items, circles, [jump]).find((l) => l.index === 2)!;
+    expect(w.from).toHaveLength(2);
+    const sides = w.sources.map((p) => (p.lon < -86.99 ? "west" : "east"));
+    expect(sides.sort()).toEqual(["east", "west"]);
+    // In order it arrives at 450 m; after the jump at 250 m, 50 m below the 300 m around L2.
+    const sourceGround = w.sources.map((p) => (p.lon < -86.99 ? 400 : 200));
+    expect(loiterClearance(w, w.samples.map(() => 300), 200, false, sourceGround)!.m).toBeCloseTo(-50, 6);
+  });
+
   it("a Terrain loiter follows the ground; checked above home only", () => {
     const items = [wp(40, -86.99, 60, 10, 17)];
     const [w] = loitersOf(home, items, [circle(0, items[0])]);
