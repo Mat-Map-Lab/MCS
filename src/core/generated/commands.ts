@@ -96,7 +96,7 @@ export interface Commands {
   param_docs_remove: { args: { firmware: Firmware; version?: string | null }; result: void };
   param_meta: { args: { firmware: Firmware; sysid?: number | null }; result: MetaSet };
   param_read: { args: { sysid: number; name: string }; result: number };
-  param_set: { args: { sysid: number; compid?: number | null; name: string; value: number; ptype: number }; result: number };
+  param_set: { args: { link: number; sysid: number; compid?: number | null; name: string; value: number; ptype: number }; result: number };
   params_commit: { args: { sysid: number; compid?: number | null }; result: void };
   params_download: { args: { sysid: number; compid?: number | null }; result: ParamSet };
   params_load_file: { args: { path: string }; result: Array<[string, number]> };

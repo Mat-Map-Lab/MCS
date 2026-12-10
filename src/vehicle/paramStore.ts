@@ -129,7 +129,7 @@ export function findParam(sysid: number, names: string[]): Param | undefined {
 export async function writeParamNow(sysid: number, name: string, value: number): Promise<number> {
   const p = findParam(sysid, [name]);
   if (!p) throw new Error(`${name || "(no name)"} isn't in this vehicle's parameter list (read the parameters first)`);
-  const got = await api.paramSet(sysid, null, name, value, p.ptype);
+  const got = await api.paramSet(paramStore.get().link, sysid, null, name, value, p.ptype);
   const cur = paramStore.get();
   setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
   if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
@@ -366,7 +366,7 @@ export async function writePending(): Promise<WriteResult> {
       continue;
     }
     try {
-      const got = await api.paramSet(s.sysid, s.compid, name, value, p.ptype);
+      const got = await api.paramSet(s.link, s.sysid, s.compid, name, value, p.ptype);
       const cur = paramStore.get();
       const params = cur.params.map((x) => (x.name === name ? { ...x, value: got } : x));
       const pending = new Map(cur.pending);

@@ -620,24 +620,32 @@ struct Track {
     air_total_ms: u64,
     /// Meters over the ground while flying.
     distance: f64,
+    /// Battery 1 over the same flight: the mAh it had used and `distance` when both were first
+    /// known, and the mAh used since (not counted on after landing).
+    used_from: Option<(f64, f64)>,
+    used: f64,
     /// The last position counted: when, and where if it had one.
     last: Option<(u32, Option<(f64, f64)>)>,
 }
 
 impl Track {
-    fn armed(&mut self, armed: bool) {
-        if !armed {
+    fn armed(&mut self, v: &VehicleState) {
+        if !v.armed {
             self.armed_at = None; // the flight's time and distance stay readable after landing
         } else if self.armed_at.is_none() {
             if let Some(now) = self.boot_ms {
                 (self.armed_at, self.air_ms, self.distance) = (Some(now), 0, 0.0);
+                (self.used_from, self.used) = (None, 0.0);
             }
+        }
+        if let (Some(_), Some(used)) = (self.armed_at, used_mah(v, 0)) {
+            self.used = used - self.used_from.get_or_insert((used, self.distance)).0;
         }
     }
 
     fn position(&mut self, v: &VehicleState, at: u32) {
         self.boot_ms = Some(at);
-        self.armed(v.armed);
+        self.armed(v);
         let here = v.has_position.then_some((v.lat, v.lon));
         if let Some((t, from)) = self.last {
             let dt = at.wrapping_sub(t);
@@ -651,6 +659,11 @@ impl Track {
         }
         self.last = Some((at, here));
     }
+}
+
+/// The charge battery `i` (from 0) has given since the vehicle booted.
+fn used_mah(v: &VehicleState, i: usize) -> Option<f64> {
+    Some(f(v.batteries.iter().find(|b| usize::from(b.id) == i)?.consumed?) / 3.6)
 }
 
 /// In the air: the vehicle says so, or (when it doesn't say) armed and off the ground or moving.
@@ -950,12 +963,13 @@ impl Vehicle<'_> {
         self.v.batteries.iter().find(|b| usize::from(b.id) == i)
     }
     fn used_mah(&self, i: usize) -> Option<f64> {
-        Some(f(self.battery(i)?.consumed?) / 3.6)
+        used_mah(self.v, i)
     }
+    /// Charge and distance of this flight (since arming, or since MCS heard both).
     fn mah_per_km(&self) -> Option<f64> {
+        let flown = self.track.distance - self.track.used_from?.1;
         // Not from the first meters: the climb-out would count for the whole flight.
-        (self.track.distance > 100.0).then_some(())?;
-        self.used_mah(0).filter(|&x| x > 0.0).map(|x| x / (self.track.distance / 1000.0))
+        (flown > 100.0 && self.track.used > 0.0).then(|| self.track.used / (flown / 1000.0))
     }
     fn home_distance(&self) -> Option<f64> {
         let h = self.v.home?;
@@ -1122,7 +1136,7 @@ impl Sources {
                 }
                 h.last_text = Some(text);
             }
-            MavMessage::HEARTBEAT(_) => h.track.armed(v.armed),
+            MavMessage::HEARTBEAT(_) => h.track.armed(v),
             MavMessage::GLOBAL_POSITION_INT(p) => h.track.position(v, p.time_boot_ms),
             // Not the one already heard again (a played log repeats the last one after a jump).
             MavMessage::CAMERA_FEEDBACK(_) if h.latest.get(&(m.message_id(), 0)) != Some(m) => h.track.photo_at = h.track.boot_ms,
@@ -1353,6 +1367,38 @@ mod tests {
         assert_eq!(r.text("flightTime"), "1:40", "still readable after landing");
         r.arm(true);
         assert_eq!((r.text("flightTime"), r.text("flightTimeTotal")), ("0:00".into(), "1:40".into()));
+    }
+
+    #[test]
+    fn charge_per_km_counts_one_flight() {
+        let mut r = Rig::new();
+        // `mah` used since boot, `percent` left.
+        fn battery(r: &mut Rig, mah: i32, percent: i8) {
+            r.hear(MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { current_consumed: mah, battery_remaining: percent, ..Default::default() }));
+        }
+        r.at(1000, 418_500_000, 0);
+        battery(&mut r, 100, 98);
+        let mut t = 1000;
+        let mut lat = 418_500_000;
+        // Arm, fly 1112 m north using 10 mAh a second for 100 s, land.
+        for (before, per_km) in [(100, 899.0), (2100, 899.0)] {
+            battery(&mut r, before, 80);
+            r.arm(true);
+            assert_eq!(r.get("mahPerKm"), None, "nothing flown yet");
+            for i in 1..=100 {
+                (t, lat) = (t + 1000, lat + 1000);
+                battery(&mut r, before + i * 10, 50);
+                r.at(t, lat, 50_000);
+            }
+            assert!((r.number("mahPerKm") - per_km).abs() < 10.0, "{}", r.number("mahPerKm"));
+            // As much left as used since boot (50 %).
+            let left = f64::from(before + 1000) / r.number("mahPerKm") * 1000.0;
+            assert!((r.number("distLeft") - left).abs() < 1.0);
+            r.arm(false);
+            battery(&mut r, before + 1500, 45); // on the ground
+            r.at(t + 1, lat, 0);
+            assert!((r.number("mahPerKm") - per_km).abs() < 10.0, "as it was at landing");
+        }
     }
 
     #[test]

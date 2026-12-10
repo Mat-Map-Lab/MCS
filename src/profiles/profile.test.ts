@@ -162,6 +162,19 @@ describe("export and import", () => {
     expect(get("hud.userItems.v1")).toEqual(merged);
   });
 
+  it("a profile at the default HUD layout resets it, but not the place of items made here", async () => {
+    const mine = { x: 0.2, y: 0.3, scale: 1, visible: true };
+    for (const knowsItems of [{ "hud.layout.v1": ["roll", "user:theirs"] }, undefined]) {
+      put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 2 }, "user:b": mine });
+      put("hud.userItems.v1", [{ id: "user:b", text: "only here" }]);
+      await boot();
+      await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
+        { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"], ...(knowsItems ? { knowsItems } : {}) },
+      ] }, ["hud"]);
+      expect(get("hud.layout.v1")).toEqual({ "user:b": mine });
+    }
+  });
+
   it("replaces a screen's layout and forgets the copies it had", async () => {
     put("layout.flightData.v2", layout("hud", "quick~old"));
     put("quick.fields@quick~old", ["x"]);

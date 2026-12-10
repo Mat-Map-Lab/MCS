@@ -92,8 +92,9 @@ export const api = {
   // VEHICLE: parameters
   // `compid`: the component of `sysid` (connection bar); null means its autopilot.
   paramsDownload: (sysid: number, compid: number | null) => call("params_download", { sysid, compid }),
-  paramSet: (sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
-    call("param_set", { sysid, compid, name, value, ptype }),
+  /** `link`: `LinkStatus.link` the value was chosen on; fails once another link is open. */
+  paramSet: (link: number, sysid: number, compid: number | null, name: string, value: number, ptype: number) =>
+    call("param_set", { link, sysid, compid, name, value, ptype }),
   paramsCommit: (sysid: number, compid: number | null) => call("params_commit", { sysid, compid }),
   /** One parameter of `sysid`'s autopilot by name (not the full list; mission/fallbacks.ts). */
   paramRead: (sysid: number, name: string) => call("param_read", { sysid, name }),

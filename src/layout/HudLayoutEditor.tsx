@@ -22,6 +22,7 @@ import {
   widgetBox,
   widgetById,
 } from "../panels/hud/hudWidgets";
+import { isUiLocked, useUiLocked } from "../shell/uiLock";
 import "./layout.css";
 
 /** "match" previews at the DATA screen HUD's exact size (zoomed to fit), so it is 1:1. */
@@ -113,11 +114,14 @@ function snapAxis(lo: number, size: number, targets: Target[], threshold: number
   return { delta, guides };
 }
 
+const LOCKED = "Screens and panels are locked (🔓 in the top bar unlocks them)";
+
 export function HudLayoutEditor() {
   // Re-render on any layout change; read the merged layout (defaults + saved).
   useSetting(HUD_LAYOUT_KEY, {});
   useSetting(USER_ITEMS_KEY, []);
   useStore(extraSourcesStore); // names user items without a text
+  const locked = useUiLocked();
   const layout = getHudLayout();
   const widgets = hudWidgets();
   const [source, setSource] = useSetting<"demo" | "live">("layout.hud.preview", "demo");
@@ -259,6 +263,7 @@ export function HudLayoutEditor() {
 
   /** A new user item, shown in the middle under the horizon (each a line lower than the last). */
   const addItem = () => {
+    if (isUiLocked()) return;
     const line = widgets.filter((w) => w.id.startsWith(USER_PREFIX)).length % 6;
     const id = addUserItem();
     update(id, { x: 0.5, y: 0.6 + line * 0.05, visible: true });
@@ -364,7 +369,11 @@ export function HudLayoutEditor() {
                 ))}
               </div>
               <div className="hud-add-item">
-                <button onClick={addItem} title="Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…">
+                <button
+                  onClick={addItem}
+                  disabled={locked}
+                  title={locked ? LOCKED : "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"}
+                >
                   Add user item
                 </button>
               </div>
@@ -406,8 +415,10 @@ export function HudLayoutEditor() {
                     confirmId="delete"
                     label="Delete item"
                     confirmLabel="Delete it?"
-                    title="Delete this item (Hide keeps it for later)"
+                    disabled={locked}
+                    title={locked ? LOCKED : "Delete this item (Hide keeps it for later)"}
                     onConfirm={() => {
+                      if (isUiLocked()) return;
                       setSelected(null);
                       deleteUserItem(sel.id);
                       resetHudLayout(sel.id);

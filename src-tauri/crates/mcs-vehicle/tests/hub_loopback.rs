@@ -184,7 +184,7 @@ fn hub_lists_components_and_targets_their_parameters() {
     // autopilot answering with a parameter of the same name doesn't count.
     let setter = {
         let hub = hub.clone();
-        std::thread::spawn(move || mcs_vehicle::params::set(&hub, 1, Some(0), "ADSB_SQUAWK", 1200.0, 6))
+        std::thread::spawn(move || mcs_vehicle::params::set(&hub, hub.link_id(), 1, Some(0), "ADSB_SQUAWK", 1200.0, 6))
     };
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut target = None;
@@ -206,6 +206,10 @@ fn hub_lists_components_and_targets_their_parameters() {
     vehicle.send(&autopilot, &echo(7000.0)).unwrap();
     vehicle.send(&adsb, &echo(1200.0)).unwrap();
     assert_eq!(setter.join().unwrap(), Ok(1200.0));
+
+    // A write started on a link that has gone since isn't sent on the one open now.
+    let old_link = hub.link_id() - 1;
+    assert_eq!(mcs_vehicle::params::set(&hub, old_link, 1, Some(0), "ADSB_SQUAWK", 1300.0, 6), Err("the link changed".into()));
 
     hub.disconnect();
     assert!(hub.snapshot().components.is_empty(), "the list is forgotten with the link");

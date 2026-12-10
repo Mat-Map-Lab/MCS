@@ -229,6 +229,11 @@ fn clear_state(shared: &Shared) {
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
 
+/// Something was heard on the link open now.
+fn heard_any(shared: &Shared) -> bool {
+    !shared.components.lock().unwrap().is_empty()
+}
+
 /// Where a link being opened is: its reader runs before it is announced.
 enum Opening {
     Pending,
@@ -369,13 +374,14 @@ impl Hub {
             let (shared, description, reconnect, config) = (self.shared.clone(), description.clone(), self.reconnect.clone(), config.clone());
             let playback = config.is_playback();
             move |err: String| {
+                let heard = heard_any(&shared);
                 emit_link(&shared, LinkStatus {
                     link: 0, // set by emit_link
                     connected: false,
                     description: description.clone(),
                     error: Some(err),
                     playback,
-                    reconnecting: reconnect.link_lost(&config),
+                    reconnecting: reconnect.link_lost(&config, heard),
                 })
             }
         };
@@ -529,14 +535,15 @@ impl Hub {
         }
         let due = lost.tried.is_none_or(|t| t.elapsed() >= reconnect::RETRY);
         if due && reconnect::port_present(&lost.config) {
-            // Taken before opening: a link that drops again at once is a new wait.
-            self.reconnect.take();
+            // Before opening: it may drop again at once.
+            self.reconnect.reopening();
             clear_state(&self.shared);
             log::info!("{description} is back: reconnecting");
             if self.open(lost.config.clone()).is_ok() {
                 return;
             }
             // Not ready yet, or another program took it.
+            self.reconnect.take();
             self.reconnect.put_back(Lost { tried: Some(Instant::now()), ..lost });
         }
     }
@@ -551,7 +558,7 @@ impl Hub {
         let config = self.link.lock().unwrap().as_ref().map(|l| l.config.clone());
         let Some(config @ LinkConfig::Serial { .. }) = config else { return };
         if self.link_status().connected && !reconnect::port_present(&config) {
-            let reconnecting = self.reconnect.link_lost(&config);
+            let reconnecting = self.reconnect.link_lost(&config, heard_any(&self.shared));
             emit_link(&self.shared, LinkStatus {
                 link: 0,
                 connected: false,

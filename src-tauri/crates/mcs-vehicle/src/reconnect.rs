@@ -36,7 +36,7 @@ impl Default for Timing {
 pub(crate) struct Lost {
     pub config: LinkConfig,
     pub since: Instant,
-    /// The last time its port was there but didn't open.
+    /// The last time its port was there but didn't open, or dropped again at once.
     pub tried: Option<Instant>,
 }
 
@@ -48,6 +48,9 @@ pub(crate) const RETRY: Duration = Duration::from_secs(2);
 pub(crate) struct Reconnect {
     enabled: AtomicBool,
     lost: Mutex<Option<Lost>>,
+    /// What was waited for when the link was last opened again. Opening isn't being back: until
+    /// something is heard on it, another drop goes on with the same wait.
+    reopened: Mutex<Option<Lost>>,
 }
 
 impl Reconnect {
@@ -59,13 +62,23 @@ impl Reconnect {
         self.enabled.load(Ordering::Relaxed)
     }
 
-    /// A link dropped by itself: is it one to wait for?
-    pub fn link_lost(&self, config: &LinkConfig) -> bool {
+    /// A link dropped by itself: is it one to wait for? `heard`: a vehicle (or any component)
+    /// was heard on it.
+    pub fn link_lost(&self, config: &LinkConfig, heard: bool) -> bool {
+        let earlier = self.reopened.lock().unwrap().take().filter(|_| !heard);
         let wait = self.enabled() && comes_back(config);
         if wait {
-            self.put_back(Lost { config: config.clone(), since: Instant::now(), tried: None });
+            let now = Instant::now();
+            let (since, tried) = earlier.map_or((now, None), |l| (l.since, Some(now)));
+            self.put_back(Lost { config: config.clone(), since, tried });
         }
         wait
+    }
+
+    /// The link waited for is about to be opened again.
+    pub fn reopening(&self) {
+        let lost = self.lost.lock().unwrap().take();
+        *self.reopened.lock().unwrap() = lost;
     }
 
     pub fn put_back(&self, lost: Lost) {
@@ -78,6 +91,7 @@ impl Reconnect {
 
     /// Stop waiting; what was waited for.
     pub fn take(&self) -> Option<Lost> {
+        *self.reopened.lock().unwrap() = None;
         self.lost.lock().unwrap().take()
     }
 }
@@ -197,6 +211,40 @@ mod tests {
         assert!(!hub.is_connected());
     }
 
+    /// A port that opens but fails again and again doesn't start the wait over.
+    #[test]
+    fn a_link_that_keeps_dropping_unheard_is_given_up() {
+        let (hub, rx) = setup(Duration::from_millis(300));
+        let (port, board, _) = plug_in(&hub);
+        drop(board);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        drop(port.accept().unwrap().0);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        let end = rx.recv_timeout(WAIT).unwrap();
+        assert!(!end.connected && !end.reconnecting && end.error.unwrap().contains("CONNECT"));
+    }
+
+    #[test]
+    fn a_link_heard_since_it_was_back_is_waited_for_anew() {
+        let r = Reconnect::default();
+        r.set_enabled(true);
+        let serial = LinkConfig::Serial { port: "COM9".into(), baud: 115_200 };
+        assert!(r.link_lost(&serial, true));
+        let first = r.waiting().unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        r.reopening();
+        assert!(r.waiting().is_none());
+        assert!(r.link_lost(&serial, false));
+        let again = r.waiting().unwrap();
+        assert!(again.since == first.since && again.tried.is_some(), "the same wait, after a pause");
+        r.reopening();
+        assert!(r.link_lost(&serial, true));
+        let new = r.waiting().unwrap();
+        assert!(new.since > first.since && new.tried.is_none());
+    }
+
     /// The reader may fail before `connect` has announced the link.
     #[test]
     fn a_link_that_fails_as_it_opens_is_never_left_connected() {
@@ -230,12 +278,12 @@ mod tests {
     fn switched_off_or_on_another_kind_of_link_nothing_is_waited_for() {
         let r = Reconnect::default();
         let serial = LinkConfig::Serial { port: "COM9".into(), baud: 115_200 };
-        assert!(!r.link_lost(&serial));
+        assert!(!r.link_lost(&serial, true));
         r.set_enabled(true);
-        assert!(!r.link_lost(&LinkConfig::UdpIn { port: 1, local_only: true }));
-        assert!(!r.link_lost(&LinkConfig::Tlog { path: "x.tlog".into() }));
+        assert!(!r.link_lost(&LinkConfig::UdpIn { port: 1, local_only: true }, true));
+        assert!(!r.link_lost(&LinkConfig::Tlog { path: "x.tlog".into() }, true));
         assert!(r.waiting().is_none());
-        assert!(r.link_lost(&serial));
+        assert!(r.link_lost(&serial, true));
         assert!(r.waiting().is_some());
     }
 }

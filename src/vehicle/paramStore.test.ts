@@ -48,6 +48,7 @@ describe("a parameter list read before the link changed", () => {
     expect(ps.fromAutopilot(ps.paramStore.get(), v)).toBe(true);
     expect(ps.paramStore.get().pending.get("WP_LOITER_RAD")).toBe(90); // still the user's to write
     expect((await ps.writePending()).written).toHaveLength(1);
+    expect(app.commands().filter((c) => c.cmd === "param_set").map((c) => c.args.link)).toEqual([2]); // Rust refuses any other
   });
 });
 

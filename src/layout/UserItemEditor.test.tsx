@@ -170,6 +170,14 @@ describe("LAYOUT > AHRS / HUD", () => {
     expect(screen.getByLabelText("Text")).toHaveValue("Payload");
     fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
     expect(screen.getAllByText("Payload").length).toBeGreaterThan(0); // in the element list
+    // Locked: items are neither added nor deleted, and an open question goes.
+    const { uiLockStore } = await import("../shell/uiLock");
+    fireEvent.click(screen.getByRole("button", { name: "Delete item" }));
+    act(() => uiLockStore.set(true));
+    expect(screen.queryByRole("button", { name: /Delete it\?/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Delete item" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add user item" })).toBeDisabled();
+    act(() => uiLockStore.set(false));
     // Selecting another item takes the question back.
     let other = "";
     act(() => {

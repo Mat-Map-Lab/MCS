@@ -487,7 +487,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     // back to default; the ones it didn't know (newer than that MCS) keep this computer's value,
     // and so do the HUD items the user made here (mergeItems).
     const knows = new Set(strings(part.knows));
-    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && k !== USER_ITEMS_KEY && all.includes(k)) plan.writes.push([k, undefined]);
+    for (const k of cat.keys) if (k !== "screens.v1" && !(k in settings) && knows.has(k) && !kept.has(k) && k !== USER_ITEMS_KEY && all.includes(k)) plan.writes.push([k, unknownItems(k, part)]);
     plan.applied.push(cat.label);
   }
 
@@ -565,6 +565,17 @@ function mergeItems(key: string, v: unknown, part: ProfilePart): unknown {
   for (const id of knew) if (!(id in v) || usable(id)) delete out[id];
   for (const [id, x] of Object.entries(v)) if (usable(id)) out[id] = x;
   return out;
+}
+
+/** A setting the profile doesn't carry (it was at its default there): undefined, or this computer's
+ *  items the profile's writer didn't know (the place of a HUD item made here). A profile from
+ *  before they listed items knew no user items. */
+function unknownItems(key: string, part: ProfilePart): unknown {
+  const here = savedValue(key);
+  if (!(key in ITEM_SETTINGS) || !isObj(here)) return undefined;
+  const listed = isObj(part.knowsItems) && Array.isArray(part.knowsItems[key]) ? new Set(strings(part.knowsItems[key])) : null;
+  const mine = Object.entries(here).filter(([id]) => (listed ? !listed.has(id) : id.startsWith(USER_PREFIX)));
+  return mine.length ? Object.fromEntries(mine) : undefined;
 }
 
 /** Things inside a setting that this version may not have (HUD elements, Actions tiles…). */
