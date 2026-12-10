@@ -17,6 +17,7 @@ import { kindNoun, loadMission, markSaved, toMission } from "../mission/planStor
 import { vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
+import { validColor } from "../shell/buttonColor";
 import { screenById } from "../shell/screens";
 import { toast } from "../shell/toast";
 import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
@@ -303,6 +304,7 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
       holdMs: Number.isFinite(Number(c.holdMs)) ? Math.max(MIN_HOLD_MS, Math.min(MAX_HOLD_MS, Number(c.holdMs))) : 3000,
       revertOnRefusal: type === "switch" && c.revertOnRefusal === true,
       allowArmed: c.allowArmed !== false,
+      color: validColor(c.color),
     };
     if (unknown.length) leftOut.push({ name: `${type === "button" ? "Button" : "Switch"} "${control.name}"`, unknown });
     return control;

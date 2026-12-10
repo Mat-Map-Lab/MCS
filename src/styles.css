@@ -57,6 +57,12 @@ button.active { background: var(--accent-dim); border-color: var(--accent); }
 button.primary { background: var(--accent-dim); border-color: var(--accent); font-weight: 600; }
 button.danger { background: var(--danger-dim); border-color: var(--danger); font-weight: 600; }
 button.confirm { background: var(--danger); border-color: #ff8080; color: #fff; font-weight: 700; }
+/* A color the user gave a button (shell/buttonColor.ts): set on the button or on its tile. Asking to
+   confirm stays red; active / on shows as a ring. */
+button.btn-color:not(.confirm), .btn-color button:not(.confirm) { background: var(--btn-color); border-color: color-mix(in srgb, var(--btn-color) 65%, #fff); color: var(--btn-text); }
+button.btn-color:hover:not(:disabled):not(.confirm), .btn-color button:hover:not(:disabled):not(.confirm) { border-color: var(--btn-text); }
+.btn-color button.active:not(.confirm), button.btn-color.on:not(.confirm), button.btn-color.pressed:not(.confirm) { box-shadow: inset 0 0 0 2px var(--btn-text); }
+button.btn-color:not(.confirm) .logic-panel-state { color: inherit; }
 /* ConfirmButton: both labels in one cell, so asking to confirm never resizes the button. The
    bold confirm style is reserved too (bold text is wider). */
 .confirm-stack { display: inline-grid; position: relative; }
@@ -706,6 +712,12 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .color-swatch.selected { border-color: #fff; }
 .color-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px 2px; }
 .color-actions label { display: flex; align-items: center; gap: 6px; }
+.color-field .win-menu-form { width: 174px; padding: 0; }
+.color-field .color-swatches, .color-field .color-actions { padding-left: 0; padding-right: 0; }
+.ctl-editor > .color-field { margin-top: 12px; }
+.color-field .color-swatch { border-color: var(--border); }
+.color-field .color-swatch:hover:not(:disabled) { border-color: var(--text-muted); }
+.color-field .color-swatch.selected { border-color: var(--text); }
 .color-actions input[type="color"] { width: 32px; height: 22px; padding: 0; border: none; background: none; }
 
 /* ---------- HUD host + detail panels (pre-arm / EKF / VIBE) ---------- */

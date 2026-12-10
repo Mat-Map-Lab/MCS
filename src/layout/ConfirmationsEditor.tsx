@@ -9,6 +9,7 @@ import { useStore } from "../core/store";
 import { controlsStore, saveControls } from "../logic/engine";
 import { ACTION_BY_KIND, type LogicControl } from "../logic/model";
 import { MAIN, getPresetGrid, usePresets } from "../panels/actions/actionsGrid";
+import { buttonColor } from "../shell/buttonColor";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import {
   CONFIRMABLE, type ConfirmMode, type ConfirmStyle, type ConfirmableDef, MODE_LABEL, allowsArmed, getConfirmStyle, offersOnlyArmed, resetConfirmStyles, sameStyle, setConfirmStyle,
@@ -88,6 +89,7 @@ function ConfirmRow(props: {
   const { style: s, def } = props;
   const [tried, setTried] = useState(false);
   const isDefault = sameStyle(s, def);
+  const color = buttonColor(props.sample.color);
   return (
     <div className="confirm-row">
       <span className="confirm-row-label" title={props.hint}>
@@ -103,7 +105,8 @@ function ConfirmRow(props: {
           label={props.sample.label}
           confirmLabel={props.sample.confirmLabel}
           styleOverride={{ ...s, allowArmed: true, onlyArmed: false }}
-          className={props.sample.className}
+          className={`${props.sample.className ?? ""} ${color.className}`}
+          style={color.style}
           title="Try this confirmation (does nothing)"
           onConfirm={() => {
             setTried(true);

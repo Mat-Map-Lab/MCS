@@ -37,7 +37,7 @@ description: "Use when changing logic functions (SYSTEM > Logic Functions, crate
   runs them on `logic_press` / `logic_set_switch` (`run_control`, COMMAND_ACK via
   `Hub::command_long_ack`) and returns an `ActionOutcome` each, shown on the button
   (`logic/ControlButton.tsx`; asks first, in `confirm`'s style, only before a vehicle action).
-  `revertOnRefusal`: a refused switch goes back. Reboot while armed is sent (as MP). Pressed on the Logic
+  `color`: its color on every page (mcs-actions skill). `revertOnRefusal`: a refused switch goes back. Reboot while armed is sent (as MP). Pressed on the Logic
   Controls module and the Actions tab. Export / import: JSON
   `{ format: "mcs-logic-functions" }`, copies with new ids (unknown parts left out; function off).
   The editor shows a one-sentence summary and each condition's live value.
