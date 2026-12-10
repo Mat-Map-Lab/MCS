@@ -1,0 +1,120 @@
+// The curve a copter flies to a SPLINE_WAYPOINT: one shape for the PLAN / DATA maps, the Mission
+// Graph and the ground check, so the line drawn is the line checked.
+//
+// ArduCopter flies a spline leg as a cubic Hermite curve between its ends (AC_WPNav and
+// SplineCurve, read for their behavior). The vector it leaves the start with, and the one it
+// reaches the end with, follow its legs before and after:
+// - start: stopped there (no leg before, a hold, a non-waypoint, or the altitude frame changes
+//   between Terrain and not) → none; after a straight leg → that leg (its whole length); after a
+//   spline → that spline's end vector;
+// - end: stops there (no leg after, a delay, or the frame changes) → none; a straight leg after →
+//   from the end to the next point; a spline after → from the start to the next point;
+// - both scaled down together when their lengths add up to more than four times the leg (no big
+//   swing out before a short leg).
+// With neither vector it is the straight line.
+
+import type { MissionItem } from "../core/types";
+
+export const SPLINE_WAYPOINT = 82;
+const TERRAIN = 10;
+const WAYPOINT = 16;
+
+export type Pt = { lat: number; lon: number };
+type V = [number, number];
+
+/** A leg's end, in the order flown. */
+export interface SplineEnd extends Pt {
+  /** The leg to it is a spline. */
+  spline: boolean;
+  /** The vehicle flies through it without stopping (a waypoint or spline waypoint, no delay). */
+  through: boolean;
+  /** Its altitude is above terrain (Terrain frame): a change between legs stops the vehicle. */
+  terrain?: boolean;
+}
+
+/** Whether a mission item is flown through without stopping (for SplineEnd.through). */
+export const flownThrough = (it: MissionItem | null | undefined): boolean =>
+  !!it && (it.command === WAYPOINT || it.command === SPLINE_WAYPOINT) && !(it.param1 > 0);
+
+/** Points along each curve (evenly spaced), and the steps it is computed in first. */
+const STEPS = 64;
+const FINE = 1024;
+
+/** Points along the spline leg to `ends[k]` (from `ends[k - 1]`), STEPS + 1 of them evenly spaced
+ *  along it (the middle one halfway), its ends exactly on the two points; null when that leg is
+ *  straight or there is none before it. */
+export function splineCurve(ends: readonly SplineEnd[], k: number): Pt[] | null {
+  const b = ends[k];
+  const a = ends[k - 1];
+  if (!b?.spline || !a) return null;
+  // East / north meters from `a` (the short way round the antimeridian).
+  const cos = Math.cos((a.lat * Math.PI) / 180);
+  const M = 111_320;
+  const en = (p: Pt): V => [((((p.lon - a.lon + 540) % 360) - 180) * M * cos), (p.lat - a.lat) * M];
+  const sub = (p: V, q: V): V => [p[0] - q[0], p[1] - q[1]];
+  const B = en(b);
+  const len = Math.hypot(B[0], B[1]);
+  if (len < 1) return [{ lat: a.lat, lon: a.lon }, { lat: b.lat, lon: b.lon }];
+  const none: V = [0, 0];
+  const sameFrame = (p: SplineEnd, q: SplineEnd) => !!p.terrain === !!q.terrain;
+  // The end vector of the spline from ends[j - 1] to ends[j] (in meters from `a`).
+  const endVec = (j: number): V => {
+    const next = ends[j + 1];
+    if (!next || !ends[j].through || !sameFrame(ends[j], next)) return none;
+    return sub(en(next), en(next.spline ? ends[j - 1] : ends[j]));
+  };
+  const before = ends[k - 2];
+  const v0: V = !before || !a.through || !sameFrame(a, b) ? none : a.spline ? endVec(k - 1) : sub(none, en(before));
+  const v1 = endVec(k);
+  const sum = Math.hypot(v0[0], v0[1]) + Math.hypot(v1[0], v1[1]);
+  const scale = sum > 4 * len ? (4 * len) / sum : 1;
+  // Finely along the curve, then STEPS + 1 points evenly spaced by length (the curve's own
+  // parameter bunches them where a long end vector makes it slow).
+  const fine: V[] = [];
+  const dist = [0];
+  for (let s = 0; s <= FINE; s++) {
+    const u = s / FINE;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    const h10 = (u3 - 2 * u2 + u) * scale;
+    const h01 = -2 * u3 + 3 * u2;
+    const h11 = (u3 - u2) * scale;
+    fine.push([h10 * v0[0] + h01 * B[0] + h11 * v1[0], h10 * v0[1] + h01 * B[1] + h11 * v1[1]]);
+    if (s) dist.push(dist[s - 1] + Math.hypot(fine[s][0] - fine[s - 1][0], fine[s][1] - fine[s - 1][1]));
+  }
+  const out: Pt[] = [];
+  for (let s = 0, j = 0; s <= STEPS; s++) {
+    const at = (dist[FINE] * s) / STEPS;
+    while (j < FINE - 1 && dist[j + 1] < at) j++;
+    const f = dist[j + 1] > dist[j] ? (at - dist[j]) / (dist[j + 1] - dist[j]) : 0;
+    const x = fine[j][0] + (fine[j + 1][0] - fine[j][0]) * f;
+    const y = fine[j][1] + (fine[j + 1][1] - fine[j][1]) * f;
+    let lon = a.lon + x / (M * cos);
+    if (lon > 180) lon -= 360;
+    else if (lon < -180) lon += 360;
+    out.push({ lat: a.lat + y / M, lon });
+  }
+  out[0] = { lat: a.lat, lon: a.lon };
+  out[STEPS] = { lat: b.lat, lon: b.lon };
+  return out;
+}
+
+/** The spline legs of a mission drawn in list order (geo.ts's missionPath: home, then each
+ *  positional item), by the index of the item each goes to; none unless a copter flies it. */
+export function pathCurves(
+  path: readonly { index: number; lat: number; lon: number }[],
+  items: readonly MissionItem[],
+  copter: boolean,
+): Map<number, Pt[]> {
+  const out = new Map<number, Pt[]>();
+  if (!copter || !items.some((it) => it.command === SPLINE_WAYPOINT)) return out;
+  const ends: SplineEnd[] = path.map((p) => {
+    const it = p.index >= 0 ? items[p.index] : null;
+    return { lat: p.lat, lon: p.lon, spline: it?.command === SPLINE_WAYPOINT, through: flownThrough(it), terrain: it?.frame === TERRAIN };
+  });
+  ends.forEach((_, k) => {
+    const curve = splineCurve(ends, k);
+    if (curve) out.set(path[k].index, curve);
+  });
+  return out;
+}

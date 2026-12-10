@@ -75,7 +75,8 @@ export function MissionGraphPanel() {
   const catalog = useStore(catalogStore);
   const legs = useMemo(() => {
     const circles = missionRadii(plan.items, family, (n) => fallbacks.get(n));
-    return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), loiterPaths(plan.items, family, circles));
+    const rtl = { family, param: (n: string) => fallbacks.get(n) };
+    return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), loiterPaths(plan.items, family, circles), rtl);
     // `catalog`: the columns missionRadii reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan.home, plan.items, family, seq0, fallbacks, catalog]);

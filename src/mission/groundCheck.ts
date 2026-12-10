@@ -8,11 +8,11 @@ import { useStore } from "../core/store";
 import type { MissionItem } from "../core/types";
 import { type Units, convert, unit, useUnits } from "../core/units";
 import { COPTER, type Family, PLANE, catalogStore, getField } from "./catalog";
-import { useFallbackValues } from "./fallbacks";
+import { ASSUMED_PARAMS, useFallbackValues } from "./fallbacks";
 import { missionJumps } from "./jumps";
 import { missionRadii } from "./radii";
 import {
-  ALT_SLOPE_MIN_DEFAULT, type CircleClearance, type Clearance, type LoiterState, type TerrainLegState, loiterPaths, useClearance, useLoiterClearances,
+  ALT_SLOPE_MIN_DEFAULT, type Clearance, type Impact, type LoiterState, type TerrainLegState, loiterPaths, useClearance, useLoiterClearances,
   useTerrainLegs,
 } from "./terrainLegs";
 import { terrainOffStore } from "./terrainOff";
@@ -28,7 +28,13 @@ export interface GroundMark {
   kind: "leg" | "loiter";
   lat?: number;
   lon?: number;
+  /** A leg mark: where its leg starts, so it goes on that leg only (a row's legs after a DO_JUMP
+   *  end at the same waypoint; graphs.routeMarks). */
+  start?: { lat: number; lon: number };
 }
+
+/** NAV_RETURN_TO_LAUNCH. */
+const RTL = 20;
 
 const COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
 
@@ -58,32 +64,42 @@ export function groundMarksOf(
     ? "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
     : "the SRTM surface (ground, buildings or trees)";
   /** Below the ground: red; within the caution distance of it (SYSTEM > Settings): yellow. */
-  const clearanceMark = (kind: GroundMark["kind"], c: Clearance | null, flown: string, leg: string, at?: string): GroundMark | null => {
-    if (!c || c.m >= caution) return null;
-    const where = `${at ?? `${fmt("dist", c.at)} along it`} (towers and wires aren't checked)`;
-    const pos = { kind, lat: c.lat, lon: c.lon };
-    return c.m < 0
-      ? { level: "danger", text: `${flown}, ${leg} passes ${fmt("alt", -c.m)} below ${surface} ${where}. Raise the waypoints.`, ...pos }
-      : { level: "warn", text: `${flown}, ${leg} comes within ${fmt("alt", c.m)} of ${surface} ${where}.`, ...pos };
+  /** Within the caution distance: one yellow mark at the lowest point. Into the ground: a red
+   *  mark at the first point of impact of each stretch below it. `at` says where a point is (a
+   *  loiter circle: its side), else how far along the leg. */
+  const clearanceMarks = (kind: GroundMark["kind"], c: Clearance | null, flown: string, leg: string, at?: (p: Impact) => string): GroundMark[] => {
+    if (!c || c.m >= caution) return [];
+    const where = (p: Impact) => at?.(p) ?? `${fmt("dist", p.at)} along it`;
+    const towers = " (towers and wires aren't checked)";
+    if (c.m >= 0) return [{ level: "warn", text: `${flown}, ${leg} comes within ${fmt("alt", c.m)} of ${surface} ${where(c)}${towers}.`, kind, lat: c.lat, lon: c.lon }];
+    const impacts = c.impacts?.length ? c.impacts : [c];
+    return impacts.map((p, n) => ({
+      level: "danger" as const,
+      text: `${flown}, ${leg} goes into ${surface} ${where(p)}${impacts.length > 1 ? ` (${n === 0 ? "first" : `then again, ${n + 1} of ${impacts.length}`})` : ""}${towers}; ${fmt("alt", -c.m)} below it at the deepest. Raise the waypoints.`,
+      kind, lat: p.lat, lon: p.lon,
+    }));
   };
   /** The leg *to* a waypoint (a DO_JUMP's: the jump, `leg` naming it): how close a straight leg
    *  (or, with the plane's TERRAIN_ENABLE 0, a Terrain leg flown above home) comes to the ground,
    *  or that MCS has no terrain data to check it. */
   const legMarks = (ter: TerrainLegState | undefined, leg: string): GroundMark[] => {
-    if (!ter) return [];
+    if (!ter || ter.skipped) return [];
     // A known clearance is marked whatever the status: a row with a second departure (after a
     // DO_JUMP) can know one and still be loading or missing the other.
     // A row flown to more than one way (after a DO_JUMP): a mark for each leg, where it is.
-    const passes = ter.passes ?? [{ clearance: ter.clearance, aboveHome: ter.aboveHome?.clearance ?? null }];
+    const passes = ter.passes ?? [{ clearance: ter.clearance, aboveHome: ter.aboveHome?.clearance ?? null, start: ter.start }];
+    const aboveHome = ter.terrain && terrainOffPlane;
+    const of = (p: (typeof passes)[number]) => (aboveHome ? p.aboveHome : ter.checked ? p.clearance : null);
+    // The worst (lowest) first: the table's Alt cell reads them in order.
+    const sorted = [...passes].sort((x, y) => (of(x)?.m ?? Infinity) - (of(y)?.m ?? Infinity));
     const out: GroundMark[] = [];
-    for (const p of passes) {
-      const m = ter.terrain && terrainOffPlane
-        ? clearanceMark("leg", p.aboveHome, "Flown above home", leg)
-        : ter.checked ? clearanceMark("leg", p.clearance, "Flown straight", leg) : null;
-      if (m) out.push(m);
+    for (const p of sorted) {
+      for (const m of clearanceMarks("leg", of(p), aboveHome ? "Flown above home" : "Flown straight", leg)) {
+        // After a takeoff: only into the ground (a low first leg is often meant).
+        if (ter.redOnly && m.level !== "danger") continue;
+        out.push(p.start ? { ...m, start: p.start } : m);
+      }
     }
-    // The worst first (the table's Alt cell reads them in order).
-    out.sort((x, y) => (x.level === y.level ? 0 : x.level === "danger" ? -1 : 1));
     if (ter.status === "missing" && (ter.terrain || ter.checked)) {
       out.push({ level: "warn", kind: "leg", text: `MCS has no terrain data along ${leg} (offline, or none for this area), so it can't check it against the ground.` });
     }
@@ -94,11 +110,12 @@ export function groundMarksOf(
   const loiterMarks = (l: LoiterState | undefined): GroundMark[] => {
     if (!l) return [];
     // As legMarks: what is known is marked, whatever the status.
-    const side = (c: CircleClearance | null) => (c ? `on its ${COMPASS[Math.round(c.bearing / 45) % 8]} side` : undefined);
-    const m = terrainOffPlane && l.terrain
-      ? clearanceMark("loiter", l.aboveHome, "Flown above home", "the loiter circle", side(l.aboveHome))
-      : l.checked ? clearanceMark("loiter", l.clearance, "Loitering", "the circle", side(l.clearance)) : null;
-    const out = m ? [m] : [];
+    const side = (p: Impact) => `on its ${COMPASS[Math.round((p.bearing ?? 0) / 45) % 8]} side`;
+    const ms = terrainOffPlane && l.terrain
+      ? clearanceMarks("loiter", l.aboveHome, "Flown above home", "the loiter circle", side)
+      : l.checked ? clearanceMarks("loiter", l.clearance, "Loitering", "the circle", side) : [];
+    // A radius not read from the vehicle yet: say the circle is a guess.
+    const out = l.assumed ? ms.map((m) => ({ ...m, text: `${m.text} (Its radius is ArduPlane's default WP_LOITER_RAD, ${fmt("dist", ASSUMED_PARAMS.WP_LOITER_RAD)}, until the vehicle's is read.)` })) : ms;
     if (l.status === "missing") {
       out.push({ level: "warn", kind: "loiter", text: "MCS has no terrain data around this loiter circle, or where it is arrived from (offline, or none for this area), so it can't check all of it against the ground." });
     }
@@ -107,8 +124,12 @@ export function groundMarksOf(
   const out = new Map<number, GroundMark[]>();
   items.forEach((it, i) => {
     const jump = getField(it as MissionItem, "jumpTo", family) !== undefined;
+    const name = jump ? "the jump from the waypoint before it to its target"
+      // RETURN_TO_LAUNCH: MCS assumes the vehicle goes home, not to a rally point.
+      : it.command === RTL ? "the return home (assuming home, not a rally point)"
+      : "the leg to this waypoint";
     const marks = [
-      ...legMarks(legs.get(i), jump ? "the jump from the waypoint before it to its target" : "the leg to this waypoint"),
+      ...legMarks(legs.get(i), name),
       ...loiterMarks(loiters.get(i)),
     ];
     if (marks.length) out.set(i, marks);
@@ -149,7 +170,9 @@ export function useGroundCheck(home: MissionItem | null, items: MissionItem[], f
   );
   // DO_JUMPs as legs of their own, on the DO_JUMP's row; a LOITER_TO_ALT one jumps to can also be
   // arrived at from where the jump leaves.
-  const legs = useTerrainLegs(home, items, enabled, aircraft, slopeMin, { family, firstSeq: seq0 }, circles);
+  // RETURN_TO_LAUNCH: home at the vehicle's RTL altitude (its default until read).
+  const rtl = useMemo(() => ({ family, param: (n: string) => fallbacks.get(n) }), [family, fallbacks]);
+  const legs = useTerrainLegs(home, items, enabled, aircraft, slopeMin, { family, firstSeq: seq0 }, circles, rtl);
   const jumps = useMemo(
     () => (enabled ? missionJumps(home, items, family, seq0) : []),
     // `catalog`: which column is a jump's target (getField).

@@ -43,6 +43,21 @@ describe("groundMarksOf", () => {
     expect(groundMarksOf(items, PLANE, new Map([[0, leg(31)]]), new Map(), opts).size).toBe(0);
   });
 
+  it("into the ground: a red mark at each stretch's first point of impact; deepest in the text", () => {
+    const ter = leg(-30, {
+      clearance: { m: -30, at: 900, lat: 40.009, lon: -87, impacts: [{ at: 300, lat: 40.003, lon: -87 }, { at: 800, lat: 40.008, lon: -87 }] },
+    });
+    const marks = groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).get(0)!;
+    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.003], ["danger", 40.008]]);
+    expect(marks[0].text).toContain("300 m along it (first)");
+    expect(marks[0].text).toContain("30 m below it at the deepest");
+  });
+
+  it("after a takeoff, only into the ground is marked", () => {
+    expect(groundMarksOf(items, PLANE, new Map([[0, leg(10, { redOnly: true })]]), new Map(), opts).size).toBe(0);
+    expect(groundMarksOf(items, PLANE, new Map([[0, leg(-10, { redOnly: true })]]), new Map(), opts).get(0)![0].level).toBe("danger");
+  });
+
   it("names a DO_JUMP's leg as the jump", () => {
     const marks = groundMarksOf(items, PLANE, new Map([[2, leg(-5)]]), new Map(), opts);
     expect(marks.get(2)![0].text).toContain("the jump from the waypoint before it");
@@ -59,6 +74,15 @@ describe("groundMarksOf", () => {
     expect(marks[1]).toMatchObject({ lat: 40.002, lon: -87.003, kind: "loiter" });
     expect(marks[0]).toMatchObject({ kind: "leg" });
     expect(marksLevel(marks)).toBe("danger");
+  });
+
+  it("a loiter whose radius is assumed says so", () => {
+    const loiter: LoiterState = {
+      status: "ok", checked: true, terrain: false, aboveHome: null, assumed: true,
+      clearance: { m: -4, at: 0, lat: 40.002, lon: -87.003, bearing: 90 },
+    };
+    const [m] = groundMarksOf(items, PLANE, new Map(), new Map([[1, loiter]]), opts).get(1)!;
+    expect(m.text).toContain("ArduPlane's default WP_LOITER_RAD, 60 m");
   });
 
   it("no terrain data: a warning with no place on the map", () => {
@@ -79,7 +103,7 @@ describe("groundMarksOf", () => {
     const pass = (m: number, lat: number) => ({ clearance: { m, at: 50, lat, lon: -87 }, aboveHome: null });
     const ter = leg(-20, { passes: [pass(-5, 40.01), pass(-20, 40.02), pass(80, 40.03)] });
     const marks = groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).get(0)!;
-    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.01], ["danger", 40.02]]);
+    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.02], ["danger", 40.01]]); // -20 m, then -5 m
     const warn = leg(10, { passes: [pass(10, 40.01), pass(-3, 40.02)] });
     expect(groundMarksOf(items, PLANE, new Map([[0, warn]]), new Map(), opts).get(0)!.map((m) => m.level)).toEqual(["danger", "warn"]);
   });

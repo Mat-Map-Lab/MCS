@@ -6,7 +6,7 @@
 // drawn when known, marked `fromParam` (drawn fainter).
 import type { MissionItem } from "../core/types";
 import { type Family, ROVER, getField, isPositional } from "./catalog";
-import { paramRadius, radiusIgnored } from "./fallbacks";
+import { ASSUMED_PARAMS, paramRadius, radiusIgnored } from "./fallbacks";
 
 export type RadiusKind = "loiter" | "accept";
 
@@ -23,6 +23,8 @@ export interface RadiusCircle {
   kind: RadiusKind;
   /** True when the item's radius is 0 and the vehicle parameter's value is shown. */
   fromParam: boolean;
+  /** The parameter isn't read yet: its firmware default is shown (fallbacks ASSUMED_PARAMS). */
+  assumed?: boolean;
   /** Loiter circles a plane or copter flies around: which way (the sign of the item's radius,
    *  or of the parameter's when it is 0). Absent for acceptance radii and rovers (which hold
    *  inside the circle rather than fly around it). */
@@ -47,13 +49,15 @@ export function missionRadii(
       const value = getField(it, FIELD[kind], family);
       if (value === undefined) continue; // this command has no such column for this vehicle
       // The vehicle's parameter where the firmware flies it instead (fallbacks.ts).
-      const flown = paramRadius(it.command, FIELD[kind], family, value, param);
+      let flown = paramRadius(it.command, FIELD[kind], family, value, param);
+      // Not read yet: the firmware's default (drawn fainter, said to be assumed).
+      const assumed = flown === undefined && (flown = paramRadius(it.command, FIELD[kind], family, value, (n) => ASSUMED_PARAMS[n])) !== undefined;
       const fromParam = flown !== undefined;
       if (!fromParam && (value === 0 || radiusIgnored(it.command, FIELD[kind], family))) continue; // parameter not known
       const signed = flown ?? value;
       const radius = Math.abs(signed);
       if (!(radius > 0 && Number.isFinite(radius))) continue;
-      const c: RadiusCircle = { index, lat: it.x, lon: it.y, radius, kind, fromParam };
+      const c: RadiusCircle = { index, lat: it.x, lon: it.y, radius, kind, fromParam, ...(assumed ? { assumed: true } : {}) };
       if (kind === "loiter" && family !== ROVER) c.direction = signed < 0 ? "ccw" : "cw";
       out.push(c);
     }

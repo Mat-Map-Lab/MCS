@@ -77,6 +77,12 @@ export function fallbackParam(command: number, field: string, family: Family): s
 /** ArduPlane's loiter circle when WP_LOITER_RAD is 1 m or less (config.h LOITER_RADIUS_DEFAULT). */
 const PLANE_LOITER_DEFAULT = 60;
 
+/** The firmware's defaults for the parameters a fallback reads, assumed until the vehicle's own
+ *  are read (no vehicle yet): drawn faint and said to be assumed, never saved (the item keeps its
+ *  0, so a vehicle flies its own value). ArduPlane's WP_LOITER_RAD default is 60 m. */
+export const ASSUMED_PARAMS: Readonly<Record<string, number>> = { WP_LOITER_RAD: PLANE_LOITER_DEFAULT };
+const assumed: Lookup = (name) => ASSUMED_PARAMS[name];
+
 /** ArduPlane never reads a LOITER_TIME radius (no room for it in its mission storage): it always
  *  flies WP_LOITER_RAD, and only a negative value is used, as counter-clockwise. */
 export function radiusIgnored(command: number, field: string, family: Family): boolean {
@@ -120,17 +126,23 @@ export function fieldFallback(items: MissionItem[], index: number, home: Mission
   if (!f) return undefined;
   if (f.compute) return f.compute(items, index, home);
   const value = f.param ? paramRadius(items[index].command, field, family, 0, param) : undefined;
-  return value === undefined ? undefined : { value, source: `the vehicle's ${f.param} (${param(f.param!)})` };
+  if (value !== undefined) return { value, source: `the vehicle's ${f.param} (${param(f.param!)})` };
+  // Not read yet: the firmware's default, if there is one to assume.
+  const guess = f.param ? paramRadius(items[index].command, field, family, 0, assumed) : undefined;
+  return guess === undefined ? undefined : { value: guess, source: `${f.param}'s default (${ASSUMED_PARAMS[f.param!]}), assumed until the vehicle's is read` };
 }
 
 /** Other parameters the mission table reads the same way: TERRAIN_ENABLE (and Copter's rangefinder
  *  source) for Terrain waypoints (mission/terrainOff.ts), ALT_SLOPE_MIN for the clearance of a
- *  plane's small descents (mission/terrainLegs.ts). */
+ *  plane's small descents, ALT_HOLD_RTL / RTL_ALT for the leg home (mission/terrainLegs.ts). */
 const ALSO_READ: { family: Family; param: string }[] = [
   { family: PLANE, param: "TERRAIN_ENABLE" },
   { family: PLANE, param: "ALT_SLOPE_MIN" },
   { family: COPTER, param: "TERRAIN_ENABLE" },
   { family: COPTER, param: "WPNAV_RFND_USE" },
+  // The leg home after a RETURN_TO_LAUNCH (terrainLegs.rtlLeg).
+  { family: PLANE, param: "ALT_HOLD_RTL" },
+  { family: COPTER, param: "RTL_ALT" },
 ];
 
 /** The parameters a vehicle family's fallbacks (and ALSO_READ) use. */

@@ -6,8 +6,9 @@ import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
 import {
   type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
-  loitersOf, straightClearance,
+  loitersOf, lowestClearance, rtlLeg, straightClearance,
 } from "./terrainLegs";
+import { COPTER, PLANE } from "./catalog";
 import { routeLegs } from "./profile";
 
 const DEG = 180 / Math.PI;
@@ -29,6 +30,18 @@ describe("legSamples", () => {
   it("goes the short way across the antimeridian", () => {
     const s = legSamples({ lat: 0, lon: 179.99 }, { lat: 0, lon: -179.99 });
     expect(s.every((p) => Math.abs(p.lon) > 179.98)).toBe(true);
+  });
+});
+
+describe("lowestClearance", () => {
+  it("finds the deepest point and where each stretch under the ground starts", () => {
+    const samples = [0, 1, 2, 3, 4, 5, 6].map((k) => ({ s: k * 30, lat: 40 + k * 0.001, lon: -87 }));
+    const z = [100, 100, 100, 100, 100, 100, 100];
+    const ground = [90, 110, 120, 95, 90, 105, 80];
+    const c = lowestClearance(samples, z, ground);
+    expect(c).toMatchObject({ m: -20, at: 60 });
+    expect(c.impacts!.map((i) => i.at)).toEqual([30, 150]);
+    expect(lowestClearance(samples, z, z.map(() => 50)).impacts).toBeUndefined();
   });
 });
 
@@ -335,6 +348,62 @@ describe("loiter circles against the ground", () => {
     // The Mission Graph flies the same leg.
     const drawn = routeLegs(home, items, jumps, loiters).find((l) => l.jump === 3)!;
     expect([drawn.a.lat, drawn.a.lon]).toEqual([c[0].a.lat, c[0].a.lon]);
+  });
+
+  it("a loiter a forward DO_JUMP always skips isn't checked", () => {
+    // 0 W, 1 jump to 3 (skips 2), 2 a loiter, 3 N.
+    const items = [wp(40, -87.01, 100), { ...wp(0, 0, 0), command: 177 }, wp(40, -86.99, 100, 3, 18), wp(40.02, -86.99, 100)];
+    const jump = { index: 1, from: { lat: 40, lon: -87.01 }, to: { lat: 40.02, lon: -86.99 }, fromIndex: 0, toIndex: 3, target: 4, repeat: 1 };
+    const circles = [circle(2, items[2], 500)];
+    expect(loitersOf(home, items, circles)).toHaveLength(1);
+    expect(loitersOf(home, items, circles, [jump])).toEqual([]);
+    // Without home the first item is reached with no leg in: a loiter there is still checked.
+    expect(loitersOf(null, [items[2]], [circle(0, items[2], 500)])).toHaveLength(1);
+  });
+
+  it("the leg to a VTOL_LAND is checked at the altitude before it", () => {
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 0, 3, 85)];
+    const leg = legsOf(home, items, true).find((w) => w.to === 1)!;
+    expect(leg).toMatchObject({ checked: true, follows: false });
+    expect(leg.b.hold).toBe(true);
+    // Held at Relative 100 (300 m AMSL) over 250 m ground: 50 m clear all the way.
+    expect(straightClearance(leg.a, leg.b, leg.samples, leg.samples.map(() => 250), 200, null)!.m).toBeCloseTo(50, 6);
+  });
+
+  it("RETURN_TO_LAUNCH: the leg home at the RTL altitude is checked, and the mission ends there", () => {
+    // 0 W (Relative 100), 1 RTL, 2 a waypoint never flown.
+    const items = [wp(40, -86.99, 100), { ...wp(0, 0, 0), command: 20 }, wp(40.02, -86.99, 100)];
+    const plane = { family: PLANE, param: () => undefined };
+    const legs = legsOf(home, items, true, [], new Map(), plane);
+    expect(legs.map((w) => w.to)).toEqual([1]); // H → 0 is from home; nothing after the RTL
+    expect(legs[0]).toMatchObject({ checked: true, b: { lat: 40, lon: -87, alt: 100, frame: 3 } }); // ALT_HOLD_RTL 100 m
+    expect(legsOf(home, items, true)).toEqual([]); // no RTL model: no leg home, still nothing after it
+  });
+
+  it("the leg home: a plane goes to ALT_HOLD_RTL on the way (-1 keeps its altitude), a copter climbs to RTL_ALT first", () => {
+    const from: LegEnd = { lat: 40, lon: -86.99, alt: 50, frame: 3 };
+    const homeEnd: LegEnd = { lat: 40, lon: -87, alt: 200, frame: 0 };
+    expect(rtlLeg(from, homeEnd, { family: PLANE, param: () => 8000 })!.b).toMatchObject({ alt: 80, frame: 3 });
+    expect(rtlLeg(from, homeEnd, { family: PLANE, param: () => -1 })!.b).toMatchObject({ alt: 50, frame: 3, hold: true });
+    const copter = rtlLeg(from, homeEnd, { family: COPTER, param: () => 3000 })!;
+    expect([copter.a.alt, copter.b.alt]).toEqual([50, 50]); // already above RTL_ALT's 30 m
+    const low = rtlLeg({ ...from, alt: 10 }, homeEnd, { family: COPTER, param: () => undefined })!;
+    expect([low.a.alt, low.b.alt]).toEqual([15, 15]); // climbs to the 15 m default first
+  });
+
+  it("a copter's spline leg is checked along the curve it flies; a plane's along the straight line", () => {
+    // 0 W north of home, 1 SPLINE_WAYPOINT east of it, 2 W south of that: the spline bows out.
+    const items = [wp(40.01, -87, 100), wp(40.01, -86.98, 100, 3, 82), wp(39.99, -86.98, 100)];
+    const off = (lat: number, lon: number) => Math.abs(lat - 40.01) * 111_320; // meters off the straight leg 0 → 1
+    const copter = legsOf(home, items, true, [], new Map(), { family: COPTER, param: () => undefined }).find((w) => w.to === 1)!;
+    const plane = legsOf(home, items, true, [], new Map(), { family: PLANE, param: () => undefined }).find((w) => w.to === 1)!;
+    expect(Math.max(...copter.samples.map((p) => off(p.lat, p.lon)))).toBeGreaterThan(50);
+    expect(Math.max(...plane.samples.map((p) => off(p.lat, p.lon)))).toBeLessThan(1);
+    const c = copter.samples;
+    expect([c[0].lat, c[0].lon, c[c.length - 1].lat, c[c.length - 1].lon]).toEqual([40.01, -87, 40.01, -86.98]);
+    // The Mission Graph walks the same curve.
+    const route = routeLegs(home, items, [], new Map(), { family: COPTER, param: () => undefined }).find((r) => r.to === 1)!;
+    expect(route.samples.map((p) => [p.lat, p.lon])).toEqual(c.map((p) => [p.lat, p.lon]));
   });
 
   it("a Terrain loiter follows the ground; checked above home only", () => {

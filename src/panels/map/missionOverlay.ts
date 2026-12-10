@@ -6,12 +6,13 @@ import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { isPositional } from "../../mission/catalog";
+import { COPTER, isPositional } from "../../mission/catalog";
 import { bearingDeg, missionPath } from "../../mission/geo";
 import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { circleRing, missionRadii } from "../../mission/radii";
+import { type Pt, pathCurves } from "../../mission/spline";
 import { missionTangents } from "../../mission/tangents";
 import { addLoiterChevrons } from "./loiterChevrons";
 
@@ -55,12 +56,19 @@ const MIN_LEG_PX = 48;
 /** How near (px) to a leg's line a right-click counts as on the leg. */
 const LEG_HIT_PX = 6;
 
+/** A leg's line on the map: along its spline curve, if it has one, else a great circle. */
+function legLine(a: Pt, b: Pt, curve?: readonly Pt[]): LonLat[][] {
+  return splitAntimeridian(curve ? curve.map((p): LonLat => [p.lon, p.lat]) : greatCirclePath([[a.lon, a.lat], [b.lon, b.lat]]));
+}
+
 export class MissionOverlay {
   private slots: Slot[] = [];
   private home: Slot | null = null;
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
+  /** The path's spline curves (spline.ts), worked out when the path changes. */
+  private curves: ReadonlyMap<number, Pt[]> = new Map();
   private pending: (() => void) | null = null;
   private extrasKey = "";
   private lockedKey = "";
@@ -90,8 +98,9 @@ export class MissionOverlay {
             "line-color": ["match", ["get", "kind"], "accept", ACCEPT_COLOR, opts.lineColor ?? "#ffe14d"],
             "line-width": 1.6,
             "line-dasharray": [3, 2],
-            // Fainter when the radius is the autopilot's parameter rather than set on the item.
-            "line-opacity": ["case", ["get", "fromParam"], 0.5, 0.9],
+            // Fainter when the radius is the autopilot's parameter rather than set on the item, and
+            // fainter still when that parameter isn't read yet (its default, assumed).
+            "line-opacity": ["case", ["get", "assumed"], 0.3, ["get", "fromParam"], 0.5, 0.9],
           },
         });
       }
@@ -101,7 +110,7 @@ export class MissionOverlay {
         source: radii,
         color: opts.lineColor ?? "#ffe14d",
         filter: ["has", "direction"],
-        opacity: ["case", ["get", "fromParam"], 0.55, 0.95],
+        opacity: ["case", ["get", "assumed"], 0.35, ["get", "fromParam"], 0.55, 0.95],
       });
       // Legs lit from the waypoint table (PLAN): a wide band, in the accent color for the
       // selection's legs and the muted text color for those under the mouse.
@@ -184,15 +193,26 @@ export class MissionOverlay {
     // is under the mouse. Only rebuilt when the path changes (the DATA map calls this on every
     // telemetry snapshot).
     const path = missionPath(home, items);
-    const pathKey = path.map((p) => `${p.index}:${p.lon},${p.lat}`).join(";");
+    // A copter's spline legs as the curves it flies (spline.ts: the ground check's too). The key
+    // holds what shapes them: each point's command, delay and Terrain frame, and the family.
+    const copter = currentFamily() === COPTER;
+    const pathKey =
+      `${copter}|` +
+      path
+        .map((p) => {
+          const it = p.index >= 0 ? items[p.index] : null;
+          return `${p.index}:${p.lon},${p.lat}${copter && it ? `:${it.command}:${it.param1 > 0}:${it.frame}` : ""}`;
+        })
+        .join(";");
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
+      this.curves = pathCurves(path, items, copter);
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: path.slice(1).map((b, k) => ({
           type: "Feature",
           properties: { end: b.index },
-          geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([[path[k].lon, path[k].lat], [b.lon, b.lat]])) },
+          geometry: { type: "MultiLineString", coordinates: legLine(path[k], b, this.curves.get(b.index)) },
         })),
       });
     }
@@ -236,7 +256,7 @@ export class MissionOverlay {
       this.home = null;
     }
 
-    if (this.opts.onInsert) this.updateInserts(path);
+    if (this.opts.onInsert) this.updateInserts(path, this.curves);
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
@@ -258,7 +278,7 @@ export class MissionOverlay {
       type: "FeatureCollection",
       features: circles.map((c) => ({
         type: "Feature",
-        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
+        properties: { kind: c.kind, fromParam: c.fromParam, assumed: !!c.assumed, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
         geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius, c.direction) },
       })),
     });
@@ -330,9 +350,13 @@ export class MissionOverlay {
   /** Screen distance (px) from `at` to the drawn leg that goes to item `end`. */
   private pxToLeg(at: { x: number; y: number }, end: number): number {
     const path = missionPath(this.lastHome, this.lastItems);
+    const curves = this.curves;
     const k = path.findIndex((p) => p.index === end);
     if (k < 1) return Infinity;
-    const line = greatCirclePath([[path[k - 1].lon, path[k - 1].lat], [path[k].lon, path[k].lat]]).map((c) => this.map.project(c));
+    const curve = curves.get(end);
+    const line = (curve ? curve.map((p): LonLat => [p.lon, p.lat]) : greatCirclePath([[path[k - 1].lon, path[k - 1].lat], [path[k].lon, path[k].lat]])).map((c) =>
+      this.map.project(c),
+    );
     let d = Infinity;
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i];
@@ -352,25 +376,24 @@ export class MissionOverlay {
   lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
     const items = this.lastItems;
     const home = this.lastHome;
-    const path: { index: number; lat: number; lon: number }[] = [];
-    if (home && (home.x !== 0 || home.y !== 0)) path.push({ index: -1, lat: home.x, lon: home.y });
-    items.forEach((it, index) => isPositional(it) && path.push({ index, lat: it.x, lon: it.y }));
+    const path = missionPath(home, items);
+    const curves = this.curves;
     const sel = new Set(selected);
     const hov = new Set(hovered);
-    const legs: { leg: LonLat[]; selected: boolean }[] = [];
+    const legs: { line: LonLat[][]; selected: boolean }[] = [];
     for (let k = 0; k + 1 < path.length; k++) {
       const end = path[k + 1].index;
-      if (sel.has(end) || hov.has(end)) legs.push({ leg: [[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]], selected: sel.has(end) });
+      if (sel.has(end) || hov.has(end)) legs.push({ line: legLine(path[k], path[k + 1], curves.get(end)), selected: sel.has(end) });
     }
     if (selected.length || hovered.length)
       for (const j of missionJumps(home, items, currentFamily(), firstSeq()))
-        if (sel.has(j.index) || hov.has(j.index)) legs.push({ leg: [[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]], selected: sel.has(j.index) });
+        if (sel.has(j.index) || hov.has(j.index)) legs.push({ line: legLine(j.from, j.to), selected: sel.has(j.index) });
     (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: legs.map(({ leg, selected: on }) => ({
+      features: legs.map(({ line, selected: on }) => ({
         type: "Feature",
         properties: { selected: on },
-        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
+        geometry: { type: "MultiLineString", coordinates: line },
       })),
     });
   }
@@ -400,7 +423,7 @@ export class MissionOverlay {
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
-  private updateInserts(path: { index: number; lat: number; lon: number }[]) {
+  private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>) {
     const legs = path.slice(1).map((q, k) => ({ p: path[k], q }));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
@@ -411,10 +434,11 @@ export class MissionOverlay {
       }
       slot.el.dataset.index = String(q.index);
       slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
-      const leg = greatCirclePath([[p.lon, p.lat], [q.lon, q.lat]]);
+      const curve = curves.get(q.index);
+      const leg = curve ? curve.map((c): LonLat => [c.lon, c.lat]) : greatCirclePath([[p.lon, p.lat], [q.lon, q.lat]]);
       slot.a = leg[0];
       slot.b = leg[leg.length - 1]; // longitude continuous with a, also across the antimeridian
-      // Middle of the drawn line; between two points, halfway in Web Mercator.
+      // Middle of the drawn line (a spline's too); between two points, halfway in Web Mercator.
       const ma = MercatorCoordinate.fromLngLat(leg[Math.floor((leg.length - 1) / 2)]);
       const mb = MercatorCoordinate.fromLngLat(leg[Math.ceil((leg.length - 1) / 2)]);
       const mid = new MercatorCoordinate((ma.x + mb.x) / 2, (ma.y + mb.y) / 2).toLngLat();

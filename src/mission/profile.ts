@@ -12,7 +12,7 @@ import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
 import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
 import {
-  GROUND_ENDS, type LegEnd, type LoiterPath, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, flownVisits, legSamples,
+  GROUND_ENDS, type LegEnd, type LoiterPath, type VehicleModel, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, flownVisits, visitSamples,
 } from "./terrainLegs";
 
 /** LOITER_TO_ALT: arrives at the altitude it was at and climbs or descends in its circle. */
@@ -36,6 +36,8 @@ export interface RouteLeg {
   slopeDrop: boolean;
   /** A DO_JUMP's leg (to its target): the DO_JUMP's index. */
   jump?: number;
+  /** The leg home after a RETURN_TO_LAUNCH (terrainLegs.rtlLeg). */
+  rtl?: boolean;
   /** A lap of a loiter circle (from and to the loiter): the loiter's index. */
   loiter?: number;
   /** A LOITER_TO_ALT's lap: starts at the altitude the leg in ended at (worked out over the ground
@@ -58,21 +60,23 @@ export function routeLegs(
   items: readonly MissionItem[],
   jumps: readonly JumpLine[] = [],
   loiters: ReadonlyMap<number, LoiterPath> = new Map(),
+  rtl?: VehicleModel,
 ): RouteLeg[] {
   const out: RouteLeg[] = [];
   if (!home || (home.x === 0 && home.y === 0)) return out;
   let s0 = 0;
   // The legs as the ground check walks them (one list: they check and draw the same legs).
-  for (const v of flownVisits(home, items, jumps, loiters)) {
+  for (const v of flownVisits(home, items, jumps, loiters, rtl)) {
     const it = items[v.to];
     const ground = GROUND_ENDS.has(it.command);
     // Home counts as on the ground (the vehicle takes off from it).
     const fromGround = v.from < 0 || GROUND_ENDS.has(items[v.from].command);
-    const samples = legSamples(v.a, v.b);
+    const samples = visitSamples(v);
     out.push({
       from: v.from, to: v.to, a: v.a, b: v.b, samples, s0, sloped: legIsSloped(it),
-      slopeDrop: !ground && !fromGround && it.frame !== FRAME_TERRAIN,
+      slopeDrop: !v.rtl && !ground && !fromGround && it.frame !== FRAME_TERRAIN,
       ...(v.jump === undefined ? {} : { jump: v.jump }),
+      ...(v.rtl ? { rtl: true } : {}),
     });
     s0 += samples[samples.length - 1].s;
     const loiter = loiters.get(v.to);
@@ -167,13 +171,22 @@ export function routeProfile(
   const order = legs.flatMap((leg, li) => leg.samples.map((q, k) => ({ li, k, s: leg.s0 + q.s })));
   const pendingKeys = new Set(flat.map((f) => `${f.li},${f.k}`));
   const known = order.map((o) => g[o.li][o.k]);
+  // The nearest known sample before and after each (one pass each way: laps add many samples).
+  const before: number[] = [];
+  const after: number[] = new Array(order.length);
+  for (let n = 0, last = -1; n < order.length; n++) {
+    before.push(last);
+    if (known[n] !== null) last = n;
+  }
+  for (let n = order.length - 1, next = order.length; n >= 0; n--) {
+    after[n] = next;
+    if (known[n] !== null) next = n;
+  }
   for (let n = 0; n < order.length; n++) {
     const o = order[n];
     if (known[n] !== null || !pendingKeys.has(`${o.li},${o.k}`)) continue;
-    let i = n - 1;
-    while (i >= 0 && known[i] === null) i--;
-    let j = n + 1;
-    while (j < order.length && known[j] === null) j++;
+    const i = before[n];
+    const j = after[n];
     const lo = i >= 0 ? known[i] : null;
     const hi = j < order.length ? known[j] : null;
     g[o.li][o.k] =
@@ -186,11 +199,15 @@ export function routeProfile(
   legs.forEach((leg, li) => {
     const lg = g[li];
     const all = lg.every((h) => h !== null);
-    const needsGround = leg.a.frame === FRAME_TERRAIN || leg.b.frame === FRAME_TERRAIN;
+    // A held approach (to a LOITER_TO_ALT) is flown at its start's altitude: only the ground there
+    // matters, and only in the Terrain frame.
+    const placed = leg.b.hold
+      ? leg.a.frame !== FRAME_TERRAIN || lg[0] !== null
+      : all || (leg.a.frame !== FRAME_TERRAIN && leg.b.frame !== FRAME_TERRAIN);
     // A LOITER_TO_ALT's lap starts where the leg in ended (null: that altitude is unknown).
     const arrived = leg.fromArrival ? (points.length ? points[points.length - 1].alt : null) : undefined;
     const a: LegEnd | null = arrived === undefined ? leg.a : arrived === null ? null : { lat: leg.a.lat, lon: leg.a.lon, alt: arrived, frame: FRAME_ABS };
-    let z = a && (all || !needsGround) ? flownProfile(a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
+    let z = a && placed ? flownProfile(a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
     if (z && slopeMin !== null && leg.slopeDrop) {
       const last = z[z.length - 1];
       const drop = z[0] - last;

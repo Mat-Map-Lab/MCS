@@ -42,8 +42,8 @@ describe("fallbackParam", () => {
     expect(fallbackParam(WAYPOINT, "acceptRadius", PLANE)).toBe("WP_RADIUS");
     expect(fallbackParam(EXCLUSION_CIRCLE, "radius", PLANE)).toBeUndefined(); // a fence circle's 0 is just 0
     expect(fallbackParam(LOITER_TURNS, "radius", COPTER)).toBeUndefined();
-    expect(fallbackParams(PLANE).sort()).toEqual(["ALT_SLOPE_MIN", "TERRAIN_ENABLE", "WP_LOITER_RAD", "WP_RADIUS"]);
-    expect(fallbackParams(COPTER).sort()).toEqual(expect.arrayContaining(["TERRAIN_ENABLE", "WPNAV_RFND_USE"]));
+    expect(fallbackParams(PLANE).sort()).toEqual(["ALT_HOLD_RTL", "ALT_SLOPE_MIN", "TERRAIN_ENABLE", "WP_LOITER_RAD", "WP_RADIUS"]);
+    expect(fallbackParams(COPTER).sort()).toEqual(expect.arrayContaining(["RTL_ALT", "TERRAIN_ENABLE", "WPNAV_RFND_USE"]));
   });
 });
 
@@ -67,8 +67,11 @@ describe("fieldFallback", () => {
     expect(fieldFallback([item(LAND), item(TAKEOFF, { z: 60 })], 0, home, "abortAlt", PLANE, none)?.value).toBe(30); // only one before it
   });
 
-  it("a parameter fallback needs the parameter's value", () => {
-    expect(fieldFallback([item(LOITER_TURNS)], 0, home, "radius", PLANE, none)).toBeUndefined();
+  it("a parameter fallback uses the parameter's value, or its default (assumed) until it is read", () => {
+    expect(fieldFallback([item(LOITER_TURNS)], 0, home, "radius", PLANE, none)).toEqual({
+      value: 60, source: "WP_LOITER_RAD's default (60), assumed until the vehicle's is read",
+    });
+    expect(fieldFallback([item(WAYPOINT)], 0, home, "acceptRadius", PLANE, none)).toBeUndefined(); // no default assumed
     expect(fieldFallback([item(LOITER_TURNS)], 0, home, "radius", PLANE, () => -80)).toEqual({ value: -80, source: "the vehicle's WP_LOITER_RAD (-80)" });
   });
 });
@@ -82,8 +85,10 @@ describe("missionRadii with a 0 radius", () => {
       expect.objectContaining({ index: 1, kind: "accept", radius: 30, fromParam: true }),
     ]);
   });
-  it("draws nothing when the parameter isn't known, and the item's own radius when set", () => {
-    expect(missionRadii([item(LOITER_TURNS)], PLANE, () => undefined)).toEqual([]);
+  it("draws the parameter's default (assumed) when it isn't known, and the item's own radius when set", () => {
+    expect(missionRadii([item(LOITER_TURNS)], PLANE, () => undefined)).toEqual([
+      expect.objectContaining({ radius: 60, fromParam: true, assumed: true, direction: "cw" }),
+    ]);
     expect(missionRadii([item(LOITER_TURNS, { param3: 120 })], PLANE, (n) => params[n])).toEqual([
       expect.objectContaining({ radius: 120, fromParam: false, direction: "cw" }),
     ]);
@@ -121,7 +126,10 @@ describe("ArduPlane loiter radius rules (update_loiter)", () => {
     expect(circle(item(LOITER_TIME, { param3: 200 }), 80)).toEqual([{ radius: 80, direction: "cw", fromParam: true }]);
     expect(circle(item(LOITER_TIME, { param3: -200 }), 80)).toEqual([{ radius: 80, direction: "ccw", fromParam: true }]);
     expect(circle(item(LOITER_TIME, { param3: 1 }), -80)).toEqual([{ radius: 80, direction: "ccw", fromParam: true }]);
-    expect(circle(item(LOITER_TIME, { param3: 200 }), undefined)).toEqual([]); // parameter not known: no guess
+    // Parameter not known: ArduPlane's default (assumed), the item's minus sign still kept.
+    expect(missionRadii([item(LOITER_TIME, { param3: -200 })], PLANE, () => undefined)).toEqual([
+      expect.objectContaining({ radius: 60, direction: "ccw", assumed: true }),
+    ]);
   });
 
   it("a radius of 1 m or less flies WP_LOITER_RAD (60 m when that is 1 or less), the item's minus sign kept", () => {

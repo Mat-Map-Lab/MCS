@@ -34,7 +34,7 @@ describe("useTerrainLegs", () => {
     expect(app.commands().filter((c) => c.cmd === "terrain_elevations")).toHaveLength(1);
   });
 
-  it("checks straight legs against the ground: not from home, not to or from takeoff / land", async () => {
+  it("checks straight legs against the ground: not from home, not to or from a land; after a takeoff, red only", async () => {
     await startApp({
       connected: false,
       reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(([, lon]) => (lon > -86.985 && lon < -86.975 ? 350 : 200)) : undefined),
@@ -47,8 +47,9 @@ describe("useTerrainLegs", () => {
     const { result } = renderHook(() => useTerrainLegs(home, items, true, true, 15));
     await settle();
     await settle();
-    // Not looked at: H → 1 (from home), 1 → 2 (from the takeoff), 3 → 4 (to the land).
-    expect([...result.current.keys()]).toEqual([2, 4]);
+    // Not looked at: H → 1 (from home), 3 → 4 (to the land). 1 → 2, after the takeoff: red only.
+    expect([...result.current.keys()]).toEqual([1, 2, 4]);
+    expect(result.current.get(1)).toMatchObject({ checked: true, redOnly: true });
     const ridge = result.current.get(2)!;
     expect(ridge.checked).toBe(true);
     expect(ridge.clearance!.m).toBeCloseTo(-50, 6);
@@ -97,6 +98,54 @@ describe("useTerrainLegs", () => {
     expect(leg.follow).toBeNull();
     expect(leg.aboveHome!.aoc).toBeGreaterThan(0);
     expect(leg.aboveHome!.clearance).toBeNull();
+  });
+});
+
+describe("useTerrainLegs: part of a leg's ground known", () => {
+  it("marks what it knows while the rest is missing", async () => {
+    // Relative 100 legs (300 m AMSL, home 200): a 330 m ridge on the first half, no data after it.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.995 ? 330 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const items = [wp(-87, 3), wp(-86.99, 3)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true, true));
+    await settle();
+    await settle();
+    const leg = result.current.get(1)!;
+    expect(leg.status).toBe("missing");
+    expect(leg.clearance!.m).toBeCloseTo(-30, 6);
+  });
+});
+
+describe("useTerrainLegs: a leg the route skips", () => {
+  it("still works out its slope for the table, with no marks", async () => {
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as unknown[]).map(() => 200) : undefined),
+    });
+    const { catalogStore, PLANE } = await import("./catalog");
+    const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
+    const cmd = (id: number, params: ReturnType<typeof pm>[], hasLocation = true) => ({
+      id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation, hasAlt: hasLocation, params,
+    });
+    catalogStore.set({ fields: [], commands: [cmd(16, []), cmd(177, [pm("jumpTo", 1), pm("repeat", 2)], false)] });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    // 0 A, 1 jump to item 3 (seq 4; skips 2), 2 a Terrain waypoint, 3 B.
+    const jump = { ...wp(0, 3), x: 0, y: 0, command: 177, param1: 4, param2: 1 };
+    const items = [wp(-87, 3), jump, wp(-86.99, 10), wp(-86.98, 3)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true, true, null, { family: PLANE, firstSeq: 1 }));
+    await settle();
+    await settle();
+    const w = result.current.get(2)!;
+    expect(w.skipped).toBe(true);
+    expect(w.status).toBe("ok");
+    expect(w.follow).not.toBeNull();
   });
 });
 

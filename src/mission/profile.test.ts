@@ -240,6 +240,17 @@ describe("routeLegs: loiter circles", () => {
     expect(Math.min(...lap.map((q) => q.alt!))).toBeGreaterThan(249); // climbs from 250
   });
 
+  it("a held approach with ground missing along it still has its altitude, and so does the lap", () => {
+    // Relative 50 (250 m AMSL, home 200) to a Terrain LOITER_TO_ALT; no ground between the two.
+    const toAlt = [wp(40, -86.99, 50), wp(40, -86.98, 100, 10, 31)];
+    const legs = routeLegs(home, toAlt, [], paths([circle(1, toAlt[1])]));
+    const ground = (_lat: number, lon: number) => (lon > -86.9895 && lon < -86.9835 ? ("missing" as const) : 150);
+    const p = routeProfile(legs, 200, ground, null);
+    const lap = p.points.filter((q) => q.leg === 2);
+    expect(lap[0].alt).toBeCloseTo(250, 6);
+    expect(lap.every((q) => q.alt !== null)).toBe(true);
+  });
+
   it("LOITER_TO_ALT arrives at the altitude it comes from and changes it over the lap", () => {
     const toAlt = [wp(40, -86.99, 50), wp(40, -86.98, 150, 3, 31)];
     const legs = routeLegs(home, toAlt, [], paths([circle(1, toAlt[1])]));
@@ -300,6 +311,16 @@ describe("routeMarks: the ground check's marks on the route", () => {
     const r = routeMarks(p, new Map([[0, [{ level: "warn" as const, text: "", kind: "loiter" as const, lat: 40, lon }]]]));
     expect(r).toHaveLength(1);
     expect(p.legs[p.points[r[0].point].leg].loiter).toBe(0);
+  });
+
+  it("a leg mark that names its leg's start goes on that leg only, wherever its point", () => {
+    const out = p.legs[2];
+    const far = { lat: 40.5, lon: -86.98 };
+    const on = routeMarks(p, new Map([[1, [{ level: "danger" as const, text: "", kind: "leg" as const, ...far, start: { lat: out.a.lat, lon: out.a.lon } }]]]));
+    expect(on).toHaveLength(1);
+    expect(p.points[on[0].point].leg).toBe(2);
+    const other = routeMarks(p, new Map([[1, [{ level: "danger" as const, text: "", kind: "leg" as const, lat: out.a.lat, lon: out.a.lon, start: { lat: 41, lon: -86 } }]]]));
+    expect(other).toEqual([]);
   });
 
   it("a mark goes only on a pass of its leg that goes near it", () => {

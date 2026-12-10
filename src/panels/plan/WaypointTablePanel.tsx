@@ -901,15 +901,17 @@ function ListTable() {
       }
     } else {
       const f = ter?.follow ?? null;
+      // Its own leg's status (a row's later legs after a DO_JUMP may still be loading).
+      const slope = ter?.slopeStatus ?? ter?.status;
       value = f?.aoc ?? null;
-      faint = ter?.status !== "ok";
+      faint = slope !== "ok";
       // To a Terrain waypoint the leg follows the ground; to an Absolute / Relative one it is flown
       // straight, from the height above the ground at the (Terrain) start.
       const how = ter?.follows === false ? "Flown straight from the previous waypoint's height above the ground" : "Follows the ground (with terrain data on board)";
-      lines = [ter?.status === "missing" ? `${how}: no terrain data here, so its slope is unknown.`
+      lines = [slope === "missing" ? `${how}: no terrain data here, so its slope is unknown.`
         : !f ? `${how}: looking up the terrain…`
         : `${how}: ${f.aoc >= 0 ? "climbs" : "descends"} ${Math.abs(f.aoc).toFixed(1)}° from the previous waypoint${ter?.follows === false ? "" : `; steepest over ${fmtLen("dist", SLOPE_WINDOW_M)}: ${f.climb.toFixed(1)}° up, ${f.descent.toFixed(1)}° down`}. Can't be set or locked.`];
-      const steep = sloped && ter?.status === "ok" && f ? steepTerrainLeg(f.climb, f.descent, fmtLen("dist", SLOPE_WINDOW_M), limits) : null;
+      const steep = sloped && slope === "ok" && f ? steepTerrainLeg(f.climb, f.descent, fmtLen("dist", SLOPE_WINDOW_M), limits) : null;
       marks.push(steep ? { level: "warn", text: steep } : null);
     }
     const shown = marks.filter((m): m is Mark => !!m);
@@ -1228,6 +1230,9 @@ function ListTable() {
               const ground = (isMission && groundMarkMap.get(i)) || [];
               const groundLevel = marksLevel(ground);
               const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
+              // A row with no altitude of its own (the leg home after a RETURN_TO_LAUNCH): its marks on
+              // the Alt cell anyway. A DO_JUMP's are on its Jump-to cell.
+              const altlessGround = ground.length && getField(it, "jumpTo", family) === undefined ? ground.map((g) => g.text).join(" ") : null;
               const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
               return (
                 <tr
@@ -1311,8 +1316,8 @@ function ListTable() {
                         (input) => locked(input, it.uid, "pos", locks, "the position"))
                     : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
                   {altCols && (
-                    <td {...cell("alt", !hasAlt ? "na" : groundCls)}>
-                      {!hasAlt ? "–" : isMission && hasLoc ? locked(
+                    <td {...cell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
+                      {!hasAlt ? (altlessGround ? <span title={altlessGround}>–</span> : "–") : isMission && hasLoc ? locked(
                         <NumCell value={it.z * altFactor} decimals={1} {...altWheel(it.frame)}
                           title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
                           onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
