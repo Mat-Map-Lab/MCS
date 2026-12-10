@@ -149,7 +149,8 @@ export function PlanMapPanel() {
   // circle's lowest point too close to the ground or into it; click selects the waypoint.
   const missionPlan = useThrottledStore(planStore, 100);
   const { family } = usePlanFamily();
-  const { marks: groundMarks } = useGroundCheck(missionPlan.home, missionPlan.items, family, firstSeq(), true);
+  const rallyPlan = useThrottledStore(rallyStore, 100);
+  const { marks: groundMarks } = useGroundCheck(missionPlan.home, missionPlan.items, family, firstSeq(), true, rallyPlan.items);
   const groundMarkers = useRef<GroundMarkers | null>(null);
   useEffect(() => {
     if (!map) return;

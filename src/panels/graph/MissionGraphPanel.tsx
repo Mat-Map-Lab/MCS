@@ -12,7 +12,7 @@ import { PLANE, catalogStore } from "../../mission/catalog";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";
 import { missionJumps } from "../../mission/jumps";
-import { firstSeq, graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
+import { firstSeq, graphCursorStore, litLegsStore, planStore, rallyStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
 import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, loiterPaths, useClearance, useGroundLookup } from "../../mission/terrainLegs";
@@ -57,6 +57,7 @@ export function MissionGraphPanel() {
   const [saved, setKind] = usePanelSetting<GraphKind>("plan.graph", "agl");
   const kind: GraphKind = isGraphKind(saved) ? saved : "agl";
   const plan = useThrottledStore(planStore, 100);
+  const rallyPlan = useThrottledStore(rallyStore, 100);
   const units = useUnits();
   const { family } = usePlanFamily();
   const fallbacks = useFallbackValues(family);
@@ -75,11 +76,11 @@ export function MissionGraphPanel() {
   const catalog = useStore(catalogStore);
   const legs = useMemo(() => {
     const circles = missionRadii(plan.items, family, (n) => fallbacks.get(n));
-    const rtl = { family, param: (n: string) => fallbacks.get(n) };
+    const rtl = { family, param: (n: string) => fallbacks.get(n), rally: rallyPlan.items };
     return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), loiterPaths(plan.items, family, circles), rtl);
     // `catalog`: the columns missionRadii reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.home, plan.items, family, seq0, fallbacks, catalog]);
+  }, [plan.home, plan.items, rallyPlan.items, family, seq0, fallbacks, catalog]);
   const points = useMemo(() => routePoints(legs), [legs]);
   const groundVersion = useGroundLookup(points);
   const homeAlt = legs.length ? legs[0].a.alt : null;
@@ -90,7 +91,7 @@ export function MissionGraphPanel() {
     [legs, homeAlt, slopeMin, groundVersion],
   );
   // The ground check's marks (as the mission table and the PLAN map show them), on the route.
-  const { marks: groundMarks } = useGroundCheck(plan.home, plan.items, family, seq0, true);
+  const { marks: groundMarks } = useGroundCheck(plan.home, plan.items, family, seq0, true, rallyPlan.items);
   const marks = useMemo(() => routeMarks(profile, groundMarks), [profile, groundMarks]);
   const cautionM = useClearance();
   const cautionText = formatQ("alt", cautionM, 0, units);

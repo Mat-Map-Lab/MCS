@@ -6,7 +6,7 @@ import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
 import {
   type LegEnd, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
-  loitersOf, lowestClearance, rtlLeg, straightClearance,
+  loitersOf, lowestClearance, rtlLeg, rtlTarget, straightClearance,
 } from "./terrainLegs";
 import { COPTER, PLANE } from "./catalog";
 import { routeLegs } from "./profile";
@@ -385,7 +385,7 @@ describe("loiter circles against the ground", () => {
     const homeEnd: LegEnd = { lat: 40, lon: -87, alt: 200, frame: 0 };
     expect(rtlLeg(from, homeEnd, { family: PLANE, param: () => 8000 })!.b).toMatchObject({ alt: 80, frame: 3 });
     expect(rtlLeg(from, homeEnd, { family: PLANE, param: () => -1 })!.b).toMatchObject({ alt: 50, frame: 3, hold: true });
-    const copter = rtlLeg(from, homeEnd, { family: COPTER, param: () => 3000 })!;
+    const copter = rtlLeg(from, homeEnd, { family: COPTER, param: (n) => (n === "RTL_ALT" ? 3000 : undefined) })!;
     expect([copter.a.alt, copter.b.alt]).toEqual([50, 50]); // already above RTL_ALT's 30 m
     const low = rtlLeg({ ...from, alt: 10 }, homeEnd, { family: COPTER, param: () => undefined })!;
     expect([low.a.alt, low.b.alt]).toEqual([15, 15]); // climbs to the 15 m default first
@@ -404,6 +404,56 @@ describe("loiter circles against the ground", () => {
     // The Mission Graph walks the same curve.
     const route = routeLegs(home, items, [], new Map(), { family: COPTER, param: () => undefined }).find((r) => r.to === 1)!;
     expect(route.samples.map((p) => [p.lat, p.lon])).toEqual(c.map((p) => [p.lat, p.lon]));
+  });
+
+  describe("RETURN_TO_LAUNCH to a rally point (AP_Rally)", () => {
+    const homeEnd: LegEnd = { lat: 40, lon: -87, alt: 200, frame: 0 };
+    const rp = (lat: number, lon: number, z = 80, frame = 3): MissionItem => ({ ...wp(lat, lon, z, frame), command: 5100 });
+    // ~850 m east of home; rally points ~1.7 km and ~4.3 km away from it.
+    const from: LegEnd = { lat: 40, lon: -86.99, alt: 50, frame: 3 };
+    const near = rp(40, -86.97);
+    const far = rp(40, -86.94);
+    const model = (family: number, params: Record<string, number> = {}, rally = [far, near]) => ({ family, param: (n: string) => params[n], rally });
+
+    it("goes to the nearest rally point, or home when there is none", () => {
+      expect(rtlTarget(from, homeEnd, model(PLANE))).toMatchObject({ end: { lat: 40, lon: -86.97 }, rally: 1 });
+      expect(rtlTarget(from, homeEnd, model(PLANE, {}, []))).toEqual({ end: homeEnd });
+    });
+
+    it("home when all rally points are past RALLY_LIMIT_KM (0: no limit)", () => {
+      expect(rtlTarget(from, homeEnd, model(PLANE, { RALLY_LIMIT_KM: 1 })).rally).toBeUndefined();
+      expect(rtlTarget(from, homeEnd, model(PLANE, { RALLY_LIMIT_KM: 0 })).rally).toBe(1);
+    });
+
+    it("with RALLY_INCL_HOME (a copter's default), home when it is nearer", () => {
+      expect(rtlTarget(from, homeEnd, model(COPTER, { RALLY_LIMIT_KM: 0 })).rally).toBeUndefined();
+      expect(rtlTarget(from, homeEnd, model(COPTER, { RALLY_LIMIT_KM: 0, RALLY_INCL_HOME: 0 })).rally).toBe(1);
+      expect(rtlTarget(from, homeEnd, model(PLANE, { RALLY_INCL_HOME: 1 })).rally).toBeUndefined();
+    });
+
+    it("a plane flies to the rally point at its altitude", () => {
+      expect(rtlLeg(from, homeEnd, model(PLANE))).toMatchObject({ a: from, b: { lat: 40, lon: -86.97, alt: 80, frame: 3 }, rally: 1 });
+    });
+
+    it("a copter climbs to the highest of the rally point's altitude, RTL_ALT_M and its own, capped by the cone", () => {
+      const c = (params: Record<string, number>, rally = [rp(40, -86.98, 120)]) =>
+        rtlLeg(from, homeEnd, model(COPTER, { RALLY_INCL_HOME: 0, RALLY_LIMIT_KM: 0, RTL_CONE_SLOPE: 0, ...params }, rally))!;
+      expect(c({}).b).toMatchObject({ lat: 40, lon: -86.98, alt: 120, frame: 3 }); // the rally point's 120 m
+      expect(c({ RTL_ALT_M: 150 }).b.alt).toBe(150);
+      expect(c({ RTL_ALT: 16000 }).b.alt).toBe(160); // before Copter 4.7: RTL_ALT in cm
+      expect(c({ RTL_ALT_M: 150, RTL_ALT: 16000 }).b.alt).toBe(150); // RTL_ALT_M first
+      expect(c({ RTL_CLIMB_MIN_M: 100 }).b.alt).toBe(150); // 50 m now, at least 100 m more
+      // Cone slope 0.5 over the ~170 m to a rally point: at most ~85 m; over ~43 m, its own 50 m.
+      expect(c({ RTL_CONE_SLOPE: 0.5 }, [rp(40, -86.988, 120)]).b.alt).toBeCloseTo(85.3, 0);
+      expect(c({ RTL_CONE_SLOPE: 0.5 }, [rp(40, -86.9895, 120)]).b.alt).toBe(50);
+      expect(c({ RTL_CONE_SLOPE: 0.4 }, [rp(40, -86.988, 120)]).b.alt).toBe(120); // under 0.5: no cone
+    });
+
+    it("the leg is marked with the rally point it goes to", () => {
+      const items = [wp(40, -86.99, 50), { ...wp(0, 0, 0), command: 20 }];
+      const [leg] = legsOf(home, items, true, [], new Map(), model(PLANE));
+      expect(leg).toMatchObject({ to: 1, rally: 1, b: { lon: -86.97, alt: 80 } });
+    });
   });
 
   it("a Terrain loiter follows the ground; checked above home only", () => {

@@ -287,31 +287,74 @@ const RTL = 20;
 export interface VehicleModel {
   family: Family;
   param: (name: string) => number | undefined;
+  /** Its rally points (NAV_RALLY_POINT items): where a RETURN_TO_LAUNCH may go instead of home. */
+  rally?: readonly MissionItem[];
 }
 
-/** ArduPlane's ALT_HOLD_RTL and ArduCopter's RTL_ALT defaults (cm above home), until read. */
-export const RTL_DEFAULTS_CM = { ALT_HOLD_RTL: 10000, RTL_ALT: 1500 } as const;
+/** Defaults until read: ArduPlane's ALT_HOLD_RTL (cm above home); ArduCopter's RTL_ALT_M (m above
+ *  home; RTL_ALT in cm before 4.7), RTL_CLIMB_MIN_M (m) and RTL_CONE_SLOPE; RALLY_INCL_HOME and
+ *  RALLY_LIMIT_KM, which differ by vehicle. */
+export const RTL_DEFAULTS = {
+  ALT_HOLD_RTL_CM: 10000,
+  RTL_ALT_M: 15,
+  RTL_CLIMB_MIN_M: 0,
+  RTL_CONE_SLOPE: 3,
+  RALLY: { [PLANE]: { inclHome: 0, limitKm: 5 }, [COPTER]: { inclHome: 1, limitKm: 0.3 } } as Record<number, { inclHome: number; limitKm: number }>,
+} as const;
+/** ArduCopter: the lowest RTL altitude (m), and the least cone slope it uses. */
+const RTL_ALT_MIN_M = 0.3;
+const RTL_MIN_CONE_SLOPE = 0.5;
 
-/** The leg home after a RETURN_TO_LAUNCH, from `from` (MCS assumes home, not a rally point).
- *  ArduPlane heads home going to ALT_HOLD_RTL (cm above home) on the way, or keeps its altitude
- *  when that is -1. ArduCopter first climbs to RTL_ALT (cm above home) if it is lower, then flies
- *  home level; 0 keeps its altitude. A Copter's Terrain altitude can't be compared with RTL_ALT
- *  here: kept. Null for other vehicles. */
-export function rtlLeg(from: LegEnd, home: LegEnd, rtl: VehicleModel): { a: LegEnd; b: LegEnd } | null {
-  const at = { lat: home.lat, lon: home.lon };
-  const keep = { a: from, b: { ...at, alt: from.alt, frame: from.frame, hold: true } };
-  if (rtl.family === PLANE) {
-    const cm = rtl.param("ALT_HOLD_RTL") ?? RTL_DEFAULTS_CM.ALT_HOLD_RTL;
+/** Where a RETURN_TO_LAUNCH from `from` goes (AP_Rally): the nearest rally point, unless there is
+ *  none, all are farther than RALLY_LIMIT_KM (0: no limit), or home counts (RALLY_INCL_HOME) and is
+ *  nearer; then home. `rally`: the rally point's index in `model.rally`. */
+export function rtlTarget(from: Pt, home: LegEnd, model: VehicleModel): { end: LegEnd; rally?: number } {
+  const dist = (p: Pt) => distanceM(from.lat, from.lon, p.lat, p.lon);
+  const defaults = RTL_DEFAULTS.RALLY[model.family] ?? { inclHome: 0, limitKm: 1 };
+  const rally = model.rally ?? [];
+  let best = -1;
+  let bestD = Infinity;
+  for (let k = 0; k < rally.length; k++) {
+    if (rally[k].x === 0 && rally[k].y === 0) continue;
+    const d = dist({ lat: rally[k].x, lon: rally[k].y });
+    if (d < bestD) [best, bestD] = [k, d];
+  }
+  const limitKm = model.param("RALLY_LIMIT_KM") ?? defaults.limitKm;
+  const inclHome = (model.param("RALLY_INCL_HOME") ?? defaults.inclHome) !== 0;
+  if (best < 0 || (limitKm > 0 && bestD > limitKm * 1000) || (inclHome && bestD >= dist(home))) return { end: home };
+  const it = rally[best];
+  return { end: { lat: it.x, lon: it.y, alt: it.z, frame: it.frame }, rally: best };
+}
+
+/** The leg back after a RETURN_TO_LAUNCH, from `from`, to home or a rally point (rtlTarget).
+ *  ArduPlane flies to a rally point at its altitude; home, going to ALT_HOLD_RTL (cm above home)
+ *  on the way, or keeping its altitude when that is -1. ArduCopter first climbs to the highest of
+ *  the rally point's altitude, RTL_ALT_M and its own plus RTL_CLIMB_MIN_M, capped near the target
+ *  by RTL_CONE_SLOPE (but never below its own), then flies there level. A Copter's Terrain
+ *  altitude can't be compared with those here: kept. Null for other vehicles. */
+export function rtlLeg(from: LegEnd, home: LegEnd, model: VehicleModel): { a: LegEnd; b: LegEnd; rally?: number } | null {
+  if (model.family !== PLANE && model.family !== COPTER) return null;
+  const { end, rally } = rtlTarget(from, home, model);
+  const tag = rally === undefined ? {} : { rally };
+  const at = { lat: end.lat, lon: end.lon };
+  const keep = { a: from, b: { ...at, alt: from.alt, frame: from.frame, hold: true }, ...tag };
+  const aboveHome = (e: LegEnd) => (e.frame === FRAME_ABS ? e.alt - home.alt : e.frame === FRAME_REL ? e.alt : null);
+  if (model.family === PLANE) {
+    if (rally !== undefined) return { a: from, b: end, ...tag };
+    const cm = model.param("ALT_HOLD_RTL") ?? RTL_DEFAULTS.ALT_HOLD_RTL_CM;
     return cm < 0 ? keep : { a: from, b: { ...at, alt: cm / 100, frame: FRAME_REL } };
   }
-  if (rtl.family === COPTER) {
-    const cm = rtl.param("RTL_ALT") ?? RTL_DEFAULTS_CM.RTL_ALT;
-    const above = from.frame === FRAME_ABS ? from.alt - home.alt : from.frame === FRAME_REL ? from.alt : null;
-    if (cm <= 0 || above === null) return keep;
-    const alt = Math.max(above, cm / 100);
-    return { a: { lat: from.lat, lon: from.lon, alt, frame: FRAME_REL }, b: { ...at, alt, frame: FRAME_REL } };
-  }
-  return null;
+  const cur = aboveHome(from);
+  if (cur === null) return keep;
+  const cm = (n: string) => (model.param(n) === undefined ? undefined : model.param(n)! / 100);
+  const rtlAlt = model.param("RTL_ALT_M") ?? cm("RTL_ALT") ?? RTL_DEFAULTS.RTL_ALT_M;
+  const climbMin = model.param("RTL_CLIMB_MIN_M") ?? cm("RTL_CLIMB_MIN") ?? RTL_DEFAULTS.RTL_CLIMB_MIN_M;
+  const slope = model.param("RTL_CONE_SLOPE") ?? RTL_DEFAULTS.RTL_CONE_SLOPE;
+  const least = Math.max(RTL_ALT_MIN_M, cur + Math.max(0, climbMin));
+  let alt = Math.max(Math.max(rally === undefined ? 0 : aboveHome(end) ?? 0, 0), rtlAlt, least);
+  if (slope >= RTL_MIN_CONE_SLOPE) alt = Math.min(alt, Math.max(distanceM(from.lat, from.lon, end.lat, end.lon) * slope, least));
+  alt = Math.max(alt, cur);
+  return { a: { lat: from.lat, lon: from.lon, alt, frame: FRAME_REL }, b: { ...at, alt, frame: FRAME_REL }, ...tag };
 }
 
 /** Samples about every SAMPLE_M along a curve (spline.ts's splineCurve), its ends exactly the
@@ -352,6 +395,8 @@ export interface Visit {
   jump?: number;
   /** The leg home after a RETURN_TO_LAUNCH (`to`: its index): the mission ends there. */
   rtl?: boolean;
+  /** The RETURN_TO_LAUNCH goes to this rally point (its index in VehicleModel.rally), not home. */
+  rally?: number;
   a: LegEnd;
   /** Where it ends: on a loiter's circle (loiterEntry), if it has one; to a LOITER_TO_ALT or a
    *  VTOL_LAND, at the altitude it starts at (`hold`). */
@@ -416,7 +461,7 @@ export function flownVisits(
     // RETURN_TO_LAUNCH: home (as `vehicle` flies it), and the mission ends.
     if (items[i].command === RTL) {
       const leg = vehicle && prev && prev.i >= 0 && homeEnd ? rtlLeg(prev.end, homeEnd, vehicle) : null;
-      if (leg && prev) out.push({ from: prev.i, to: i, rtl: true, a: leg.a, b: leg.b, leave: leg.b });
+      if (leg && prev) out.push({ from: prev.i, to: i, rtl: true, a: leg.a, b: leg.b, leave: leg.b, ...(leg.rally === undefined ? {} : { rally: leg.rally }) });
       break;
     }
     if (isPositional(items[i])) flyTo(i);
@@ -696,6 +741,8 @@ export interface TerrainLegState {
   skipped?: boolean;
   /** Want.redOnly. */
   redOnly?: boolean;
+  /** Want.rally. */
+  rally?: number;
   /** Where its leg starts (LegPass.start). */
   start?: { lat: number; lon: number };
 }
@@ -856,6 +903,8 @@ export interface Want {
   skipped?: boolean;
   /** Only into the ground is marked (the leg after a takeoff), not the caution distance. */
   redOnly?: boolean;
+  /** Visit.rally: the RETURN_TO_LAUNCH's rally point. */
+  rally?: number;
 }
 
 /** The legs to look at, as flown (flownVisits), by the index of the item each goes to (a DO_JUMP's:
@@ -896,7 +945,7 @@ export function legsOf(
     // After a takeoff only into the ground counts: a low first leg is often meant.
     const redOnly = !!f && TAKEOFFS.has(f.command);
     if (terrain || checked) {
-      out.push({ to: row, a: v.a, b: v.b, samples: visitSamples(v), terrain, follows, checked, ...(redOnly ? { redOnly: true } : {}), ...(extra ? { extra: true } : {}) });
+      out.push({ to: row, a: v.a, b: v.b, samples: visitSamples(v), terrain, follows, checked, ...(redOnly ? { redOnly: true } : {}), ...(extra ? { extra: true } : {}), ...(v.rally === undefined ? {} : { rally: v.rally }) });
     }
   }
   return out;
@@ -973,7 +1022,7 @@ export function useTerrainLegs(
       }
       const known = gk.every((h) => h !== null);
       const g = gk as number[];
-      const base = { terrain: w.terrain, follows: w.follows, checked: w.checked, start: { lat: w.a.lat, lon: w.a.lon }, ...(w.skipped ? { skipped: true } : {}), ...(w.redOnly ? { redOnly: true } : {}) };
+      const base = { terrain: w.terrain, follows: w.follows, checked: w.checked, start: { lat: w.a.lat, lon: w.a.lon }, ...(w.skipped ? { skipped: true } : {}), ...(w.redOnly ? { redOnly: true } : {}), ...(w.rally === undefined ? {} : { rally: w.rally }) };
       // The clearance over what is known of the ground: a known danger shows while the rest loads.
       const above = w.terrain ? aboveHomeLeg(w.a, w.b, w.samples, gk, homeAlt) : null;
       const clearance = w.checked ? straightClearance(w.a, w.b, w.samples, gk, homeAlt, slopeMin) : null;

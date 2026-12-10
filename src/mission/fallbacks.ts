@@ -140,9 +140,18 @@ const ALSO_READ: { family: Family; param: string }[] = [
   { family: PLANE, param: "ALT_SLOPE_MIN" },
   { family: COPTER, param: "TERRAIN_ENABLE" },
   { family: COPTER, param: "WPNAV_RFND_USE" },
-  // The leg home after a RETURN_TO_LAUNCH (terrainLegs.rtlLeg).
+  // The leg back after a RETURN_TO_LAUNCH, to home or a rally point (terrainLegs.rtlLeg). Copter
+  // 4.7 renamed RTL_ALT and RTL_CLIMB_MIN (cm) to RTL_ALT_M and RTL_CLIMB_MIN_M (m): both asked.
   { family: PLANE, param: "ALT_HOLD_RTL" },
+  { family: PLANE, param: "RALLY_INCL_HOME" },
+  { family: PLANE, param: "RALLY_LIMIT_KM" },
   { family: COPTER, param: "RTL_ALT" },
+  { family: COPTER, param: "RTL_ALT_M" },
+  { family: COPTER, param: "RTL_CLIMB_MIN" },
+  { family: COPTER, param: "RTL_CLIMB_MIN_M" },
+  { family: COPTER, param: "RTL_CONE_SLOPE" },
+  { family: COPTER, param: "RALLY_INCL_HOME" },
+  { family: COPTER, param: "RALLY_LIMIT_KM" },
 ];
 
 /** The parameters a vehicle family's fallbacks (and ALSO_READ) use. */

@@ -125,8 +125,8 @@ export function groundMarksOf(
   items.forEach((it, i) => {
     const jump = getField(it as MissionItem, "jumpTo", family) !== undefined;
     const name = jump ? "the jump from the waypoint before it to its target"
-      // RETURN_TO_LAUNCH: MCS assumes the vehicle goes home, not to a rally point.
-      : it.command === RTL ? "the return home (assuming home, not a rally point)"
+      // RETURN_TO_LAUNCH: to home or the rally point the vehicle picks (terrainLegs.rtlTarget).
+      : it.command === RTL ? (legs.get(i)?.rally === undefined ? "the return home" : `the return to rally point ${legs.get(i)!.rally! + 1}`)
       : "the leg to this waypoint";
     const marks = [
       ...legMarks(legs.get(i), name),
@@ -151,7 +151,16 @@ export interface GroundCheck {
 /** The mission against the ground, as the table and the PLAN map show it. `enabled` false (not the
  *  mission list): nothing. Clearance is checked for aircraft only; `seq0`: the first sequence
  *  number DO_JUMPs count from (planStore.firstSeq). */
-export function useGroundCheck(home: MissionItem | null, items: MissionItem[], family: Family, seq0: number, enabled: boolean): GroundCheck {
+/** `rally`: the rally points a RETURN_TO_LAUNCH may go to instead of home (the plan's, or the
+ *  vehicle's for its own mission). */
+export function useGroundCheck(
+  home: MissionItem | null,
+  items: MissionItem[],
+  family: Family,
+  seq0: number,
+  enabled: boolean,
+  rally: readonly MissionItem[] = [],
+): GroundCheck {
   const fallbacks = useFallbackValues(family);
   const units = useUnits();
   const caution = useClearance();
@@ -171,7 +180,7 @@ export function useGroundCheck(home: MissionItem | null, items: MissionItem[], f
   // DO_JUMPs as legs of their own, on the DO_JUMP's row; a LOITER_TO_ALT one jumps to can also be
   // arrived at from where the jump leaves.
   // RETURN_TO_LAUNCH: home at the vehicle's RTL altitude (its default until read).
-  const rtl = useMemo(() => ({ family, param: (n: string) => fallbacks.get(n) }), [family, fallbacks]);
+  const rtl = useMemo(() => ({ family, param: (n: string) => fallbacks.get(n), rally }), [family, fallbacks, rally]);
   const legs = useTerrainLegs(home, items, enabled, aircraft, slopeMin, { family, firstSeq: seq0 }, circles, rtl);
   const jumps = useMemo(
     () => (enabled ? missionJumps(home, items, family, seq0) : []),

@@ -54,8 +54,11 @@ function useGroundMarks(map: MlMap | null) {
   const selected = useStore(selectedSysidStore);
   const { family } = usePlanFamily();
   const mission = vm && vm.sysid === selected ? vm.mission : null;
+  // The vehicle's own rally points: where its RETURN_TO_LAUNCH may go.
+  const vr = useStore(vehicleListStore("rally"));
+  const rally = vr && vr.sysid === selected ? vr.mission.items : NO_ITEMS;
   const items = mission?.items ?? NO_ITEMS;
-  const { marks } = useGroundCheck(mission?.home ?? null, items, family, firstSeq(), mission !== null);
+  const { marks } = useGroundCheck(mission?.home ?? null, items, family, firstSeq(), mission !== null, rally);
   const markers = useRef<GroundMarkers | null>(null);
   useEffect(() => {
     if (!map) return;

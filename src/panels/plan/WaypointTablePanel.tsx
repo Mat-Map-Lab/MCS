@@ -84,6 +84,7 @@ import {
   useDefaultWpRadius,
   usePlanFamily,
   usePlanMode,
+  rallyStore,
   withCreationDefaults,
 } from "../../mission/planStore";
 
@@ -653,7 +654,8 @@ function ListTable() {
    *  marks it): legs with a Terrain end (their slope over the ground) and the clearance of each
    *  straight leg and loiter circle, by the row they go to (a DO_JUMP's: its row). firstSeq follows
    *  the vehicle, which usePlanFamily re-renders on. */
-  const { legs: terrainLegs, marks: groundMarkMap } = useGroundCheck(plan.home, plan.items, family, firstSeq(), isMission);
+  const rallyPlan = useThrottledStore(rallyStore, 100);
+  const { legs: terrainLegs, marks: groundMarkMap } = useGroundCheck(plan.home, plan.items, family, firstSeq(), isMission, rallyPlan.items);
   /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */
   const terrainOff = useStore(terrainOffStore);
   /** For each item, the bearing and climb angle of the leg to it from the previous waypoint, and
