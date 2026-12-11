@@ -234,6 +234,36 @@ describe("edit menu", () => {
     }
   });
 
+  it("Paste is dropped if the draft changed with the focus kept (a wheel step committed a value); kept if not", async () => {
+    let resolve!: (t: string) => void;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: () => new Promise<string>((r) => (resolve = r)) } });
+    let inserted = 0;
+    const exec = document.execCommand;
+    document.execCommand = (cmd: string) => (cmd === "insertText" && inserted++, true);
+    const paste = async (meanwhile: (input: HTMLInputElement) => void) => {
+      const input = document.createElement("input");
+      input.value = "47.0000000";
+      document.body.append(input);
+      input.focus();
+      input.setSelectionRange(0, 2);
+      rightClick(input);
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((x) => x.textContent === "Paste")!.click();
+      meanwhile(input);
+      resolve("48");
+      await new Promise((r) => setTimeout(r, 0));
+    };
+    try {
+      await paste((input) => {
+        input.value = "47.0000090"; // the wheel committed a step; the cell kept the focus
+      });
+      expect(inserted).toBe(0);
+      await paste(() => {});
+      expect(inserted).toBe(1);
+    } finally {
+      document.execCommand = exec;
+    }
+  });
+
   it("closes on Escape and on a click elsewhere", () => {
     const input = document.createElement("input");
     document.body.append(input);

@@ -15,7 +15,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { PHONE, PLANNER } from "../../core/platform";
+import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
 import { convert, decimalsFor, toSI, unit, useUnits } from "../../core/units";
@@ -860,7 +860,8 @@ function ListTable() {
       if (!hasLoc) return;
       e.preventDefault();
       const win = e.currentTarget.ownerDocument.defaultView ?? window;
-      const field = editableField(e.target);
+      // Desktop only, like the edit menu (main.tsx): in a browser its own menu and clipboard rules apply.
+      const field = WEB ? null : editableField(e.target);
       const edit = field ? editActions(field) : [];
       setPosMenu({
         x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),

@@ -76,15 +76,18 @@ export function editActions(field: Field): EditAction[] {
     act("Cut", selected && !ro && !secret, () => void doc.execCommand("cut")),
     act("Copy", selected && !secret, () => void doc.execCommand("copy")),
     act("Paste", !ro, async () => {
-      // Only into the edit it was asked for: if the field lost the focus while the clipboard was
-      // read, its edit ended (a cell commits on blur) and a later one must not get this text.
+      // Only into the draft it was asked for: if, while the clipboard was read, the field lost the
+      // focus (a cell commits on blur), or its text or selection changed (typed, or a mouse-wheel
+      // step committed a new value with the focus kept), that edit is over and the text is dropped.
+      const asked = fieldState(field);
       let left = false;
       const onBlur = () => (left = true);
       field.addEventListener("blur", onBlur, { once: true });
       try {
         const text = await win.navigator.clipboard.readText();
+        const same = !left && doc.activeElement === field && fieldState(field) === asked;
         // insertText, not a value change: the field's undo (Ctrl+Z) and React's onChange both see it.
-        if (text && !left && doc.activeElement === field) doc.execCommand("insertText", false, text);
+        if (text && same) doc.execCommand("insertText", false, text);
       } finally {
         field.removeEventListener("blur", onBlur);
       }
@@ -94,6 +97,15 @@ export function editActions(field: Field): EditAction[] {
       else doc.getSelection()?.selectAllChildren(field);
     }),
   ];
+}
+
+/** The field's text and selection, as one comparable string. */
+function fieldState(field: Field): string {
+  if (isTextControl(field)) return JSON.stringify([field.value, field.selectionStart, field.selectionEnd]);
+  const sel = field.ownerDocument.getSelection();
+  const r = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+  // Nodes can't go in a string: a changed range shows in its text and offsets.
+  return JSON.stringify([field.textContent, r?.startOffset, r?.endOffset, r?.toString()]);
 }
 
 /** The field's selection now; the function returned puts it back, if the text hasn't changed. */
