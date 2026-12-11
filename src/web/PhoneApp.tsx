@@ -3,7 +3,8 @@
 // panel and the Mission Graph, the same panels as on every other page (one editor each); ⚙ opens
 // Settings. The drawer is part of the layout, not a floating window: the map shrinks above it.
 // Tablets and desktop browsers get App (dock workspaces) as usual.
-import { type PointerEvent as ReactPointerEvent, Suspense, lazy, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { reportFirstFrame } from "../core/startup";
 import { DOWNLOAD_URL } from "../core/platform";
 import { PanelInstanceContext } from "../panels/instances";
 import { MODULES } from "../panels/registry";
@@ -118,6 +119,10 @@ function stopHeight(el: HTMLElement, s: Stop): number {
 export function PhoneApp() {
   const [page, setPage] = useState<"map" | "settings">("map");
   const settings = page === "settings";
+  // Startup ends with the first frame (and the map: Workspace does this on the desktop shell);
+  // then every lazy module's code loads (App.tsx: preloadAll), so a panel opened later works
+  // offline too.
+  useEffect(() => reportFirstFrame(), []);
   return (
     <div className="app phone-app">
       <header className="phone-bar">
