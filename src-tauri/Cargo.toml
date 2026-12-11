@@ -1,6 +1,6 @@
 [package]
 name = "mcs"
-version = "0.3.1"
+version = "0.4.0"
 description = "MCS - Mission Control System ground station"
 edition = "2024"
 license = "GPL-3.0-or-later"
