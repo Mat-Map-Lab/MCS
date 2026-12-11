@@ -1,6 +1,6 @@
 // Startup benchmark: launches the release exe again and again and reports how long each startup
 // step takes, from the moment it is launched (as a user double-clicking it would) to the first
-// frame of the opening screen. Timeline marks: src-tauri/src/startup.rs, src/core/startup.ts.
+// frame of the opening screen and its map. Timeline marks: src-tauri/src/startup.rs, src/core/startup.ts.
 //
 //   npx tauri build --no-bundle      (once: the release exe in src-tauri/target/release/mcs.exe)
 //   node scripts/startup-bench/run.mjs [runs=10] [exe] [--check]
@@ -76,12 +76,15 @@ if (check) {
     windowShownWarmMedianMs: median(warm.map((r) => r["rust:window-shown"])),
     firstFrameWarmMedianMs: median(warm.map((r) => r["ui:first-frame"])),
     firstFrameColdMs: results[0]["ui:first-frame"],
+    // The first screen's map drawn (its code loads with import() after the first frame).
+    mapReadyWarmMedianMs: median(warm.map((r) => r["ui:map-ready"])),
+    mapReadyColdMs: results[0]["ui:map-ready"],
   };
   let over = false;
   for (const [k, max] of Object.entries(budget)) {
-    const ok = got[k] <= max;
+    const ok = got[k] <= max; // a missing mark (NaN, undefined) fails
     over ||= !ok;
-    console.log(`startup: ${k}: ${got[k].toFixed(0)} of ${max} ms${ok ? "" : "  OVER BUDGET"}`);
+    console.log(`startup: ${k}: ${(got[k] ?? NaN).toFixed(0)} of ${max} ms${ok ? "" : "  OVER BUDGET"}`);
   }
   if (over) {
     console.error("startup: over the timing budget in scripts/startup-budget.json: .agents/skills/mcs-startup/SKILL.md");

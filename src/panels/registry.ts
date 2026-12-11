@@ -3,25 +3,20 @@
 // workspace screen, the window menu's "add panel" columns and saved layouts all work from this list
 // automatically. A panel's dockview id is its instance id (panels/instances.ts), not always the
 // module id: use moduleOf(panel.id) to find its module.
+//
+// Startup (.agents/skills/mcs-startup/SKILL.md): only the HUD and the small DATA modules are
+// imported here. The others are lazyModule()s: a module's code (and CSS) loads the first time a
+// layout shows it, on any screen, and every one of them loads once startup is over
+// (preloadModules), so opening one later doesn't wait. The maps are lazy too: MapLibre is half of
+// the UI's code.
 import { Suspense, createElement, lazy, type FunctionComponent } from "react";
-import { FullParamTree } from "../vehicle/FullParamTree";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
-import { MapPanel } from "./map/MapPanel";
 import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
-import { LogicControlsPanel } from "./logic/LogicControlsPanel";
-import { PlanMapPanel } from "./plan/PlanMapPanel";
-import { WaypointTablePanel } from "./plan/WaypointTablePanel";
-import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel";
 import { moduleOf } from "./instances";
-import { SimLogPanel } from "./sim/SimLogPanel";
-import { SimMapPanel } from "./sim/SimMapPanel";
-import { SimSetupPanel } from "./sim/SimSetupPanel";
-import { SystemLogPanel } from "./debug/SystemLogPanel";
-import { MavlinkInspectorPanel } from "./debug/MavlinkInspectorPanel";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). */
@@ -43,6 +38,8 @@ export interface PanelDef {
   resizePriority?: "high" | "low";
   /** Offered once per variant instead of once (the Plugin panel: one row per plugin). */
   variants?: PanelVariants;
+  /** A map: when the first screen shows one, the startup timeline waits for it (ui:map-ready). */
+  map?: boolean;
 }
 
 /**
@@ -73,23 +70,60 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "debug", label: "Debug" },
 ];
 
-// Telemetry Logs: its code and CSS (tlog.css) load when the tab first shows, not at startup.
-const LazyTlogPanel = lazy(() => import("./tlog/TlogPanel").then((m) => ({ default: m.TlogPanel })));
-const TlogPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTlogPanel));
-// Mission Graph: loads when the panel first shows (its code and graph.css), not at startup.
-const LazyMissionGraphPanel = lazy(() => import("./graph/MissionGraphPanel").then((m) => ({ default: m.MissionGraphPanel })));
-const MissionGraphPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyMissionGraphPanel));
-// The live graphs: their code loads when the tab first shows, not at startup.
-const LazyTuningPanel = lazy(() => import("./tuning/TuningPanel").then((m) => ({ default: m.TuningPanel })));
-const TuningPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyTuningPanel));
-const LazyImuPanel = lazy(() => import("./tuning/ImuPanel").then((m) => ({ default: m.ImuPanel })));
-const ImuPanel: FunctionComponent = () => createElement(Suspense, { fallback: null }, createElement(LazyImuPanel));
+/** Loaders of the lazy modules, for preloadModules. */
+const loaders: (() => Promise<unknown>)[] = [];
+
+/**
+ * A module whose code loads with import() the first time it is shown (or by preloadModules), not
+ * at startup. Its panel is empty until then (a moment: the code is on disk). A failed load is
+ * tried again by the next panel that shows it; the panel that failed shows the error
+ * (PanelErrorBoundary).
+ */
+function lazyModule(load: () => Promise<FunctionComponent>): FunctionComponent {
+  let loading: Promise<{ default: FunctionComponent }> | undefined;
+  const get = () =>
+    (loading ??= load().then(
+      (c) => ({ default: c }),
+      (e) => {
+        loading = undefined;
+        throw e;
+      },
+    ));
+  loaders.push(get);
+  const Lazy = lazy(get);
+  return () => createElement(Suspense, { fallback: null }, createElement(Lazy));
+}
+
+let preloaded = false;
+
+/** Load every lazy module's code now (once startup is over), so opening one doesn't wait. */
+export function preloadModules() {
+  if (preloaded) return;
+  preloaded = true;
+  for (const get of loaders) get().catch(() => {}); // a failure shows when the module is opened
+}
+
+const MapPanel = lazyModule(() => import("./map/MapPanel").then((m) => m.MapPanel));
+const PlanMapPanel = lazyModule(() => import("./plan/PlanMapPanel").then((m) => m.PlanMapPanel));
+const SimMapPanel = lazyModule(() => import("./sim/SimMapPanel").then((m) => m.SimMapPanel));
+const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
+const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
+const TlogPanel = lazyModule(() => import("./tlog/TlogPanel").then((m) => m.TlogPanel));
+const TuningPanel = lazyModule(() => import("./tuning/TuningPanel").then((m) => m.TuningPanel));
+const ImuPanel = lazyModule(() => import("./tuning/ImuPanel").then((m) => m.ImuPanel));
+const FullParamTree = lazyModule(() => import("../vehicle/FullParamTree").then((m) => m.FullParamTree));
+const ParamGroupsPanel = lazyModule(() => import("../vehicle/ParamGroupsPanel").then((m) => m.ParamGroupsPanel));
+const LogicControlsPanel = lazyModule(() => import("./logic/LogicControlsPanel").then((m) => m.LogicControlsPanel));
+const SimSetupPanel = lazyModule(() => import("./sim/SimSetupPanel").then((m) => m.SimSetupPanel));
+const SimLogPanel = lazyModule(() => import("./sim/SimLogPanel").then((m) => m.SimLogPanel));
+const SystemLogPanel = lazyModule(() => import("./debug/SystemLogPanel").then((m) => m.SystemLogPanel));
+const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
 
 /** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
 export const MODULES: PanelDef[] = [
   // ---- native to DATA
   { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
-  { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
+  { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
   { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },
   { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
@@ -105,7 +139,7 @@ export const MODULES: PanelDef[] = [
   { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },
   { id: "vibe", title: "Vibration (m/s²)", component: VibePanel, home: "data" },
   // ---- native to PLAN
-  { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always", resizePriority: "high" },
+  { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always", resizePriority: "high", map: true },
   // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
   // "waypoints": the Mission panel (the id is kept: it is saved in layouts).
   { id: "waypoints", title: "Mission", component: WaypointTablePanel, home: "plan", multi: true },
@@ -126,7 +160,7 @@ export const MODULES: PanelDef[] = [
   { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system" },
   // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
-  { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high" },
+  { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
   { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
   // ---- for finding problems (no screen of their own)
   // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.

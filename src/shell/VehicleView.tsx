@@ -16,8 +16,8 @@ const AccelCalibration = lazy(() => import("../vehicle/AccelCalibration").then((
 const CompassCalibration = lazy(() => import("../vehicle/CompassCalibration").then((m) => ({ default: m.CompassCalibration })));
 const RadioCalibration = lazy(() => import("../vehicle/RadioCalibration").then((m) => ({ default: m.RadioCalibration })));
 const BatteryMonitor = lazy(() => import("../vehicle/BatteryMonitor").then((m) => ({ default: m.BatteryMonitor })));
-import { FullParamTree } from "../vehicle/FullParamTree"; // in the startup bundle already (the panel registry)
-import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // in the startup bundle already (the panel registry)
+import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
+import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
 const VehicleFiles = lazy(() => import("../vehicle/VehicleFiles").then((m) => ({ default: m.VehicleFiles })));
 
 interface VehiclePage {

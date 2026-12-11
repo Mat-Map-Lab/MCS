@@ -1,12 +1,14 @@
 {
-  "_about": "Startup budgets (AGENTS.md, .agents/skills/mcs-startup/SKILL.md). Raise one only on purpose, in the change that needs it, saying why in the commit. Baseline 2026-12-02 (dev PC, release build): startup JS 2,051,998 B, CSS 263,697 B; warm median window shown 515 ms, first frame 745 ms (cold 612 / 853). 2026-12-09: startup CSS 173,487 B (only the Abyss dockview theme built; the CSS of pages loaded with import() split out of styles.css).",
+  "_about": "Startup budgets (AGENTS.md, .agents/skills/mcs-startup/SKILL.md). Raise one only on purpose, in the change that needs it, saying why in the commit. Baseline 2026-12-02 (dev PC, release build): startup JS 2,051,998 B, CSS 263,697 B; warm median window shown 515 ms, first frame 745 ms (cold 612 / 853). 2026-12-09: startup CSS 173,487 B (only the Abyss dockview theme built; the CSS of pages loaded with import() split out of styles.css). 2026-12-10: panel modules loaded with import() (the maps: MapLibre) and VEHICLE: startup JS 879,000 B, CSS 104,000 B; warm median window shown ~380 ms, first frame ~570-580 ms (main: ~990-1,130 on the same PC, earlier runs), map ready ~990-1,010 ms (ui:map-ready, new: the map was in the first frame before).",
   "bundle": {
-    "startupJsBytes": 2210000,
-    "startupCssBytes": 190000
+    "startupJsBytes": 950000,
+    "startupCssBytes": 120000
   },
   "timing": {
     "windowShownWarmMedianMs": 700,
     "firstFrameWarmMedianMs": 1000,
-    "firstFrameColdMs": 1500
+    "firstFrameColdMs": 1500,
+    "mapReadyWarmMedianMs": 1500,
+    "mapReadyColdMs": 2000
   }
 }

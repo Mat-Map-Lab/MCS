@@ -7,7 +7,7 @@ import { api } from "../core/api";
 import { setSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
-import { MODULES } from "../panels/registry";
+import { MODULES, preloadModules } from "../panels/registry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { DEMO, PLANNER } from "../core/platform";
@@ -22,19 +22,26 @@ import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
 import { SettingsMenu } from "./SettingsMenu";
-import { VehicleView } from "./VehicleView";
 import { VehicleTitle } from "./VehicleTitle";
 import { LockButton, lockClassFor } from "./uiLock";
 import { locationOf, refuseFileDrops } from "./windowing";
 import { Workspace, type WorkspaceDef, workspaces } from "./Workspace";
-import { reportFirstFrame, startupMark } from "../core/startup";
+import { afterStartup, reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
 
-// SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
+// VEHICLE, SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
+const VehicleView = lazy(() => import("./VehicleView").then((m) => ({ default: m.VehicleView })));
 const SystemView = lazy(() => import("./SystemView").then((m) => ({ default: m.SystemView })));
 const LayoutView = lazy(() => import("./LayoutView").then((m) => ({ default: m.LayoutView })));
+
+/** Once startup is over, when the UI is idle: every module's code (panels/registry), so opening one
+ *  on any screen doesn't wait for it. requestIdleCallback isn't in every browser (web planner). */
+afterStartup(() => {
+  if ("requestIdleCallback" in window) requestIdleCallback(() => preloadModules());
+  else setTimeout(preloadModules, 200);
+});
 
 /** Back on LAYOUT > Profiles after the reload that applied a profile, with what came in and
  *  what didn't (here, not in LayoutView: that isn't loaded until LAYOUT is shown). */
@@ -164,7 +171,11 @@ export function App() {
           ))}
         {screen === "vehicle" && (
           <div className="screen">
-            <VehicleView />
+            <PanelErrorBoundary name="Vehicle">
+              <Suspense fallback={<div className="panel-empty">Loading…</div>}>
+                <VehicleView />
+              </Suspense>
+            </PanelErrorBoundary>
           </div>
         )}
       </main>
