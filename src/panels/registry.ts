@@ -9,7 +9,8 @@
 // layout shows it, on any screen, and every one of them loads once startup is over
 // (preloadModules), so opening one later doesn't wait. The maps are lazy too: MapLibre is half of
 // the UI's code.
-import { Suspense, createElement, lazy, type FunctionComponent } from "react";
+import type { FunctionComponent } from "react";
+import { lazyRetry } from "../core/lazyRetry";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { QuickPanel } from "./quick/QuickPanel";
@@ -73,25 +74,13 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
 /** Loaders of the lazy modules, for preloadModules. */
 const loaders: (() => Promise<unknown>)[] = [];
 
-/**
- * A module whose code loads with import() the first time it is shown (or by preloadModules), not
- * at startup. Its panel is empty until then (a moment: the code is on disk). A failed load is
- * tried again by the next panel that shows it; the panel that failed shows the error
- * (PanelErrorBoundary).
- */
+/** A module whose code loads with import() the first time it is shown (or by preloadModules), not
+ *  at startup; empty until then (a moment: the code is on disk). A failed load is tried again by
+ *  the next render (lazyRetry). */
 function lazyModule(load: () => Promise<FunctionComponent>): FunctionComponent {
-  let loading: Promise<{ default: FunctionComponent }> | undefined;
-  const get = () =>
-    (loading ??= load().then(
-      (c) => ({ default: c }),
-      (e) => {
-        loading = undefined;
-        throw e;
-      },
-    ));
-  loaders.push(get);
-  const Lazy = lazy(get);
-  return () => createElement(Suspense, { fallback: null }, createElement(Lazy));
+  const m = lazyRetry(load);
+  loaders.push(m.load);
+  return m.component;
 }
 
 let preloaded = false;
@@ -100,7 +89,7 @@ let preloaded = false;
 export function preloadModules() {
   if (preloaded) return;
   preloaded = true;
-  for (const get of loaders) get().catch(() => {}); // a failure shows when the module is opened
+  for (const load of loaders) void load(); // a failure shows when the module is opened
 }
 
 const MapPanel = lazyModule(() => import("./map/MapPanel").then((m) => m.MapPanel));

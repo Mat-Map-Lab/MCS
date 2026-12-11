@@ -8,6 +8,7 @@ import { setSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { MODULES, preloadModules } from "../panels/registry";
+import { lazyRetry } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { DEMO, PLANNER } from "../core/platform";
@@ -32,7 +33,7 @@ refuseFileDrops(window);
 
 // VEHICLE, SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
-const VehicleView = lazy(() => import("./VehicleView").then((m) => ({ default: m.VehicleView })));
+const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
 const SystemView = lazy(() => import("./SystemView").then((m) => ({ default: m.SystemView })));
 const LayoutView = lazy(() => import("./LayoutView").then((m) => ({ default: m.LayoutView })));
 
@@ -172,9 +173,7 @@ export function App() {
         {screen === "vehicle" && (
           <div className="screen">
             <PanelErrorBoundary name="Vehicle">
-              <Suspense fallback={<div className="panel-empty">Loading…</div>}>
-                <VehicleView />
-              </Suspense>
+              <VehicleView />
             </PanelErrorBoundary>
           </div>
         )}

@@ -11,7 +11,14 @@ import maplibreCss from "maplibre-gl/dist/maplibre-gl.css?inline";
 
 setWorkerUrl(workerUrl);
 
-const style = document.createElement("style");
-style.dataset.maplibre = "";
-style.textContent = maplibreCss;
-document.head.prepend(style);
+/** MapLibre's CSS first in `doc`'s head, once. Also in a pop-out window's document: Dockview copies
+ *  the page's styles when it opens, maybe before this module loaded (createBaseMap). */
+export function ensureMaplibreCss(doc: Document) {
+  if (doc.head.querySelector("style[data-maplibre]")) return;
+  const style = doc.createElement("style");
+  style.dataset.maplibre = "";
+  style.textContent = maplibreCss;
+  doc.head.prepend(style);
+}
+
+ensureMaplibreCss(document);

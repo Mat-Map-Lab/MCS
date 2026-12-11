@@ -2,7 +2,7 @@
 // map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
 // (terrain, the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts,
 // terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
-import "./maplibreSetup"; // and MapLibre's CSS
+import { ensureMaplibreCss } from "./maplibreSetup"; // first: also MapLibre's CSS
 import { useEffect, useMemo, useState } from "react";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
@@ -137,6 +137,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   const start = opts.startViewKey ? getSetting<View | null>(opts.startViewKey, null) : null;
   const view = isValidView(saved) ? saved : isValidView(start) ? start : defaultView();
   let tileKey = dataDirStore.get().tileKey;
+  ensureMaplibreCss(container.ownerDocument);
   const map = new MlMap({
     container,
     style: buildStyle(getSetting(opts.typeKey ?? MAP_TYPE_KEY, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)), tileKey),

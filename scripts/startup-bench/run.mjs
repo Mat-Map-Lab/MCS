@@ -80,7 +80,11 @@ if (check) {
     mapReadyWarmMedianMs: median(warm.map((r) => r["ui:map-ready"])),
     mapReadyColdMs: results[0]["ui:map-ready"],
   };
-  let over = false;
+  // The bench's first screen (DATA, fresh profile) has a map: a run without ui:map-ready (the
+  // report gave up waiting for it) fails, rather than leaving the median.
+  const noMap = results.filter((r) => r["ui:map-ready"] === undefined).length;
+  let over = noMap > 0;
+  if (noMap) console.log(`startup: ${noMap} of ${results.length} runs without ui:map-ready  FAILED`);
   for (const [k, max] of Object.entries(budget)) {
     const ok = got[k] <= max; // a missing mark (NaN, undefined) fails
     over ||= !ok;
