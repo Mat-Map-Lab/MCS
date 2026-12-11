@@ -23,7 +23,7 @@ import { logMessage } from "../core/telemetry";
 import { GroupActions, PanelTab, WindowMenuContext, WorkspaceContext } from "./GroupActions";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { isUiLocked, lockClassFor, uiLockStore, useUiLocked } from "./uiLock";
-import { reportFirstFrame, startupMark } from "../core/startup";
+import { reportFirstFrame, startupAwait, startupMark } from "../core/startup";
 import {
   applyResizePriorities,
   dropZones,
@@ -569,6 +569,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       saveInterval.current = window.setInterval(save, 1000);
       // Startup timeline: the first screen is laid out; its first painted frame ends startup.
       startupMark("ui:screen-laid-out");
+      // A map on it loads its code after this frame: startup ends when the first map is drawn.
+      if (api.panels.some((p) => p.api.isVisible && moduleDef(p.id)?.map)) startupAwait("ui:map-ready");
       reportFirstFrame();
     };
 

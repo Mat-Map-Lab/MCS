@@ -2,8 +2,7 @@
 // map-type switching (incl. the FAA VFR sectional and its out-of-date advisory), the overlay menu
 // (terrain, the sectional, IEM / NOAA weather radar, the user's overlay servers; overlaySetting.ts,
 // terrain in terrainOverlay.ts, loops in loopOverlay.ts) and per-map saved view.
-import "./maplibreSetup";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { ensureMaplibreCss } from "./maplibreSetup"; // first: also MapLibre's CSS
 import { useEffect, useMemo, useState } from "react";
 import type { ChartStatus } from "../../core/types";
 import { createStore, useStore } from "../../core/store";
@@ -16,6 +15,7 @@ import { MAP_ONLINE_KEY, mapsOnlineAgainStore } from "../../core/mapOnline";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
+import { startupMark } from "../../core/startup";
 import {
   COMMERCIAL_LAYERS,
   CUSTOM_LAYER_BEFORE,
@@ -137,6 +137,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   const start = opts.startViewKey ? getSetting<View | null>(opts.startViewKey, null) : null;
   const view = isValidView(saved) ? saved : isValidView(start) ? start : defaultView();
   let tileKey = dataDirStore.get().tileKey;
+  ensureMaplibreCss(container.ownerDocument);
   const map = new MlMap({
     container,
     style: buildStyle(getSetting(opts.typeKey ?? MAP_TYPE_KEY, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)), tileKey),
@@ -147,6 +148,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     fadeDuration: 0,
   });
   trackStyleReady(map); // first, so onStyleReady sees the map as ready before other load handlers run
+  map.once("load", () => startupMark("ui:map-ready")); // startup timeline: the first map is drawn
   map.addControl(new NavigationControl({ visualizePitch: false }), "top-right");
   map.addControl(new ZoomLevelControl(), "top-right");
   // Bottom-left, bottom up (MapLibre stacks each later bottom control above the earlier ones):

@@ -16,7 +16,8 @@ Budgets: `scripts/startup-budget.json`.
 - `npm run check:startup`: launches the release exe 11 times (`npx tauri build --no-bundle`
   first) and checks the timing budget: window shown, first frame (warm median, cold). Run it
   after a change to the startup path and before a release. It is machine-dependent: compare
-  with a run of `main` on the same PC when it fails by a little.
+  with a run of `main` on the same PC when it fails by a little. When the first screen shows a
+  map, startup ends at `ui:map-ready` (its code loads after the first frame): budgeted too.
 - The timeline (`node scripts/startup-bench/run.mjs`) shows where time goes, step by step:
   Rust marks in `src-tauri/src/startup.rs` (`startup::mark`), UI marks in `src/core/startup.ts`
   (`startupMark`). Add a mark for a new startup step.
@@ -28,6 +29,9 @@ Budgets: `scripts/startup-budget.json`.
   one exception, because maps must not load tiles from the wrong folder.
 - Code for what the first screen doesn't show (other screens, dialogs, editors, big libraries
   used only there) is loaded with `import()` when first needed, not imported at the top.
+- Panel modules: a new one is a `lazyModule` in `src/panels/registry.ts` unless it is small and
+  on DATA by default. Everything loaded with `import()` goes through `lazyRetry` (`src/core/lazyRetry.ts`), which loads it all once startup is over (`preloadAll`). The maps are
+  lazy (MapLibre is about 1 MB): a module that imports a map file or `maplibre-gl` values is lazy.
 - A new dependency: check its size (`npm run check:bundle` prints the total) before adopting it.
 - Raising a budget is allowed when a change is worth it: in the same change, with the reason in
   the commit message. Lowering it after a saving keeps the headroom honest.

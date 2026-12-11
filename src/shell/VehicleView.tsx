@@ -2,7 +2,7 @@
 // its hardware pages (Mission Planner's Initial Setup), then every parameter (Full Parameter Tree,
 // your Param Groups) and its files (MAVFTP). A list of pages on the left and the chosen page on
 // the right, like SYSTEM; pages are entries in PAGES.
-import { Suspense, lazy } from "react";
+import { lazyRetry } from "../core/lazyRetry";
 import { useSetting } from "../core/settings";
 import { useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
@@ -11,14 +11,14 @@ import { type PageStatus, pageStatus } from "../vehicle/setupStatus";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 // Not needed at startup: loaded when the page is first opened.
-const ServoOutput = lazy(() => import("../vehicle/ServoOutput").then((m) => ({ default: m.ServoOutput })));
-const AccelCalibration = lazy(() => import("../vehicle/AccelCalibration").then((m) => ({ default: m.AccelCalibration })));
-const CompassCalibration = lazy(() => import("../vehicle/CompassCalibration").then((m) => ({ default: m.CompassCalibration })));
-const RadioCalibration = lazy(() => import("../vehicle/RadioCalibration").then((m) => ({ default: m.RadioCalibration })));
-const BatteryMonitor = lazy(() => import("../vehicle/BatteryMonitor").then((m) => ({ default: m.BatteryMonitor })));
-import { FullParamTree } from "../vehicle/FullParamTree"; // in the startup bundle already (the panel registry)
-import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // in the startup bundle already (the panel registry)
-const VehicleFiles = lazy(() => import("../vehicle/VehicleFiles").then((m) => ({ default: m.VehicleFiles })));
+const ServoOutput = lazyRetry(() => import("../vehicle/ServoOutput").then((m) => m.ServoOutput), <div className="panel-empty">Loading…</div>).component;
+const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration), <div className="panel-empty">Loading…</div>).component;
+const CompassCalibration = lazyRetry(() => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration), <div className="panel-empty">Loading…</div>).component;
+const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration), <div className="panel-empty">Loading…</div>).component;
+const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), <div className="panel-empty">Loading…</div>).component;
+import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
+import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
+const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) => m.VehicleFiles), <div className="panel-empty">Loading…</div>).component;
 
 interface VehiclePage {
   id: string;
@@ -63,9 +63,7 @@ export function VehicleView() {
       </nav>
       <section className="layout-body">
         <PanelErrorBoundary name={page.label} key={page.id}>
-          <Suspense fallback={<div className="panel-empty">Loading…</div>}>
-            <Page />
-          </Suspense>
+          <Page />
         </PanelErrorBoundary>
       </section>
     </div>
