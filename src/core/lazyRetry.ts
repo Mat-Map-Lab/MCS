@@ -3,9 +3,10 @@
 //
 // lazyRetry also tries a failed import again: React.lazy keeps a rejected load forever, so a failed
 // load gets a fresh lazy component, used by the next render (PanelErrorBoundary's Reload panel, the
-// next panel or visit that shows it). Once loaded, the component renders directly, without
-// suspending (no "Loading…" flash for preloaded code).
-import { Suspense, createElement, lazy, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from "react";
+// next panel or visit that shows it). Mounted once loaded, the component renders directly, without
+// suspending (no "Loading…" flash for preloaded code); mounted before, it keeps the lazy form for
+// good (switching would remount it and lose its state).
+import { Suspense, createElement, lazy, useState, type ComponentType, type FunctionComponent, type LazyExoticComponent, type ReactNode } from "react";
 
 export interface LazyRetry<P> {
   component: FunctionComponent<P>;
@@ -42,8 +43,10 @@ export function lazyRetry<P extends object = object>(load: () => Promise<Compone
     ));
   Lazy = lazy(get);
   const m: LazyRetry<P> = {
-    component: (props: P) =>
-      loaded ? createElement(loaded, props) : createElement(Suspense, { fallback }, createElement(Lazy as ComponentType<P>, props)),
+    component: (props: P) => {
+      const [direct] = useState(() => loaded);
+      return direct ? createElement(direct, props) : createElement(Suspense, { fallback }, createElement(Lazy as ComponentType<P>, props));
+    },
     load: () => get().catch(() => {}),
   };
   loaders.push(m.load);
