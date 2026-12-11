@@ -27,6 +27,8 @@
   --hover: rgba(255,255,255,0.05);
   /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
   --jump: #ff9f43;
+  /* Loiter laps on the Mission Graph. */
+  --loiter: #e879f9;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -512,6 +514,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   background: #1d1f22; color: #ffe14d; border: 2px solid #ffe14d;
   font: 700 11px/18px var(--font); text-align: center; cursor: pointer;
   box-shadow: 0 1px 4px rgba(0,0,0,0.7);
+  /* Above the ground check's marks (.ground-mark), which can sit on a waypoint: it stays draggable. */
+  z-index: 1;
 }
 .wp-marker.home { background: #fff; color: #c00; border-color: #c00; }
 .wp-marker.selected { background: #ffe14d; color: #000; transform: scale(1.15); }
@@ -521,12 +525,31 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   width: 12px; height: 12px; border-radius: 50%; pointer-events: none;
   background: var(--accent); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.6);
 }
+/* The ground check (PLAN map, mission/groundCheck.ts): the lowest point of a leg or loiter circle
+   too close to the ground (yellow) or into it (red), as the mission table's Alt marks. */
+.ground-mark {
+  width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; cursor: pointer;
+  background: var(--warn); color: #000; border: 2px solid #000;
+  font: 700 11px/12px "Segoe UI", system-ui, sans-serif; text-align: center;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.6), 0 1px 4px rgba(0,0,0,0.7);
+}
+.ground-mark.danger { background: var(--danger); color: #fff; }
+/* At a waypoint (the leg's lowest point is its end): a badge on its corner, above it. */
+.ground-mark.at-waypoint { z-index: 2; }
 /* Locks (PLAN constraints): a small badge; a locked position stays put when dragged. */
 .wp-marker.locked::after {
   content: ""; position: absolute; top: -4px; right: -4px; width: 7px; height: 7px;
   border-radius: 2px; background: #c084fc; border: 1px solid #1d1f22;
 }
 .wp-marker.pinned { border-style: double; border-width: 3px; line-height: 16px; }
+/* A note on hover (e.g. a copter's spline path stops here): a small "i" badge, bottom right; the
+   mission table's cell has the same one (.wp-table td.has-note). */
+.wp-marker.has-note::before, .wp-table tr td.has-note::after {
+  content: "i"; position: absolute; width: 10px; height: 10px; box-sizing: content-box;
+  border-radius: 50%; background: var(--text); color: var(--bg); border: 1px solid var(--bg);
+  font: italic 700 8px/10px Georgia, serif; text-align: center; pointer-events: none;
+}
+.wp-marker.has-note::before { bottom: -5px; right: -5px; }
 .jump-label { pointer-events: none; padding: 1px 6px; border-radius: 3px; border: 1px solid #ff9f43; background: rgba(20,22,26,0.8); color: #ffb870; font: 600 11px "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
 .jump-arrow { pointer-events: none; color: #ff9f43; font-size: 13px; line-height: 1; text-shadow: 0 0 2px #000, 0 0 2px #000; }
 .wp-insert {
@@ -537,7 +560,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 }
 .wp-insert:hover { opacity: 1; background: #ffe14d; color: #000; }
 /* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
-.wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive {
+.wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive,
+.ground-mark.inactive {
   pointer-events: none; opacity: 0.5;
 }
 .wp-insert.inactive { display: none !important; }
@@ -976,6 +1000,9 @@ button.fav.on { color: #ffd040; }
 .wp-table td.leg .terrain-angle.faint { color: var(--text-muted); }
 /* A value the firmware never reads (Plane LOITER_TIME radius; mission/fallbacks.ts): the same yellow.
    Also a Terrain frame the connected vehicle won't follow (mission/terrainOff.ts). */
+/* A note on hover in this cell (e.g. a copter's spline path stops here): the "i" badge, top right. */
+.wp-table tr td.has-note { position: relative; }
+.wp-table tr td.has-note::after { top: 1px; right: 1px; }
 .wp-table tr td.ignored-value { background: color-mix(in srgb, var(--warn) 30%, transparent); box-shadow: inset 0 0 0 1px var(--warn); }
 .wp-table tr td.ignored-value select { background: color-mix(in srgb, var(--warn) 30%, var(--bg-input)); }
 /* The Alt of a waypoint whose leg comes close to the ground (yellow, ignored-value above) or passes

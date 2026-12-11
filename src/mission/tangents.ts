@@ -18,7 +18,7 @@ export interface TangentLine {
 }
 
 /** `circles` are missionRadii's (loiter radius with the parameter fallback and direction). */
-export function missionTangents(items: MissionItem[], family: Family, circles: RadiusCircle[]): TangentLine[] {
+export function missionTangents(items: readonly MissionItem[], family: Family, circles: readonly RadiusCircle[]): TangentLine[] {
   const out: TangentLine[] = [];
   for (const c of circles) {
     if (c.kind !== "loiter" || !c.direction) continue;

@@ -4,17 +4,20 @@
 // elevation angle from home, turns at the waypoints). Pure: the ground comes in as a function.
 //
 // The route is the list as flown with each DO_JUMP taken once (the jump a leg of its own, the
-// loop flown twice); loiters are points.
+// loop flown twice); each loiter circle flown once round (a leg of its own, from where the leg in
+// reaches the circle; on to the exit point when it leaves on the exit tangent).
 import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
-import { isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_TERRAIN, bearingDeg } from "./geo";
 import type { JumpLine } from "./jumps";
 import { legIsSloped } from "./pitchLimits";
-import { type LegEnd, type Sample, SLOPE_WINDOW_M, flownProfile, legSamples } from "./terrainLegs";
+import {
+  GROUND_ENDS, type LegEnd, type LoiterPath, type VehicleModel, type Sample, SLOPE_WINDOW_M, arcSamples, flownProfile, flownVisits, visitSamples,
+} from "./terrainLegs";
 
-/** Takeoff and land items (as terrainLegs: their legs leave or reach the ground on purpose). */
-const GROUND_ENDS = new Set([21, 22, 84, 85]);
+/** LOITER_TO_ALT: arrives at the altitude it was at and climbs or descends in its circle. */
+const LOITER_TO_ALT = 31;
+const RAD = Math.PI / 180;
 
 export interface RouteLeg {
   /** Index of the item the leg starts at (-1: home) and goes to. */
@@ -33,45 +36,66 @@ export interface RouteLeg {
   slopeDrop: boolean;
   /** A DO_JUMP's leg (to its target): the DO_JUMP's index. */
   jump?: number;
+  /** The leg home after a RETURN_TO_LAUNCH (terrainLegs.rtlLeg). */
+  rtl?: boolean;
+  /** A lap of a loiter circle (from and to the loiter): the loiter's index. */
+  loiter?: number;
+  /** A LOITER_TO_ALT's lap: starts at the altitude the leg in ended at (worked out over the ground
+   *  where that leg started), then climbs or descends to the loiter's. */
+  fromArrival?: boolean;
 }
 
 /** The route's legs, home first, as flown: each DO_JUMP in `jumps` that jumps (repeat not 0) is
  *  taken once (its target flown to from the waypoint before it, the items from there flown again),
  *  then passed; so a loop shows twice and nested loops end. None without home or with fewer than
- *  two points. */
-export function routeLegs(home: MissionItem | null, items: readonly MissionItem[], jumps: readonly JumpLine[] = []): RouteLeg[] {
+ *  two points.
+ *
+ *  `loiters` (terrainLegs.loiterPaths, by the loiter's index): the leg to a loiter ends where it
+ *  reaches the circle (terrainLegs.loiterEntry, as the ground check), then the circle is flown once
+ *  round in its direction as a leg of its own, on to its exit point if it leaves on the exit
+ *  tangent; the next leg starts there. A LOITER_TO_ALT arrives at the altitude it comes from and
+ *  climbs or descends over its lap. */
+export function routeLegs(
+  home: MissionItem | null,
+  items: readonly MissionItem[],
+  jumps: readonly JumpLine[] = [],
+  loiters: ReadonlyMap<number, LoiterPath> = new Map(),
+  rtl?: VehicleModel,
+): RouteLeg[] {
   const out: RouteLeg[] = [];
-  let prev: { i: number; end: LegEnd; ground: boolean } | null =
-    home && (home.x !== 0 || home.y !== 0) ? { i: -1, end: { lat: home.x, lon: home.y, alt: home.z, frame: FRAME_ABS }, ground: true } : null;
-  if (!prev) return out;
+  if (!home || (home.x === 0 && home.y === 0)) return out;
   let s0 = 0;
-  const jumpAt = new Map(jumps.filter((j) => j.repeat !== 0).map((j) => [j.index, j]));
-  const taken = new Set<number>();
-  const flyTo = (i: number, jump?: number) => {
-    const it = items[i];
-    const end: LegEnd = { lat: it.x, lon: it.y, alt: it.z, frame: it.frame };
+  // The legs as the ground check walks them (one list: they check and draw the same legs).
+  for (const v of flownVisits(home, items, jumps, loiters, rtl)) {
+    const it = items[v.to];
     const ground = GROUND_ENDS.has(it.command);
-    const samples = legSamples(prev!.end, end);
+    // Home counts as on the ground (the vehicle takes off from it).
+    const fromGround = v.from < 0 || GROUND_ENDS.has(items[v.from].command);
+    const samples = visitSamples(v);
     out.push({
-      from: prev!.i, to: i, a: prev!.end, b: end, samples, s0, sloped: legIsSloped(it),
-      slopeDrop: !ground && !prev!.ground && end.frame !== FRAME_TERRAIN,
-      ...(jump === undefined ? {} : { jump }),
+      from: v.from, to: v.to, a: v.a, b: v.b, samples, s0, sloped: legIsSloped(it),
+      // The leg back after an RTL as the ground check takes it (straightClearance): its own end.
+      slopeDrop: v.rtl ? !v.b.hold && v.b.frame !== FRAME_TERRAIN : !ground && !fromGround && it.frame !== FRAME_TERRAIN,
+      ...(v.jump === undefined ? {} : { jump: v.jump }),
+      ...(v.rtl ? { rtl: true } : {}),
     });
     s0 += samples[samples.length - 1].s;
-    prev = { i, end, ground };
-  };
-  // Each jump is taken at most once, so this ends within (jumps + 1) × items steps.
-  for (let i = 0; i < items.length; ) {
-    const j = jumpAt.get(i);
-    if (j && !taken.has(i)) {
-      taken.add(i);
-      // Back to the waypoint it is at: nothing to fly.
-      if (j.toIndex !== prev.i) flyTo(j.toIndex, i);
-      i = j.toIndex + 1;
-      continue;
+    const loiter = loiters.get(v.to);
+    if (!loiter || v.bearing === undefined) continue;
+    // Once round, in the direction flown; on to the exit point.
+    const c = loiter.circle;
+    const dir = c.direction === "ccw" ? -1 : 1;
+    let extra = 0;
+    if (loiter.exit) {
+      const delta = (dir * (bearingDeg(c.lat, c.lon, loiter.exit.lat, loiter.exit.lon) * RAD - v.bearing)) % (2 * Math.PI);
+      extra = delta < 0 ? delta + 2 * Math.PI : delta;
     }
-    if (isPositional(items[i])) flyTo(i);
-    i++;
+    const lap = arcSamples(c.lat, c.lon, c.radius, v.bearing, dir * (2 * Math.PI + extra));
+    out.push({
+      from: v.to, to: v.to, a: v.b, b: v.leave, samples: lap, s0, sloped: false, slopeDrop: false, loiter: v.to,
+      ...(it.command === LOITER_TO_ALT ? { fromArrival: true } : {}),
+    });
+    s0 += lap[lap.length - 1].s;
   }
   return out;
 }
@@ -148,13 +172,22 @@ export function routeProfile(
   const order = legs.flatMap((leg, li) => leg.samples.map((q, k) => ({ li, k, s: leg.s0 + q.s })));
   const pendingKeys = new Set(flat.map((f) => `${f.li},${f.k}`));
   const known = order.map((o) => g[o.li][o.k]);
+  // The nearest known sample before and after each (one pass each way: laps add many samples).
+  const before: number[] = [];
+  const after: number[] = new Array(order.length);
+  for (let n = 0, last = -1; n < order.length; n++) {
+    before.push(last);
+    if (known[n] !== null) last = n;
+  }
+  for (let n = order.length - 1, next = order.length; n >= 0; n--) {
+    after[n] = next;
+    if (known[n] !== null) next = n;
+  }
   for (let n = 0; n < order.length; n++) {
     const o = order[n];
     if (known[n] !== null || !pendingKeys.has(`${o.li},${o.k}`)) continue;
-    let i = n - 1;
-    while (i >= 0 && known[i] === null) i--;
-    let j = n + 1;
-    while (j < order.length && known[j] === null) j++;
+    const i = before[n];
+    const j = after[n];
     const lo = i >= 0 ? known[i] : null;
     const hi = j < order.length ? known[j] : null;
     g[o.li][o.k] =
@@ -167,8 +200,15 @@ export function routeProfile(
   legs.forEach((leg, li) => {
     const lg = g[li];
     const all = lg.every((h) => h !== null);
-    const needsGround = leg.a.frame === FRAME_TERRAIN || leg.b.frame === FRAME_TERRAIN;
-    let z = all || !needsGround ? flownProfile(leg.a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
+    // A held approach (to a LOITER_TO_ALT) is flown at its start's altitude: only the ground there
+    // matters, and only in the Terrain frame.
+    const placed = leg.b.hold
+      ? leg.a.frame !== FRAME_TERRAIN || lg[0] !== null
+      : all || (leg.a.frame !== FRAME_TERRAIN && leg.b.frame !== FRAME_TERRAIN);
+    // A LOITER_TO_ALT's lap starts where the leg in ended (null: that altitude is unknown).
+    const arrived = leg.fromArrival ? (points.length ? points[points.length - 1].alt : null) : undefined;
+    const a: LegEnd | null = arrived === undefined ? leg.a : arrived === null ? null : { lat: leg.a.lat, lon: leg.a.lon, alt: arrived, frame: FRAME_ABS };
+    let z = a && placed ? flownProfile(a, leg.b, leg.samples, lg.map((h) => h ?? 0), homeAlt) : null;
     if (z && slopeMin !== null && leg.slopeDrop) {
       const last = z[z.length - 1];
       const drop = z[0] - last;
@@ -186,7 +226,12 @@ export function routeProfile(
   const waypoints: ProfileWaypoint[] = [];
   if (legs.length) waypoints.push({ index: legs[0].from, s: 0, turn: null });
   legs.forEach((leg, li) => {
-    const next = legs[li + 1];
+    // A loiter's lap: the waypoint is where the leg in reaches it; its turn is from that leg to
+    // the one leaving the circle.
+    if (leg.loiter !== undefined) return;
+    let ni = li + 1;
+    while (legs[ni]?.loiter !== undefined) ni++;
+    const next = legs[ni];
     let turn: number | null = null;
     if (next) {
       const inB = bearingDeg(leg.a.lat, leg.a.lon, leg.b.lat, leg.b.lon);

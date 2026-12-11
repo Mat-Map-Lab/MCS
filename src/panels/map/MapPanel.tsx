@@ -10,6 +10,11 @@ import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
+import { useStore } from "../../core/store";
+import type { MissionItem } from "../../core/types";
+import { useGroundCheck } from "../../mission/groundCheck";
+import { firstSeq, usePlanFamily } from "../../mission/planStore";
+import { GroundMarkers } from "./groundMarks";
 import { MAP_TYPE_KEY, MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
 import { usePanelKey } from "../instances";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
@@ -40,6 +45,37 @@ function project(lat: number, lon: number, bearingDeg: number, distM: number): [
   return [lon + dLon, lat + dLat];
 }
 
+const NO_ITEMS: MissionItem[] = [];
+
+/** The ground check's marks (as on the PLAN map and in the mission table) for the selected
+ *  vehicle's mission as read from it. Hover says why; there is no row to select here. */
+function useGroundMarks(map: MlMap | null) {
+  const vm = useStore(vehicleMissionStore);
+  const selected = useStore(selectedSysidStore);
+  const { family } = usePlanFamily();
+  const mission = vm && vm.sysid === selected ? vm.mission : null;
+  // The vehicle's own rally points: where its RETURN_TO_LAUNCH may go.
+  const vr = useStore(vehicleListStore("rally"));
+  // Null until read: its RETURN_TO_LAUNCH marks say it may go to one instead of home.
+  const rally = vr && vr.sysid === selected ? vr.mission.items : null;
+  const items = mission?.items ?? NO_ITEMS;
+  const { marks } = useGroundCheck(mission?.home ?? null, items, family, firstSeq(), mission !== null, rally);
+  const markers = useRef<GroundMarkers | null>(null);
+  useEffect(() => {
+    if (!map) return;
+    const g = new GroundMarkers(map, () => {});
+    markers.current = g;
+    return () => {
+      g.remove();
+      markers.current = null;
+    };
+  }, [map]);
+  useEffect(
+    () => markers.current?.set(marks, items.map((it, i) => ({ uid: i, x: it.x, y: it.y })), (i) => String(i + 1)),
+    [marks, items, map],
+  );
+}
+
 export function MapPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -65,6 +101,7 @@ export function MapPanel() {
   const followRef = useRef(follow);
   followRef.current = follow;
   useMapTypeSync(mapInstance, typeKey);
+  useGroundMarks(mapInstance);
 
   // Create the map once.
   useEffect(() => {
@@ -102,7 +139,9 @@ export function MapPanel() {
       const f = vehicleListStore("fence").get();
       const r = vehicleListStore("rally").get();
       fenceOverlay.update(f && f.sysid === sel ? f.mission.items : [], null);
-      rallyOverlay.update(r && r.sysid === sel ? r.mission.items : [], null);
+      const rally = r && r.sysid === sel ? r.mission.items : null;
+      rallyOverlay.update(rally ?? [], null);
+      missionOverlay.setRally(rally);
     };
     drawLists();
     const unsubLists = [

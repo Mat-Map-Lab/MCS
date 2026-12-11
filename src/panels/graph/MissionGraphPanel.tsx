@@ -8,16 +8,18 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, formatQ, unit, useUnits } from "../../core/units";
 import { paramStore } from "../../vehicle/paramStore";
-import { PLANE } from "../../mission/catalog";
+import { PLANE, catalogStore } from "../../mission/catalog";
 import { useFallbackValues } from "../../mission/fallbacks";
 import { climbLimits } from "../../mission/pitchLimits";
 import { missionJumps } from "../../mission/jumps";
-import { firstSeq, graphCursorStore, litLegsStore, planStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
+import { firstSeq, graphCursorStore, litLegsStore, planStore, rallyStore, select, selectedUids, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
-import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, useClearance, useGroundLookup } from "../../mission/terrainLegs";
+import { missionRadii } from "../../mission/radii";
+import { ALT_SLOPE_MIN_DEFAULT, groundAt, groundNear, loiterPaths, useClearance, useGroundLookup } from "../../mission/terrainLegs";
 import { hasTerrainWaypoint, terrainOffStore } from "../../mission/terrainOff";
 import { usePanelSetting } from "../instances";
-import { GRAPHS, type Graph, type GraphKind, type YQuantity, buildGraph, isGraphKind, niceTicks, terrainAssumption, yRange } from "./graphs";
+import { GRAPHS, type Graph, type GraphKind, type RouteMark, type YQuantity, buildGraph, isGraphKind, niceTicks, routeMarks, terrainAssumption, yRange } from "./graphs";
+import { useGroundCheck } from "../../mission/groundCheck";
 import graphCss from "./graph.css?inline";
 
 /** The panel's styles, put into the window that shows it: the code (and so the CSS) loads when
@@ -55,6 +57,7 @@ export function MissionGraphPanel() {
   const [saved, setKind] = usePanelSetting<GraphKind>("plan.graph", "agl");
   const kind: GraphKind = isGraphKind(saved) ? saved : "agl";
   const plan = useThrottledStore(planStore, 100);
+  const rallyPlan = useThrottledStore(rallyStore, 100);
   const units = useUnits();
   const { family } = usePlanFamily();
   const fallbacks = useFallbackValues(family);
@@ -67,10 +70,17 @@ export function MissionGraphPanel() {
 
   // firstSeq follows the vehicle, which usePlanFamily re-renders on.
   const seq0 = firstSeq();
-  const legs = useMemo(
-    () => routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0)),
-    [plan.home, plan.items, family, seq0],
-  );
+  // Loiter circles as the maps draw them (the parameter's radius where the firmware flies it),
+  // each flown once round; left on the exit tangent where set. Which column is a radius comes from
+  // the catalog, which may arrive after the mission: worked out again then.
+  const catalog = useStore(catalogStore);
+  const legs = useMemo(() => {
+    const circles = missionRadii(plan.items, family, (n) => fallbacks.get(n));
+    const rtl = { family, param: (n: string) => fallbacks.get(n), rally: rallyPlan.items };
+    return routeLegs(plan.home, plan.items, missionJumps(plan.home, plan.items, family, seq0), loiterPaths(plan.items, family, circles), rtl);
+    // `catalog`: the columns missionRadii reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.home, plan.items, rallyPlan.items, family, seq0, fallbacks, catalog]);
   const points = useMemo(() => routePoints(legs), [legs]);
   const groundVersion = useGroundLookup(points);
   const homeAlt = legs.length ? legs[0].a.alt : null;
@@ -80,6 +90,9 @@ export function MissionGraphPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [legs, homeAlt, slopeMin, groundVersion],
   );
+  // The ground check's marks (as the mission table and the PLAN map show them), on the route.
+  const { marks: groundMarks } = useGroundCheck(plan.home, plan.items, family, seq0, true, rallyPlan.items);
+  const marks = useMemo(() => routeMarks(profile, groundMarks), [profile, groundMarks]);
   const cautionM = useClearance();
   const cautionText = formatQ("alt", cautionM, 0, units);
   const graph = useMemo(
@@ -110,7 +123,7 @@ export function MissionGraphPanel() {
         <span className="graph-status muted">{status}</span>
       </div>
       {empty ? <div className="graph-empty muted">{empty}</div> : (
-        <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} />
+        <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} marks={marks} />
       )}
       {assumption && <div className={assumption.warn ? "graph-assumption warn" : "graph-assumption muted"}>{assumption.text}</div>}
       <div className="graph-note muted" title={graph.note}>{graph.note}</div>
@@ -124,6 +137,8 @@ interface PlotProps {
   units: Units;
   selected: number[];
   itemUids: number[];
+  /** The ground check's marks on the route (graphs with `markSeries`). */
+  marks: RouteMark[];
 }
 
 /** The element's size, kept up to date. */
@@ -178,7 +193,7 @@ function useGraphCursor(p: { lat: number; lon: number } | null) {
 }
 
 /** Series along the route, over its distance. */
-function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
+function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useSize(box);
   const [hover, setHover] = useState<number | null>(null);
@@ -224,15 +239,24 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
     return { s, line, area };
   });
 
-  /** DO_JUMP legs (the route takes each jump once): where each runs along the x axis. */
-  const jumps = profile.legs.flatMap((l) => {
-    if (l.jump === undefined) return [];
+  /** DO_JUMP legs (the route takes each jump once) and loiter laps: where each runs along the x
+   *  axis, as a band, a bracket and a label. */
+  const jumps = profile.legs.flatMap((l): { kind: "jump" | "loiter"; x0: number; x1: number; text: string; title: string }[] => {
+    if (l.jump === undefined && l.loiter === undefined) return [];
     const x0 = sx(l.s0);
     const x1 = sx(l.s0 + l.samples[l.samples.length - 1].s);
-    const full = `Jump (item ${l.jump + 1}) to ${l.to + 1}`;
     // As much of the label as fits over the leg.
-    const text = x1 - x0 >= full.length * 6.2 + 8 ? full : x1 - x0 >= 42 ? `Jump ${l.to + 1}` : "↩";
-    return [{ x0, x1, text, title: `DO_JUMP (item ${l.jump + 1}): from ${l.from < 0 ? "home" : `item ${l.from + 1}`} back to item ${l.to + 1}. The loop is drawn once more after it.` }];
+    const fit = (full: string, short: string, mark: string) => (x1 - x0 >= full.length * 6.2 + 8 ? full : x1 - x0 >= short.length * 6.2 + 8 ? short : mark);
+    if (l.loiter !== undefined) {
+      return [{
+        kind: "loiter", x0, x1, text: fit(`Loiter ${l.loiter + 1}, once round`, `Loiter ${l.loiter + 1}`, "⟳"),
+        title: `Loiter (item ${l.loiter + 1}): its circle flown once round, from where the leg in reaches it${l.b.lat !== l.a.lat || l.b.lon !== l.a.lon ? " on to where it leaves on the exit tangent" : ""}.`,
+      }];
+    }
+    return [{
+      kind: "jump", x0, x1, text: fit(`Jump (item ${l.jump! + 1}) to ${l.to + 1}`, `Jump ${l.to + 1}`, "↩"),
+      title: `DO_JUMP (item ${l.jump! + 1}): from ${l.from < 0 ? "home" : `item ${l.from + 1}`} back to item ${l.to + 1}. The loop is drawn once more after it.`,
+    }];
   });
   /** The jump bracket's line, inside the top of the plot. */
   const jumpY = PAD.top + 14;
@@ -295,9 +319,9 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
           <text className="graph-axis-unit" x={4} y={10}>{graph.y === "deg" ? "deg" : unit(graph.y, units).label}</text>
           <text className="graph-axis-unit" x={PAD.left + pw} y={h - 2} textAnchor="end">{x.label}</text>
 
-          {/* DO_JUMP legs: a faint band behind everything. */}
+          {/* DO_JUMP legs and loiter laps: a faint band behind everything. */}
           {jumps.map((j, k) => (
-            <rect key={`jb${k}`} className="graph-jump-band" x={j.x0} y={PAD.top} width={Math.max(0, j.x1 - j.x0)} height={ph} />
+            <rect key={`jb${k}`} className={`graph-${j.kind}-band`} x={j.x0} y={PAD.top} width={Math.max(0, j.x1 - j.x0)} height={ph} />
           ))}
 
           {/* Reference lines (limits, the ground). */}
@@ -323,18 +347,37 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
           {paths.map(({ s, line, area }) => (
             <g key={s.name}>
               {area && <path d={area} fill={s.color} opacity={0.25} />}
-              <path d={line} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              <path d={line} fill="none" stroke={s.color} strokeWidth={s.dashed ? 1 : 2} strokeDasharray={s.dashed ? "4 3" : undefined} strokeLinejoin="round" strokeLinecap="round" />
             </g>
           ))}
 
-          {/* DO_JUMP legs: a bracket along the top, labeled. */}
+          {/* DO_JUMP legs and loiter laps: a bracket along the top, labeled. */}
           {jumps.map((j, k) => (
             <g key={`jl${k}`}>
               <title>{j.title}</title>
-              <path className="graph-jump-bracket" d={`M${j.x0 + 1},${jumpY + 5}V${jumpY}H${j.x1 - 1}V${jumpY + 5}`} />
-              <text className="graph-jump-label" x={(j.x0 + j.x1) / 2} y={jumpY - 3} textAnchor="middle">{j.text}</text>
+              <path className={`graph-${j.kind}-bracket`} d={`M${j.x0 + 1},${jumpY + 5}V${jumpY}H${j.x1 - 1}V${jumpY + 5}`} />
+              <text className={`graph-${j.kind}-label`} x={(j.x0 + j.x1) / 2} y={jumpY - 3} textAnchor="middle">{j.text}</text>
             </g>
           ))}
+
+          {/* The ground check's marks (as on the PLAN map): on the flown line; click selects the item. */}
+          {graph.markSeries !== undefined && marks.map((gm, k) => {
+            const v = graph.series[graph.markSeries!]?.values[gm.point];
+            if (v === null || v === undefined) return null;
+            const cx = sx(profile.points[gm.point].s);
+            const cy = sy(v);
+            return (
+              <g key={`gm${k}`} className={`graph-ground-mark ${gm.mark.level}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  select(itemUids[gm.index], "mission");
+                }}>
+                <title>{`Item ${gm.index + 1}: ${gm.mark.text}`}</title>
+                <circle cx={cx} cy={cy} r={8} />
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central">!</text>
+              </g>
+            );
+          })}
 
           {/* The hover crosshair and dots. */}
           {hp && (
@@ -351,7 +394,7 @@ function LinePlot({ graph, profile, units, selected, itemUids }: PlotProps) {
       {hp && leg && (
         <div className="graph-tip" style={tipLeft > w / 2 ? { right: w - tipLeft + 10 } : { left: tipLeft + 10 }}>
           <div className="muted">
-            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1}{leg.jump === undefined ? "" : ` (jump, item ${leg.jump + 1})`} ·{xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
+            {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1}{leg.jump !== undefined ? ` (jump, item ${leg.jump + 1})` : leg.loiter !== undefined ? " (loiter circle)" : ""} ·{xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
           </div>
           {graph.series.map((s) => {
             const v = s.values[hover!];
@@ -372,7 +415,8 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
   const [hover, setHover] = useState<number | null>(null);
   const bars = graph.bars ?? [];
   const legIn = (index: number) => profile.legs.find((l) => l.to === index);
-  const legOut = (index: number) => profile.legs.find((l) => l.from === index);
+  // The leg on to the next waypoint, not a loiter's lap (from and to the loiter).
+  const legOut = (index: number) => profile.legs.find((l) => l.from === index && l.loiter === undefined);
   const hb = hover === null ? null : bars[hover] ?? null;
   useLitLegs(hb ? [legIn(hb.index)?.to, legOut(hb.index)?.to].filter((v): v is number => v !== undefined) : []);
   const hbLeg = hb ? legIn(hb.index) : undefined;

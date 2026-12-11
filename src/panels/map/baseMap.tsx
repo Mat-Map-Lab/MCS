@@ -12,7 +12,7 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { mapsOnlineAgainStore } from "../../core/mapOnline";
+import { MAP_ONLINE_KEY, mapsOnlineAgainStore } from "../../core/mapOnline";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -102,7 +102,7 @@ class ZoomLevelControl implements IControl {
 }
 
 export const MAP_TYPE_KEY = "map.type";
-export const MAP_ONLINE_KEY = "map.online";
+export { MAP_ONLINE_KEY };
 
 /** Fresh install: over the former Meigs Field, Chicago (lon, lat; the user's chosen center). */
 const MEIGS_VIEW: View = { center: [-87.6084718, 41.8593747], zoom: 14 };

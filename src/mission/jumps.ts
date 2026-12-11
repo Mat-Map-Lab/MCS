@@ -15,6 +15,9 @@ export interface JumpLine {
   toIndex: number;
   /** Target as the table shows it ("Jump to #"). */
   target: number;
+  /** Index of the target item itself: the walk runs on from it (a RETURN_TO_LAUNCH there returns;
+   *  `toIndex` is only where the line is drawn to). */
+  targetIndex: number;
   /** Repeat count; -1 = forever. */
   repeat: number;
 }
@@ -47,6 +50,7 @@ export function missionJumps(home: MissionItem | null, items: MissionItem[], fam
       fromIndex,
       toIndex,
       target,
+      targetIndex: ti,
       repeat: getField(it, "repeat", family) ?? 0,
     });
   });

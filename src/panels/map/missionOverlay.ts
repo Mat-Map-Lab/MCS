@@ -6,13 +6,16 @@ import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { isPositional } from "../../mission/catalog";
-import { bearingDeg, missionPath } from "../../mission/geo";
-import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
-import { missionJumps } from "../../mission/jumps";
+import { COPTER, type Family, catalogStore, isPositional } from "../../mission/catalog";
+import { RALLY_UNREAD } from "../../mission/groundCheck";
+import { missionPath } from "../../mission/geo";
+import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
+import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
-import { circleRing, missionRadii } from "../../mission/radii";
+import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
+import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
 import { missionTangents } from "../../mission/tangents";
+import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
@@ -51,9 +54,21 @@ interface Slot {
 }
 
 /** ⊕ markers are hidden on legs shorter than this on screen (they'd sit on the waypoints). */
+/** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
+const RTL = 20;
 const MIN_LEG_PX = 48;
 /** How near (px) to a leg's line a right-click counts as on the leg. */
 const LEG_HIT_PX = 6;
+
+/** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
+ *  continuous across the antimeridian. */
+function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
+  return curve ? curveLonLat(curve) : greatCirclePath([[a.lon, a.lat], [b.lon, b.lat]]);
+}
+/** A leg's line on the map (legPoints, split at the antimeridian). */
+function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
+  return splitAntimeridian(legPoints(a, b, curve));
+}
 
 export class MissionOverlay {
   private slots: Slot[] = [];
@@ -61,19 +76,41 @@ export class MissionOverlay {
   private inserts: (Slot & { a: [number, number]; b: [number, number] })[] = [];
   private ready = false;
   private pathKey = "";
+  /** The path's spline curves (spline.ts), worked out when the path changes. */
+  private curves: ReadonlyMap<number, Pt[]> = new Map();
+  /** Where a copter's spline path stops for a frame change (splineStops): a hover note. */
+  private stops: ReadonlySet<number> = new Set();
   private pending: (() => void) | null = null;
   private extrasKey = "";
   private lockedKey = "";
   private lastHome: MissionItem | null = null;
   private jumpMarkers: Marker[] = [];
   private lastItems: MissionItem[] = [];
+  /** The rally points a RETURN_TO_LAUNCH may go to (setRally); null: the vehicle's aren't read yet. */
+  private rally: readonly MissionItem[] | null = [];
+  /** The leg back after a RETURN_TO_LAUNCH, as the ground check flies it (its item's index). */
+  private rtl: { index: number; line: LonLat[][] } | null = null;
+  /** Each DO_JUMP's line as drawn (its index). */
+  private jumpLines = new Map<number, LonLat[][]>();
+  /** The last walk (flown) and what it was worked out from. */
+  private walk: Visit[] = [];
+  private walkKey = "";
+  private walkParams: string[] = [];
   private onZoom = () => this.updateInsertVisibility();
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
   /** ...also when read one by one (a vehicle whose full list wasn't read). */
   private unsubSingles = singleParamStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
-  /** ...and when the plan's vehicle type changes (which columns a command has depends on it). */
-  private unsubFamily = subscribeSetting("plan.family", () => this.updateExtras(this.lastHome, this.lastItems));
+  /** ...and when the plan's vehicle type changes (which columns a command has depends on it, and
+   *  whether its spline waypoints are curves): the path and its highlights too. */
+  private unsubFamily = subscribeSetting("plan.family", () => {
+    if (!this.lastUpdate) return this.updateExtras(this.lastHome, this.lastItems);
+    this.update(...this.lastUpdate);
+    this.lightLegs(...this.lastLit);
+  });
+  /** The last update's and lightLegs' arguments (to redraw on a family change). */
+  private lastUpdate: Parameters<MissionOverlay["update"]> | null = null;
+  private lastLit: Parameters<MissionOverlay["lightLegs"]> = [[], []];
 
   constructor(private map: MlMap, private opts: MissionOverlayOptions) {
     if (opts.onInsert) map.on("zoom", this.onZoom);
@@ -90,8 +127,9 @@ export class MissionOverlay {
             "line-color": ["match", ["get", "kind"], "accept", ACCEPT_COLOR, opts.lineColor ?? "#ffe14d"],
             "line-width": 1.6,
             "line-dasharray": [3, 2],
-            // Fainter when the radius is the autopilot's parameter rather than set on the item.
-            "line-opacity": ["case", ["get", "fromParam"], 0.5, 0.9],
+            // Fainter when the radius is the autopilot's parameter rather than set on the item, and
+            // fainter still when that parameter isn't read yet (its default, assumed).
+            "line-opacity": ["case", ["get", "assumed"], 0.3, ["get", "fromParam"], 0.5, 0.9],
           },
         });
       }
@@ -101,7 +139,7 @@ export class MissionOverlay {
         source: radii,
         color: opts.lineColor ?? "#ffe14d",
         filter: ["has", "direction"],
-        opacity: ["case", ["get", "fromParam"], 0.55, 0.95],
+        opacity: ["case", ["get", "assumed"], 0.35, ["get", "fromParam"], 0.55, 0.95],
       });
       // Legs lit from the waypoint table (PLAN): a wide band, in the accent color for the
       // selection's legs and the muted text color for those under the mouse.
@@ -175,6 +213,7 @@ export class MissionOverlay {
 
   /** `selected`: indexes of the selected items. */
   update(home: MissionItem | null, items: MissionItem[], selected: ReadonlySet<number> | null, current: number | null = null) {
+    this.lastUpdate = [home, items, selected, current];
     if (!this.ready) {
       this.pending = () => this.update(home, items, selected, current);
       return;
@@ -184,15 +223,20 @@ export class MissionOverlay {
     // is under the mouse. Only rebuilt when the path changes (the DATA map calls this on every
     // telemetry snapshot).
     const path = missionPath(home, items);
-    const pathKey = path.map((p) => `${p.index}:${p.lon},${p.lat}`).join(";");
+    // A copter's spline legs as the curves it flies (spline.ts: the ground check's too), kept
+    // until what shapes them changes (spline.curvesKey).
+    const copter = currentFamily() === COPTER;
+    const pathKey = curvesKey(path, items, copter);
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
+      this.curves = pathCurves(path, items, copter);
+      this.stops = splineStops(path, items, copter);
       (this.map.getSource(`${this.opts.id}-path`) as GeoJSONSource | undefined)?.setData({
         type: "FeatureCollection",
         features: path.slice(1).map((b, k) => ({
           type: "Feature",
           properties: { end: b.index },
-          geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([[path[k].lon, path[k].lat], [b.lon, b.lat]])) },
+          geometry: { type: "MultiLineString", coordinates: legLine(path[k], b, this.curves.get(b.index)) },
         })),
       });
     }
@@ -219,7 +263,9 @@ export class MissionOverlay {
       const pinned = isPinned(it as { locks?: [] });
       slot.el.classList.toggle("locked", locks.length > 0);
       slot.el.classList.toggle("pinned", pinned);
-      slot.el.title = locks.length ? `Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}` : "";
+      const notes = [...(locks.length ? [`Locked: ${locks.map((l) => POINT_LOCKS[l]).join(", ")}`] : []), ...(this.stops.has(index) ? [SPLINE_STOP_NOTE] : [])];
+      slot.el.title = notes.join("\n");
+      slot.el.classList.toggle("has-note", this.stops.has(index));
       slot.marker.setLngLat([it.y, it.x]);
     });
 
@@ -236,7 +282,7 @@ export class MissionOverlay {
       this.home = null;
     }
 
-    if (this.opts.onInsert) this.updateInserts(path);
+    if (this.opts.onInsert) this.updateInserts(path, this.curves);
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
@@ -251,57 +297,123 @@ export class MissionOverlay {
     const seq0 = firstSeq();
     const jumps = missionJumps(home, items, family, seq0);
     const tangents = missionTangents(items, family, circles);
-    const key = JSON.stringify([circles, jumps, tangents, seq0]);
+    const copter = family === COPTER;
+    const visits = this.flown(home, items, family, circles, jumps);
+
+    // A DO_JUMP's line: to a copter's spline waypoint, the curve the walk flies (from where it is
+    // when it jumps, aimed on at what it flies next, as the ground check flies it); else straight.
+    const path = missionPath(home, items);
+    const jumpPts = new Map(
+      jumps.map((j) => {
+        const v = visits.find((x) => x.jump === j.index && x.curve);
+        const curve = v?.curve ?? jumpCurve(path, items, j, copter);
+        return [j.index, legPoints(j.from, j.to, curve)] as const;
+      }),
+    );
+    // The leg back after a RETURN_TO_LAUNCH: to home or the rally point the vehicle picks.
+    const rtlVisit = visits.find((v) => v.rtl);
+    const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
+    // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
+    // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
+    const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
+    this.jumpLines = new Map([...jumpPts].map(([i, pts]) => [i, splitAntimeridian(pts)]));
+    this.rtl = rtl ? { index: rtl.index, line: splitAntimeridian(rtl.pts) } : null;
     (this.map.getSource(`${this.opts.id}-radii`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: circles.map((c) => ({
         type: "Feature",
-        properties: { kind: c.kind, fromParam: c.fromParam, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
+        properties: { kind: c.kind, fromParam: c.fromParam, assumed: !!c.assumed, index: c.index, ...(c.direction ? { direction: c.direction } : {}) },
         geometry: { type: "LineString", coordinates: circleRing(c.lat, c.lon, c.radius, c.direction) },
       })),
     });
 
-    // DO_JUMP lines and loiter exit-tangent lines share the dashed orange layer.
+    // DO_JUMP lines, loiter exit-tangent lines and the RTL leg share the dashed orange layer.
     const lines = [
-      ...jumps.map((j) => ({ index: j.index, a: [j.from.lon, j.from.lat] as LonLat, b: [j.to.lon, j.to.lat] as LonLat })),
-      ...tangents.map((t) => ({ index: t.index, a: t.from, b: t.to })),
+      ...[...this.jumpLines].map(([index, line]) => ({ index, line })),
+      ...tangents.map((t) => ({ index: t.index, line: splitAntimeridian(greatCirclePath([t.from, t.to])) })),
+      ...(this.rtl ? [this.rtl] : []),
     ];
     (this.map.getSource(`${this.opts.id}-jumps`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: lines.map((l) => ({
         type: "Feature",
         properties: { index: l.index },
-        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath([l.a, l.b])) },
+        geometry: { type: "MultiLineString", coordinates: l.line },
       })),
     });
 
-    // Label at the middle of each jump line, and an arrowhead near the target end.
+    // A label at the middle of each line, an arrowhead near its end; along the line drawn
+    // (continuous longitudes, so across the antimeridian too).
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
-    for (const j of jumps) {
-      const at = (f: number): [number, number] => [j.from.lon + (j.to.lon - j.from.lon) * f, j.from.lat + (j.to.lat - j.from.lat) * f];
+    // A line with no length (a jump back to the waypoint it is at): the label above that point.
+    const annotate = (pts: readonly LonLat[], text: string, title: string) => {
+      const mid = alongLine(pts, 0.5);
       const label = document.createElement("div");
       label.className = "jump-label";
+      label.textContent = text;
+      label.title = title;
+      this.jumpMarkers.push(new Marker({ element: label, offset: mid ? [0, 0] : [0, -22] }).setLngLat(mid?.at ?? pts[0]).addTo(this.map));
+      const tip = alongLine(pts, 0.8);
+      if (!tip) return;
+      const arrow = document.createElement("div");
+      arrow.className = "jump-arrow";
+      arrow.textContent = "▲";
+      this.jumpMarkers.push(new Marker({ element: arrow, rotation: tip.heading, rotationAlignment: "map" }).setLngLat(tip.at).addTo(this.map));
+    };
+    for (const j of jumps) {
       // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
       const row = j.index + 1;
       const targetRow = j.target - seq0 + 1;
       const times = j.repeat < 0 ? "∞" : `×${j.repeat}`;
-      label.textContent = `${row} ↪ ${targetRow} ${times}`;
-      label.title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
-      const same = j.from.lat === j.to.lat && j.from.lon === j.to.lon;
-      this.jumpMarkers.push(new Marker({ element: label, offset: same ? [0, -22] : [0, 0] }).setLngLat(at(0.5)).addTo(this.map));
-      if (same) continue; // jumps back to the waypoint it is at: no line to draw
-      const arrow = document.createElement("div");
-      arrow.className = "jump-arrow";
-      arrow.textContent = "▲";
-      this.jumpMarkers.push(
-        new Marker({ element: arrow, rotation: bearingDeg(j.from.lat, j.from.lon, j.to.lat, j.to.lon), rotationAlignment: "map" })
-          .setLngLat(at(0.8))
-          .addTo(this.map),
-      );
+      const text = `${row} ↪ ${targetRow} ${times}`;
+      const title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
+      // Along the line drawn: a jump the walk flies from elsewhere has one even when its list
+      // ends are the same point.
+      annotate(jumpPts.get(j.index)!, text, title);
     }
+    if (rtl) {
+      const row = rtl.index + 1;
+      const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
+      const unsure = rtl.rally === undefined && this.rally === null ? ` ${RALLY_UNREAD}` : "";
+      annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}.${unsure}`);
+    }
+    if (this.lastLit) this.lightLegs(...this.lastLit);
+  }
+
+  /** The mission as flown (terrainLegs.flownVisits), for the RETURN_TO_LAUNCH leg and jumps to a
+   *  copter's spline waypoints; only when there is one. Kept until its inputs change: the DATA map
+   *  calls update on every telemetry snapshot. */
+  private flown(home: MissionItem | null, items: MissionItem[], family: Family, circles: RadiusCircle[], jumps: JumpLine[]): Visit[] {
+    const needed =
+      items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
+    if (!needed) return [];
+    const params = this.walkParams.map((n) => paramValue(n) ?? null);
+    // The jumps too: their targets resolve with the catalog and the first sequence number.
+    // And whether the catalog is in: before it, every item with a place counts as positional.
+    const catalog = catalogStore.get() !== null;
+    const rally = this.rally ?? [];
+    const key = JSON.stringify([home, items, family, circles, jumps, catalog, rally, this.walkParams, params]);
+    if (key === this.walkKey) return this.walk;
+    // The parameters it reads, so a change to one of them walks it again.
+    const read = new Set<string>();
+    const param = (n: string) => {
+      read.add(n);
+      return paramValue(n);
+    };
+    this.walk = flownVisits(home, items, jumps, loiterPaths(items, family, circles), { family, param, rally });
+    this.walkParams = [...read];
+    this.walkKey = JSON.stringify([home, items, family, circles, jumps, catalog, rally, this.walkParams, this.walkParams.map((n) => paramValue(n) ?? null)]);
+    return this.walk;
+  }
+
+  /** The rally points a RETURN_TO_LAUNCH may go to: the PLAN's, or the vehicle's on the DATA map. */
+  setRally(rally: readonly MissionItem[] | null) {
+    if (rally === this.rally) return;
+    this.rally = rally;
+    this.updateExtras(this.lastHome, this.lastItems);
   }
 
   /** The leg under screen point `at` (map container pixels), as the index of the item it goes
@@ -330,9 +442,11 @@ export class MissionOverlay {
   /** Screen distance (px) from `at` to the drawn leg that goes to item `end`. */
   private pxToLeg(at: { x: number; y: number }, end: number): number {
     const path = missionPath(this.lastHome, this.lastItems);
+    const curves = this.curves;
     const k = path.findIndex((p) => p.index === end);
     if (k < 1) return Infinity;
-    const line = greatCirclePath([[path[k - 1].lon, path[k - 1].lat], [path[k].lon, path[k].lat]]).map((c) => this.map.project(c));
+    const curve = curves.get(end);
+    const line = legPoints(path[k - 1], path[k], curve).map((c) => this.map.project(c));
     let d = Infinity;
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i];
@@ -350,27 +464,26 @@ export class MissionOverlay {
    *  selection's in the accent color, those under the mouse muted. A DO_JUMP's index lights its
    *  jump line (its leg, as the table and the Mission Graph check it). */
   lightLegs(selected: readonly number[], hovered: readonly number[] = []) {
+    this.lastLit = [selected, hovered];
     const items = this.lastItems;
     const home = this.lastHome;
-    const path: { index: number; lat: number; lon: number }[] = [];
-    if (home && (home.x !== 0 || home.y !== 0)) path.push({ index: -1, lat: home.x, lon: home.y });
-    items.forEach((it, index) => isPositional(it) && path.push({ index, lat: it.x, lon: it.y }));
+    const path = missionPath(home, items);
+    const curves = this.curves;
     const sel = new Set(selected);
     const hov = new Set(hovered);
-    const legs: { leg: LonLat[]; selected: boolean }[] = [];
+    const legs: { line: LonLat[][]; selected: boolean }[] = [];
     for (let k = 0; k + 1 < path.length; k++) {
       const end = path[k + 1].index;
-      if (sel.has(end) || hov.has(end)) legs.push({ leg: [[path[k].lon, path[k].lat], [path[k + 1].lon, path[k + 1].lat]], selected: sel.has(end) });
+      if (sel.has(end) || hov.has(end)) legs.push({ line: legLine(path[k], path[k + 1], curves.get(end)), selected: sel.has(end) });
     }
-    if (selected.length || hovered.length)
-      for (const j of missionJumps(home, items, currentFamily(), firstSeq()))
-        if (sel.has(j.index) || hov.has(j.index)) legs.push({ leg: [[j.from.lon, j.from.lat], [j.to.lon, j.to.lat]], selected: sel.has(j.index) });
+    for (const [index, line] of this.jumpLines) if (sel.has(index) || hov.has(index)) legs.push({ line, selected: sel.has(index) });
+    if (this.rtl && (sel.has(this.rtl.index) || hov.has(this.rtl.index))) legs.push({ line: this.rtl.line, selected: sel.has(this.rtl.index) });
     (this.map.getSource(`${this.opts.id}-lit`) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: legs.map(({ leg, selected: on }) => ({
+      features: legs.map(({ line, selected: on }) => ({
         type: "Feature",
         properties: { selected: on },
-        geometry: { type: "MultiLineString", coordinates: splitAntimeridian(greatCirclePath(leg)) },
+        geometry: { type: "MultiLineString", coordinates: line },
       })),
     });
   }
@@ -400,7 +513,7 @@ export class MissionOverlay {
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
-  private updateInserts(path: { index: number; lat: number; lon: number }[]) {
+  private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>) {
     const legs = path.slice(1).map((q, k) => ({ p: path[k], q }));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
@@ -411,10 +524,11 @@ export class MissionOverlay {
       }
       slot.el.dataset.index = String(q.index);
       slot.el.title = `Insert a waypoint before ${q.index + 1} (click, or drag to place)`;
-      const leg = greatCirclePath([[p.lon, p.lat], [q.lon, q.lat]]);
+      const curve = curves.get(q.index);
+      const leg = legPoints(p, q, curve);
       slot.a = leg[0];
       slot.b = leg[leg.length - 1]; // longitude continuous with a, also across the antimeridian
-      // Middle of the drawn line; between two points, halfway in Web Mercator.
+      // Middle of the drawn line (a spline's too); between two points, halfway in Web Mercator.
       const ma = MercatorCoordinate.fromLngLat(leg[Math.floor((leg.length - 1) / 2)]);
       const mb = MercatorCoordinate.fromLngLat(leg[Math.ceil((leg.length - 1) / 2)]);
       const mid = new MercatorCoordinate((ma.x + mb.x) / 2, (ma.y + mb.y) / 2).toLngLat();

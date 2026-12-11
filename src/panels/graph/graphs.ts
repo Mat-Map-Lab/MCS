@@ -1,6 +1,8 @@
 // The Mission Graph panel's graphs: each is a few series of values along the route (one per
 // profile point, SI), the lines worth comparing against, and the y quantity for units. Pure.
-import { CLEARANCE_M } from "../../mission/terrainLegs";
+import { distanceM } from "../../core/fields";
+import { CLEARANCE_M, curveId } from "../../mission/terrainLegs";
+import type { GroundMark } from "../../mission/groundCheck";
 import type { ClimbLimits } from "../../mission/pitchLimits";
 import { type RouteProfile, climbAngles, distanceFromHome, elevationFromHome, heightAboveGround } from "../../mission/profile";
 
@@ -18,6 +20,8 @@ export interface GraphSeries {
   values: (number | null)[];
   /** Drawn as a filled area down to the bottom of the graph (the ground). */
   area?: boolean;
+  /** Drawn as a thin dashed line (a line to read the others against, as a dashed GraphRef). */
+  dashed?: boolean;
 }
 
 /** A horizontal line to read the series against (a limit, the ground). */
@@ -47,6 +51,8 @@ export interface Graph {
   needsGround: boolean;
   /** Under the graph: what it assumes. */
   note: string;
+  /** The series the ground check's marks sit on (routeMarks), if this graph shows them. */
+  markSeries?: number;
 }
 
 export interface GraphDef {
@@ -67,7 +73,7 @@ export const GRAPHS: GraphDef[] = [
 
 export const isGraphKind = (v: unknown): v is GraphKind => GRAPHS.some((g) => g.id === v);
 
-const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); loiters as points.";
+const ROUTE_NOTE = "Along the route as flown, each jump taken once (its loop flown twice); each loiter circle flown once round.";
 
 /** The caution distance (SYSTEM > Settings > Mission planning): meters, and as shown. */
 export interface Caution {
@@ -89,19 +95,25 @@ export function buildGraph(kind: GraphKind, p: RouteProfile, limits: ClimbLimits
           { y: 0, label: "Ground", color: "var(--danger)", shadeBelow: true },
         ],
         needsGround: true,
+        markSeries: 0,
         note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
       };
-    case "alt":
+    case "alt": {
+      const series: GraphSeries[] = [{ name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
+      // The clearance line over the ground, as on Height above terrain (drawn under the flown line).
+      if (caution.m > 0) {
+        series.push({ name: "Clearance", color: "var(--warn)", values: p.points.map((q) => (q.ground === null ? null : q.ground + caution.m)), dashed: true });
+      }
+      series.push({ name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) });
       return {
         y: "alt",
-        series: [
-          { name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true },
-          { name: "Flown", color: "var(--accent)", values: p.points.map((q) => q.alt) },
-        ],
+        series,
         refs: [],
         needsGround: true,
-        note: `Above mean sea level; ground from SRTM. ${ROUTE_NOTE}`,
+        markSeries: series.length - 1,
+        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SYSTEM > Settings), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
       };
+    }
     case "angle": {
       const refs: GraphRef[] = [{ y: 0, label: "Level", color: "var(--text-muted)" }];
       if (limits?.climb) refs.push({ y: limits.climb.deg, label: `Climb limit (${limits.climb.source})`, color: "var(--warn)", dashed: true });
@@ -192,4 +204,75 @@ export function yRange(g: Graph): [number, number] {
   const pad = (hi - lo) * 0.08 || 1;
   // An area (the ground) is drawn from the bottom: keep some of it in view.
   return [lo - pad, hi + pad];
+}
+
+/** A ground check mark (mission/groundCheck.ts) where it falls on the route. */
+export interface RouteMark {
+  /** Index into the profile's points. */
+  point: number;
+  /** The item it is on. */
+  index: number;
+  mark: GroundMark;
+}
+
+/** How far (m) a leg drawn on the graph may pass from a leg mark's point and still carry it:
+ *  within the sample spacing (~30 m) and the grid it snaps to, so a leg flown twice (a loop)
+ *  carries the mark on each pass the check sampled, and not on a pass that went elsewhere (the leg
+ *  out of a loiter, left from another side after a jump back to it). A loiter mark goes on every
+ *  lap of its circle, whatever the distance: a lap is the whole circle, sampled from where it was
+ *  entered and capped at the samples a big circle gets, so its points needn't be near the check's. */
+const MARK_NEAR_M = 100;
+const M_PER_DEG = 111_320;
+
+/** The ground check's marks (by item index) on the route, as the mission table and the PLAN map
+ *  show them: each at the point nearest its lowest point, on every leg it is about that passes
+ *  within MARK_NEAR_M of it (a leg flown twice in a loop: on both; a loiter's: each lap; a
+ *  DO_JUMP's: the jump). Marks with no place (no terrain data) are left out. */
+export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly GroundMark[]>): RouteMark[] {
+  const out: RouteMark[] = [];
+  // Each leg's points, by its index in p.legs.
+  const byLeg = new Map<number, number[]>();
+  p.points.forEach((q, k) => {
+    const list = byLeg.get(q.leg);
+    if (list) list.push(k);
+    else byLeg.set(q.leg, [k]);
+  });
+  for (const [index, ms] of marks) {
+    for (const mark of ms) {
+      if (mark.lat === undefined || mark.lon === undefined) continue;
+      const cos = Math.cos((mark.lat * Math.PI) / 180);
+      p.legs.forEach((leg, li) => {
+        const about = mark.kind === "loiter"
+          ? leg.loiter === index
+          : leg.loiter === undefined && (leg.jump !== undefined ? leg.jump === index : leg.to === index);
+        const own = about ? byLeg.get(li) : undefined;
+        if (!own) return;
+        // A leg's first sample is dropped where it is the leg before's last (routeProfile): that
+        // point is this leg's start too. Kept (an altitude step there), the leg has its own.
+        const before = own[0] - 1;
+        const dropped = p.points[own[0]].s - leg.s0 > 1e-6;
+        const pts = dropped && before >= 0 && Math.abs(p.points[before].s - leg.s0) < 1e-6 ? [before, ...own] : own;
+        let best = pts[0];
+        let bestD = Infinity;
+        for (const k of pts) {
+          const q = p.points[k];
+          // The short way round across the antimeridian.
+          const dLon = ((((q.lon - mark.lon!) % 360) + 540) % 360) - 180;
+          const d = (q.lat - mark.lat!) ** 2 + (dLon * cos) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = k;
+          }
+        }
+        // A leg mark that says which leg (where it starts; a spline's, also which curve) goes on
+        // that leg's passes only, wherever its point; one that doesn't, on a pass near it.
+        const sameCurve = !mark.curveId || mark.curveId === curveId(leg.samples);
+        const placed = mark.kind === "loiter" || (mark.start
+          ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1 && sameCurve
+          : Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M);
+        if (placed) out.push({ point: best, index, mark });
+      });
+    }
+  }
+  return out.sort((a, b) => a.point - b.point);
 }

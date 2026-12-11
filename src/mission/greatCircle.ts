@@ -94,3 +94,30 @@ export function splitAntimeridian(path: LonLat[]): LonLat[][] {
   lines.push(line);
   return lines.filter((l) => l.length > 1);
 }
+
+/** The point a fraction `f` of the way along a drawn line (its length, in degrees, longitude
+ *  scaled by latitude: fine for placing a label), and the line's heading there (degrees clockwise
+ *  from north). Between the line's points too, so a line of just its two ends (a short leg) gets
+ *  a point along it, not an end. Null when the line has no length (a jump back to where it is). */
+export function alongLine(pts: readonly LonLat[], f: number): { at: LonLat; heading: number } | null {
+  const seg = (k: number) => {
+    const [a, b] = [pts[k], pts[k + 1]];
+    return Math.hypot((b[0] - a[0]) * Math.cos(((a[1] + b[1]) / 2) * RAD), b[1] - a[1]);
+  };
+  const lens = pts.slice(1).map((_, k) => seg(k));
+  const total = lens.reduce((s, l) => s + l, 0);
+  if (!(total > 0)) return null;
+  let left = Math.min(1, Math.max(0, f)) * total;
+  for (let k = 0; k < lens.length; k++) {
+    if (lens[k] === 0 || (left > lens[k] && k + 1 < lens.length)) {
+      left -= lens[k];
+      continue;
+    }
+    const [a, b] = [pts[k], pts[k + 1]];
+    const t = Math.min(1, left / lens[k]);
+    const dx = (b[0] - a[0]) * Math.cos(((a[1] + b[1]) / 2) * RAD);
+    const heading = ((Math.atan2(dx, b[1] - a[1]) / RAD) + 360) % 360;
+    return { at: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], heading };
+  }
+  return null;
+}

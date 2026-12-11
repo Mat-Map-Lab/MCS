@@ -9,6 +9,7 @@ import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./vehicle/paramStore";
 import { startFallbackReads } from "./mission/fallbacks";
 import { startTerrainOffWatch } from "./mission/terrainOff";
+import { savedOnlineApplied } from "./core/mapOnline";
 import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
@@ -58,6 +59,8 @@ startupMark("ui:modules-loaded");
 startTheme();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
+// The maps' saved Online box, before anything looks terrain up (the backend starts online).
+if (!WEB) void savedOnlineApplied();
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
 // web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
 // that runs on the PC.

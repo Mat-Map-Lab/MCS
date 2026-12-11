@@ -34,7 +34,44 @@ describe("useTerrainLegs", () => {
     expect(app.commands().filter((c) => c.cmd === "terrain_elevations")).toHaveLength(1);
   });
 
-  it("checks straight legs against the ground: not from home, not to or from takeoff / land", async () => {
+  it("doesn't look the ground up before the saved Online box is in force (the backend starts online)", async () => {
+    const app = await startApp({
+      connected: false,
+      reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined),
+    });
+    const { setSetting } = await import("../core/settings");
+    setSetting("map.online", false);
+    const { useTerrainLegs } = await import("./terrainLegs");
+    renderHook(() => useTerrainLegs(home, [wp(-87, 3), wp(-86.99, 10)], true));
+    await settle();
+    await settle();
+    const cmds = app.commands().map((c) => c.cmd);
+    const online = cmds.indexOf("set_map_online");
+    expect(online).toBeGreaterThanOrEqual(0);
+    expect(app.commands()[online].args).toEqual({ online: false });
+    expect(online).toBeLessThan(cmds.indexOf("terrain_elevations"));
+  });
+
+  it("with the Online box off and the backend not told so, asks for no ground", async () => {
+    const app = await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "set_map_online") throw new Error("refused");
+        return cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined;
+      },
+    });
+    const { setSetting } = await import("../core/settings");
+    setSetting("map.online", false);
+    const { useTerrainLegs } = await import("./terrainLegs");
+    renderHook(() => useTerrainLegs(home, [wp(-87, 3), wp(-86.99, 10)], true));
+    await settle();
+    await settle();
+    const cmds = app.commands().map((c) => c.cmd);
+    expect(cmds).toContain("set_map_online");
+    expect(cmds).not.toContain("terrain_elevations");
+  });
+
+  it("checks straight legs against the ground: not from home, not to or from a land; after a takeoff, red only", async () => {
     await startApp({
       connected: false,
       reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(([, lon]) => (lon > -86.985 && lon < -86.975 ? 350 : 200)) : undefined),
@@ -47,8 +84,9 @@ describe("useTerrainLegs", () => {
     const { result } = renderHook(() => useTerrainLegs(home, items, true, true, 15));
     await settle();
     await settle();
-    // Not looked at: H → 1 (from home), 1 → 2 (from the takeoff), 3 → 4 (to the land).
-    expect([...result.current.keys()]).toEqual([2, 4]);
+    // Not looked at: H → 1 (from home), 3 → 4 (to the land). 1 → 2, after the takeoff: red only.
+    expect([...result.current.keys()]).toEqual([1, 2, 4]);
+    expect(result.current.get(1)).toMatchObject({ checked: true, redOnly: true });
     const ridge = result.current.get(2)!;
     expect(ridge.checked).toBe(true);
     expect(ridge.clearance!.m).toBeCloseTo(-50, 6);
@@ -151,5 +189,101 @@ describe("useTerrainLegs", () => {
     await settle();
     await settle();
     expect(result.current.get(1)?.status).toBe("ok");
+  });
+});
+
+describe("useTerrainLegs: part of a leg's ground known", () => {
+  it("marks what it knows while the rest is missing", async () => {
+    // Relative 100 legs (300 m AMSL, home 200): a 330 m ridge on the first half, no data after it.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.995 ? 330 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const items = [wp(-87, 3), wp(-86.99, 3)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true, true));
+    await settle();
+    await settle();
+    const leg = result.current.get(1)!;
+    expect(leg.status).toBe("missing");
+    expect(leg.clearance!.m).toBeCloseTo(-30, 6);
+  });
+});
+
+describe("useTerrainLegs: a leg the route skips", () => {
+  it("still works out its slope for the table, with no marks", async () => {
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as unknown[]).map(() => 200) : undefined),
+    });
+    const { catalogStore, PLANE } = await import("./catalog");
+    const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
+    const cmd = (id: number, params: ReturnType<typeof pm>[], hasLocation = true) => ({
+      id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation, hasAlt: hasLocation, params,
+    });
+    catalogStore.set({ fields: [], commands: [cmd(16, []), cmd(177, [pm("jumpTo", 1), pm("repeat", 2)], false)] });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    // 0 A, 1 jump to item 3 (seq 4; skips 2), 2 a Terrain waypoint, 3 B.
+    const jump = { ...wp(0, 3), x: 0, y: 0, command: 177, param1: 4, param2: 1 };
+    const items = [wp(-87, 3), jump, wp(-86.99, 10), wp(-86.98, 3)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true, true, null, { family: PLANE, firstSeq: 1 }));
+    await settle();
+    await settle();
+    const w = result.current.get(2)!;
+    expect(w.skipped).toBe(true);
+    expect(w.status).toBe("ok");
+    expect(w.follow).not.toBeNull();
+  });
+});
+
+describe("useLoiterClearances", () => {
+  it("marks what it knows of a circle while the rest of its ground is missing", async () => {
+    // A Relative 100 loiter (300 m AMSL, home 200): ground 310 m on its west half, none on its east.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.99 ? 310 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useLoiterClearances } = await import("./terrainLegs");
+    const items = [{ ...wp(-86.99, 3), command: 18 }];
+    const circles = [{ index: 0, lat: 40, lon: -86.99, radius: 300, kind: "loiter" as const, fromParam: false, direction: "cw" as const }];
+    const { result } = renderHook(() => useLoiterClearances(home, items, circles, true));
+    await settle();
+    await settle();
+    const l = result.current.get(0)!;
+    expect(l.status).toBe("missing");
+    expect(l.clearance!.m).toBeCloseTo(-10, 6);
+    expect(l.clearance!.lon).toBeLessThan(-86.99);
+  });
+
+  it("above home, a Terrain arrival counts even before the ground where it was is known", async () => {
+    // Home 200; a Terrain 50 waypoint (250 m above home) to a Relative 200 LOITER_TO_ALT over 280 m
+    // ground. The waypoint's ground never comes; above home it isn't needed: 250 - 280 = -30.
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (lon < -86.98 ? 280 : null));
+        if (cmd === "terrain_at") return { elevation: null, status: "offline" };
+        return undefined;
+      },
+    });
+    const { useLoiterClearances } = await import("./terrainLegs");
+    const items = [wp(-86.97, 10, 50), { ...wp(-86.99, 3, 200), command: 31 }];
+    const circles = [{ index: 1, lat: 40, lon: -86.99, radius: 300, kind: "loiter" as const, fromParam: false, direction: "cw" as const }];
+    const { result } = renderHook(() => useLoiterClearances(home, items, circles, true));
+    await settle();
+    await settle();
+    const l = result.current.get(1)!;
+    expect(l.status).toBe("missing");
+    expect(l.aboveHome!.m).toBeCloseTo(-30, 6);
+    // As flown the arrival can't be placed yet: the circle at its own altitude (400 - 280).
+    expect(l.clearance!.m).toBeCloseTo(120, 6);
   });
 });

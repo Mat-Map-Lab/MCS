@@ -258,6 +258,17 @@ describe("constraints (locks)", () => {
     expect(pos()).toEqual(start);
   });
 
+  it("a burst of position ticks on an unset home is one undo step", () => {
+    ps.loadMission({ home: null, items: [] } as never, false, "mission");
+    const before = ps.planStore.get().home;
+    ps.editPoint("home", { lat: 0.00001 });
+    ps.editPoint("home", { lat: 0 }, false); // back through the unset 0, 0
+    ps.editPoint("home", { lat: -0.00001 }, false);
+    expect(ps.planStore.get().home?.x).toBeCloseTo(-0.00001, 9);
+    ps.undo("mission");
+    expect(ps.planStore.get().home).toEqual(before);
+  });
+
   it("a climb-angle lock is removed, with a note, when its leg gets a Terrain end", () => {
     const [, b, c] = east(3);
     ps.setLock([b, c], "aoc", true);
