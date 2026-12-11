@@ -52,6 +52,25 @@ describe("useTerrainLegs", () => {
     expect(online).toBeLessThan(cmds.indexOf("terrain_elevations"));
   });
 
+  it("with the Online box off and the backend not told so, asks for no ground", async () => {
+    const app = await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "set_map_online") throw new Error("refused");
+        return cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined;
+      },
+    });
+    const { setSetting } = await import("../core/settings");
+    setSetting("map.online", false);
+    const { useTerrainLegs } = await import("./terrainLegs");
+    renderHook(() => useTerrainLegs(home, [wp(-87, 3), wp(-86.99, 10)], true));
+    await settle();
+    await settle();
+    const cmds = app.commands().map((c) => c.cmd);
+    expect(cmds).toContain("set_map_online");
+    expect(cmds).not.toContain("terrain_elevations");
+  });
+
   it("checks straight legs against the ground: not from home, not to or from a land; after a takeoff, red only", async () => {
     await startApp({
       connected: false,

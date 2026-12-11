@@ -314,7 +314,8 @@ export class MissionOverlay {
     const rtlVisit = visits.find((v) => v.rtl);
     const rtl = rtlVisit ? { index: rtlVisit.to, pts: legPoints(rtlVisit.a, rtlVisit.b), rally: rtlVisit.rally } : null;
     // The lines drawn, not their inputs: a change that reshapes one (a hold, a neighbor) redraws it.
-    const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl]);
+    // And whether the vehicle's rally points are read (the RTL label's note), the line the same.
+    const key = JSON.stringify([circles, jumps, tangents, seq0, [...jumpPts], rtl, this.rally === null]);
     if (key === this.extrasKey) return;
     this.extrasKey = key;
     this.jumpLines = new Map([...jumpPts].map(([i, pts]) => [i, splitAntimeridian(pts)]));

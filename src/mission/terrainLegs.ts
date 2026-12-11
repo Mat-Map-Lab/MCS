@@ -16,7 +16,7 @@
 // Pure, except `useTerrainLegs` at the end, which looks the ground up (SRTM, as the Ground readout).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../core/api";
-import { mapsOnlineAgainStore, savedOnlineApplied } from "../core/mapOnline";
+import { mapsOnlineAgainStore, mayLookUp } from "../core/mapOnline";
 import { useStore } from "../core/store";
 import { setSetting, useSetting } from "../core/settings";
 import { distanceM } from "../core/fields";
@@ -921,8 +921,9 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
       let retry = false;
       const before = ground.size;
       try {
-        // Not before the saved Online box is in force: nothing downloads while it is off.
-        await savedOnlineApplied();
+        // Not before the saved Online box is in force: nothing downloads while it is off. If it
+        // couldn't be sent with the box off: nothing asked (treated as no data for a while).
+        if (!(await mayLookUp())) throw new Error("the saved Online box isn't in force");
         const heights = await api.terrainElevations(asked);
         const unknown = new Map<string, [number, number]>();
         asked.forEach(([lat, lon], k) => {
