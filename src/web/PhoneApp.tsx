@@ -4,7 +4,7 @@
 // Settings. The drawer is part of the layout, not a floating window: the map shrinks above it.
 // Tablets and desktop browsers get App (dock workspaces) as usual.
 import { type PointerEvent as ReactPointerEvent, Suspense, lazy, useEffect, useRef, useState } from "react";
-import { reportFirstFrame } from "../core/startup";
+import { reportFirstFrame, startupAwait } from "../core/startup";
 import { DOWNLOAD_URL } from "../core/platform";
 import { PanelInstanceContext } from "../panels/instances";
 import { MODULES } from "../panels/registry";
@@ -122,7 +122,10 @@ export function PhoneApp() {
   // Startup ends with the first frame (and the map: Workspace does this on the desktop shell);
   // then every lazy module's code loads (App.tsx: preloadAll), so a panel opened later works
   // offline too.
-  useEffect(() => reportFirstFrame(), []);
+  useEffect(() => {
+    startupAwait("ui:map-ready"); // the phone opens on its map
+    reportFirstFrame();
+  }, []);
   return (
     <div className="app phone-app">
       <header className="phone-bar">
