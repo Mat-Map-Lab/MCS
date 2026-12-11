@@ -5,7 +5,7 @@ import { distanceM } from "../core/fields";
 import { COPTER, PLANE } from "./catalog";
 import { missionPath } from "./geo";
 import { routeLegs } from "./profile";
-import { type Pt, type SplineEnd, curveLonLat, pathCurves, splineCurve, splineStops } from "./spline";
+import { type Pt, type SplineEnd, curveLonLat, curvesKey, pathCurves, splineCurve, splineStops } from "./spline";
 import { type VehicleModel, legsOf } from "./terrainLegs";
 
 const end = (lat: number, lon: number, spline = true, through = true): SplineEnd => ({ lat, lon, spline, through });
@@ -148,6 +148,14 @@ describe("a spline waypoint before a RETURN_TO_LAUNCH", () => {
     // Not the curve aimed on at the waypoint after it.
     const on = [...flown, wp(40.02, -86.98)];
     expect(toS(on)).not.toEqual(toS(flown));
+  });
+
+  it("changes the map's curve key when a command between two points becomes the RTL", () => {
+    const speed = { ...wp(0, 0, 178), z: 0 };
+    const items = [wp(40.01, -87), wp(40.01, -86.99, 82), speed, wp(40.02, -86.98)];
+    const rtl = items.map((it) => (it === speed ? { ...it, command: 20 } : it));
+    expect(curvesKey(missionPath(home, rtl), rtl, true)).not.toBe(curvesKey(missionPath(home, items), items, true));
+    expect(pathCurves(missionPath(home, rtl), rtl, true).get(1)).not.toEqual(pathCurves(missionPath(home, items), items, true).get(1));
   });
 });
 

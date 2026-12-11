@@ -7,12 +7,12 @@ import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
 import { COPTER, type Family, isPositional } from "../../mission/catalog";
-import { bearingDeg, missionPath } from "../../mission/geo";
-import { type LonLat, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
+import { missionPath } from "../../mission/geo";
+import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
 import { type LockAttr, currentFamily, firstSeq, isPinned, locksOf } from "../../mission/planStore";
 import { type RadiusCircle, circleRing, missionRadii } from "../../mission/radii";
-import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
+import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jumpCurve, pathCurves, splineStops } from "../../mission/spline";
 import { missionTangents } from "../../mission/tangents";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
@@ -222,17 +222,10 @@ export class MissionOverlay {
     // is under the mouse. Only rebuilt when the path changes (the DATA map calls this on every
     // telemetry snapshot).
     const path = missionPath(home, items);
-    // A copter's spline legs as the curves it flies (spline.ts: the ground check's too). The key
-    // holds what shapes them: each point's command, delay and Terrain frame, and the family.
+    // A copter's spline legs as the curves it flies (spline.ts: the ground check's too), kept
+    // until what shapes them changes (spline.curvesKey).
     const copter = currentFamily() === COPTER;
-    const pathKey =
-      `${copter}|` +
-      path
-        .map((p) => {
-          const it = p.index >= 0 ? items[p.index] : null;
-          return `${p.index}:${p.lon},${p.lat}${copter && it ? `:${it.command}:${it.param1 > 0}:${it.frame}` : ""}`;
-        })
-        .join(";");
+    const pathKey = curvesKey(path, items, copter);
     if (pathKey !== this.pathKey) {
       this.pathKey = pathKey;
       this.curves = pathCurves(path, items, copter);
@@ -353,20 +346,20 @@ export class MissionOverlay {
     // (continuous longitudes, so across the antimeridian too).
     this.jumpMarkers.forEach((m) => m.remove());
     this.jumpMarkers = [];
-    const annotate = (pts: readonly LonLat[], text: string, title: string, offset: [number, number] = [0, 0]) => {
-      const at = (f: number) => pts[Math.round(f * (pts.length - 1))] as [number, number];
+    // A line with no length (a jump back to the waypoint it is at): the label above that point.
+    const annotate = (pts: readonly LonLat[], text: string, title: string) => {
+      const mid = alongLine(pts, 0.5);
       const label = document.createElement("div");
       label.className = "jump-label";
       label.textContent = text;
       label.title = title;
-      this.jumpMarkers.push(new Marker({ element: label, offset }).setLngLat(at(0.5)).addTo(this.map));
-      const k = Math.min(pts.length - 2, Math.round(0.8 * (pts.length - 1)));
-      if (k < 0) return;
+      this.jumpMarkers.push(new Marker({ element: label, offset: mid ? [0, 0] : [0, -22] }).setLngLat(mid?.at ?? pts[0]).addTo(this.map));
+      const tip = alongLine(pts, 0.8);
+      if (!tip) return;
       const arrow = document.createElement("div");
       arrow.className = "jump-arrow";
       arrow.textContent = "▲";
-      const heading = bearingDeg(pts[k][1], pts[k][0], pts[k + 1][1], pts[k + 1][0]);
-      this.jumpMarkers.push(new Marker({ element: arrow, rotation: heading, rotationAlignment: "map" }).setLngLat(at(0.8)).addTo(this.map));
+      this.jumpMarkers.push(new Marker({ element: arrow, rotation: tip.heading, rotationAlignment: "map" }).setLngLat(tip.at).addTo(this.map));
     };
     for (const j of jumps) {
       // Row numbers as on the markers and in the table (PX4's sequence numbers start at 0).
@@ -375,11 +368,11 @@ export class MissionOverlay {
       const times = j.repeat < 0 ? "∞" : `×${j.repeat}`;
       const text = `${row} ↪ ${targetRow} ${times}`;
       const title = `DO_JUMP (item ${row}): back to item ${targetRow}, ${j.repeat < 0 ? "forever" : `${j.repeat} time${j.repeat === 1 ? "" : "s"}`}`;
-      // Back to the waypoint it is at: no line, the label above it.
-      if (j.from.lat === j.to.lat && j.from.lon === j.to.lon) annotate([[j.from.lon, j.from.lat]], text, title, [0, -22]);
-      else annotate(jumpPts.get(j.index)!, text, title);
+      // Along the line drawn: a jump the walk flies from elsewhere has one even when its list
+      // ends are the same point.
+      annotate(jumpPts.get(j.index)!, text, title);
     }
-    if (rtl && rtl.pts.length > 1) {
+    if (rtl) {
       const row = rtl.index + 1;
       const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
       annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}`);
@@ -395,7 +388,8 @@ export class MissionOverlay {
       items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
-    const key = JSON.stringify([home, items, family, circles, this.rally, this.walkParams, params]);
+    // The jumps too: their targets resolve with the catalog and the first sequence number.
+    const key = JSON.stringify([home, items, family, circles, jumps, this.rally, this.walkParams, params]);
     if (key === this.walkKey) return this.walk;
     // The parameters it reads, so a change to one of them walks it again.
     const read = new Set<string>();
@@ -405,7 +399,7 @@ export class MissionOverlay {
     };
     this.walk = flownVisits(home, items, jumps, loiterPaths(items, family, circles), { family, param, rally: this.rally });
     this.walkParams = [...read];
-    this.walkKey = JSON.stringify([home, items, family, circles, this.rally, this.walkParams, this.walkParams.map((n) => paramValue(n) ?? null)]);
+    this.walkKey = JSON.stringify([home, items, family, circles, jumps, this.rally, this.walkParams, this.walkParams.map((n) => paramValue(n) ?? null)]);
     return this.walk;
   }
 

@@ -127,6 +127,27 @@ export function splineStops(
   return out;
 }
 
+/** A RETURN_TO_LAUNCH between path point `k` and the next: the vehicle stops at `k` (the RTL has
+ *  no location to aim at, ModeAuto::get_spline_from_cmd). */
+function rtlBefore(path: readonly { index: number }[], items: readonly MissionItem[], k: number): boolean {
+  return k + 1 < path.length && items.slice(path[k].index + 1, path[k + 1].index).some((it) => it.command === RTL);
+}
+
+/** What shapes pathCurves' (and splineStops') curves, as a string: a cache key. Each point's
+ *  place, command, delay and Terrain frame, a RETURN_TO_LAUNCH before the next one, and whether a
+ *  copter flies it. */
+export function curvesKey(path: readonly { index: number; lat: number; lon: number }[], items: readonly MissionItem[], copter: boolean): string {
+  return (
+    `${copter}|` +
+    path
+      .map((p, k) => {
+        const it = p.index >= 0 ? items[p.index] : null;
+        return `${p.index}:${p.lon},${p.lat}${copter && it ? `:${it.command}:${it.param1 > 0}:${it.frame}${rtlBefore(path, items, k) ? ":rtl" : ""}` : ""}`;
+      })
+      .join(";")
+  );
+}
+
 /** The spline legs of a mission drawn in list order (geo.ts's missionPath: home, then each
  *  positional item), by the index of the item each goes to; none unless a copter flies it. */
 export function pathCurves(
@@ -136,9 +157,7 @@ export function pathCurves(
 ): Map<number, Pt[]> {
   const out = new Map<number, Pt[]>();
   if (!copter || !items.some((it) => it.command === SPLINE_WAYPOINT)) return out;
-  // A RETURN_TO_LAUNCH before the next point: the vehicle stops at this one (the RTL has no
-  // location to aim at, ModeAuto::get_spline_from_cmd).
-  const rtlNext = (k: number) => k + 1 < path.length && items.slice(path[k].index + 1, path[k + 1].index).some((it) => it.command === RTL);
+  const rtlNext = (k: number) => rtlBefore(path, items, k);
   const ends: SplineEnd[] = path.map((p, k) => {
     const it = p.index >= 0 ? items[p.index] : null;
     return { lat: p.lat, lon: p.lon, spline: it?.command === SPLINE_WAYPOINT, through: flownThrough(it) && !rtlNext(k), terrain: it?.frame === TERRAIN };
