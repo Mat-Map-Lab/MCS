@@ -849,6 +849,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .context-menu.panel-menu { z-index: 10000; }
 /* A text field's Cut / Copy / Paste (shell/editMenu.ts): above dialogs, whose fields have it too. */
 .context-menu.edit-menu { z-index: 11000; min-width: 140px; }
+.context-menu.edit-menu button.active { background: var(--bg-raised); }
 .panel-host { width: 100%; height: 100%; }
 
 /* ---------- VEHICLE > Full Parameter Tree (also the Parameters panel, Param Groups) ---------- */

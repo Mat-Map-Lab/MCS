@@ -5,7 +5,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyRetry } from "../core/lazyRetry";
 import { createPortal } from "react-dom";
 import { api } from "../core/api";
-import { logMessage } from "../core/telemetry";
+import { WEB } from "../core/platform";
+import { toast } from "./toast";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
 import { openSystemPage } from "./navigation";
@@ -82,11 +83,15 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           <button className="settings-item" onClick={() => { setAbout(true); setOpen(false); }}>
             About MCS…
           </button>
-          {import.meta.env.DEV && (<>
+          {import.meta.env.DEV && !WEB && (<>
             <hr />
             <button
               className="settings-item"
-              onClick={() => { void api.openDevtools().catch((e) => logMessage(`Inspect: ${e}`, 4)); setOpen(false); }}
+              onClick={(e) => {
+                const doc = e.currentTarget.ownerDocument;
+                setOpen(false);
+                api.openDevtools().catch((err) => toast(`Inspect: ${err}`, { severity: "bad", doc }));
+              }}
               title="The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
             >
               Inspect

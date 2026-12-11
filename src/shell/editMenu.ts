@@ -44,7 +44,7 @@ function hasSelection(f: Field): boolean {
 export interface EditAction {
   label: "Cut" | "Copy" | "Paste" | "Select all";
   enabled: boolean;
-  /** Run it (the field gets the focus back first). */
+  /** Run it (the field gets the focus, and the selection it had when the menu opened, back first). */
   run: () => void;
 }
 
@@ -57,11 +57,21 @@ export function editActions(field: Field): EditAction[] {
   const ro = readOnly(field);
   const selected = hasSelection(field);
   const secret = field.tagName === "INPUT" && (field as HTMLInputElement).type === "password";
+  // The selection now: focusing the field again can select all of it (NumCell does), and Cut and
+  // Copy must act on what was selected when the menu opened.
+  const range = isTextControl(field) ? [field.selectionStart, field.selectionEnd] as const : null;
   const act = (label: EditAction["label"], enabled: boolean, f: () => void | Promise<void>): EditAction => ({
     label,
     enabled,
     run: () => {
       field.focus();
+      if (range && isTextControl(field) && range[0] !== null && range[1] !== null) {
+        try {
+          field.setSelectionRange(range[0], range[1]);
+        } catch {
+          // a number input has no selection API
+        }
+      }
       void Promise.resolve(f()).catch((e) => console.error(`${label} failed`, e));
     },
   });
@@ -71,7 +81,8 @@ export function editActions(field: Field): EditAction[] {
     act("Paste", !ro, async () => {
       const text = await win.navigator.clipboard.readText();
       // insertText, not a value change: the field's undo (Ctrl+Z) and React's onChange both see it.
-      if (text) doc.execCommand("insertText", false, text);
+      // Only into this field: the focus may have moved while the clipboard was read.
+      if (text && doc.activeElement === field) doc.execCommand("insertText", false, text);
     }),
     act("Select all", true, () => {
       if (isTextControl(field)) field.select();
@@ -106,11 +117,36 @@ export function openEditMenu(field: Field, x: number, y: number): () => void {
   const onDown = (e: MouseEvent) => {
     if (!menu.contains(e.target as Node)) close();
   };
+  // The focus stays in the field, so the menu takes its keys first (capture on the window): Esc
+  // closes only the menu (not a dialog around the field), ↑ / ↓ pick an item, Enter runs it (not
+  // the field's Enter, which commits a cell).
+  let active = -1;
+  const buttons: HTMLButtonElement[] = [];
+  const highlight = (i: number) => {
+    buttons[active]?.classList.remove("active");
+    active = i;
+    buttons[active]?.classList.add("active");
+  };
   const onKey = (e: KeyboardEvent) => {
+    const enabled = buttons.map((b, i) => (b.disabled ? -1 : i)).filter((i) => i >= 0);
     if (e.key === "Escape") {
-      e.preventDefault();
       close();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (enabled.length) {
+        const at = enabled.indexOf(active);
+        const next = e.key === "ArrowDown" ? (at + 1) % enabled.length : (at <= 0 ? enabled.length : at) - 1;
+        highlight(enabled[next]);
+      }
+    } else if (e.key === "Enter") {
+      if (active < 0) return close(); // nothing picked: the field gets its Enter
+      buttons[active].click();
+    } else if (e.key === "Tab") {
+      return close();
+    } else {
+      return;
     }
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   for (const a of editActions(field)) {
@@ -124,6 +160,10 @@ export function openEditMenu(field: Field, x: number, y: number): () => void {
       close();
       a.run();
     });
+    b.addEventListener("mousemove", () => {
+      if (!b.disabled) highlight(buttons.indexOf(b));
+    });
+    buttons.push(b);
     menu.append(b);
   }
 

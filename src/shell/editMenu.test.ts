@@ -77,6 +77,80 @@ describe("edit menu", () => {
     }
   });
 
+  it("Escape closes only the menu: a dialog around the field doesn't see it", () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    let dialogSawEscape = false;
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") dialogSawEscape = true; }, { once: true });
+    input.focus();
+    rightClick(input);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(menu()).toBeNull();
+    expect(dialogSawEscape).toBe(false);
+  });
+
+  it("↑ / ↓ pick an enabled item and Enter runs it, without the field's own Enter", () => {
+    const input = document.createElement("input");
+    input.value = "hello";
+    document.body.append(input);
+    let fieldEnters = 0;
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") fieldEnters++; });
+    input.focus();
+    input.setSelectionRange(0, 0);
+    rightClick(input);
+    const key = (k: string) => input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    key("ArrowDown"); // Paste (Cut and Copy are off: nothing selected)
+    expect(document.querySelector(".edit-menu button.active")?.textContent).toBe("Paste");
+    key("ArrowDown");
+    expect(document.querySelector(".edit-menu button.active")?.textContent).toBe("Select all");
+    key("Enter");
+    expect(menu()).toBeNull();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 5]);
+    expect(fieldEnters).toBe(0);
+  });
+
+  it("an action gets back the selection the field had when the menu opened", () => {
+    const input = document.createElement("input");
+    input.value = "hello";
+    input.addEventListener("focus", () => input.select()); // like NumCell
+    document.body.append(input);
+    input.focus();
+    input.setSelectionRange(1, 3);
+    rightClick(input);
+    input.blur();
+    const copied: [number | null, number | null][] = [];
+    const exec = document.execCommand;
+    document.execCommand = () => (copied.push([input.selectionStart, input.selectionEnd]), true);
+    try {
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((b) => b.textContent === "Copy")!.click();
+    } finally {
+      document.execCommand = exec;
+    }
+    expect(copied).toEqual([[1, 3]]);
+  });
+
+  it("Paste goes only into its own field, not one focused while the clipboard was read", async () => {
+    const a = document.createElement("input");
+    const b = document.createElement("input");
+    document.body.append(a, b);
+    let resolve!: (t: string) => void;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: () => new Promise<string>((r) => (resolve = r)) } });
+    const inserted: Element[] = [];
+    const exec = document.execCommand;
+    document.execCommand = (cmd: string) => (cmd === "insertText" && inserted.push(document.activeElement!), true);
+    try {
+      a.focus();
+      rightClick(a);
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((x) => x.textContent === "Paste")!.click();
+      b.focus();
+      resolve("text");
+      await new Promise((r) => setTimeout(r, 0));
+      expect(inserted).toEqual([]);
+    } finally {
+      document.execCommand = exec;
+    }
+  });
+
   it("closes on Escape and on a click elsewhere", () => {
     const input = document.createElement("input");
     document.body.append(input);
