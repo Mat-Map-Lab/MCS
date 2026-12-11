@@ -92,6 +92,7 @@ export interface Commands {
   modes_for: { args: { firmware: Firmware }; result: Array<ModeInfo> };
   move_cursor_by: { args: { dx: number; dy: number }; result: void };
   named_values: { args: { sysid: number }; result: Array<string> };
+  open_devtools: { args: { }; result: void };
   param_docs_catalog: { args: { }; result: Array<DocsCatalog> };
   param_docs_download: { args: { firmware: Firmware; version?: string | null }; result: void };
   param_docs_export: { args: { }; result: Array<DocsFile> };

@@ -255,6 +255,22 @@ async fn move_cursor_by(app: AppHandle, dx: f64, dy: f64) -> Result<(), String> 
     main.set_cursor_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
 }
 
+/// ⚙ > Inspect (dev builds only): the WebView's developer tools for the window that asked.
+/// WebView2's own right-click menu is off (`no_default_context_menu`), so this replaces its Inspect.
+#[tauri::command]
+async fn open_devtools(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = window;
+        Err("Developer tools are only in dev builds.".into())
+    }
+}
+
 /// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
 #[tauri::command]
 async fn chart_status(state: State<'_, AppState>) -> Result<mcs_map::tiles::ChartStatus, String> {
@@ -539,6 +555,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
         })
+        // Paste in a text field's right-click menu reads the clipboard (shell/editMenu.ts).
+        .enable_clipboard_access()
         .on_new_window(move |url, features| {
             if !is_app_url(&url) {
                 return NewWindowResponse::Deny;
@@ -566,6 +584,9 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
             }
         })
         .build()?;
+
+    #[cfg(windows)]
+    no_default_context_menu(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
     if !background {
@@ -628,6 +649,7 @@ fn create_popout_window(
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
         // The main window has it off too: `dragDropEnabled` in tauri.conf.json.
         .disable_drag_drop_handler()
+        .enable_clipboard_access()
         .window_features(features)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {
@@ -635,6 +657,8 @@ fn create_popout_window(
         })
         .build()?;
 
+    #[cfg(windows)]
+    no_default_context_menu(&window)?;
     #[cfg(windows)]
     destroy_on_js_close(&window)?;
 
@@ -653,6 +677,25 @@ fn create_popout_window(
         }
     });
     Ok(window)
+}
+
+/// No WebView2 right-click menu (Back, Reload, Print, Inspect…): the only right-click menus are
+/// MCS's own (their `contextmenu` handlers still run). Dev tools are under ⚙ > Inspect in dev builds.
+#[cfg(windows)]
+fn no_default_context_menu(window: &WebviewWindow) -> tauri::Result<()> {
+    window.with_webview(|webview| {
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let off = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.Settings())
+                .and_then(|s| s.SetAreDefaultContextMenusEnabled(false))
+        };
+        if let Err(e) = off {
+            log::error!("right-click menu: {e}");
+        }
+    })
 }
 
 /// On `window.close()` wry destroys only the WebView inside the window, leaving an empty frame
@@ -812,6 +855,7 @@ pub fn run() {
             set_commercial_tiles,
             set_custom_tile_servers,
             move_cursor_by,
+            open_devtools,
             config::params_download,
             ftp::ftp_list,
             ftp::ftp_download,

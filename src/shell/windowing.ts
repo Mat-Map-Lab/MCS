@@ -8,6 +8,8 @@ import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPane
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
 import { moduleDef } from "../panels/registry";
+import { WEB } from "../core/platform";
+import { installEditMenu } from "./editMenu";
 import { trackToastWindow } from "./toast";
 
 export type GroupLocation = "grid" | "popout";
@@ -120,6 +122,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
       themeWindow(win); // the color theme, kept up to date while the window is open
       trackToastWindow(win); // toasts show in the window the user is working in
       refuseFileDrops(win);
+      if (!WEB) installEditMenu(win); // Cut / Copy / Paste on text fields (no WebView2 menu)
       popoutHooks.get(api)?.(win);
     },
     position: {

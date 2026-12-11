@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePanelSetting } from "../instances";
 import { useMenuDismiss } from "../map/useMenuDismiss";
+import { type EditAction, editActions, editableField } from "../../shell/editMenu";
 import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
@@ -426,7 +427,8 @@ function ListTable() {
   const grid = coords !== "dd";
   const posLabel = FORMAT_LABEL[coords];
   /** Right-click menu of a row's position cells, and a row being entered in a chosen format. */
-  const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number } | null>(null);
+  /** `edit`: Cut / Copy / Paste / Select all for the field right-clicked (the menu's first items). */
+  const [posMenu, setPosMenu] = useState<{ x: number; y: number; key: RowKey; lat: number; lon: number; edit: EditAction[] } | null>(null);
   const [editAs, setEditAs] = useState<{ key: RowKey; format: CoordFormat } | null>(null);
   const [raw, setRaw] = usePanelSetting("plan.rawParams", false);
   // The web planner on a phone: the toolbar shows its everyday groups (mode, files, undo / redo);
@@ -858,10 +860,12 @@ function ListTable() {
       if (!hasLoc) return;
       e.preventDefault();
       const win = e.currentTarget.ownerDocument.defaultView ?? window;
+      const field = editableField(e.target);
+      const edit = field ? editActions(field) : [];
       setPosMenu({
         x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
-        y: Math.max(0, Math.min(e.clientY, win.innerHeight - 300)),
-        key, lat, lon,
+        y: Math.max(0, Math.min(e.clientY, win.innerHeight - (edit.length ? 430 : 300))),
+        key, lat, lon, edit,
       });
     };
     if (!hasLoc) return cols.map((c) => <td key={c} {...cell(c, "na")}>–</td>);
@@ -1371,6 +1375,16 @@ function ListTable() {
         </table>
         {posMenu && (
           <div className="context-menu panel-menu wp-pos-menu" style={{ left: posMenu.x, top: posMenu.y }}>
+            {posMenu.edit.length > 0 && (<>
+              {posMenu.edit.map((a) => (
+                // No focus on mousedown: the field keeps its selection for Cut / Copy.
+                <button key={a.label} disabled={!a.enabled} onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => { setPosMenu(null); a.run(); }}>
+                  {a.label}
+                </button>
+              ))}
+              <hr />
+            </>)}
             <div className="menu-coords">{posMenu.key === "home" ? "Home" : "Position"}</div>
             {POS_FORMATS.map((f) => (
               <button key={`e${f}`} title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : f === "dms" ? "degrees, minutes, seconds" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
