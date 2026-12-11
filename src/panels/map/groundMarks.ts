@@ -16,8 +16,17 @@ const BADGE_OFFSET: [number, number] = [13, -13];
 export class GroundMarkers {
   private markers: Marker[] = [];
   private key = "";
+  private active = true;
 
   constructor(private map: MlMap, private onSelect: (uid: number) => void) {}
+
+  /** Off while the PLAN map edits another list (fence, rally): shown faded, clicks pass through to
+   *  the map, as the mission's own markers (MissionOverlay.setEditable). */
+  setActive(active: boolean) {
+    if (active === this.active) return;
+    this.active = active;
+    this.markers.forEach((m) => m.getElement().classList.toggle("inactive", !active));
+  }
 
   /** Shows `marks` (by item index, in `items`' mission: its items, from the same snapshot, for
    *  their uids and where the waypoints are); `row` names an item as the table numbers it. */
@@ -36,7 +45,7 @@ export class GroundMarkers {
     this.clear();
     for (const m of shown) {
       const el = document.createElement("div");
-      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}`;
+      el.className = `ground-mark ${m.level}${m.badge ? " at-waypoint" : ""}${this.active ? "" : " inactive"}`;
       el.textContent = "!";
       el.title = `Item ${row(m.index)}: ${m.text}`;
       el.addEventListener("click", (e) => {

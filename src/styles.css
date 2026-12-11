@@ -560,7 +560,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 }
 .wp-insert:hover { opacity: 1; background: #ffe14d; color: #000; }
 /* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
-.wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive {
+.wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive,
+.ground-mark.inactive {
   pointer-events: none; opacity: 0.5;
 }
 .wp-insert.inactive { display: none !important; }

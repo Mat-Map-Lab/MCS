@@ -31,9 +31,9 @@ export interface GroundMark {
   /** A leg mark: where its leg starts, so it goes on that leg only (a row's legs after a DO_JUMP
    *  end at the same waypoint; graphs.routeMarks). */
   start?: { lat: number; lon: number };
-  /** A spline leg's: the middle of its curve (a spline flown again from the same start can curve
-   *  another way). */
-  via?: { lat: number; lon: number };
+  /** A spline leg's: which curve (terrainLegs.curveId; a spline flown again from the same start
+   *  can curve another way). */
+  curveId?: string;
 }
 
 /** NAV_RETURN_TO_LAUNCH. */
@@ -90,7 +90,7 @@ export function groundMarksOf(
     // A known clearance is marked whatever the status: a row with a second departure (after a
     // DO_JUMP) can know one and still be loading or missing the other.
     // A row flown to more than one way (after a DO_JUMP): a mark for each leg, where it is.
-    const passes = ter.passes ?? [{ clearance: ter.clearance, aboveHome: ter.aboveHome?.clearance ?? null, start: ter.start, via: ter.via, assumed: ter.assumed }];
+    const passes = ter.passes ?? [{ clearance: ter.clearance, aboveHome: ter.aboveHome?.clearance ?? null, start: ter.start, curveId: ter.curveId, assumed: ter.assumed }];
     const aboveHome = ter.terrain && terrainOffPlane;
     const of = (p: (typeof passes)[number]) => (aboveHome ? p.aboveHome : ter.checked ? p.clearance : null);
     // The worst (lowest) first: the table's Alt cell reads them in order.
@@ -104,7 +104,7 @@ export function groundMarksOf(
         const text = p.assumed
           ? `${m.text} (Where it meets the loiter circle assumes ArduPlane's default WP_LOITER_RAD, ${fmt("dist", ASSUMED_PARAMS.WP_LOITER_RAD)}, until the vehicle's is read.)`
           : m.text;
-        out.push({ ...m, text, ...(p.start ? { start: p.start } : {}), ...(p.via ? { via: p.via } : {}) });
+        out.push({ ...m, text, ...(p.start ? { start: p.start } : {}), ...(p.curveId ? { curveId: p.curveId } : {}) });
       }
     }
     if (ter.status === "missing" && (ter.terrain || ter.checked)) {

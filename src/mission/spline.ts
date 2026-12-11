@@ -17,6 +17,8 @@ import type { MissionItem } from "../core/types";
 
 export const SPLINE_WAYPOINT = 82;
 const TERRAIN = 10;
+/** MAV_CMD_NAV_RETURN_TO_LAUNCH. */
+const RTL = 20;
 const WAYPOINT = 16;
 
 export type Pt = { lat: number; lon: number };
@@ -134,9 +136,12 @@ export function pathCurves(
 ): Map<number, Pt[]> {
   const out = new Map<number, Pt[]>();
   if (!copter || !items.some((it) => it.command === SPLINE_WAYPOINT)) return out;
-  const ends: SplineEnd[] = path.map((p) => {
+  // A RETURN_TO_LAUNCH before the next point: the vehicle stops at this one (the RTL has no
+  // location to aim at, ModeAuto::get_spline_from_cmd).
+  const rtlNext = (k: number) => k + 1 < path.length && items.slice(path[k].index + 1, path[k + 1].index).some((it) => it.command === RTL);
+  const ends: SplineEnd[] = path.map((p, k) => {
     const it = p.index >= 0 ? items[p.index] : null;
-    return { lat: p.lat, lon: p.lon, spline: it?.command === SPLINE_WAYPOINT, through: flownThrough(it), terrain: it?.frame === TERRAIN };
+    return { lat: p.lat, lon: p.lon, spline: it?.command === SPLINE_WAYPOINT, through: flownThrough(it) && !rtlNext(k), terrain: it?.frame === TERRAIN };
   });
   ends.forEach((_, k) => {
     const curve = splineCurve(ends, k);

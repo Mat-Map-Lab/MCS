@@ -6,7 +6,7 @@ import { distanceM } from "../core/fields";
 import type { RadiusCircle } from "./radii";
 import {
   type LegEnd, type VehicleModel, SLOPE_WINDOW_M, aboveHomeLeg, circleBearing, circleSamples, flownProfile, legSamples, legSlopes, legsOf, loiterClearance,
-  flownVisits, loitersOf, lowestClearance, reachedItems, rtlLeg, rtlTarget, straightClearance,
+  curveId, flownVisits, loitersOf, lowestClearance, reachedItems, rtlLeg, rtlTarget, straightClearance,
 } from "./terrainLegs";
 import { COPTER, type Family, PLANE } from "./catalog";
 import { routeLegs } from "./profile";
@@ -536,8 +536,8 @@ describe("the walk as flown (CodeRabbit's eighth review)", () => {
     const jump = jumpOf(items, 4, 3, 1);
     const toS = legsOf(home, items, true, [jump], new Map(), copter).filter((w) => w.to === 2);
     expect(toS).toHaveLength(2);
-    expect(toS[0].via).toBeDefined();
-    expect(toS[0].via).not.toEqual(toS[1].via);
+    expect(toS[0].curveId).toBeDefined();
+    expect(toS[0].curveId).not.toEqual(toS[1].curveId);
   });
 
   it("a DO_JUMP to a spline waypoint: the map's jump curve is the one checked", () => {
@@ -568,6 +568,20 @@ describe("the walk as flown (CodeRabbit's eighth review)", () => {
     const legs = legsOf(home, items, true, [], new Map([[1, { circle: c }]]));
     expect(legs.filter((w) => w.assumed).map((w) => w.to)).toEqual([1, 2]);
     expect(legs.some((w) => w.to === 0 && w.assumed)).toBe(false);
+  });
+
+  it("the leg back after a RETURN_TO_LAUNCH from a loiter of an assumed radius says so", () => {
+    const items = [wp(40, -87.01, 100), wp(40, -86.99, 100, 3, 18), cmd(20)];
+    const c: RadiusCircle = { index: 1, lat: 40, lon: -86.99, radius: 60, kind: "loiter", direction: "cw", fromParam: true, assumed: true };
+    const legs = legsOf(home, items, true, [], new Map([[1, { circle: c }]]), { family: PLANE, param: () => undefined });
+    expect(legs.find((w) => w.to === 2)?.assumed).toBe(true);
+  });
+
+  it("curveId tells apart curves that share their middle", () => {
+    const line = (bend: number) => [0, 1, 2, 3, 4].map((k) => ({ lat: 40 + (k === 1 || k === 3 ? bend : 0), lon: -87 + k * 1e-3 }));
+    expect(line(0)[2]).toEqual(line(1e-4)[2]);
+    expect(curveId(line(0))).not.toBe(curveId(line(1e-4)));
+    expect(curveId(line(1e-4))).toBe(curveId(line(1e-4)));
   });
 
   it("a stretch into the ground across a circle's first sample is one impact", () => {

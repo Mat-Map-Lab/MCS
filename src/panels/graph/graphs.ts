@@ -1,7 +1,7 @@
 // The Mission Graph panel's graphs: each is a few series of values along the route (one per
 // profile point, SI), the lines worth comparing against, and the y quantity for units. Pure.
 import { distanceM } from "../../core/fields";
-import { CLEARANCE_M } from "../../mission/terrainLegs";
+import { CLEARANCE_M, curveId } from "../../mission/terrainLegs";
 import type { GroundMark } from "../../mission/groundCheck";
 import type { ClimbLimits } from "../../mission/pitchLimits";
 import { type RouteProfile, climbAngles, distanceFromHome, elevationFromHome, heightAboveGround } from "../../mission/profile";
@@ -264,10 +264,9 @@ export function routeMarks(p: RouteProfile, marks: ReadonlyMap<number, readonly 
             best = k;
           }
         }
-        // A leg mark that says which leg (where it starts; a spline's, also the middle of its curve)
-        // goes on that leg's passes only, wherever its point; one that doesn't, on a pass near it.
-        const mid = leg.samples[Math.floor(leg.samples.length / 2)];
-        const sameCurve = !mark.via || (!!mid && distanceM(mid.lat, mid.lon, mark.via.lat, mark.via.lon) < 1);
+        // A leg mark that says which leg (where it starts; a spline's, also which curve) goes on
+        // that leg's passes only, wherever its point; one that doesn't, on a pass near it.
+        const sameCurve = !mark.curveId || mark.curveId === curveId(leg.samples);
         const placed = mark.kind === "loiter" || (mark.start
           ? distanceM(leg.a.lat, leg.a.lon, mark.start.lat, mark.start.lon) < 1 && sameCurve
           : Math.sqrt(bestD) * M_PER_DEG <= MARK_NEAR_M);

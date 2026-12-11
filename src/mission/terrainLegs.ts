@@ -398,6 +398,19 @@ export function curveSamples(curve: readonly Pt[]): Sample[] {
   return out;
 }
 
+/** Which curve these samples are (Visit.curve): a hash of all of them, so two curves that meet
+ *  somewhere (their middles, say) are still told apart. The ground check and the Mission Graph
+ *  sample the same walk, so the same curve has the same id. */
+export function curveId(samples: readonly { lat: number; lon: number }[]): string {
+  let h = 0x811c9dc5; // FNV-1a
+  for (const q of samples)
+    for (const c of `${q.lat.toFixed(7)},${q.lon.toFixed(7)};`) {
+      h ^= c.charCodeAt(0);
+      h = Math.imul(h, 0x01000193);
+    }
+  return `${samples.length}:${(h >>> 0).toString(36)}`;
+}
+
 /** A leg's samples: along its spline (Visit.curve), else straight. */
 export const visitSamples = (v: Visit): Sample[] => v.curve ?? legSamples(v.a, v.b);
 
@@ -484,7 +497,11 @@ export function flownVisits(
     // RETURN_TO_LAUNCH: home (as `vehicle` flies it), and the mission ends.
     if (items[i].command === RTL) {
       const leg = vehicle && prev && prev.i >= 0 && homeEnd ? rtlLeg(prev.end, homeEnd, vehicle) : null;
-      if (leg && prev) out.push({ from: prev.i, to: i, rtl: true, a: leg.a, b: leg.b, leave: leg.b, ...(leg.rally === undefined ? {} : { rally: leg.rally }) });
+      if (leg && prev)
+        out.push({
+          from: prev.i, to: i, rtl: true, a: leg.a, b: leg.b, leave: leg.b, ...(leg.rally === undefined ? {} : { rally: leg.rally }),
+          ...(prev.assumed ? { assumed: true } : {}),
+        });
       break;
     }
     if (isPositional(items[i])) {
@@ -496,8 +513,11 @@ export function flownVisits(
   }
   // A copter's spline waypoints: the leg to each is a curve, aimed on toward the leg after it.
   if (vehicle?.family === COPTER) {
-    // The legs flown one after another (each from where the one before is left).
-    const joined = (k: number) => k > 0 && k < out.length && out[k].a.lat === out[k - 1].leave.lat && out[k].a.lon === out[k - 1].leave.lon;
+    // The legs flown one after another (each from where the one before is left). Not into the
+    // RETURN_TO_LAUNCH leg: it has no location, so a spline waypoint before it stops there
+    // (ModeAuto::get_spline_from_cmd aims only at a command with a location).
+    const joined = (k: number) =>
+      k > 0 && k < out.length && !out[k].rtl && out[k].a.lat === out[k - 1].leave.lat && out[k].a.lon === out[k - 1].leave.lon;
     const isSpline = (v: Visit) => items[v.to]?.command === SPLINE_WAYPOINT && !v.rtl;
     out.forEach((v, k) => {
       if (!isSpline(v)) return;
@@ -782,8 +802,8 @@ export interface TerrainLegState {
   redOnly?: boolean;
   /** Want.rally. */
   rally?: number;
-  /** Want.via. */
-  via?: { lat: number; lon: number };
+  /** Want.curveId. */
+  curveId?: string;
   /** Want.assumed. */
   assumed?: boolean;
   /** Where its leg starts (LegPass.start). */
@@ -796,8 +816,8 @@ export interface LegPass {
   aboveHome: Clearance | null;
   /** Where the leg starts: which leg it is (a row's legs end at the same waypoint). */
   start?: { lat: number; lon: number };
-  /** Want.via: which curve, of a spline flown again another way. */
-  via?: { lat: number; lon: number };
+  /** Want.curveId: which curve, of a spline flown again another way. */
+  curveId?: string;
   /** Want.assumed. */
   assumed?: boolean;
 }
@@ -952,8 +972,8 @@ export interface Want {
   redOnly?: boolean;
   /** Visit.rally: the RETURN_TO_LAUNCH's rally point. */
   rally?: number;
-  /** A spline's: the middle of its curve, which of a row's curves it is (with its start). */
-  via?: { lat: number; lon: number };
+  /** A spline's: its curve (curveId), which of a row's curves it is (with its start). */
+  curveId?: string;
   /** Visit.assumed: it meets or leaves a loiter circle of an assumed radius. */
   assumed?: boolean;
 }
@@ -979,8 +999,8 @@ export function legsOf(
   for (const v of flownVisits(home, items, jumps, loiters, rtl)) {
     const row = v.jump ?? v.to;
     // A spline flown again can curve another way (its neighbors differ): a different leg.
-    const via = v.curve ? v.curve[Math.floor(v.curve.length / 2)] : null;
-    const key = `${row}|${where(v.a)}|${where(v.b)}${via ? `|${via.lat},${via.lon}` : ""}`;
+    const id = v.curve ? curveId(v.curve) : null;
+    const key = `${row}|${where(v.a)}|${where(v.b)}${id ? `|${id}` : ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const extra = rows.has(row);
@@ -999,7 +1019,7 @@ export function legsOf(
     const redOnly = !!f && TAKEOFFS.has(f.command);
     if (terrain || checked) {
       out.push({ to: row, a: v.a, b: v.b, samples: visitSamples(v), terrain, follows, checked, ...(redOnly ? { redOnly: true } : {}), ...(extra ? { extra: true } : {}), ...(v.rally === undefined ? {} : { rally: v.rally }),
-        ...(via ? { via: { lat: via.lat, lon: via.lon } } : {}), ...(v.assumed ? { assumed: true } : {}) });
+        ...(id ? { curveId: id } : {}), ...(v.assumed ? { assumed: true } : {}) });
     }
   }
   return out;
@@ -1013,7 +1033,7 @@ const lower = (x: Clearance | null, y: Clearance | null) => (!x ? y : !y ? x : y
  *  known danger stays), its status the less known; each leg's own are kept in `passes`. */
 const passOf = (st: TerrainLegState): LegPass => ({
   clearance: st.clearance, aboveHome: st.aboveHome?.clearance ?? null,
-  ...(st.start ? { start: st.start } : {}), ...(st.via ? { via: st.via } : {}), ...(st.assumed ? { assumed: true } : {}),
+  ...(st.start ? { start: st.start } : {}), ...(st.curveId ? { curveId: st.curveId } : {}), ...(st.assumed ? { assumed: true } : {}),
 });
 
 function mergeDeparture(had: TerrainLegState, extra: TerrainLegState): TerrainLegState {
@@ -1080,7 +1100,7 @@ export function useTerrainLegs(
       const known = gk.every((h) => h !== null);
       const g = gk as number[];
       const base = { terrain: w.terrain, follows: w.follows, checked: w.checked, start: { lat: w.a.lat, lon: w.a.lon }, ...(w.skipped ? { skipped: true } : {}), ...(w.redOnly ? { redOnly: true } : {}), ...(w.rally === undefined ? {} : { rally: w.rally }),
-        ...(w.via ? { via: w.via } : {}), ...(w.assumed ? { assumed: true } : {}) };
+        ...(w.curveId ? { curveId: w.curveId } : {}), ...(w.assumed ? { assumed: true } : {}) };
       // The clearance over what is known of the ground: a known danger shows while the rest loads.
       const above = w.terrain ? aboveHomeLeg(w.a, w.b, w.samples, gk, homeAlt) : null;
       const clearance = w.checked ? straightClearance(w.a, w.b, w.samples, gk, homeAlt, slopeMin) : null;

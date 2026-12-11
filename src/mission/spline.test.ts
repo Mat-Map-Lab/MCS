@@ -136,6 +136,21 @@ describe("splineStops: where a copter stops on its spline path for a frame chang
   });
 });
 
+describe("a spline waypoint before a RETURN_TO_LAUNCH", () => {
+  it("stops there (the RTL has no location to aim at), on the map and in the check", () => {
+    const flown = [wp(40.01, -87), wp(40.01, -86.99, 82)];
+    // Something after the RTL, which the map's list path would otherwise aim at.
+    const items = [...flown, { ...wp(0, 0, 20), z: 0 }, wp(40.02, -86.98)];
+    const copter: VehicleModel = { family: COPTER, param: () => undefined };
+    expect(pathCurves(missionPath(home, items), items, true).get(1)).toEqual(pathCurves(missionPath(home, flown), flown, true).get(1));
+    const toS = (its: MissionItem[]) => legsOf(home, its, true, [], new Map(), copter).find((w) => w.to === 1)!.samples;
+    expect(toS(items)).toEqual(toS(flown));
+    // Not the curve aimed on at the waypoint after it.
+    const on = [...flown, wp(40.02, -86.98)];
+    expect(toS(on)).not.toEqual(toS(flown));
+  });
+});
+
 describe("curveLonLat", () => {
   it("keeps longitudes continuous across the antimeridian", () => {
     expect(curveLonLat([{ lat: 0, lon: 179.9 }, { lat: 0, lon: -179.9 }, { lat: 0, lon: -179.8 }])).toEqual([[179.9, 0], [180.1, 0], [180.2, 0]]);

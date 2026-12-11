@@ -159,7 +159,12 @@ export function PlanMapPanel() {
       if (planStore.get().items.some((it) => it.uid === uid)) select(uid, "mission");
     });
     groundMarkers.current = g;
+    // Clicks on them select a waypoint: only while the mission is being edited.
+    const onMode = () => g.setActive(planModeStore.get() === "mission");
+    onMode();
+    const unsub = planModeStore.subscribe(onMode);
     return () => {
+      unsub();
       g.remove();
       groundMarkers.current = null;
     };
