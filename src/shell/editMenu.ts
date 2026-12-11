@@ -7,6 +7,8 @@
 /** Input types that hold text the user types (a checkbox or a range has no Cut / Paste). */
 const TEXT_INPUTS = new Set(["text", "search", "url", "tel", "email", "password", "number", ""]);
 
+const MODIFIERS = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock"]);
+
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
 
 /** The editable field the event is on, if any (not a disabled one). */
@@ -58,20 +60,15 @@ export function editActions(field: Field): EditAction[] {
   const selected = hasSelection(field);
   const secret = field.tagName === "INPUT" && (field as HTMLInputElement).type === "password";
   // The selection now: focusing the field again can select all of it (NumCell does), and Cut and
-  // Copy must act on what was selected when the menu opened.
-  const range = isTextControl(field) ? [field.selectionStart, field.selectionEnd] as const : null;
+  // Copy must act on what was selected when the menu opened. Put back only while the text is what
+  // it was then: after an edit the old offsets point at other text.
+  const restore = saveSelection(field);
   const act = (label: EditAction["label"], enabled: boolean, f: () => void | Promise<void>): EditAction => ({
     label,
     enabled,
     run: () => {
       field.focus();
-      if (range && isTextControl(field) && range[0] !== null && range[1] !== null) {
-        try {
-          field.setSelectionRange(range[0], range[1]);
-        } catch {
-          // a number input has no selection API
-        }
-      }
+      restore();
       void Promise.resolve(f()).catch((e) => console.error(`${label} failed`, e));
     },
   });
@@ -79,16 +76,48 @@ export function editActions(field: Field): EditAction[] {
     act("Cut", selected && !ro && !secret, () => void doc.execCommand("cut")),
     act("Copy", selected && !secret, () => void doc.execCommand("copy")),
     act("Paste", !ro, async () => {
-      const text = await win.navigator.clipboard.readText();
-      // insertText, not a value change: the field's undo (Ctrl+Z) and React's onChange both see it.
-      // Only into this field: the focus may have moved while the clipboard was read.
-      if (text && doc.activeElement === field) doc.execCommand("insertText", false, text);
+      // Only into the edit it was asked for: if the field lost the focus while the clipboard was
+      // read, its edit ended (a cell commits on blur) and a later one must not get this text.
+      let left = false;
+      const onBlur = () => (left = true);
+      field.addEventListener("blur", onBlur, { once: true });
+      try {
+        const text = await win.navigator.clipboard.readText();
+        // insertText, not a value change: the field's undo (Ctrl+Z) and React's onChange both see it.
+        if (text && !left && doc.activeElement === field) doc.execCommand("insertText", false, text);
+      } finally {
+        field.removeEventListener("blur", onBlur);
+      }
     }),
     act("Select all", true, () => {
       if (isTextControl(field)) field.select();
       else doc.getSelection()?.selectAllChildren(field);
     }),
   ];
+}
+
+/** The field's selection now; the function returned puts it back, if the text hasn't changed. */
+function saveSelection(field: Field): () => void {
+  if (isTextControl(field)) {
+    const { value, selectionStart: a, selectionEnd: b } = field;
+    return () => {
+      if (a === null || b === null || field.value !== value) return;
+      try {
+        field.setSelectionRange(a, b);
+      } catch {
+        // a number input has no selection API
+      }
+    };
+  }
+  const sel = field.ownerDocument.getSelection();
+  const range = sel && sel.rangeCount && field.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : null;
+  const text = field.textContent;
+  return () => {
+    const now = field.ownerDocument.getSelection();
+    if (!range || !now || field.textContent !== text) return;
+    now.removeAllRanges();
+    now.addRange(range);
+  };
 }
 
 /** Open the menu for `field` at (x, y) in its document. Returns a function that closes it. */
@@ -119,7 +148,8 @@ export function openEditMenu(field: Field, x: number, y: number): () => void {
   };
   // The focus stays in the field, so the menu takes its keys first (capture on the window): Esc
   // closes only the menu (not a dialog around the field), ↑ / ↓ pick an item, Enter runs it (not
-  // the field's Enter, which commits a cell).
+  // the field's Enter, which commits a cell). Any other key closes it and goes to the field:
+  // typing or moving the caret changes what the menu's items would act on.
   let active = -1;
   const buttons: HTMLButtonElement[] = [];
   const highlight = (i: number) => {
@@ -140,9 +170,8 @@ export function openEditMenu(field: Field, x: number, y: number): () => void {
     } else if (e.key === "Enter") {
       if (active < 0) return close(); // nothing picked: the field gets its Enter
       buttons[active].click();
-    } else if (e.key === "Tab") {
-      return close();
     } else {
+      if (!MODIFIERS.has(e.key)) close();
       return;
     }
     e.preventDefault();

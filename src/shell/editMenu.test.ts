@@ -151,6 +151,89 @@ describe("edit menu", () => {
     }
   });
 
+  it("any other key (typing, moving the caret) closes the menu and goes to the field; Shift doesn't", () => {
+    const input = document.createElement("input");
+    document.body.append(input);
+    const fieldKeys: string[] = [];
+    input.addEventListener("keydown", (e) => fieldKeys.push(e.key));
+    input.focus();
+    rightClick(input);
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift", bubbles: true, cancelable: true }));
+    expect(menu()).not.toBeNull();
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    expect(menu()).toBeNull();
+    expect(fieldKeys).toEqual(["Shift", "ArrowLeft"]);
+  });
+
+  it("the selection isn't put back once the text changed (the offsets would point at other text)", () => {
+    const input = document.createElement("input");
+    input.value = "hello";
+    document.body.append(input);
+    input.focus();
+    input.setSelectionRange(1, 4);
+    rightClick(input);
+    // Edited while the menu was open (the position cells' menu stays open while typing).
+    input.value = "hXo";
+    input.setSelectionRange(3, 3);
+    const seen: [number | null, number | null][] = [];
+    const exec = document.execCommand;
+    document.execCommand = () => (seen.push([input.selectionStart, input.selectionEnd]), true);
+    try {
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((b) => b.textContent === "Cut")!.click();
+    } finally {
+      document.execCommand = exec;
+    }
+    expect(seen).toEqual([[3, 3]]);
+  });
+
+  it("a contenteditable field's selection is put back too", () => {
+    const div = document.createElement("div");
+    div.setAttribute("contenteditable", "true");
+    Object.defineProperty(div, "isContentEditable", { value: true }); // jsdom doesn't compute it
+    div.textContent = "hello world";
+    document.body.append(div);
+    const sel = document.getSelection()!;
+    const r = document.createRange();
+    r.setStart(div.firstChild!, 0);
+    r.setEnd(div.firstChild!, 5);
+    sel.removeAllRanges();
+    sel.addRange(r);
+    rightClick(div);
+    sel.collapse(div.firstChild!, 8); // the caret moved meanwhile
+    let copied = "";
+    const exec = document.execCommand;
+    document.execCommand = () => ((copied = String(document.getSelection())), true);
+    try {
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((b) => b.textContent === "Copy")!.click();
+    } finally {
+      document.execCommand = exec;
+    }
+    expect(copied).toBe("hello");
+  });
+
+  it("Paste is dropped if its field lost the focus while the clipboard was read, even if it has it again", async () => {
+    const a = document.createElement("input");
+    const b = document.createElement("input");
+    document.body.append(a, b);
+    let resolve!: (t: string) => void;
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: () => new Promise<string>((r) => (resolve = r)) } });
+    let inserted = 0;
+    const exec = document.execCommand;
+    document.execCommand = (cmd: string) => (cmd === "insertText" && inserted++, true);
+    try {
+      a.focus();
+      rightClick(a);
+      [...document.querySelectorAll<HTMLButtonElement>(".edit-menu button")].find((x) => x.textContent === "Paste")!.click();
+      b.focus(); // the cell's edit ends (blur commits it)…
+      a.focus(); // …and a new one starts
+      resolve("text");
+      await new Promise((r) => setTimeout(r, 0));
+      expect(inserted).toBe(0);
+    } finally {
+      document.execCommand = exec;
+    }
+  });
+
   it("closes on Escape and on a click elsewhere", () => {
     const input = document.createElement("input");
     document.body.append(input);
