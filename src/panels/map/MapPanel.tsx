@@ -56,7 +56,8 @@ function useGroundMarks(map: MlMap | null) {
   const mission = vm && vm.sysid === selected ? vm.mission : null;
   // The vehicle's own rally points: where its RETURN_TO_LAUNCH may go.
   const vr = useStore(vehicleListStore("rally"));
-  const rally = vr && vr.sysid === selected ? vr.mission.items : NO_ITEMS;
+  // Null until read: its RETURN_TO_LAUNCH marks say it may go to one instead of home.
+  const rally = vr && vr.sysid === selected ? vr.mission.items : null;
   const items = mission?.items ?? NO_ITEMS;
   const { marks } = useGroundCheck(mission?.home ?? null, items, family, firstSeq(), mission !== null, rally);
   const markers = useRef<GroundMarkers | null>(null);
@@ -138,8 +139,8 @@ export function MapPanel() {
       const f = vehicleListStore("fence").get();
       const r = vehicleListStore("rally").get();
       fenceOverlay.update(f && f.sysid === sel ? f.mission.items : [], null);
-      const rally = r && r.sysid === sel ? r.mission.items : [];
-      rallyOverlay.update(rally, null);
+      const rally = r && r.sysid === sel ? r.mission.items : null;
+      rallyOverlay.update(rally ?? [], null);
       missionOverlay.setRally(rally);
     };
     drawLists();

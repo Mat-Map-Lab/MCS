@@ -6,7 +6,8 @@ import { onStyleReady } from "./styleReady";
 import type { MissionItem } from "../../core/types";
 import { autopilotParamValue, paramStore, singleParamStore } from "../../vehicle/paramStore";
 import { subscribeSetting } from "../../core/settings";
-import { COPTER, type Family, isPositional } from "../../mission/catalog";
+import { COPTER, type Family, catalogStore, isPositional } from "../../mission/catalog";
+import { RALLY_UNREAD } from "../../mission/groundCheck";
 import { missionPath } from "../../mission/geo";
 import { type LonLat, alongLine, greatCirclePath, splitAntimeridian } from "../../mission/greatCircle";
 import { type JumpLine, missionJumps } from "../../mission/jumps";
@@ -85,8 +86,8 @@ export class MissionOverlay {
   private lastHome: MissionItem | null = null;
   private jumpMarkers: Marker[] = [];
   private lastItems: MissionItem[] = [];
-  /** The rally points a RETURN_TO_LAUNCH may go to (setRally). */
-  private rally: readonly MissionItem[] = [];
+  /** The rally points a RETURN_TO_LAUNCH may go to (setRally); null: the vehicle's aren't read yet. */
+  private rally: readonly MissionItem[] | null = [];
   /** The leg back after a RETURN_TO_LAUNCH, as the ground check flies it (its item's index). */
   private rtl: { index: number; line: LonLat[][] } | null = null;
   /** Each DO_JUMP's line as drawn (its index). */
@@ -375,7 +376,8 @@ export class MissionOverlay {
     if (rtl) {
       const row = rtl.index + 1;
       const to = rtl.rally === undefined ? "home" : `rally point ${rtl.rally + 1}`;
-      annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}`);
+      const unsure = rtl.rally === undefined && this.rally === null ? ` ${RALLY_UNREAD}` : "";
+      annotate(rtl.pts, `${row} ↪ ${rtl.rally === undefined ? "H" : `R${rtl.rally + 1}`}`, `RETURN_TO_LAUNCH (item ${row}): back to ${to}.${unsure}`);
     }
     if (this.lastLit) this.lightLegs(...this.lastLit);
   }
@@ -389,7 +391,10 @@ export class MissionOverlay {
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
     // The jumps too: their targets resolve with the catalog and the first sequence number.
-    const key = JSON.stringify([home, items, family, circles, jumps, this.rally, this.walkParams, params]);
+    // And whether the catalog is in: before it, every item with a place counts as positional.
+    const catalog = catalogStore.get() !== null;
+    const rally = this.rally ?? [];
+    const key = JSON.stringify([home, items, family, circles, jumps, catalog, rally, this.walkParams, params]);
     if (key === this.walkKey) return this.walk;
     // The parameters it reads, so a change to one of them walks it again.
     const read = new Set<string>();
@@ -397,14 +402,14 @@ export class MissionOverlay {
       read.add(n);
       return paramValue(n);
     };
-    this.walk = flownVisits(home, items, jumps, loiterPaths(items, family, circles), { family, param, rally: this.rally });
+    this.walk = flownVisits(home, items, jumps, loiterPaths(items, family, circles), { family, param, rally });
     this.walkParams = [...read];
-    this.walkKey = JSON.stringify([home, items, family, circles, jumps, this.rally, this.walkParams, this.walkParams.map((n) => paramValue(n) ?? null)]);
+    this.walkKey = JSON.stringify([home, items, family, circles, jumps, catalog, rally, this.walkParams, this.walkParams.map((n) => paramValue(n) ?? null)]);
     return this.walk;
   }
 
   /** The rally points a RETURN_TO_LAUNCH may go to: the PLAN's, or the vehicle's on the DATA map. */
-  setRally(rally: readonly MissionItem[]) {
+  setRally(rally: readonly MissionItem[] | null) {
     if (rally === this.rally) return;
     this.rally = rally;
     this.updateExtras(this.lastHome, this.lastItems);

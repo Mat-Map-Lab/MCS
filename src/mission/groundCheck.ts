@@ -47,6 +47,9 @@ export interface MarkOptions {
   /** The connected plane flies Terrain altitudes above home (TERRAIN_ENABLE 0: terrainOff.ts). */
   terrainOffPlane: boolean;
   units: Units;
+  /** The vehicle's rally points haven't been read yet (DATA, just after connecting): a
+   *  RETURN_TO_LAUNCH checked to home may go to one instead, and its marks say so. */
+  rallyUnread?: boolean;
 }
 
 /** Every item's ground marks (by index), from the legs (useTerrainLegs) and loiter circles
@@ -56,7 +59,7 @@ export function groundMarksOf(
   family: Family,
   legs: ReadonlyMap<number, TerrainLegState>,
   loiters: ReadonlyMap<number, LoiterState>,
-  { caution, terrainOffPlane, units }: MarkOptions,
+  { caution, terrainOffPlane, units, rallyUnread }: MarkOptions,
 ): Map<number, GroundMark[]> {
   const fmt = (q: "dist" | "alt", m: number) => `${convert(q, m, units).toFixed(0)} ${unit(q, units).label}`;
   // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
@@ -135,14 +138,18 @@ export function groundMarksOf(
       // RETURN_TO_LAUNCH: to home or the rally point the vehicle picks (terrainLegs.rtlTarget).
       : it.command === RTL ? (legs.get(i)?.rally === undefined ? "the return home" : `the return to rally point ${legs.get(i)!.rally! + 1}`)
       : "the leg to this waypoint";
+    const rtlUnsure = it.command === RTL && rallyUnread && legs.get(i)?.rally === undefined;
     const marks = [
-      ...legMarks(legs.get(i), name),
+      ...legMarks(legs.get(i), name).map((m) => (rtlUnsure ? { ...m, text: `${m.text} ${RALLY_UNREAD}` } : m)),
       ...loiterMarks(loiters.get(i)),
     ];
     if (marks.length) out.set(i, marks);
   });
   return out;
 }
+
+/** On a RETURN_TO_LAUNCH's marks while the vehicle's rally points aren't read (MarkOptions). */
+export const RALLY_UNREAD = "The vehicle's rally points aren't read yet: it may return to one of them instead of home.";
 
 /** The worst of some marks: red if any is, else yellow if any; null for none. */
 export const marksLevel = (marks: readonly { level: Level }[]): Level | null =>
@@ -158,16 +165,21 @@ export interface GroundCheck {
 /** The mission against the ground, as the table and the PLAN map show it. `enabled` false (not the
  *  mission list): nothing. Clearance is checked for aircraft only; `seq0`: the first sequence
  *  number DO_JUMPs count from (planStore.firstSeq). */
-/** `rally`: the rally points a RETURN_TO_LAUNCH may go to instead of home (the plan's, or the
- *  vehicle's for its own mission). */
+const NO_RALLY: readonly MissionItem[] = [];
+
+/** `rallyPoints`: the rally points a RETURN_TO_LAUNCH may go to instead of home (the plan's, or
+ *  the vehicle's for its own mission; null while the vehicle's aren't read yet). */
 export function useGroundCheck(
   home: MissionItem | null,
   items: MissionItem[],
   family: Family,
   seq0: number,
   enabled: boolean,
-  rally: readonly MissionItem[] = [],
+  rallyPoints: readonly MissionItem[] | null = NO_RALLY,
 ): GroundCheck {
+  // Not read yet (null): checked to home, the marks saying it may be a rally point instead.
+  const rallyUnread = rallyPoints === null;
+  const rally = rallyPoints ?? NO_RALLY;
   const fallbacks = useFallbackValues(family);
   const units = useUnits();
   const caution = useClearance();
@@ -200,8 +212,8 @@ export function useGroundCheck(
   const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps, paths);
   const terrainOffPlane = !!terrainOff?.plane;
   const marks = useMemo(
-    () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units }),
-    [items, family, legs, loiters, caution, terrainOffPlane, units],
+    () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units, rallyUnread }),
+    [items, family, legs, loiters, caution, terrainOffPlane, units, rallyUnread],
   );
   return { legs, marks };
 }

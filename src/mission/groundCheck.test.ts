@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { METRIC } from "../core/units";
 import { PLANE, catalogStore } from "./catalog";
-import { groundMarksOf, marksLevel } from "./groundCheck";
+import { RALLY_UNREAD, groundMarksOf, marksLevel } from "./groundCheck";
 import type { LoiterState, TerrainLegState } from "./terrainLegs";
 
 const item = (command: number, p: Partial<MissionItem> = {}): MissionItem => ({
@@ -33,6 +33,16 @@ const opts = { caution: 30, terrainOffPlane: false, units: METRIC };
 
 describe("groundMarksOf", () => {
   const items = [item(WAYPOINT), item(LOITER_TURNS), item(DO_JUMP, { x: 0, y: 0 })];
+
+  it("the return home, while the vehicle's rally points aren't read, says it may go to one instead", () => {
+    const rtl = [item(WAYPOINT), item(20, { x: 0, y: 0 })];
+    const text = (o: typeof opts & { rallyUnread?: boolean }, l = leg(-5)) => groundMarksOf(rtl, PLANE, new Map([[1, l]]), new Map(), o).get(1)![0].text;
+    expect(text({ ...opts, rallyUnread: true })).toContain("the return home");
+    expect(text({ ...opts, rallyUnread: true })).toContain(RALLY_UNREAD);
+    expect(text(opts)).not.toContain(RALLY_UNREAD);
+    // Going to a rally point: it knows of them.
+    expect(text({ ...opts, rallyUnread: true }, leg(-5, { rally: 0 }))).not.toContain(RALLY_UNREAD);
+  });
 
   it("marks a leg red into the ground, yellow within the caution distance, none above it, at its lowest point", () => {
     const marks = groundMarksOf(items, PLANE, new Map([[0, leg(-12)], [1, leg(10)]]), new Map(), opts);
