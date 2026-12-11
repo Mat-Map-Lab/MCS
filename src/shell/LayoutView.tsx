@@ -2,7 +2,7 @@
 // today; other panels and screens can be added here as entries) and its editor on the right.
 // Loaded with import() the first time LAYOUT is shown (App.tsx), not at startup.
 // The note after a profile was applied is shown from App.tsx (this isn't loaded at startup).
-import { Suspense, lazy } from "react";
+import { lazyRetry } from "../core/lazyRetry";
 import { useSetting } from "../core/settings";
 import { HudLayoutEditor } from "../layout/HudLayoutEditor";
 import { ActionsLayoutEditor } from "../layout/ActionsLayoutEditor";
@@ -11,8 +11,8 @@ import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import "../layout/layout.css";
 
 // Not needed at startup: loaded when the page is first opened.
-const ProfilesEditor = lazy(() => import("../layout/ProfilesEditor").then((m) => ({ default: m.ProfilesEditor })));
-const AdsbEditor = lazy(() => import("../layout/AdsbEditor").then((m) => ({ default: m.AdsbEditor })));
+const ProfilesEditor = lazyRetry(() => import("../layout/ProfilesEditor").then((m) => m.ProfilesEditor), <div className="panel-empty">Loading…</div>).component;
+const AdsbEditor = lazyRetry(() => import("../layout/AdsbEditor").then((m) => m.AdsbEditor), <div className="panel-empty">Loading…</div>).component;
 
 interface LayoutItem {
   id: string;
@@ -48,9 +48,7 @@ export function LayoutView() {
       <section className="layout-body">
         {Editor ? (
           <PanelErrorBoundary name={item.label} key={item.id}>
-            <Suspense fallback={<div className="panel-empty">Loading…</div>}>
-              <Editor />
-            </Suspense>
+            <Editor />
           </PanelErrorBoundary>
         ) : null}
       </section>

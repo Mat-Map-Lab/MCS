@@ -1,6 +1,7 @@
 // Small settings popover in the top bar: units, the current screen's layout, the full UI reset and
 // Report an issue and About MCS (their dialogs stay open after the menu closes).
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyRetry } from "../core/lazyRetry";
 import { createPortal } from "react-dom";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
@@ -12,10 +13,9 @@ import { resetAllUi } from "./ScreenMenu";
 import { useUiLocked } from "./uiLock";
 import { resetLayout, workspaces } from "./Workspace";
 
-// Loaded the first time it is opened. React.lazy keeps a failed load for good, so after one it is
-// made again (Try again, or Close and reopen) instead of showing the same error until a reload.
-const loadReportIssueDialog = () => lazy(() => import("../debug/ReportIssueDialog").then((m) => ({ default: m.ReportIssueDialog })));
-let ReportIssueDialog = loadReportIssueDialog();
+// Loaded once startup is over or when first opened; a failed load is tried again (Try again, or
+// Close and reopen: lazyRetry).
+const ReportIssueDialog = lazyRetry(() => import("../debug/ReportIssueDialog").then((m) => m.ReportIssueDialog)).component;
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
@@ -23,7 +23,6 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [report, setReport] = useState(false);
   const [, setReportLoads] = useState(0);
   const reloadReport = () => {
-    ReportIssueDialog = loadReportIssueDialog();
     setReportLoads((n) => n + 1);
   };
   const units = useUnits();

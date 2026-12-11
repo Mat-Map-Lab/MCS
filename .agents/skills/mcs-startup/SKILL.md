@@ -30,7 +30,7 @@ Budgets: `scripts/startup-budget.json`.
 - Code for what the first screen doesn't show (other screens, dialogs, editors, big libraries
   used only there) is loaded with `import()` when first needed, not imported at the top.
 - Panel modules: a new one is a `lazyModule` in `src/panels/registry.ts` unless it is small and
-  on DATA by default; lazy ones all load once startup is over (`preloadModules`). The maps are
+  on DATA by default. Everything loaded with `import()` goes through `lazyRetry` (`src/core/lazyRetry.ts`), which loads it all once startup is over (`preloadAll`). The maps are
   lazy (MapLibre is about 1 MB): a module that imports a map file or `maplibre-gl` values is lazy.
 - A new dependency: check its size (`npm run check:bundle` prints the total) before adopting it.
 - Raising a budget is allowed when a change is worth it: in the same change, with the reason in

@@ -2,13 +2,13 @@
 // adds are dock workspaces, as is SIMULATION; VEHICLE, SYSTEM, LAYOUT are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
 import { setSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
-import { MODULES, preloadModules } from "../panels/registry";
-import { lazyRetry } from "../core/lazyRetry";
+import { MODULES } from "../panels/registry";
+import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { DEMO, PLANNER } from "../core/platform";
@@ -34,15 +34,12 @@ refuseFileDrops(window);
 // VEHICLE, SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
 const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
-const SystemView = lazy(() => import("./SystemView").then((m) => ({ default: m.SystemView })));
-const LayoutView = lazy(() => import("./LayoutView").then((m) => ({ default: m.LayoutView })));
+const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
+const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
 
-/** Once startup is over, when the UI is idle: every module's code (panels/registry), so opening one
- *  on any screen doesn't wait for it. requestIdleCallback isn't in every browser (web planner). */
-afterStartup(() => {
-  if ("requestIdleCallback" in window) requestIdleCallback(() => preloadModules());
-  else setTimeout(preloadModules, 200);
-});
+/** Once startup is over (first frame, first map): the code of everything loaded with import()
+ *  (panels, pages, dialogs), so nothing waits when first opened. */
+afterStartup(preloadAll);
 
 /** Back on LAYOUT > Profiles after the reload that applied a profile, with what came in and
  *  what didn't (here, not in LayoutView: that isn't loaded until LAYOUT is shown). */
@@ -164,9 +161,7 @@ export function App() {
           .map((id) => (
             <div key={id} className="screen" style={show(id)}>
               <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>
-                <Suspense fallback={<div className="panel-empty">Loading…</div>}>
-                  {id === "system" ? <SystemView /> : <LayoutView />}
-                </Suspense>
+                {id === "system" ? <SystemView /> : <LayoutView />}
               </PanelErrorBoundary>
             </div>
           ))}
