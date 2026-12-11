@@ -13,6 +13,7 @@ import { routeLegs } from "./profile";
 import type { JumpLine } from "./jumps";
 import { jumpCurve } from "./spline";
 import { missionPath } from "./geo";
+import { greatCirclePoint } from "./greatCircle";
 
 const DEG = 180 / Math.PI;
 /** Two ends ~2.5 km apart east along 40°N. */
@@ -33,6 +34,22 @@ describe("legSamples", () => {
   it("goes the short way across the antimeridian", () => {
     const s = legSamples({ lat: 0, lon: 179.99 }, { lat: 0, lon: -179.99 });
     expect(s.every((p) => Math.abs(p.lon) > 179.98)).toBe(true);
+  });
+
+  it("follows the great circle the map draws, not the straight line in latitude / longitude", () => {
+    // San Francisco to near Washington: halfway, the great circle runs ~3° north of the straight line.
+    const a = { lat: 37.6, lon: -122.4 };
+    const b = { lat: 38.9, lon: -77.0 };
+    const s = legSamples(a, b);
+    const mid = s[(s.length - 1) / 2];
+    const [lon, lat] = greatCirclePoint([a.lon, a.lat], [b.lon, b.lat], 0.5);
+    expect(mid.lat).toBeCloseTo(lat, 3);
+    expect(mid.lon).toBeCloseTo(lon, 3);
+    expect(mid.lat).toBeGreaterThan((a.lat + b.lat) / 2 + 2);
+    expect(s[0].lat).toBeCloseTo(a.lat, 6);
+    expect(s[0].lon).toBeCloseTo(a.lon, 6);
+    expect(s.at(-1)!.lat).toBeCloseTo(b.lat, 6);
+    expect(s.at(-1)!.lon).toBeCloseTo(b.lon, 6);
   });
 });
 
