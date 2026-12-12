@@ -17,6 +17,7 @@ pub mod ftp;
 pub mod ftp_fake;
 pub mod inspector;
 pub mod modes;
+pub mod log_meta;
 pub mod param_meta;
 pub mod params;
 pub mod playback;
@@ -27,6 +28,7 @@ pub mod sitl;
 pub mod sources;
 pub mod terrain;
 pub mod tlog;
+pub mod tlog_review;
 pub mod vehicle;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.

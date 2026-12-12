@@ -2102,6 +2102,7 @@ name = "mcs"
 version = "0.4.0"
 dependencies = [
  "log",
+ "mcs-dataflash",
  "mcs-logic",
  "mcs-map",
  "mcs-plugin",
@@ -2116,6 +2117,14 @@ dependencies = [
  "ts-rs",
  "webview2-com",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "mcs-dataflash"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "ts-rs",
 ]
 
 [[package]]

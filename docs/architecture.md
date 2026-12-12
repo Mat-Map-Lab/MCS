@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. **LOG REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; in a drawer closed at first, GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -37,6 +37,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
+| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits | nothing of ours |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
 | `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
@@ -52,7 +53,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/plugins.rs        plugin commands (list / add / remove / turn on / settings / run / cancel), a run's
                         inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
@@ -70,6 +71,12 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         is connected and SYSTEM > Settings says so; updated by the telemetry pump
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SYSTEM > Settings),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
+  src/review.rs         LOG REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
+                        (mcs-vehicle tlog_review), one at a time, read and indexed off the UI thread; its
+                        summary (modes named for its firmware), fields' values for the stretch a graph
+                        shows, fits, parameter docs for its release, a .bin's message severities linked
+                        from a .tlog (texts matched in order; the .tlogs recorded during the .bin found by
+                        time), a log MCS was started with
 src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/zip.rs            tiny zip reader (one stored/deflated entry): KMZ, terrain .hgt.zip
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
@@ -147,6 +154,11 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         param.pck, found in it answer the usual reads), the Player thread (pace,
                         speed, seek: Restart + the latest state before the new moment; messages that add up,
                         such as a text, come as `LinkEvent::History`)
+  src/tlog_review.rs    a .tlog for LOG REVIEW (from playback's index): the vehicle's messages as
+                        fields, values, texts with severity, modes, parameters, GPS / EKF paths, the
+                        mission sent and items reached
+  src/log_meta.rs       onboard log docs: what each logged message and field is (ArduPilot's LogMessages.xml for
+                        the vehicle, downloaded weekly at most, kept in the parameter docs' folder for offline)
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
@@ -181,6 +193,16 @@ src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public AP
                         with a passed-in clock), runner (thread beside the link: evaluates 20 Hz, asks,
                         sends, LogicEvent to the UI), store (%LOCALAPPDATA%\MCS\logic.json);
                         tests/logic_loopback (fake ArduPlane on loopback)
+src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
+  src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
+                        FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
+                        first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), paths (GPS, POS), the
+                        mission as stored (CMD) and its items as they started (MISE, else "Mission: n" texts)
+  src/codes.rs          ArduPilot's names for logged errors (ERR subsystems, codes) and events (EV), and how
+                        serious each is (log.rs: `events()`)
+  src/series.rs         a field thinned for a graph (each pixel column's first, lowest, highest, last sample),
+                        least-squares line fit over a stretch
+  src/synth.rs          writes small DataFlash logs for tests
 src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
@@ -273,6 +295,10 @@ src/                    web UI (TypeScript/React)
                         (horizon background + widgets), HudCanvas (shared by DATA + LAYOUT),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
+  logReview/            LOG REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
+                        LogGraph (canvas: two axes, mode bands; values asked of Rust per stretch shown),
+                        LogFields (fieldSearch: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
+                        (paramTree groups + docs); LogReview (the page, its drawer, messages by level)
   vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
                         (SERVOn_ function / reverse / min / trim / max, written straight away; live
                         SERVO_OUTPUT_RAW position), servoParams (rows, writes); AccelCalibration,

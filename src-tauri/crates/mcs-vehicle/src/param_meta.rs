@@ -462,7 +462,7 @@ pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
     Ok(stored)
 }
 
-fn get_text(url: &str, limit: u64) -> Result<String, String> {
+pub(crate) fn get_text(url: &str, limit: u64) -> Result<String, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(60)))
@@ -497,11 +497,17 @@ fn download_release_file(family: &str, r: Release, vehicle: &str, to: &Path) -> 
     save_pdef(&text, vehicle, to)
 }
 
-fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| e.to_string())?;
-    let tmp = to.with_extension("tmp");
-    std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, to).map_err(|e| e.to_string())
+    // Its own temporary file (two writers of the same file mustn't truncate each other's).
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = to.with_extension(format!("{}.{n}.tmp", std::process::id()));
+    let done = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, to));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done.map_err(|e| e.to_string())
 }
 
 fn gzip(bytes: &[u8]) -> Vec<u8> {

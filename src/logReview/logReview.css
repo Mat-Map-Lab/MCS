@@ -1,0 +1,558 @@
+/* LOG REVIEW screen (LogReview.tsx). Colors are theme variables. */
+.log-review {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-bar);
+  min-height: 34px;
+  flex-wrap: wrap;
+}
+.log-status {
+  color: var(--text-muted);
+}
+.log-status.bad {
+  color: var(--danger);
+}
+.log-info {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.log-info b {
+  color: var(--text);
+}
+.log-info .warn {
+  color: var(--warn);
+}
+.log-empty {
+  margin: auto;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.log-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.log-side {
+  width: 250px;
+  flex: none;
+  border-right: 1px solid var(--border);
+  background: var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.log-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.log-top {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+  flex-grow: 0;
+  flex-shrink: 0;
+  background: var(--bg-panel);
+}
+.log-split {
+  height: 5px;
+  flex: none;
+  cursor: row-resize;
+  background: var(--border);
+}
+.log-split:hover {
+  background: var(--accent-dim);
+}
+/* The graph alone while the drawer is closed. */
+.log-top.full {
+  flex: 1;
+}
+
+/* Fields */
+.log-fields {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.log-fields-filter {
+  margin: 6px;
+}
+.log-fields-hint {
+  padding: 0 8px 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.log-fields-list {
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+.log-msg,
+.log-field,
+.log-tree-row,
+.log-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 2px 8px;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.log-msg:hover,
+.log-field:hover,
+.log-tree-row:hover,
+.log-message:hover {
+  background: var(--hover);
+}
+.log-msg {
+  font-weight: 600;
+}
+.log-msg-count {
+  margin-left: auto;
+  font-weight: normal;
+  font-size: 11px;
+  color: var(--accent);
+}
+.log-field {
+  padding-left: 24px;
+}
+.log-field.plotted .log-field-name {
+  font-weight: 600;
+}
+.log-field-unit {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.log-axis-tag {
+  margin-left: auto;
+  width: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.log-caret {
+  width: 10px;
+  display: inline-block;
+  color: var(--text-muted);
+}
+.log-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+  border: 1px solid var(--row-line);
+}
+
+/* Graph */
+.log-graph-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--row-line);
+}
+.log-cursor-time {
+  min-width: 150px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.log-graph-help {
+  margin-left: auto;
+}
+.log-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.log-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.log-legend-value {
+  min-width: 90px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+.log-axis-btn,
+.log-remove {
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  font-size: 11px;
+  line-height: 1;
+}
+.log-graph {
+  position: relative;
+  flex: 1;
+  min-height: 60px;
+}
+.log-graph canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.log-graph-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.log-selection {
+  border-top: 1px solid var(--row-line);
+  padding: 4px 8px;
+  font-size: 12px;
+  max-height: 40%;
+  overflow: auto;
+}
+.log-selection-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.log-fit-table,
+.log-params-table {
+  border-collapse: collapse;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.log-fit-table th,
+.log-fit-table td,
+.log-params-table th,
+.log-params-table td {
+  padding: 2px 10px 2px 0;
+  border-bottom: 1px solid var(--row-line);
+  text-align: left;
+  white-space: nowrap;
+}
+.log-fit-table th,
+.log-params-table th {
+  color: var(--text-muted);
+  font-weight: normal;
+}
+
+/* Drawer: its buttons under the graph, its page under them (closed at first). */
+.log-drawer-bar {
+  display: flex;
+  gap: 2px;
+  padding: 3px 6px;
+  flex: none;
+  background: var(--bg-bar);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.log-drawer-bar button.active {
+  background: var(--bg-panel);
+  border-color: var(--accent);
+}
+.log-drawer-close {
+  margin-left: auto;
+}
+.log-drawer {
+  flex: 1;
+  position: relative;
+  min-height: 80px;
+  display: flex;
+  background: var(--bg-panel);
+}
+.log-tab-page {
+  flex: 1;
+  min-width: 0;
+}
+.log-map {
+  position: relative;
+  flex: 1;
+}
+.log-map-legend {
+  position: absolute;
+  top: 48px; /* under the map type bar */
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+  z-index: 2;
+}
+.log-map-legend label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Parameters */
+.log-params {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.log-params-tree {
+  width: 200px;
+  flex: none;
+  overflow: auto;
+  border-right: 1px solid var(--border);
+}
+.log-tree-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.log-tree-row.active {
+  background: var(--accent-dim);
+}
+.log-params-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.log-params-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+}
+.log-params-count {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+.log-params-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 8px;
+}
+.log-params-table tr.not-default .log-param-name {
+  color: var(--accent);
+}
+.log-param-changed {
+  color: var(--warn);
+}
+.log-param-desc {
+  white-space: normal !important;
+  color: var(--text-muted);
+  min-width: 300px;
+}
+
+/* Messages */
+.log-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 6px 0 0;
+}
+.log-messages-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0 8px 6px;
+}
+.log-messages-bar input[type="search"] {
+  max-width: 260px;
+}
+.log-messages-note {
+  padding: 0 8px 6px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.log-level.error,
+.log-severity.error {
+  color: var(--danger);
+}
+.log-level.warn,
+.log-severity.warn {
+  color: var(--warn);
+}
+.log-severity {
+  width: 52px;
+  flex: none;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.log-messages-list {
+  flex: 1;
+  overflow: auto;
+}
+.log-message {
+  white-space: normal;
+}
+.log-message-time {
+  width: 70px;
+  flex: none;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the message dots under the pointer said (LogMap): follows the pointer, never takes it. */
+.log-map-tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 420px;
+  padding: 4px 8px;
+  pointer-events: none;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+}
+.log-map-tip > div {
+  display: flex;
+  gap: 6px;
+}
+.log-map-tip .log-message-time {
+  width: auto;
+}
+.log-map-tip .log-severity {
+  width: auto;
+}
+.log-map-tip-more {
+  color: var(--text-muted);
+}
+
+/* Where the vehicle was as a mission item started (LogMap): small, under the mission's own markers. */
+.log-wp-hit {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--bg-panel);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  font: 600 10px/14px var(--font);
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Linking a .bin to the .tlog of the same flight (toolbar and Messages drawer). */
+.log-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.log-link.linked {
+  padding: 1px 4px 1px 8px;
+  border: 1px solid var(--accent-dim);
+  border-radius: 4px;
+}
+
+/* The page with no log open: what to open, and the logs opened last. */
+.log-kinds {
+  margin: 0;
+  padding-left: 20px;
+  text-align: left;
+  line-height: 1.5;
+}
+.log-hint {
+  margin: 0;
+  font-size: 12px;
+}
+.log-recent {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 12px;
+}
+.log-recent h4 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-align: left;
+}
+.log-recent-row {
+  display: flex;
+  align-items: center;
+}
+.log-recent-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  border: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.log-recent-open:hover {
+  background: var(--hover);
+}
+.log-recent-kind {
+  width: 38px;
+  flex: none;
+  color: var(--text-muted);
+}
+.log-recent-dir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.log-recent-menu {
+  width: 100px;
+}
+
+/* A field's name and unit, and (found by it) what its documentation says it is. */
+.log-field-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.log-field-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.log-field-doc {
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}

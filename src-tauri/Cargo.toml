@@ -21,6 +21,7 @@ mcs-logic = { path = "crates/mcs-logic" }
 mcs-map = { path = "crates/mcs-map" }
 mcs-util = { path = "crates/mcs-util" }
 mcs-plugin = { path = "crates/mcs-plugin" }
+mcs-dataflash = { path = "crates/mcs-dataflash" }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -31,7 +32,7 @@ ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
 [features]
 # Generate the UI's TypeScript types from the Rust ones (`npm run check:contract`).
-ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-plugin/ts"]
+ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-plugin/ts", "mcs-dataflash/ts"]
 
 [dev-dependencies]
 # Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.
@@ -47,7 +48,7 @@ windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Syst
 # (crates/) are workspace members so all share one Cargo.lock and target/.
 [workspace]
 resolver = "3"
-members = ["crates/mcs-util", "crates/mcs-mission", "crates/mcs-web", "crates/mcs-serve", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin"]
+members = ["crates/mcs-util", "crates/mcs-mission", "crates/mcs-web", "crates/mcs-serve", "crates/mcs-vehicle", "crates/mcs-map", "crates/mcs-logic", "crates/mcs-plugin", "crates/mcs-dataflash"]
 
 [profile.release]
 codegen-units = 1
