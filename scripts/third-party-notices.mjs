@@ -79,7 +79,23 @@ for (const p of [...rust, ...npmPkgs.values()]) {
   p.from = hit[1].from;
 }
 
-const all = [...rust, ...npmPkgs.values()].sort((a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+// Data files compiled into MCS from other projects: each folder's SOURCE.txt names the source
+// (a commit URL) and the license; its license file is copied verbatim like a package's.
+const VENDORED = [{ name: "dronecan/DSDL", dir: path.join(cargoDir, "crates", "mcs-vehicle", "dsdl") }];
+const vendored = VENDORED.map(({ name, dir }) => {
+  const source = fs.readFileSync(path.join(dir, "SOURCE.txt"), "utf8");
+  const url = source.match(/^Source: (\S+)/m)?.[1] ?? "";
+  return {
+    eco: "vendored data",
+    name,
+    version: url.match(/[0-9a-f]{40}/)?.[0].slice(0, 12) ?? "unknown",
+    license: source.match(/^License: (\w[\w.-]*)/m)?.[1] ?? "not stated",
+    url,
+    files: licenseFiles(dir),
+  };
+});
+
+const all = [...rust, ...npmPkgs.values(), ...vendored].sort((a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
 
 // Identical license texts are printed once.
 const texts = new Map();
@@ -129,6 +145,6 @@ if (process.argv.includes("--check")) {
   console.log("THIRD-PARTY-NOTICES.txt is up to date");
 } else {
   fs.writeFileSync(OUT, result);
-  console.log(`${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm), ${texts.size} distinct license texts, ${missing.length} without a license file`);
+  console.log(`${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`);
 }
 for (const p of missing) console.log(`  no license file: ${p.name} ${p.version} (${p.license})`);

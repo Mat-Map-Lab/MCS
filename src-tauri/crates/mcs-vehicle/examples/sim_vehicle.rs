@@ -3,16 +3,22 @@
 //! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic
 //! (from an ADS-B receiver component, 156, that has two parameters of its own). It has three IMUs,
 //! the third with an X gyro that drifts (DATA > Gyro / Accel). Its autopilot
-//! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports).
+//! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports). Its
+//! CAN bus 1 has two fake DroneCAN nodes (`dronecan::fake`), forwarded over MAVLink as
+//! ArduPilot does (MAV_CMD_CAN_FORWARD, CAN_FRAME): VEHICLE > DroneCAN, MAVLink CAN1.
 //!
 //!   cargo run -p mcs-vehicle --example sim_vehicle                 (ArduPlane, to 127.0.0.1:14550)
 //!   cargo run -p mcs-vehicle --example sim_vehicle -- copter 2      (ArduCopter, system id 2)
 //!
 //! Set MCS_SIM_ARMED=1 to start armed and flying. In MCS connect with "UDP" port 14550. For real flight-dynamics testing use ArduPilot SITL.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use mcs_vehicle::dronecan::fake::FakeNode;
+use mcs_vehicle::dronecan::iface::{CanPort, Loopback, loopback_pair};
+use mcs_vehicle::dronecan::transfer::CanFrame;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{Connectable, MavConnection, MavHeader, UdpConfig, UdpMode};
 
@@ -53,6 +59,42 @@ fn main() {
     let adsb_params = Mutex::new(vec![("ADSB_SQUAWK", 1200.0), ("ADSB_EMIT_TYPE", 14.0)]);
     let mut files = sd_card();
 
+    // CAN bus 1: two DroneCAN nodes, forwarded while the GCS keeps asking (ArduPilot stops 5 s
+    // after the last MAV_CMD_CAN_FORWARD).
+    let mut bus: Vec<Loopback> = Vec::new();
+    let mut _nodes = Vec::new();
+    for (id, name) in [(10, "org.ardupilot.sim_gps"), (11, "org.ardupilot.sim_compass")] {
+        let (ours, theirs) = loopback_pair();
+        _nodes.push(FakeNode::start(theirs, id, 0, name));
+        bus.push(ours);
+    }
+    let bus = Arc::new(bus);
+    let forward_until = Arc::new(AtomicU64::new(0));
+    let clock = Instant::now();
+    let now_ms = move || clock.elapsed().as_millis() as u64;
+    {
+        let (conn, bus, forward_until) = (conn.clone(), bus.clone(), forward_until.clone());
+        std::thread::spawn(move || {
+            loop {
+                for (i, port) in bus.iter().enumerate() {
+                    let Ok(Some(f)) = port.recv(Duration::from_millis(5)) else { continue };
+                    // The nodes hear each other, as on a real bus.
+                    for (j, other) in bus.iter().enumerate() {
+                        if j != i {
+                            let _ = other.send(&f);
+                        }
+                    }
+                    if now_ms() < forward_until.load(Ordering::Relaxed) && f.data.len() <= 8 {
+                        let mut data = [0u8; 8];
+                        data[..f.data.len()].copy_from_slice(&f.data);
+                        let m = apm::CAN_FRAME_DATA { id: f.id | 0x8000_0000, bus: 0, len: f.data.len() as u8, data, target_system: 0, target_component: 0 };
+                        let _ = conn.send(&header(sysid), &MavMessage::CAN_FRAME(m));
+                    }
+                }
+            }
+        });
+    }
+
     // Command handler thread.
     {
         let conn = conn.clone();
@@ -65,6 +107,15 @@ fn main() {
                     continue;
                 };
                 answer_adsb_params(&*conn, sysid, &adsb_params, &msg);
+                if let MavMessage::CAN_FRAME(f) = &msg
+                    && f.target_system as u32 == sysid
+                    && f.bus == 0
+                {
+                    let frame = CanFrame { id: f.id & 0x1FFF_FFFF, data: f.data[..(f.len as usize).min(8)].to_vec(), fd: false };
+                    for port in bus.iter() {
+                        let _ = port.send(&frame);
+                    }
+                }
                 if let MavMessage::FILE_TRANSFER_PROTOCOL(f) = &msg
                     && f.target_system as u32 == sysid
                     && f.target_component == 1
@@ -90,6 +141,12 @@ fn main() {
                             s.mode = c.param2 as u32;
                             apm::MavResult::MAV_RESULT_ACCEPTED
                         }
+                        // Only CAN bus 1 exists; 0 stops forwarding.
+                        MavCmd::MAV_CMD_CAN_FORWARD if c.param1 == 0.0 || c.param1 == 1.0 => {
+                            forward_until.store(if c.param1 == 1.0 { now_ms() + 5000 } else { 0 }, Ordering::Relaxed);
+                            apm::MavResult::MAV_RESULT_ACCEPTED
+                        }
+                        MavCmd::MAV_CMD_CAN_FORWARD => apm::MavResult::MAV_RESULT_FAILED,
                         _ => apm::MavResult::MAV_RESULT_UNSUPPORTED,
                     };
                     drop(s);

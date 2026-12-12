@@ -18,6 +18,7 @@ const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").t
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), <div className="panel-empty">Loading…</div>).component;
 import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
 import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
+const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), <div className="panel-empty">Loading…</div>).component;
 const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) => m.VehicleFiles), <div className="panel-empty">Loading…</div>).component;
 
 interface VehiclePage {
@@ -28,7 +29,7 @@ interface VehiclePage {
 }
 
 // Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the
-// pages for any vehicle (PX4 and other components too): parameters and files.
+// pages for any vehicle (PX4 and other components too): parameters, CAN devices and files.
 const PAGES: VehiclePage[] = [
   { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration /> },
   { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration /> },
@@ -37,6 +38,7 @@ const PAGES: VehiclePage[] = [
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: () => <ParamGroupsPanel /> },
+  { id: "dronecan", label: "DroneCAN / UAVCAN", description: "CAN devices: node list, parameters, firmware updates, inspector", page: () => <DroneCan /> },
   { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles /> },
 ];
 

@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor (ArduPilot), Full Parameter Tree, Param Groups, MAVFTP file browser. Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Battery Monitor (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -63,6 +63,9 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
   src/plan.rs, sim.rs   PLAN and SIMULATION commands
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
+  src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
+                        SLCAN on the autopilot's USB closes MAVLink and reopens it after Disconnect),
+                        node table, inspector, stats, node params, restart, firmware update, passthroughs
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and SYSTEM > Settings says so; updated by the telemetry pump
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SYSTEM > Settings),
@@ -107,6 +110,14 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         conversation at a time (a lock; the param download only tries it)
   src/ftp_fake.rs       in-memory MAVLink FTP server (no I/O) for tests/ftp_loopback.rs, ipc_tests and
                         sim_vehicle's SD card
+  src/dronecan/         DroneCAN (UAVCAN v0): dsdl (parser + signatures of the vendored dsdl/ folder,
+                        MIT, built in by build.rs), codec (bit-exact encode / decode), transfer (CAN
+                        ids, multi-frame split / reassembly, CRC), iface (SLCAN serial, MAVLink CAN
+                        through the Hub, multicast, in-memory loopback), session (node table, GetNodeInfo,
+                        LogMessage, DNA server, file server, param get/set/opcode, restart, inspector,
+                        stats, .can log), update (firmware images, ArduPilot manifest, CubePilot),
+                        passthrough (RTCM / u-center tunnel on 127.0.0.1), fake (a node for
+                        tests/dronecan_loopback.rs)
   src/terrain.rs        answers the autopilot's terrain requests (TERRAIN_REQUEST → TERRAIN_DATA) from
                         the app's `TerrainSource` (SRTM) on a paced sender thread; the vehicle's
                         TERRAIN_REPORT and what MCS couldn't send (`VehicleState.terrain*`)
@@ -270,7 +281,9 @@ src/                    web UI (TypeScript/React)
                         setting `params.groups`; right-click a parameter → Add to …), ftpStore +
                         VehicleFiles (VEHICLE > MAVFTP: the picked component's files; download files
                         or whole folders, upload, view as text, new folder, rename, delete, CRC32;
-                        multi-select, right-click menu, sort, filter, progress with speed / cancel)
+                        multi-select, right-click menu, sort, filter, progress with speed / cancel),
+                        DroneCan + dronecanUtil (VEHICLE > DroneCAN: connect bar, Nodes / Parameters /
+                        Inspector / Stats / Debug log / Filter tabs; polls `dronecan_state`)
   system/               SYSTEM pages (MCS on this PC, nothing sent to the vehicle): ButtonsSwitches,
                         LogicFunctions, SystemSettings (SYSTEM > Settings: MCS's own settings, display
                         units, map and terrain data folder, parameter docs), PluginsSettings (SYSTEM >

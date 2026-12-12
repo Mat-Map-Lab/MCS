@@ -237,13 +237,13 @@ describe("Battery Monitor page", () => {
 describe("where the parameter and file pages are", () => {
   const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
 
-  it("VEHICLE has the parameter and file pages after the hardware pages; SYSTEM has none of them", async () => {
+  it("VEHICLE has the parameter, CAN and file pages after the hardware pages; SYSTEM has none of them", async () => {
     // jsdom has no scrolling; the parameter grid scrolls to the selected row.
     Element.prototype.scrollTo ??= () => {};
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "MAVFTP"]);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Full Parameter Tree"));
