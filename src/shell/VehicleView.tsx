@@ -15,6 +15,7 @@ const ServoOutput = lazyRetry(() => import("../vehicle/ServoOutput").then((m) =>
 const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration), <div className="panel-empty">Loading…</div>).component;
 const CompassCalibration = lazyRetry(() => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration), <div className="panel-empty">Loading…</div>).component;
 const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration), <div className="panel-empty">Loading…</div>).component;
+const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), <div className="panel-empty">Loading…</div>).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), <div className="panel-empty">Loading…</div>).component;
 import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
 import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
@@ -35,6 +36,7 @@ const PAGES: VehiclePage[] = [
   { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration /> },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
+  { id: "hwid", label: "Hardware ID", description: "Sensors found: chip, protocol, bus, address, device id", page: () => <HardwareId /> },
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: () => <ParamGroupsPanel /> },
   { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles /> },
