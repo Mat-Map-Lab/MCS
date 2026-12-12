@@ -36,4 +36,9 @@ Your layouts and settings stay in this browser: nothing is sent anywhere.
 
 A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, MAVFTP, telemetry logs,
 buttons and switches, logic functions, plugins, Google and Bing maps, weather radar and the
-terrain overlay. The demo says so when you try one.
+terrain overlay. The demo still lists them, so you can see what the desktop app has:
+**SYSTEM** shows Buttons & Switches, Logic Functions and Plugins, **VEHICLE** shows MAVFTP and
+the calibration pages, **SYSTEM › Settings** names the desktop app's other settings, and the
+add-panel menu lists the Telemetry Logs, Logic Controls and MAVLink Inspector panels, and the
+map menus list Google and Bing (and Hybrid), IEM and NOAA radar and the Terrain overlay. Each is
+marked **Not available in web demo**, and the demo says so if you try one.

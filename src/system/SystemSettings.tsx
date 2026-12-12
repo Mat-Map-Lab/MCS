@@ -12,7 +12,8 @@
 //  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { WEB } from "../core/platform";
+import { DEMO, WEB } from "../core/platform";
+import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "../shell/NotInDemo";
 import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
 import { useStore } from "../core/store";
 import type { DataDirInfo } from "../core/types";
@@ -91,8 +92,38 @@ export function SystemSettings() {
           <ParamDocsSettings />
         </>
       )}
+      {DEMO && <NotInDemoSettings />}
       <ThemeSection />
     </div>
+  );
+}
+
+/** The web demo: the settings above that the desktop app has (the same order), named so they are
+ *  known, marked as not in the demo. */
+const DESKTOP_SETTINGS: { title: string; what: string }[] = [
+  { title: "Connection", what: "Reconnect by itself after a serial link drops" },
+  { title: "Sleep and screen lock", what: "Keep Windows awake while a vehicle is connected" },
+  { title: "Telemetry logs", what: "Record every flight, and where" },
+  { title: "Map and terrain data", what: "The folder map tiles and terrain are kept in, for flying offline" },
+  { title: "Google and Bing maps", what: "Their imagery, after you opt in; your own tile servers" },
+  { title: "Parameter dictionary", what: "Parameter descriptions kept for offline use" },
+];
+
+function NotInDemoSettings() {
+  return (
+    <section className="system-section not-in-demo-settings" title={NOT_IN_DEMO_TITLE}>
+      <div className="system-head">
+        <h3>In the desktop app</h3>
+        <NotInDemoTag />
+      </div>
+      <ul>
+        {DESKTOP_SETTINGS.map((s) => (
+          <li key={s.title}>
+            <b>{s.title}</b> <span className="muted small">{s.what}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

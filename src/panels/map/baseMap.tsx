@@ -12,7 +12,7 @@ import { AttributionControl, type IControl, Map as MlMap, NavigationControl, Ras
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { MAP_ONLINE_KEY, mapsOnlineAgainStore } from "../../core/mapOnline";
-import { WEB } from "../../core/platform";
+import { NOT_IN_DEMO, WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
 import { startupMark } from "../../core/startup";
@@ -28,6 +28,7 @@ import {
   layerSource,
   kindsOf,
   mapTypeOf,
+  notInDemoMapTypes,
   shownMapTypes,
   KIND_SOURCE_KEY,
   tileUrl,
@@ -36,7 +37,7 @@ import {
 } from "./mapTypes";
 import { CUSTOM_PREFIX, customServersStore } from "./customTiles";
 import { applyCommercialTiles, commercialReloadStore, tilePolicyStore } from "./tilePolicy";
-import { type OverlayDef, OVERLAY_KEY, type OverlaySetting, defaultOverlay, normOverlay, opacityOf, overlayDefs, overlayOf } from "./overlaySetting";
+import { type OverlayDef, OVERLAY_KEY, type OverlaySetting, defaultOverlay, normOverlay, notInDemoOverlays, opacityOf, overlayDefs, overlayOf } from "./overlaySetting";
 import {
   fmtZulu,
   loopAdvice,
@@ -357,25 +358,38 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   };
   const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
   const mine = defs.filter((d) => d.id.startsWith("custom:"));
+  // The web demo lists Google / Bing (and Hybrid, theirs only) and the overlays it can't make,
+  // greyed out: seen, never chosen.
+  const demoTypes = notInDemoMapTypes();
+  const offered = new Set(kindsOf(types).map((k) => k.id));
+  const demoSources = demoTypes.filter((t) => t.kind === active.kind);
+  const demoOverlays = notInDemoOverlays();
   return (
     <>
       <span className="maptype-stack">
         <select value={active.kind} onChange={(e) => setMapType(typeForKind(e.target.value, active, types, kindSource).id)} title="Map type" aria-label="Map type">
-          {kindsOf(types).map((k) => (
-            <option key={k.id} value={k.id}>{k.label}</option>
-          ))}
+          {kindsOf([...types, ...demoTypes]).map((k) =>
+            offered.has(k.id) ? (
+              <option key={k.id} value={k.id}>{k.label}</option>
+            ) : (
+              <option key={k.id} value={k.id} disabled>{k.label} ({NOT_IN_DEMO})</option>
+            ),
+          )}
         </select>
         {/* Always there and one width, so the controls after it never move. */}
         <select
           className="map-source"
           value={active.id}
           onChange={(e) => setMapType(e.target.value)}
-          disabled={sources.length < 2}
-          title={sources.length < 2 ? `Map source: ${active.source} (the only one for this map type)` : `Map source: ${active.source}`}
+          disabled={sources.length + demoSources.length < 2}
+          title={sources.length < 2 ? `Map source: ${active.source} (the only one for this map type${demoSources.length ? " in the web demo" : ""})` : `Map source: ${active.source}`}
           aria-label="Map source"
         >
           {sources.map((t) => (
             <option key={t.id} value={t.id}>{t.source}</option>
+          ))}
+          {demoSources.map((t) => (
+            <option key={t.id} value={t.id} disabled>{t.source} ({NOT_IN_DEMO})</option>
           ))}
         </select>
         <span className="maptype-notes">
@@ -414,6 +428,9 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
             <option key={d.id} value={d.id} disabled={isChartType && d.id === "sectional"}>
               {d.label}
             </option>
+          ))}
+          {demoOverlays.map((d) => (
+            <option key={d.id} value={d.id} disabled>{d.label} ({NOT_IN_DEMO})</option>
           ))}
           {mine.length > 0 && (
             <optgroup label="Your tile servers">
