@@ -252,7 +252,7 @@ describe("where the parameter and file pages are", () => {
 
     const { SystemView } = await import("../shell/SystemView");
     render(<SystemView />);
-    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "Plugins", "Settings"]);
+    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "GCS Relay", "Plugins", "Settings"]);
   });
 
   it("the Full Parameter Tree keeps its search, and starts no second write, after leaving VEHICLE", async () => {
