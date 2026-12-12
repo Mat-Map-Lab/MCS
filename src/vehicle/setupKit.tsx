@@ -97,7 +97,8 @@ export function useParamWriter(title: string): ParamWriter {
 }
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
-export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string }) {
+/** `readOnly`: the page only shows parameters (it never writes). */
+export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string; readOnly?: boolean }) {
   const { s, vehicle } = props.st;
   const [reading, setReading] = useState(false);
   const onRefresh = async () => {
@@ -114,6 +115,7 @@ export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what
   let note: ReactNode;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
   else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : `Connect a vehicle to see its ${props.what}.`}</span>;
+  else if (props.readOnly) note = <span className="muted">Read-only, from the parameters ({s.source}).</span>;
   else if (!props.st.editable) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
   return (
