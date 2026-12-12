@@ -215,6 +215,7 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
         return Ok(player.params(sysid, compid));
     }
     if autopilot && fw != Firmware::Px4 {
+        let link = hub.link_id();
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
             if total > 0 {
@@ -222,12 +223,31 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
             }
         });
         match ftp.and_then(|bytes| unpack_pck(&bytes)) {
-            Ok(set) if !set.params.is_empty() => return Ok(set),
+            Ok(set) if !set.params.is_empty() => {
+                // No PARAM_VALUE went by: tell the GCS relay what was read, as those would have.
+                hub.remember_params(link, sysid, compid, as_param_values(fw, &set.params));
+                return Ok(set);
+            }
             Ok(_) => log::info!("param.pck empty; using the parameter list protocol"),
             Err(e) => log::info!("parameters over FTP unavailable ({e}); using the parameter list protocol"),
         }
     }
     download_list(hub, sysid, compid, fw, progress)
+}
+
+/// A list read over MAVFTP as the PARAM_VALUEs the list protocol would have sent (numbered in
+/// the list's order, values encoded for the firmware).
+fn as_param_values(fw: Firmware, params: &[Param]) -> Vec<apm::PARAM_VALUE_DATA> {
+    let count = params.len().min(u16::MAX as usize - 1) as u16;
+    params
+        .iter()
+        .take(count as usize)
+        .enumerate()
+        .map(|(i, p)| {
+            let t = MavParamType::from_u8(p.ptype).unwrap_or(MavParamType::MAV_PARAM_TYPE_REAL32);
+            apm::PARAM_VALUE_DATA { param_value: encode_value(fw, p.value, t), param_count: count, param_index: i as u16, param_id: p.name.as_str().into(), param_type: t }
+        })
+        .collect()
 }
 
 /// Download with the classic parameter protocol only (no FTP, so no defaults).

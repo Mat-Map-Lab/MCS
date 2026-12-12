@@ -8,16 +8,57 @@ import type { RelayConfig, RelayEndpoint, RelayStatus, RelayTransport } from "./
 export const RELAY_KEY = "relay.config.v1";
 export const RELAY_DEFAULT: RelayConfig = { enabled: false, endpoints: [] };
 
+/** The last config Rust accepted: put back when a change is refused, so the page shows what runs. */
+let accepted: RelayConfig | null = null;
+/** Configure calls run one at a time, in order: an older one never lands after a newer one. */
+let queue: Promise<unknown> = Promise.resolve();
+
+function configure(config: RelayConfig): Promise<RelayStatus> {
+  const run = queue.then(() => api.relayConfigure(config));
+  queue = run.catch(() => {});
+  return run.then(
+    (status) => {
+      accepted = config;
+      return status;
+    },
+    (e: unknown) => {
+      if (accepted) setSetting(RELAY_KEY, accepted);
+      throw e;
+    },
+  );
+}
+
 /** Tell Rust the saved endpoints (at start); nothing to open while the relay is off. */
 export async function applyRelay(): Promise<void> {
   const config = getSetting(RELAY_KEY, RELAY_DEFAULT);
-  if (config.enabled) await api.relayConfigure(config);
+  if (config.enabled) await configure(config);
+  else accepted = config;
 }
 
-/** The user's change: saved, and in force at once. Resolves with what runs now. */
+/** The user's change: saved, and in force at once. Resolves with what runs now; refused (a port or
+ *  an address Rust can't use), the setting goes back to the last config that ran. */
 export function setRelay(config: RelayConfig): Promise<RelayStatus> {
   setSetting(RELAY_KEY, config);
-  return api.relayConfigure(config);
+  return configure(config);
+}
+
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+
+function isIpv6(text: string): boolean {
+  if (!text.includes(":") || !/^[0-9a-fA-F:.]+$/.test(text)) return false;
+  try {
+    new URL(`http://[${text}]/`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** An allowed-address list as typed: the addresses, or the first entry that isn't one. */
+export function parseAllowedIps(text: string): { ips: string[] } | { bad: string } {
+  const ips = text.split(/[\s,]+/).filter(Boolean);
+  const bad = ips.find((ip) => !IPV4.test(ip) && !isIpv6(ip));
+  return bad === undefined ? { ips } : { bad };
 }
 
 export type RelayKind = RelayTransport["kind"];
@@ -79,10 +120,12 @@ export function describeTransport(t: RelayTransport): string {
 export function howToConnect(t: RelayTransport): string {
   switch (t.kind) {
     case "udpServer":
+      if (t.localOnly) return `On this PC, connect by UDP to 127.0.0.1, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
       return `On the other PC, connect by UDP to this PC's address, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
     case "udpClient":
       return `MCS sends to that address; the ground station there listens for UDP on port ${t.port} (Mission Planner: UDP, port ${t.port}).`;
     case "tcpServer":
+      if (t.localOnly) return `On this PC, connect by TCP to 127.0.0.1, port ${t.port} (Mission Planner: TCP).`;
       return `On the other PC, connect by TCP to this PC's address, port ${t.port} (Mission Planner: TCP).`;
     case "serial":
       return "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.";

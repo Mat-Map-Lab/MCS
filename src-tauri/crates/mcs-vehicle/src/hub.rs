@@ -395,6 +395,15 @@ impl Hub {
         &self.shared.relay
     }
 
+    /// A parameter list read without PARAM_VALUEs on the link (MAVFTP): the GCS relay answers
+    /// from it. Ignored when `link` ([`Hub::link_id`] before the read) is no longer the open one.
+    pub fn remember_params(&self, link: u64, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
+        let slot = self.link.lock().unwrap();
+        if self.shared.link_id.load(Ordering::SeqCst) == link && slot.is_some() {
+            self.shared.relay.params_read(sysid, compid, values);
+        }
+    }
+
     /// The messages seen on the link (since it opened), for the MAVLink Inspector.
     pub fn inspector(&self) -> &Inspector {
         &self.inspector
@@ -467,7 +476,7 @@ impl Hub {
                 if let Some(r) = &rec_out {
                     r.record(h, m);
                 }
-                relay_out.from_ground(m);
+                relay_out.from_ground(h, m);
                 sent_to.record(h, m)
             }),
         )

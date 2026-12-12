@@ -4,7 +4,7 @@
 // and whether MCS answers their parameter and mission reads itself.
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
-import { BAUD_RATES, KIND_LABEL, RELAY_DEFAULT, RELAY_KEY, type RelayKind, describeTransport, howToConnect, newEndpoint, setRelay } from "../core/relay";
+import { BAUD_RATES, KIND_LABEL, RELAY_DEFAULT, RELAY_KEY, type RelayKind, describeTransport, howToConnect, newEndpoint, parseAllowedIps, setRelay } from "../core/relay";
 import { useSetting } from "../core/settings";
 import type { PortInfo, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -21,11 +21,17 @@ export function GcsRelay() {
 
   useEffect(() => {
     let live = true;
-    const tick = () =>
+    // One status call at a time: a slow answer never stacks up more.
+    let pending = false;
+    const tick = () => {
+      if (pending) return;
+      pending = true;
       api
         .relayStatus()
         .then((s) => live && setStatus(s))
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => (pending = false));
+    };
     tick();
     const timer = setInterval(tick, POLL_MS);
     api.listPorts().then((p) => live && setPorts(p)).catch(() => {});
@@ -114,6 +120,7 @@ function EndpointCard(props: {
   const setTransport = (patch: Partial<RelayTransport>) => props.onChange({ transport: { ...t, ...patch } as RelayTransport });
   const server = t.kind === "udpServer" || t.kind === "tcpServer";
   const missing = (t.kind === "udpClient" && !t.host.trim()) || (t.kind === "serial" && !t.port);
+  const [ipError, setIpError] = useState<string | null>(null);
 
   let state: { text: string; cls: string };
   if (!props.relayOn || !e.enabled) state = { text: "Off", cls: "muted" };
@@ -223,10 +230,19 @@ function EndpointCard(props: {
             placeholder="Any address (or e.g. 192.168.1.20, 192.168.1.21)"
             className="relay-ips"
             label="Allowed addresses"
-            onCommit={(text) => props.onChange({ allowedIps: text.split(/[\s,]+/).filter(Boolean) })}
+            onCommit={(text) => {
+              const parsed = parseAllowedIps(text);
+              if ("bad" in parsed) {
+                setIpError(`${parsed.bad} is not an IP address`);
+                return false;
+              }
+              setIpError(null);
+              props.onChange({ allowedIps: parsed.ips });
+            }}
           />
         </div>
       )}
+      {server && ipError && <p className="relay-error small">{ipError}</p>}
 
       {s && s.clients.length > 0 && <Clients clients={s.clients} canKick={server} onKick={props.onKick} />}
     </section>

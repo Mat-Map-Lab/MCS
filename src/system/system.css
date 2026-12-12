@@ -123,6 +123,7 @@
 .relay-host { width: 170px; font-family: monospace; }
 .relay-ips { flex: 1; min-width: 220px; font-family: monospace; }
 .relay-help { margin-left: 60px; }
+.relay-error { margin: 0 0 0 60px; color: var(--danger); }
 .relay-access { display: inline-flex; gap: 4px; }
 .relay-access button.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
 .relay-access button.active.control { background: var(--danger-dim); border-color: var(--danger); }

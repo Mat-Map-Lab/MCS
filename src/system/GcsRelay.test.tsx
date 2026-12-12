@@ -57,6 +57,80 @@ describe("GCS relay page", () => {
     expect(configs()[0].endpoints[0].transport).toMatchObject({ kind: "udpServer", port: 14600 });
   });
 
+  it("sends changes to Rust one at a time, in order, and goes back to what runs when one is refused", async () => {
+    localStorage.clear();
+    const pending: Array<{ config: RelayConfig; done: (ok: boolean) => void }> = [];
+    const app = await startApp({
+      reply: (cmd, args) =>
+        cmd === "relay_configure"
+          ? new Promise((resolve, reject) =>
+              pending.push({ config: args.config as RelayConfig, done: (ok) => (ok ? resolve({ endpoints: [] }) : reject("port 14552 is in use")) }),
+            )
+          : undefined,
+    });
+    const { setRelay, RELAY_KEY } = await import("../core/relay");
+    const { getSetting } = await import("../core/settings");
+    const a: RelayConfig = { enabled: true, endpoints: [] };
+    const b: RelayConfig = { enabled: false, endpoints: [] };
+    const c: RelayConfig = { enabled: true, endpoints: [{ id: "x", enabled: true, access: "monitor", answerReads: true, allowedIps: [], transport: { kind: "udpServer", port: 14552, localOnly: false } }] };
+    const first = setRelay(a);
+    const second = setRelay(b);
+    await settle();
+    // The second waits for the first.
+    expect(pending.map((p) => p.config)).toEqual([a]);
+    pending[0].done(true);
+    await first;
+    await settle();
+    expect(pending.map((p) => p.config)).toEqual([a, b]);
+    pending[1].done(true);
+    await second;
+
+    // Refused: the saved setting is the last one Rust took.
+    const third = setRelay(c);
+    expect(getSetting(RELAY_KEY, a)).toEqual(c);
+    await settle();
+    pending[2].done(false);
+    await expect(third).rejects.toBe("port 14552 is in use");
+    expect(getSetting(RELAY_KEY, a)).toEqual(b);
+    expect(app.commands().filter((x) => x.cmd === "relay_configure")).toHaveLength(3);
+  });
+
+  it("keeps an allowed address that isn't one out of the settings, and can still be turned off", async () => {
+    localStorage.clear();
+    const app = await startApp({ reply: (cmd) => (cmd === "relay_status" ? { endpoints: [] } : cmd === "list_ports" ? [] : cmd === "relay_configure" ? { endpoints: [] } : undefined) });
+    const configs = () => app.commands().filter((c) => c.cmd === "relay_configure").map((c) => c.args.config as RelayConfig);
+    const { GcsRelay } = await import("./GcsRelay");
+    render(<GcsRelay />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Share the vehicle link with other ground stations/ }));
+    fireEvent.click(screen.getByRole("button", { name: "+ TCP server" }));
+    await settle();
+    const sent = configs().length;
+
+    const ips = screen.getByRole("textbox", { name: "Allowed addresses" });
+    fireEvent.change(ips, { target: { value: "192.168.1.20, 192.168.1" } });
+    fireEvent.keyDown(ips, { key: "Enter" });
+    await settle();
+    expect(configs()).toHaveLength(sent);
+    expect(screen.getByText("192.168.1 is not an IP address")).toBeInTheDocument();
+    expect(ips).toHaveValue("");
+
+    fireEvent.change(ips, { target: { value: "192.168.1.20 fe80::1" } });
+    fireEvent.keyDown(ips, { key: "Enter" });
+    await settle();
+    expect(configs().at(-1)!.endpoints[0].allowedIps).toEqual(["192.168.1.20", "fe80::1"]);
+    expect(screen.queryByText(/is not an IP address/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Share the vehicle link with other ground stations/ }));
+    await settle();
+    expect(configs().at(-1)!.enabled).toBe(false);
+  });
+
+  it("tells how to reach a server open to this PC only", async () => {
+    const { howToConnect } = await import("../core/relay");
+    expect(howToConnect({ kind: "tcpServer", port: 14560, localOnly: true })).toMatch(/On this PC, connect by TCP to 127\.0\.0\.1, port 14560/);
+    expect(howToConnect({ kind: "udpServer", port: 14552, localOnly: false })).toMatch(/On the other PC/);
+  });
+
   it("sends nothing at start while the relay is off", async () => {
     localStorage.clear();
     const app = await startApp();

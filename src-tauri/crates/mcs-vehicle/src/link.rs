@@ -222,9 +222,15 @@ impl Link {
     pub fn send_as(&self, header: &MavHeader, msg: &MavMessage) -> io::Result<()> {
         match &self.transport {
             Transport::Live { conn, on_sent, .. } => {
-                conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))?;
-                notify_sent(on_sent, header, msg);
-                Ok(())
+                // 0 bytes: nothing went out (a UDP listener that has not heard the vehicle yet);
+                // not recorded as sent, so the relay can tell the secondary.
+                match conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))? {
+                    0 => Err(io::Error::new(io::ErrorKind::NotConnected, "the vehicle link has no peer yet")),
+                    _ => {
+                        notify_sent(on_sent, header, msg);
+                        Ok(())
+                    }
+                }
             }
             Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
         }

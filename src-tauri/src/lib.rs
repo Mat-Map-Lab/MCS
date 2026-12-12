@@ -223,13 +223,17 @@ async fn relay_configure(state: State<'_, AppState>, config: RelayConfig) -> Res
 /// The relay's endpoints and the ground stations on them.
 #[tauri::command]
 async fn relay_status(state: State<'_, AppState>) -> Result<RelayStatus, String> {
-    Ok(state.hub.relay().status())
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().status()).await.map_err(|e| e.to_string())
 }
 
 /// Disconnect a ground station from a server endpoint (kept out until the endpoint opens again).
 #[tauri::command]
 async fn relay_kick(state: State<'_, AppState>, endpoint: String, client: u64) -> Result<(), String> {
-    state.hub.relay().kick(&endpoint, client)
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().kick(&endpoint, client))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,

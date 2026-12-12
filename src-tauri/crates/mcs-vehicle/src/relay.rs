@@ -192,6 +192,9 @@ const POLL: Duration = Duration::from_millis(200);
 const UDP_CLIENT_TIMEOUT: Duration = Duration::from_secs(15);
 /// How often a monitor-only secondary is told (status text) that it can't command.
 const NOTICE_EVERY: Duration = Duration::from_secs(10);
+/// A TCP client that takes longer than this to accept a frame is disconnected (it stopped
+/// reading): one slow client never holds up the others.
+const TCP_WRITE_TIMEOUT: Duration = Duration::from_millis(500);
 /// Pause between the PARAM_VALUEs of a list answered from the cache (about 1000 a second).
 const PARAM_PACE: Duration = Duration::from_millis(1);
 
@@ -200,6 +203,9 @@ pub struct Relay {
     endpoints: Mutex<Vec<Endpoint>>,
     /// The running endpoints' queues, for [`Relay::from_vehicle`] (never waits on `endpoints`).
     outs: RwLock<Vec<SyncSender<Out>>>,
+    /// The endpoints by id, for [`Relay::status`] and [`Relay::kick`]: never wait on a
+    /// [`Relay::configure`] that is opening ports.
+    views: RwLock<Vec<(String, Arc<EpShared>)>>,
 }
 
 struct Core {
@@ -207,14 +213,17 @@ struct Core {
     to_vehicle: ToVehicle,
     notice: Notice,
     next_client: AtomicU64,
+    /// Counts link changes ([`Relay::clear`]): answers made for an earlier link are dropped.
+    epoch: AtomicU64,
 }
 
 impl Relay {
     pub fn new(to_vehicle: ToVehicle, notice: Notice) -> Relay {
         Relay {
-            core: Arc::new(Core { cache: Mutex::default(), to_vehicle, notice, next_client: AtomicU64::new(1) }),
+            core: Arc::new(Core { cache: Mutex::default(), to_vehicle, notice, next_client: AtomicU64::new(1), epoch: AtomicU64::new(0) }),
             endpoints: Mutex::default(),
             outs: RwLock::default(),
+            views: RwLock::default(),
         }
     }
 
@@ -230,13 +239,24 @@ impl Relay {
 
     /// Every message sent to the vehicle (by MCS, or a secondary with control): noted only, so
     /// the mission written to the vehicle is known.
-    pub fn from_ground(&self, m: &MavMessage) {
-        self.core.cache.lock().unwrap().ground_side(m);
+    pub fn from_ground(&self, h: &MavHeader, m: &MavMessage) {
+        self.core.cache.lock().unwrap().ground_side(h, m);
     }
 
-    /// The link closed: what was heard on it no longer describes a vehicle.
+    /// A component's parameter list read without PARAM_VALUEs on the link (MAVFTP), numbered in
+    /// its order: answered as heard ones are, and kept up to date by name from then on.
+    pub fn params_read(&self, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
+        let count = values.len() as u16;
+        let table = ParamTable { count, by_index: values.into_iter().enumerate().map(|(i, p)| (i as u16, p)).collect(), by_name: true };
+        self.core.cache.lock().unwrap().params.insert((sysid, compid), table);
+    }
+
+    /// The link closed: what was heard on it no longer describes a vehicle, and answers still
+    /// queued from it are dropped.
     pub fn clear(&self) {
-        *self.core.cache.lock().unwrap() = Cache::default();
+        let mut cache = self.core.cache.lock().unwrap();
+        *cache = Cache::default();
+        self.core.epoch.fetch_add(1, Ordering::SeqCst);
     }
 
     /// Run the endpoints `config` asks for: ones that changed transport (or failed) are opened
@@ -247,9 +267,12 @@ impl Relay {
             if !ids.insert(e.id.as_str()) {
                 return Err(format!("two endpoints have the id {}", e.id));
             }
-            parse_ips(&e.allowed_ips)?;
         }
         let wanted: Vec<&RelayEndpoint> = config.endpoints.iter().filter(|e| config.enabled && e.enabled).collect();
+        // Only what is to run is checked: turning the relay or an endpoint off always works.
+        for e in &wanted {
+            parse_ips(&e.allowed_ips)?;
+        }
         let mut endpoints = self.endpoints.lock().unwrap();
         let before = endpoints.len();
         // Those taken out stop (threads joined) as they are dropped, before a port opens again.
@@ -262,37 +285,38 @@ impl Relay {
                 Some(ep) => {
                     *ep.shared.settings.write().unwrap() = Settings::of(w);
                     ep.config = w.clone();
+                    ep.shared.revoke_disallowed();
                 }
                 None => endpoints.push(Endpoint::start(w.clone(), self.core.clone())),
             }
         }
         *self.outs.write().unwrap() =
             endpoints.iter().filter(|ep| ep.shared.error.lock().unwrap().is_none()).map(|ep| ep.shared.out.clone()).collect();
+        *self.views.write().unwrap() = endpoints.iter().map(|ep| (ep.config.id.clone(), ep.shared.clone())).collect();
         let running = endpoints.iter().filter(|ep| ep.shared.error.lock().unwrap().is_none()).count();
         if stopped > 0 || running > 0 {
             log::info!("gcs relay: {running} endpoint(s) running");
         }
-        Ok(status_of(&endpoints))
+        Ok(status_of(&self.views.read().unwrap()))
     }
 
     pub fn status(&self) -> RelayStatus {
-        status_of(&self.endpoints.lock().unwrap())
+        status_of(&self.views.read().unwrap())
     }
 
     /// Disconnect a ground station from a server endpoint; its address can't connect again until
     /// the endpoint is opened again.
     pub fn kick(&self, endpoint: &str, client: u64) -> Result<(), String> {
-        let endpoints = self.endpoints.lock().unwrap();
-        let ep = endpoints.iter().find(|ep| ep.config.id == endpoint).ok_or("that endpoint isn't running")?;
-        if !ep.config.transport.is_server() {
+        let ep = self.views.read().unwrap().iter().find(|(id, _)| id == endpoint).map(|(_, ep)| ep.clone()).ok_or("that endpoint isn't running")?;
+        if !ep.server {
             return Err("only a server endpoint's ground stations can be disconnected (turn this one off instead)".into());
         }
-        let c = ep.shared.remove_client(client).ok_or("that ground station isn't connected")?;
+        let c = ep.remove_client(client).ok_or("that ground station isn't connected")?;
         if let Some(ip) = c.ip {
-            ep.shared.kicked.lock().unwrap().insert(ip);
+            ep.kicked.lock().unwrap().insert(ip);
         }
         c.close();
-        ep.shared.say(6, format!("disconnected the ground station {}", c.who()));
+        ep.say(6, format!("disconnected the ground station {}", c.who()));
         Ok(())
     }
 }
@@ -300,22 +324,23 @@ impl Relay {
 impl Drop for Relay {
     fn drop(&mut self) {
         self.outs.write().unwrap().clear();
+        self.views.write().unwrap().clear();
         self.endpoints.lock().unwrap().clear(); // each Endpoint stops when dropped
     }
 }
 
-fn status_of(endpoints: &[Endpoint]) -> RelayStatus {
+fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
     RelayStatus {
         endpoints: endpoints
             .iter()
-            .map(|ep| {
-                let error = ep.shared.error.lock().unwrap().clone();
+            .map(|(id, ep)| {
+                let error = ep.error.lock().unwrap().clone();
                 RelayEndpointStatus {
-                    id: ep.config.id.clone(),
+                    id: id.clone(),
                     running: error.is_none(),
                     error,
-                    local_port: ep.shared.local_port,
-                    clients: ep.shared.clients.lock().unwrap().iter().map(|c| c.status()).collect(),
+                    local_port: ep.local_port,
+                    clients: ep.clients.lock().unwrap().iter().map(|c| c.status()).collect(),
                 }
             })
             .collect(),
@@ -348,8 +373,9 @@ impl Settings {
 enum Out {
     /// From the vehicle, to every client.
     All(MavHeader, MavMessage),
-    /// Made by MCS for one client (an answer, a refusal, a notice).
-    To(u64, MavHeader, MavMessage),
+    /// Made by MCS for one client (an answer, a refusal, a notice), during link `epoch`:
+    /// dropped once the link changed.
+    To { client: u64, epoch: u64, header: MavHeader, msg: MavMessage },
 }
 
 struct Endpoint {
@@ -369,6 +395,8 @@ struct EpShared {
     out: SyncSender<Out>,
     error: Mutex<Option<String>>,
     local_port: Option<u16>,
+    /// A UDP / TCP server (ground stations connect to it; allowed addresses apply).
+    server: bool,
     /// Reader threads of TCP clients.
     client_threads: Mutex<Vec<JoinHandle<()>>>,
     core: Arc<Core>,
@@ -392,6 +420,7 @@ impl Endpoint {
             out: tx,
             error: Mutex::new(None),
             local_port,
+            server: config.transport.is_server(),
             client_threads: Mutex::default(),
             core,
         });
@@ -470,9 +499,23 @@ impl EpShared {
             expires,
             state: Mutex::new(ClientState::default()),
             seq: Mutex::default(),
+            param_reply: AtomicU64::new(0),
         });
         self.clients.lock().unwrap().push(c.clone());
         c
+    }
+
+    /// Disconnect the ground stations the allowed addresses no longer include (they changed).
+    fn revoke_disallowed(&self) {
+        if !self.server {
+            return;
+        }
+        let gone: Vec<_> = self.clients.lock().unwrap().iter().filter(|c| c.ip.is_some_and(|ip| !self.allowed(ip))).cloned().collect();
+        for c in gone {
+            self.remove_client(c.id);
+            c.close();
+            self.say(6, format!("disconnected the ground station {}: its address is no longer allowed", c.who()));
+        }
     }
 
     fn remove_client(&self, id: u64) -> Option<Arc<Client>> {
@@ -483,7 +526,8 @@ impl EpShared {
 
     /// A message made for one client (blocks while the queue is full: answers aren't dropped).
     fn send_to(&self, client: &Client, header: MavHeader, msg: MavMessage) {
-        let _ = self.out.send(Out::To(client.id, header, msg));
+        let epoch = self.core.epoch.load(Ordering::SeqCst);
+        let _ = self.out.send(Out::To { client: client.id, epoch, header, msg });
     }
 
     fn client_left(&self, c: &Client) {
@@ -511,6 +555,8 @@ struct Client {
     /// MCS's own answers take a number of their own, so the secondary sees no gap (no "lost"
     /// packets) while gaps upstream still show.
     seq: Mutex<HashMap<(u32, u8), (u8, u8)>>,
+    /// Counts the parameter lists asked for: a list being sent stops when another is asked for.
+    param_reply: AtomicU64,
 }
 
 #[derive(Default)]
@@ -585,17 +631,22 @@ fn writer_loop(ep: &EpShared, rx: Receiver<Out>) {
     while !ep.stopping() {
         match rx.recv_timeout(POLL) {
             Ok(out) => {
+                // An answer made for the link before: its vehicle may not be this one.
+                if matches!(&out, Out::To { epoch, .. } if *epoch != ep.core.epoch.load(Ordering::SeqCst)) {
+                    continue;
+                }
                 let clients = ep.clients.lock().unwrap().clone();
                 for c in clients {
                     let bytes = match &out {
                         Out::All(h, m) => c.frame(h, m, false),
-                        Out::To(id, h, m) if *id == c.id => c.frame(h, m, true),
-                        Out::To(..) => continue,
+                        Out::To { client, header, msg, .. } if *client == c.id => c.frame(header, msg, true),
+                        Out::To { .. } => continue,
                     };
                     if let Err(e) = c.write(&bytes) {
                         match (&c.sink, e.kind()) {
                             // UDP: nobody listening right now; a full serial port: this frame is dropped.
-                            (Sink::Udp(..), _) | (_, io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
+                            (Sink::Udp(..), _) | (Sink::Stream(_, None), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
+                            // TCP, including one that stopped reading: it would hold up the others.
                             (Sink::Stream(_, Some(_)), _) => {
                                 c.close();
                                 ep.client_left(&c);
@@ -757,7 +808,7 @@ fn tcp_accept_loop(ep: &Arc<EpShared>, listener: TcpListener) {
             stream.set_nonblocking(false)?;
             stream.set_nodelay(true)?;
             stream.set_read_timeout(Some(POLL))?;
-            stream.set_write_timeout(Some(Duration::from_secs(1)))?;
+            stream.set_write_timeout(Some(TCP_WRITE_TIMEOUT))?;
             Ok((stream.try_clone()?, stream.try_clone()?))
         };
         let Ok((writer, closer)) = setup() else { continue };
@@ -1051,17 +1102,24 @@ fn answer(ep: &Arc<EpShared>, c: &Arc<Client>, h: &MavHeader, m: &MavMessage) ->
             drop(cache);
             let (ep, c) = (ep.clone(), c.clone());
             let from = MavHeader { system_id: key.0.into(), component_id: key.1, sequence: 0 };
-            // Paced on a thread of its own: the reader goes on reading meanwhile.
-            let _ = std::thread::Builder::new().name("relay-params".into()).spawn(move || {
-                for p in values {
-                    if ep.stopping() || !ep.clients.lock().unwrap().iter().any(|x| x.id == c.id) {
-                        break;
+            // Paced on a thread of its own: the reader goes on reading meanwhile. One list at a
+            // time per ground station (asking again replaces the one being sent), and none from
+            // a link that has since changed. False if it can't start: not answered.
+            let me = c.param_reply.fetch_add(1, Ordering::SeqCst) + 1;
+            let epoch = ep.core.epoch.load(Ordering::SeqCst);
+            std::thread::Builder::new()
+                .name("relay-params".into())
+                .spawn(move || {
+                    for p in values {
+                        let current = c.param_reply.load(Ordering::SeqCst) == me && ep.core.epoch.load(Ordering::SeqCst) == epoch;
+                        if !current || ep.stopping() || !ep.clients.lock().unwrap().iter().any(|x| x.id == c.id) {
+                            break;
+                        }
+                        ep.send_to(&c, from, MavMessage::PARAM_VALUE(p));
+                        std::thread::sleep(PARAM_PACE);
                     }
-                    ep.send_to(&c, from, MavMessage::PARAM_VALUE(p));
-                    std::thread::sleep(PARAM_PACE);
-                }
-            });
-            true
+                })
+                .is_ok()
         }
         MavMessage::PARAM_REQUEST_READ(r) => {
             let key = (v.sysid, component(r.target_component));
@@ -1142,12 +1200,15 @@ impl Vehicle {
 struct ParamTable {
     count: u16,
     by_index: BTreeMap<u16, apm::PARAM_VALUE_DATA>,
+    /// Read over MAVFTP ([`Relay::params_read`]): numbered by MCS, not by the vehicle, so what
+    /// the vehicle sends later updates values by name only.
+    by_name: bool,
 }
 
 impl ParamTable {
     fn put(&mut self, p: &apm::PARAM_VALUE_DATA) {
         // An answer to a set or a read by name may come without its index: matched by name.
-        if p.param_index == u16::MAX || p.param_index >= p.param_count {
+        if self.by_name || p.param_index == u16::MAX || p.param_index >= p.param_count {
             let name = id_str(&p.param_id);
             if let Some(e) = self.by_index.values_mut().find(|e| id_str(&e.param_id) == name) {
                 e.param_value = p.param_value;
@@ -1176,11 +1237,17 @@ impl ParamTable {
 struct Transfer {
     count: u16,
     items: BTreeMap<u16, apm::MISSION_ITEM_INT_DATA>,
+    /// An upload's ground station (system, component); the vehicle's ACK is addressed to it.
+    by: (u8, u8),
 }
 
 impl Transfer {
     fn new(count: u16) -> Transfer {
-        Transfer { count, items: BTreeMap::new() }
+        Transfer { count, items: BTreeMap::new(), by: (0, 0) }
+    }
+
+    fn upload(count: u16, by: (u8, u8)) -> Transfer {
+        Transfer { by, ..Transfer::new(count) }
     }
 
     fn put(&mut self, item: apm::MISSION_ITEM_INT_DATA) {
@@ -1210,8 +1277,14 @@ struct Cache {
     missions: HashMap<MissionKey, Vec<apm::MISSION_ITEM_INT_DATA>>,
     downloads: HashMap<MissionKey, Transfer>,
     uploads: HashMap<MissionKey, Transfer>,
-    clears: HashSet<MissionKey>,
+    /// MISSION_CLEAR_ALL sent, waiting for the vehicle's ACK, and by whom.
+    clears: HashMap<MissionKey, (u8, u8)>,
     last: HashMap<(u8, u8, u32), MavMessage>,
+}
+
+/// Whether a vehicle's MISSION_ACK answers ground station `by` (a target of 0: anyone).
+fn ack_for(a: &apm::MISSION_ACK_DATA, by: (u8, u8)) -> bool {
+    (a.target_system == 0 || a.target_system == by.0) && (a.target_component == 0 || a.target_component == by.1)
 }
 
 impl Cache {
@@ -1232,6 +1305,10 @@ impl Cache {
             MavMessage::PARAM_VALUE(p) => self.params.entry((sysid, compid)).or_default().put(p),
             MavMessage::MISSION_COUNT(c) => {
                 let key = (sysid, c.mission_type as u8);
+                // A count the known list contradicts: not answered until the new one is complete.
+                if self.missions.get(&key).is_some_and(|l| l.len() != c.count as usize) {
+                    self.missions.remove(&key);
+                }
                 if c.count == 0 {
                     self.missions.insert(key, Vec::new());
                     self.downloads.remove(&key);
@@ -1243,8 +1320,16 @@ impl Cache {
             MavMessage::MISSION_ITEM(i) => self.downloaded(sysid, item_to_int(i)),
             MavMessage::MISSION_ACK(a) => {
                 let key = (sysid, a.mission_type as u8);
-                let upload = self.uploads.remove(&key);
-                let cleared = self.clears.remove(&key);
+                // Only the ACK to the ground station that sent the upload / clear ends it: one
+                // to another station's operation leaves it waiting.
+                let upload = match self.uploads.get(&key) {
+                    Some(t) if ack_for(a, t.by) => self.uploads.remove(&key),
+                    _ => None,
+                };
+                let cleared = match self.clears.get(&key) {
+                    Some(&by) if ack_for(a, by) => self.clears.remove(&key).is_some(),
+                    _ => false,
+                };
                 if a.mavtype == apm::MavMissionResult::MAV_MISSION_ACCEPTED {
                     match upload {
                         Some(t) if t.done() => {
@@ -1274,23 +1359,25 @@ impl Cache {
         }
     }
 
-    fn ground_side(&mut self, m: &MavMessage) {
+    /// `h`: the ground station that sent `m` (MCS, or a secondary with control).
+    fn ground_side(&mut self, h: &MavHeader, m: &MavMessage) {
+        let by = (h.system_id as u8, h.component_id);
         match m {
             MavMessage::MISSION_COUNT(c) => {
-                self.uploads.insert((c.target_system, c.mission_type as u8), Transfer::new(c.count));
+                self.uploads.insert((c.target_system, c.mission_type as u8), Transfer::upload(c.count, by));
             }
             MavMessage::MISSION_ITEM_INT(i) => {
-                if let Some(t) = self.uploads.get_mut(&(i.target_system, i.mission_type as u8)) {
+                if let Some(t) = self.uploads.get_mut(&(i.target_system, i.mission_type as u8)).filter(|t| t.by == by) {
                     t.put(i.clone());
                 }
             }
             MavMessage::MISSION_ITEM(i) => {
-                if let Some(t) = self.uploads.get_mut(&(i.target_system, i.mission_type as u8)) {
+                if let Some(t) = self.uploads.get_mut(&(i.target_system, i.mission_type as u8)).filter(|t| t.by == by) {
                     t.put(item_to_int(i));
                 }
             }
             MavMessage::MISSION_CLEAR_ALL(c) => {
-                self.clears.insert((c.target_system, c.mission_type as u8));
+                self.clears.insert((c.target_system, c.mission_type as u8), by);
             }
             // Part of a list changes: what is known of it no longer holds.
             MavMessage::MISSION_WRITE_PARTIAL_LIST(p) => {
