@@ -449,7 +449,13 @@ export class DemoPlane {
   snapshot(): VehicleState {
     const remaining = clamp(Math.round(100 * (1 - this.usedAh / this.capacityAh)), 0, 100);
     const cell = this.cellVolts();
-    const groundspeed = this.onGround ? this.airspeed : Math.max(0, this.airspeed - WIND.speed * Math.cos(rad(WIND.direction - this.heading)));
+    // Velocity over the ground: air velocity plus the wind, as in `step`.
+    const w = this.onGround ? 0 : WIND.speed;
+    const vn = this.airspeed * Math.cos(rad(this.heading)) - w * Math.cos(rad(WIND.direction));
+    const ve = this.airspeed * Math.sin(rad(this.heading)) - w * Math.sin(rad(WIND.direction));
+    const groundspeed = Math.hypot(vn, ve);
+    // As Rust: none below 1 m/s over the ground.
+    const flightPath = groundspeed < 1 ? null : { course: (deg(Math.atan2(ve, vn)) + 360) % 360, angle: deg(Math.atan2(this.climb, groundspeed)) };
     const pwm = (x: number) => Math.round(1500 + clamp(x, -1, 1) * 400);
     const thr = Math.round(1100 + this.throttle * 8);
     const jitter = () => (Math.random() - 0.5) * 0.4;
@@ -465,7 +471,7 @@ export class DemoPlane {
       connected: true, msSinceHeartbeat: Math.round((this.time * 1000) % 1000),
       roll: this.roll, pitch: this.pitch, yaw: this.heading,
       lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
-      heading: this.heading, groundspeed, airspeed: this.airspeed, climb: this.climb, throttle: Math.round(this.throttle),
+      heading: this.heading, groundspeed, airspeed: this.airspeed, climb: this.climb, flightPath, throttle: Math.round(this.throttle),
       wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
       altError, aspdError,
       targetAltRel: flyingTo ? c.alt - this.home.alt : null,

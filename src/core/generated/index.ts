@@ -55,6 +55,7 @@ export type { EkfStatus } from "./EkfStatus";
 export type { FieldDef } from "./FieldDef";
 export type { Firmware } from "./Firmware";
 export type { FirmwareVersion } from "./FirmwareVersion";
+export type { FlightPath } from "./FlightPath";
 export type { FtpDirection } from "./FtpDirection";
 export type { FtpEntry } from "./FtpEntry";
 export type { FtpEntryKind } from "./FtpEntryKind";

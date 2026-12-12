@@ -4,6 +4,7 @@ import type { Battery } from "./Battery";
 import type { EkfStatus } from "./EkfStatus";
 import type { Firmware } from "./Firmware";
 import type { FirmwareVersion } from "./FirmwareVersion";
+import type { FlightPath } from "./FlightPath";
 import type { Home } from "./Home";
 import type { MagCal } from "./MagCal";
 import type { RadioStatus } from "./RadioStatus";
@@ -40,7 +41,12 @@ board: string | null, armed: boolean, modeNum: number, modeName: string, systemS
 /**
  * True while heartbeats arrive (set at snapshot time).
  */
-connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
+connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, 
+/**
+ * Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
+ * disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].
+ */
+flightPath: FlightPath | null, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
 /**
  * Target minus current altitude, m (NAV_CONTROLLER_OUTPUT).
  */
