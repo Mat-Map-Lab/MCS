@@ -76,8 +76,8 @@ export const DEFAULT_THEME: Theme = {
     "loiter": "#e879f9",
     "chip": "#34383e",
     "led-off": "#4a4f56",
-    "connect-bg": "#2b3a1c",
-    "disconnect-bg": "#3a2020",
+    "connect-bg": "#3a2020",
+    "disconnect-bg": "#2b3a1c",
   },
 };
 
@@ -108,8 +108,8 @@ export const SUNLIGHT_THEME: Theme = {
     "loiter": "#a21caf",
     "chip": "#c8c8c8",
     "led-off": "#7a7a7a",
-    "connect-bg": "#c4ecbf",
-    "disconnect-bg": "#ffcccc",
+    "connect-bg": "#ffcccc",
+    "disconnect-bg": "#c4ecbf",
   },
 };
 
