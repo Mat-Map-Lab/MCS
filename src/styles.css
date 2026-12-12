@@ -775,6 +775,13 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .layout-nav-item.active { background: rgba(140,198,63,0.1); border-color: var(--accent-dim); }
 .layout-nav-label { font-weight: 700; }
 .layout-nav-desc { font-size: 11px; color: var(--text-muted); }
+.layout-nav-item:disabled { cursor: not-allowed; }
+/* The web demo's mark on what it shows but can't run (core/platform.ts NOT_IN_DEMO). */
+.not-in-demo { font-size: 11px; font-weight: 600; color: var(--warn); }
+.context-menu .module-row.module-row-not-in-demo { flex-direction: column; align-items: flex-start; gap: 0; }
+.module-row-not-in-demo .not-in-demo { font-size: 10px; }
+.not-in-demo-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.not-in-demo-settings ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
 .layout-body { flex: 1; min-width: 0; }
 
 /* System Log panel (src/panels/debug) */

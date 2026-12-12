@@ -17,6 +17,8 @@ import "dockview-react/dist/styles/dockview.css";
 import { MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, moduleDef } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
+import { DEMO, NOT_IN_DEMO } from "../core/platform";
+import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
@@ -583,6 +585,15 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
 
   /** One module row of the window menu: adds it here; shows how many are open on this screen. */
   const moduleRow = (p: PanelDef) => {
+    // The web demo lists what it can't run, marked, so it is still seen (shell/NotInDemo.tsx).
+    if (DEMO && p.notInDemo) {
+      return (
+        <button key={p.id} className="module-row module-row-not-in-demo" disabled title={NOT_IN_DEMO_TITLE}>
+          <span className="module-name">{p.title}</span>
+          <span className="not-in-demo">{NOT_IN_DEMO}</span>
+        </button>
+      );
+    }
     const open = api ? panelsOf(api, p.id) : [];
     const here = !!menuGroup && open.some((x) => x.group === menuGroup);
     const badge = !open.length ? "" : p.multi ? `${open.length} open` : here ? "here" : "open";

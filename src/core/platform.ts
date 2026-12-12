@@ -26,5 +26,9 @@ export const PHONE: boolean =
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
 
+/** The web demo's mark on a page, tab or setting it shows but can't run (so the full app's
+ *  features are still seen there). */
+export const NOT_IN_DEMO = "Not available in web demo";
+
 /** The text of an error for something only the desktop app does. */
 export const desktopOnly = (what: string) => `${what} needs the MCS desktop app (${DOWNLOAD_URL})`;

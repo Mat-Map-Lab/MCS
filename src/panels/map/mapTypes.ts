@@ -9,7 +9,7 @@ import type { RasterSourceSpecification, StyleSpecification } from "maplibre-gl"
 import { TILE_BASE } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { OPEN_TILE_LAYERS } from "../../core/generated/tileLayers";
-import { WEB } from "../../core/platform";
+import { DEMO, WEB } from "../../core/platform";
 import { type CustomServer, customLayerName, customServersStore, escapeHtml, isOverlayKind } from "./customTiles";
 import { tilePolicyStore } from "./tilePolicy";
 
@@ -143,6 +143,10 @@ export function shownMapTypes(
 ): MapType[] {
   return mapTypes(custom).filter((t) => !t.commercial || (!WEB && (downloads || t.layers.every((l) => !COMMERCIAL_LAYERS.has(l) || cached.includes(l)))));
 }
+
+/** The web demo: the Google / Bing map types, listed in the menus greyed out and marked "Not
+ *  available in web demo" so they are seen (never chosen: nothing is downloaded from them). */
+export const notInDemoMapTypes = (): MapType[] => (DEMO ? MAP_TYPES.filter((t) => t.commercial) : []);
 
 /** The map type with this id among `shown`, else the default: a deleted custom server, or a
  *  Google / Bing source not offered now. The saved setting is left as it is, so the choice comes

@@ -185,6 +185,8 @@ src/                    web UI (TypeScript/React)
                         Terrain Tiles: ArduPilot's SRTM server has no CORS), WebPlannerBar. `core/platform.ts`
                         `WEB` hides what a browser can't do (data folder, Google / Bing, radar, Terrain
                         overlay, SITL, logic, plugins), `PLANNER` what needs a vehicle (DATA / VEHICLE);
+                        the web demo lists SYSTEM / VEHICLE pages, settings and modules (registry
+                        `notInDemo`) it can't run, disabled and marked (shell/NotInDemo.tsx);
                         everything else is the same code
   demo/                 the web demo (`npm run build:demo` / `dev:demo`: vite --mode demo, dist-demo/): the
                         web planner's stand-ins, but invoke goes to demo/tauri/core.ts first: backend

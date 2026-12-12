@@ -3,6 +3,8 @@
 // your Param Groups) and its files (MAVFTP). A list of pages on the left and the chosen page on
 // the right, like SYSTEM; pages are entries in PAGES.
 import { lazyRetry } from "../core/lazyRetry";
+import { DEMO } from "../core/platform";
+import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "./NotInDemo";
 import { useSetting } from "../core/settings";
 import { useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
@@ -25,24 +27,29 @@ interface VehiclePage {
   label: string;
   description: string;
   page: () => React.ReactElement;
+  /** The web demo: "page" (listed, not opened: its pretend plane has no files) or "calibration"
+   *  (the page opens, its settings work, its calibrations need the desktop app). */
+  notInDemo?: "page" | "calibration";
 }
 
 // Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the
 // pages for any vehicle (PX4 and other components too): parameters and files.
 const PAGES: VehiclePage[] = [
-  { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration /> },
-  { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration /> },
-  { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration /> },
+  { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration />, notInDemo: "calibration" },
+  { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration />, notInDemo: "calibration" },
+  { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration />, notInDemo: "calibration" },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: () => <ParamGroupsPanel /> },
-  { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles /> },
+  { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles />, notInDemo: "page" },
 ];
+
+const closed = (p: VehiclePage) => DEMO && p.notInDemo === "page";
 
 export function VehicleView() {
   const [current, setCurrent] = useSetting<string>("vehicle.page", "accel");
-  const page = PAGES.find((p) => p.id === current) ?? PAGES[0];
+  const page = PAGES.find((p) => p.id === current && !closed(p)) ?? PAGES[0];
   const Page = page.page;
   // Each page's calibration status from the autopilot's parameters.
   const params = useThrottledStore(paramStore, 500);
@@ -54,9 +61,17 @@ export function VehicleView() {
       <nav className="layout-nav">
         <div className="layout-nav-title">Vehicle</div>
         {PAGES.map((p) => (
-          <button key={p.id} className={`layout-nav-item ${p.id === page.id ? "active" : ""}`} onClick={() => setCurrent(p.id)}>
+          <button
+            key={p.id}
+            className={`layout-nav-item ${p.id === page.id ? "active" : ""}`}
+            disabled={closed(p)}
+            title={closed(p) ? NOT_IN_DEMO_TITLE : undefined}
+            onClick={() => setCurrent(p.id)}
+          >
             <span className="layout-nav-label">{p.label}</span>
             <span className="layout-nav-desc">{p.description}</span>
+            {DEMO && p.notInDemo === "page" && <NotInDemoTag />}
+            {DEMO && p.notInDemo === "calibration" && <NotInDemoTag text="Calibration not available in web demo" />}
             {ours && <NavStatus status={pageStatus(p.id, get)} />}
           </button>
         ))}

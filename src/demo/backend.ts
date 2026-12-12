@@ -204,9 +204,10 @@ const handlers: Handlers = {
     ack(name, true);
   },
 
-  // The Actions tab's Reboot Vehicle (the demo has no VEHICLE setup pages).
+  // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations are marked "Not available in
+  // web demo": the pretend plane has no sensors to calibrate).
   setup_command: ({ sysid, command }) => {
-    if (command.kind !== "reboot") throw "not in the web demo";
+    if (command.kind !== "reboot") throw "Calibration is not available in the web demo: it needs the MCS desktop app";
     reboot(sysid);
     return "accepted";
   },
