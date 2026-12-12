@@ -25,6 +25,7 @@ use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
 use crate::playback::Player;
 use crate::reconnect::{self, Lost, Reconnect};
+use crate::relay::Relay;
 use crate::sources::Sources;
 use crate::terrain::{TerrainServer, TerrainSource};
 use crate::tlog::Recorder;
@@ -147,7 +148,9 @@ struct Shared {
     link_id: AtomicU64,
     vehicles: RwLock<BTreeMap<u8, VehicleState>>,
     version: AtomicU64,
-    sink: Box<dyn Fn(HubEvent) + Send + Sync>,
+    sink: Arc<dyn Fn(HubEvent) + Send + Sync>,
+    /// Shares the link with other ground stations (SYSTEM > GCS Relay).
+    relay: Arc<Relay>,
     /// When we last asked each vehicle for its telemetry streams.
     streams_requested: Mutex<BTreeMap<u8, Instant>>,
     /// When we last asked each vehicle for its firmware version, and how many times.
@@ -239,6 +242,7 @@ fn clear_state(shared: &Shared) {
     shared.sources.lock().unwrap().clear();
     shared.graphs.clear();
     shared.terrain.reset();
+    shared.relay.clear();
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -271,11 +275,24 @@ pub struct Hub {
 
 impl Hub {
     pub fn new(sink: impl Fn(HubEvent) + Send + Sync + 'static) -> Self {
+        let sink: Arc<dyn Fn(HubEvent) + Send + Sync> = Arc::new(sink);
+        let link: LinkSlot = Arc::new(Mutex::new(None));
+        let relay = {
+            let (slot, sink) = (link.clone(), sink.clone());
+            Arc::new(Relay::new(
+                Arc::new(move |h, m| match slot.lock().unwrap().as_ref() {
+                    Some(l) => l.send_as(h, m).map_err(|e| e.to_string()),
+                    None => Err("not connected".into()),
+                }),
+                Arc::new(move |severity, text| (sink)(HubEvent::GcsMessage(StatusText { sysid: 0, severity, text, time: now_ms() }))),
+            ))
+        };
         Self {
             shared: Arc::new(Shared {
                 vehicles: RwLock::new(BTreeMap::new()),
                 version: AtomicU64::new(0),
-                sink: Box::new(sink),
+                sink,
+                relay,
                 streams_requested: Mutex::new(BTreeMap::new()),
                 version_requested: Mutex::new(BTreeMap::new()),
                 link_id: AtomicU64::new(0),
@@ -298,7 +315,7 @@ impl Hub {
                 started: Instant::now(),
                 terrain: TerrainServer::default(),
             }),
-            link: Arc::new(Mutex::new(None)),
+            link,
             switching: Mutex::new(()),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
@@ -373,6 +390,11 @@ impl Hub {
         self.shared.terrain.set_source(source);
     }
 
+    /// The GCS relay: other ground stations sharing this link (SYSTEM > GCS Relay).
+    pub fn relay(&self) -> &Relay {
+        &self.shared.relay
+    }
+
     /// The messages seen on the link (since it opened), for the MAVLink Inspector.
     pub fn inspector(&self) -> &Inspector {
         &self.inspector
@@ -415,6 +437,8 @@ impl Hub {
         // A log isn't recorded while one plays.
         let recorder = if playback { None } else { self.start_recording() };
         let (rec_in, rec_out) = (recorder.clone(), recorder.clone());
+        // A played log isn't shared with other ground stations (nothing could be sent to it).
+        let (relay_in, relay_out) = (self.shared.relay.clone(), self.shared.relay.clone());
 
         let link = Link::open(
             config,
@@ -424,6 +448,9 @@ impl Hub {
                         r.record(&h, &m);
                     }
                     inspector.record(&h, &m);
+                    if !playback {
+                        relay_in.from_vehicle(&h, &m);
+                    }
                     handle_message(&shared, &slot, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
@@ -440,6 +467,7 @@ impl Hub {
                 if let Some(r) = &rec_out {
                     r.record(h, m);
                 }
+                relay_out.from_ground(m);
                 sent_to.record(h, m)
             }),
         )
@@ -1015,6 +1043,8 @@ impl Hub {
 
 impl Drop for Hub {
     fn drop(&mut self) {
+        // Close the relay's ports (its threads would otherwise outlive the hub).
+        let _ = self.shared.relay.configure(&crate::relay::RelayConfig::default());
         self.disconnect();
     }
 }

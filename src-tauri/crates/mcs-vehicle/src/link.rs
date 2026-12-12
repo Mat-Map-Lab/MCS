@@ -217,6 +217,19 @@ impl Link {
         }
     }
 
+    /// Send a message under another sender's ids (a ground station the GCS relay forwards; refused
+    /// while a log plays). The inspector and the telemetry log see it with those ids.
+    pub fn send_as(&self, header: &MavHeader, msg: &MavMessage) -> io::Result<()> {
+        match &self.transport {
+            Transport::Live { conn, on_sent, .. } => {
+                conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))?;
+                notify_sent(on_sent, header, msg);
+                Ok(())
+            }
+            Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
+        }
+    }
+
     /// The log being played, when this link is one.
     pub fn player(&self) -> Option<&Arc<Player>> {
         match &self.transport {

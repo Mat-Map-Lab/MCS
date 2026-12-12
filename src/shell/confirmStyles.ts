@@ -131,6 +131,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Reset to defaults", confirmLabel: "Erase them?", className: "danger" },
   },
   {
+    id: "relayControl", label: "Give a relayed ground station control (SYSTEM > GCS Relay)", where: "Connection",
+    hint: "Lets the ground stations on that endpoint arm, change modes, write missions and parameters", def: DOUBLE,
+    sample: { label: "Full control", confirmLabel: "Allow control?", className: "danger" },
+  },
+  {
     id: "canSlcan", label: "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)", where: "Vehicle setup",
     hint: "Closes MAVLink on that port until DroneCAN disconnects", def: DOUBLE,
     sample: { label: "Connect", confirmLabel: "Switch to SLCAN?", className: "primary" },

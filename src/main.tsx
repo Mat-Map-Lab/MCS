@@ -16,6 +16,7 @@ import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
+import { applyRelay } from "./core/relay";
 import { applyKeepAwake } from "./core/keepAwake";
 import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
@@ -81,6 +82,8 @@ if (!WEB) {
   startPluginServices();
   applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
   applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
+  // SYSTEM > GCS Relay: open the saved endpoints (nothing while the relay is off).
+  applyRelay().catch((e) => console.error("gcs relay setting failed", e));
   // Telemetry logs: what is recorded / played (events), and whether and where to record.
   startTlog().catch((e) => console.error("telemetry log listener failed", e));
   applyTlogRecording().catch((e) => console.error("telemetry log setting failed", e));
