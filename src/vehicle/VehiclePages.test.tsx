@@ -243,7 +243,7 @@ describe("where the parameter and file pages are", () => {
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Full Parameter Tree"));
@@ -275,5 +275,22 @@ describe("where the parameter and file pages are", () => {
     paramStore.set({ ...paramStore.get(), writing: null });
     await waitFor(() => expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(false)); // once it ends
     setup.unmount();
+  });
+});
+
+describe("Hardware ID page", () => {
+  it("lists the sensors the parameters name, decoded", async () => {
+    const icm42688 = 2 | (1 << 3) | (0x34 << 16);
+    await start({ COMPASS_DEV_ID: 97539, INS_ACC_ID: icm42688, INS_GYR_ID: icm42688, BARO1_DEVID: 1 | (0x77 << 8) | (0x0b << 16) }, copter());
+    const { HardwareId } = await import("./HardwareId");
+    render(<HardwareId />);
+    const acc = (await screen.findByText("Accelerometer 1")).closest("tr")!;
+    expect(within(acc).getByText("ICM42688")).toBeInTheDocument();
+    expect(within(acc).getByText("SPI")).toBeInTheDocument();
+    const compass = screen.getByText("Compass 1").closest("tr")!;
+    expect(within(compass).getByText("node 125")).toBeInTheDocument();
+    expect(within(screen.getByText("Barometer 1").closest("tr")!).getByText("0x77")).toBeInTheDocument();
+    expect(screen.getByText(/Read-only, from the parameters/)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
   });
 });
