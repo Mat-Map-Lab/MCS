@@ -25,6 +25,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
     const p = layout[def.id];
     if (!p?.visible) continue;
     const box = widgetBox(def, p, W, H);
+    wd.place = { x: box.x, y: box.y, W, H };
     ctx.save();
     ctx.translate(box.x, box.y);
     ctx.textBaseline = "middle";

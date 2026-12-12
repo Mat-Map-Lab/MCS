@@ -30,7 +30,7 @@ export const DEMO_VEHICLE: VehicleState = {
   airspeed: 22.8,
   climb: 1.2,
   // A little crosswind drift, so the flight path marker sits off center.
-  course: 39,
+  flightPath: { course: 39, angle: 3.2 },
   throttle: 55,
   wpDist: 420,
   navBearing: 40,

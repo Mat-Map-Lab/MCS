@@ -4,6 +4,7 @@ import type { Battery } from "./Battery";
 import type { EkfStatus } from "./EkfStatus";
 import type { Firmware } from "./Firmware";
 import type { FirmwareVersion } from "./FirmwareVersion";
+import type { FlightPath } from "./FlightPath";
 import type { Home } from "./Home";
 import type { MagCal } from "./MagCal";
 import type { RadioStatus } from "./RadioStatus";
@@ -42,11 +43,10 @@ board: string | null, armed: boolean, modeNum: number, modeName: string, systemS
  */
 connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, 
 /**
- * Direction of travel over the ground, degrees true (0..360), from GLOBAL_POSITION_INT's
- * velocity; None while moving slower than 1 m/s (no direction worth showing). The HUD's
- * flight path marker uses it.
+ * Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
+ * disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].
  */
-course: number | null, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
+flightPath: FlightPath | null, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
 /**
  * Target minus current altitude, m (NAV_CONTROLLER_OUTPUT).
  */

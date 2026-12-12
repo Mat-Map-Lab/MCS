@@ -452,6 +452,8 @@ pub struct Player {
     heartbeats: Mutex<BTreeMap<u8, u64>>,
     /// Log time of each system's last NAV_CONTROLLER_OUTPUT (the HUD's targets, in log time).
     nav_outputs: Mutex<BTreeMap<u8, u64>>,
+    /// Log time of each system's last GLOBAL_POSITION_INT (the HUD's flight path, in log time).
+    positions: Mutex<BTreeMap<u8, u64>>,
     /// Log time of the message being fed.
     feeding_us: AtomicU64,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -483,6 +485,7 @@ impl Player {
             stop: AtomicBool::new(false),
             heartbeats: Mutex::new(BTreeMap::new()),
             nav_outputs: Mutex::new(BTreeMap::new()),
+            positions: Mutex::new(BTreeMap::new()),
             feeding_us: AtomicU64::new(start),
             thread: Mutex::new(None),
         });
@@ -568,6 +571,12 @@ impl Player {
         Some(Duration::from_micros(self.now_us().saturating_sub(t)))
     }
 
+    /// How old, in log time, the last GLOBAL_POSITION_INT of `sysid` fed is.
+    pub fn position_age(&self, sysid: u8) -> Option<Duration> {
+        let t = *self.positions.lock().unwrap().get(&sysid)?;
+        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+    }
+
     /// The log time shown, ms after its start.
     pub fn now_ms(&self) -> f64 {
         self.since_start_ms(self.now_us())
@@ -606,6 +615,7 @@ impl Player {
         match m {
             MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
             MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
+            MavMessage::GLOBAL_POSITION_INT(_) => _ = self.positions.lock().unwrap().insert(sysid, time_us),
             _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
@@ -625,6 +635,7 @@ impl Player {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
                 self.heartbeats.lock().unwrap().clear();
                 self.nav_outputs.lock().unwrap().clear();
+                self.positions.lock().unwrap().clear();
                 for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
                     let Some((h, m)) = self.log.message(i) else { continue };
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));

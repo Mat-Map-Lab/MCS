@@ -52,6 +52,9 @@ export interface HudData {
   /** Pixels per degree of the horizon and pitch ladder (set by drawHud), for elements drawn to
    *  line up with them. */
   ppd?: number;
+  /** Where the widget being drawn sits (its box's top-left on the HUD) and the HUD's size (set by
+   *  drawHud), for an element drawn away from its box that must stay on the HUD. */
+  place?: { x: number; y: number; W: number; H: number };
 }
 
 export interface WidgetDef {
@@ -429,28 +432,29 @@ const aoaGauge: WidgetDef = {
 const FPM_MAX_DEG = 20;
 
 /** Where the flight path marker goes, in screen px from the reference (the HUD's center): null
- *  without a course. `ppd` = pixels per degree of the pitch ladder. */
+ *  without a flight path. `ppd` = pixels per degree of the pitch ladder. */
 export function flightPathOffset(
-  v: Pick<VehicleState, "course" | "heading" | "climb" | "groundspeed" | "pitch" | "roll">,
+  v: Pick<VehicleState, "flightPath" | "heading" | "pitch" | "roll">,
   ppd: number,
 ): { x: number; y: number } | null {
-  if (v.course === null) return null;
-  const drift = ((((v.course - v.heading) % 360) + 540) % 360) - 180;
-  const fpa = Math.atan2(v.climb, Math.max(v.groundspeed, 0.1)) / deg;
+  const fp = v.flightPath;
+  if (!fp) return null;
+  const drift = ((((fp.course - v.heading) % 360) + 540) % 360) - 180;
   const lim = (a: number) => Math.max(-FPM_MAX_DEG, Math.min(FPM_MAX_DEG, a));
   // In the horizon's frame (rolled with it), then turned to the screen.
   const hx = lim(drift) * ppd;
-  const hy = lim(v.pitch - fpa) * ppd;
+  const hy = lim(v.pitch - fp.angle) * ppd;
   const r = -v.roll * deg;
   return { x: hx * Math.cos(r) - hy * Math.sin(r), y: hx * Math.sin(r) + hy * Math.cos(r) };
 }
 
 /** Flight path marker (Mission Planner's velocity vector): a circle with wings and a fin where
  *  the vehicle is actually going, drawn against the horizon. Left / right of center = the drift
- *  between heading and course over the ground; above / below = the flight path angle (climb vs
- *  ground speed) against the pitch. Its box is the reference (the aircraft symbol by default):
- *  kept at the HUD's center, the marker lines up with the horizon and pitch ladder. Hidden below
- *  1 m/s over the ground, where there is no direction to show. */
+ *  between heading and course over the ground; above / below = the flight path angle against
+ *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale).
+ *  Its box is the reference (the aircraft symbol by default): kept at the HUD's center, the
+ *  marker lines up with the horizon and pitch ladder; it never leaves the HUD. Hidden below
+ *  1 m/s over the ground. On LAYOUT it is drawn at its box, where it is grabbed. */
 const flightPath: WidgetDef = {
   id: "flightPath",
   label: "Flight path marker",
@@ -458,12 +462,20 @@ const flightPath: WidgetDef = {
   defaults: { x: 0.5, y: 0.5, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 60 * k, h: 36 * k }),
   draw(ctx, w, h, k, d) {
-    const at = d.v && d.ppd ? flightPathOffset(d.v, d.ppd) : null;
+    const at = !d.editing && d.v && d.ppd ? flightPathOffset(d.v, d.ppd) : null;
     if (!at && !d.editing) return false;
-    const { x, y } = at ?? { x: 0, y: 0 };
     const rad = 8 * k;
+    let x = w / 2 + (at?.x ?? 0);
+    let y = h / 2 + (at?.y ?? 0);
+    if (d.place) {
+      // The whole marker stays on the HUD (a narrow one can be less than ±20° wide).
+      const reach = rad + 12 * k; // center to wing tip
+      const keep = (c: number, origin: number, span: number) => Math.max(reach - origin, Math.min(span - reach - origin, c));
+      x = keep(x, d.place.x, d.place.W);
+      y = keep(y, d.place.y, d.place.H);
+    }
     ctx.save();
-    ctx.translate(w / 2 + x, h / 2 + y);
+    ctx.translate(x, y);
     ctx.lineCap = "round";
     // A dark edge under the red, so it reads on sky and ground.
     for (const [color, width] of [["rgba(0,0,0,0.55)", 4], ["#ff2020", 2]] as const) {

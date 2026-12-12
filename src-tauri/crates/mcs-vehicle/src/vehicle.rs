@@ -24,6 +24,9 @@ pub const HEARTBEAT_TIMEOUT_MS: u64 = 3000;
 /// Targets from NAV_CONTROLLER_OUTPUT older than this are no longer shown (ArduPlane stops
 /// sending it in MANUAL; streams can be as slow as 1 Hz).
 pub const NAV_OUTPUT_STALE: Duration = Duration::from_secs(3);
+/// The flight path from a GLOBAL_POSITION_INT older than this is no longer shown (its stream
+/// stopped while heartbeats still come).
+pub const POSITION_STALE: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, Serialize, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -84,6 +87,31 @@ pub struct RadioStatus {
     pub fixed: u16,
     /// Free space in the radio's transmit buffer, percent.
     pub txbuf: u8,
+}
+
+/// Where the vehicle is going, from one GLOBAL_POSITION_INT velocity sample (the HUD's flight
+/// path marker).
+#[derive(Debug, Clone, Copy, Serialize, Default, PartialEq)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct FlightPath {
+    /// Direction of travel over the ground, degrees true, 0-360.
+    pub course: f32,
+    /// Flight path angle, degrees, positive climbing.
+    pub angle: f32,
+}
+
+impl FlightPath {
+    /// From GLOBAL_POSITION_INT's velocity, cm/s NED; None below 1 m/s over the ground, where
+    /// the direction is mostly noise.
+    pub fn from_velocity(vx_north: i16, vy_east: i16, vz_down: i16) -> Option<Self> {
+        let (n, e, d) = (vx_north as f32, vy_east as f32, vz_down as f32);
+        let ground = n.hypot(e);
+        (ground >= 100.0).then(|| FlightPath {
+            course: e.atan2(n).to_degrees().rem_euclid(360.0),
+            angle: (-d).atan2(ground).to_degrees(),
+        })
+    }
 }
 
 /// The autopilot's wind estimate (ArduPilot WIND, PX4 WIND_COV).
@@ -170,10 +198,9 @@ pub struct VehicleState {
     pub groundspeed: f32,
     pub airspeed: f32,
     pub climb: f32,
-    /// Direction of travel over the ground, degrees true (0..360), from GLOBAL_POSITION_INT's
-    /// velocity; None while moving slower than 1 m/s (no direction worth showing). The HUD's
-    /// flight path marker uses it.
-    pub course: Option<f32>,
+    /// Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
+    /// disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].
+    pub flight_path: Option<FlightPath>,
     pub throttle: u16,
 
     // --- navigation ---
@@ -282,6 +309,11 @@ pub struct VehicleState {
     last_attitude: Option<Instant>,
     #[serde(skip)]
     last_nav_output: Option<Instant>,
+    #[serde(skip)]
+    last_position: Option<Instant>,
+    /// The flight path as of the last GLOBAL_POSITION_INT (shown by `show_flight_path`).
+    #[serde(skip)]
+    path_sample: Option<FlightPath>,
     /// The targets as of the last NAV_CONTROLLER_OUTPUT (shown by `show_targets`).
     #[serde(skip)]
     nav_target_alt_rel: f32,
@@ -322,7 +354,7 @@ impl VehicleState {
             groundspeed: 0.0,
             airspeed: 0.0,
             climb: 0.0,
-            course: None,
+            flight_path: None,
             throttle: 0,
             wp_dist: 0.0,
             nav_bearing: 0.0,
@@ -369,6 +401,8 @@ impl VehicleState {
             last_seq: None,
             last_attitude: None,
             last_nav_output: None,
+            last_position: None,
+            path_sample: None,
             nav_target_alt_rel: 0.0,
             nav_target_airspeed: 0.0,
         }
@@ -419,12 +453,19 @@ impl VehicleState {
         self.target_airspeed = (flying_to && has_airspeed).then_some(self.nav_target_airspeed);
     }
 
+    /// Fill in the flight path: shown while connected and `position_fresh` (the last
+    /// GLOBAL_POSITION_INT is younger than [`POSITION_STALE`]; in log time while a log plays).
+    pub fn show_flight_path(&mut self, position_fresh: bool) {
+        self.flight_path = if self.connected && position_fresh { self.path_sample } else { None };
+    }
+
     /// Copy for the UI with the time-dependent fields filled in.
     pub fn snapshot(&self) -> VehicleState {
         let mut s = self.clone();
         s.ms_since_heartbeat = self.heartbeat_age_ms();
         s.connected = s.ms_since_heartbeat < HEARTBEAT_TIMEOUT_MS;
         s.show_targets(self.last_nav_output.is_some_and(|t| t.elapsed() < NAV_OUTPUT_STALE));
+        s.show_flight_path(self.last_position.is_some_and(|t| t.elapsed() < POSITION_STALE));
         s.readouts = readouts::all(&s);
         s
     }
@@ -505,7 +546,8 @@ impl VehicleState {
                 if p.hdg != u16::MAX {
                     self.heading = p.hdg as f32 / 100.0;
                 }
-                self.course = course_over_ground(p.vx, p.vy);
+                self.last_position = Some(Instant::now());
+                self.path_sample = FlightPath::from_velocity(p.vx, p.vy, p.vz);
             }
             MavMessage::VFR_HUD(v) => {
                 self.airspeed = v.airspeed;
@@ -684,16 +726,6 @@ pub fn is_real_position(lat_e7: i32, lon_e7: i32) -> bool {
     lat_e7.abs() > NEAR_ZERO || lon_e7.abs() > NEAR_ZERO
 }
 
-/// Course over the ground, degrees true (0..360), from a north / east velocity in cm/s
-/// (GLOBAL_POSITION_INT vx, vy); None below 1 m/s, where the direction is mostly noise.
-pub fn course_over_ground(vx_north: i16, vy_east: i16) -> Option<f32> {
-    let (n, e) = (vx_north as f32, vy_east as f32);
-    if n.hypot(e) < 100.0 {
-        return None;
-    }
-    Some(e.atan2(n).to_degrees().rem_euclid(360.0))
-}
-
 /// Is this HEARTBEAT from something we should treat as a vehicle (not a GCS, camera, gimbal…)?
 pub fn is_vehicle_heartbeat(hb: &apm::HEARTBEAT_DATA) -> bool {
     if hb.autopilot == MavAutopilot::MAV_AUTOPILOT_INVALID {
@@ -764,17 +796,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn course_over_ground_from_velocity() {
-        assert_eq!(course_over_ground(500, 0), Some(0.0));
-        assert_eq!(course_over_ground(0, 500), Some(90.0));
-        assert_eq!(course_over_ground(-500, 0), Some(180.0));
-        assert_eq!(course_over_ground(0, -500), Some(270.0));
-        assert!((course_over_ground(300, -300).unwrap() - 315.0).abs() < 1e-3);
-        // Too slow to have a direction.
-        assert_eq!(course_over_ground(60, 60), None);
+    fn flight_path_from_velocity() {
+        let course = |n, e| FlightPath::from_velocity(n, e, 0).map(|p| p.course);
+        assert_eq!(course(500, 0), Some(0.0));
+        assert_eq!(course(0, 500), Some(90.0));
+        assert_eq!(course(-500, 0), Some(180.0));
+        assert_eq!(course(0, -500), Some(270.0));
+        assert!((course(300, -300).unwrap() - 315.0).abs() < 1e-3);
+        // Too slow over the ground to have a direction, even while climbing fast.
+        assert_eq!(FlightPath::from_velocity(60, 60, -500), None);
+        // Climbing (vz is down): 10 m/s forward, 1 m/s up.
+        let climb = FlightPath::from_velocity(1000, 0, -100).unwrap();
+        assert!((climb.angle - 0.1f32.atan().to_degrees()).abs() < 1e-3);
+        assert!(FlightPath::from_velocity(1000, 0, 200).unwrap().angle < 0.0);
+    }
+
+    #[test]
+    fn flight_path_shown_only_while_position_is_fresh() {
         let mut v = VehicleState::new(1, 1);
-        v.update(&MavHeader::default(), &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 1000, ..Default::default() }));
-        assert_eq!(v.course, Some(90.0));
+        let pos = MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 1000, ..Default::default() });
+        v.update(&MavHeader::default(), &pos);
+        assert_eq!(v.snapshot().flight_path.map(|p| p.course), Some(90.0));
+        // The position stream stopped (heartbeats still coming).
+        v.last_position = Some(Instant::now() - POSITION_STALE - Duration::from_millis(1));
+        assert_eq!(v.snapshot().flight_path, None);
+        // Slowed below 1 m/s.
+        v.update(&MavHeader::default(), &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 50, ..Default::default() }));
+        assert_eq!(v.snapshot().flight_path, None);
     }
 
     #[test]
