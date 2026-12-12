@@ -48,6 +48,10 @@ import type { PluginPermission } from "./PluginPermission";
 import type { PluginRunResult } from "./PluginRunResult";
 import type { PluginServiceState } from "./PluginServiceState";
 import type { PortInfo } from "./PortInfo";
+import type { ReviewFit } from "./ReviewFit";
+import type { ReviewLink } from "./ReviewLink";
+import type { ReviewSeries } from "./ReviewSeries";
+import type { ReviewSummary } from "./ReviewSummary";
 import type { SetupCommand } from "./SetupCommand";
 import type { Shape } from "./Shape";
 import type { SitlFrameInfo } from "./SitlFrameInfo";
@@ -59,6 +63,7 @@ import type { TerrainAt } from "./TerrainAt";
 import type { TerrainRange } from "./TerrainRange";
 import type { TilePolicy } from "./TilePolicy";
 import type { TlogFolderInfo } from "./TlogFolderInfo";
+import type { TlogMatch } from "./TlogMatch";
 import type { TlogState } from "./TlogState";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
@@ -155,6 +160,14 @@ export interface Commands {
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };
   plugins_mission: { args: { mission?: Mission | null }; result: void };
+  review_close: { args: { }; result: void };
+  review_find_tlogs: { args: { }; result: Array<TlogMatch> };
+  review_fit: { args: { ids: Array<string>; from: number; to: number }; result: Array<ReviewFit> };
+  review_link_tlog: { args: { path: string }; result: ReviewLink };
+  review_open: { args: { path: string }; result: ReviewSummary };
+  review_param_docs: { args: { }; result: MetaSet };
+  review_series: { args: { ids: Array<string>; from: number; to: number; columns: number }; result: Array<ReviewSeries> };
+  review_startup_file: { args: { }; result: string | null };
   rtl: { args: { sysid: number }; result: void };
   run_prearm_checks: { args: { sysid: number }; result: void };
   send_command: { args: { sysid: number; command: number; params: [number, number, number, number, number, number, number] }; result: void };

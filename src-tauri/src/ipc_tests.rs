@@ -88,10 +88,15 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plugin_services::plugin_service_start,
             super::plugin_services::plugin_service_stop,
             super::plugin_services::plugins_mission,
+            super::review::review_open,
+            super::review::review_series,
+            super::review::review_fit,
+            super::review::review_close,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
+        .manage(super::review::OpenReview::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -791,4 +796,47 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
     invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": false })).unwrap();
     let r = call.join().unwrap();
     assert_eq!(r["detail"], json!("not sent (the user said no)"), "{r}");
+}
+
+/// LOGS: a DataFlash log opened as the UI does, a field's values for a graph, a fit, closed.
+#[test]
+fn review_bin_open_series_fit_close() {
+    use mcs_dataflash::synth::{Value as W, Writer};
+    let (_app, webview, _hub, port) = app();
+    let mut w = Writer::new();
+    w.units();
+    let att = w.format("ATT", "Qf", "TimeUS,Roll", Some(("sd", "F0")));
+    let mode = w.format("MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn", None);
+    let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+    let mise = w.format("MISE", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
+    w.msg(msg, &[W::Q(1_000_000), W::Z("ArduCopter V4.6.0 (abc)")]);
+    let f = W::F(0.0);
+    w.msg(mise, &[W::Q(1_200_000), W::H(3), W::H(2), W::H(17), f, f, f, f, W::L(0), W::L(0), f, W::B(3)]);
+    w.msg(mode, &[W::Q(1_000_000), W::B(5), W::B(5), W::B(1)]);
+    for i in 0..100u64 {
+        w.msg(att, &[W::Q(1_000_000 + i * 10_000), W::F(i as f32)]);
+    }
+    let path = std::env::temp_dir().join("mcs-ipc-tests").join(format!("log-{port}.bin"));
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, w.finish()).unwrap();
+
+    let summary = invoke(&webview, "review_open", json!({ "path": path.display().to_string() })).unwrap();
+    assert_eq!(summary["firmware"], "ArduCopter");
+    assert_eq!(summary["modes"][0]["name"], "Loiter", "named for the log's firmware");
+    assert_eq!(summary["missionEvents"][0]["name"], "LOITER_UNLIM", "named as PLAN names it");
+    let att = summary["messages"].as_array().unwrap().iter().find(|m| m["name"] == "ATT").unwrap();
+    assert_eq!(att["fields"], json!([{ "name": "Roll", "unit": "deg" }]));
+
+    let series = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll", "NOPE.X"], "from": 0.1, "to": 0.2, "columns": 800 })).unwrap();
+    assert_eq!(series.as_array().unwrap().len(), 1, "unknown fields left out");
+    assert_eq!(series[0]["value"].as_array().unwrap().len(), 13, "the stretch, one past each edge");
+    let fit = invoke(&webview, "review_fit", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0 })).unwrap();
+    assert!((fit[0]["slope"].as_f64().unwrap() - 100.0).abs() < 1e-6, "{fit}");
+
+    invoke(&webview, "review_close", json!({})).unwrap();
+    let err = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0, "columns": 10 })).unwrap_err();
+    assert_eq!(err, "No log is open");
+    let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string() })).unwrap_err();
+    assert!(err.as_str().unwrap().contains("log-"), "names the file: {err}");
+    std::fs::remove_file(&path).ok();
 }

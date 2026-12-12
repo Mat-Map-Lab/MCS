@@ -1,5 +1,5 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; VEHICLE, SYSTEM, LAYOUT are built-in pages) with
+// adds are dock workspaces, as is SIMULATION; VEHICLE, LOG REVIEW, SYSTEM, LAYOUT are built-in pages) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
@@ -21,7 +21,8 @@ import { PLAN_WORKSPACE } from "./PlanView";
 import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
-import { type ScreenEntry, screensStore, workspaceIdOf } from "./screens";
+import { type ScreenEntry, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
+import { openLog } from "../logReview/reviewStore";
 import { SettingsMenu } from "./SettingsMenu";
 import { VehicleTitle } from "./VehicleTitle";
 import { LockButton, lockClassFor } from "./uiLock";
@@ -36,6 +37,7 @@ refuseFileDrops(window);
 const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
 const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
+const LogReview = lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
@@ -129,6 +131,19 @@ export function App() {
   useEffect(() => {
     api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
   }, []);
+  // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it.
+  useEffect(() => {
+    if (PLANNER || DEMO) return;
+    api
+      .reviewStartupFile()
+      .then((path) => {
+        if (!path || !screensStore.get().some((x) => x.id === "logReview")) return;
+        setScreenHidden("logReview", false);
+        screenStore.set("logReview");
+        openLog(path);
+      })
+      .catch(() => {});
+  }, []);
   usePlanShortcuts();
   useUncaughtErrorLog();
   useAppliedProfileNote();
@@ -165,6 +180,13 @@ export function App() {
               </PanelErrorBoundary>
             </div>
           ))}
+        {visited.has("logReview") && (
+          <div className="screen" style={show("logReview")}>
+            <PanelErrorBoundary name="Log Review">
+              <LogReview />
+            </PanelErrorBoundary>
+          </div>
+        )}
         {screen === "vehicle" && (
           <div className="screen">
             <PanelErrorBoundary name="Vehicle">

@@ -26,6 +26,7 @@ pub mod sitl;
 pub mod sources;
 pub mod terrain;
 pub mod tlog;
+pub mod tlog_review;
 pub mod vehicle;
 
 /// Re-export so the app crate uses the same MAVLink version and dialect.

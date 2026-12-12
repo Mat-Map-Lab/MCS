@@ -16,6 +16,7 @@ mod ipc_tests;
 mod keep_awake;
 mod logic;
 mod plan;
+mod review;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
@@ -769,6 +770,7 @@ pub fn run() {
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(review::OpenReview::default())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -952,6 +954,14 @@ pub fn run() {
             tlog::tlog_set_playing,
             tlog::tlog_seek,
             tlog::tlog_set_speed,
+            review::review_open,
+            review::review_close,
+            review::review_series,
+            review::review_fit,
+            review::review_param_docs,
+            review::review_startup_file,
+            review::review_link_tlog,
+            review::review_find_tlogs,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")

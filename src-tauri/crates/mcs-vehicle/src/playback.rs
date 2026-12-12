@@ -105,42 +105,42 @@ const HISTORY_IDS: &[u32] = &[
 ];
 
 #[derive(Debug, Clone, Copy)]
-struct Entry {
-    time_us: u64,
-    offset: usize,
-    sysid: u8,
-    compid: u8,
-    msg_id: u32,
+pub(crate) struct Entry {
+    pub(crate) time_us: u64,
+    pub(crate) offset: usize,
+    pub(crate) sysid: u8,
+    pub(crate) compid: u8,
+    pub(crate) msg_id: u32,
     /// Which battery, sensor… of those sharing the message.
-    instance: u8,
+    pub(crate) instance: u8,
     /// Sent by a ground station (this MCS or another), not a vehicle.
-    from_gcs: bool,
+    pub(crate) from_gcs: bool,
 }
 
 #[derive(Debug, Clone)]
-struct LoggedList {
-    time_us: u64,
-    sysid: u8,
-    kind: MissionKind,
-    mission: Mission,
+pub(crate) struct LoggedList {
+    pub(crate) time_us: u64,
+    pub(crate) sysid: u8,
+    pub(crate) kind: MissionKind,
+    pub(crate) mission: Mission,
 }
 
 #[derive(Debug, Clone)]
-struct ParamUpdate {
-    time_us: u64,
-    param: Param,
+pub(crate) struct ParamUpdate {
+    pub(crate) time_us: u64,
+    pub(crate) param: Param,
 }
 
 /// A telemetry log, read and indexed.
 pub struct LogFile {
-    path: PathBuf,
-    data: Vec<u8>,
-    entries: Vec<Entry>,
-    lists: Vec<LoggedList>,
+    pub(crate) path: PathBuf,
+    pub(crate) data: Vec<u8>,
+    pub(crate) entries: Vec<Entry>,
+    pub(crate) lists: Vec<LoggedList>,
     /// Per (system, component), in time order.
-    params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
+    pub(crate) params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
     /// When a list or a parameter list was complete, in order.
-    changes: Vec<u64>,
+    pub(crate) changes: Vec<u64>,
 }
 
 impl LogFile {
@@ -196,7 +196,7 @@ impl LogFile {
         self.entries.partition_point(|e| e.time_us < t)
     }
 
-    fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
+    pub(crate) fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
         let f = tlog::frame_at(&self.data, self.entries[i].offset)?;
         Some((f.header, f.msg?))
     }

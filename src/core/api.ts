@@ -186,6 +186,21 @@ export const api = {
   tlogSeek: (position: number) => call("tlog_seek", { position }),
   /** 1 = as recorded (0.1 to 100). */
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
+  // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
+  /** Open a log (closing the one open); everything the screen lists comes back at once. */
+  reviewOpen: (path: string) => call("review_open", { path }),
+  reviewClose: () => call("review_close"),
+  /** Fields' values over [from, to] (seconds from the log's start), thinned for `columns` pixels. */
+  reviewSeries: (ids: string[], from: number, to: number, columns: number) => call("review_series", { ids, from, to, columns }),
+  /** Each field over [from, to] summed up, with its straight-line fit. */
+  reviewFit: (ids: string[], from: number, to: number) => call("review_fit", { ids, from, to }),
+  /** Link a .tlog of the same flight to the open .bin: the severity of its texts. */
+  reviewLinkTlog: (path: string) => call("review_link_tlog", { path }),
+  reviewFindTlogs: () => call("review_find_tlogs"),
+  /** Parameter documentation for the open log's firmware and release. */
+  reviewParamDocs: () => call("review_param_docs"),
+  /** A .bin or .tlog MCS was started with (Open with), once. */
+  reviewStartupFile: () => call("review_startup_file"),
 
   // SIMULATION
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),
