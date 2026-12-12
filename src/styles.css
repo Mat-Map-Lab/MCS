@@ -22,8 +22,8 @@
   --danger-dim: #6a2020;
   --chip: #34383e;
   --led-off: #4a4f56;
-  --connect-bg: #2b3a1c;
-  --disconnect-bg: #3a2020;
+  --connect-bg: #3a2020;
+  --disconnect-bg: #2b3a1c;
   --hover: rgba(255,255,255,0.05);
   /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
   --jump: #ff9f43;
@@ -196,9 +196,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .conn-button {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 92px; height: 52px; font-weight: 700; font-size: 11px;
-  background: var(--connect-bg); border-color: var(--accent-dim);
+  background: var(--connect-bg); border-color: var(--danger);
 }
-.conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
+.conn-button.connected { background: var(--disconnect-bg); border-color: var(--accent-dim); }
 /* Waiting for a dropped serial link's port: click to stop. */
 .conn-button.reconnecting { border-color: var(--warn); padding: 0; }
 /* Asking (DISCONNECT): button.confirm's look, over .connected. */
