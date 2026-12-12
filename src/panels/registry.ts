@@ -20,8 +20,9 @@ import { StatusPanel } from "./status/StatusPanel";
 import { moduleOf } from "./instances";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 
-/** The screen a module belongs to (its column in the tab-bar right-click menu). */
-export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug";
+/** The screen a module belongs to (its column in the tab-bar right-click menu). "log": LOG
+ *  REVIEW's own panels, which are not in MODULES (logReview/LogReview.tsx: offered there only). */
+export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug" | "log";
 
 export interface PanelDef {
   /** Unique id across MCS; used in saved layouts, so don't rename casually. */
@@ -69,6 +70,7 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "system", label: "System" },
   { id: "sim", label: "Simulation" },
   { id: "debug", label: "Debug" },
+  { id: "log", label: "Log Review" },
 ];
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
@@ -91,7 +93,8 @@ const SimLogPanel = lazyModule(() => import("./sim/SimLogPanel").then((m) => m.S
 const SystemLogPanel = lazyModule(() => import("./debug/SystemLogPanel").then((m) => m.SystemLogPanel));
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
 
-/** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
+/** Every module. Every workspace screen offers all of them (tab-bar right-click). LOG REVIEW's
+ *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
 export const MODULES: PanelDef[] = [
   // ---- native to DATA
   { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
@@ -141,8 +144,12 @@ export const MODULES: PanelDef[] = [
   { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug" },
 ];
 
-/** A module by its id, or by the id of one of its panel instances ("quick~…"). */
-export const moduleDef = (id: string) => MODULES.find((m) => m.id === moduleOf(id));
+/** A module of `panels` (a workspace's own list: WorkspaceDef.panels) by its id, or by the id of
+ *  one of its panel instances ("quick~…"). */
+export const panelDefIn = (panels: PanelDef[], id: string) => panels.find((m) => m.id === moduleOf(id));
+
+/** A module of MODULES by its id, or by the id of one of its panel instances ("quick~…"). */
+export const moduleDef = (id: string) => panelDefIn(MODULES, id);
 
 /** Old panel ids in saved layouts → current ids (PLAN had its own copy of Messages). */
 export const MODULE_ID_ALIASES: Record<string, string> = { planMessages: "messages" };

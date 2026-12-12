@@ -1,18 +1,22 @@
 // LOG REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
-// or a telemetry log (.tlog, what the ground station received). The fields on the left, the
-// graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or fit
-// a line) and under it a drawer, closed at first: the map of the flight paths (GPS and EKF), the
-// parameters the log recorded and its messages. A .bin's messages carry no severity: link the
-// .tlog of the same flight to take them from it. A fixed page (like VEHICLE and SYSTEM), not
-// dockable panels.
-import { useEffect, useRef, useState } from "react";
+// or a telemetry log (.tlog, what the ground station received). A toolbar (open, recent, close,
+// the log's details, its .tlog link) over a dock workspace of this page's own panels: the fields,
+// the graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or
+// fit a line), the map of the flight paths (GPS and EKF), the parameters the log recorded and its
+// messages. Drag them into tabs and splits or pop them out like any panel; they are not in the
+// registry (MODULES), so no other screen offers them and this page offers no other module. A
+// .bin's messages carry no severity: link the .tlog of the same flight to take them from it.
+import { type FunctionComponent, useEffect, useMemo, useRef, useState } from "react";
+import type { DockviewApi } from "dockview-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { getSetting, setSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { tlogFolderStore } from "../core/tlog";
 import { lazyRetry } from "../core/lazyRetry";
+import type { PanelDef } from "../panels/registry";
 import { useLineColors } from "../panels/tuning/LivePlot";
-import { PanelErrorBoundary } from "../shell/PanelErrorBoundary";
+import { screensStore } from "../shell/screens";
+import { Workspace, type WorkspaceDef, addModule } from "../shell/Workspace";
 import { LogFields } from "./LogFields";
 import { LogGraph } from "./LogGraph";
 import { LogParams } from "./LogParams";
@@ -26,11 +30,11 @@ import {
   closeLog,
   cursorStore,
   docStore,
-  fitSelection,
-  fitStore,
   fmtTime,
   fmtValue,
   forgetRecent,
+  hoverMoment,
+  latestAt,
   levelOf,
   linkStore,
   linkTlog,
@@ -42,12 +46,9 @@ import {
   plotStore,
   RECENT_KEY,
   removePlot,
-  selectionStore,
   seriesStore,
-  setSelection,
   showAll,
   showMoment,
-  showSpan,
   textNear,
   togglePlot,
   unitOf,
@@ -62,11 +63,6 @@ import "./logReview.css";
 const LogMap = lazyRetry(() => import("./LogMap").then((m) => m.LogMap), <div className="panel-empty">Loading map…</div>).component;
 
 const LAST_DIR_KEY = "logReview.lastDir";
-const SPLIT_KEY = "logReview.split";
-/** What the drawer under the graph shows: null, closed (as at first). */
-const DRAWER_KEY = "logReview.drawer";
-
-type Drawer = "map" | "params" | "messages";
 
 /** Bytes skipped worth a warning. */
 const SKIPPED_WARN = 4096;
@@ -108,42 +104,91 @@ async function pickAndLinkTlog() {
 
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
+// ------------------------------------------------------------------ the page's own panels
+
+/** A panel's content once a log is open (the workspace is hidden until then, but a popped-out
+ *  panel stays open after the log is closed). */
+const withLog = (Content: FunctionComponent): FunctionComponent =>
+  function LogPanel() {
+    const { summary } = useStore(docStore);
+    if (!summary) return <div className="panel-empty">No log open: open one in LOG REVIEW.</div>;
+    return (
+      <div className="log-panel">
+        <Content />
+      </div>
+    );
+  };
+
+/** The graph with its bar, legend and the selection's tools. */
+function GraphContent() {
+  return (
+    <>
+      <GraphBar />
+      <LogLegend />
+      <LogGraph />
+    </>
+  );
+}
+
+/** The map, made the first time its tab is shown (MapLibre is slow to start), then kept (the
+ *  panel's renderer is "always"). */
+function MapContent() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [made, setMade] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || made) return;
+    if (el.clientWidth > 0) return setMade(true);
+    const ro = new ResizeObserver(() => el.clientWidth > 0 && setMade(true));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [made]);
+  return (
+    <div className="log-map-host" ref={ref}>
+      {made && <LogMap />}
+    </div>
+  );
+}
+
+/** LOG REVIEW's panels: offered by its workspace only (its add-panel menu, "Log Review" column). */
+export const LOG_PANELS: PanelDef[] = [
+  { id: "logGraph", title: "Graph", component: withLog(GraphContent), home: "log", resizePriority: "high" },
+  { id: "logFields", title: "Fields", component: withLog(LogFields), home: "log", resizePriority: "low" },
+  { id: "logMap", title: "Map", component: withLog(MapContent), home: "log", renderer: "always" },
+  { id: "logParams", title: "Parameters", component: withLog(LogParams), home: "log" },
+  { id: "logMessages", title: "Messages", component: withLog(LogMessages), home: "log" },
+];
+
+const FIELDS_WIDTH = 250;
+const MESSAGES_WIDTH = 400;
+
+/** The fields down the left, the messages down the right, the graph over the map between them.
+ *  Parameters isn't open at first: add it from the window menu. */
+function defaultLayout(api: DockviewApi) {
+  api.clear();
+  const add = (id: string, opts: Parameters<typeof addModule>[2] = {}) => addModule(api, id, opts, LOG_PANELS);
+  add("logGraph");
+  add("logFields", { position: { referencePanel: "logGraph", direction: "left" }, initialWidth: FIELDS_WIDTH });
+  // Beside the graph before the map goes under it, so the messages run the full height.
+  add("logMessages", { position: { referencePanel: "logGraph", direction: "right" }, initialWidth: MESSAGES_WIDTH });
+  add("logMap", { position: { referencePanel: "logGraph", direction: "below" } });
+  // Splitting re-flows the grid: size the side columns and the map afterwards.
+  api.getPanel("logFields")?.group.api.setSize({ width: FIELDS_WIDTH });
+  api.getPanel("logMessages")?.group.api.setSize({ width: MESSAGES_WIDTH });
+  api.getPanel("logMap")?.group.api.setSize({ height: Math.round(api.height / 2) });
+}
+
+export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "LOG REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
+
+// ------------------------------------------------------------------ the page
+
 export function LogReview() {
   const doc = useStore(docStore);
   const { summary } = doc;
   const folder = useStore(tlogFolderStore);
-  const [drawer, setDrawer] = useSetting<Drawer | null>(DRAWER_KEY, null);
-  // The map stays made once shown (MapLibre is slow to start).
-  const [mapMade, setMapMade] = useState(drawer === "map");
-  const [split, setSplit] = useSetting<number>(SPLIT_KEY, 0.58);
-  const body = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (drawer === "map") setMapMade(true);
-  }, [drawer]);
-
-  // A drag of the splitter ends when the pointer is let go or canceled, or the screen goes.
-  const endDrag = useRef<(() => void) | null>(null);
-  useEffect(() => () => endDrag.current?.(), []);
-  const dragSplit = (e: React.PointerEvent) => {
-    const el = body.current;
-    if (!el) return;
-    endDrag.current?.();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const move = (ev: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      setSplit(Math.min(0.85, Math.max(0.2, (ev.clientY - r.top) / Math.max(1, r.height))));
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-      window.removeEventListener("pointercancel", end);
-      endDrag.current = null;
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end);
-    window.addEventListener("pointercancel", end);
-    endDrag.current = end;
-  };
+  // Pop-out titles and "Reset … layout" carry the screen's name (it can be renamed).
+  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "LOG REVIEW";
+  const def = useMemo(() => ({ ...LOG_WORKSPACE, label }), [label]);
 
   return (
     <div className="log-review">
@@ -160,7 +205,7 @@ export function LogReview() {
         {summary && !doc.opening && <LogInfo />}
         {summary && !doc.opening && <LinkControl />}
       </div>
-      {!summary ? (
+      {!summary && (
         <div className="log-empty">
           <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
           <ul className="log-kinds">
@@ -178,62 +223,11 @@ export function LogReview() {
           </button>
           <RecentList />
         </div>
-      ) : (
-        <div className="log-main">
-          <aside className="log-side">
-            <LogFields />
-          </aside>
-          <div className="log-body" ref={body}>
-            <div className={`log-top ${drawer ? "" : "full"}`} style={drawer ? { flexBasis: `${split * 100}%` } : undefined}>
-              <GraphBar />
-              <LogLegend />
-              <PanelErrorBoundary name="Log graph">
-                <LogGraph />
-              </PanelErrorBoundary>
-              <SelectionBar />
-            </div>
-            {drawer && <div className="log-split" role="separator" aria-orientation="horizontal" onPointerDown={dragSplit} title="Drag to resize" />}
-            <div className="log-drawer-bar" role="tablist" aria-label="Drawer">
-              {(
-                [
-                  ["map", "Map"],
-                  ["params", `Parameters (${summary.params.length})`],
-                  ["messages", `Messages (${summary.texts.length})`],
-                ] as [Drawer, string][]
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  role="tab"
-                  aria-selected={drawer === id}
-                  className={drawer === id ? "active" : ""}
-                  onClick={() => setDrawer(drawer === id ? null : id)}
-                  title={drawer === id ? "Close the drawer" : undefined}
-                >
-                  {label}
-                </button>
-              ))}
-              {drawer && (
-                <button className="log-drawer-close" onClick={() => setDrawer(null)} title="Close the drawer" aria-label="Close the drawer">
-                  ▾
-                </button>
-              )}
-            </div>
-            {(drawer || mapMade) && (
-              <div className="log-drawer" style={drawer ? undefined : { display: "none" }}>
-                {mapMade && (
-                  <div className="log-tab-page" style={{ display: drawer === "map" ? "flex" : "none" }}>
-                    <PanelErrorBoundary name="Log map">
-                      <LogMap />
-                    </PanelErrorBoundary>
-                  </div>
-                )}
-                {drawer === "params" && <LogParams />}
-                {drawer === "messages" && <LogMessages />}
-              </div>
-            )}
-          </div>
-        </div>
       )}
+      {/* Mounted from the start (its layout waits until it is first shown), hidden with no log. */}
+      <div className="log-workspace" style={summary ? undefined : { display: "none" }}>
+        <Workspace def={def} />
+      </div>
     </div>
   );
 }
@@ -287,7 +281,7 @@ function GraphBar() {
         </label>
       )}
       {!!summary?.texts.length && (
-        <label title="The vehicle's messages on the graph and the map (the levels shown are picked in the Messages drawer)">
+        <label title="The vehicle's messages on the graph and the map (the levels shown are picked in the Messages panel)">
           <input type="checkbox" checked={messages} onChange={(e) => setMessages(e.target.checked)} /> Messages
         </label>
       )}
@@ -335,90 +329,43 @@ function LogLegend() {
   );
 }
 
-/** The stretch selected: zoom to it, fit lines to it. */
-function SelectionBar() {
-  const sel = useStore(selectionStore);
-  const fit = useStore(fitStore);
-  const plotted = useStore(plotStore);
-  const { summary } = useStore(docStore);
-  const colors = useLineColors();
-  const [busy, setBusy] = useState(false);
-  if (!sel) return null;
-  const doFit = async () => {
-    setBusy(true);
-    try {
-      await fitSelection();
-    } catch {
-      // The log closed meanwhile: nothing to fit.
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="log-selection">
-      <div className="log-selection-bar">
-        <span>
-          Selected {fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)} ({fmtTime(sel.to - sel.from, 2)})
-        </span>
-        <button onClick={() => showSpan(sel)}>Zoom to selection</button>
-        <button onClick={doFit} disabled={!plotted.length || busy} title="Fit a straight line to each plotted field over the selection (least squares)">
-          Fit line
-        </button>
-        <button onClick={() => setSelection(null)}>Clear</button>
-      </div>
-      {fit && (
-        <table className="log-fit-table">
-          <thead>
-            <tr>
-              <th>Field</th>
-              <th>Samples</th>
-              <th>Min</th>
-              <th>Max</th>
-              <th>Mean</th>
-              <th>Slope (/s)</th>
-              <th>At start</th>
-              <th title="How well the line fits: 1 is every sample on it">R²</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fit.fits.map((f) => {
-              const p = plotted.find((x) => x.id === f.id);
-              const unit = unitOf(summary, f.id);
-              return (
-                <tr key={f.id}>
-                  <td>
-                    <span className="log-swatch" style={{ background: p ? colors[p.color] : "transparent" }} /> {f.id}
-                    {unit ? ` (${unit})` : ""}
-                  </td>
-                  <td>{f.count.toLocaleString()}</td>
-                  <td>{fmtValue(f.min)}</td>
-                  <td>{fmtValue(f.max)}</td>
-                  <td>{fmtValue(f.mean)}</td>
-                  <td>{fmtValue(f.slope)}</td>
-                  <td>{fmtValue(f.intercept)}</td>
-                  <td>{f.r2 === null ? "–" : f.r2.toFixed(4)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-    </div>
-  );
-}
-
-/** The vehicle's texts: filter by level and words; click one to see its moment on the graph. A
- *  .bin's texts have no severity until a .tlog is linked. */
+/** The vehicle's texts: filter by level and words; point at one to mark its moment on the graph
+ *  (and the map), click it to keep the mark (the graph pans to it). The list follows the moment
+ *  pointed at anywhere (the graph, the map): its latest message lit and scrolled to. A .bin's
+ *  texts have no severity until a .tlog is linked. */
 function LogMessages() {
   const { summary } = useStore(docStore);
   const link = useStore(linkStore);
   const [filter, setFilter] = useState("");
   const [levels, setLevels] = useSetting(LEVELS_KEY, ALL_LEVELS);
+  const list = useRef<HTMLDivElement>(null);
+  // The pointer is in the list: it isn't scrolled under it.
+  const inList = useRef(false);
+  /** The times of the messages listed (in order), for the row of the moment. */
+  const times = useRef<number[]>([]);
+  // The row of the moment pointed at, lit through the DOM (a moving pointer doesn't redraw the
+  // list); again after the list changes (rows are reused, so every lit one is cleared).
+  useEffect(() => {
+    let lit: Element | null = null;
+    list.current?.querySelectorAll(".log-message.current").forEach((r) => r.classList.remove("current"));
+    const follow = () => {
+      const i = latestAt(times.current, cursorStore.get());
+      const row = i < 0 ? null : (list.current?.children[i] ?? null);
+      if (row === lit) return;
+      lit?.classList.remove("current");
+      row?.classList.add("current");
+      lit = row;
+      if (row && !inList.current) row.scrollIntoView?.({ block: "nearest" });
+    };
+    follow();
+    return cursorStore.subscribe(follow);
+  }, [summary, filter, levels]);
   if (!summary) return null;
   const q = filter.trim().toLowerCase();
   const counts = { error: 0, warn: 0, info: 0 };
   for (const t of summary.texts) counts[levelOf(t.severity)]++;
   const texts = summary.texts.filter((t) => levels[levelOf(t.severity)] && (!q || t.text.toLowerCase().includes(q)));
+  times.current = texts.map((t) => t.time);
   const unknown = summary.format === "bin" && !link.path && summary.texts.some((t) => t.severity === null);
   return (
     <div className="log-messages">
@@ -436,9 +383,17 @@ function LogMessages() {
           A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.
         </div>
       )}
-      <div className="log-messages-list">
+      <div
+        className="log-messages-list"
+        ref={list}
+        onPointerEnter={() => (inList.current = true)}
+        onPointerLeave={() => {
+          inList.current = false;
+          hoverMoment(null);
+        }}
+      >
         {texts.map((t, i) => (
-          <button key={i} className="log-message" onClick={() => showMoment(t.time)}>
+          <button key={i} className="log-message" onPointerEnter={() => hoverMoment(t.time)} onClick={() => showMoment(t.time)}>
             <span className="log-message-time">{fmtTime(t.time)}</span>
             <span className={`log-severity ${levelOf(t.severity)}`}>{t.severity === null ? "" : (SEVERITY_NAMES[t.severity] ?? t.severity)}</span>
             {t.text}
@@ -451,7 +406,7 @@ function LogMessages() {
 }
 
 /** A .bin's link to the .tlog of the same flight (its texts' severities): the one found, another
- *  picked, or unlink. The same in the toolbar and the Messages drawer. */
+ *  picked, or unlink. The same in the toolbar and the Messages panel. */
 function LinkControl() {
   const { summary } = useStore(docStore);
   const link = useStore(linkStore);
