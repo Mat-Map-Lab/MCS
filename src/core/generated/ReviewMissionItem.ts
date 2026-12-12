@@ -5,9 +5,13 @@
  */
 export type ReviewMissionItem = { 
 /**
- * Its number (0: home).
+ * Its number (ArduPilot: 0 is home).
  */
 seq: number, 
+/**
+ * It is the home position, not an item flown to.
+ */
+home: boolean, 
 /**
  * The MAVLink command (16: waypoint).
  */

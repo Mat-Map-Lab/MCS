@@ -60,13 +60,14 @@ export function pathColor(paths: ReviewPath[], i: number, colors: string[]): str
 }
 
 export function LogMap() {
-  const { summary } = useStore(docStore);
+  const { summary, id: logId } = useStore(docStore);
   const colors = useLineColors();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
-  const fitted = useRef<unknown>(null);
+  /** The log the map last moved to (a .tlog linked is the same log: the view stays). */
+  const fitted = useRef<number | null>(null);
   const [tip, setTip] = useState<Tip | null>(null);
   useMapTypeSync(map);
   const paths = summary?.paths ?? [];
@@ -146,8 +147,8 @@ export function LogMap() {
       geometry: { type: "LineString", coordinates: p.lon.map((lon, i) => [lon, p.lat[i]]) },
     }));
     (map.getSource("log-paths") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
-    if (summary && fitted.current !== summary && paths.length) {
-      fitted.current = summary;
+    if (summary && fitted.current !== logId && paths.length) {
+      fitted.current = logId;
       const b = new LngLatBounds();
       for (const p of paths) p.lon.forEach((lon, i) => b.extend([lon, p.lat[i]]));
       map.fitBounds(b, { padding: 40, duration: 0, maxZoom: 18 });
@@ -159,7 +160,7 @@ export function LogMap() {
   useEffect(() => {
     if (!map || !ready) return;
     const items = mission ? (summary?.mission ?? []).filter((i) => i.lat !== null && i.lon !== null) : [];
-    const route = items.filter((i) => i.seq > 0);
+    const route = items.filter((i) => !i.home);
     (map.getSource("log-mission") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
@@ -167,9 +168,9 @@ export function LogMap() {
     const doc = map.getContainer().ownerDocument;
     const markers: Marker[] = items.map((i) => {
       const el = doc.createElement("div");
-      el.className = `wp-marker ${i.seq === 0 ? "home" : ""}`;
-      el.textContent = i.seq === 0 ? "H" : String(i.seq);
-      el.title = `${i.seq === 0 ? "Home" : missionItemLabel(i)} (the mission as stored)`;
+      el.className = `wp-marker ${i.home ? "home" : ""}`;
+      el.textContent = i.home ? "H" : String(i.seq);
+      el.title = `${i.home ? "Home" : missionItemLabel(i)} (the mission as stored)`;
       return new Marker({ element: el }).setLngLat([i.lon!, i.lat!]).addTo(map);
     });
     const hits = mission ? (summary?.missionEvents ?? []).filter((e) => e.lat !== null && e.lon !== null).slice(0, MAX_HITS) : [];

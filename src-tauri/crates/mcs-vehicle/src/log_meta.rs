@@ -5,7 +5,8 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 
@@ -50,13 +51,20 @@ fn cache_file(cache_dir: &Path, family: &str) -> PathBuf {
     cache_dir.join(format!("{family}.LogMessages.xml"))
 }
 
-/// The vehicle's log documentation: the cached copy while fresh, else downloaded (when `online`),
-/// else the cached copy however old. Err when there is none.
+/// The vehicle's log documentation: the cached copy while fresh, else downloaded (when `online`,
+/// at most once an hour per vehicle type after a failure), else the cached copy however old. A
+/// cached copy that doesn't read as LogMessages.xml counts as none. Err when there is none.
 pub fn load(fw: Firmware, cache_dir: &Path, online: bool) -> Result<LogDocs, String> {
     let family = family(fw).ok_or("No log documentation for this vehicle type")?;
     let file = cache_file(cache_dir, family);
     let age = std::fs::metadata(&file).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
-    if online && age.is_none_or(|a| a > MAX_AGE) {
+    let kept = std::fs::read_to_string(&file).ok().and_then(|t| parse(&t).ok()).filter(|d| !d.messages.is_empty());
+    if let Some(docs) = &kept
+        && age.is_some_and(|a| a <= MAX_AGE)
+    {
+        return Ok(docs.clone());
+    }
+    if online && may_try(family) {
         match get_text(&format!("{SERVER}/{family}/LogMessages.xml"), MAX_BYTES) {
             // Kept only if it parses (a captive portal's page must not replace a good copy).
             Ok(text) => match parse(&text) {
@@ -68,9 +76,24 @@ pub fn load(fw: Firmware, cache_dir: &Path, online: bool) -> Result<LogDocs, Str
             },
             Err(e) => log::info!("log docs: {family} not downloaded ({e}); using the copy kept, if any"),
         }
+        tried(family);
     }
-    let text = std::fs::read_to_string(&file).map_err(|_| format!("No {family} log documentation (offline?)"))?;
-    parse(&text)
+    kept.ok_or_else(|| format!("No {family} log documentation (offline?)"))
+}
+
+/// After a failed download, how long until the next try (each log opened would try again).
+const RETRY: Duration = Duration::from_secs(3600);
+static FAILED: Mutex<Vec<(&'static str, Instant)>> = Mutex::new(Vec::new());
+
+fn may_try(family: &str) -> bool {
+    let failed = FAILED.lock().unwrap_or_else(|e| e.into_inner());
+    !failed.iter().any(|(f, at)| *f == family && at.elapsed() < RETRY)
+}
+
+fn tried(family: &'static str) {
+    let mut failed = FAILED.lock().unwrap_or_else(|e| e.into_inner());
+    failed.retain(|(f, _)| *f != family);
+    failed.push((family, Instant::now()));
 }
 
 /// ArduPilot's LogMessages.xml: <loggermessages><logformat name="ATT"><description>…

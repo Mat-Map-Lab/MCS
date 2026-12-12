@@ -310,7 +310,7 @@ export function timeTicks(view: Span, target: number): { ticks: number[]; places
 function useSeries(width: number): Map<string, ReviewSeries> {
   const plotted = useStore(plotStore);
   const view = useStore(viewStore);
-  const { summary } = useStore(docStore);
+  const { summary, id: doc } = useStore(docStore);
   const data = useStore(seriesStore);
   const setData = (m: Map<string, ReviewSeries>) => seriesStore.set(m);
   const asked = useRef(0);
@@ -334,7 +334,8 @@ function useSeries(width: number): Map<string, ReviewSeries> {
       // Out of date (or the graph is gone: another log's graph mustn't get this answer).
       if (asked.current === me) asked.current++;
     };
-  }, [summary, ids, view.from, view.to, width]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the log, not its texts (a .tlog linked)
+  }, [doc, ids, view.from, view.to, width]);
   return data;
 }
 

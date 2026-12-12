@@ -166,12 +166,12 @@ export interface Commands {
   relay_configure: { args: { config: RelayConfig }; result: RelayStatus };
   relay_kick: { args: { endpoint: string; client: number }; result: void };
   relay_status: { args: { }; result: RelayStatus };
-  review_close: { args: { }; result: void };
+  review_close: { args: { seq: number }; result: void };
   review_field_docs: { args: { }; result: LogDocs };
   review_find_tlogs: { args: { }; result: Array<TlogMatch> };
   review_fit: { args: { ids: Array<string>; from: number; to: number }; result: Array<ReviewFit> };
   review_link_tlog: { args: { path: string }; result: ReviewLink };
-  review_open: { args: { path: string }; result: ReviewSummary };
+  review_open: { args: { path: string; seq: number }; result: ReviewSummary };
   review_param_docs: { args: { }; result: MetaSet };
   review_series: { args: { ids: Array<string>; from: number; to: number; columns: number }; result: Array<ReviewSeries> };
   review_startup_file: { args: { }; result: string | null };

@@ -73,8 +73,9 @@ struct Opened {
 /// The log open on the LOG REVIEW screen.
 #[derive(Default)]
 pub(crate) struct OpenReview {
-    /// The log open, and how many opens and closes there have been (an open that finishes
-    /// after a later open or a close began is dropped: it is no longer what the screen shows).
+    /// The log open, and the latest open or close the screen asked for (its number, counting
+    /// up: an open that finishes after a later open or close was asked for is dropped, it is no
+    /// longer what the screen shows; asks can arrive out of order, so their numbers decide).
     log: Mutex<(u64, Option<Arc<Opened>>)>,
     /// The file MCS was started with has been handed to the UI.
     startup_taken: AtomicBool,
@@ -89,14 +90,18 @@ impl OpenReview {
         self.log.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// An open or a close begins: the ones before it are out of date.
-    fn begin(&self) -> u64 {
+    /// Open `n` begins: the asks before it are out of date. False: a later one came first.
+    fn begin(&self, n: u64) -> bool {
         let mut slot = self.slot();
-        slot.0 += 1;
-        slot.0
+        if n < slot.0 {
+            return false;
+        }
+        slot.0 = n;
+        true
     }
 
-    /// The log opened by open `n`, unless another open or a close began since. Whether it was kept.
+    /// The log opened by open `n`, unless a later open or close was asked for since. Whether it
+    /// was kept.
     fn commit(&self, n: u64, opened: Opened) -> bool {
         let mut slot = self.slot();
         if slot.0 != n {
@@ -106,10 +111,13 @@ impl OpenReview {
         true
     }
 
-    fn close(&self) {
+    /// Close `n`, unless a later open was asked for (it came first).
+    fn close(&self, n: u64) {
         let mut slot = self.slot();
-        slot.0 += 1;
-        slot.1 = None;
+        if n >= slot.0 {
+            slot.0 = n;
+            slot.1 = None;
+        }
     }
 }
 
@@ -154,7 +162,7 @@ fn firmware_of(banner: Option<&str>) -> Firmware {
     match banner.unwrap_or("") {
         b if b.starts_with("ArduPlane") => Firmware::ArduPlane,
         b if b.starts_with("ArduCopter") => Firmware::ArduCopter,
-        b if b.starts_with("ArduRover") => Firmware::ArduRover,
+        b if b.starts_with("ArduRover") || b.starts_with("Rover V") => Firmware::ArduRover,
         b if b.starts_with("ArduSub") => Firmware::ArduSub,
         _ => Firmware::Unknown,
     }
@@ -212,21 +220,17 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
     let log = TlogReview::open(path)?;
     let firmware = log.firmware();
     let texts: Vec<ReviewText> = log.texts().into_iter().map(review_text).collect();
-    const VEHICLES: [&str; 4] = ["ArduPlane", "ArduCopter", "ArduRover", "ArduSub"];
-    let banner = texts.iter().map(|t| &t.text).find(|t| VEHICLES.iter().any(|v| t.starts_with(v))).cloned();
-    let version = banner.as_deref().and_then(FirmwareVersion::from_banner);
+    // The first text that is a vehicle-and-version banner ("ArduPlane V4.5.7 (…)").
+    let (banner, version) = texts.iter().find_map(|t| Some((t.text.clone(), FirmwareVersion::from_banner(&t.text)?))).unzip();
     let mission: Vec<ReviewMissionItem> = log
         .mission()
         .into_iter()
-        .map(|i| ReviewMissionItem { seq: i.seq, command: i.command, name: command_name(i.command), lat: i.lat, lon: i.lon, alt: i.alt })
+        .map(|i| ReviewMissionItem { seq: i.seq, home: i.home, command: i.command, name: command_name(i.command), lat: i.lat, lon: i.lon, alt: i.alt })
         .collect();
     let mission_events = log
         .reached()
         .into_iter()
-        .map(|r| {
-            let item = mission.iter().find(|i| i.seq == r.seq);
-            ReviewMissionEvent { time: r.time, seq: r.seq, command: item.map(|i| i.command), name: item.map(|i| i.name.clone()).unwrap_or_default(), lat: r.lat, lon: r.lon, reached: true }
-        })
+        .map(|r| ReviewMissionEvent { time: r.time, seq: r.seq, command: r.command, name: r.command.map(command_name).unwrap_or_default(), lat: r.lat, lon: r.lon, reached: true })
         .collect();
     let summary = ReviewSummary {
         path: path.display().to_string(),
@@ -258,9 +262,13 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
 }
 
 /// Open a log (the one open before is closed): a .tlog by its name, anything else as a .bin.
+/// `seq`: this ask's number (the screen counts its opens and closes up).
 #[tauri::command]
-pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String) -> Result<ReviewSummary, String> {
-    let n = state.begin();
+pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String, seq: f64) -> Result<ReviewSummary, String> {
+    let n = seq as u64;
+    if !state.begin(n) {
+        return Err(SUPERSEDED.into());
+    }
     let (opened, summary) = tauri::async_runtime::spawn_blocking(move || {
         let path = Path::new(&path);
         if is_tlog(path) { open_tlog(path) } else { open_bin(path) }
@@ -268,15 +276,17 @@ pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String) -> R
     .await
     .map_err(|e| e.to_string())??;
     if !state.commit(n, opened) {
-        return Err("Another log was opened, or the log closed, while this one was read".into());
+        return Err(SUPERSEDED.into());
     }
     Ok(summary)
 }
 
-/// Close the open log (its memory is freed).
+const SUPERSEDED: &str = "Another log was opened, or the log closed, while this one was read";
+
+/// Close the open log (its memory is freed). `seq`: as `review_open`'s.
 #[tauri::command]
-pub(crate) async fn review_close(state: State<'_, OpenReview>) -> Result<(), String> {
-    state.close();
+pub(crate) async fn review_close(state: State<'_, OpenReview>, seq: f64) -> Result<(), String> {
+    state.close(seq as u64);
     Ok(())
 }
 
@@ -416,7 +426,7 @@ const MAX_FILES: usize = 20_000;
 
 /// The .tlogs recorded while the open .bin was logging, the most time in common first: in the
 /// telemetry log folder (and its vehicle folders) and the .bin's own folder. A .tlog's span is
-/// from its first record's time to when the file was last written. None for a .bin without GPS
+/// from its first record's time to its last's. None for a .bin without GPS
 /// time (its clock can't be compared).
 #[tauri::command]
 pub(crate) async fn review_find_tlogs<R: Runtime>(app: AppHandle<R>, app_state: State<'_, crate::AppState>, state: State<'_, OpenReview>) -> Result<Vec<TlogMatch>, String> {
@@ -468,18 +478,40 @@ fn tlogs_in(dir: &Path, depth: u32, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// A .tlog's first record's time and when it was last written (ms since 1970, UTC).
+/// A .tlog's first and last records' times (ms since 1970, UTC). Only its start and its end are
+/// read.
 fn tlog_span(p: &Path) -> Option<(f64, f64)> {
-    use std::io::Read;
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(p).ok()?;
     let mut head = [0u8; 8];
-    std::fs::File::open(p).ok()?.read_exact(&mut head).ok()?;
-    let from = u64::from_be_bytes(head) as f64 / 1000.0;
+    f.read_exact(&mut head).ok()?;
+    let from = u64::from_be_bytes(head);
     // A plausible time (2000 – 2100), not a damaged file.
-    if !(946_684_800_000.0..4_102_444_800_000.0).contains(&from) {
+    if !(946_684_800_000_000..4_102_444_800_000_000).contains(&from) {
         return None;
     }
-    let to = std::fs::metadata(p).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs_f64() * 1000.0;
-    Some((from, to.max(from)))
+    let len = f.metadata().ok()?.len();
+    let tail = len.min(TLOG_TAIL);
+    f.seek(SeekFrom::Start(len - tail)).ok()?;
+    let mut buf = Vec::with_capacity(tail as usize);
+    f.take(tail).read_to_end(&mut buf).ok()?;
+    let to = last_record_time(&buf, from).unwrap_or(from);
+    Some((from as f64 / 1000.0, to as f64 / 1000.0))
+}
+
+/// How much of a .tlog's end is read for its last record.
+const TLOG_TAIL: u64 = 64 << 10;
+
+/// The latest record time in a stretch of a .tlog (each record: the PC's time, µs, big-endian,
+/// then a MAVLink frame): a time within a day after `from` followed by a frame's first byte.
+/// The stretch may start mid-record, so every place is tried.
+fn last_record_time(buf: &[u8], from: u64) -> Option<u64> {
+    const DAY_US: u64 = 86_400_000_000;
+    (0..buf.len().saturating_sub(8))
+        .filter(|&i| matches!(buf[i + 8], 0xFD | 0xFE))
+        .map(|i| u64::from_be_bytes(buf[i..i + 8].try_into().unwrap()))
+        .filter(|&t| t >= from && t - from <= DAY_US)
+        .max()
 }
 
 /// A log file MCS was started with ("Open with", or a file dropped on mcs.exe), once.
@@ -547,13 +579,21 @@ mod tests {
     fn an_open_overtaken_by_another_or_a_close_is_dropped() {
         let opened = || Opened { path: PathBuf::new(), source: Source::Bin(tiny_log()), firmware: Firmware::Unknown, version: None };
         let s = OpenReview::default();
-        let (a, b) = (s.begin(), s.begin());
-        assert!(s.commit(b, opened()), "the latest");
-        assert!(!s.commit(a, opened()), "the earlier one, finishing later");
-        let c = s.begin();
-        s.close();
-        assert!(!s.commit(c, opened()), "closed meanwhile");
+        assert!(s.begin(1) && s.begin(2));
+        assert!(s.commit(2, opened()), "the latest");
+        assert!(!s.commit(1, opened()), "the earlier one, finishing later");
+        assert!(s.begin(3));
+        s.close(4);
+        assert!(!s.commit(3, opened()), "closed meanwhile");
         assert!(s.get().is_err());
+        // Asks arriving out of order: open 6 before close 5, open 8 before open 7.
+        assert!(s.begin(6));
+        s.close(5);
+        assert!(s.commit(6, opened()), "an earlier close arriving late doesn't close it");
+        assert!(s.begin(8));
+        assert!(!s.begin(7), "an earlier open arriving late doesn't start");
+        assert!(s.commit(8, opened()));
+        assert!(s.get().is_ok());
     }
 
     fn tiny_log() -> Log {
@@ -569,17 +609,27 @@ mod tests {
         let sub = dir.join("FIXED_WING").join("1");
         std::fs::create_dir_all(&sub).unwrap();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as f64;
-        let write = |p: PathBuf, start_ms: f64| std::fs::write(p, ((start_ms * 1000.0) as u64).to_be_bytes()).unwrap();
-        // Written now: recording from 10 min ago and from 2 min ago.
-        write(sub.join("long.tlog"), now - 600_000.0);
-        write(dir.join("short.tlog"), now - 120_000.0);
-        write(dir.join("other.bin"), now - 600_000.0);
+        // Two records (a time, then a frame's first byte and a little of it): the first and last.
+        let write = |p: PathBuf, from_ms: f64, to_ms: f64| {
+            let mut b = Vec::new();
+            for ms in [from_ms, to_ms] {
+                b.extend(((ms * 1000.0) as u64).to_be_bytes());
+                b.extend([0xFD, 1, 0, 0, 0, 1, 1, 0, 0, 0]);
+            }
+            std::fs::write(p, b).unwrap();
+        };
+        // Recording from 10 min ago and from 2 min ago, both until 1 min ago; an old one copied
+        // here now (written now, recorded hours ago).
+        write(sub.join("long.tlog"), now - 600_000.0, now - 60_000.0);
+        write(dir.join("short.tlog"), now - 120_000.0, now - 60_000.0);
+        write(dir.join("copied.tlog"), now - 10_800_000.0, now - 10_000_000.0);
+        write(dir.join("other.bin"), now - 600_000.0, now - 60_000.0);
         std::fs::write(dir.join("damaged.tlog"), [0u8; 3]).unwrap();
         // The .bin: from 15 min ago to 1 min ago (in common: 9 min with one, 1 min with the other).
         let found = find_tlogs(&[dir.clone(), dir.clone()], now - 900_000.0, now - 60_000.0);
         let _ = std::fs::remove_dir_all(&dir);
         let names: Vec<_> = found.iter().map(|m| file_name(Path::new(&m.path))).collect();
         assert_eq!(names, ["long.tlog", "short.tlog"], "the most in common first, each once");
-        assert!(found.iter().all(|m| m.overlap > 0.0));
+        assert!((found[0].overlap - 540.0).abs() < 0.01 && (found[1].overlap - 60.0).abs() < 0.01, "{found:?}");
     }
 }

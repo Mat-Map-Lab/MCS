@@ -25,12 +25,15 @@ export interface Span {
 
 export interface DocState {
   summary: ReviewSummary | null;
+  /** Which opening of a log this is (another log, or the same opened again, has another; a
+   *  .tlog linked keeps it): what was worked out for the log before is out of date. */
+  id: number;
   /** The file being opened. */
   opening: string | null;
   error: string | null;
 }
 
-export const docStore = createStore<DocState>({ summary: null, opening: null, error: null });
+export const docStore = createStore<DocState>({ summary: null, id: 0, opening: null, error: null });
 
 /** A .tlog linked to the open .bin for its texts' severities (a .bin records none for them). */
 export interface LinkState {
@@ -101,20 +104,19 @@ export function levelOf(severity: number | null): Level {
 /** MAV_SEVERITY's short names (as the Messages panel shows them). */
 export const SEVERITY_NAMES = ["EMERG", "ALERT", "CRIT", "ERROR", "WARN", "NOTICE", "INFO", "DEBUG"];
 
-/** Link a .tlog of the same flight to the open .bin: its texts get their severity. */
 /** Link a .tlog to the open .bin: its texts take the .tlog's severities. */
 export async function linkTlog(path: string): Promise<void> {
-  const me = opened;
+  const me = shown;
   linkStore.set({ ...linkStore.get(), busy: true, error: null });
   try {
     const r = await api.reviewLinkTlog(path);
     const doc = docStore.get();
-    if (me !== opened || !doc.summary) return;
+    if (me !== shown || !doc.summary) return;
     const original = linkStore.get().original ?? doc.summary.texts;
     docStore.set({ ...doc, summary: { ...doc.summary, texts: r.texts } });
     linkStore.set({ ...linkStore.get(), path, matched: r.matched, total: r.total, busy: false, original });
   } catch (e) {
-    if (me === opened) linkStore.set({ ...linkStore.get(), busy: false, error: String(e) });
+    if (me === shown) linkStore.set({ ...linkStore.get(), busy: false, error: String(e) });
   }
 }
 
@@ -141,51 +143,61 @@ export const MIN_SPAN = 0.01;
 
 export const fieldId = (message: string, field: string) => `${message}.${field}`;
 
-let opened = 0;
+/** Opens and closes asked of Rust, numbered (counting up, from the clock so a reload keeps
+ *  counting up): asks can arrive out of order, Rust goes by the number. */
+let asked = Date.now() * 1000;
+/** The ask whose log is shown (its answers to later asks are the ones still wanted). */
+let shown = asked;
 
-/** Open a log; what was plotted stays plotted where the new log has it. */
+/** Open a log; what was plotted stays plotted where the new log has it. Until it is open the
+ *  log shown before stays, linking and all (a log that fails to open changes nothing). */
 export async function openLog(path: string): Promise<void> {
-  const me = ++opened;
+  const me = ++asked;
   docStore.set({ ...docStore.get(), opening: path, error: null });
   try {
-    const summary = await api.reviewOpen(path);
-    if (me !== opened) return;
+    const summary = await api.reviewOpen(path, me);
+    if (me !== asked) return;
+    shown = me;
     const ids = new Set(summary.messages.flatMap((m) => m.fields.map((f) => fieldId(m.name, f.name))));
     plotStore.update((p) => p.filter((x) => ids.has(x.id)));
     viewStore.set({ from: 0, to: Math.max(summary.duration, MIN_SPAN) });
     selectionStore.set(null);
     fitStore.set(null);
     cursorStore.set(null);
+    seriesStore.set(new Map()); // the log before's values
     docsStore.set(null);
     fieldDocsStore.set(null);
-    docStore.set({ summary, opening: null, error: null });
-    if (summary.format === "bin") api.reviewFieldDocs().then((d) => me === opened && fieldDocsStore.set(d)).catch(() => {}); // offline, none kept: names only
+    docStore.set({ summary, id: me, opening: null, error: null });
+    if (summary.format === "bin") api.reviewFieldDocs().then((d) => me === shown && fieldDocsStore.set(d)).catch(() => {}); // offline, none kept: names only
     linkStore.set(NO_LINK);
     remember(path, true);
     // A .bin: look for the .tlog recorded during the same flight.
     if (summary.format === "bin")
       api
         .reviewFindTlogs()
-        .then((found) => me === opened && linkStore.set({ ...linkStore.get(), found }))
-        .catch(() => me === opened && linkStore.set({ ...linkStore.get(), found: [] }));
+        .then((found) => me === shown && linkStore.set({ ...linkStore.get(), found }))
+        .catch(() => me === shown && linkStore.set({ ...linkStore.get(), found: [] }));
     if (summary.firmware !== "Unknown" && summary.params.length)
-      api.reviewParamDocs().then((d) => me === opened && docsStore.set(d)).catch(() => {}); // offline, no docs: names only
+      api.reviewParamDocs().then((d) => me === shown && docsStore.set(d)).catch(() => {}); // offline, no docs: names only
   } catch (e) {
-    if (me === opened) docStore.set({ ...docStore.get(), opening: null, error: String(e) });
-    if (me === opened) remember(path, false); // gone or not a log: off the recent list
+    if (me !== asked) return; // a later open or close took over
+    docStore.set({ ...docStore.get(), opening: null, error: String(e) });
+    remember(path, false); // gone or not a log: off the recent list
   }
 }
 
 export function closeLog() {
-  opened++;
-  docStore.set({ summary: null, opening: null, error: null });
+  const me = ++asked;
+  shown = me;
+  docStore.set({ summary: null, id: me, opening: null, error: null });
   linkStore.set(NO_LINK);
   selectionStore.set(null);
   fitStore.set(null);
   cursorStore.set(null);
+  seriesStore.set(new Map());
   docsStore.set(null);
   fieldDocsStore.set(null);
-  api.reviewClose().catch(() => {});
+  api.reviewClose(me).catch(() => {});
 }
 
 /** Click on a field: on `axis` if it isn't, off if it already is there. */

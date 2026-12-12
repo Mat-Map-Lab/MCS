@@ -499,9 +499,15 @@ fn download_release_file(family: &str, r: Release, vehicle: &str, to: &Path) -> 
 
 pub(crate) fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| e.to_string())?;
-    let tmp = to.with_extension("tmp");
-    std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, to).map_err(|e| e.to_string())
+    // Its own temporary file (two writers of the same file mustn't truncate each other's).
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let tmp = to.with_extension(format!("{}.{n}.tmp", std::process::id()));
+    let done = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, to));
+    if done.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    done.map_err(|e| e.to_string())
 }
 
 fn gzip(bytes: &[u8]) -> Vec<u8> {

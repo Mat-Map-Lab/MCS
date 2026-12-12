@@ -193,8 +193,8 @@ export const api = {
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
   // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
   /** Open a log (closing the one open); everything the screen lists comes back at once. */
-  reviewOpen: (path: string) => call("review_open", { path }),
-  reviewClose: () => call("review_close"),
+  reviewOpen: (path: string, seq: number) => call("review_open", { path, seq }),
+  reviewClose: (seq: number) => call("review_close", { seq }),
   /** Fields' values over [from, to] (seconds from the log's start), thinned for `columns` pixels. */
   reviewSeries: (ids: string[], from: number, to: number, columns: number) => call("review_series", { ids, from, to, columns }),
   /** Each field over [from, to] summed up, with its straight-line fit. */

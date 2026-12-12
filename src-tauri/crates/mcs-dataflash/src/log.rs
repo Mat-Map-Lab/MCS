@@ -214,8 +214,10 @@ pub struct ReviewPath {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct ReviewMissionItem {
-    /// Its number (0: home).
+    /// Its number (ArduPilot: 0 is home).
     pub seq: u32,
+    /// It is the home position, not an item flown to.
+    pub home: bool,
     /// The MAVLink command (16: waypoint).
     pub command: u16,
     /// The command's short name, as PLAN shows it ("WAYPOINT"; filled in by the app).
@@ -625,12 +627,13 @@ impl Log {
             let Some(text) = self.raw_text_of(o, f, "Message") else { continue };
             let id = self.number_of(o, f, "ID").filter(|v| v.is_finite()).map_or(0, |v| v as i64);
             let seq = self.number_of(o, f, "Seq").filter(|v| v.is_finite()).map_or(0, |v| v as i64);
-            if id != 0 && seq > 0 {
-                if let Some(&(i, _)) = open.get(&id).filter(|&&(_, last)| last + 1 == seq) {
-                    out[i].text.push_str(&text);
-                    open.insert(id, (i, seq));
-                    continue;
-                }
+            if id != 0
+                && seq > 0
+                && let Some(&(i, _)) = open.get(&id).filter(|&&(_, last)| last.checked_add(1) == Some(seq))
+            {
+                out[i].text.push_str(&text);
+                open.insert(id, (i, seq));
+                continue;
             }
             if id != 0 {
                 open.insert(id, (out.len(), seq));
@@ -666,19 +669,23 @@ impl Log {
 
     /// The firmware banner ("ArduPlane V4.5.7 (…)"): the first text naming an ArduPilot vehicle.
     pub fn banner(&self) -> Option<String> {
-        const NAMES: [&str; 6] = ["ArduPlane", "ArduCopter", "ArduRover", "ArduSub", "Blimp", "AntennaTracker"];
+        const NAMES: [&str; 7] = ["ArduPlane", "ArduCopter", "ArduRover", "Rover V", "ArduSub", "Blimp", "AntennaTracker"];
         self.texts().into_iter().map(|t| t.text).find(|t| NAMES.iter().any(|n| t.starts_with(n)))
     }
 
     /// Flight mode changes (MODE), named by `name` (the firmware's mode number → its name).
+    /// In time order (equal times: file order).
     pub fn modes(&self, name: impl Fn(u32) -> String) -> Vec<ReviewMode> {
-        self.each("MODE")
+        let mut out: Vec<ReviewMode> = self
+            .each("MODE")
             .into_iter()
             .filter_map(|(o, t, f)| {
                 let n = self.number_of(o, f, "ModeNum").or_else(|| self.number_of(o, f, "Mode"))?;
                 (n.is_finite() && n >= 0.0).then(|| ReviewMode { time: self.seconds(t), number: n as u32, name: name(n as u32) })
             })
-            .collect()
+            .collect();
+        out.sort_by(|a, b| a.time.total_cmp(&b.time));
+        out
     }
 
     /// Position tracks: each GPS (with a 3D fix), then the EKF's estimate (POS), each thinned to
@@ -687,8 +694,8 @@ impl Log {
         let mut out = Vec::new();
         let gps: Vec<&Group> = self.groups.iter().filter(|g| self.formats[&g.msg].name == "GPS").collect();
         for g in &gps {
-            let label = match (g.instance, gps.len()) {
-                (Some(i), n) if n > 1 => format!("GPS {}", i + 1),
+            let label = match (g.instance.and_then(|i| i.checked_add(1)), gps.len()) {
+                (Some(i), n) if n > 1 => format!("GPS {i}"),
                 _ => "GPS".to_string(),
             };
             out.extend(self.path_of(g, label, max_points, |o, f| self.number_of(o, f, "Status").is_none_or(|s| s >= 3.0)));
@@ -704,18 +711,26 @@ impl Log {
         f.column("Lat")?;
         let lon_name = if f.column("Lng").is_some() { "Lng" } else { "Lon" };
         let mut p = ReviewPath { name: g.name.clone(), label, time: vec![], lat: vec![], lon: vec![], alt: vec![] };
-        let kept: Vec<(usize, i64)> = g.offsets.iter().zip(&g.times).map(|(&o, &t)| (o, t)).filter(|&(o, _)| keep(o, f)).collect();
-        let stride = kept.len().div_ceil(max_points.max(1)).max(1);
-        for (i, &(o, t)) in kept.iter().enumerate() {
-            if i % stride != 0 && i + 1 != kept.len() {
+        // The valid positions first (an invalid one doesn't use up a point), in time order.
+        let mut valid: Vec<(f64, f64, f64, usize)> = g
+            .offsets
+            .iter()
+            .zip(&g.times)
+            .filter(|&(&o, _)| keep(o, f))
+            .filter_map(|(&o, &t)| {
+                let (lat, lon) = (self.number_of(o, f, "Lat")?, self.number_of(o, f, lon_name)?);
+                // 0,0 is what a position reads before there is one.
+                let ok = lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0 && (lat.abs() >= 1e-6 || lon.abs() >= 1e-6);
+                ok.then(|| (self.seconds(t), lat, lon, o))
+            })
+            .collect();
+        valid.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let stride = valid.len().div_ceil(max_points.max(1)).max(1);
+        for (i, &(t, lat, lon, o)) in valid.iter().enumerate() {
+            if i % stride != 0 && i + 1 != valid.len() {
                 continue;
             }
-            let (Some(lat), Some(lon)) = (self.number_of(o, f, "Lat"), self.number_of(o, f, lon_name)) else { continue };
-            // 0,0 is what a position reads before there is one.
-            if !lat.is_finite() || !lon.is_finite() || lat.abs() > 90.0 || lon.abs() > 180.0 || (lat.abs() < 1e-6 && lon.abs() < 1e-6) {
-                continue;
-            }
-            p.time.push(self.seconds(t));
+            p.time.push(t);
             p.lat.push(lat);
             p.lon.push(lon);
             p.alt.push(self.number_of(o, f, "Alt").filter(|a| a.is_finite()).unwrap_or(0.0));
@@ -724,7 +739,8 @@ impl Log {
     }
 
     /// The mission as the vehicle last stored it: the last complete list of CMD messages (the
-    /// vehicle logs the whole mission when logging starts and when one is uploaded).
+    /// vehicle logs the whole mission when logging starts and when one is uploaded); none
+    /// complete: none.
     pub fn mission(&self) -> Vec<ReviewMissionItem> {
         let mut runs: Vec<(Vec<ReviewMissionItem>, f64)> = Vec::new();
         for (o, _, f) in self.each("CMD") {
@@ -734,6 +750,7 @@ impl Log {
             let at = lat.abs() > 1e-6 || lon.abs() > 1e-6;
             let item = ReviewMissionItem {
                 seq: seq as u32,
+                home: seq == 0.0,
                 command: command as u16,
                 name: String::new(),
                 lat: at.then_some(lat),
@@ -745,8 +762,9 @@ impl Log {
                 _ => runs.push((vec![item], num("CTot").unwrap_or(0.0))),
             }
         }
+        // A list cut short (the log ended, or began, in the middle of one) is not the mission.
         let complete = runs.iter().rposition(|(run, total)| run.len() as f64 >= *total);
-        complete.or(runs.len().checked_sub(1)).map(|i| runs.swap_remove(i).0).unwrap_or_default()
+        complete.map(|i| runs.swap_remove(i).0).unwrap_or_default()
     }
 
     /// Mission items as they started (MISE), each with where the vehicle was; logs without MISE:
@@ -772,12 +790,15 @@ impl Log {
                 })
                 .collect();
         }
-        // Where the vehicle was: the full-rate position (each record's own latitude and
-        // longitude), the last at or before the moment; none before it: unknown.
-        let track = ["POS", "GPS"].iter().map(|k| self.positions(k)).find(|p| !p.is_empty()).unwrap_or_default();
+        // Where the vehicle was: the last full-rate position (each record's own latitude and
+        // longitude) at or before the moment, the EKF's, else the GPS's; none before it: unknown.
+        let tracks = [self.positions("POS"), self.positions("GPS")];
         for e in &mut out {
-            let i = track.partition_point(|p| p.0 <= e.time);
-            if let Some(&(_, la, lo)) = i.checked_sub(1).map(|i| &track[i]) {
+            let at = tracks.iter().find_map(|track| {
+                let i = track.partition_point(|p| p.0 <= e.time);
+                i.checked_sub(1).map(|i| (track[i].1, track[i].2))
+            });
+            if let Some((la, lo)) = at {
                 (e.lat, e.lon) = (Some(la), Some(lo));
             }
         }
@@ -953,6 +974,49 @@ mod tests {
         w.msg(mise, &[W::Q(3_000_000), W::H(3), W::H(2), W::H(16)]);
         let e = Log::parse(w.finish()).unwrap().mission_events();
         assert_eq!((e[0].lat, e[1].lat, e[1].lon), (None, Some(38.5), Some(-77.0)));
+    }
+
+    #[test]
+    fn an_event_takes_the_gps_position_when_the_ekf_has_none_yet() {
+        let mut w = Writer::new();
+        let gps = w.format("GPS", "QLLf", "TimeUS,Lat,Lng,Alt", None);
+        let mise = w.format("MISE", "QHHH", "TimeUS,CTot,CNum,CId", None);
+        let pos = w.format("POS", "QLLf", "TimeUS,Lat,Lng,Alt", None);
+        w.msg(gps, &[W::Q(1_000_000), W::L(385_000_000), W::L(-770_000_000), W::F(1.0)]);
+        w.msg(mise, &[W::Q(2_000_000), W::H(2), W::H(1), W::H(16)]);
+        w.msg(pos, &[W::Q(3_000_000), W::L(386_000_000), W::L(-771_000_000), W::F(1.0)]);
+        w.msg(mise, &[W::Q(4_000_000), W::H(2), W::H(2), W::H(16)]);
+        let e = Log::parse(w.finish()).unwrap().mission_events();
+        assert_eq!((e[0].lat, e[1].lat), (Some(38.5), Some(38.6)), "the GPS's before the EKF's start, the EKF's after");
+    }
+
+    #[test]
+    fn modes_and_tracks_in_time_order_a_cut_mission_is_none() {
+        let mut w = Writer::new();
+        let mode = w.format("MODE", "QMB", "TimeUS,Mode,ModeNum", None);
+        let pos = w.format("POS", "QLLf", "TimeUS,Lat,Lng,Alt", None);
+        let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
+        let msg = w.format("MSG", "QBBZ", "TimeUS,ID,Seq,Message", None);
+        for t in [1, 3, 2] {
+            w.msg(mode, &[W::Q(t * 1_000_000), W::B(t as u8), W::B(t as u8)]);
+        }
+        // Six positions, every other one invalid (0, 0): thinned to 3, all valid, in time order.
+        for (t, lat) in [(6, 0), (5, 385), (4, 0), (3, 384), (2, 0), (1, 383)] {
+            w.msg(pos, &[W::Q(t * 1_000_000), W::L(lat * 1_000_000), W::L(if lat == 0 { 0 } else { -770_000_000 }), W::F(1.0)]);
+        }
+        // Two items of three: the log began in the middle of the list.
+        w.msg(cmd, &[W::Q(1_000_000), W::H(3), W::H(1), W::H(16), W::L(0), W::L(0), W::F(0.0)]);
+        w.msg(cmd, &[W::Q(1_000_000), W::H(3), W::H(2), W::H(16), W::L(0), W::L(0), W::F(0.0)]);
+        // A damaged piece number (255) and the next: no overflow, not joined.
+        w.msg(msg, &[W::Q(1_000_000), W::B(7), W::B(255), W::Z("one")]);
+        w.msg(msg, &[W::Q(1_000_000), W::B(7), W::B(0), W::Z("two")]);
+        let log = Log::parse(w.finish()).unwrap();
+        assert_eq!(log.modes(|n| n.to_string()).iter().map(|m| m.number).collect::<Vec<_>>(), [1, 2, 3]);
+        let p = &log.paths(3)[0];
+        assert!(p.lat.iter().zip([38.3, 38.4, 38.5]).all(|(a, b)| (a - b).abs() < 1e-9), "{:?}", p.lat);
+        assert!(p.time.windows(2).all(|t| t[0] < t[1]));
+        assert!(log.mission().is_empty(), "a list cut short isn't the mission");
+        assert_eq!(log.texts().len(), 2);
     }
 
     #[test]

@@ -34,9 +34,9 @@ const SUMMARY: ReviewSummary = {
   modes: [{ time: 0, number: 10, name: "Auto" }],
   paths: [],
   mission: [
-    { seq: 0, command: 16, name: "WAYPOINT", lat: 38.55, lon: -77.2, alt: 0 },
-    { seq: 1, command: 22, name: "TAKEOFF", lat: null, lon: null, alt: 50 },
-    { seq: 2, command: 16, name: "WAYPOINT", lat: 38.56, lon: -77.21, alt: 100 },
+    { seq: 0, home: true, command: 16, name: "WAYPOINT", lat: 38.55, lon: -77.2, alt: 0 },
+    { seq: 1, home: false, command: 22, name: "TAKEOFF", lat: null, lon: null, alt: 50 },
+    { seq: 2, home: false, command: 16, name: "WAYPOINT", lat: 38.56, lon: -77.21, alt: 100 },
   ],
   missionEvents: [
     { time: 2, seq: 1, command: 22, name: "TAKEOFF", lat: 38.55, lon: -77.2, reached: false },
@@ -87,7 +87,7 @@ describe("LOG REVIEW", () => {
     await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
-    expect(sent("review_open")).toEqual([{ path: SUMMARY.path }]);
+    expect(sent("review_open")).toEqual([{ path: SUMMARY.path, seq: expect.any(Number) }]);
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { filters: { extensions: string[] }[] } };
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
     expect(screen.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
@@ -209,6 +209,43 @@ describe("LOG REVIEW", () => {
     expect(app.calls.filter((c) => c.cmd === "plugin:dialog|open")).toHaveLength(1);
   });
 
+  it("keeps the log shown, its link and its values, until another log is open", async () => {
+    let linked: (v: unknown) => void = () => {};
+    let refused: (e: unknown) => void = () => {};
+    app = await startApp({
+      connected: false,
+      reply: (cmd, args) => {
+        if (cmd === "review_open" && args.path === SUMMARY.path) return SUMMARY;
+        if (cmd === "review_open") return new Promise((_, no) => (refused = no));
+        if (cmd === "review_link_tlog") return new Promise((ok) => (linked = ok));
+        if (cmd === "review_find_tlogs") return [];
+        if (cmd === "review_series") return (args.ids as string[]).map((id) => ({ id, time: [0, 10], value: [1, 2], samples: 2 }));
+        return undefined;
+      },
+    });
+    const store = await import("./reviewStore");
+    await store.openLog(SUMMARY.path);
+    store.seriesStore.set(new Map([["ATT.Roll", { id: "ATT.Roll", time: [0], value: [1], samples: 1 }]]));
+    const link = store.linkTlog("C:\logs\flight.tlog");
+    // Another log asked for while linking; it fails to open.
+    const other = store.openLog("C:\logs\gone.BIN");
+    refused("not found");
+    await other;
+    expect(store.docStore.get().summary?.path).toBe(SUMMARY.path);
+    expect(store.seriesStore.get().size).toBe(1);
+    // The link still finishes (it isn't left "Linking…").
+    linked(LINKED);
+    await link;
+    expect(store.linkStore.get()).toMatchObject({ busy: false, path: "C:\logs\flight.tlog", matched: LINKED.matched });
+    // The log opened again: the values worked out before are gone; closed: Rust told after the opens.
+    await store.openLog(SUMMARY.path);
+    expect(store.seriesStore.get().size).toBe(0);
+    store.closeLog();
+    const seqs = app.commands().filter((c) => c.cmd === "review_open" || c.cmd === "review_close").map((c) => c.args.seq as number);
+    expect(seqs).toEqual([...seqs].sort((x, y) => x - y));
+    expect(new Set(seqs).size).toBe(4);
+  });
+
   it("lists the logs opened last to open again", async () => {
     const store = await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
@@ -218,7 +255,9 @@ describe("LOG REVIEW", () => {
     expect(screen.getByRole("combobox", { name: "Open a recent log" })).toBeInTheDocument();
     fireEvent.click(again);
     await opened("00000004.BIN");
-    expect(sent("review_open")).toEqual([{ path: SUMMARY.path }, { path: SUMMARY.path }]);
+    const opens = sent("review_open") as { path: string; seq: number }[];
+    expect(opens.map((o) => o.path)).toEqual([SUMMARY.path, SUMMARY.path]);
+    expect(opens[1].seq).toBeGreaterThan(opens[0].seq); // Rust goes by the number: asks may arrive out of order
     act(() => store.closeLog());
     fireEvent.click(await screen.findByRole("button", { name: "Forget 00000004.BIN" }));
     expect(screen.queryByRole("button", { name: /^\.bin\s*00000004\.BIN/ })).not.toBeInTheDocument();

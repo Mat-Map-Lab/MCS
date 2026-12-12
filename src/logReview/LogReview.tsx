@@ -12,6 +12,7 @@ import { useStore } from "../core/store";
 import { tlogFolderStore } from "../core/tlog";
 import { lazyRetry } from "../core/lazyRetry";
 import { useLineColors } from "../panels/tuning/LivePlot";
+import { PanelErrorBoundary } from "../shell/PanelErrorBoundary";
 import { LogFields } from "./LogFields";
 import { LogGraph } from "./LogGraph";
 import { LogParams } from "./LogParams";
@@ -120,20 +121,28 @@ export function LogReview() {
     if (drawer === "map") setMapMade(true);
   }, [drawer]);
 
+  // A drag of the splitter ends when the pointer is let go or canceled, or the screen goes.
+  const endDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => endDrag.current?.(), []);
   const dragSplit = (e: React.PointerEvent) => {
     const el = body.current;
     if (!el) return;
+    endDrag.current?.();
     e.currentTarget.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
       const r = el.getBoundingClientRect();
       setSplit(Math.min(0.85, Math.max(0.2, (ev.clientY - r.top) / Math.max(1, r.height))));
     };
-    const up = () => {
+    const end = () => {
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      endDrag.current = null;
     };
     window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    endDrag.current = end;
   };
 
   return (
@@ -178,7 +187,9 @@ export function LogReview() {
             <div className={`log-top ${drawer ? "" : "full"}`} style={drawer ? { flexBasis: `${split * 100}%` } : undefined}>
               <GraphBar />
               <LogLegend />
-              <LogGraph />
+              <PanelErrorBoundary name="Log graph">
+                <LogGraph />
+              </PanelErrorBoundary>
               <SelectionBar />
             </div>
             {drawer && <div className="log-split" role="separator" aria-orientation="horizontal" onPointerDown={dragSplit} title="Drag to resize" />}
@@ -211,7 +222,9 @@ export function LogReview() {
               <div className="log-drawer" style={drawer ? undefined : { display: "none" }}>
                 {mapMade && (
                   <div className="log-tab-page" style={{ display: drawer === "map" ? "flex" : "none" }}>
-                    <LogMap />
+                    <PanelErrorBoundary name="Log map">
+                      <LogMap />
+                    </PanelErrorBoundary>
                   </div>
                 )}
                 {drawer === "params" && <LogParams />}
@@ -335,6 +348,8 @@ function SelectionBar() {
     setBusy(true);
     try {
       await fitSelection();
+    } catch {
+      // The log closed meanwhile: nothing to fit.
     } finally {
       setBusy(false);
     }

@@ -65,6 +65,9 @@ pub struct TlogPath {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TlogMissionItem {
     pub seq: u32,
+    /// The home position (ArduPilot's item 0), not an item flown to (PX4 sends no home: its
+    /// item 0 is a waypoint).
+    pub home: bool,
     pub command: u16,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
@@ -76,9 +79,15 @@ pub struct TlogMissionItem {
 pub struct TlogReached {
     pub time: f64,
     pub seq: u32,
+    /// Its command, in the mission the log last showed the vehicle having by then (None: no
+    /// mission in the log yet; one sent later may not be what it was flying).
+    pub command: Option<u16>,
     pub lat: Option<f64>,
     pub lon: Option<f64>,
 }
+
+/// Latitude, longitude (degrees), altitude (m).
+type Point = (f64, f64, f64);
 
 struct Group {
     name: String,
@@ -139,13 +148,13 @@ impl TlogReview {
             if e.from_gcs {
                 continue;
             }
-            if vehicle.is_none() && e.msg_id == 0 {
-                if let Some((_, MavMessage::HEARTBEAT(hb))) = log.message(i) {
-                    if crate::vehicle::is_vehicle_heartbeat(&hb) {
-                        vehicle = Some((e.sysid, e.compid));
-                        firmware = crate::vehicle::firmware_of(hb.autopilot, hb.mavtype);
-                    }
-                }
+            if vehicle.is_none()
+                && e.msg_id == 0
+                && let Some((_, MavMessage::HEARTBEAT(hb))) = log.message(i)
+                && crate::vehicle::is_vehicle_heartbeat(&hb)
+            {
+                vehicle = Some((e.sysid, e.compid));
+                firmware = crate::vehicle::firmware_of(hb.autopilot, hb.mavtype);
             }
             sources.entry((e.msg_id, e.sysid, e.compid)).or_default().push(i);
         }
@@ -221,6 +230,19 @@ impl TlogReview {
         self.of_vehicle_from(msg_id, autopilot_only).map(|(t, _, m)| (t, m))
     }
 
+    /// The vehicle's messages of these ids (any of its components), decoded, in file order, with
+    /// their index and time.
+    fn of_vehicle_indexed<'a>(&'a self, ids: &'a [u32]) -> impl Iterator<Item = (usize, (f64, MavMessage))> + 'a {
+        let vehicle = self.vehicle;
+        self.log.entries.iter().enumerate().filter_map(move |(i, e)| {
+            let (sysid, _) = vehicle?;
+            if !ids.contains(&e.msg_id) || e.from_gcs || e.sysid != sysid {
+                return None;
+            }
+            Some((i, (self.seconds(e.time_us), self.log.message(i)?.1)))
+        })
+    }
+
     /// The same, with the component that sent each.
     fn of_vehicle_from(&self, msg_id: u32, autopilot_only: bool) -> impl Iterator<Item = (f64, u8, MavMessage)> + '_ {
         let vehicle = self.vehicle;
@@ -245,16 +267,17 @@ impl TlogReview {
             let text = String::from_utf8_lossy(&st.text[..]).trim_end_matches('\0').to_string();
             let last_piece = st.text[..].contains(&0);
             let key = (compid, st.id);
-            if st.id != 0 && st.chunk_seq > 0 {
-                if let Some(&(j, _)) = open.get(&key).filter(|&&(_, seq)| seq.checked_add(1) == Some(st.chunk_seq)) {
-                    out[j].text.push_str(&text);
-                    if last_piece {
-                        open.remove(&key);
-                    } else {
-                        open.insert(key, (j, st.chunk_seq));
-                    }
-                    continue;
+            if st.id != 0
+                && st.chunk_seq > 0
+                && let Some(&(j, _)) = open.get(&key).filter(|&&(_, seq)| seq.checked_add(1) == Some(st.chunk_seq))
+            {
+                out[j].text.push_str(&text);
+                if last_piece {
+                    open.remove(&key);
+                } else {
+                    open.insert(key, (j, st.chunk_seq));
                 }
+                continue;
             }
             if st.id != 0 && !last_piece {
                 open.insert(key, (out.len(), st.chunk_seq));
@@ -287,6 +310,9 @@ impl TlogReview {
         let mut out: BTreeMap<&str, TlogParam> = BTreeMap::new();
         for u in updates {
             let p = &u.param;
+            if !p.value.is_finite() {
+                continue; // damaged: not a value the vehicle had
+            }
             match out.get_mut(p.name.as_str()) {
                 Some(have) => {
                     if have.value != p.value && have.first.is_none() {
@@ -320,8 +346,10 @@ impl TlogReview {
     pub fn paths(&self, max_points: usize) -> Vec<TlogPath> {
         let ekf_from = self.ekf_from();
         let mut out = Vec::new();
-        let mut track = |msg_id: u32, name: &str, label: &str, from: f64, point: &dyn Fn(&MavMessage) -> Option<(f64, f64, f64)>| {
-            let pts: Vec<(f64, (f64, f64, f64))> = self.of_vehicle(msg_id, true).filter(|&(t, _)| t >= from).filter_map(|(t, m)| Some((t, point(&m)?))).collect();
+        let mut track = |msg_id: u32, name: &str, label: &str, from: f64, point: &dyn Fn(&MavMessage) -> Option<Point>| {
+            let mut pts: Vec<(f64, Point)> = self.of_vehicle(msg_id, true).filter(|&(t, _)| t >= from).filter_map(|(t, m)| Some((t, point(&m)?))).collect();
+            // In time order (the PC's clock can step back); equal times keep their file order.
+            pts.sort_by(|a, b| a.0.total_cmp(&b.0));
             if pts.is_empty() {
                 return;
             }
@@ -353,34 +381,48 @@ impl TlogReview {
         out
     }
 
-    /// The vehicle's mission as last sent in the log (downloaded or uploaded); item 0 is home.
+    /// The vehicle's mission as last sent in the log (downloaded or uploaded); ArduPilot's item 0
+    /// is home.
     pub fn mission(&self) -> Vec<TlogMissionItem> {
-        let Some((sysid, _)) = self.vehicle else { return Vec::new() };
-        let Some(list) = self.log.lists.iter().rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission) else { return Vec::new() };
+        self.mission_at(u64::MAX).unwrap_or_default()
+    }
+
+    /// The mission as last sent in the log by `time_us` (the PC's clock); None: none yet.
+    fn mission_at(&self, time_us: u64) -> Option<Vec<TlogMissionItem>> {
+        let (sysid, _) = self.vehicle?;
+        let list = self.log.lists.iter().rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission && l.time_us <= time_us)?;
         let m = &list.mission;
-        m.home.iter().chain(&m.items).enumerate().map(|(seq, it)| {
-            let at = crate::mission_commands::command(it.command).is_some_and(|c| c.has_location) || seq == 0;
+        let has_home = m.home.is_some();
+        let items = m.home.iter().chain(&m.items).enumerate().map(|(seq, it)| {
+            let home = has_home && seq == 0;
+            let at = crate::mission_commands::command(it.command).is_some_and(|c| c.has_location) || home;
             let at = at && (it.x.abs() > 1e-6 || it.y.abs() > 1e-6);
-            TlogMissionItem { seq: seq as u32, command: it.command, lat: at.then_some(it.x), lon: at.then_some(it.y), alt: it.z }
-        }).collect()
+            TlogMissionItem { seq: seq as u32, home, command: it.command, lat: at.then_some(it.x), lon: at.then_some(it.y), alt: it.z }
+        });
+        Some(items.collect())
     }
 
     /// Mission items reached (MISSION_ITEM_REACHED), with where the vehicle was then.
     pub fn reached(&self) -> Vec<TlogReached> {
         let from = self.ekf_from();
-        let pos: Vec<(f64, Option<(f64, f64)>)> = self
-            .of_vehicle(33, true)
-            .filter(|&(t, _)| t >= from)
-            .map(|(t, m)| (t, if let MavMessage::GLOBAL_POSITION_INT(g) = m { place(g.lat, g.lon) } else { None }))
-            .collect();
-        self.of_vehicle(46, false)
-            .filter_map(|(time, m)| {
-                let MavMessage::MISSION_ITEM_REACHED(r) = m else { return None };
-                let i = pos.partition_point(|&(t, _)| t <= time);
-                let at = pos[..i].iter().rev().find_map(|&(_, p)| p);
-                Some(TlogReached { time, seq: r.seq as u32, lat: at.map(|p| p.0), lon: at.map(|p| p.1) })
-            })
-            .collect()
+        // The last position received before it (in the file: the clock can step back, or two
+        // messages share a time).
+        let (mut at, mut out) = (None, Vec::new());
+        for (i, (time, msg)) in self.of_vehicle_indexed(&[33, 46]) {
+            match msg {
+                MavMessage::GLOBAL_POSITION_INT(g) if time >= from && self.log.entries[i].compid == self.vehicle.map_or(0, |v| v.1) => {
+                    if let Some(p) = place(g.lat, g.lon) {
+                        at = Some(p);
+                    }
+                }
+                MavMessage::MISSION_ITEM_REACHED(r) => {
+                    let command = self.mission_at(self.log.entries[i].time_us).and_then(|m| m.into_iter().find(|it| it.seq == r.seq as u32)).map(|it| it.command);
+                    out.push(TlogReached { time, seq: r.seq as u32, command, lat: at.map(|p| p.0), lon: at.map(|p| p.1) });
+                }
+                _ => {}
+            }
+        }
+        out
     }
 }
 
@@ -428,6 +470,7 @@ mod tests {
         let param = |v: f32| MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA { param_id: "ATC_RAT_RLL_P".into(), param_value: v, param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32, param_count: 1, param_index: 0 });
         put(100, hdr(1, 1), param(0.135));
         put(800, hdr(1, 1), param(0.15));
+        put(900, hdr(1, 1), param(f32::NAN)); // damaged: not a value it had
         put(650, hdr(1, 1), MavMessage::MISSION_ITEM_REACHED(apm::MISSION_ITEM_REACHED_DATA { seq: 2 }));
         records.sort_by_key(|r| r.0);
         let out: Vec<u8> = records.iter().flat_map(|(dt, h, m)| encode(t0 + dt * 1000, h, m)).collect();
@@ -476,7 +519,7 @@ mod tests {
     fn texts_with_severity_modes_params_paths_reached() {
         let r = sample();
         let t = r.texts();
-        assert_eq!(t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(), [(4, "PreArm: Compass not calibrated").into(), (6, "A long text that fills a whole STATUSTEXT message,in two pieces")]);
+        assert_eq!(t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(), [(4, "PreArm: Compass not calibrated"), (6, "A long text that fills a whole STATUSTEXT message,in two pieces")]);
         assert_eq!(r.modes(), [(0.0, 0), (1.0, 3)]);
         let p = r.params();
         assert_eq!(p.len(), 1);
@@ -490,5 +533,7 @@ mod tests {
         assert_eq!(reached.len(), 1);
         assert_eq!((reached[0].seq, reached[0].time), (2, 0.65));
         assert!((reached[0].lat.unwrap() - 38.50006).abs() < 1e-9, "the position before it");
+        assert_eq!(reached[0].command, None, "no mission in the log by then: its command unknown");
+        assert!(r.mission().is_empty());
     }
 }

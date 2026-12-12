@@ -874,7 +874,7 @@ fn review_bin_open_series_fit_close() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, w.finish()).unwrap();
 
-    let summary = invoke(&webview, "review_open", json!({ "path": path.display().to_string() })).unwrap();
+    let summary = invoke(&webview, "review_open", json!({ "path": path.display().to_string(), "seq": 1 })).unwrap();
     assert_eq!(summary["firmware"], "ArduCopter");
     assert_eq!(summary["modes"][0]["name"], "Loiter", "named for the log's firmware");
     assert_eq!(summary["missionEvents"][0]["name"], "LOITER_UNLIM", "named as PLAN names it");
@@ -887,10 +887,10 @@ fn review_bin_open_series_fit_close() {
     let fit = invoke(&webview, "review_fit", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0 })).unwrap();
     assert!((fit[0]["slope"].as_f64().unwrap() - 100.0).abs() < 1e-6, "{fit}");
 
-    invoke(&webview, "review_close", json!({})).unwrap();
+    invoke(&webview, "review_close", json!({ "seq": 2 })).unwrap();
     let err = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0, "columns": 10 })).unwrap_err();
     assert_eq!(err, "No log is open");
-    let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string() })).unwrap_err();
+    let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string(), "seq": 3 })).unwrap_err();
     assert!(err.as_str().unwrap().contains("log-"), "names the file: {err}");
     std::fs::remove_file(&path).ok();
 }
