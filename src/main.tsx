@@ -23,6 +23,7 @@ import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
 import { PHONE, PLANNER, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
+import { installEditMenu } from "./shell/editMenu";
 import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
 
 // The web planner on a phone has its own shell (PLAN without the dock workspaces' layout); its
@@ -73,6 +74,8 @@ if (!PLANNER) {
   startTerrainOffWatch();
 }
 if (!WEB) {
+  // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
+  installEditMenu(window);
   startLogic();
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();

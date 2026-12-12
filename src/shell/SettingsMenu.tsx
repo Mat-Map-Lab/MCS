@@ -1,8 +1,12 @@
 // Small settings popover in the top bar: units, the current screen's layout, the full UI reset and
-// Report an issue and About MCS (their dialogs stay open after the menu closes).
+// Report an issue and About MCS (their dialogs stay open after the menu closes), and in a dev build
+// Inspect (developer tools: WebView2's own right-click menu is off, lib.rs no_default_context_menu).
 import { Suspense, useEffect, useRef, useState } from "react";
 import { lazyRetry } from "../core/lazyRetry";
 import { createPortal } from "react-dom";
+import { api } from "../core/api";
+import { WEB } from "../core/platform";
+import { toast } from "./toast";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
 import { openSystemPage } from "./navigation";
@@ -79,6 +83,20 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           <button className="settings-item" onClick={() => { setAbout(true); setOpen(false); }}>
             About MCS…
           </button>
+          {import.meta.env.DEV && !WEB && (<>
+            <hr />
+            <button
+              className="settings-item"
+              onClick={(e) => {
+                const doc = e.currentTarget.ownerDocument;
+                setOpen(false);
+                api.openDevtools().catch((err) => toast(`Inspect: ${err}`, { severity: "bad", doc }));
+              }}
+              title="The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
+            >
+              Inspect
+            </button>
+          </>)}
         </div>
       )}
       {report &&

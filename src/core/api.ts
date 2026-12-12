@@ -63,6 +63,8 @@ export const api = {
   setCustomTileServers: (servers: CustomTileServer[]) => call("set_custom_tile_servers", { servers }),
   /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
+  /** ⚙ > Inspect: the WebView's developer tools (dev builds only; rejects in a release build). */
+  openDevtools: () => call("open_devtools"),
 
   // Logic functions (run in Rust: mcs-logic)
   logicState: () => call("logic_state"),
