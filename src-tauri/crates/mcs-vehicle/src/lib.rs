@@ -22,6 +22,7 @@ pub mod params;
 pub mod playback;
 pub mod readouts;
 pub mod reconnect;
+pub mod relay;
 pub mod sitl;
 pub mod sources;
 pub mod terrain;

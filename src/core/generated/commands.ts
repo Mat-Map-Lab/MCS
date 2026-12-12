@@ -48,6 +48,8 @@ import type { PluginPermission } from "./PluginPermission";
 import type { PluginRunResult } from "./PluginRunResult";
 import type { PluginServiceState } from "./PluginServiceState";
 import type { PortInfo } from "./PortInfo";
+import type { RelayConfig } from "./RelayConfig";
+import type { RelayStatus } from "./RelayStatus";
 import type { SetupCommand } from "./SetupCommand";
 import type { Shape } from "./Shape";
 import type { SitlFrameInfo } from "./SitlFrameInfo";
@@ -155,6 +157,9 @@ export interface Commands {
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };
   plugins_mission: { args: { mission?: Mission | null }; result: void };
+  relay_configure: { args: { config: RelayConfig }; result: RelayStatus };
+  relay_kick: { args: { endpoint: string; client: number }; result: void };
+  relay_status: { args: { }; result: RelayStatus };
   rtl: { args: { sysid: number }; result: void };
   run_prearm_checks: { args: { sysid: number }; result: void };
   send_command: { args: { sysid: number; command: number; params: [number, number, number, number, number, number, number] }; result: void };

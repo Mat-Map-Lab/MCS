@@ -55,6 +55,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::graph_samples,
             super::named_values,
             super::link_status,
+            super::relay_configure,
+            super::relay_status,
             super::arm,
             super::logic::logic_state,
             super::logic::logic_set_rules,
@@ -420,6 +422,58 @@ fn link_status_reports_the_connection() {
     let (_app, webview, _hub, _port) = app();
     let r = invoke(&webview, "link_status", json!({})).unwrap();
     assert_eq!(r["connected"], json!(true));
+}
+
+/// SYSTEM > GCS Relay: the settings as the UI sends them open an endpoint; a secondary on it gets
+/// the vehicle's telemetry through the Hub, and with control its commands reach the vehicle.
+#[test]
+fn relay_shares_the_link_with_a_secondary_ground_station() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let endpoint = |access: &str| {
+        json!({ "config": { "enabled": true, "endpoints": [{
+            "id": "e1", "enabled": true, "access": access, "answerReads": true, "allowedIps": [],
+            "transport": { "kind": "udpServer", "port": 0, "localOnly": true },
+        }]}})
+    };
+    let status = invoke(&webview, "relay_configure", endpoint("monitor")).unwrap();
+    assert_eq!(status["endpoints"][0]["running"], json!(true), "{status}");
+    let relay_port = status["endpoints"][0]["localPort"].as_u64().unwrap() as u16;
+
+    let gcs = UdpSocket::bind("127.0.0.1:0").unwrap();
+    gcs.connect(("127.0.0.1", relay_port)).unwrap();
+    gcs.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+    let gcs = UdpConfig::from_socket(gcs, UdpMode::Udpout).unwrap().connect::<MavMessage>().unwrap();
+    let me = MavHeader { system_id: 200, component_id: 190, sequence: 0 };
+    let _ = gcs.send(&me, &heartbeat());
+    let heard = wait_until(Duration::from_secs(5), || {
+        let _ = v.send(&H, &battery(77));
+        matches!(gcs.recv(), Ok((h, MavMessage::SYS_STATUS(s))) if h.system_id == 1 && s.battery_remaining == 77)
+    });
+    assert!(heard, "the secondary never got the vehicle's telemetry");
+    let clients = &invoke(&webview, "relay_status", json!({})).unwrap()["endpoints"][0]["clients"];
+    assert_eq!(clients[0]["sysid"], json!(200));
+
+    let arm = MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA {
+        command: MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
+        param1: 1.0,
+        target_system: 1,
+        target_component: 1,
+        ..Default::default()
+    });
+    let arm_at_vehicle = |rx: &mpsc::Receiver<(MavMessage, Instant)>| {
+        rx.try_iter().any(|(m, _)| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+    };
+    // Monitor: kept from the vehicle.
+    let _ = gcs.send(&me, &arm);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!arm_at_vehicle(&rx));
+    // Control: sent on.
+    invoke(&webview, "relay_configure", endpoint("control")).unwrap();
+    let _ = gcs.send(&me, &arm);
+    assert!(wait_until(Duration::from_secs(3), || arm_at_vehicle(&rx)), "the secondary's command never reached the vehicle");
+    invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
 }
 
 /// The "telemetry" event is what the logic engine reads: its field names must match

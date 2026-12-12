@@ -18,9 +18,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - **Never crash:** link callbacks run inside `catch_unwind`; release builds keep
   `panic = "unwind"` (`src-tauri/Cargo.toml`), never abort. Panics are appended to
   `%LOCALAPPDATA%\MCS\crash.log`.
-- **Mission Planner compatibility:** GCS identity sysid 255 / compid 190. Mission Planner is a
-  reference for behavior and formats only: re-implement from the MAVLink spec and observed
-  behavior, never copy or port its code.
+- GCS identity sysid 255 / compid 190, as Mission Planner (a reference only: AGENTS.md).
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before
   it has a position).
@@ -37,6 +35,11 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - Answers come from a sender thread (never the reader), paced at `SEND_GAP`; a block that isn't
   available yet is skipped (the vehicle asks again every 2 s) and its area shown
   (`VehicleState.terrain_supply`, one `gcs-message` per area, the pre-arm popup).
+
+## GCS relay (`relay.rs`)
+- Endpoints get all vehicle messages of a live link. Monitor: nothing reaches the vehicle;
+  control: `Link::send_as` (the secondary's ids). Answers come from what MCS overheard: the
+  relay never sends the vehicle its own messages.
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
 - Recorded by default for every live link into Documents\MCS\logs (SYSTEM > Settings), Mission
@@ -58,6 +61,4 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 ## Trying it
 - No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
   or real SITL from the SIMULATION screen.
-- `cargo run -p mcs-vehicle --example vehicle_lists` dumps mission / fence / rally as stored on the
-  vehicle (SITL's second port 127.0.0.1:5762, MCS stays on 5760).
-- Mission Planner often holds UDP 14550: test on another port (14560).
+- `cargo run -p mcs-vehicle --example vehicle_lists`: mission / fence / rally as stored (SITL 5762).

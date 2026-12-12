@@ -107,3 +107,28 @@
 .ctl-revert { align-items: flex-start; }
 .ctl-revert input { margin-top: 2px; }
 .ctl-revert-hint { display: block; max-width: 640px; margin-top: 2px; }
+/* SYSTEM > GCS Relay */
+.relay-endpoints { display: flex; flex-direction: column; gap: 10px; max-width: 820px; margin-top: 16px; }
+.relay-endpoint { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-panel); }
+.relay-endpoint.off { opacity: 0.75; }
+.relay-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.relay-title { flex: 1; font-weight: 600; cursor: pointer; }
+.relay-state { font-size: 12px; }
+.relay-state.good { color: var(--accent); }
+.relay-state.bad { color: var(--danger); }
+.relay-state.muted { color: var(--text-muted); }
+.relay-label { min-width: 52px; color: var(--text-muted); }
+.relay-check { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.relay-port { width: 72px; font-family: monospace; }
+.relay-host { width: 170px; font-family: monospace; }
+.relay-ips { flex: 1; min-width: 220px; font-family: monospace; }
+.relay-help { margin-left: 60px; }
+.relay-error { margin: 0 0 0 60px; color: var(--danger); }
+.relay-access { display: inline-flex; gap: 4px; }
+.relay-access button.active { background: var(--accent-dim); border-color: var(--accent); color: var(--text); }
+.relay-access button.active.control { background: var(--danger-dim); border-color: var(--danger); }
+.relay-clients { width: 100%; border-collapse: collapse; font-size: 12px; }
+.relay-clients th { padding: 3px 6px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 600; color: var(--text-muted); }
+.relay-clients td { padding: 3px 6px; border-bottom: 1px solid var(--row-line); font-variant-numeric: tabular-nums; }
+.relay-warn { color: var(--warn); cursor: help; }
+.relay-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
