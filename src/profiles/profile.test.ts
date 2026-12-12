@@ -136,6 +136,32 @@ describe("export and import", () => {
     expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);
   });
 
+  it("round trips the speed tape mode, and distinguishes an older profile from a saved default", async () => {
+    const key = "hud.speedSource.v1";
+    put(key, "reported");
+    await boot();
+    const saved = P.buildProfile("Reported speed", new Set(["hud"]));
+    expect(saved.parts[0].settings[key]).toBe("reported");
+
+    put(key, "synthetic");
+    await boot();
+    await importAll(saved);
+    expect(get(key)).toBe("reported");
+
+    const withoutMode = { format: "mcs-ui-profile", version: 1, name: "HUD", parts: [
+      { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"] },
+    ] };
+    await boot();
+    await importAll(withoutMode);
+    expect(get(key)).toBe("reported");
+
+    await boot();
+    await importAll({ ...withoutMode, parts: [{ ...withoutMode.parts[0], knows: ["hud.layout.v1", key] }] });
+    await boot();
+    const { getSpeedTapeSource } = await import("../panels/hud/tapeStyle");
+    expect(getSpeedTapeSource()).toBe("autopilot");
+  });
+
   it("only touches the chosen parts; a chosen part's settings the profile lacks go back to defaults", async () => {
     put("hud.aoaZones.v1", { green: 0, yellow: 9, red: 13 });
     put("theme.current.v1", { name: "Mine" });

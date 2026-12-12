@@ -79,6 +79,19 @@ describe("speed tape value", () => {
     expect(f(v({ syntheticAirspeed: null }), "synthetic")).toEqual({ value: null, dim: true }); // no wind yet: "---"
     expect(f(v({}), "reported")).toEqual({ value: 30, dim: false });
   });
+  it("falls back to dimmed reported airspeed when TECS uses a synthetic estimate MCS cannot calculate", async () => {
+    const { style } = await open();
+    const noEstimate = v({ airspeedSource: "synthetic", tecsAirspeed: null, syntheticAirspeed: null });
+    expect(style.speedTapeValue(noEstimate, "autopilot")).toEqual({ value: 30, dim: true });
+    expect(style.speedTapeValue(noEstimate, "reported")).toEqual({ value: 30, dim: true });
+  });
+
+  it("keeps zero as a valid TECS estimate", async () => {
+    const { style } = await open();
+    const stopped = v({ airspeedSource: "synthetic", tecsAirspeed: 0, syntheticAirspeed: 0 });
+    expect(style.speedTapeValue(stopped, "autopilot")).toEqual({ value: 0, dim: false });
+    expect(style.speedTapeValue(stopped, "synthetic")).toEqual({ value: 0, dim: false });
+  });
 });
 
 describe("LAYOUT > Speed tape / Altitude tape > Target marker", () => {

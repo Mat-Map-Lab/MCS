@@ -109,6 +109,22 @@ fn hub_discovers_vehicle_and_sends_commands() {
         "airspeed source never became synthetic"
     );
 
+    // A bulk read (for example MAVFTP) updates TECS even without a PARAM_VALUE on the wire.
+    let bulk_value = || vec![apm::PARAM_VALUE_DATA {
+        param_id: "TECS_SYNAIRSPEED".into(),
+        param_value: 0.0,
+        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+        ..Default::default()
+    }];
+    let link = hub.link_status().link;
+    let source = || hub.snapshot().vehicles.into_iter().find(|v| v.sysid == 7).unwrap().airspeed_source;
+    hub.remember_params(link + 1, 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "stale link");
+    hub.remember_params(link, 7, 2, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "non-autopilot component");
+    hub.remember_params(link, 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::None), "current link and component");
+
     // Commands reach the vehicle with the right target.
     hub.arm(7, true, false).unwrap();
     assert!(

@@ -143,6 +143,37 @@ describe("HUD user items", () => {
 });
 
 describe("LAYOUT > AHRS / HUD", () => {
+  it("moves an element between lists as its X position changes and opens settings on its new side", async () => {
+    await open();
+    const { HudLayoutEditor } = await import("./HudLayoutEditor");
+    const nothing = new Proxy({}, { get: () => () => nothing, set: () => true });
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(nothing as never);
+    try {
+      const { container } = render(<HudLayoutEditor />);
+      const left = container.querySelector(".hud-editor-side.left") as HTMLElement;
+      const right = container.querySelector(".hud-editor-side.right") as HTMLElement;
+      const center = container.querySelector(".hud-center-bar") as HTMLElement;
+      const label = "Airspeed source";
+      fireEvent.click(within(left).getByText(label, { exact: true }));
+
+      const setX = (column: HTMLElement, position: string) => {
+        const detail = column.querySelector(".hud-element-detail") as HTMLElement;
+        const input = within(detail).getByRole("textbox", { name: /X/ });
+        fireEvent.change(input, { target: { value: position } });
+        fireEvent.blur(input);
+      };
+      setX(left, "50");
+      expect(within(left).queryByRole("checkbox", { name: label })).toBeNull();
+      fireEvent.click(within(center).getByText(label, { exact: true }));
+      setX(right, "80");
+      expect(within(center).queryByRole("checkbox", { name: label })).toBeNull();
+      expect(within(right).getByRole("checkbox", { name: label })).toBeChecked();
+      expect(right.querySelector(".detail-title")).toHaveTextContent(label);
+    } finally {
+      canvas.mockRestore();
+    }
+  });
+
   it("adds an item, shows its settings, and deletes it", async () => {
     const { items, hud } = await open();
     const { HudLayoutEditor } = await import("./HudLayoutEditor");
