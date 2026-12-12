@@ -9,6 +9,7 @@
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
+mod dronecan;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
@@ -767,6 +768,7 @@ pub fn run() {
         .manage(plugins::PluginHost::new())
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
+        .manage(Arc::new(dronecan::DroneCanHost::default()))
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -857,6 +859,25 @@ pub fn run() {
             move_cursor_by,
             open_devtools,
             config::params_download,
+            dronecan::dronecan_connect,
+            dronecan::dronecan_disconnect,
+            dronecan::dronecan_state,
+            dronecan::dronecan_inspector,
+            dronecan::dronecan_inspect,
+            dronecan::dronecan_stats,
+            dronecan::dronecan_message_types,
+            dronecan::dronecan_set_filter,
+            dronecan::dronecan_params_read,
+            dronecan::dronecan_params_cancel,
+            dronecan::dronecan_param_set,
+            dronecan::dronecan_param_opcode,
+            dronecan::dronecan_restart,
+            dronecan::dronecan_update,
+            dronecan::dronecan_update_cancel,
+            dronecan::dronecan_find_update,
+            dronecan::dronecan_check_updates,
+            dronecan::dronecan_passthrough_start,
+            dronecan::dronecan_passthrough_stop,
             ftp::ftp_list,
             ftp::ftp_download,
             ftp::ftp_upload,

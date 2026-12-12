@@ -7,6 +7,7 @@
 
 pub mod adsb;
 pub mod calibration;
+pub mod dronecan;
 pub mod graphs;
 pub mod hub;
 pub mod link;

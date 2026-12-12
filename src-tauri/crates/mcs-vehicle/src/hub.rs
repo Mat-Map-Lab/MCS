@@ -313,6 +313,11 @@ impl Hub {
         *self.log_dir.lock().unwrap() = dir;
     }
 
+    /// The folder telemetry logs are recorded into (None: not recording).
+    pub fn log_dir(&self) -> Option<PathBuf> {
+        self.log_dir.lock().unwrap().clone()
+    }
+
     /// The telemetry log being recorded now.
     pub fn recording(&self) -> Option<PathBuf> {
         self.recorder.lock().unwrap().as_ref().map(|r| r.path())
@@ -477,6 +482,11 @@ impl Hub {
     /// Current link state (for a UI that (re)starts and missed earlier events).
     pub fn link_status(&self) -> LinkStatus {
         self.shared.link_status.lock().unwrap().clone()
+    }
+
+    /// The settings of the link open now (DroneCAN's SLCAN takes over its serial port).
+    pub fn link_config(&self) -> Option<LinkConfig> {
+        self.link.lock().unwrap().as_ref().map(|l| l.config.clone())
     }
 
     pub fn disconnect(&self) {
