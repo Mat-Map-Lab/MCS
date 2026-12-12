@@ -115,6 +115,26 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     hint: "Removes it from the vehicle's storage: there is no undo", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
   },
+  {
+    id: "canRestart", label: "Restart a CAN node (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "The device (GPS, compass, ESC…) stops working while it restarts", def: DOUBLE,
+    sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },
+  },
+  {
+    id: "canUpdate", label: "Update a CAN node's firmware (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "The device is out of action until the update ends", def: DOUBLE,
+    sample: { label: "Update", confirmLabel: "Update it?", className: "danger" },
+  },
+  {
+    id: "canParamsReset", label: "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "Erases its saved parameters: defaults after it restarts", def: DOUBLE,
+    sample: { label: "Reset to defaults", confirmLabel: "Erase them?", className: "danger" },
+  },
+  {
+    id: "canSlcan", label: "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "Closes MAVLink on that port until DroneCAN disconnects", def: DOUBLE,
+    sample: { label: "Connect", confirmLabel: "Switch to SLCAN?", className: "primary" },
+  },
 ];
 
 export const CONFIRMABLE_BY_ID = new Map(CONFIRMABLE.map((c) => [c.id, c]));

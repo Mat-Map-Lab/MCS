@@ -382,6 +382,15 @@ pub fn set(hub: &Hub, link: u64, sysid: u8, compid: Option<u8>, name: &str, valu
     Err(format!("no reply from vehicle setting {name}"))
 }
 
+/// Send a parameter set to the autopilot of `sysid` without waiting for its echo: for a change
+/// that cuts the link before the echo comes (CAN_SLCAN_SERNUM switches the port to SLCAN).
+pub fn set_blind(hub: &Hub, sysid: u8, name: &str, value: f64, ptype: u8) -> Result<(), String> {
+    let (compid, fw) = hub.vehicle_target(sysid)?;
+    let t = param_type(ptype);
+    let msg = MavMessage::PARAM_SET(apm::PARAM_SET_DATA { param_value: encode_value(fw, value, t), target_system: sysid, target_component: compid, param_id: name.into(), param_type: t });
+    hub.send(&msg)
+}
+
 /// Save parameters to a component's permanent storage (MAV_CMD_PREFLIGHT_STORAGE; None: the
 /// autopilot). ArduPilot already stores every set immediately; this is for those that don't.
 pub fn commit(hub: &Hub, sysid: u8, compid: Option<u8>) -> Result<(), String> {

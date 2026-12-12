@@ -1,0 +1,5 @@
+DroneCAN DSDL: the data type definitions of DroneCAN (formerly UAVCAN v0), unchanged.
+Source: https://github.com/dronecan/DSDL/tree/a63c1cb6dc49d3950797f4eb61661f8f9677c0c2
+License: MIT (LICENSE in this folder, from the same commit).
+Update: replace the namespace folders with those of a newer commit and change the commit above
+(scripts/third-party-notices.mjs reads it from here).

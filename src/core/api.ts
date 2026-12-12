@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -136,6 +136,33 @@ export const api = {
   ftpCrc: (at: FtpAt, path: string) => call("ftp_crc", { ...at, path }),
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
+
+  // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
+  dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),
+  dronecanDisconnect: () => call("dronecan_disconnect"),
+  dronecanState: () => call("dronecan_state"),
+  /** Every message type heard, per node. */
+  dronecanInspector: () => call("dronecan_inspector"),
+  dronecanInspect: (node: number, typeName: string, kind: CanTransferKind) => call("dronecan_inspect", { node, typeName, kind }),
+  dronecanStats: () => call("dronecan_stats"),
+  dronecanMessageTypes: () => call("dronecan_message_types"),
+  /** MAVLink CAN: forward only these data type ids (null: everything). */
+  dronecanSetFilter: (ids: number[] | null) => call("dronecan_set_filter", { ids }),
+  dronecanParamsRead: (node: number) => call("dronecan_params_read", { node }),
+  dronecanParamsCancel: () => call("dronecan_params_cancel"),
+  dronecanParamSet: (node: number, name: string, value: CanParamValue) => call("dronecan_param_set", { node, name, value }),
+  /** Save the node's parameters to flash, or erase them (defaults after a restart). */
+  dronecanParamOpcode: (node: number, opcode: CanParamOpcode) => call("dronecan_param_opcode", { node, opcode }),
+  dronecanRestart: (node: number) => call("dronecan_restart", { node }),
+  /** Update a node from a file or a URL; progress in the state's `update`. */
+  dronecanUpdate: (node: number, from: { path: string } | { url: string; label: string }) =>
+    call("dronecan_update", { node, path: "path" in from ? from.path : null, url: "url" in from ? from.url : null, label: "label" in from ? from.label : null }),
+  dronecanUpdateCancel: () => call("dronecan_update_cancel"),
+  dronecanFindUpdate: (node: number, beta: boolean) => call("dronecan_find_update", { node, beta }),
+  dronecanCheckUpdates: (on: boolean) => call("dronecan_check_updates", { on }),
+  dronecanPassthroughStart: (kind: CanPassthroughKind, node: number | null, port: number, baud: number) =>
+    call("dronecan_passthrough_start", { kind, node, port, baud }),
+  dronecanPassthroughStop: () => call("dronecan_passthrough_stop"),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
   terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */

@@ -1,0 +1,58 @@
+/* VEHICLE > DroneCAN (DroneCan.tsx): loaded with the page, not at startup. Reuses .param-page /
+   .param-toolbar / .param-status (styles.css) and the MAVFTP table (vehicleFiles.css). */
+@import "./vehicleFiles.css";
+
+.dronecan-num { width: 56px; }
+.dronecan-iface { width: 150px; }
+.dronecan-pick { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+
+.dronecan-tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--border); flex: none; }
+.dronecan-tabs button {
+  border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; background: transparent;
+  color: var(--text-muted); padding: 4px 12px; margin-bottom: -1px;
+}
+.dronecan-tabs button:hover { color: var(--text); background: var(--hover); }
+.dronecan-tabs button.active { color: var(--accent); background: var(--bg-panel); border-color: var(--border); }
+
+.dronecan-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.dronecan-col { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.dronecan-table, .dronecan-params, .dronecan-log { max-width: none; }
+.dronecan .ftp-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.dronecan .ftp-table th.num { text-align: right; }
+.dronecan-search { width: 160px; }
+.dronecan .ftp-table td.mono, .dronecan .mono { font-family: Consolas, "Cascadia Mono", monospace; }
+.dronecan-table td.mono { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.dronecan-table tr.offline td { color: var(--text-muted); }
+
+.dronecan-params { max-width: 900px; }
+.dronecan-params td.dronecan-value { width: 180px; }
+.dronecan-params .param-value { height: 20px; }
+.dronecan-params tr.pending td { background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.dronecan-params tr.pending .param-value { border-color: var(--warn); }
+.dronecan-params tr.out-of-range .param-value { border-color: var(--danger); }
+.dronecan-params td.non-default { color: var(--accent); }
+
+.dronecan-split { flex: 1; min-height: 0; display: flex; }
+.dronecan-list { width: 340px; flex: none; overflow: auto; background: var(--bg-panel); border-right: 1px solid var(--border); font-size: 12px; padding: 4px 0; }
+.dronecan-node-row { font-weight: 700; cursor: default; }
+.dronecan-list .tree-row:not(.dronecan-node-row) { padding-left: 18px; }
+.dronecan-detail { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dronecan-fields { flex: 1; min-height: 0; overflow: auto; font-size: 12px; padding: 4px 0; }
+.dronecan-field { display: flex; align-items: center; gap: 10px; min-height: 22px; border-bottom: 1px solid var(--row-line); padding-right: 8px; }
+.dronecan-field > .mono { min-width: 180px; }
+.dronecan-field-value { flex: 1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: text; }
+.dronecan-graph-btn { border: none; background: transparent; padding: 0 4px; opacity: 0.55; }
+.dronecan-graph-btn:hover, .dronecan-graph-btn.on { opacity: 1; }
+.dronecan-graph { flex: none; height: 170px; display: flex; flex-direction: column; border-top: 1px solid var(--border); padding: 4px 8px; font-size: 12px; }
+.dronecan-graph canvas { flex: 1; min-height: 0; width: 100%; }
+.dronecan-recent { flex: none; height: 28%; display: flex; flex-direction: column; border-top: 1px solid var(--border); padding: 4px 8px; font-size: 12px; }
+.dronecan-recent pre { flex: 1; min-height: 0; overflow: auto; margin: 2px 0 0; font: 11px Consolas, "Cascadia Mono", monospace; white-space: pre; user-select: text; }
+
+.dronecan-stats { padding: 0 8px 8px; }
+.dronecan-stats h4 { margin: 10px 0 4px; font-size: 12px; color: var(--text-muted); }
+.dronecan-log-text { white-space: normal; user-select: text; }
+
+.dronecan-filter { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); align-content: start; gap: 0 12px; padding: 6px 10px; font-size: 12px; }
+.dronecan-filter label { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.dronecan-filter .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
