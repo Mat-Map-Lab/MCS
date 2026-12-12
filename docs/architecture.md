@@ -152,6 +152,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/tlog_review.rs    a .tlog for LOG REVIEW (from playback's index): the vehicle's messages as
                         fields, values, texts with severity, modes, parameters, GPS / EKF paths, the
                         mission sent and items reached
+  src/log_meta.rs       onboard log docs: what each logged message and field is (ArduPilot's LogMessages.xml for
+                        the vehicle, downloaded weekly at most, kept in the parameter docs' folder for offline)
   src/param_meta.rs     parameter docs: ArduPilot apm.pdef.xml for the release the vehicle runs
                         (else the closest, else the latest; cached per release in
                         %LOCALAPPDATA%\MCS\params), Mission Planner's installed XML last; offline
@@ -290,7 +292,7 @@ src/                    web UI (TypeScript/React)
   layout/               editors for the LAYOUT screen (HudLayoutEditor, AdsbEditor: ADS-B traffic)
   logReview/            LOG REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
                         LogGraph (canvas: two axes, mode bands; values asked of Rust per stretch shown),
-                        LogFields, LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
+                        LogFields (fieldSearch: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
                         (paramTree groups + docs); LogReview (the page, its drawer, messages by level)
   vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
                         (SERVOn_ function / reverse / min / trim / max, written straight away; live

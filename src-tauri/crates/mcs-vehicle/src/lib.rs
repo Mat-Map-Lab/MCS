@@ -17,6 +17,7 @@ pub mod ftp;
 pub mod ftp_fake;
 pub mod inspector;
 pub mod modes;
+pub mod log_meta;
 pub mod param_meta;
 pub mod params;
 pub mod playback;

@@ -5,7 +5,7 @@
 import { api } from "../core/api";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
-import type { MetaSet, ReviewFit, ReviewSeries, ReviewSummary, TlogMatch } from "../core/types";
+import type { LogDocs, MetaSet, ReviewFit, ReviewSeries, ReviewSummary, TlogMatch } from "../core/types";
 
 export type Axis = "left" | "right";
 
@@ -72,6 +72,8 @@ export const fitStore = createStore<{ span: Span; fits: ReviewFit[] } | null>(nu
 export const seriesStore = createStore(new Map<string, ReviewSeries>());
 /** The log's parameter documentation (null: none, or not loaded yet). */
 export const docsStore = createStore<MetaSet | null>(null);
+/** What the open .bin's messages and fields are (ArduPilot's log documentation; null: none). */
+export const fieldDocsStore = createStore<LogDocs | null>(null);
 
 /** Show the mission on the graph and the map: waypoints reached, the mission as stored. */
 export const MISSION_KEY = "logReview.mission";
@@ -155,7 +157,9 @@ export async function openLog(path: string): Promise<void> {
     fitStore.set(null);
     cursorStore.set(null);
     docsStore.set(null);
+    fieldDocsStore.set(null);
     docStore.set({ summary, opening: null, error: null });
+    if (summary.format === "bin") api.reviewFieldDocs().then((d) => me === opened && fieldDocsStore.set(d)).catch(() => {}); // offline, none kept: names only
     linkStore.set(NO_LINK);
     remember(path, true);
     // A .bin: look for the .tlog recorded during the same flight.
@@ -180,6 +184,7 @@ export function closeLog() {
   fitStore.set(null);
   cursorStore.set(null);
   docsStore.set(null);
+  fieldDocsStore.set(null);
   api.reviewClose().catch(() => {});
 }
 

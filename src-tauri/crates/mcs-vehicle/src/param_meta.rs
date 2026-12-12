@@ -462,7 +462,7 @@ pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
     Ok(stored)
 }
 
-fn get_text(url: &str, limit: u64) -> Result<String, String> {
+pub(crate) fn get_text(url: &str, limit: u64) -> Result<String, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(Duration::from_secs(10)))
         .timeout_global(Some(Duration::from_secs(60)))
@@ -497,7 +497,7 @@ fn download_release_file(family: &str, r: Release, vehicle: &str, to: &Path) -> 
     save_pdef(&text, vehicle, to)
 }
 
-fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(crate) fn write_atomic(to: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::create_dir_all(to.parent().unwrap()).map_err(|e| e.to_string())?;
     let tmp = to.with_extension("tmp");
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;

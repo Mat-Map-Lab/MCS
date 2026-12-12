@@ -28,6 +28,7 @@ import type { InspectorKey } from "./InspectorKey";
 import type { InspectorSnapshot } from "./InspectorSnapshot";
 import type { LinkConfig } from "./LinkConfig";
 import type { LinkStatus } from "./LinkStatus";
+import type { LogDocs } from "./LogDocs";
 import type { LogLevel } from "./LogLevel";
 import type { LogLine } from "./LogLine";
 import type { LogicControl } from "./LogicControl";
@@ -161,6 +162,7 @@ export interface Commands {
   plugins_list: { args: { }; result: Array<PluginInfo> };
   plugins_mission: { args: { mission?: Mission | null }; result: void };
   review_close: { args: { }; result: void };
+  review_field_docs: { args: { }; result: LogDocs };
   review_find_tlogs: { args: { }; result: Array<TlogMatch> };
   review_fit: { args: { ids: Array<string>; from: number; to: number }; result: Array<ReviewFit> };
   review_link_tlog: { args: { path: string }; result: ReviewLink };

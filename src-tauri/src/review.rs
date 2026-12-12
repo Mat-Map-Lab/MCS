@@ -279,6 +279,22 @@ pub(crate) async fn review_param_docs(state: State<'_, OpenReview>) -> Result<Me
         .map_err(|e| e.to_string())?
 }
 
+/// What the open .bin's messages and fields are (ArduPilot's log documentation for its vehicle),
+/// only those in it. A .tlog's (MAVLink messages) are not documented: none.
+#[tauri::command]
+pub(crate) async fn review_field_docs(state: State<'_, OpenReview>) -> Result<mcs_vehicle::log_meta::LogDocs, String> {
+    let open = state.get()?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Source::Bin(bin) = &open.source else { return Ok(Default::default()) };
+        let mut docs = mcs_vehicle::log_meta::load(open.firmware, &param_meta::default_cache_dir(), true)?;
+        let kinds: std::collections::HashSet<String> = bin.messages().into_iter().map(|m| m.kind).collect();
+        docs.messages.retain(|k, _| kinds.contains(k));
+        Ok(docs)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// A .tlog linked to the open .bin: how severe each of the .bin's texts is.
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

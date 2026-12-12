@@ -537,3 +537,22 @@
 .log-recent-menu {
   width: 100px;
 }
+
+/* A field's name and unit, and (found by it) what its documentation says it is. */
+.log-field-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.log-field-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.log-field-doc {
+  white-space: normal;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
+}

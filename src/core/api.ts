@@ -197,6 +197,7 @@ export const api = {
   /** Link a .tlog of the same flight to the open .bin: the severity of its texts. */
   reviewLinkTlog: (path: string) => call("review_link_tlog", { path }),
   reviewFindTlogs: () => call("review_find_tlogs"),
+  reviewFieldDocs: () => call("review_field_docs"),
   /** Parameter documentation for the open log's firmware and release. */
   reviewParamDocs: () => call("review_param_docs"),
   /** A .bin or .tlog MCS was started with (Open with), once. */

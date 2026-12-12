@@ -962,6 +962,7 @@ pub fn run() {
             review::review_startup_file,
             review::review_link_tlog,
             review::review_find_tlogs,
+            review::review_field_docs,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")
