@@ -7,7 +7,7 @@
 import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPanelData, type PositionResolver } from "dockview-react";
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
-import { moduleDef } from "../panels/registry";
+import { type PanelDef, panelDefIn } from "../panels/registry";
 import { WEB } from "../core/platform";
 import { installEditMenu } from "./editMenu";
 import { trackToastWindow } from "./toast";
@@ -223,10 +223,10 @@ export function tiledLayout(saved: Layout): Layout {
  * (what dockview's own grid reads) and clears the cached priorities of the rows / columns above.
  * Call after anything that changes which panels are where. Recheck when upgrading dockview.
  */
-export function applyResizePriorities(api: DockviewApi) {
+export function applyResizePriorities(api: DockviewApi, panels: PanelDef[]) {
   for (const g of api.groups) {
-    // From the registry (PanelDef.resizePriority): maps first, the HUD last.
-    const wants = g.panels.map((p) => moduleDef(p.id)?.resizePriority);
+    // From the workspace's panels (PanelDef.resizePriority): maps first, the HUD last.
+    const wants = g.panels.map((p) => panelDefIn(panels, p.id)?.resizePriority);
     const priority = wants.includes("high") ? "high" : wants.includes("low") ? "low" : "normal";
     (g as unknown as { _priority?: string })._priority = priority;
   }

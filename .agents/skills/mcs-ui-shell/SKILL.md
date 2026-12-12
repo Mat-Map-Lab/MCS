@@ -26,9 +26,9 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   units, HUD, logic functions, param groups, data folder).
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
   `panels/registry.ts` with its `home` (data / plan / vehicle / system / sim / debug: its add-panel menu column).
-  Every workspace screen offers every module. Ids are global and saved in layouts: to rename one,
-  add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()`: titles come from the
-  registry. `resizePriority` (high: maps, low: HUD) drives window-resize behavior.
+  Every workspace screen offers every module (LOG REVIEW: `LOG_PANELS` only). Ids are
+  global and saved in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()`: titles come from the
+  registry. `resizePriority`: high (maps) / low (HUD) on window resizes.
 - **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)
   *adds* a module as a tab in that group. `multi: true` modules (Quick, Status, Messages, Flight
   Map, Mission) get another copy; others are one per screen and are moved there instead. A panel's
@@ -41,8 +41,7 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
 - **Layout lock** (🔒 button under the ⚙ in the top bar, `shell/uiLock.tsx`, setting `ui.locked`):
   dockview `disableDnd` (no dragging, pop-outs included; resizing panels still works by user choice), no tab-bar ⇱ ▾,
   tab ✕, tab / window menus, middle-click close or "Add panel…"; screen buttons can't be dragged,
-  right-clicked, added (+) or reset; ⚙ hides the resets. Switching screens / tabs and everything
-  inside panels still work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI
-  must check `useUiLocked()` / `isUiLocked()`.
+  right-clicked, added (+) or reset; ⚙ hides the resets. Screens, tabs and panel contents still
+  work. `.ui-locked` on each window's <html> for CSS. New layout-changing UI must check `useUiLocked()` / `isUiLocked()`.
 - **Tabs:** right-click a tab: Close, Close other tabs, Pop out this tab, Add another copy;
   middle-click closes. `hideTabClose` (DATA template) only hides the ✕.

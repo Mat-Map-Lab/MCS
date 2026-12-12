@@ -1,13 +1,15 @@
 // LOG REVIEW map: where the vehicle went, as each GPS recorded it and as the EKF estimated it
-// (POS), with a dot on each track at the moment pointed at on the graph. Click near a track: that
-// moment on the graph. With Waypoints on: the mission as the vehicle stored it, and a mark where
-// the vehicle was as each item started (.bin) or was reached (.tlog) (click: that moment). With
-// Messages on: a dot where the vehicle was at each text, colored by its level (hover: what it said;
-// click: that moment).
+// (POS), with a dot on each track at the moment pointed at (graph, messages, map). With Waypoints
+// on: the mission as the vehicle stored it, and a mark where the vehicle was as each item started
+// (.bin) or was reached (.tlog). With Messages on: a dot where the vehicle was at each text,
+// colored by its level. Pointing at a track, a mark, a mission item or a message dot points at its
+// moment everywhere (hoverMoment); a click keeps it there (showMoment, the graph pans to it). The
+// map follows the moment too: the item the vehicle was on is lit, the latest message's dot ringed.
 import { useEffect, useRef, useState } from "react";
 import type { Feature, FeatureCollection } from "geojson";
-import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
+import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker, type PointLike } from "maplibre-gl";
 import { useSetting } from "../core/settings";
+import { themeStore } from "../core/theme";
 import { useStore } from "../core/store";
 import type { ReviewPath } from "../core/types";
 import { MapTypeControls, createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
@@ -21,8 +23,11 @@ import {
   cursorStore,
   docStore,
   fmtTime,
+  hoverMoment,
   indexAtOrBefore,
   isEkfPath,
+  keptMoment,
+  latestAt,
   levelOf,
   missionItemLabel,
   missionVerb,
@@ -35,8 +40,10 @@ const VIEW_KEY = "logReview.view";
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 /** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
 const MAX_HITS = 500;
-/** A message dot's color by level: the theme's, read when drawn (MapLibre paints take values, not variables). */
-const LEVEL_VARS = { error: "--danger", warn: "--warn", info: "--text-muted" } as const;
+/** A message dot's color by level: the theme's (MapLibre paints take values, not CSS variables). */
+const LEVEL_COLORS = { error: "danger", warn: "warn", info: "text-muted" } as const;
+/** The mission's route: yellow, as on every MCS map (missionOverlay.ts), in every theme. */
+const MISSION_COLOR = "#ffe14d";
 /** Most messages listed when hovering dots that overlap. */
 const MAX_TIP = 6;
 
@@ -50,7 +57,7 @@ interface Tip {
   more: number;
 }
 
-/** How near a click must be to a track to pick its moment (px). */
+/** How near the pointer must be to a track to pick its moment (px). */
 const PICK_PX = 12;
 
 /** A track's color: the EKF's the first line color, each GPS the next ones. */
@@ -61,6 +68,7 @@ export function pathColor(paths: ReviewPath[], i: number, colors: string[]): str
 
 export function LogMap() {
   const { summary, id: logId } = useStore(docStore);
+  const theme = useStore(themeStore);
   const colors = useLineColors();
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MlMap | null>(null);
@@ -81,13 +89,13 @@ export function LogMap() {
       m.addSource("log-paths", { type: "geojson", data: EMPTY });
       m.addLayer({ id: "log-paths", type: "line", source: "log-paths", paint: { "line-color": ["get", "color"], "line-width": 2.5 }, layout: { "line-join": "round", "line-cap": "round" } });
       m.addSource("log-mission", { type: "geojson", data: EMPTY });
-      m.addLayer({ id: "log-mission", type: "line", source: "log-mission", paint: { "line-color": "#ffe14d", "line-width": 2, "line-dasharray": [2, 2] } });
+      m.addLayer({ id: "log-mission", type: "line", source: "log-mission", paint: { "line-color": MISSION_COLOR, "line-width": 2, "line-dasharray": [2, 2] } });
       m.addSource("log-texts", { type: "geojson", data: EMPTY });
       m.addLayer({
         id: "log-texts",
         type: "circle",
         source: "log-texts",
-        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-width": 1, "circle-stroke-color": "#000000" },
+        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-width": 1, "circle-stroke-color": themeStore.get().colors.bg },
       });
       m.on("mousemove", "log-texts", (e) => {
         m.getCanvas().style.cursor = "pointer";
@@ -99,44 +107,108 @@ export function LogMap() {
             const k = `${l.time}|${l.text}`;
             return !seen.has(k) && !!seen.add(k);
           });
+        if (all.length) hoverMoment(all[0].time);
         const c = m.getContainer();
         setTip({ x: e.point.x, y: e.point.y, w: c.clientWidth, h: c.clientHeight, lines: all.slice(0, MAX_TIP), more: Math.max(0, all.length - MAX_TIP) });
       });
       m.on("mouseleave", "log-texts", () => {
         m.getCanvas().style.cursor = "";
         setTip(null);
+        hoverMoment(null);
+      });
+      // A ring round the latest message's dot at the moment pointed at.
+      m.addSource("log-text-now", { type: "geojson", data: EMPTY });
+      m.addLayer({
+        id: "log-text-now",
+        type: "circle",
+        source: "log-text-now",
+        paint: { "circle-radius": 8, "circle-color": "rgba(0,0,0,0)", "circle-stroke-width": 2, "circle-stroke-color": ["get", "color"] },
       });
       m.addSource("log-cursor", { type: "geojson", data: EMPTY });
       m.addLayer({
         id: "log-cursor",
         type: "circle",
         source: "log-cursor",
-        paint: { "circle-radius": 6, "circle-color": ["get", "color"], "circle-stroke-width": 2, "circle-stroke-color": "#ffffff" },
+        paint: { "circle-radius": 6, "circle-color": ["get", "color"], "circle-stroke-width": 2, "circle-stroke-color": themeStore.get().colors.text },
       });
       setReady(true);
     });
-    m.on("click", (e: MapMouseEvent) => {
-      // A message dot under the pointer: its moment (one handler, so nothing carries over).
-      const dot = m.getLayer("log-texts") ? m.queryRenderedFeatures(e.point, { layers: ["log-texts"] })[0] : undefined;
+    /** A message dot under the pointer: its moment. */
+    const dotAt = (pt: PointLike) => {
+      const dot = m.getLayer("log-texts") ? m.queryRenderedFeatures(pt, { layers: ["log-texts"] })[0] : undefined;
       const at = dot?.properties?.time;
-      if (typeof at === "number") {
-        showMoment(at);
-        return;
-      }
-      // The nearest point of a shown track, if near enough: its moment.
+      return typeof at === "number" ? at : null;
+    };
+    /** The moment of the nearest point of a shown track, if near enough (null: none). */
+    const trackAt = (pt: { x: number; y: number }) => {
+      if (!m.getLayer("log-paths")) return null;
+      // Most of the map is far from every track: ask MapLibre first, then measure.
+      const box: [PointLike, PointLike] = [
+        [pt.x - PICK_PX, pt.y - PICK_PX],
+        [pt.x + PICK_PX, pt.y + PICK_PX],
+      ];
+      if (!m.queryRenderedFeatures(box, { layers: ["log-paths"] }).length) return null;
       let best: { d: number; t: number } | null = null;
       for (const { p } of shownRef.current) {
         for (let i = 0; i < p.time.length; i++) {
           const q = m.project([p.lon[i], p.lat[i]]);
-          const d = Math.hypot(q.x - e.point.x, q.y - e.point.y);
+          const d = Math.hypot(q.x - pt.x, q.y - pt.y);
           if (d < PICK_PX && (!best || d < best.d)) best = { d, t: p.time[i] };
         }
       }
-      if (best) showMoment(best.t);
+      return best?.t ?? null;
+    };
+    m.on("click", (e: MapMouseEvent) => {
+      // A message dot, else a track: its moment, kept (one handler, so nothing carries over).
+      const at = dotAt(e.point) ?? trackAt(e.point);
+      if (at !== null) showMoment(at);
+    });
+    // Along a track: its moment pointed at as the pointer moves (at most once a frame; a message
+    // dot's own handler has it while on one).
+    let onTrack = false;
+    let frame = 0;
+    let last: { x: number; y: number } | null = null;
+    const win = container.current!.ownerDocument.defaultView ?? window;
+    const scrub = () => {
+      frame = 0;
+      if (!last) return;
+      const t = dotAt([last.x, last.y]) === null ? trackAt(last) : null;
+      if (t !== null) {
+        onTrack = true;
+        m.getCanvas().style.cursor = "crosshair";
+        hoverMoment(t);
+      } else if (onTrack) {
+        onTrack = false;
+        if (m.getCanvas().style.cursor === "crosshair") m.getCanvas().style.cursor = "";
+        if (dotAt([last.x, last.y]) === null) hoverMoment(null);
+      }
+    };
+    m.on("mousemove", (e: MapMouseEvent) => {
+      // On a marker (a mission item, a mark): its own handlers have it.
+      if (e.originalEvent.target !== m.getCanvas()) return;
+      last = e.point;
+      if (!frame) frame = win.requestAnimationFrame(scrub);
+    });
+    m.on("mouseout", () => {
+      last = null;
+      if (frame) win.cancelAnimationFrame(frame);
+      frame = 0;
+      if (onTrack) hoverMoment(null);
+      onTrack = false;
     });
     setMap(m);
-    return () => m.remove();
+    return () => {
+      if (frame) win.cancelAnimationFrame(frame);
+      m.remove();
+    };
   }, []);
+
+  // The theme changed: the outlines follow it (the dots' own colors are set with their data).
+  useEffect(() => {
+    if (!map || !ready) return;
+    map.setPaintProperty("log-texts", "circle-stroke-color", theme.colors.bg);
+    map.setPaintProperty("log-cursor", "circle-stroke-color", theme.colors.text);
+  }, [map, ready, theme]);
 
   // The tracks; the map moves to them when another log opens.
   useEffect(() => {
@@ -166,26 +238,64 @@ export function LogMap() {
       features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
     });
     const doc = map.getContainer().ownerDocument;
+    const events = mission ? (summary?.missionEvents ?? []) : [];
+    /** Point at `t` while the pointer is on `el`; a click keeps it (and not the map's click). */
+    const pointable = (el: HTMLElement, t: () => number) => {
+      el.addEventListener("mouseenter", () => hoverMoment(t()));
+      el.addEventListener("mouseleave", () => hoverMoment(null));
+      el.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        showMoment(t());
+      });
+    };
+    const itemEls = new Map<number, HTMLElement>();
     const markers: Marker[] = items.map((i) => {
       const el = doc.createElement("div");
       el.className = `wp-marker ${i.home ? "home" : ""}`;
       el.textContent = i.home ? "H" : String(i.seq);
-      el.title = `${i.home ? "Home" : missionItemLabel(i)} (the mission as stored)`;
+      // The times it started: pointing at it shows the next after the moment kept, a click keeps
+      // that one (click again: the time after; a loiter mission starts the same items many times).
+      const times = events.filter((e) => e.seq === i.seq).map((e) => e.time);
+      const name = i.home ? "Home" : missionItemLabel(i);
+      if (times.length) {
+        const verb = missionVerb(events.find((e) => e.seq === i.seq)!);
+        el.title = `${name} (the mission as stored), ${verb} at ${times.slice(0, 8).map((t) => fmtTime(t)).join(", ")}${times.length > 8 ? ", …" : ""}${times.length > 1 ? "\nClick: each time in turn" : ""}`;
+        pointable(el, () => times.find((t) => t > (keptMoment() ?? -Infinity)) ?? times[0]);
+        itemEls.set(i.seq, el);
+      } else el.title = `${name} (the mission as stored)${i.home ? "" : ", never started in this log"}`;
       return new Marker({ element: el }).setLngLat([i.lon!, i.lat!]).addTo(map);
     });
-    const hits = mission ? (summary?.missionEvents ?? []).filter((e) => e.lat !== null && e.lon !== null).slice(0, MAX_HITS) : [];
-    for (const e of hits) {
+    const hits = events.filter((e) => e.lat !== null && e.lon !== null).slice(0, MAX_HITS);
+    const hitEls = hits.map((e) => {
       const el = doc.createElement("div");
       el.className = "log-wp-hit";
       el.textContent = String(e.seq);
       el.title = `${missionItemLabel(e)} ${missionVerb(e)} at ${fmtTime(e.time)}`;
-      el.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        showMoment(e.time);
-      });
-      markers.push(new Marker({ element: el }).setLngLat([e.lon!, e.lat!]).addTo(map));
-    }
-    return () => markers.forEach((m) => m.remove());
+      pointable(el, () => e.time);
+      // A flag off its point (its corner there), clear of the mission's own marker, which an item
+      // usually starts on: both can be pointed at.
+      markers.push(new Marker({ element: el, anchor: "bottom-left", offset: [6, -6] }).setLngLat([e.lon!, e.lat!]).addTo(map));
+      return el;
+    });
+    // The item the vehicle was on at the moment pointed at: its last start and its marker lit.
+    const hitTimes = hits.map((e) => e.time);
+    const eventTimes = events.map((e) => e.time);
+    let lit: HTMLElement[] = [];
+    const follow = () => {
+      const at = cursorStore.get();
+      const h = latestAt(hitTimes, at);
+      const e = latestAt(eventTimes, at);
+      const now = [h >= 0 ? hitEls[h] : undefined, e >= 0 ? itemEls.get(events[e].seq) : undefined].filter((x): x is HTMLElement => !!x);
+      for (const el of lit) if (!now.includes(el)) el.classList.remove("current");
+      for (const el of now) el.classList.add("current");
+      lit = now;
+    };
+    follow();
+    const stop = cursorStore.subscribe(follow);
+    return () => {
+      stop();
+      markers.forEach((m) => m.remove());
+    };
   }, [map, ready, summary, mission]);
 
   // The texts, where the vehicle was at each, by level.
@@ -193,8 +303,7 @@ export function LogMap() {
   const [levels] = useSetting(LEVELS_KEY, ALL_LEVELS);
   useEffect(() => {
     if (!map || !ready) return;
-    const css = getComputedStyle(map.getContainer());
-    const color = (l: keyof typeof LEVEL_VARS) => css.getPropertyValue(LEVEL_VARS[l]).trim() || "#888888";
+    const color = (l: keyof typeof LEVEL_COLORS) => theme.colors[LEVEL_COLORS[l]];
     const features: Feature[] = [];
     for (const t of messages ? (summary?.texts ?? []) : []) {
       const level = levelOf(t.severity);
@@ -205,7 +314,18 @@ export function LogMap() {
     }
     setTip(null);
     (map.getSource("log-texts") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
-  }, [map, ready, summary, messages, levels]);
+    // The latest message's dot at the moment pointed at, ringed (as its row in the Messages list).
+    const times = features.map((f) => f.properties!.time as number);
+    let ringed = -2;
+    const follow = () => {
+      const i = latestAt(times, cursorStore.get());
+      if (i === ringed) return;
+      ringed = i;
+      (map.getSource("log-text-now") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: i < 0 ? [] : [features[i]] });
+    };
+    follow();
+    return cursorStore.subscribe(follow);
+  }, [map, ready, summary, messages, levels, theme]);
 
   // A dot on each track at the moment pointed at.
   useEffect(() => {

@@ -1,13 +1,17 @@
 // LOG REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
 // and a right-click on the right (again: off); the graph asks for the fields it shows over the
-// stretch shown; a selection is fitted; the drawer (closed at first) shows the parameters, what
-// changed, and the messages by level, their severities linked from a .tlog. The view math too.
+// stretch shown; a selection is fitted; the page's own dock panels (not in the registry) show the
+// parameters, what changed, and the messages by level, their severities linked from a .tlog. The
+// view math too.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReviewSummary } from "../core/types";
 import { startApp, type App } from "../test/harness";
 
 let app: App;
+
+// The Map panel is open by default: jsdom has no WebGL for MapLibre.
+vi.mock("./LogMap", () => ({ LogMap: () => <div className="log-map" /> }));
 
 const SUMMARY: ReviewSummary = {
   path: "C:\\logs\\00000004.BIN",
@@ -78,12 +82,18 @@ async function start(picks: (string | null)[] = [SUMMARY.path], summary: ReviewS
   return import("./reviewStore");
 }
 
+/** Bring one of the page's panels to the front of its tab group (as a click on its tab does). */
+async function showTab(panelId: string) {
+  const { workspaces } = await import("../shell/Workspace");
+  act(() => workspaces.get().logReview.api.getPanel(panelId)!.api.setActive());
+}
+
 const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
 /** The log open: its name in the toolbar (the recent menu names it too). */
 const opened = (name: string) => screen.findByText(name, { selector: ".log-info b" });
 
 describe("LOG REVIEW", () => {
-  it("opens the .bin picked and lists its messages; the drawer is closed", async () => {
+  it("opens the .bin picked and lists its messages, in the page's own panels", async () => {
     await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
@@ -93,8 +103,21 @@ describe("LOG REVIEW", () => {
     expect(screen.getByText("ArduPlane V4.7.3 (7881f752)")).toBeInTheDocument();
     expect(screen.getByText("DataFlash log")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /GPS\[0\]/ })).toBeInTheDocument();
-    expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "false", "false"]);
+    // Its own panels, each in its own group; parameters not open.
+    expect(screen.getAllByRole("tab").map((t) => t.textContent).sort()).toEqual(["Fields", "Graph", "Map", "Messages"]);
     expect(screen.queryByText("RLL_RATE_P")).not.toBeInTheDocument();
+  });
+
+  it("keeps its panels to itself: not in the registry, and it offers no other module", async () => {
+    await start();
+    const { LOG_PANELS, LOG_WORKSPACE } = await import("./LogReview");
+    const { MODULES, moduleDef } = await import("../panels/registry");
+    for (const p of LOG_PANELS) {
+      expect(moduleDef(p.id)).toBeUndefined();
+      expect(p.home).toBe("log");
+    }
+    expect(MODULES.some((m) => m.home === "log")).toBe(false);
+    expect(LOG_WORKSPACE.panels).toBe(LOG_PANELS);
   });
 
   it("plots on the left axis by click, the right by right-click, and asks for what it shows", async () => {
@@ -118,6 +141,93 @@ describe("LOG REVIEW", () => {
     expect(store.plotStore.get().map((p) => p.id)).toEqual(["RCOU.C1"]);
   });
 
+  it("reads out every plotted field at the moment pointed at on the graph, as the Mission Graph does", async () => {
+    const store = await start();
+    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    await opened("00000004.BIN");
+    act(() => {
+      store.togglePlot("ATT.Roll", "left");
+      store.togglePlot("RCOU.C1", "right");
+    });
+    await waitFor(() => expect(sent("review_series").length).toBeGreaterThan(0));
+    const graph = screen.getByRole("img", { name: "Log graph" });
+    // jsdom has no layout: the pointer is at the graph's left edge, the log's start.
+    fireEvent.pointerMove(graph, { clientX: 0 });
+    const tip = await waitFor(() => document.querySelector(".graph-tip") as HTMLElement);
+    expect(tip).toHaveTextContent("0:00.00 · Auto");
+    expect(tip).toHaveTextContent("ATT.Roll: 1 deg");
+    expect(tip).toHaveTextContent("RCOU.C1: 1 us");
+    // Off the graph: no readout, and the mark goes back to the moment kept (none).
+    fireEvent.pointerLeave(graph);
+    expect(document.querySelector(".graph-tip")).toBeNull();
+    expect(store.cursorStore.get()).toBe(null);
+    // Inside a selection: each field's min, max and mean over it (all its samples, from Rust).
+    act(() => store.setSelection({ from: 0, to: 100 }));
+    fireEvent.pointerMove(graph, { clientX: 0 });
+    await waitFor(() => expect(document.querySelector(".graph-tip")).toHaveTextContent("Selection (1:40.00)"));
+    await waitFor(() => expect(document.querySelector(".graph-tip")).toHaveTextContent("min 1 · max 2 · mean 1.5"));
+    expect(sent("review_fit").at(-1)).toEqual({ ids: ["ATT.Roll", "RCOU.C1"], from: 0, to: 100 });
+    fireEvent.pointerLeave(graph);
+    act(() => store.setSelection(null));
+    // A message clicked is kept: off the graph, the mark goes back to it.
+    act(() => store.showMoment(30));
+    fireEvent.pointerMove(graph, { clientX: 0 });
+    fireEvent.pointerLeave(graph);
+    expect(store.cursorStore.get()).toBe(30);
+  });
+
+  it("lights the latest message at the moment pointed at anywhere", async () => {
+    const store = await start();
+    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    await opened("00000004.BIN");
+    const row = (text: string) => screen.getByText(text).closest(".log-message")!;
+    act(() => store.cursorStore.set(10));
+    expect(row("EKF3 IMU0 is using GPS")).toHaveClass("current");
+    act(() => store.cursorStore.set(31));
+    expect(row("PreArm: Bad compass")).toHaveClass("current");
+    expect(row("EKF3 IMU0 is using GPS")).not.toHaveClass("current");
+    // Before the first message: none.
+    act(() => store.cursorStore.set(1));
+    expect(document.querySelector(".log-message.current")).toBeNull();
+  });
+
+  it("changes the selection by dragging either edge; a press on an edge doesn't clear it", async () => {
+    const store = await start();
+    fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
+    await opened("00000004.BIN");
+    const graph = screen.getByRole("img", { name: "Log graph" });
+    // A plot 900 px wide (the graph pads 58 px each side) showing 0–900 s: 1 px a second.
+    Object.assign(graph, {
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1016, height: 300, right: 1016, bottom: 300, x: 0, y: 0 }),
+      setPointerCapture: () => {},
+    });
+    act(() => {
+      store.showSpan({ from: 0, to: 900 });
+      store.setSelection({ from: 100, to: 200 });
+    });
+    // Its right edge (x 258) dragged to 300 s.
+    fireEvent.pointerMove(graph, { clientX: 259 });
+    expect(graph.style.cursor).toBe("ew-resize");
+    fireEvent.pointerDown(graph, { clientX: 259, button: 0 });
+    fireEvent.pointerMove(graph, { clientX: 358 });
+    fireEvent.pointerUp(graph, { clientX: 358 });
+    expect(store.selectionStore.get()).toEqual({ from: 100, to: 300 });
+    // Its left edge dragged past the right one: the stretch between them.
+    fireEvent.pointerDown(graph, { clientX: 157, button: 0 });
+    fireEvent.pointerMove(graph, { clientX: 458 });
+    fireEvent.pointerUp(graph, { clientX: 458 });
+    expect(store.selectionStore.get()).toEqual({ from: 300, to: 400 });
+    // Pressed on an edge without moving: kept (a click elsewhere clears it).
+    fireEvent.pointerDown(graph, { clientX: 358, button: 0 });
+    fireEvent.pointerUp(graph, { clientX: 358 });
+    expect(store.selectionStore.get()).toEqual({ from: 300, to: 400 });
+    fireEvent.pointerMove(graph, { clientX: 700 });
+    expect(graph.style.cursor).toBe("");
+    fireEvent.pointerDown(graph, { clientX: 700, button: 0 });
+    fireEvent.pointerUp(graph, { clientX: 700 });
+    expect(store.selectionStore.get()).toBe(null);
+  });
+
   it("fits a line to each plotted field over the selection", async () => {
     const store = await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
@@ -126,6 +236,8 @@ describe("LOG REVIEW", () => {
       store.togglePlot("ATT.Roll", "left");
       store.setSelection({ from: 100, to: 200 });
     });
+    // Floating over the graph (it keeps its size), not a strip under it.
+    expect(screen.getByRole("button", { name: "Fit line" }).closest(".log-graph")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Fit line" }));
     await screen.findByText("0.9876");
     expect(sent("review_fit")).toEqual([{ ids: ["ATT.Roll"], from: 100, to: 200 }]);
@@ -152,27 +264,24 @@ describe("LOG REVIEW", () => {
     await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
-    fireEvent.click(screen.getByRole("tab", { name: "Parameters (2)" }));
+    const { addPanelHere } = await import("../shell/Workspace");
+    act(() => addPanelHere("logReview", "logParams"));
     const row = screen.getByText("RLL_RATE_P").closest("tr")!;
     expect(row).toHaveClass("not-default");
     expect(within(row).getByText(/was 0.1/)).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText(/Not default or changed/));
     expect(screen.queryByText("RLL_RATE_I")).not.toBeInTheDocument();
-    // Its button again: closed.
-    fireEvent.click(screen.getByRole("tab", { name: "Parameters (2)" }));
-    expect(screen.queryByText("RLL_RATE_P")).not.toBeInTheDocument();
   });
 
   it("filters messages by level once a .tlog gives their severities", async () => {
     const store = await start([SUMMARY.path, "C:\\logs\\flight.tlog"]);
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
-    fireEvent.click(screen.getByRole("tab", { name: "Messages (2)" }));
     // A .bin's: unknown, so info; no .tlog of this flight found.
     expect(screen.getByText(/not its text messages/)).toBeInTheDocument();
     expect(screen.getByLabelText("Info (2)")).toBeInTheDocument();
     expect(await screen.findAllByText("No .tlog of this flight found")).toHaveLength(2);
-    // The same control in the toolbar and the drawer.
+    // The same control in the toolbar and the Messages panel.
     fireEvent.click(screen.getAllByRole("button", { name: "Link a .tlog…" })[1]);
     expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(2);
     expect(sent("review_link_tlog")).toEqual([{ path: "C:\\logs\\flight.tlog" }]);
@@ -188,8 +297,16 @@ describe("LOG REVIEW", () => {
     expect(screen.getByText(/· PreArm: Bad compass/)).toBeInTheDocument();
     act(() => store.cursorStore.set(3.5));
     expect(screen.queryByText(/· EKF3/)).not.toBeInTheDocument();
-    // Clicked: its moment.
+    // Pointed at: its moment marked; off the list: unmarked.
+    act(() => store.cursorStore.set(null));
+    fireEvent.pointerEnter(screen.getByText("PreArm: Bad compass"));
+    expect(store.cursorStore.get()).toBe(30);
+    fireEvent.pointerLeave(screen.getByText("PreArm: Bad compass").closest(".log-messages-list")!);
+    expect(store.cursorStore.get()).toBe(null);
+    // Clicked: its moment, kept after the pointer leaves.
     fireEvent.click(screen.getByText("PreArm: Bad compass"));
+    expect(store.cursorStore.get()).toBe(30);
+    fireEvent.pointerLeave(screen.getByText("PreArm: Bad compass").closest(".log-messages-list")!);
     expect(store.cursorStore.get()).toBe(30);
     // Unlinked: the .bin's own again.
     fireEvent.click(screen.getAllByRole("button", { name: "Unlink" })[0]);
@@ -201,10 +318,12 @@ describe("LOG REVIEW", () => {
     await start([SUMMARY.path], SUMMARY, [FOUND]);
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);
     await opened("00000004.BIN");
-    const offer = await screen.findByRole("button", { name: "Link 2026-12-09 22-51-44.tlog" });
-    expect(screen.getByRole("button", { name: "Other .tlog…" })).toBeInTheDocument();
-    fireEvent.click(offer);
-    await screen.findByText(/\(2 of 2 messages\)/);
+    // In the toolbar and the Messages panel.
+    const offers = await screen.findAllByRole("button", { name: "Link 2026-12-09 22-51-44.tlog" });
+    expect(offers).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Other .tlog…" })).toHaveLength(2);
+    fireEvent.click(offers[0]);
+    expect(await screen.findAllByText(/\(2 of 2 messages\)/)).toHaveLength(2);
     expect(sent("review_link_tlog")).toEqual([{ path: FOUND.path }]);
     expect(app.calls.filter((c) => c.cmd === "plugin:dialog|open")).toHaveLength(1);
   });
@@ -277,7 +396,6 @@ describe("LOG REVIEW", () => {
     expect(screen.getByText("Telemetry log")).toBeInTheDocument();
     act(() => store.cursorStore.set(60.5));
     expect(screen.getByText(/WP 2 WAYPOINT reached/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Messages (2)" }));
     expect(screen.queryByRole("button", { name: "Link a .tlog…" })).not.toBeInTheDocument();
     expect(screen.getByLabelText("Error (1)")).toBeInTheDocument();
     expect(sent("review_find_tlogs")).toEqual([]);

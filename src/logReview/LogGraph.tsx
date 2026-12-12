@@ -1,14 +1,16 @@
 // LOG REVIEW graph: the plotted fields over the stretch shown, read on a left and a right axis
 // (values of very different sizes side by side, e.g. airspeed and servo outputs), flight modes
-// shaded behind them. Drag: select a stretch (zoom to it, fit lines); Shift+drag: pan; wheel:
-// zoom at the pointer; double-click: the whole log. Values are asked of Rust for the stretch
+// shaded behind them. Drag: select a stretch (zoom to it, fit lines; drag its edges to change
+// it); Shift+drag: pan; wheel: zoom at the pointer; double-click: the whole log. Values are asked of Rust for the stretch
 // shown, thinned to the graph's width, so a long log draws as fast as a short one.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
-import type { ReviewSeries, ReviewSummary } from "../core/types";
+import { themeStore } from "../core/theme";
+import type { ReviewFit, ReviewSeries, ReviewSummary } from "../core/types";
 import { axisRange, useLineColors } from "../panels/tuning/LivePlot";
+import { GraphTip } from "../panels/graph/GraphTip";
 import {
   type Axis,
   type Plotted,
@@ -20,14 +22,24 @@ import {
   cursorStore,
   levelOf,
   docStore,
+  fitSelection,
   fitStore,
   fmtTime,
+  fmtValue,
+  hoverMoment,
+  missionEventNear,
+  missionItemLabel,
+  missionVerb,
+  modeAt,
   panBy,
   plotStore,
   selectionStore,
   seriesStore,
   setSelection,
   showAll,
+  showSpan,
+  textNear,
+  unitOf,
   valueAt,
   viewStore,
   zoomAt,
@@ -36,6 +48,11 @@ import {
 const PAD = { left: 58, right: 58, top: 18, bottom: 20 };
 /** Pixels a press must move to be a drag (else it is a click). */
 const DRAG_PX = 4;
+/** How near the pointer must be to an edge of the selection to drag it (px). */
+const EDGE_PX = 5;
+/** How long a selection must stay put before its stats are asked for (ms): not on every move of
+ *  a drag. */
+const STATS_WAIT_MS = 150;
 
 interface Drawn {
   plotted: Plotted;
@@ -225,13 +242,21 @@ function draw(canvas: HTMLCanvasElement, summary: ReviewSummary | null, drawn: D
     ctx.lineWidth = 1;
   }
 
-  // The selection.
+  // The selection: a light band between two edge lines (unlike a flight mode's band).
   const sel = selectionStore.get();
   if (sel) {
     ctx.fillStyle = ink("--accent-dim");
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.18;
     ctx.fillRect(x(sel.from), PAD.top, x(sel.to) - x(sel.from), ph);
     ctx.globalAlpha = 1;
+    ctx.strokeStyle = ink("--accent");
+    ctx.beginPath();
+    for (const t of [sel.from, sel.to]) {
+      const px = Math.round(x(t)) + 0.5;
+      ctx.moveTo(px, PAD.top);
+      ctx.lineTo(px, PAD.top + ph);
+    }
+    ctx.stroke();
   }
 
   ctx.save();
@@ -306,8 +331,9 @@ export function timeTicks(view: Span, target: number): { ticks: number[]; places
   return { ticks, places: step >= 1 ? 0 : Math.min(3, -Math.floor(Math.log10(step) + 1e-9)) };
 }
 
-/** The plotted fields' values for the stretch shown, asked again when it or the fields change. */
-function useSeries(width: number): Map<string, ReviewSeries> {
+/** The plotted fields' values for the stretch shown, asked again when it or the fields change.
+ *  `el`: an element of the graph, for its own window's animation frames (it may be popped out). */
+function useSeries(width: number, el: React.RefObject<HTMLElement | null>): Map<string, ReviewSeries> {
   const plotted = useStore(plotStore);
   const view = useStore(viewStore);
   const { summary, id: doc } = useStore(docStore);
@@ -322,15 +348,16 @@ function useSeries(width: number): Map<string, ReviewSeries> {
       return;
     }
     const me = ++asked.current;
+    const win = el.current?.ownerDocument.defaultView ?? window;
     // At most one request a frame while zooming or panning; the newest answer wins.
-    const raf = requestAnimationFrame(() => {
+    const raf = win.requestAnimationFrame(() => {
       api
         .reviewSeries(ids.split("\n"), view.from, view.to, Math.round(width))
         .then((list) => me === asked.current && setData(new Map(list.map((s) => [s.id, s]))))
         .catch(() => {});
     });
     return () => {
-      cancelAnimationFrame(raf);
+      win.cancelAnimationFrame(raf);
       // Out of date (or the graph is gone: another log's graph mustn't get this answer).
       if (asked.current === me) asked.current++;
     };
@@ -339,13 +366,47 @@ function useSeries(width: number): Map<string, ReviewSeries> {
   return data;
 }
 
+/**
+ * Each plotted field's samples, min, max and mean over the selection (for the hover readout),
+ * from Rust over every sample (the graph's own values are thinned): asked once the selection
+ * stays put, taken from a Fit line of the same stretch and fields if there is one. Null: no
+ * selection, or not known yet.
+ */
+function useSelectionStats(): Map<string, ReviewFit> | null {
+  const sel = useStore(selectionStore);
+  const plotted = useStore(plotStore);
+  const fit = useStore(fitStore);
+  const ids = plotted.map((p) => p.id).join("\n");
+  const [got, setGot] = useState<{ sel: Span; ids: string; stats: Map<string, ReviewFit> } | null>(null);
+  const fitted = !!fit && fit.span === sel && fit.fits.map((f) => f.id).join("\n") === ids;
+  useEffect(() => {
+    if (!sel || !ids || fitted) return;
+    let live = true;
+    const wait = setTimeout(() => {
+      api
+        .reviewFit(ids.split("\n"), sel.from, sel.to)
+        .then((fits) => live && setGot({ sel, ids, stats: new Map(fits.map((f) => [f.id, f])) }))
+        .catch(() => {}); // the log closed meanwhile
+    }, STATS_WAIT_MS);
+    return () => {
+      live = false;
+      clearTimeout(wait);
+    };
+  }, [sel, ids, fitted]);
+  if (!sel || !ids) return null;
+  if (fitted) return new Map(fit.fits.map((f) => [f.id, f]));
+  return got && got.sel === sel && got.ids === ids ? got.stats : null;
+}
+
 export function LogGraph() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   const { summary } = useStore(docStore);
   const plotted = useStore(plotStore);
-  const data = useSeries(Math.max(0, width - PAD.left - PAD.right));
+  const data = useSeries(Math.max(0, width - PAD.left - PAD.right), canvas);
   const colors = useLineColors();
+  // Redraw when the theme changes (the canvas reads its colors as it draws).
+  useStore(themeStore);
   // Redraw when these are turned on / off.
   useSetting(MISSION_KEY, true);
   useSetting(MESSAGES_KEY, true);
@@ -354,6 +415,7 @@ export function LogGraph() {
     const d = data.get(p.id);
     return d ? [{ plotted: p, data: d }] : [];
   });
+  const stats = useSelectionStats();
   const redraw = useRef(() => {});
   redraw.current = () => canvas.current && draw(canvas.current, summary, drawn, colors);
   useEffect(() => redraw.current());
@@ -379,15 +441,39 @@ export function LogGraph() {
     const frac = (clientX - r.left - PAD.left) / Math.max(1, r.width - PAD.left - PAD.right);
     return v.from + Math.min(1, Math.max(0, frac)) * (v.to - v.from);
   };
-  const press = useRef<{ x: number; t: number; pan: boolean; moved: boolean } | null>(null);
+  /** The selection's edge (its time) within EDGE_PX of `clientX`, the nearer one; null: none. */
+  const edgeAt = (clientX: number) => {
+    const sel = selectionStore.get();
+    if (!sel) return null;
+    const r = canvas.current!.getBoundingClientRect();
+    const v = viewStore.get();
+    const px = (t: number) => r.left + PAD.left + ((t - v.from) / (v.to - v.from || 1)) * Math.max(1, r.width - PAD.left - PAD.right);
+    const near = [sel.from, sel.to].map((t) => ({ t, d: Math.abs(px(t) - clientX) })).filter((e) => e.d <= EDGE_PX);
+    near.sort((a, b) => a.d - b.d);
+    return near[0]?.t ?? null;
+  };
+  // `t`: where the drag started; for an edge, the other edge (which stays).
+  const press = useRef<{ x: number; t: number; pan: boolean; moved: boolean; edge?: boolean } | null>(null);
+  // The pointer is on the graph: its readout shows (not when the moment comes from elsewhere).
+  const [hovering, setHovering] = useState(false);
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || !summary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    const edge = e.shiftKey ? null : edgeAt(e.clientX);
+    const sel = selectionStore.get();
+    if (edge !== null && sel) {
+      // An edge of the selection: dragged, the other edge stays.
+      press.current = { x: e.clientX, t: edge === sel.from ? sel.to : sel.from, pan: false, moved: false, edge: true };
+      return;
+    }
     press.current = { x: e.clientX, t: timeAt(e.clientX), pan: e.shiftKey, moved: false };
   };
   const onMove = (e: React.PointerEvent) => {
     cursorStore.set(summary ? timeAt(e.clientX) : null);
+    if (!hovering) setHovering(true);
     const p = press.current;
+    // Over an edge of the selection (or dragging one): the resize pointer.
+    canvas.current!.style.cursor = p?.edge || (!p && edgeAt(e.clientX) !== null) ? "ew-resize" : "";
     if (!p) return;
     if (!p.moved && Math.abs(e.clientX - p.x) < DRAG_PX) return;
     p.moved = true;
@@ -401,7 +487,7 @@ export function LogGraph() {
   const onUp = () => {
     const p = press.current;
     press.current = null;
-    if (p && !p.moved && !p.pan) setSelection(null); // a click clears the selection
+    if (p && !p.moved && !p.pan && !p.edge) setSelection(null); // a click clears the selection
   };
   useEffect(() => {
     // Wheel: zoom at the pointer (sideways wheel or Shift: pan). Not passive, to keep the page
@@ -429,12 +515,175 @@ export function LogGraph() {
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        onPointerLeave={() => !press.current && cursorStore.set(null)}
+        onPointerLeave={() => {
+          setHovering(false);
+          if (!press.current) hoverMoment(null);
+        }}
         onDoubleClick={showAll}
       />
       {summary && !plotted.length && (
         <div className="log-graph-hint">Click a field on the left to plot it on the left axis, right-click for the right axis.</div>
       )}
+      <SelectionOverlay width={width} colors={colors} />
+      {hovering && !press.current?.pan && <LogGraphTip width={width} drawn={drawn} colors={colors} stats={stats} />}
+    </div>
+  );
+}
+
+/** The readout at the moment pointed at (as the Mission Graph's): the time and flight mode, each
+ *  plotted field's value, the waypoint or message there; inside the selection, each field's min,
+ *  max and mean over it too. */
+function LogGraphTip({ width, drawn, colors, stats }: { width: number; drawn: Drawn[]; colors: string[]; stats: Map<string, ReviewFit> | null }) {
+  const at = useStore(cursorStore);
+  const sel = useStore(selectionStore);
+  const view = useStore(viewStore);
+  const { summary } = useStore(docStore);
+  const [mission] = useSetting(MISSION_KEY, true);
+  const [messages] = useSetting(MESSAGES_KEY, true);
+  const [levels] = useSetting(LEVELS_KEY, ALL_LEVELS);
+  if (at === null || at < view.from || at > view.to || !drawn.length) return null;
+  const pw = Math.max(1, width - PAD.left - PAD.right);
+  const x = PAD.left + ((at - view.from) / (view.to - view.from || 1)) * pw;
+  const mode = modeAt(summary, at);
+  // A waypoint or message line under the pointer (as the graph bar names it).
+  const near = (view.to - view.from) / 150;
+  const item = mission ? missionEventNear(summary, at, near) : null;
+  const text = messages ? textNear(summary, at, near, levels) : null;
+  return (
+    <GraphTip x={x} w={width}>
+      <div className="muted">
+        {fmtTime(at, 2)}
+        {mode ? ` · ${mode}` : ""}
+      </div>
+      {drawn.map(({ plotted: p, data }) => {
+        const v = valueAt(data, at);
+        const unit = unitOf(summary, p.id);
+        return (
+          <div key={p.id}>
+            <i style={{ background: colors[p.color] }} />
+            {p.id}: <b>{v === null ? "—" : fmtValue(v)}</b>
+            {v !== null && unit ? ` ${unit}` : ""}
+          </div>
+        );
+      })}
+      {item && (
+        <div className="muted">
+          {missionItemLabel(item)} {missionVerb(item)}
+        </div>
+      )}
+      {text && <div className="muted">{text.text}</div>}
+      {sel && at >= sel.from && at <= sel.to && (
+        <>
+          <div className="muted log-tip-section">Selection ({fmtTime(sel.to - sel.from, 2)})</div>
+          {stats ? (
+            drawn.map(({ plotted: p }) => {
+              const f = stats.get(p.id);
+              return (
+                <div key={p.id}>
+                  <i style={{ background: colors[p.color] }} />
+                  {f && f.count ? (
+                    <>
+                      min <b>{fmtValue(f.min)}</b> · max <b>{fmtValue(f.max)}</b> · mean <b>{fmtValue(f.mean)}</b>
+                    </>
+                  ) : (
+                    <span className="muted">no samples</span>
+                  )}
+                </div>
+              );
+            })
+          ) : (
+            <div className="muted">…</div>
+          )}
+        </>
+      )}
+    </GraphTip>
+  );
+}
+
+/**
+ * The stretch selected (drag on the graph): its length and what to do with it, floating at the
+ * foot of its band so the graph never changes size: zoom to it, fit a line to each plotted field
+ * over it (the table opens above the bar, the lines are drawn on the graph), clear it.
+ */
+function SelectionOverlay({ width, colors }: { width: number; colors: string[] }) {
+  const sel = useStore(selectionStore);
+  const fit = useStore(fitStore);
+  const view = useStore(viewStore);
+  const plotted = useStore(plotStore);
+  const { summary } = useStore(docStore);
+  const [busy, setBusy] = useState(false);
+  if (!sel || width <= 0) return null;
+  const pw = Math.max(1, width - PAD.left - PAD.right);
+  const x = (t: number) => PAD.left + Math.min(1, Math.max(0, (t - view.from) / (view.to - view.from || 1))) * pw;
+  const from = x(sel.from);
+  const to = x(sel.to);
+  // From the band's edge toward the side with more room (as the hover readout).
+  const side = (from + to) / 2 < width / 2 ? { left: from } : { right: width - to };
+  const doFit = async () => {
+    setBusy(true);
+    try {
+      await fitSelection();
+    } catch {
+      // The log closed meanwhile: nothing to fit.
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="log-selection" style={{ ...side, bottom: PAD.bottom + 4, maxHeight: `calc(100% - ${PAD.top + PAD.bottom + 8}px)` }}>
+      {fit && (
+        <div className="log-fit">
+          <table className="log-fit-table">
+            <thead>
+              <tr>
+                <th>Field</th>
+                <th>Samples</th>
+                <th>Min</th>
+                <th>Max</th>
+                <th>Mean</th>
+                <th>Slope (/s)</th>
+                <th>At start</th>
+                <th title="How well the line fits: 1 is every sample on it">R²</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fit.fits.map((f) => {
+                const p = plotted.find((q) => q.id === f.id);
+                const unit = unitOf(summary, f.id);
+                return (
+                  <tr key={f.id}>
+                    <td>
+                      <span className="log-swatch" style={{ background: p ? colors[p.color] : "transparent" }} /> {f.id}
+                      {unit ? ` (${unit})` : ""}
+                    </td>
+                    <td>{f.count.toLocaleString()}</td>
+                    <td>{fmtValue(f.min)}</td>
+                    <td>{fmtValue(f.max)}</td>
+                    <td>{fmtValue(f.mean)}</td>
+                    <td>{fmtValue(f.slope)}</td>
+                    <td>{fmtValue(f.intercept)}</td>
+                    <td>{f.r2 === null ? "–" : f.r2.toFixed(4)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="log-selection-bar">
+        <span>
+          {fmtTime(sel.to - sel.from, 2)} <span className="muted">({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})</span>
+        </span>
+        <button onClick={() => showSpan(sel)} title="Show only the stretch selected">
+          Zoom to selection
+        </button>
+        <button onClick={doFit} disabled={!plotted.length || busy} title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope">
+          Fit line
+        </button>
+        <button className="log-remove" onClick={() => setSelection(null)} title="Clear the selection (or click the graph)" aria-label="Clear the selection">
+          ✕
+        </button>
+      </div>
     </div>
   );
 }
