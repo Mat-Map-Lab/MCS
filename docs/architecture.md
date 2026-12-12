@@ -13,7 +13,7 @@ for its users: faster, less crash-prone, easier to customize, with a familiar la
 Stack: **Rust core + Tauri 2 desktop shell + React/TypeScript UI** (Vite). Standalone Windows exe;
 the UI is drawn by the system WebView2, not a browser.
 
-Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this PC: Buttons & Switches, Logic Functions, Plugins, Settings),
+Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this PC: Buttons & Switches, Logic Functions, GCS Relay, Plugins, Settings),
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
@@ -100,6 +100,11 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
   src/reconnect.rs      a serial link that dropped (the board rebooted): a thread that opens it again when its
                         COM port is back, gives up after 60 s (`LinkStatus.reconnecting`, SYSTEM > Settings)
+  src/relay.rs          GCS relay (SYSTEM > GCS Relay): other ground stations share the link through
+                        endpoints (UDP server / UDP to an address / TCP server / serial); per endpoint
+                        monitor (nothing to the vehicle, commands refused at once) or control (sent
+                        under the secondary's ids, `Link::send_as`); parameter / mission / message
+                        reads answered from what MCS overheard, never asked of the vehicle by the relay
   src/vehicle.rs        VehicleState: telemetry decoded into UI units (≈ MP CurrentState)
   src/calibration.rs    VEHICLE setup commands (accel / gyro / level / baro / compass calibration, reboot, fast
                         RC) and what a calibration reports (ACCELCAL_VEHICLE_POS, MAG_CAL_*), BATTERY_STATUS

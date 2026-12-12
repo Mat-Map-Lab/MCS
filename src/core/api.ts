@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -51,6 +51,11 @@ export const api = {
   stopReconnecting: () => call("stop_reconnecting"),
   /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
   setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
+  /** SYSTEM > GCS Relay: run these endpoints for other ground stations; resolves with what runs. */
+  relayConfigure: (config: RelayConfig) => call("relay_configure", { config }),
+  relayStatus: () => call("relay_status"),
+  /** Disconnect a ground station from a server endpoint (kept out until the endpoint reopens). */
+  relayKick: (endpoint: string, client: number) => call("relay_kick", { endpoint, client }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),

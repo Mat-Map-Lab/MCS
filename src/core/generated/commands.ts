@@ -49,6 +49,8 @@ import type { PluginPermission } from "./PluginPermission";
 import type { PluginRunResult } from "./PluginRunResult";
 import type { PluginServiceState } from "./PluginServiceState";
 import type { PortInfo } from "./PortInfo";
+import type { RelayConfig } from "./RelayConfig";
+import type { RelayStatus } from "./RelayStatus";
 import type { ReviewFit } from "./ReviewFit";
 import type { ReviewLink } from "./ReviewLink";
 import type { ReviewSeries } from "./ReviewSeries";
@@ -161,6 +163,9 @@ export interface Commands {
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };
   plugins_mission: { args: { mission?: Mission | null }; result: void };
+  relay_configure: { args: { config: RelayConfig }; result: RelayStatus };
+  relay_kick: { args: { endpoint: string; client: number }; result: void };
+  relay_status: { args: { }; result: RelayStatus };
   review_close: { args: { }; result: void };
   review_field_docs: { args: { }; result: LogDocs };
   review_find_tlogs: { args: { }; result: Array<TlogMatch> };

@@ -14,7 +14,7 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-contract`](mcs-contract/SKILL.md) | changes a Tauri command, an event or a Rust type the UI sends or receives |
 | [`mcs-tests`](mcs-tests/SKILL.md) | writes, places or runs tests, stress tests or the latency benchmark |
 | [`mcs-startup`](mcs-startup/SKILL.md) | touches what runs while MCS starts, adds a dependency, or sees check:bundle / check:startup fail |
-| [`mcs-vehicle-link`](mcs-vehicle-link/SKILL.md) | changes connections, the Hub, telemetry, flight modes, MAVLink handling or the mavlink crate |
+| [`mcs-vehicle-link`](mcs-vehicle-link/SKILL.md) | changes connections, the Hub, telemetry, flight modes, MAVLink handling, the GCS relay or the mavlink crate |
 | [`mcs-mission`](mcs-mission/SKILL.md) | changes PLAN, the waypoint table and its columns, fence / rally, KML, .waypoints files or the mission protocol |
 | [`mcs-actions`](mcs-actions/SKILL.md) | changes the Actions tab, its tile grid or the safety switch |
 | [`mcs-params`](mcs-params/SKILL.md) | changes how parameters are read, written, documented or shown |

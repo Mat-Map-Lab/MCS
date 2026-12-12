@@ -34,6 +34,7 @@ use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
 use crate::keep_awake::KeepAwake;
 use mcs_vehicle::link::{self, LinkConfig, PortInfo};
 use mcs_vehicle::modes::{self, ModeInfo};
+use mcs_vehicle::relay::{RelayConfig, RelayStatus};
 use mcs_vehicle::sitl::Sitl;
 use mcs_map::srtm::Srtm;
 use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
@@ -208,6 +209,32 @@ async fn stop_reconnecting(state: State<'_, AppState>) -> Result<(), String> {
 async fn set_auto_reconnect(state: State<'_, AppState>, enabled: bool) -> Result<(), String> {
     state.hub.set_auto_reconnect(enabled);
     Ok(())
+}
+
+/// SYSTEM > GCS Relay: run the endpoints other ground stations connect to (at start, and when
+/// changed). Opening ports and serial devices blocks, so it runs off the UI thread.
+#[tauri::command]
+async fn relay_configure(state: State<'_, AppState>, config: RelayConfig) -> Result<RelayStatus, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().configure(&config))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The relay's endpoints and the ground stations on them.
+#[tauri::command]
+async fn relay_status(state: State<'_, AppState>) -> Result<RelayStatus, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().status()).await.map_err(|e| e.to_string())
+}
+
+/// Disconnect a ground station from a server endpoint (kept out until the endpoint opens again).
+#[tauri::command]
+async fn relay_kick(state: State<'_, AppState>, endpoint: String, client: u64) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().kick(&endpoint, client))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,
@@ -851,6 +878,9 @@ pub fn run() {
             set_map_online,
             set_keep_awake,
             set_auto_reconnect,
+            relay_configure,
+            relay_status,
+            relay_kick,
             stop_reconnecting,
             map_cache_dir,
             chart_status,
