@@ -258,5 +258,8 @@ describe("LOG REVIEW", () => {
     expect(store.viewStore.get().to - store.viewStore.get().from).toBeCloseTo(store.MIN_SPAN);
     expect(store.fmtTime(3725.25, 1)).toBe("1:02:05.3");
     expect(store.fmtTime(65.3)).toBe("1:05.3");
+    expect(store.fmtTime(59.96)).toBe("1:00.0");
+    expect(store.fmtTime(3599.96)).toBe("1:00:00.0");
+    expect(store.fmtTime(-0.01)).toBe("0:00.0");
   });
 });

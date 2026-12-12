@@ -67,7 +67,6 @@ export function LogMap() {
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const fitted = useRef<unknown>(null);
-  const picked = useRef(false);
   const [tip, setTip] = useState<Tip | null>(null);
   useMapTypeSync(map);
   const paths = summary?.paths ?? [];
@@ -88,13 +87,6 @@ export function LogMap() {
         type: "circle",
         source: "log-texts",
         paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-width": 1, "circle-stroke-color": "#000000" },
-      });
-      m.on("click", "log-texts", (e) => {
-        const t = e.features?.[0]?.properties?.time;
-        if (typeof t === "number") {
-          picked.current = true;
-          showMoment(t);
-        }
       });
       m.on("mousemove", "log-texts", (e) => {
         m.getCanvas().style.cursor = "pointer";
@@ -123,9 +115,11 @@ export function LogMap() {
       setReady(true);
     });
     m.on("click", (e: MapMouseEvent) => {
-      // A message dot's click came first (layer clicks fire before the map's).
-      if (picked.current) {
-        picked.current = false;
+      // A message dot under the pointer: its moment (one handler, so nothing carries over).
+      const dot = m.getLayer("log-texts") ? m.queryRenderedFeatures(e.point, { layers: ["log-texts"] })[0] : undefined;
+      const at = dot?.properties?.time;
+      if (typeof at === "number") {
+        showMoment(at);
         return;
       }
       // The nearest point of a shown track, if near enough: its moment.

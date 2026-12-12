@@ -453,6 +453,12 @@ function LinkControl() {
         <span>
           Severities from <b>{fileName(link.path)}</b> ({link.matched} of {link.total} messages)
         </span>
+        {/* Matched by their texts only: few in common, likely another flight. */}
+        {link.matched * 2 < link.total && (
+          <span className="log-status bad" title="Most of this log's messages aren't in that .tlog: it may be another flight">
+            ⚠ few matched
+          </span>
+        )}
         <button onClick={unlinkTlog} title="Back to this log's own severities (its errors and events only)">
           Unlink
         </button>
@@ -474,7 +480,7 @@ function LinkControl() {
         {best ? "Other .tlog…" : "Link a .tlog…"}
       </button>
       <span className={`log-status ${link.error ? "bad" : ""}`}>
-        {link.error ?? (link.found === null ? "Looking for this flight's .tlog…" : best ? "Found the .tlog of this flight" : "No .tlog of this flight found")}
+        {link.error ?? (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
       </span>
     </span>
   );

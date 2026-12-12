@@ -40,6 +40,21 @@ impl Format {
     fn column(&self, name: &str) -> Option<usize> {
         self.columns.iter().position(|c| c.name == name)
     }
+
+    /// The same message layout (length, names, columns).
+    fn same_layout(&self, other: &Format) -> bool {
+        self.len == other.len
+            && self.name == other.name
+            && self.columns.len() == other.columns.len()
+            && self.columns.iter().zip(&other.columns).all(|(a, b)| a.name == b.name && a.kind == b.kind && a.offset == b.offset)
+    }
+
+    /// A column's bytes in the message at `o` (never past the message's end).
+    fn bytes_of<'a>(&self, bytes: &'a [u8], o: usize, c: &Column) -> &'a [u8] {
+        let start = (o + 3 + c.offset).min(o + self.len);
+        let end = (start + size_of(c.kind).unwrap_or(0)).min(o + self.len).min(bytes.len());
+        &bytes[start.min(end)..end]
+    }
 }
 
 /// Bytes a format letter takes; None: a letter we don't know (the rest of the message is skipped).
@@ -327,9 +342,15 @@ impl Log {
             }
             let body = &bytes[pos + 3..pos + len];
             if id == FMT_ID {
-                if let Some((t, f)) = parse_fmt(body) {
-                    time_col.remove(&t);
-                    formats.insert(t, f);
+                // A type's records are read with the layout they were found under: a different
+                // layout for a type already seen is damage (logs repeat identical FMTs).
+                match parse_fmt(body) {
+                    Some((t, f)) if !found.contains_key(&t) || formats.get(&t).is_some_and(|old| old.same_layout(&f)) => {
+                        time_col.remove(&t);
+                        formats.insert(t, f);
+                        messages += 1;
+                    }
+                    _ => skipped += len as u64,
                 }
             } else {
                 let tc = *time_col.entry(id).or_insert_with(|| {
@@ -348,8 +369,8 @@ impl Log {
                 let e = found.entry(id).or_default();
                 e.0.push(pos);
                 e.1.push(last_time);
+                messages += 1;
             }
-            messages += 1;
             pos += len;
         }
         if messages == 0 {
@@ -414,17 +435,26 @@ impl Log {
         for (id, (offsets, _)) in found {
             let f = &self.formats[id];
             let col = |name: &str| f.column(name).map(|i| &f.columns[i]);
-            let field = |o: usize, c: &Column| &self.bytes[o + 3 + c.offset..];
+            let field = |o: usize, c: &Column| f.bytes_of(&self.bytes, o, c);
+            // A number column wide enough for its kind; a text column of at least `n` bytes.
+            let num = |c: &Column| size_of(c.kind).is_some_and(|w| is_number(c.kind) && w > 0);
+            let text = |c: &Column, n: usize| !is_number(c.kind) && size_of(c.kind).is_some_and(|w| w >= n);
             match f.name.as_str() {
                 "UNIT" => {
-                    if let (Some(i), Some(l)) = (col("Id"), col("Label")) {
+                    if let (Some(i), Some(l)) = (col("Id"), col("Label"))
+                        && num(i)
+                        && text(l, 1)
+                    {
                         for &o in offsets {
-                            unit_names.insert(field(o, i)[0], read_text(&field(o, l)[..64]));
+                            unit_names.insert(field(o, i)[0], read_text(field(o, l)));
                         }
                     }
                 }
                 "MULT" => {
-                    if let (Some(i), Some(m)) = (col("Id"), col("Mult")) {
+                    if let (Some(i), Some(m)) = (col("Id"), col("Mult"))
+                        && num(i)
+                        && num(m)
+                    {
                         for &o in offsets {
                             mults.insert(field(o, i)[0], read_number(field(o, m), m.kind));
                         }
@@ -432,9 +462,12 @@ impl Log {
                 }
                 "FMTU" => {
                     if let (Some(t), Some(u), Some(m)) = (col("FmtType"), col("UnitIds"), col("MultIds")) {
+                        if !(num(t) && text(u, 1) && text(m, 1)) {
+                            continue;
+                        }
                         for &o in offsets {
                             let ty = read_number(field(o, t), t.kind) as u8;
-                            fmtu.insert(ty, (read_text(&field(o, u)[..16]), read_text(&field(o, m)[..16])));
+                            fmtu.insert(ty, (read_text(field(o, u)), read_text(field(o, m))));
                         }
                     }
                 }
@@ -510,15 +543,17 @@ impl Log {
         if let Some(v) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).get(&(gi, ci)) {
             return Some(v.clone());
         }
-        let mut time = Vec::with_capacity(g.offsets.len());
-        let mut value = Vec::with_capacity(g.offsets.len());
+        let mut pairs: Vec<(f64, f64)> = Vec::with_capacity(g.offsets.len());
         for (&o, &t) in g.offsets.iter().zip(&g.times) {
-            let v = read_number(&self.bytes[o + 3 + c.offset..], c.kind);
+            let v = read_number(f.bytes_of(&self.bytes, o, c), c.kind);
             if v.is_finite() {
-                time.push(self.seconds(t));
-                value.push(v);
+                pairs.push((self.seconds(t), v));
             }
         }
+        // In time order (a clock reset or a damaged record can step back); equal times keep
+        // their file order (stable sort).
+        pairs.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let (time, value) = pairs.into_iter().unzip();
         let v = Arc::new(Values { time, value });
         self.cache.lock().unwrap_or_else(|e| e.into_inner()).insert((gi, ci), v.clone());
         Some(v)
@@ -538,13 +573,20 @@ impl Log {
 
     fn text_of(&self, o: usize, f: &Format, name: &str) -> Option<String> {
         let c = &f.columns[f.column(name)?];
-        let len = size_of(c.kind)?;
-        Some(read_text(&self.bytes[o + 3 + c.offset..o + 3 + c.offset + len]))
+        Some(read_text(f.bytes_of(&self.bytes, o, c)))
+    }
+
+    /// A text column as logged (not trimmed: a long text's pieces join with their spaces).
+    fn raw_text_of(&self, o: usize, f: &Format, name: &str) -> Option<String> {
+        let c = &f.columns[f.column(name)?];
+        let b = f.bytes_of(&self.bytes, o, c);
+        let end = b.iter().position(|&x| x == 0).unwrap_or(b.len());
+        Some(String::from_utf8_lossy(&b[..end]).into_owned())
     }
 
     fn number_of(&self, o: usize, f: &Format, name: &str) -> Option<f64> {
         let c = &f.columns[f.column(name)?];
-        is_number(c.kind).then(|| read_number(&self.bytes[o + 3 + c.offset..], c.kind))
+        is_number(c.kind).then(|| read_number(f.bytes_of(&self.bytes, o, c), c.kind))
     }
 
     /// Parameters (PARM), by name: the last value logged, and the first if it changed.
@@ -569,22 +611,36 @@ impl Log {
                 }
             }
         }
-        out.into_values()
-            .map(|mut p| {
-                if p.first == Some(p.value) {
-                    p.first = None;
-                }
-                p
-            })
-            .collect()
+        // Changed and back again still changed: `first` stays (it is the value at the start).
+        out.into_values().collect()
     }
 
-    /// Texts (MSG) in order.
+    /// Texts (MSG) in order. A text longer than one message comes in pieces with the same ID
+    /// (not 0) and Seq counting up: joined, at the first piece's time.
     pub fn texts(&self) -> Vec<ReviewText> {
-        self.each("MSG")
-            .into_iter()
-            .filter_map(|(o, t, f)| Some(ReviewText { time: self.seconds(t), text: self.text_of(o, f, "Message")?, severity: None }))
-            .collect()
+        let mut out: Vec<ReviewText> = Vec::new();
+        // ID → (index in out, last Seq) of a text still taking pieces.
+        let mut open: HashMap<i64, (usize, i64)> = HashMap::new();
+        for (o, t, f) in self.each("MSG") {
+            let Some(text) = self.raw_text_of(o, f, "Message") else { continue };
+            let id = self.number_of(o, f, "ID").filter(|v| v.is_finite()).map_or(0, |v| v as i64);
+            let seq = self.number_of(o, f, "Seq").filter(|v| v.is_finite()).map_or(0, |v| v as i64);
+            if id != 0 && seq > 0 {
+                if let Some(&(i, _)) = open.get(&id).filter(|&&(_, last)| last + 1 == seq) {
+                    out[i].text.push_str(&text);
+                    open.insert(id, (i, seq));
+                    continue;
+                }
+            }
+            if id != 0 {
+                open.insert(id, (out.len(), seq));
+            }
+            out.push(ReviewText { time: self.seconds(t), text, severity: None });
+        }
+        for t in &mut out {
+            t.text = t.text.trim().to_string();
+        }
+        out
     }
 
     /// Errors (ERR) and events (EV) as texts with a severity, named as ArduPilot names them
@@ -716,20 +772,32 @@ impl Log {
                 })
                 .collect();
         }
-        // Where the vehicle was: the full-rate position, not the map's thinned track.
-        let track = [("POS.Lat", "POS.Lng"), ("GPS.Lat", "GPS.Lng"), ("GPS[0].Lat", "GPS[0].Lng")]
-            .iter()
-            .find_map(|(a, b)| Some((self.values(a)?, self.values(b)?)).filter(|(la, _)| !la.time.is_empty()));
-        if let Some((lat, lon)) = track {
-            for e in &mut out {
-                let i = lat.time.partition_point(|&t| t <= e.time);
-                let i = i.saturating_sub(1).min(lat.value.len() - 1);
-                let (la, lo) = (lat.value[i], lon.value.get(i).copied().unwrap_or(0.0));
-                if la.abs() > 1e-6 || lo.abs() > 1e-6 {
-                    (e.lat, e.lon) = (Some(la), Some(lo));
-                }
+        // Where the vehicle was: the full-rate position (each record's own latitude and
+        // longitude), the last at or before the moment; none before it: unknown.
+        let track = ["POS", "GPS"].iter().map(|k| self.positions(k)).find(|p| !p.is_empty()).unwrap_or_default();
+        for e in &mut out {
+            let i = track.partition_point(|p| p.0 <= e.time);
+            if let Some(&(_, la, lo)) = i.checked_sub(1).map(|i| &track[i]) {
+                (e.lat, e.lon) = (Some(la), Some(lo));
             }
         }
+        out
+    }
+
+    /// A message type's positions (time, lat, lon), both from the same record and valid, in time
+    /// order (GPS: the first receiver's).
+    fn positions(&self, kind: &str) -> Vec<(f64, f64, f64)> {
+        let mut out: Vec<(f64, f64, f64)> = self
+            .each(kind)
+            .into_iter()
+            .filter(|&(o, _, f)| self.number_of(o, f, "I").is_none_or(|i| i == 0.0))
+            .filter_map(|(o, t, f)| {
+                let (la, lo) = (self.number_of(o, f, "Lat")?, self.number_of(o, f, "Lng")?);
+                let valid = la.is_finite() && lo.is_finite() && la.abs() <= 90.0 && lo.abs() <= 180.0 && (la.abs() > 1e-6 || lo.abs() > 1e-6);
+                valid.then(|| (self.seconds(t), la, lo))
+            })
+            .collect();
+        out.sort_by(|a, b| a.0.total_cmp(&b.0));
         out
     }
 
@@ -817,6 +885,74 @@ mod tests {
         assert_eq!(paths.iter().map(|p| p.label.as_str()).collect::<Vec<_>>(), ["GPS 1", "GPS 2"]);
         assert!(paths[0].time.len() <= 5 && *paths[0].time.last().unwrap() == 1.9, "thinned, last point kept");
         assert!(log.start_utc_ms().unwrap() > 1.6e12);
+    }
+
+    #[test]
+    fn rejected_and_conflicting_formats() {
+        // Only an FMT that makes no sense (2 bytes long): not a log.
+        let mut w = Writer::new();
+        w.msg(FMT_ID, &[W::B(200), W::B(2), W::Sn("BAD"), W::N("Q"), W::Z("TimeUS")]);
+        assert!(Log::parse(w.finish()).is_err());
+        // A type given another layout after its records: kept as first found (damage skipped).
+        let mut w = Writer::new();
+        let a = w.format("AAA", "Qf", "TimeUS,X", None);
+        w.msg(a, &[W::Q(1_000_000), W::F(1.5)]);
+        w.msg(FMT_ID, &[W::B(a), W::B(3 + 8 + 2), W::Sn("AAA"), W::N("QH"), W::Z("TimeUS,Y")]);
+        w.msg(a, &[W::Q(2_000_000), W::F(2.5)]);
+        // The same layout again: fine.
+        w.msg(FMT_ID, &[W::B(a), W::B(3 + 8 + 4), W::Sn("AAA"), W::N("Qf"), W::Z("TimeUS,X")]);
+        w.msg(a, &[W::Q(3_000_000), W::F(3.5)]);
+        let log = Log::parse(w.finish()).unwrap();
+        assert_eq!(log.values("AAA.X").unwrap().value, [1.5, 2.5, 3.5]);
+        assert_eq!(log.skipped(), 89);
+    }
+
+    #[test]
+    fn units_with_a_short_label_column_read_within_their_message() {
+        let mut w = Writer::new();
+        let unit = w.format("UNIT", "QBn", "TimeUS,Id,Label", None);
+        w.msg(unit, &[W::Q(1), W::B(b'm'), W::Sn("m")]); // the file's last bytes
+        let log = Log::parse(w.finish()).unwrap();
+        assert_eq!(log.messages().len(), 1);
+    }
+
+    #[test]
+    fn values_in_time_order_texts_joined_changes_kept() {
+        let mut w = Writer::new();
+        let v = w.format("VAL", "Qf", "TimeUS,X", None);
+        for (t, x) in [(1u64, 0.0f32), (3, 3.0), (2, 2.0), (4, 4.0)] {
+            w.msg(v, &[W::Q(t * 1_000_000), W::F(x)]);
+        }
+        let msg = w.format("MSG", "QBBZ", "TimeUS,ID,Seq,Message", None);
+        w.msg(msg, &[W::Q(5_000_000), W::B(0), W::B(0), W::Z("Single")]);
+        w.msg(msg, &[W::Q(6_000_000), W::B(7), W::B(0), W::Z("A long text ")]);
+        w.msg(msg, &[W::Q(6_000_000), W::B(7), W::B(1), W::Z("in two pieces")]);
+        w.msg(msg, &[W::Q(7_000_000), W::B(7), W::B(0), W::Z("Again")]);
+        w.msg(msg, &[W::Q(7_000_000), W::B(7), W::B(2), W::Z("lost piece")]);
+        let parm = w.format("PARM", "QNff", "TimeUS,Name,Value,Default", None);
+        for (t, x) in [(1u64, 1.0f32), (2, 2.0), (3, 1.0)] {
+            w.msg(parm, &[W::Q(t * 1_000_000), W::N("P"), W::F(x), W::F(f32::NAN)]);
+        }
+        let log = Log::parse(w.finish()).unwrap();
+        let x = log.values("VAL.X").unwrap();
+        assert_eq!(x.value, [0.0, 2.0, 3.0, 4.0], "in time order");
+        assert!(x.time.windows(2).all(|w| w[0] <= w[1]));
+        let texts: Vec<_> = log.texts().into_iter().map(|t| (t.time, t.text)).collect();
+        assert_eq!(texts, [(4.0, "Single".into()), (5.0, "A long text in two pieces".into()), (6.0, "Again".into()), (6.0, "lost piece".to_string())]);
+        let p = log.params();
+        assert_eq!((p[0].value, p[0].first), (1.0, Some(1.0)), "1 → 2 → 1: changed");
+    }
+
+    #[test]
+    fn an_event_before_any_position_has_none() {
+        let mut w = Writer::new();
+        let mise = w.format("MISE", "QHHH", "TimeUS,CTot,CNum,CId", None);
+        let pos = w.format("POS", "QLLf", "TimeUS,Lat,Lng,Alt", None);
+        w.msg(mise, &[W::Q(1_000_000), W::H(3), W::H(1), W::H(16)]);
+        w.msg(pos, &[W::Q(2_000_000), W::L(385_000_000), W::L(-770_000_000), W::F(1.0)]);
+        w.msg(mise, &[W::Q(3_000_000), W::H(3), W::H(2), W::H(16)]);
+        let e = Log::parse(w.finish()).unwrap().mission_events();
+        assert_eq!((e[0].lat, e[1].lat, e[1].lon), (None, Some(38.5), Some(-77.0)));
     }
 
     #[test]

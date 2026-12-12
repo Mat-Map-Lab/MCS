@@ -257,10 +257,12 @@ export function positionAt(summary: ReviewSummary | null, t: number): [number, n
 /** Fit a line to each plotted field over the selection. */
 export async function fitSelection(): Promise<void> {
   const span = selectionStore.get();
-  const ids = plotStore.get().map((p) => p.id);
+  const plotted = plotStore.get();
+  const ids = plotted.map((p) => p.id);
   if (!span || !ids.length) return;
   const fits = await api.reviewFit(ids, span.from, span.to);
-  if (selectionStore.get() === span) fitStore.set({ span, fits });
+  // Only if the selection and the fields plotted are still the ones fitted.
+  if (selectionStore.get() === span && plotStore.get() === plotted) fitStore.set({ span, fits });
 }
 
 export function setSelection(span: Span | null) {
@@ -270,8 +272,11 @@ export function setSelection(span: Span | null) {
 
 /** "1:05.3", "1:02:03" (from the start of the log). */
 export function fmtTime(s: number, places = 1): string {
-  const neg = s < 0 ? "−" : "";
-  s = Math.abs(s);
+  // Rounded first, so 59.96 s is 1:00.0, not 0:60.0.
+  const scale = 10 ** places;
+  const r = Math.round(Math.abs(s) * scale) / scale;
+  const neg = s < 0 && r > 0 ? "−" : "";
+  s = r;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;

@@ -150,11 +150,13 @@ impl TlogReview {
             sources.entry((e.msg_id, e.sysid, e.compid)).or_default().push(i);
         }
         let mut groups = Vec::new();
-        for ((_, sysid, compid), entries) in sources {
+        for ((msg_id, sysid, compid), entries) in sources {
             let Some((_, msg)) = log.message(entries[0]) else { continue };
             let kind = msg.message_name().to_string();
             let name = if vehicle == Some((sysid, compid)) { kind.clone() } else { format!("{kind}[{sysid}:{compid}]") };
-            let fields = numbers(&msg).into_keys().collect();
+            // The message's number fields from its definition (every field 0), not its first
+            // sample (a NaN there would hide a field the later ones have).
+            let fields = MavMessage::default_message_from_id(msg_id).map_or_else(|| numbers(&msg), |d| numbers(&d)).into_keys().collect();
             groups.push(Group { name, kind, entries, fields });
         }
         groups.sort_by(|a, b| a.name.cmp(&b.name));
@@ -216,32 +218,48 @@ impl TlogReview {
 
     /// The vehicle's messages of one id, decoded, with their times.
     fn of_vehicle(&self, msg_id: u32, autopilot_only: bool) -> impl Iterator<Item = (f64, MavMessage)> + '_ {
+        self.of_vehicle_from(msg_id, autopilot_only).map(|(t, _, m)| (t, m))
+    }
+
+    /// The same, with the component that sent each.
+    fn of_vehicle_from(&self, msg_id: u32, autopilot_only: bool) -> impl Iterator<Item = (f64, u8, MavMessage)> + '_ {
         let vehicle = self.vehicle;
         self.log.entries.iter().enumerate().filter_map(move |(i, e)| {
             let (sysid, compid) = vehicle?;
             if e.msg_id != msg_id || e.from_gcs || e.sysid != sysid || (autopilot_only && e.compid != compid) {
                 return None;
             }
-            Some((self.seconds(e.time_us), self.log.message(i)?.1))
+            Some((self.seconds(e.time_us), e.compid, self.log.message(i)?.1))
         })
     }
 
     /// The vehicle's texts (STATUSTEXT, any of its components), a long one's pieces joined.
     pub fn texts(&self) -> Vec<TlogText> {
         let mut out: Vec<TlogText> = Vec::new();
-        let mut open: HashMap<u16, usize> = HashMap::new();
-        for (time, msg) in self.of_vehicle(253, false) {
+        // A text longer than one message comes in pieces sharing an id (0: a whole one), each
+        // sender's apart, chunk_seq counting up; the piece that doesn't fill its message is the
+        // last. (component, id) → (index in out, last chunk_seq) of a text still taking pieces.
+        let mut open: HashMap<(u8, u16), (usize, u8)> = HashMap::new();
+        for (time, compid, msg) in self.of_vehicle_from(253, false) {
             let MavMessage::STATUSTEXT(st) = msg else { continue };
             let text = String::from_utf8_lossy(&st.text[..]).trim_end_matches('\0').to_string();
-            // A text longer than one message comes in pieces sharing an id (0: a whole one).
+            let last_piece = st.text[..].contains(&0);
+            let key = (compid, st.id);
             if st.id != 0 && st.chunk_seq > 0 {
-                if let Some(&j) = open.get(&st.id) {
+                if let Some(&(j, _)) = open.get(&key).filter(|&&(_, seq)| seq.checked_add(1) == Some(st.chunk_seq)) {
                     out[j].text.push_str(&text);
+                    if last_piece {
+                        open.remove(&key);
+                    } else {
+                        open.insert(key, (j, st.chunk_seq));
+                    }
                     continue;
                 }
             }
-            if st.id != 0 {
-                open.insert(st.id, out.len());
+            if st.id != 0 && !last_piece {
+                open.insert(key, (out.len(), st.chunk_seq));
+            } else {
+                open.remove(&key);
             }
             out.push(TlogText { time, severity: st.severity as u8, text });
         }
@@ -282,14 +300,8 @@ impl TlogReview {
                 }
             }
         }
-        out.into_values()
-            .map(|mut p| {
-                if p.first == Some(p.value) {
-                    p.first = None;
-                }
-                p
-            })
-            .collect()
+        // Changed and back again still changed: `first` stays (it is the value at the start).
+        out.into_values().collect()
     }
 
     /// When the EKF's positions start to mean something: until it has its origin (the first GPS
@@ -411,7 +423,7 @@ mod tests {
             put(i * 100, hdr(1, 1), MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat: 385_000_000 + i as i32 * 100, lon: -770_000_000, alt: 100_000, ..Default::default() }));
         }
         put(200, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_WARNING, text: ("PreArm: Compass not calibrated").into(), ..Default::default() }));
-        put(300, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: ("A long text ").into(), id: 7, chunk_seq: 0 }));
+        put(300, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: ("A long text that fills a whole STATUSTEXT message,").into(), id: 7, chunk_seq: 0 }));
         put(301, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: ("in two pieces").into(), id: 7, chunk_seq: 1 }));
         let param = |v: f32| MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA { param_id: "ATC_RAT_RLL_P".into(), param_value: v, param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32, param_count: 1, param_index: 0 });
         put(100, hdr(1, 1), param(0.135));
@@ -439,10 +451,32 @@ mod tests {
     }
 
     #[test]
+    fn long_texts_joined_per_sender() {
+        let full = |c: char| c.to_string().repeat(50);
+        let st = |text: &str, id: u16, seq: u8| MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: text.into(), id, chunk_seq: seq });
+        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype: apm::MavType::MAV_TYPE_QUADROTOR, autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, ..Default::default() });
+        let records = [
+            (0, hdr(1, 1), hb),
+            // Two components, the same id, their pieces interleaved.
+            (1, hdr(1, 1), st(&full('a'), 3, 0)),
+            (2, hdr(1, 2), st(&full('x'), 3, 0)),
+            (3, hdr(1, 1), st("end a", 3, 1)),
+            (4, hdr(1, 2), st("end x", 3, 1)),
+            // A piece after its text ended: a text of its own.
+            (5, hdr(1, 1), st("late", 3, 2)),
+        ];
+        let t0 = 1_765_000_000_000_000u64;
+        let out: Vec<u8> = records.iter().flat_map(|(dt, h, m)| encode(t0 + dt * 1000, h, m)).collect();
+        let r = TlogReview::from_bytes(Path::new("t.tlog"), out).unwrap();
+        let texts: Vec<_> = r.texts().into_iter().map(|t| t.text).collect();
+        assert_eq!(texts, [format!("{}end a", full('a')), format!("{}end x", full('x')), "late".to_string()]);
+    }
+
+    #[test]
     fn texts_with_severity_modes_params_paths_reached() {
         let r = sample();
         let t = r.texts();
-        assert_eq!(t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(), [(4, "PreArm: Compass not calibrated").into(), (6, "A long text in two pieces")]);
+        assert_eq!(t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(), [(4, "PreArm: Compass not calibrated").into(), (6, "A long text that fills a whole STATUSTEXT message,in two pieces")]);
         assert_eq!(r.modes(), [(0.0, 0), (1.0, 3)]);
         let p = r.params();
         assert_eq!(p.len(), 1);

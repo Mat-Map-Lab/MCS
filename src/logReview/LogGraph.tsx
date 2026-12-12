@@ -42,18 +42,34 @@ interface Drawn {
   data: ReviewSeries;
 }
 
+/** The line's value at `t` between the samples either side (null: outside them). */
+function lineAt(data: ReviewSeries, t: number): number | null {
+  const { time, value } = data;
+  let i = 0;
+  while (i < time.length && time[i] < t) i++;
+  if (i < time.length && time[i] === t) return value[i];
+  if (i === 0 || i === time.length) return null;
+  const f = (t - time[i - 1]) / (time[i] - time[i - 1]);
+  return value[i - 1] + f * (value[i] - value[i - 1]);
+}
+
 function axisOf(drawn: Drawn[], axis: Axis, view: Span, ticks: number) {
   let lo = Infinity;
   let hi = -Infinity;
+  const take = (v: number | null) => {
+    if (v === null || !Number.isFinite(v)) return;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  };
   for (const { plotted, data } of drawn) {
     if (plotted.axis !== axis) continue;
     for (let i = 0; i < data.time.length; i++) {
       const t = data.time[i];
-      if (t < view.from || t > view.to) continue;
-      const v = data.value[i];
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
+      if (t >= view.from && t <= view.to) take(data.value[i]);
     }
+    // Where the line crosses the edges (a stretch between two samples has none inside it).
+    take(lineAt(data, view.from));
+    take(lineAt(data, view.to));
   }
   if (lo > hi) return null;
   return axisRange(lo, hi, 0, ticks);
@@ -301,6 +317,7 @@ function useSeries(width: number): Map<string, ReviewSeries> {
   const ids = plotted.map((p) => p.id).join("\n");
   useEffect(() => {
     if (!summary || !ids || width < 10) {
+      asked.current++; // an answer still coming is out of date
       setData(new Map());
       return;
     }
@@ -312,7 +329,11 @@ function useSeries(width: number): Map<string, ReviewSeries> {
         .then((list) => me === asked.current && setData(new Map(list.map((s) => [s.id, s]))))
         .catch(() => {});
     });
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      // Out of date (or the graph is gone: another log's graph mustn't get this answer).
+      if (asked.current === me) asked.current++;
+    };
   }, [summary, ids, view.from, view.to, width]);
   return data;
 }

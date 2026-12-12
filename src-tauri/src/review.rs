@@ -73,14 +73,43 @@ struct Opened {
 /// The log open on the LOG REVIEW screen.
 #[derive(Default)]
 pub(crate) struct OpenReview {
-    log: Mutex<Option<Arc<Opened>>>,
+    /// The log open, and how many opens and closes there have been (an open that finishes
+    /// after a later open or a close began is dropped: it is no longer what the screen shows).
+    log: Mutex<(u64, Option<Arc<Opened>>)>,
     /// The file MCS was started with has been handed to the UI.
     startup_taken: AtomicBool,
 }
 
 impl OpenReview {
     fn get(&self) -> Result<Arc<Opened>, String> {
-        self.log.lock().unwrap_or_else(|e| e.into_inner()).clone().ok_or_else(|| "No log is open".to_string())
+        self.slot().1.clone().ok_or_else(|| "No log is open".to_string())
+    }
+
+    fn slot(&self) -> std::sync::MutexGuard<'_, (u64, Option<Arc<Opened>>)> {
+        self.log.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// An open or a close begins: the ones before it are out of date.
+    fn begin(&self) -> u64 {
+        let mut slot = self.slot();
+        slot.0 += 1;
+        slot.0
+    }
+
+    /// The log opened by open `n`, unless another open or a close began since. Whether it was kept.
+    fn commit(&self, n: u64, opened: Opened) -> bool {
+        let mut slot = self.slot();
+        if slot.0 != n {
+            return false;
+        }
+        slot.1 = Some(Arc::new(opened));
+        true
+    }
+
+    fn close(&self) {
+        let mut slot = self.slot();
+        slot.0 += 1;
+        slot.1 = None;
     }
 }
 
@@ -231,20 +260,23 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
 /// Open a log (the one open before is closed): a .tlog by its name, anything else as a .bin.
 #[tauri::command]
 pub(crate) async fn review_open(state: State<'_, OpenReview>, path: String) -> Result<ReviewSummary, String> {
+    let n = state.begin();
     let (opened, summary) = tauri::async_runtime::spawn_blocking(move || {
         let path = Path::new(&path);
         if is_tlog(path) { open_tlog(path) } else { open_bin(path) }
     })
     .await
     .map_err(|e| e.to_string())??;
-    *state.log.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(opened));
+    if !state.commit(n, opened) {
+        return Err("Another log was opened, or the log closed, while this one was read".into());
+    }
     Ok(summary)
 }
 
 /// Close the open log (its memory is freed).
 #[tauri::command]
 pub(crate) async fn review_close(state: State<'_, OpenReview>) -> Result<(), String> {
-    state.log.lock().unwrap_or_else(|e| e.into_inner()).take();
+    state.close();
     Ok(())
 }
 
@@ -509,6 +541,26 @@ mod tests {
         let mut texts = [ReviewText { severity: Some(3), ..bin("Throttle armed") }];
         assert_eq!(link_severity(&mut texts, &sent), 0);
         assert_eq!(texts[0].severity, Some(3));
+    }
+
+    #[test]
+    fn an_open_overtaken_by_another_or_a_close_is_dropped() {
+        let opened = || Opened { path: PathBuf::new(), source: Source::Bin(tiny_log()), firmware: Firmware::Unknown, version: None };
+        let s = OpenReview::default();
+        let (a, b) = (s.begin(), s.begin());
+        assert!(s.commit(b, opened()), "the latest");
+        assert!(!s.commit(a, opened()), "the earlier one, finishing later");
+        let c = s.begin();
+        s.close();
+        assert!(!s.commit(c, opened()), "closed meanwhile");
+        assert!(s.get().is_err());
+    }
+
+    fn tiny_log() -> Log {
+        let mut w = mcs_dataflash::synth::Writer::new();
+        let a = w.format("AAA", "Qf", "TimeUS,X", None);
+        w.msg(a, &[mcs_dataflash::synth::Value::Q(1), mcs_dataflash::synth::Value::F(1.0)]);
+        Log::parse(w.finish()).unwrap()
     }
 
     #[test]
