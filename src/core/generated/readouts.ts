@@ -52,6 +52,14 @@ export const READOUTS: ReadoutDef[] = [
     "text": false
   },
   {
+    "id": "airspeedSource",
+    "label": "Airspeed Source",
+    "quantity": null,
+    "unit": null,
+    "decimals": 0,
+    "text": true
+  },
+  {
     "id": "climb",
     "label": "Vertical Speed",
     "quantity": "vspeed",

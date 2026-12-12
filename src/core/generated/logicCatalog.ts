@@ -121,6 +121,27 @@ export const INPUTS: InputDef[] = [
     ]
   },
   {
+    "id": "airspeedSource",
+    "label": "Airspeed source",
+    "group": "Vehicle",
+    "type": "choice",
+    "hint": "What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NO SRC flag; unknown for other vehicles",
+    "choices": [
+      {
+        "value": "sensor",
+        "label": "Airspeed sensor (AIR)"
+      },
+      {
+        "value": "synthetic",
+        "label": "Synthetic (SYN)"
+      },
+      {
+        "value": "none",
+        "label": "None (NO SRC)"
+      }
+    ]
+  },
+  {
     "id": "armedFor",
     "label": "Time since armed",
     "group": "Vehicle",

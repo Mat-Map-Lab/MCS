@@ -14,6 +14,7 @@ use mcs_vehicle::hub::{Hub, HubEvent};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
 use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::vehicle::AirspeedSource;
 
 #[test]
 fn hub_discovers_vehicle_and_sends_commands() {
@@ -78,6 +79,34 @@ fn hub_discovers_vehicle_and_sends_commands() {
             received.lock().unwrap().iter().any(|m| matches!(m, MavMessage::REQUEST_DATA_STREAM(_)))
         }),
         "no stream request sent"
+    );
+
+    // An ArduPlane is asked for TECS_SYNAIRSPEED alone (HUD airspeed source), never the list;
+    // with its answer and no airspeed sensor in use, TECS flies on synthetic airspeed.
+    assert!(
+        wait_for(Duration::from_secs(3), || {
+            send_burst();
+            received.lock().unwrap().iter().any(|m| matches!(m,
+                MavMessage::PARAM_REQUEST_READ(r) if r.target_system == 7 && r.param_index == -1
+                    && r.param_id.to_str().is_ok_and(|s| s == "TECS_SYNAIRSPEED")))
+        }),
+        "TECS_SYNAIRSPEED not asked for"
+    );
+    assert!(!received.lock().unwrap().iter().any(|m| matches!(m, MavMessage::PARAM_REQUEST_LIST(_))));
+    vehicle
+        .send(&h, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+            param_id: "TECS_SYNAIRSPEED".into(),
+            param_value: 1.0,
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+            ..Default::default()
+        }))
+        .unwrap();
+    vehicle.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA::default())).unwrap();
+    assert!(
+        wait_for(Duration::from_secs(2), || {
+            hub.snapshot().vehicles.iter().any(|v| v.sysid == 7 && v.airspeed_source == Some(AirspeedSource::Synthetic))
+        }),
+        "airspeed source never became synthetic"
     );
 
     // Commands reach the vehicle with the right target.

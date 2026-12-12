@@ -7,7 +7,7 @@ import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
 import { BAND_COLOR, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type TargetStyle, type TargetStyles, bandSegments } from "./tapeStyle";
 import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
-import type { VehicleState } from "../../core/types";
+import type { AirspeedSource, VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
 
 export interface WidgetPlacement {
@@ -79,6 +79,8 @@ const GREEN = "#27a33a";
 const YELLOW = "#d9a400";
 const RED = "#c8221a";
 const GRAY = "#5d6168";
+/** A value shown but not used by the autopilot. */
+const DIMMED = "#8a9099";
 /** Speed / altitude target on the tapes. */
 const TARGET = "#30e060";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
@@ -329,7 +331,8 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#fff";
+      // Dimmed when TECS flies without airspeed (NO SRC): the number is an estimate nothing uses.
+      ctx.fillStyle = left && speedIsAir && v?.airspeedSource === "none" ? DIMMED : "#fff";
       ctx.fillText(String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box.
       const u = unit(left ? "speed" : "alt", d.units).label;
@@ -607,6 +610,28 @@ const ekf: WidgetDef = {
   },
 };
 
+/** HUD flag per airspeed source (Rust `AirspeedSource`; the readout uses the same words). */
+export const AIRSPEED_FLAG: Record<AirspeedSource, { label: string; color: string }> = {
+  sensor: { label: "AIR", color: GREEN },
+  synthetic: { label: "SYN", color: YELLOW },
+  none: { label: "NO SRC", color: YELLOW },
+};
+
+const airspeedSource: WidgetDef = {
+  id: "airspeedSource",
+  label: "Airspeed source",
+  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NO SRC = none (throttle from THR_CRUISE; the speed tape's number is then dimmed). Hidden for other vehicles",
+  defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
+  // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
+  size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),
+  draw(ctx, w, h, k, d) {
+    const source = d.v?.airspeedSource ?? (d.editing ? "sensor" : null);
+    if (!source) return false;
+    const f = AIRSPEED_FLAG[source];
+    pill(ctx, w, h, k, f.label, f.color);
+  },
+};
+
 const vibe: WidgetDef = {
   id: "vibe",
   label: "VIBE",
@@ -801,6 +826,7 @@ export const HUD_WIDGETS: WidgetDef[] = [
   vibe,
   prearm,
   gps,
+  airspeedSource,
 ];
 
 export const WIDGET_BY_ID = new Map(HUD_WIDGETS.map((w) => [w.id, w]));

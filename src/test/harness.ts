@@ -15,7 +15,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     armed: false, modeNum: 10, modeName: "Auto", systemStatus: 4, connected: true, msSinceHeartbeat: 100,
     roll: 0, pitch: 0, yaw: 0,
     lat: 41.87, lon: -87.61, hasPosition: true, altMsl: 200, altRel: 100, heading: 90,
-    groundspeed: 20, airspeed: 21, climb: 0, throttle: 50,
+    groundspeed: 20, airspeed: 21, airspeedSource: null, climb: 0, throttle: 50,
     wpDist: 300, navBearing: 90, targetBearing: 90, xtrackError: 0, altError: 0, aspdError: 0, currentWp: 1, home: null,
     gpsFix: 3, gpsSats: 12, gpsHdop: 0.8,
     batteryVoltage: 12.6, batteryCurrent: 1.5, batteryRemaining: 80,

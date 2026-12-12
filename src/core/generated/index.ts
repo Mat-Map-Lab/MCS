@@ -9,6 +9,7 @@ export type { ActionOutcome } from "./ActionOutcome";
 export type { AdsbAircraft } from "./AdsbAircraft";
 export type { AdsbAltitudeKind } from "./AdsbAltitudeKind";
 export type { AdsbCategory } from "./AdsbCategory";
+export type { AirspeedSource } from "./AirspeedSource";
 export type { Ask } from "./Ask";
 export type { AskFrom } from "./AskFrom";
 export type { Battery } from "./Battery";

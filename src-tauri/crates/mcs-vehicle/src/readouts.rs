@@ -70,6 +70,7 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("heightAboveTerrain", "Above Terrain", Some(Alt), None, 1),
     num("groundspeed", "Ground Speed", Some(Speed), None, 1),
     num("airspeed", "Air Speed", Some(Speed), None, 1),
+    text("airspeedSource", "Airspeed Source"),
     num("climb", "Vertical Speed", Some(Vspeed), None, 1),
     num("windSpeed", "Wind Speed", Some(Speed), None, 1),
     num("windDir", "Wind From", None, DEG, 0),
@@ -136,6 +137,7 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "altMsl" => n(f(v.alt_msl)),
         "groundspeed" => n(f(v.groundspeed)),
         "airspeed" => n(f(v.airspeed)),
+        "airspeedSource" => v.airspeed_source.map(|s| Text(s.flag().into())),
         "climb" => n(f(v.climb)),
         "windSpeed" => v.wind.and_then(|w| n(f(w.speed))),
         // JS `%` keeps the sign, like Rust's.
@@ -214,6 +216,7 @@ mod tests {
         v.battery_current = 1.0;
         v.battery_remaining = 50;
         v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56 });
+        v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         let mut ids = std::collections::HashSet::new();
         for r in READOUTS {
             assert!(ids.insert(r.id), "{} twice", r.id);
@@ -307,6 +310,7 @@ mod samples {
         v.alt_msl = 180.3;
         v.groundspeed = 21.7;
         v.airspeed = 22.35;
+        v.airspeed_source = Some(crate::vehicle::AirspeedSource::Synthetic);
         v.climb = -1.25;
         v.wind = Some(Wind { direction: 359.5, speed: 4.4, speed_z: 0.1 });
         v.wp_dist = 312.0;
