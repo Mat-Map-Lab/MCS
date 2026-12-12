@@ -331,7 +331,7 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      // Dimmed when TECS flies without airspeed (NA): the number is an estimate nothing uses.
+      // Dimmed when TECS flies without airspeed (NO SRC): the number is an estimate nothing uses.
       ctx.fillStyle = left && speedIsAir && v?.airspeedSource === "none" ? DIMMED : "#fff";
       ctx.fillText(String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box.
@@ -614,15 +614,16 @@ const ekf: WidgetDef = {
 export const AIRSPEED_FLAG: Record<AirspeedSource, { label: string; color: string }> = {
   sensor: { label: "AIR", color: GREEN },
   synthetic: { label: "SYN", color: YELLOW },
-  none: { label: "NA", color: YELLOW },
+  none: { label: "NO SRC", color: YELLOW },
 };
 
 const airspeedSource: WidgetDef = {
   id: "airspeedSource",
   label: "Airspeed source",
-  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NA = none (throttle from THR_CRUISE; the speed tape's number is then dimmed). Hidden for other vehicles",
+  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NO SRC = none (throttle from THR_CRUISE; the speed tape's number is then dimmed). Hidden for other vehicles",
   defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
-  size: (_W, _H, k) => ({ w: 46 * k, h: 18 * k }),
+  // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
+  size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {
     const source = d.v?.airspeedSource ?? (d.editing ? "sensor" : null);
     if (!source) return false;

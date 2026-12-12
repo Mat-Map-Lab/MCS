@@ -34,7 +34,7 @@ describe("airspeed source flag", () => {
   it.each<[AirspeedSource, string]>([
     ["sensor", "AIR"],
     ["synthetic", "SYN"],
-    ["none", "NA"],
+    ["none", "NO SRC"],
   ])("%s shows %s", (source, label) => {
     expect(draw("airspeedSource", vehicle({ airspeedSource: source })).texts.map((t) => t.s)).toEqual([label]);
   });

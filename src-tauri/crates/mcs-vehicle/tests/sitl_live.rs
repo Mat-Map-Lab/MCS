@@ -408,8 +408,8 @@ fn real_arduplane_loads_terrain_from_mcs() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// The HUD airspeed source (AIR / SYN / NA) against real ArduPlane: the SITL airspeed sensor in
-/// use, then ARSPD_USE 0 (NA: TECS_SYNAIRSPEED is 0, asked for by MCS on its own), then
+/// The HUD airspeed source (AIR / SYN / NO SRC) against real ArduPlane: the SITL airspeed sensor in
+/// use, then ARSPD_USE 0 (NO SRC: TECS_SYNAIRSPEED is 0, asked for by MCS on its own), then
 /// TECS_SYNAIRSPEED 1 (SYN), then the sensor back (AIR). Instance 3 (TCP 5790) at Meigs Field,
 /// in a folder of its own, as the terrain test.
 #[test]

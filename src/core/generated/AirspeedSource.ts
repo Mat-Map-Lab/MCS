@@ -2,7 +2,7 @@
 
 /**
  * What ArduPlane's TECS (its speed / height controller) uses for airspeed now: HUD flag AIR /
- * SYN / NA. From ArduPilot's source (AP_TECS::use_airspeed, GCS.cpp's SYS_STATUS flags): the
+ * SYN / NO SRC. From ArduPilot's source (AP_TECS::use_airspeed, GCS.cpp's SYS_STATUS flags): the
  * sensor while SYS_STATUS reports the airspeed sensor present, enabled (ARSPD_USE, not turned
  * off by its health check or an RC switch) and healthy; otherwise the AHRS estimate (ground
  * speed minus wind) when TECS_SYNAIRSPEED is 1; otherwise none (TECS holds height with pitch and

@@ -125,7 +125,7 @@ export const INPUTS: InputDef[] = [
     "label": "Airspeed source",
     "group": "Vehicle",
     "type": "choice",
-    "hint": "What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NA flag; unknown for other vehicles",
+    "hint": "What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NO SRC flag; unknown for other vehicles",
     "choices": [
       {
         "value": "sensor",
@@ -137,7 +137,7 @@ export const INPUTS: InputDef[] = [
       },
       {
         "value": "none",
-        "label": "None (NA)"
+        "label": "None (NO SRC)"
       }
     ]
   },

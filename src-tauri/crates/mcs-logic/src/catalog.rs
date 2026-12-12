@@ -195,7 +195,7 @@ fn build_inputs() -> Vec<InputDef> {
             ),
             ..InputDef::new("airspeedSource", "Airspeed source", G::Vehicle, T::Choice)
         }
-        .hint("What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NA flag; unknown for other vehicles"),
+        .hint("What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NO SRC flag; unknown for other vehicles"),
         InputDef::new("armedFor", "Time since armed", G::Vehicle, T::Number).unit("s", 0),
         InputDef::new("flying", "Flying", G::Vehicle, T::Bool)
             .hint("In the air (the autopilot's landed state when it sends one, else armed and active)"),
@@ -305,7 +305,7 @@ fn airspeed_source_label(s: AirspeedSource) -> &'static str {
     match s {
         AirspeedSource::Sensor => "Airspeed sensor (AIR)",
         AirspeedSource::Synthetic => "Synthetic (SYN)",
-        AirspeedSource::None => "None (NA)",
+        AirspeedSource::None => "None (NO SRC)",
     }
 }
 
