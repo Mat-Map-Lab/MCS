@@ -23,6 +23,7 @@ import { distanceM } from "../core/fields";
 import type { MissionItem } from "../core/types";
 import { COPTER, type Family, PLANE, isPositional } from "./catalog";
 import { FRAME_ABS, FRAME_REL, FRAME_TERRAIN, bearingDeg } from "./geo";
+import { greatCirclePoint } from "./greatCircle";
 import { type JumpLine, missionJumps } from "./jumps";
 import { type RadiusCircle, destination } from "./radii";
 import { type Pt, SPLINE_WAYPOINT, type SplineEnd, flownThrough, splineCurve } from "./spline";
@@ -58,20 +59,19 @@ export interface Sample {
   s: number;
 }
 
-/** Points along the leg from a to b (both ends included), on the straight line in latitude /
- *  longitude (close to the great circle on any leg a mission flies over terrain). */
+/** Points along the leg from a to b (both ends included), on the great circle the map draws
+ *  (greatCircle.ts), so the ground is looked up under the line shown. */
 export function legSamples(a: { lat: number; lon: number }, b: { lat: number; lon: number }): Sample[] {
   const d = distanceM(a.lat, a.lon, b.lat, b.lon);
   const n = Math.max(1, Math.min(MAX_SAMPLES, Math.ceil(d / SAMPLE_M)));
-  // Across the antimeridian: the short way round.
-  const dLon = b.lon - a.lon + 360 * Math.round((a.lon - b.lon) / 360);
   const out: Sample[] = [];
   for (let k = 0; k <= n; k++) {
     const t = k / n;
-    let lon = snap(a.lon + dLon * t);
+    const [pLon, pLat] = greatCirclePoint([a.lon, a.lat], [b.lon, b.lat], t);
+    let lon = snap(pLon);
     if (lon > 180) lon -= 360;
     else if (lon < -180) lon += 360;
-    out.push({ lat: snap(a.lat + (b.lat - a.lat) * t), lon, s: d * t });
+    out.push({ lat: snap(pLat), lon, s: d * t });
   }
   return out;
 }

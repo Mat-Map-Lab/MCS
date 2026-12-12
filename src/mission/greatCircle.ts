@@ -56,6 +56,26 @@ export function greatCirclePath(pts: LonLat[]): LonLat[] {
   return out;
 }
 
+/** The point a fraction `t` (0..1) of the way along the great circle from `a` to `b`, as
+ *  greatCirclePath draws it (longitude in -180..180). The two ends come back as given. */
+export function greatCirclePoint(a: LonLat, b: LonLat, t: number): LonLat {
+  if (t <= 0) return [wrapLon(a[0]), a[1]];
+  if (t >= 1) return [wrapLon(b[0]), b[1]];
+  const va = toVec(a);
+  let vb = toVec(b);
+  let d = angle(va, vb);
+  if (Math.PI - d < 1e-9) {
+    // Exactly opposite points: nudge the end as greatCirclePath does, so both pick the same way.
+    vb = toVec([b[0], b[1] > 0 ? b[1] - 1e-5 : b[1] + 1e-5]);
+    d = angle(va, vb);
+  }
+  if (d < 1e-12) return [wrapLon(a[0]), a[1]];
+  const wa = Math.sin((1 - t) * d) / Math.sin(d);
+  const wb = Math.sin(t * d) / Math.sin(d);
+  const [x, y, z] = [0, 1, 2].map((n) => wa * va[n] + wb * vb[n]);
+  return [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
+}
+
 /** Halfway along the great circle from `a` to `b` (longitude in -180..180), e.g. for a leg's label. */
 export function greatCircleMidpoint(a: LonLat, b: LonLat): LonLat {
   const path = greatCirclePath([a, b]);
