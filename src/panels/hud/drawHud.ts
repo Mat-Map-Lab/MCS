@@ -1,7 +1,7 @@
 // Pure canvas drawing for the HUD (no React). The artificial horizon, pitch ladder and aircraft
 // symbol are the fixed background; everything else is a movable widget (hudWidgets.ts) placed
 // by the saved layout. Looks like Mission Planner's HUD by default so it reads the same.
-import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, type WidgetDef, font, hudUnit, text, widgetBox } from "./hudWidgets";
+import { type HudData, type HudLayout, HUD_WIDGETS, type WidgetBox, type WidgetDef, font, hudUnit, pixelsPerDegree, text, widgetBox } from "./hudWidgets";
 
 import { DEFAULT_HORIZON, type HorizonStyle } from "./horizonStyle";
 
@@ -20,6 +20,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   drawAircraftSymbol(ctx, W / 2, H / 2, u);
 
   const drawn: WidgetBox[] = [];
+  const wd: HudData = { ...d, ppd: pixelsPerDegree(H) };
   for (const def of widgets) {
     const p = layout[def.id];
     if (!p?.visible) continue;
@@ -29,7 +30,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
     ctx.textBaseline = "middle";
     let ok: boolean | void = true;
     try {
-      ok = def.draw(ctx, box.w, box.h, u * p.scale, d);
+      ok = def.draw(ctx, box.w, box.h, u * p.scale, wd);
     } catch (e) {
       // One broken widget must not take the whole HUD down.
       console.error(`HUD widget ${def.id}`, e);
@@ -58,7 +59,7 @@ function drawHorizon(
   style: HorizonStyle,
   image: HTMLImageElement | null,
 ) {
-  const ppd = H / 50;
+  const ppd = pixelsPerDegree(H);
   const big = Math.hypot(W, H) * 2;
   ctx.save();
   ctx.translate(W / 2, H / 2);

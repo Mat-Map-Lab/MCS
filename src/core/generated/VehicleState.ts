@@ -40,7 +40,13 @@ board: string | null, armed: boolean, modeNum: number, modeName: string, systemS
 /**
  * True while heartbeats arrive (set at snapshot time).
  */
-connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
+connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, climb: number, 
+/**
+ * Direction of travel over the ground, degrees true (0..360), from GLOBAL_POSITION_INT's
+ * velocity; None while moving slower than 1 m/s (no direction worth showing). The HUD's
+ * flight path marker uses it.
+ */
+course: number | null, throttle: number, wpDist: number, navBearing: number, targetBearing: number, xtrackError: number, 
 /**
  * Target minus current altitude, m (NAV_CONTROLLER_OUTPUT).
  */

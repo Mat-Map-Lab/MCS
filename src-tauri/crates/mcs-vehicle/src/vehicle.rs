@@ -170,6 +170,10 @@ pub struct VehicleState {
     pub groundspeed: f32,
     pub airspeed: f32,
     pub climb: f32,
+    /// Direction of travel over the ground, degrees true (0..360), from GLOBAL_POSITION_INT's
+    /// velocity; None while moving slower than 1 m/s (no direction worth showing). The HUD's
+    /// flight path marker uses it.
+    pub course: Option<f32>,
     pub throttle: u16,
 
     // --- navigation ---
@@ -318,6 +322,7 @@ impl VehicleState {
             groundspeed: 0.0,
             airspeed: 0.0,
             climb: 0.0,
+            course: None,
             throttle: 0,
             wp_dist: 0.0,
             nav_bearing: 0.0,
@@ -500,6 +505,7 @@ impl VehicleState {
                 if p.hdg != u16::MAX {
                     self.heading = p.hdg as f32 / 100.0;
                 }
+                self.course = course_over_ground(p.vx, p.vy);
             }
             MavMessage::VFR_HUD(v) => {
                 self.airspeed = v.airspeed;
@@ -678,6 +684,16 @@ pub fn is_real_position(lat_e7: i32, lon_e7: i32) -> bool {
     lat_e7.abs() > NEAR_ZERO || lon_e7.abs() > NEAR_ZERO
 }
 
+/// Course over the ground, degrees true (0..360), from a north / east velocity in cm/s
+/// (GLOBAL_POSITION_INT vx, vy); None below 1 m/s, where the direction is mostly noise.
+pub fn course_over_ground(vx_north: i16, vy_east: i16) -> Option<f32> {
+    let (n, e) = (vx_north as f32, vy_east as f32);
+    if n.hypot(e) < 100.0 {
+        return None;
+    }
+    Some(e.atan2(n).to_degrees().rem_euclid(360.0))
+}
+
 /// Is this HEARTBEAT from something we should treat as a vehicle (not a GCS, camera, gimbal…)?
 pub fn is_vehicle_heartbeat(hb: &apm::HEARTBEAT_DATA) -> bool {
     if hb.autopilot == MavAutopilot::MAV_AUTOPILOT_INVALID {
@@ -746,6 +762,20 @@ fn class_of(t: MavType) -> VehicleClass {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn course_over_ground_from_velocity() {
+        assert_eq!(course_over_ground(500, 0), Some(0.0));
+        assert_eq!(course_over_ground(0, 500), Some(90.0));
+        assert_eq!(course_over_ground(-500, 0), Some(180.0));
+        assert_eq!(course_over_ground(0, -500), Some(270.0));
+        assert!((course_over_ground(300, -300).unwrap() - 315.0).abs() < 1e-3);
+        // Too slow to have a direction.
+        assert_eq!(course_over_ground(60, 60), None);
+        let mut v = VehicleState::new(1, 1);
+        v.update(&MavHeader::default(), &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 1000, ..Default::default() }));
+        assert_eq!(v.course, Some(90.0));
+    }
 
     #[test]
     fn packet_loss_counts_gaps_and_wraps() {
