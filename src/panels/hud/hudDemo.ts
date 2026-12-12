@@ -28,6 +28,7 @@ export const DEMO_VEHICLE: VehicleState = {
   heading: 35,
   groundspeed: 21.4,
   airspeed: 22.8,
+  airspeedSource: "sensor",
   climb: 1.2,
   // A little crosswind drift, so the flight path marker sits off center.
   flightPath: { course: 39, angle: 3.2 },
@@ -73,7 +74,7 @@ export const DEMO_VEHICLE: VehicleState = {
   magCal: [],
   // For user items: the other elements draw from the raw values above.
   readouts: {
-    altRel: 120, altMsl: 301, terrainHeight: 181, heightAboveTerrain: 120, groundspeed: 21.4, airspeed: 22.8, climb: 1.2,
+    altRel: 120, altMsl: 301, terrainHeight: 181, heightAboveTerrain: 120, groundspeed: 21.4, airspeed: 22.8, airspeedSource: "AIR", climb: 1.2,
     windSpeed: 4.2, windDir: 250, wpDist: 420, distHome: 850, yaw: 35, heading: 35, roll: 12, aoa: 4.5, ssa: 0.5, pitch: 4,
     throttle: 55, currentWp: 3, navBearing: 40, targetBearing: 40, xtrackError: 0, altError: 8, aspdError: 2.2,
     batteryVoltage: 12.42, batteryCurrent: 8.3, batteryRemaining: 72, gpsFix: "3D", gpsSats: 14, gpsHdop: 0.8,

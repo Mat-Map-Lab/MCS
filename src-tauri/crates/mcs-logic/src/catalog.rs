@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::model::{Action, ActionKind, LogicControl, Scalar, js_number_text};
 use mcs_vehicle::readouts::{self, Quantity, ReadoutValue};
-use mcs_vehicle::vehicle::{VehicleClass, VehicleState};
+use mcs_vehicle::vehicle::{AirspeedSource, VehicleClass, VehicleState};
 
 /// A vehicle message counts for this long after it arrives ("message contains …" is a pulse).
 pub const MESSAGE_WINDOW_MS: u64 = 2000;
@@ -186,6 +186,16 @@ fn build_inputs() -> Vec<InputDef> {
             ),
             ..InputDef::new("vehicleType", "Vehicle type", G::Vehicle, T::Choice)
         },
+        InputDef {
+            choices: Some(
+                [AirspeedSource::Sensor, AirspeedSource::Synthetic, AirspeedSource::None]
+                    .iter()
+                    .map(|s| choice(Scalar::Text(airspeed_source_name(*s).into()), airspeed_source_label(*s)))
+                    .collect(),
+            ),
+            ..InputDef::new("airspeedSource", "Airspeed source", G::Vehicle, T::Choice)
+        }
+        .hint("What ArduPlane's speed / height controller (TECS) uses for airspeed, as the HUD's AIR / SYN / NA flag; unknown for other vehicles"),
         InputDef::new("armedFor", "Time since armed", G::Vehicle, T::Number).unit("s", 0),
         InputDef::new("flying", "Flying", G::Vehicle, T::Bool)
             .hint("In the air (the autopilot's landed state when it sends one, else armed and active)"),
@@ -282,6 +292,23 @@ fn class_name(c: VehicleClass) -> &'static str {
     }
 }
 
+/// The airspeed source as a condition compares it (the enum's serde name).
+fn airspeed_source_name(s: AirspeedSource) -> &'static str {
+    match s {
+        AirspeedSource::Sensor => "sensor",
+        AirspeedSource::Synthetic => "synthetic",
+        AirspeedSource::None => "none",
+    }
+}
+
+fn airspeed_source_label(s: AirspeedSource) -> &'static str {
+    match s {
+        AirspeedSource::Sensor => "Airspeed sensor (AIR)",
+        AirspeedSource::Synthetic => "Synthetic (SYN)",
+        AirspeedSource::None => "None (NA)",
+    }
+}
+
 /// What a catalog input reads now: `None` = unknown input id; `Some(None)` = not known right
 /// now (a condition on an unknown value is never true).
 pub fn input_value(id: &str, arg: Option<&str>, c: &Context) -> Option<Option<Scalar>> {
@@ -301,6 +328,7 @@ pub fn input_value(id: &str, arg: Option<&str>, c: &Context) -> Option<Option<Sc
         "hasHome" => v.map(|v| Bool(v.home.is_some())),
         "linkLost" => v.map(|v| Bool(!v.connected)),
         "vehicleType" => v.map(|v| Text(class_name(v.vehicle_class).into())),
+        "airspeedSource" => v.and_then(|v| v.airspeed_source).map(|s| Text(airspeed_source_name(s).into())),
         "armedFor" => c.armed_for_sec.map(Number),
         "flying" => v.map(|v| match v.landed_state {
             Some(ls) => Bool(ls >= 2), // in air / taking off / landing
@@ -665,6 +693,17 @@ mod tests {
         assert!((d - 839.4).abs() < 1.0, "{d}");
         assert_eq!(get("distFromPoint", Some("91, 0")), None);
         assert_eq!(get("field:batteryRemaining", None), None, "unknown battery");
+        assert_eq!(get("airspeedSource", None), None, "unknown airspeed source");
+
+        // The values are the choices' (the enum's serde names, as the UI receives it).
+        let mut v = VehicleState::new(1, 1);
+        for s in [AirspeedSource::Sensor, AirspeedSource::Synthetic, AirspeedSource::None] {
+            v.airspeed_source = Some(s);
+            let c = Context { v: Some(v.clone()), ..Default::default() };
+            let value = input_value("airspeedSource", None, &c).unwrap().unwrap();
+            assert_eq!(Some(serde_json::to_value(s).unwrap().as_str().unwrap()), match &value { Scalar::Text(t) => Some(t.as_str()), _ => None });
+            assert!(input("airspeedSource").unwrap().choices.as_ref().unwrap().iter().any(|ch| ch.value == value));
+        }
     }
 
     #[test]

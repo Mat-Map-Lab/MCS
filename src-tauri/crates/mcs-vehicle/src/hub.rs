@@ -23,6 +23,7 @@ use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
+use crate::params;
 use crate::playback::Player;
 use crate::reconnect::{self, Lost, Reconnect};
 use crate::relay::Relay;
@@ -155,6 +156,9 @@ struct Shared {
     streams_requested: Mutex<BTreeMap<u8, Instant>>,
     /// When we last asked each vehicle for its firmware version, and how many times.
     version_requested: Mutex<BTreeMap<u8, (Instant, u8)>>,
+    /// When we last asked each ArduPlane for TECS_SYNAIRSPEED (HUD airspeed source), and how
+    /// many times (same pace and limit as the version).
+    param_requested: Mutex<BTreeMap<u8, (Instant, u8)>>,
     link_status: Mutex<LinkStatus>,
     /// Protocol helpers (mission transfer, later params) waiting for specific messages.
     subscribers: Mutex<Vec<Subscriber>>,
@@ -235,6 +239,7 @@ fn clear_state(shared: &Shared) {
     shared.vehicles.write().unwrap().clear();
     shared.streams_requested.lock().unwrap().clear();
     shared.version_requested.lock().unwrap().clear();
+    shared.param_requested.lock().unwrap().clear();
     shared.missions.lock().unwrap().clear();
     shared.recent_texts.lock().unwrap().clear();
     shared.traffic.lock().unwrap().clear();
@@ -295,6 +300,7 @@ impl Hub {
                 relay,
                 streams_requested: Mutex::new(BTreeMap::new()),
                 version_requested: Mutex::new(BTreeMap::new()),
+                param_requested: Mutex::new(BTreeMap::new()),
                 link_id: AtomicU64::new(0),
                 link_status: Mutex::new(LinkStatus {
                     link: 0,
@@ -400,6 +406,12 @@ impl Hub {
     pub fn remember_params(&self, link: u64, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
         let slot = self.link.lock().unwrap();
         if self.shared.link_id.load(Ordering::SeqCst) == link && slot.is_some() {
+            // The values telemetry uses (they came by no PARAM_VALUE the vehicle state saw).
+            if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid).filter(|v| v.compid == compid) {
+                for p in &values {
+                    v.apply_param(&params::id_str(&p.param_id), params::decode_value(v.firmware, p.param_value, p.param_type));
+                }
+            }
             self.shared.relay.params_read(sysid, compid, values);
         }
     }
@@ -1194,6 +1206,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     let mut found_firmware = None;
     let mut need_streams = None;
     let mut need_version = None;
+    let mut need_param = None;
     let mut next_rate = None;
     {
         let mut vehicles = shared.vehicles.write().unwrap();
@@ -1241,6 +1254,9 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
                 if matches!(m, MavMessage::HEARTBEAT(_)) && v.firmware_version.is_none() && v.firmware != Firmware::Unknown {
                     need_version = Some((v.compid, v.firmware));
                 }
+                if matches!(m, MavMessage::HEARTBEAT(_)) && v.wants_synthetic_airspeed_param() {
+                    need_param = Some(v.compid);
+                }
             } else if shared.sources.lock().unwrap().record_gimbal(sysid, h.component_id, m) {
                 shared.version.fetch_add(1, Ordering::Relaxed);
             }
@@ -1275,6 +1291,49 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     if let Some((compid, fw)) = need_version {
         maybe_request_version(shared, slot, sysid, compid, fw);
     }
+    if let Some(compid) = need_param {
+        maybe_request_synthetic_airspeed(shared, slot, sysid, compid);
+    }
+}
+
+/// Ask an ArduPlane for TECS_SYNAIRSPEED (one parameter, never the list: the HUD airspeed
+/// source needs it when no airspeed sensor is in use). Repeated on heartbeats until the
+/// PARAM_VALUE arrives ([`VehicleState::update`]), a few times at most. A played log answers
+/// from the parameters it holds instead.
+fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8) {
+    {
+        let mut req = shared.param_requested.lock().unwrap();
+        let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
+        if entry.1 >= VERSION_TRIES || entry.0.elapsed() < VERSION_RETRY {
+            return;
+        }
+        *entry = (Instant::now(), entry.1 + 1);
+    }
+    let guard = slot.lock().unwrap();
+    let Some(link) = guard.as_ref() else {
+        // Link not stored yet (first packets of a connect): don't count this try.
+        if let Some(e) = shared.param_requested.lock().unwrap().get_mut(&sysid) {
+            e.1 -= 1;
+        }
+        return;
+    };
+    if let Some(player) = link.player() {
+        let value = player.params(sysid, compid).params.into_iter().find(|p| p.name == vehicle::TECS_SYNAIRSPEED);
+        drop(guard);
+        if let Some(p) = value {
+            if let Some(v) = shared.vehicles.write().unwrap().get_mut(&sysid) {
+                v.apply_param(&p.name, p.value);
+            }
+            shared.version.fetch_add(1, Ordering::Relaxed);
+        }
+        return;
+    }
+    let _ = link.send(&MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
+        param_index: -1,
+        target_system: sysid,
+        target_component: compid,
+        param_id: vehicle::TECS_SYNAIRSPEED.into(),
+    }));
 }
 
 /// Ask for AUTOPILOT_VERSION (the exact firmware version, used to pick matching parameter

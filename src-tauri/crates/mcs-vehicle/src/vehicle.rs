@@ -138,6 +138,35 @@ impl Wind {
     }
 }
 
+/// The ArduPlane parameter that lets TECS fly on synthetic airspeed without a sensor.
+pub const TECS_SYNAIRSPEED: &str = "TECS_SYNAIRSPEED";
+
+/// What ArduPlane's TECS (its speed / height controller) uses for airspeed now: HUD flag AIR /
+/// SYN / NA. From ArduPilot's source (AP_TECS::use_airspeed, GCS.cpp's SYS_STATUS flags): the
+/// sensor while SYS_STATUS reports the airspeed sensor present, enabled (ARSPD_USE, not turned
+/// off by its health check or an RC switch) and healthy; otherwise the AHRS estimate (ground
+/// speed minus wind) when TECS_SYNAIRSPEED is 1; otherwise none (TECS holds height with pitch and
+/// sets throttle from THR_CRUISE, not from a speed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum AirspeedSource {
+    Sensor,
+    Synthetic,
+    None,
+}
+
+impl AirspeedSource {
+    /// The HUD flag and readout text.
+    pub fn flag(self) -> &'static str {
+        match self {
+            AirspeedSource::Sensor => "AIR",
+            AirspeedSource::Synthetic => "SYN",
+            AirspeedSource::None => "NA",
+        }
+    }
+}
+
 /// Short class of vehicle (icons, logic functions), from MAV_TYPE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -197,6 +226,9 @@ pub struct VehicleState {
     pub heading: f32,
     pub groundspeed: f32,
     pub airspeed: f32,
+    /// What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
+    /// arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.
+    pub airspeed_source: Option<AirspeedSource>,
     pub climb: f32,
     /// Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
     /// disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].
@@ -319,6 +351,12 @@ pub struct VehicleState {
     nav_target_alt_rel: f32,
     #[serde(skip)]
     nav_target_airspeed: f32,
+    /// SYS_STATUS: the airspeed sensor is present, enabled and healthy (None until it arrives).
+    #[serde(skip)]
+    airspeed_sensor_in_use: Option<bool>,
+    /// TECS_SYNAIRSPEED is set (None until the vehicle reports it).
+    #[serde(skip)]
+    synthetic_airspeed: Option<bool>,
 }
 
 /// Calibrated / true airspeed at `alt_msl` m (ISA troposphere, sqrt of the density ratio).
@@ -353,6 +391,7 @@ impl VehicleState {
             heading: 0.0,
             groundspeed: 0.0,
             airspeed: 0.0,
+            airspeed_source: None,
             climb: 0.0,
             flight_path: None,
             throttle: 0,
@@ -405,7 +444,31 @@ impl VehicleState {
             path_sample: None,
             nav_target_alt_rel: 0.0,
             nav_target_airspeed: 0.0,
+            airspeed_sensor_in_use: None,
+            synthetic_airspeed: None,
         }
+    }
+
+    /// True while TECS_SYNAIRSPEED is needed and not known yet (the hub asks for it).
+    pub fn wants_synthetic_airspeed_param(&self) -> bool {
+        self.firmware == Firmware::ArduPlane && self.synthetic_airspeed.is_none()
+    }
+
+    /// Note a parameter value (from PARAM_VALUE or a MAVFTP read): the ones telemetry uses.
+    pub fn apply_param(&mut self, name: &str, value: f64) {
+        if name == TECS_SYNAIRSPEED {
+            self.synthetic_airspeed = Some(value != 0.0);
+            self.update_airspeed_source();
+        }
+    }
+
+    fn update_airspeed_source(&mut self) {
+        self.airspeed_source = match (self.firmware, self.airspeed_sensor_in_use, self.synthetic_airspeed) {
+            (Firmware::ArduPlane, Some(true), _) => Some(AirspeedSource::Sensor),
+            (Firmware::ArduPlane, Some(false), Some(true)) => Some(AirspeedSource::Synthetic),
+            (Firmware::ArduPlane, Some(false), Some(false)) => Some(AirspeedSource::None),
+            _ => None,
+        };
     }
 
     /// True when ATTITUDE arrived recently, i.e. telemetry streams are running.
@@ -514,6 +577,7 @@ impl VehicleState {
                 self.mode_num = hb.custom_mode;
                 self.mode_name = modes::mode_name(self.firmware, hb.custom_mode);
                 self.system_status = hb.system_status as u8;
+                self.update_airspeed_source();
             }
             MavMessage::AUTOPILOT_VERSION(av) => {
                 // The authoritative answer: replaces a version read from the banner text.
@@ -577,6 +641,20 @@ impl VehicleState {
                     .onboard_control_sensors_present
                     .contains(outputs)
                     .then(|| s.onboard_control_sensors_enabled.contains(outputs));
+                // ArduPilot (GCS.cpp): present = a sensor is set up, enabled = ARSPD_USE and not
+                // turned off (health check, RC switch, ARSPD_USE 2 under throttle), healthy =
+                // every sensor healthy and the AHRS taking its data: all three = TECS uses it.
+                let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+                self.airspeed_sensor_in_use = Some(
+                    s.onboard_control_sensors_present.contains(aspd)
+                        && s.onboard_control_sensors_enabled.contains(aspd)
+                        && s.onboard_control_sensors_health.contains(aspd),
+                );
+                self.update_airspeed_source();
+            }
+            MavMessage::PARAM_VALUE(p) => {
+                let value = crate::params::decode_value(self.firmware, p.param_value, p.param_type);
+                self.apply_param(&crate::params::id_str(&p.param_id), value);
             }
             MavMessage::EKF_STATUS_REPORT(e) => {
                 self.ekf = Some(EkfStatus {
@@ -946,6 +1024,64 @@ mod tests {
         assert_eq!(v.outputs_active, Some(false));
         v.update(&h, &status(MavSysStatusSensor::empty(), MavSysStatusSensor::empty())); // not reported
         assert_eq!(v.outputs_active, None);
+    }
+
+    #[test]
+    fn airspeed_source_follows_sensor_bits_and_tecs_synairspeed() {
+        let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+        let none = MavSysStatusSensor::empty();
+        let h = MavHeader::default();
+        let status = |present, enabled, health| {
+            MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: present,
+                onboard_control_sensors_enabled: enabled,
+                onboard_control_sensors_health: health,
+                ..Default::default()
+            })
+        };
+        let syn = |on: f32| {
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: TECS_SYNAIRSPEED.into(),
+                param_value: on,
+                param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+                ..Default::default()
+            })
+        };
+        let hb = |mavtype, autopilot, _armed: bool| {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype, autopilot, ..Default::default() })
+        };
+        let plane = || hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, true);
+        let mut v = VehicleState::new(1, 1);
+        v.update(&h, &plane());
+        assert_eq!(v.airspeed_source, None, "nothing known yet");
+        assert!(v.wants_synthetic_airspeed_param());
+        v.update(&h, &status(aspd, aspd, aspd));
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Sensor), "the sensor needs no parameter");
+        v.update(&h, &status(aspd, none, aspd)); // ARSPD_USE 0 (or its health check turned it off)
+        assert_eq!(v.airspeed_source, None, "no sensor in use: waits for TECS_SYNAIRSPEED");
+        v.update(&h, &syn(0.0));
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::None));
+        assert!(!v.wants_synthetic_airspeed_param());
+        v.update(&h, &syn(1.0));
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Synthetic));
+        v.update(&h, &status(aspd, aspd, none)); // in use but unhealthy
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Synthetic));
+        v.update(&h, &status(none, none, none)); // no sensor set up (ARSPD_TYPE 0)
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Synthetic));
+        v.update(&h, &status(aspd, aspd, aspd));
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Sensor), "sensor back");
+        assert_eq!(v.snapshot().readouts.get("airspeedSource"), Some(&ReadoutValue::Text("AIR".into())));
+
+        // Not ArduPlane: never shown, nothing asked.
+        let mut c = VehicleState::new(1, 1);
+        c.update(&h, &hb(MavType::MAV_TYPE_QUADROTOR, MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, true));
+        c.update(&h, &status(aspd, aspd, aspd));
+        assert_eq!(c.airspeed_source, None);
+        assert!(!c.wants_synthetic_airspeed_param());
+        let mut p = VehicleState::new(1, 1);
+        p.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_PX4, true));
+        p.update(&h, &status(aspd, aspd, aspd));
+        assert_eq!(p.airspeed_source, None);
     }
 
     #[test]

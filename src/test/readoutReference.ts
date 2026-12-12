@@ -16,6 +16,7 @@ export const REFERENCE: Record<string, Formula> = {
   heightAboveTerrain: (v) => v.terrain?.currentHeight ?? null,
   groundspeed: (v) => v.groundspeed,
   airspeed: (v) => v.airspeed,
+  airspeedSource: (v) => (v.airspeedSource ? { sensor: "AIR", synthetic: "SYN", none: "NA" }[v.airspeedSource] : null),
   climb: (v) => v.climb,
   windSpeed: (v) => v.wind?.speed ?? null,
   windDir: (v) => (v.wind ? Math.round(v.wind.direction) % 360 : null),
