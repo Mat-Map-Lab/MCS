@@ -5,7 +5,9 @@
 import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
-import { BAND_COLOR, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type TargetStyle, type TargetStyles, bandSegments } from "./tapeStyle";
+import {
+  BAND_COLOR, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type SpeedTapeSource, type TargetStyle, type TargetStyles, bandSegments, speedTapeValue,
+} from "./tapeStyle";
 import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
 import type { AirspeedSource, VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
@@ -37,10 +39,12 @@ export interface HudData {
   logicTexts?: { text: string; color: string; large: boolean }[];
   /** Color zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
   aoaZones?: AoaZones;
-  /** The speed tape's color bands (LAYOUT > Airspeed colors) and their limits' speeds. */
+  /** The speed tape's color bands (LAYOUT > Speed tape) and their limits' speeds. */
   speedBands?: { style: SpeedBands; speeds: LimitSpeeds };
-  /** The tapes' target markers (LAYOUT > Target markers). */
+  /** The tapes' target markers (LAYOUT > Speed tape / Altitude tape). */
   targets?: TargetStyles;
+  /** Which airspeed the speed tape shows (LAYOUT > Speed tape). */
+  speedSource?: SpeedTapeSource;
   /** `v` is the layout editor's sample vehicle: user items show sample values. */
   sample?: boolean;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
@@ -257,14 +261,16 @@ function tape(id: "speed" | "alt"): WidgetDef {
     id,
     label: left ? "Speed tape" : "Altitude tape",
     hint: left
-      ? "Airspeed (planes) or ground speed; inside edge = the airspeed limits (colors under \"Airspeed colors\" below), green bar on the outside edge = the airspeed the autopilot is holding (\"Target markers\")"
-      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Target markers\" below)",
+      ? "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
       const v = d.v;
       const speedIsAir = v ? ["plane", "vtol"].includes(v.vehicleClass) : true;
-      const raw = left ? (v ? (speedIsAir ? v.airspeed : v.groundspeed) : 0) : (v?.altRel ?? 0);
+      // The airspeed shown (LAYOUT > Speed tape), and whether the autopilot flies on it.
+      const air = left && speedIsAir && v ? speedTapeValue(v, d.speedSource ?? DEFAULT_SPEED_SOURCE) : null;
+      const raw = left ? (v ? (speedIsAir ? (air?.value ?? v.airspeed) : v.groundspeed) : 0) : (v?.altRel ?? 0);
       const value = convert(left ? "speed" : "alt", raw, d.units);
       const major = left ? 5 : 20;
       const minorDiv = left ? 1 : 2;
@@ -331,9 +337,10 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      // Dimmed when TECS flies without airspeed (NO SRC): the number is an estimate nothing uses.
-      ctx.fillStyle = left && speedIsAir && v?.airspeedSource === "none" ? DIMMED : "#fff";
-      ctx.fillText(String(shown === 0 ? 0 : shown), w / 2, cy + 1);
+      // Dimmed when the autopilot isn't flying on the number; "---" when it isn't known (no
+      // synthetic airspeed before a wind estimate).
+      ctx.fillStyle = air?.dim ? DIMMED : "#fff";
+      ctx.fillText(air && air.value === null ? "---" : String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box.
       const u = unit(left ? "speed" : "alt", d.units).label;
       ctx.font = font(k, 10, 700);
@@ -620,7 +627,7 @@ export const AIRSPEED_FLAG: Record<AirspeedSource, { label: string; color: strin
 const airspeedSource: WidgetDef = {
   id: "airspeedSource",
   label: "Airspeed source",
-  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NO SRC = none (throttle from THR_CRUISE; the speed tape's number is then dimmed). Hidden for other vehicles",
+  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
   defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
   // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
   size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),

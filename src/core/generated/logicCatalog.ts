@@ -532,6 +532,14 @@ export const INPUTS: InputDef[] = [
     "decimals": 1
   },
   {
+    "id": "field:syntheticAirspeed",
+    "label": "Synthetic Airspeed",
+    "group": "Readouts",
+    "type": "number",
+    "quantity": "speed",
+    "decimals": 1
+  },
+  {
     "id": "field:climb",
     "label": "Vertical Speed",
     "group": "Readouts",

@@ -47,7 +47,22 @@ connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: 
  * What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
  * arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.
  */
-airspeedSource: AirspeedSource | null, climb: number, 
+airspeedSource: AirspeedSource | null, 
+/**
+ * Synthetic airspeed worked out by MCS, m/s EAS (as VFR_HUD): the ground velocity minus the
+ * autopilot's wind estimate, as ArduPilot works out its own (its wind estimate is
+ * horizontal). Close to the autopilot's, not the same (the autopilot doesn't send its own).
+ * None without a wind estimate or a position fresher than [`POSITION_STALE`].
+ */
+syntheticAirspeed: number | null, 
+/**
+ * The airspeed TECS is flying on now, m/s EAS (HUD speed tape "Autopilot's airspeed"): the
+ * reported one (`airspeed`, the same value) when that is what it uses, `synthetic_airspeed`
+ * when it flies on synthetic airspeed while VFR_HUD still shows a sensor it no longer uses
+ * (ARSPD_USE 0, a sensor its health check turned off); None when TECS uses no airspeed (NO
+ * SRC), when the source isn't known, or when the synthetic one can't be worked out.
+ */
+tecsAirspeed: number | null, climb: number, 
 /**
  * Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
  * disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].

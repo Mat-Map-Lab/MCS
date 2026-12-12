@@ -77,16 +77,34 @@
   position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; padding: 1px 6px; white-space: nowrap;
   font-size: 11px; font-weight: 700; color: #000; background: var(--accent); border-radius: 3px; pointer-events: none;
 }
-.hud-editor-side { width: 266px; flex: none; overflow-y: auto; border-left: 1px solid var(--border); background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
-/* The side panel's sections take turns dark and light, so it shows where each one ends. */
-.hud-editor-side > * { background: color-mix(in srgb, var(--bg-panel), var(--bg-raised) 60%); }
+/* A column on each side of the HUD, with what sits on that side of it. */
+.hud-editor-side { width: 266px; flex: none; overflow-y: auto; background: var(--bg-panel); display: flex; flex-direction: column; min-height: 0; }
+.hud-editor-side.left { border-right: 1px solid var(--border); }
+.hud-editor-side.right { border-left: 1px solid var(--border); }
+/* The columns' sections take turns dark and light, so it shows where each one ends. */
+.hud-editor-side > * { flex: none; background: color-mix(in srgb, var(--bg-panel), var(--bg-raised) 60%); }
 .hud-editor-side > :nth-child(odd) { background: var(--bg); }
-.hud-elements-section { flex: none; display: flex; flex-direction: column; }
-.hud-elements-section.open { flex: 1 0 auto; }
-.hud-elements-toggle, .hud-elements-toggle:hover { background: none; border-color: transparent; padding: 0; font-weight: 700; }
-.hud-elements-toggle .tri { display: inline-block; font-size: 9px; margin-right: 3px; vertical-align: 1px; }
-.hud-elements-toggle[aria-expanded="true"] .tri { transform: rotate(90deg); }
-.hud-element-list { flex: 1 0 160px; overflow: auto; padding: 4px; }
+.hud-side-elements { display: flex; flex-direction: column; }
+.hud-side-elements .side-head .small { font-weight: 400; }
+.hud-element-list { overflow: auto; padding: 4px; max-height: 280px; }
+.hud-empty { padding: 4px 6px; }
+/* Under the HUD: the elements in its middle third. */
+.hud-center-bar { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); background: var(--bg-panel); }
+.hud-center-title { font-weight: 700; padding: 4px 0; flex: none; }
+.hud-center-list { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 4px; max-height: 64px; overflow-y: auto; }
+.hud-center-list .hud-element { padding: 3px 6px; gap: 5px; }
+.hud-center-list .hud-element span { flex: none; white-space: nowrap; }
+.hud-center-add { flex: none; white-space: nowrap; }
+/* Speed / Altitude tape sections: titled parts. */
+.tape-part { display: flex; flex-direction: column; gap: 6px; }
+.tape-part + .tape-part { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 2px; }
+.tape-part-title { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.speed-source { display: flex; flex-direction: column; gap: 4px; }
+.speed-source-option { display: flex; align-items: flex-start; gap: 6px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+.speed-source-option input { margin-top: 2px; flex: none; }
+.speed-source-option > span { display: flex; flex-direction: column; gap: 1px; }
+.speed-source-option.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.speed-source-label { font-weight: 600; }
 .hud-element { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 3px; cursor: pointer; }
 .hud-element span { flex: 1; }
 .hud-element:hover { background: var(--bg-raised); }
@@ -110,8 +128,6 @@
 .aoa-error { color: var(--danger); }
 .aoa-unsaved { color: var(--danger); white-space: nowrap; }
 .horizon-thumb { max-width: 100%; max-height: 110px; object-fit: contain; border: 1px solid var(--border); border-radius: 3px; align-self: flex-start; }
-.hud-add-item { padding: 6px 10px; border-top: 1px solid var(--border); }
-.hud-add-item button { width: 100%; }
 .user-item { display: flex; flex-direction: column; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .user-item-source { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .speed-limit { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 3px 6px; }

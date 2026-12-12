@@ -20,7 +20,7 @@ describe("LAYOUT > Airspeed colors", () => {
     // ArduPlane 4.4: the list shows the vehicle's names, the setting keeps the current ones.
     await app.sendTelemetry(vehicle());
     ps.singleParamStore.set({ sysid: 1, values: new Map([["ARSPD_FBW_MIN", 12]]) });
-    const { container } = render(<editor.SpeedBandsEditor />);
+    const { container } = render(<editor.SpeedBandsFields />);
     const min = screen.getByLabelText("Minimum speed from") as HTMLSelectElement;
     expect(min.selectedOptions[0].textContent).toBe("ARSPD_FBW_MIN");
     expect(min.value).toBe("AIRSPEED_MIN");
@@ -42,10 +42,49 @@ describe("LAYOUT > Airspeed colors", () => {
   });
 });
 
-describe("LAYOUT > Target markers", () => {
+describe("LAYOUT > Speed tape > Airspeed shown", () => {
+  it("picks the speed tape's airspeed; the autopilot's by default; a bad saved value falls back", async () => {
+    const { editor, style } = await open();
+    render(<editor.SpeedTapeEditor />);
+    const group = screen.getByRole("radiogroup", { name: "Airspeed shown" });
+    expect(style.getSpeedTapeSource()).toBe("autopilot");
+    expect(group.querySelector("input:checked")!.closest("label")).toHaveTextContent("Autopilot's airspeed (default)");
+    fireEvent.click(screen.getByLabelText(/Synthetic estimate/));
+    expect(style.getSpeedTapeSource()).toBe("synthetic");
+    fireEvent.click(screen.getByLabelText(/Reported airspeed/));
+    expect(style.getSpeedTapeSource()).toBe("reported");
+    const settings = await import("../core/settings");
+    settings.setSetting(style.SPEED_SOURCE_KEY, "nonsense");
+    expect(style.getSpeedTapeSource()).toBe("autopilot");
+  });
+});
+
+describe("speed tape value", () => {
+  const v = (over: Partial<import("../panels/hud/tapeStyle").AirspeedFields>) => ({ airspeed: 30, airspeedSource: null, syntheticAirspeed: 25, tecsAirspeed: null, ...over });
+  it("autopilot: what TECS flies on; the reported one dimmed when it flies on none; unknown source = reported", async () => {
+    const { style } = await open();
+    const f = style.speedTapeValue;
+    expect(f(v({}), "autopilot")).toEqual({ value: 30, dim: false }); // PX4
+    expect(f(v({ airspeedSource: "sensor", tecsAirspeed: 30 }), "autopilot")).toEqual({ value: 30, dim: false });
+    expect(f(v({ airspeedSource: "synthetic", tecsAirspeed: 25 }), "autopilot")).toEqual({ value: 25, dim: false }); // unused sensor still reporting
+    expect(f(v({ airspeedSource: "none" }), "autopilot")).toEqual({ value: 30, dim: true });
+  });
+  it("reported and synthetic: dimmed whenever TECS isn't flying on the number shown", async () => {
+    const { style } = await open();
+    const f = style.speedTapeValue;
+    expect(f(v({ airspeedSource: "sensor", tecsAirspeed: 30 }), "reported")).toEqual({ value: 30, dim: false });
+    expect(f(v({ airspeedSource: "synthetic", tecsAirspeed: 25 }), "reported")).toEqual({ value: 30, dim: true });
+    expect(f(v({ airspeedSource: "synthetic", tecsAirspeed: 25 }), "synthetic")).toEqual({ value: 25, dim: false });
+    expect(f(v({ airspeedSource: "sensor", tecsAirspeed: 30 }), "synthetic")).toEqual({ value: 25, dim: true });
+    expect(f(v({ syntheticAirspeed: null }), "synthetic")).toEqual({ value: null, dim: true }); // no wind yet: "---"
+    expect(f(v({}), "reported")).toEqual({ value: 30, dim: false });
+  });
+});
+
+describe("LAYOUT > Speed tape / Altitude tape > Target marker", () => {
   it("each tape has its own style, marker size and bar width", async () => {
     const { editor, style } = await open();
-    render(<editor.TargetMarkersEditor />);
+    render(<><editor.TargetMarkerFields tape="speed" /><editor.TargetMarkerFields tape="alt" /></>);
     fireEvent.change(screen.getByLabelText("Altitude target style"), { target: { value: "chevron" } });
     fireEvent.change(screen.getByLabelText("Airspeed target bar width"), { target: { value: "14" } });
     fireEvent.change(screen.getByLabelText("Airspeed target marker size"), { target: { value: "8" } });

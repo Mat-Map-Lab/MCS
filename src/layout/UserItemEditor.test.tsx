@@ -1,6 +1,6 @@
 // Component test: LAYOUT > AHRS / HUD > user items (add, edit, source picker, presets, delete) and
 // the sources they ask Rust for.
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { startApp, vehicle } from "../test/harness";
 
@@ -164,12 +164,20 @@ describe("LAYOUT > AHRS / HUD", () => {
     fireEvent.click(screen.getByText("Payload"));
     expect(screen.getByLabelText("Text")).toHaveValue("Payload");
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    // Collapsed: the list goes, the selected element's settings stay.
-    fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
-    expect(screen.queryByText("Clock")).toBeNull();
-    expect(screen.getByLabelText("Text")).toHaveValue("Payload");
-    fireEvent.click(screen.getByRole("button", { name: /HUD elements/ }));
-    expect(screen.getAllByText("Payload").length).toBeGreaterThan(0); // in the element list
+    // Each element is listed on its side of the HUD: the clock right, the new item (in the
+    // middle) under the HUD, the speed tape left; settings show in the column on that side.
+    const left = document.querySelector(".hud-editor-side.left") as HTMLElement;
+    const right = document.querySelector(".hud-editor-side.right") as HTMLElement;
+    const center = document.querySelector(".hud-center-bar") as HTMLElement;
+    expect(right).toHaveTextContent("Clock");
+    expect(center).toHaveTextContent("Payload");
+    expect(right.querySelector(".hud-element-detail")).toHaveTextContent("Payload"); // the middle: right column
+    expect(left).toHaveTextContent("Speed tape");
+    expect(left).not.toHaveTextContent("Clock");
+    fireEvent.click(within(left).getAllByText("Speed tape")[0]);
+    expect(left.querySelector(".hud-element-detail .detail-title")).toHaveTextContent("Speed tape");
+    expect(right.querySelector(".hud-element-detail")).toBeNull();
+    fireEvent.click(within(center).getByText("Payload"));
     // Locked: items are neither added nor deleted, and an open question goes.
     const { uiLockStore } = await import("../shell/uiLock");
     fireEvent.click(screen.getByRole("button", { name: "Delete item" }));

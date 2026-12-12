@@ -229,6 +229,17 @@ pub struct VehicleState {
     /// What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
     /// arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.
     pub airspeed_source: Option<AirspeedSource>,
+    /// Synthetic airspeed worked out by MCS, m/s EAS (as VFR_HUD): the ground velocity minus the
+    /// autopilot's wind estimate, as ArduPilot works out its own (its wind estimate is
+    /// horizontal). Close to the autopilot's, not the same (the autopilot doesn't send its own).
+    /// None without a wind estimate or a position fresher than [`POSITION_STALE`].
+    pub synthetic_airspeed: Option<f32>,
+    /// The airspeed TECS is flying on now, m/s EAS (HUD speed tape "Autopilot's airspeed"): the
+    /// reported one (`airspeed`, the same value) when that is what it uses, `synthetic_airspeed`
+    /// when it flies on synthetic airspeed while VFR_HUD still shows a sensor it no longer uses
+    /// (ARSPD_USE 0, a sensor its health check turned off); None when TECS uses no airspeed (NO
+    /// SRC), when the source isn't known, or when the synthetic one can't be worked out.
+    pub tecs_airspeed: Option<f32>,
     pub climb: f32,
     /// Where it is going (HUD flight path marker): None while slower than 1 m/s over the ground,
     /// disconnected, or when GLOBAL_POSITION_INT is older than [`POSITION_STALE`].
@@ -346,6 +357,14 @@ pub struct VehicleState {
     /// The flight path as of the last GLOBAL_POSITION_INT (shown by `show_flight_path`).
     #[serde(skip)]
     path_sample: Option<FlightPath>,
+    /// The ground velocity as of the last GLOBAL_POSITION_INT, NED m/s (synthetic airspeed).
+    #[serde(skip)]
+    velocity_ned: Option<[f32; 3]>,
+    /// SYS_STATUS: the airspeed sensor is present and healthy, in use or not. ArduPlane's VFR_HUD
+    /// then shows its reading (GCS_MAVLINK_Plane::vfr_hud_airspeed checks only that), even when
+    /// TECS doesn't use it.
+    #[serde(skip)]
+    airspeed_sensor_reporting: bool,
     /// The targets as of the last NAV_CONTROLLER_OUTPUT (shown by `show_targets`).
     #[serde(skip)]
     nav_target_alt_rel: f32,
@@ -356,7 +375,7 @@ pub struct VehicleState {
     airspeed_sensor_in_use: Option<bool>,
     /// TECS_SYNAIRSPEED is set (None until the vehicle reports it).
     #[serde(skip)]
-    synthetic_airspeed: Option<bool>,
+    tecs_synairspeed: Option<bool>,
 }
 
 /// Calibrated / true airspeed at `alt_msl` m (ISA troposphere, sqrt of the density ratio).
@@ -392,6 +411,8 @@ impl VehicleState {
             groundspeed: 0.0,
             airspeed: 0.0,
             airspeed_source: None,
+            synthetic_airspeed: None,
+            tecs_airspeed: None,
             climb: 0.0,
             flight_path: None,
             throttle: 0,
@@ -442,28 +463,30 @@ impl VehicleState {
             last_nav_output: None,
             last_position: None,
             path_sample: None,
+            velocity_ned: None,
+            airspeed_sensor_reporting: false,
             nav_target_alt_rel: 0.0,
             nav_target_airspeed: 0.0,
             airspeed_sensor_in_use: None,
-            synthetic_airspeed: None,
+            tecs_synairspeed: None,
         }
     }
 
     /// True while TECS_SYNAIRSPEED is needed and not known yet (the hub asks for it).
     pub fn wants_synthetic_airspeed_param(&self) -> bool {
-        self.firmware == Firmware::ArduPlane && self.synthetic_airspeed.is_none()
+        self.firmware == Firmware::ArduPlane && self.tecs_synairspeed.is_none()
     }
 
     /// Note a parameter value (from PARAM_VALUE or a MAVFTP read): the ones telemetry uses.
     pub fn apply_param(&mut self, name: &str, value: f64) {
         if name == TECS_SYNAIRSPEED {
-            self.synthetic_airspeed = Some(value != 0.0);
+            self.tecs_synairspeed = Some(value != 0.0);
             self.update_airspeed_source();
         }
     }
 
     fn update_airspeed_source(&mut self) {
-        self.airspeed_source = match (self.firmware, self.airspeed_sensor_in_use, self.synthetic_airspeed) {
+        self.airspeed_source = match (self.firmware, self.airspeed_sensor_in_use, self.tecs_synairspeed) {
             (Firmware::ArduPlane, Some(true), _) => Some(AirspeedSource::Sensor),
             (Firmware::ArduPlane, Some(false), Some(true)) => Some(AirspeedSource::Synthetic),
             (Firmware::ArduPlane, Some(false), Some(false)) => Some(AirspeedSource::None),
@@ -516,10 +539,46 @@ impl VehicleState {
         self.target_airspeed = (flying_to && has_airspeed).then_some(self.nav_target_airspeed);
     }
 
-    /// Fill in the flight path: shown while connected and `position_fresh` (the last
-    /// GLOBAL_POSITION_INT is younger than [`POSITION_STALE`]; in log time while a log plays).
+    /// Fill in the flight path and the airspeeds worked out from the ground velocity: shown while
+    /// connected and `position_fresh` (the last GLOBAL_POSITION_INT is younger than
+    /// [`POSITION_STALE`]; in log time while a log plays).
     pub fn show_flight_path(&mut self, position_fresh: bool) {
-        self.flight_path = if self.connected && position_fresh { self.path_sample } else { None };
+        let fresh = self.connected && position_fresh;
+        self.flight_path = if fresh { self.path_sample } else { None };
+        self.synthetic_airspeed = if fresh { self.synthetic_now() } else { None };
+        self.tecs_airspeed = match self.airspeed_source {
+            Some(AirspeedSource::Sensor) => Some(self.airspeed),
+            Some(AirspeedSource::Synthetic) if self.airspeed_sensor_reporting => self.synthetic_airspeed,
+            Some(AirspeedSource::Synthetic) => Some(self.airspeed),
+            Some(AirspeedSource::None) | None => None,
+        };
+    }
+
+    /// Test vehicles: a fresh ground velocity, NED m/s (as GLOBAL_POSITION_INT gives it).
+    #[cfg(all(test, feature = "ts"))] // the readout samples
+    pub(crate) fn set_velocity(&mut self, ned: [f32; 3]) {
+        self.velocity_ned = Some(ned);
+        self.last_position = Some(Instant::now());
+    }
+
+    /// Ground velocity minus the wind estimate, as EAS (ArduPilot's synthetic airspeed: its wind
+    /// estimate is horizontal; the climb rate counts). None without both.
+    fn synthetic_now(&self) -> Option<f32> {
+        let [n, e, d] = self.velocity_ned?;
+        let w = self.wind?;
+        // The wind comes FROM `direction`: the air moves the other way.
+        let (s, c) = w.direction.to_radians().sin_cos();
+        let (wn, we) = (-w.speed * c, -w.speed * s);
+        let tas = ((n - wn).powi(2) + (e - we).powi(2) + d.powi(2)).sqrt();
+        Some(tas * cas_per_tas(self.alt_msl))
+    }
+
+    /// The airspeed ArduPlane's controllers measure speed errors from (`AP_AHRS::airspeed_estimate`,
+    /// NAV_CONTROLLER_OUTPUT's aspd_error): the sensor while it is in use, else the AHRS synthetic
+    /// estimate. VFR_HUD shows the latter too, except while a sensor it doesn't use still reports.
+    fn autopilot_airspeed_estimate(&self) -> f32 {
+        let raw_but_unused = self.firmware == Firmware::ArduPlane && self.airspeed_sensor_reporting && self.airspeed_sensor_in_use == Some(false);
+        if raw_but_unused { self.synthetic_now().unwrap_or(self.airspeed) } else { self.airspeed }
     }
 
     /// Copy for the UI with the time-dependent fields filled in.
@@ -612,6 +671,7 @@ impl VehicleState {
                 }
                 self.last_position = Some(Instant::now());
                 self.path_sample = FlightPath::from_velocity(p.vx, p.vy, p.vz);
+                self.velocity_ned = Some([p.vx as f32 / 100.0, p.vy as f32 / 100.0, p.vz as f32 / 100.0]);
             }
             MavMessage::VFR_HUD(v) => {
                 self.airspeed = v.airspeed;
@@ -650,6 +710,10 @@ impl VehicleState {
                         && s.onboard_control_sensors_enabled.contains(aspd)
                         && s.onboard_control_sensors_health.contains(aspd),
                 );
+                // Not in use, "healthy" means the sensor itself is (health = all healthy and,
+                // if used, taken by the AHRS): VFR_HUD then shows its reading.
+                self.airspeed_sensor_reporting =
+                    s.onboard_control_sensors_present.contains(aspd) && s.onboard_control_sensors_health.contains(aspd);
                 self.update_airspeed_source();
             }
             MavMessage::PARAM_VALUE(p) => {
@@ -728,7 +792,9 @@ impl VehicleState {
                 // PX4's error is in true airspeed, the tape shows calibrated (VFR_HUD): scale it
                 // by CAS/TAS (standard atmosphere). ArduPilot's is already in EAS, as VFR_HUD.
                 let to_cas = if self.firmware == Firmware::Px4 { cas_per_tas(self.alt_msl) } else { 1.0 };
-                self.nav_target_airspeed = (self.airspeed + self.aspd_error * to_cas).max(0.0);
+                // ArduPlane measures the error from its own estimate, which isn't the sensor
+                // VFR_HUD shows when that sensor reports but isn't used.
+                self.nav_target_airspeed = (self.autopilot_airspeed_estimate() + self.aspd_error * to_cas).max(0.0);
             }
             MavMessage::MISSION_CURRENT(m) => self.current_wp = m.seq,
             MavMessage::MISSION_ITEM_REACHED(m) => self.last_wp_reached = Some(m.seq),
@@ -1082,6 +1148,56 @@ mod tests {
         p.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_PX4, true));
         p.update(&h, &status(aspd, aspd, aspd));
         assert_eq!(p.airspeed_source, None);
+    }
+
+    #[test]
+    fn synthetic_and_tecs_airspeed() {
+        let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+        let none = MavSysStatusSensor::empty();
+        let h = MavHeader::default();
+        let status = |present, enabled, health| {
+            MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA {
+                onboard_control_sensors_present: present,
+                onboard_control_sensors_enabled: enabled,
+                onboard_control_sensors_health: health,
+                ..Default::default()
+            })
+        };
+        let syn = |on: f32| {
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA { param_id: TECS_SYNAIRSPEED.into(), param_value: on, ..Default::default() })
+        };
+        let mut v = VehicleState::new(1, 1);
+        v.update(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: MavType::MAV_TYPE_FIXED_WING,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        }));
+        // 20 m/s north at sea level (alt 0: EAS = TAS) into a 5 m/s wind from the north.
+        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vx: 2000, lat: 418594300, lon: -876086870, ..Default::default() }));
+        assert_eq!(v.snapshot().synthetic_airspeed, None, "no wind estimate yet");
+        v.update(&h, &MavMessage::WIND(apm::WIND_DATA { direction: 0.0, speed: 5.0, speed_z: 0.0 }));
+        v.update(&h, &MavMessage::VFR_HUD(apm::VFR_HUD_DATA { airspeed: 30.0, ..Default::default() }));
+        let s = v.snapshot();
+        assert!((s.synthetic_airspeed.unwrap() - 25.0).abs() < 1e-3, "{:?}", s.synthetic_airspeed);
+        assert_eq!(s.tecs_airspeed, None, "source unknown");
+
+        v.update(&h, &syn(1.0));
+        v.update(&h, &status(aspd, aspd, aspd)); // AIR: the reported sensor
+        assert_eq!(v.snapshot().tecs_airspeed, Some(30.0));
+        v.update(&h, &status(aspd, none, aspd)); // SYN, sensor still reporting: MCS's synthetic
+        let t = v.snapshot().tecs_airspeed.unwrap();
+        assert!((t - 25.0).abs() < 1e-3, "{t}");
+        // The speed target comes from the autopilot's estimate, not the unused sensor.
+        v.update(&h, &MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA { aspd_error: 200.0, ..Default::default() }));
+        assert!((v.nav_target_airspeed - 27.0).abs() < 1e-3, "{}", v.nav_target_airspeed);
+        v.update(&h, &status(aspd, aspd, none)); // SYN, sensor dead: VFR_HUD already shows the estimate
+        assert_eq!(v.snapshot().tecs_airspeed, Some(30.0));
+        v.update(&h, &syn(0.0)); // NO SRC
+        assert_eq!(v.snapshot().tecs_airspeed, None);
+
+        // A stale position: nothing worked out from it.
+        v.last_position = Some(Instant::now() - POSITION_STALE * 2);
+        assert_eq!(v.snapshot().synthetic_airspeed, None);
     }
 
     #[test]

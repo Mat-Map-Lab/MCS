@@ -45,12 +45,32 @@ describe("airspeed source flag", () => {
     expect(draw("airspeedSource", null, true).texts.map((t) => t.s)).toEqual(["AIR"]);
   });
 
-  it("dims the speed tape's number only when TECS uses no airspeed", () => {
-    const valueColor = (source: AirspeedSource | null) =>
-      draw("speed", vehicle({ airspeed: 21, airspeedSource: source })).texts.find((t) => t.s === "21")!.color;
-    expect(valueColor("sensor")).toBe("#fff");
-    expect(valueColor("synthetic")).toBe("#fff");
-    expect(valueColor(null)).toBe("#fff");
-    expect(valueColor("none")).not.toBe("#fff");
+  it("the speed tape (autopilot's airspeed, the default) dims its number only when TECS flies on none", () => {
+    const valueColor = (source: AirspeedSource | null, tecs: number | null) =>
+      draw("speed", vehicle({ airspeed: 21, airspeedSource: source, tecsAirspeed: tecs })).texts.find((t) => t.s === "21")!.color;
+    expect(valueColor("sensor", 21)).toBe("#fff");
+    expect(valueColor("synthetic", 21)).toBe("#fff");
+    expect(valueColor(null, null)).toBe("#fff");
+    expect(valueColor("none", null)).not.toBe("#fff");
+  });
+
+  it("shows the synthetic airspeed TECS flies on instead of an unused sensor's reading", () => {
+    const texts = draw("speed", vehicle({ airspeed: 31, airspeedSource: "synthetic", syntheticAirspeed: 26, tecsAirspeed: 26 })).texts.map((t) => t.s);
+    expect(texts).toContain("26");
+    expect(texts).not.toContain("31");
+  });
+
+  it("synthetic mode before a wind estimate: ---", () => {
+    const { ctx, texts } = (() => {
+      const r = { texts: [] as string[] };
+      const c = new Proxy({} as Record<string, unknown>, {
+        get: (t, k) => (k === "fillText" ? (s: string) => r.texts.push(s) : k === "measureText" ? (s: string) => ({ width: s.length * 7 }) : k in t ? t[k as string] : () => {}),
+        set: (t, k, val) => ((t[k as string] = val), true),
+      });
+      return { ctx: c as unknown as CanvasRenderingContext2D, texts: r.texts };
+    })();
+    const d = { v: vehicle({ syntheticAirspeed: null }), units: { speed: "ms", alt: "m" }, message: null, now: new Date(), editing: false, speedSource: "synthetic" } as unknown as HudData;
+    WIDGET_BY_ID.get("speed")!.draw(ctx, 62, 300, 1, d);
+    expect(texts).toContain("---");
   });
 });
