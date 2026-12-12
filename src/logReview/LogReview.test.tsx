@@ -82,12 +82,6 @@ async function start(picks: (string | null)[] = [SUMMARY.path], summary: ReviewS
   return import("./reviewStore");
 }
 
-/** Bring one of the page's panels to the front of its tab group (as a click on its tab does). */
-async function showTab(panelId: string) {
-  const { workspaces } = await import("../shell/Workspace");
-  act(() => workspaces.get().logReview.api.getPanel(panelId)!.api.setActive());
-}
-
 const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
 /** The log open: its name in the toolbar (the recent menu names it too). */
 const opened = (name: string) => screen.findByText(name, { selector: ".log-info b" });
