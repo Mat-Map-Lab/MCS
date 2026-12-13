@@ -21,6 +21,7 @@ until then agents read them by path from `AGENTS.md`.
 | [`mcs-logic`](mcs-logic/SKILL.md) | changes logic functions or adds a readout |
 | [`mcs-maps`](mcs-maps/SKILL.md) | changes map types and sources, Google / Bing downloads, attribution, tile servers or MapLibre code |
 | [`mcs-map-data`](mcs-map-data/SKILL.md) | changes the data folder, the tile cache, the FAA chart or SRTM terrain |
+| [`mcs-network`](mcs-network/SKILL.md) | adds an outside request or service, or changes online mode, mirrors, the proxy, the policy or the CSP |
 | [`mcs-ui-shell`](mcs-ui-shell/SKILL.md) | changes screens, panel modules and copies, tabs, the layout lock or resets |
 | [`mcs-windows`](mcs-windows/SKILL.md) | changes tiling, pop-out windows, saved layouts, or upgrades dockview |
 | [`mcs-ui-controls`](mcs-ui-controls/SKILL.md) | adds a button, a confirmation, a color, a displayed or typed-in quantity, or a setting |

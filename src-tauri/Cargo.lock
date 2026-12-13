@@ -2117,6 +2117,7 @@ dependencies = [
  "tauri-plugin-opener",
  "ts-rs",
  "webview2-com",
+ "windows-core",
  "windows-sys 0.101.0",
 ]
 
@@ -2167,7 +2168,11 @@ name = "mcs-net"
 version = "0.1.0"
 dependencies = [
  "log",
+ "serde",
+ "serde_json",
+ "ts-rs",
  "ureq",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

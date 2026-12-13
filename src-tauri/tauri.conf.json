@@ -26,7 +26,21 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "connect-src": "'self' ipc: http://ipc.localhost mcstile: http://mcstile.localhost",
+        "img-src": "'self' data: blob: mcstile: http://mcstile.localhost",
+        "worker-src": "'self' blob:",
+        "font-src": "'self' data:",
+        "media-src": "'self' data: blob:",
+        "frame-src": "mcsplugin: http://mcsplugin.localhost",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
     }
   },
   "bundle": {

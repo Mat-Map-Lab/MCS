@@ -1,26 +1,41 @@
 //! MCS net: the one gate every request to an outside service passes through (RFC #148).
 //!
-//! It owns the HTTP agent, the honest User-Agent, each service's timeouts, the back-off after a
-//! server refuses requests or the network fails ([`backoff`]), and counts requests per service. A
-//! request names its [`Service`]; the gate refuses an address that isn't one of the service's, or
-//! a server it is leaving alone ([`Refusal`]). No other code builds an HTTP client: `tests/one_gate.rs`
-//! fails the build if one does. The
-//! web planner (`mcs-web`) never depends on this crate: the browser makes its own requests.
+//! A request names its [`Service`] ([`SERVICES`], the table of every outside service). The gate
+//! decides whether it may go ([`config`]: the network state Off / Mirrors only / Online, each
+//! group's On / Ask / Off, the mirrors, a metered connection; the user's settings overlaid by the
+//! administrator's [`policy`]), holds back a server that refused requests or a network that
+//! failed ([`backoff`]), and sends it through the one HTTP agent with the honest User-Agent, the
+//! service's timeouts and the proxy ([`proxy`]). No other code builds an HTTP client:
+//! `tests/one_gate.rs` fails the build if one does. The web planner (`mcs-web`) never depends on
+//! this crate.
 //!
-//! Vehicle links, the phone / LAN server and local SITL are not outside services and never pass
-//! through here. Nothing is logged per request (`mcs-logging`): callers log failures as before.
+//! Vehicle links, the phone / LAN server, local SITL and plugins are not outside services and
+//! never pass through here: going offline never touches them.
+//!
+//! Logging (`mcs-logging`): nothing per request. State changes, the first refusal of each kind per
+//! group, and servers that refuse requests are logged; [`stats`] counts the rest (the settings
+//! page, Report an issue). Addresses are never logged: they can carry a key or a position.
 
 pub mod backoff;
+pub mod config;
+mod metered;
+pub mod policy;
+pub mod proxy;
 mod services;
 
 pub use backoff::{NO_CONNECTION_PAUSE, REFUSED_BACKOFF, clear_no_connection, no_connection, refused_for};
+pub use config::{AskAnswer, GroupSetting, Managed, NetworkState, Policy};
+pub use metered::metered;
+pub use proxy::ProxySource;
 pub use services::{SERVICES, Service, ServiceGroup, ServiceInfo, Timeouts, authority_of, host_of};
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::io::Read;
 use std::sync::{Mutex, OnceLock};
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
 
 /// What `bytes()` / `text()` read at most unless the caller says (ureq's own default).
 const DEFAULT_LIMIT: u64 = 10 << 20;
@@ -42,16 +57,28 @@ pub fn user_agent() -> String {
 }
 
 fn agent() -> &'static ureq::Agent {
-    // The system's proxy settings from the environment, as before (ureq's default). Error
-    // statuses come back as answers, so their Retry-After can be read.
-    AGENT.get_or_init(|| ureq::Agent::config_builder().http_status_as_error(false).build().into())
+    // Error statuses come back as answers, so their Retry-After can be read. The proxy is chosen
+    // per request (proxy.rs).
+    AGENT.get_or_init(|| ureq::Agent::config_builder().http_status_as_error(false).proxy(None).build().into())
 }
 
-/// Why the gate didn't send a request.
+/// Why the gate didn't send a request. Its text is for the user (errors reach the UI).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {
     /// The address isn't one of the service's hosts.
     NotItsAddress,
+    /// MCS is offline (`locked`: by the administrator's policy).
+    Offline { locked: bool },
+    /// Mirrors only, and this service has no mirror.
+    NotAMirror,
+    /// A mirror or tile server on a host the policy doesn't allow.
+    MirrorNotAllowed,
+    /// The group is Off (`locked`: by policy).
+    GroupOff { group: ServiceGroup, locked: bool },
+    /// The group is Ask and the user hasn't allowed it (they are asked).
+    Ask { group: ServiceGroup },
+    /// A large download on a metered connection (the user is asked).
+    Metered { group: ServiceGroup },
     /// The server refused requests (429, or a radar's 403): waiting this much longer.
     RefusedByServer { left: Duration },
     /// The last request to this server found no network: not asked again for this long.
@@ -63,6 +90,14 @@ impl fmt::Display for Refusal {
         let secs = |d: &Duration| d.as_secs().max(1);
         match self {
             Refusal::NotItsAddress => f.write_str("not one of this service's addresses"),
+            Refusal::Offline { locked: true } => f.write_str("MCS is offline (set by your organization's policy)"),
+            Refusal::Offline { locked: false } => f.write_str("MCS is offline (turn it online with the network button at the top)"),
+            Refusal::NotAMirror => f.write_str("MCS uses mirrors only, and this service has none (SYSTEM > Online services)"),
+            Refusal::MirrorNotAllowed => f.write_str("this server is not one your organization allows"),
+            Refusal::GroupOff { group, locked: true } => write!(f, "{} is off by your organization's policy", group.label()),
+            Refusal::GroupOff { group, locked: false } => write!(f, "{} is off (SYSTEM > Online services)", group.label()),
+            Refusal::Ask { group } => write!(f, "{} is waiting for your answer (allow it when asked, or in SYSTEM > Online services)", group.label()),
+            Refusal::Metered { group } => write!(f, "the connection is metered: {} downloads wait for your answer", group.label()),
             Refusal::RefusedByServer { left } => write!(f, "waiting: the server limits requests (again in {} s)", secs(left)),
             Refusal::NoConnection { left } => write!(f, "no connection (trying again in {} s)", secs(left)),
         }
@@ -91,7 +126,7 @@ impl NetError {
 impl fmt::Display for NetError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            NetError::Refused(r) => write!(f, "refused: {r}"),
+            NetError::Refused(r) => r.fmt(f),
             NetError::Status(s) => write!(f, "HTTP {s}"),
             NetError::BadUrl => f.write_str("its address is not valid"),
             NetError::Network(e) => f.write_str(e),
@@ -112,14 +147,144 @@ impl From<ureq::Error> for NetError {
     }
 }
 
+// ------------------------------------------------------------------ asking the user
+
+/// The user is asked whether a group may download (its setting is Ask, or a large download on a
+/// metered connection). Answered with [`answer`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct NetAsk {
+    pub group: ServiceGroup,
+    /// Its name for the user.
+    pub label: &'static str,
+    /// Asked because the connection is metered (not because the group is Ask).
+    pub metered: bool,
+}
+
+type AskHook = Box<dyn Fn(NetAsk) + Send + Sync>;
+static ASK_HOOK: OnceLock<AskHook> = OnceLock::new();
+/// Questions shown and not answered yet (asked once each).
+static PENDING: Mutex<BTreeSet<(ServiceGroup, bool)>> = Mutex::new(BTreeSet::new());
+/// (group, kind of refusal) already logged this session.
+static LOGGED: Mutex<BTreeSet<(ServiceGroup, u8)>> = Mutex::new(BTreeSet::new());
+
+/// Where questions for the user go (the app shows them). Set once at start-up.
+pub fn set_ask_hook(f: impl Fn(NetAsk) + Send + Sync + 'static) {
+    let _ = ASK_HOOK.set(Box::new(f));
+}
+
+/// The user answered a question about `group`.
+pub fn answer(group: ServiceGroup, metered: bool, answer: AskAnswer) -> Result<(), String> {
+    PENDING.lock().unwrap_or_else(|e| e.into_inner()).remove(&(group, metered));
+    config::answer(group, metered, answer)?;
+    if answer != AskAnswer::NotNow {
+        // Allowed: whatever paused after failing meanwhile may try now.
+        clear_no_connection(&services_of(group));
+    }
+    Ok(())
+}
+
+/// Questions not answered yet (a window that opens later shows them too).
+pub fn pending_asks() -> Vec<NetAsk> {
+    PENDING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|&(group, metered)| NetAsk { group, label: group.label(), metered }).collect()
+}
+
+fn services_of(group: ServiceGroup) -> Vec<Service> {
+    SERVICES.iter().filter(|s| s.group == group).map(|s| s.service).collect()
+}
+
+/// After a refusal: ask the user if it is a question, and log its kind once per group.
+fn after_refusal(service: Service, r: Refusal) {
+    let group = service.info().group;
+    let ask = match r {
+        Refusal::Ask { .. } => Some(false),
+        Refusal::Metered { .. } => Some(true),
+        _ => None,
+    };
+    if let Some(metered) = ask {
+        if !config::declined(group) && PENDING.lock().unwrap_or_else(|e| e.into_inner()).insert((group, metered)) {
+            if let Some(hook) = ASK_HOOK.get() {
+                hook(NetAsk { group, label: group.label(), metered });
+            }
+        }
+    }
+    let kind = match r {
+        Refusal::NotItsAddress => 0,
+        Refusal::Offline { .. } => 1,
+        Refusal::NotAMirror => 2,
+        Refusal::MirrorNotAllowed => 3,
+        Refusal::GroupOff { .. } => 4,
+        Refusal::Ask { .. } => 5,
+        Refusal::Metered { .. } => 6,
+        // Logged by the back-off (refusals), or by the caller (its failure).
+        Refusal::RefusedByServer { .. } | Refusal::NoConnection { .. } => return,
+    };
+    if LOGGED.lock().unwrap_or_else(|e| e.into_inner()).insert((group, kind)) {
+        if kind == 0 {
+            log::error!("{}: a request to an address not its own was refused (a bug)", service.info().label);
+        } else {
+            log::info!("{}: requests held back: {r}", service.info().label);
+        }
+    }
+}
+
+// ------------------------------------------------------------------ state, settings, status
+
+/// Change the network state (refused while the policy locks it). Going online again ends the
+/// pauses after network failures: try now.
+pub fn set_state(state: NetworkState) -> Result<NetworkState, String> {
+    let now = config::set_state(state)?;
+    if now != NetworkState::Off {
+        clear_no_connection(&SERVICES.iter().map(|s| s.service).collect::<Vec<_>>());
+    }
+    Ok(now)
+}
+
+/// What the status indicator shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct NetStatus {
+    pub state: NetworkState,
+    /// The administrator's policy sets the state: the user can't change it.
+    pub locked: bool,
+    /// Requests are failing: the network seems down (not the same as offline by choice).
+    pub no_connection: bool,
+    /// Windows says the connection is metered: large downloads ask first.
+    pub metered: bool,
+    /// Where a policy came from (the registry, a file); empty: no policy.
+    pub policy: Vec<String>,
+}
+
+/// The status now. Cheap (the metered check is cached), but call it off the UI thread.
+pub fn status() -> NetStatus {
+    let state = config::state();
+    NetStatus {
+        state,
+        locked: config::state_locked(),
+        no_connection: state != NetworkState::Off && no_connection(),
+        metered: metered(),
+        policy: config::policy().sources,
+    }
+}
+
 /// Requests a service was asked for since start-up (for the settings page and Report an issue).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
 pub struct ServiceStats {
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub requests: u64,
     /// Sent, without an answer (network) or with an error status.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub failed: u64,
-    /// Not sent: the gate refused.
+    /// Not sent: the gate held them back.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub refused: u64,
+    /// When the last request was sent (ms since 1970).
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
+    pub last_request_ms: Option<i64>,
 }
 
 /// Each service's counts so far (services never asked are left out).
@@ -135,6 +300,96 @@ fn count(service: Service, f: impl FnOnce(&mut ServiceStats)) {
     f(guard.get_or_insert_with(HashMap::new).entry(service).or_default());
 }
 
+/// One group on the settings page.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct GroupRow {
+    pub group: ServiceGroup,
+    pub label: &'static str,
+    pub setting: Managed<GroupSetting>,
+    pub services: Vec<ServiceRow>,
+}
+
+/// One service on the settings page.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct ServiceRow {
+    pub service: Service,
+    pub label: &'static str,
+    /// Its own hosts (empty: the user's own servers).
+    pub hosts: Vec<&'static str>,
+    pub mirror: Option<Managed<String>>,
+    pub reveals_location: bool,
+    pub large_download: bool,
+    pub commercial: bool,
+    pub stats: ServiceStats,
+}
+
+/// Everything the settings page shows.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct NetOverview {
+    pub status: NetStatus,
+    pub groups: Vec<GroupRow>,
+    /// Hosts the policy allows for mirrors and the user's tile servers (empty: any).
+    pub mirror_hosts: Vec<String>,
+    /// The proxy requests go through (`http://host:port`), and where it came from.
+    pub proxy: Option<String>,
+    pub proxy_source: ProxySource,
+}
+
+/// The settings page's contents. May take a moment (the system proxy): off the UI thread.
+pub fn overview() -> NetOverview {
+    let stats: HashMap<Service, ServiceStats> = stats().into_iter().collect();
+    let policy = config::policy();
+    let groups = ServiceGroup::all()
+        .into_iter()
+        .map(|group| GroupRow {
+            group,
+            label: group.label(),
+            setting: config::group_setting(group),
+            services: SERVICES
+                .iter()
+                .filter(|s| s.group == group)
+                .map(|s| ServiceRow {
+                    service: s.service,
+                    label: s.label,
+                    hosts: s.hosts.to_vec(),
+                    mirror: config::mirror(s.service),
+                    reveals_location: s.reveals_location,
+                    large_download: s.large_download,
+                    commercial: s.commercial,
+                    stats: stats.get(&s.service).copied().unwrap_or_default(),
+                })
+                .collect(),
+        })
+        .collect();
+    let (proxy, proxy_source) = proxy::proxy_for("https://terrain.ardupilot.org/", policy.proxy.as_deref());
+    NetOverview { status: status(), groups, mirror_hosts: policy.mirror_hosts, proxy: proxy.map(|p| format!("{}:{}", p.host(), p.port())), proxy_source }
+}
+
+/// Counts per service, for Report an issue: `OpenStreetMap 12 (1 failed)`; services held back say
+/// so. No addresses.
+pub fn report() -> String {
+    let s = status();
+    let mut lines = vec![format!(
+        "network: {:?}{}{}{}",
+        s.state,
+        if s.locked { " (locked by policy)" } else { "" },
+        if s.no_connection { ", no connection" } else { "" },
+        if s.metered { ", metered" } else { "" }
+    )];
+    for (service, st) in stats() {
+        lines.push(format!("  {}: {} sent, {} failed, {} held back", service.info().label, st.requests, st.failed, st.refused));
+    }
+    lines.join("\n")
+}
+
+// ------------------------------------------------------------------ requests
+
 /// A GET for `service` (send it with [`Request::bytes`], [`Request::text`] or [`Request::stream`]).
 pub fn get(service: Service, url: impl Into<String>) -> Request {
     Request { service, url: url.into(), limit: DEFAULT_LIMIT, key: None }
@@ -145,12 +400,11 @@ pub fn exists(service: Service, url: &str) -> Result<(), NetError> {
     send(service, url, None, true).map(drop)
 }
 
-/// Would a request for `service` to `url` be held back now (without sending one)?
+/// Would a request for `service` to `url` be held back now? Asks the user like a request would
+/// (a group set to Ask), without sending anything.
 pub fn check(service: Service, url: &str) -> Result<(), Refusal> {
-    let authority = authority_of(url).ok_or(Refusal::NotItsAddress)?;
-    if !service.allows(url) {
-        return Err(Refusal::NotItsAddress);
-    }
+    let target = config::decide(service, url, metered).inspect_err(|&r| after_refusal(service, r))?;
+    let authority = authority_of(&target).ok_or(Refusal::NotItsAddress)?;
     backoff::check(service, &authority, &authority)
 }
 
@@ -207,23 +461,33 @@ impl Request {
 fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ureq::http::Response<ureq::Body>, NetError> {
     let refused = |r: Refusal| {
         count(service, |s| s.refused += 1);
+        after_refusal(service, r);
         Err(NetError::Refused(r))
     };
-    let Some(authority) = authority_of(url) else { return Err(NetError::BadUrl) };
-    if !service.allows(url) {
-        return refused(Refusal::NotItsAddress);
+    if authority_of(url).is_none() {
+        return Err(NetError::BadUrl);
     }
+    // Where it goes: the service, or its mirror.
+    let target = match config::decide(service, url, metered) {
+        Ok(t) => t,
+        Err(r) => return refused(r),
+    };
+    let Some(authority) = authority_of(&target) else { return Err(NetError::BadUrl) };
     let key = key.unwrap_or(&authority);
     if let Err(r) = backoff::check(service, key, &authority) {
         return refused(r);
     }
-    count(service, |s| s.requests += 1);
+    count(service, |s| {
+        s.requests += 1;
+        s.last_request_ms = SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as i64);
+    });
     let t = service.info().timeouts;
     let ua = user_agent();
+    let (proxy, _) = proxy::proxy_for(&target, config::policy_proxy().as_deref());
     let result = if head {
-        agent().head(url).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).build().header("User-Agent", &ua).call()
+        agent().head(&target).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).proxy(proxy).build().header("User-Agent", &ua).call()
     } else {
-        agent().get(url).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).build().header("User-Agent", &ua).call()
+        agent().get(&target).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).proxy(proxy).build().header("User-Agent", &ua).call()
     };
     let resp = result.map_err(|e| {
         count(service, |s| s.failed += 1);

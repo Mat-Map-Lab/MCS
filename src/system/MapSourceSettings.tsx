@@ -1,7 +1,8 @@
 // SYSTEM > Settings: where map imagery may come from.
 //  - Google and Bing: downloading missing tiles is off until the user turns it on after a notice
 //    (their tile servers are not offered for other programs), and can be locked off for the PC
-//    by an administrator (registry; see panels/map/tilePolicy.ts). Cached tiles always show.
+//    by an administrator (registry; see panels/map/tilePolicy.ts). Cached tiles always show. The
+//    setting is their groups' in the network settings, the same editor as SYSTEM > Online services.
 //  - The user's own tile servers (panels/map/customTiles.ts): each becomes a map type, or an entry
 //    of the maps' overlay menu ("Overlay (static)", "Overlay (loop)": time-stamped frames looped).
 import { useEffect, useState } from "react";
@@ -26,7 +27,8 @@ const TIME_FORMATS: { id: TimeFormat; label: string }[] = [
   { id: "unixSeconds", label: "Unix seconds (1796442000)" },
   { id: "unixMs", label: "Unix milliseconds (1796442000000)" },
 ];
-import { applyCommercialTiles, setCommercialTiles, tilePolicyStore } from "../panels/map/tilePolicy";
+import { applyCommercialTiles, tilePolicyStore } from "../panels/map/tilePolicy";
+import { GroupSettingField, refreshNetOverview } from "./netSettings";
 
 export function MapSourceSettings() {
   return (
@@ -39,16 +41,11 @@ export function MapSourceSettings() {
 
 function CommercialTilesSection() {
   const policy = useStore(tilePolicyStore);
-  const [asking, setAsking] = useState(false);
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch((e) => toast(String(e), { severity: "warn" }));
+    void refreshNetOverview();
   }, []);
-  const on = policy?.commercialDownloads ?? false;
   const locked = policy?.lockedOff ?? false;
-  const choose = (enabled: boolean) => {
-    setAsking(false);
-    setCommercialTiles(enabled).catch((e) => toast(String(e), { severity: "warn" }));
-  };
   return (
     <section className="system-section">
       <div className="system-head">
@@ -57,43 +54,15 @@ function CommercialTilesSection() {
       <p className="muted small">
         The open map sources (Sentinel-2 and USGS satellite, OpenStreetMap, USGS Topo, FAA VFR Sectional) download
         freely. Google and Bing appear in the map menus only where the map cache already has their tiles (from Mission
-        Planner or MPDataFetcher, for example), unless you turn on downloading them here.
+        Planner or MPDataFetcher, for example), unless you turn on downloading them here (or in SYSTEM &gt; Online
+        services). Downloaded tiles are saved into the map cache, like every other.
       </p>
       <div className="system-choices">
-        <label className="system-choice" title={locked ? "Turned off for this PC by your administrator" : undefined}>
-          <input
-            type="checkbox"
-            checked={on}
-            disabled={locked || !policy}
-            onChange={(e) => (e.target.checked ? setAsking(true) : choose(false))}
-          />
-          <span className="system-choice-text">
-            <b>Download Google and Bing tiles</b>
-            <span className="muted small">Saved into the map cache, like every other downloaded tile.</span>
-          </span>
-        </label>
-        {asking && !on && (
-          <div className="system-notice" role="alertdialog" aria-label="Google and Bing tiles">
-            <p>
-              Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs.
-              MCS would download from the tile servers their own maps use, as Mission Planner does; their terms of
-              service do not allow that. <b>You are responsible for complying with Google's and Microsoft's terms.</b>{" "}
-              These downloads may also stop working at any time.
-            </p>
-            <div className="system-notice-buttons">
-              <button onClick={() => choose(true)}>I understand, turn on</button>
-              <button onClick={() => setAsking(false)}>Cancel</button>
-            </div>
-          </div>
-        )}
+        <GroupSettingField group="google" label="Download Google tiles" />
+        <GroupSettingField group="bing" label="Download Bing tiles" />
       </div>
       <div className="system-status">
-        {locked && (
-          <div className="warn">
-            ⚠ Turned off for this PC by your administrator (registry <code>HKLM\Software\MCS</code>{" "}
-            <code>CommercialTileDownloads</code> = 0).
-          </div>
-        )}
+        {locked && <div className="warn">⚠ Turned off for this PC by your administrator (policy in HKLM\Software\MCS).</div>}
       </div>
     </section>
   );

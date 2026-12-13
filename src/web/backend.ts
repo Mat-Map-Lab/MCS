@@ -30,7 +30,7 @@ const handlers: Handlers = {
   terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
 
   // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl). Terrain downloads
-  // follow the Online box, as on the desktop app.
+  // follow the Terrain box (the desktop app: its network state).
   set_map_online: ({ online }) => setTerrainOnline(online),
   tile_policy: () => NO_COMMERCIAL,
   set_commercial_tiles: () => NO_COMMERCIAL,

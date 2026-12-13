@@ -4,8 +4,12 @@
 
 use std::time::Duration;
 
+use serde::{Deserialize, Serialize};
+
 /// An outside service MCS sends requests to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
 pub enum Service {
     OpenStreetMap,
     EoxImagery,
@@ -32,7 +36,9 @@ pub enum Service {
 /// What a user turns on or off: services are grouped by who runs them, except that ArduPilot's
 /// terrain (its requests reveal where the vehicle flies) is apart from its downloads (#148, open
 /// question 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
 pub enum ServiceGroup {
     OpenStreetMap,
     Eox,
@@ -241,6 +247,37 @@ pub static SERVICES: &[ServiceInfo] = &[
         refuses_with_403: false,
     },
 ];
+
+impl ServiceGroup {
+    /// Its name for the user.
+    pub fn label(self) -> &'static str {
+        match self {
+            ServiceGroup::OpenStreetMap => "OpenStreetMap",
+            ServiceGroup::Eox => "EOX imagery",
+            ServiceGroup::Usgs => "USGS maps",
+            ServiceGroup::Google => "Google Maps",
+            ServiceGroup::Bing => "Bing Maps",
+            ServiceGroup::UserServers => "Your tile servers",
+            ServiceGroup::Faa => "FAA sectional chart",
+            ServiceGroup::Iem => "IEM weather radar",
+            ServiceGroup::Noaa => "NOAA weather radar",
+            ServiceGroup::ArduPilotTerrain => "ArduPilot terrain (SRTM)",
+            ServiceGroup::ArduPilotDownloads => "ArduPilot downloads (docs, simulators, firmware)",
+            ServiceGroup::CubePilot => "CubePilot firmware",
+        }
+    }
+
+    /// Every group, in the table's order.
+    pub fn all() -> Vec<ServiceGroup> {
+        let mut v: Vec<ServiceGroup> = Vec::new();
+        for s in SERVICES {
+            if !v.contains(&s.group) {
+                v.push(s.group);
+            }
+        }
+        v
+    }
+}
 
 impl Service {
     pub fn info(self) -> &'static ServiceInfo {

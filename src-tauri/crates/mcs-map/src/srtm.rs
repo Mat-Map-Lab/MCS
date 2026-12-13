@@ -12,7 +12,7 @@
 //! listings are saved in the terrain folder (`SRTM1`, `SRTM3`, `North_America`…, one URL per
 //! line, reused for 7 days, as Mission Planner writes them). A square on neither list is ocean
 //! (remembered for the session). After a network failure downloads pause for 30 s, and the
-//! map's "Online" box turns them off ([`Srtm::set_online`]).
+//! network state (offline) turns them off ([`Srtm::set_online`]).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -140,7 +140,7 @@ impl Srtm {
         }
     }
 
-    /// Allow downloading missing tiles (the maps' "Online" box). Turning it on also ends the
+    /// Allow downloading missing tiles (MCS is online). Turning it on also ends the
     /// pause after a network failure.
     pub fn set_online(&self, enabled: bool) {
         let mut f = self.fetch.state.lock().unwrap();
@@ -617,7 +617,7 @@ mod tests {
         // Failed: not marked as ocean, and other squares aren't tried during the pause.
         assert_eq!(wait_for(&s, 41.5, -87.5), Terrain::Offline);
         assert_eq!(s.lookup(42.5, -87.5, true), Terrain::Offline);
-        // Ticking "Online" again ends the pause.
+        // Going online again ends the pause.
         s.set_online(true);
         assert_eq!(s.lookup(42.5, -87.5, true), Terrain::Downloading);
         let _ = std::fs::remove_dir_all(dir);

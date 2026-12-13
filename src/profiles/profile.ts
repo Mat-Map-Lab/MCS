@@ -159,6 +159,8 @@ export const NOT_IN_PROFILES = [
   "layout.item", "system.page", "vehicle.page", "dronecan.tab", "logReview.mission", "logReview.messages", "logReview.levels", "logReview.lastDir", "logReview.recent", "logReview.view", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
+  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
 ];

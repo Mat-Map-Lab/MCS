@@ -175,6 +175,17 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .topbar-tools .settings-menu { top: 50px; }
 .lock-button:not(.locked) { filter: grayscale(1); opacity: 0.7; }
 .lock-button.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* Network status (shell/NetworkIndicator.tsx): a fixed width, so it never changes size whatever
+   it says; the note under it (metered, the policy's lock) keeps its height when empty. */
+.net-indicator { display: flex; flex-direction: column; justify-content: center; gap: 3px; align-self: center; }
+.net-button { display: flex; align-items: center; gap: 5px; width: 112px; height: 21px; padding: 0 6px; font-size: 11px; line-height: 1; white-space: nowrap; overflow: hidden; }
+.net-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-muted); }
+.net-button.on .net-dot { background: var(--accent); }
+.net-button.mirrors .net-dot { background: var(--warn); }
+.net-button.off .net-dot { background: transparent; border: 1px solid var(--text-muted); }
+.net-button.bad .net-dot { background: var(--danger); }
+.net-note { height: 15px; font-size: 10px; text-align: center; white-space: nowrap; }
+.net-indicator .settings-menu.net-menu { top: 50px; width: 300px; }
 .settings-item { display: block; width: 100%; text-align: left; margin: 2px 0; background: transparent; }
 .settings-item.settings-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .settings-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }

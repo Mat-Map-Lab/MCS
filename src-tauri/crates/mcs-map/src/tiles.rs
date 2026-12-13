@@ -13,8 +13,9 @@
 //! Open layers (Sentinel-2 cloudless, USGS, OpenStreetMap, the FAA chart) are free to use with
 //! attribution (the maps show it). Google and Bing ([`Layer::commercial`]) are not offered for
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
-//! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]),
-//! and never when an administrator has locked it off for the PC ([`commercial_locked_by_policy`]).
+//! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]:
+//! the gate's Google and Bing groups), and never when an administrator has locked it off for the
+//! PC (`mcs_net::policy`, registry `CommercialTileDownloads` = 0 as before).
 //! Requests go through the gate (`mcs-net`), which says who MCS is, as OpenStreetMap's
 //! tile policy requires; each layer names its service ([`Layer::service`]).
 //!
@@ -404,8 +405,6 @@ pub struct TileStore {
     chart_oldest: Mutex<Option<i64>>,
     /// The FAA service's edition day and when it was last asked (re-asked every few hours).
     chart_service: Mutex<Option<(Instant, Option<i64>)>>,
-    /// Google / Bing downloads: off until the user turns them on.
-    commercial: Mutex<TilePolicy>,
     /// Tile servers the user added.
     custom: RwLock<Vec<CustomTileServer>>,
     /// Loop frames' tiles (memory only: perishable).
@@ -425,6 +424,9 @@ const RADAR_RETRY: Duration = Duration::from_secs(20);
 fn radar_due(asked: Option<Instant>, known: bool) -> bool {
     asked.is_none_or(|t| t.elapsed() >= if known { RADAR_ASK_EVERY } else { RADAR_RETRY })
 }
+
+/// Google's and Bing's groups in the gate: their downloads are the user's opt-in.
+const COMMERCIAL_GROUPS: [net::ServiceGroup; 2] = [net::ServiceGroup::Google, net::ServiceGroup::Bing];
 
 /// Every service the maps download from (their pauses end when the maps go online again).
 const MAP_SERVICES: &[Service] = &[
@@ -454,7 +456,6 @@ impl TileStore {
             online: Mutex::new(OnlineState { enabled: true }),
             chart_oldest: Mutex::new(None),
             chart_service: Mutex::new(None),
-            commercial: Mutex::new(TilePolicy { commercial_downloads: false, locked_off: false }),
             custom: RwLock::new(Vec::new()),
             frames: Mutex::new(FrameCache::default()),
             iem: Mutex::new((None, None)),
@@ -462,31 +463,36 @@ impl TileStore {
         }
     }
 
-    /// In the default data folder ([`default_data_dir`]): `<data>\gmapcache\TileDBv3`, with the
-    /// PC's policy on Google / Bing downloads ([`commercial_locked_by_policy`]).
+    /// In the default data folder ([`default_data_dir`]): `<data>\gmapcache\TileDBv3`.
     pub fn at_default_dir() -> Self {
-        let store = Self::new(cache_dir_in(&default_data_dir()), "en");
-        if commercial_locked_by_policy() {
-            store.lock_commercial_downloads();
-        }
-        store
+        Self::new(cache_dir_in(&default_data_dir()), "en")
     }
 
-    /// Google / Bing downloads stay off from now on, whatever the user asks (the PC's policy).
+    /// Google / Bing downloads stay off from now on, whatever the user asks: the PC's policy
+    /// (read from the registry by `mcs_net::policy`; this adds it, for tests).
     pub fn lock_commercial_downloads(&self) {
-        *self.commercial.lock().unwrap() = TilePolicy { commercial_downloads: false, locked_off: true };
+        let mut p = net::config::policy();
+        for g in COMMERCIAL_GROUPS {
+            p.groups.insert(g, net::Managed { value: net::GroupSetting::Off, locked: true });
+        }
+        net::config::set_policy(p);
     }
 
+    /// Google / Bing downloads: the gate's settings for their groups (SYSTEM > Online services
+    /// edits each; SYSTEM > Settings both).
     pub fn tile_policy(&self) -> TilePolicy {
-        *self.commercial.lock().unwrap()
+        let [g, b] = COMMERCIAL_GROUPS.map(net::config::group_setting);
+        let off = |m: &net::Managed<net::GroupSetting>| m.value == net::GroupSetting::Off;
+        TilePolicy { commercial_downloads: !off(&g) || !off(&b), locked_off: off(&g) && g.locked && off(&b) && b.locked }
     }
 
     /// Download missing Google / Bing tiles or not (the user's choice); refused while locked off.
     /// Returns the policy now in force.
     pub fn set_commercial_downloads(&self, enabled: bool) -> TilePolicy {
-        let mut p = self.commercial.lock().unwrap();
-        p.commercial_downloads = enabled && !p.locked_off;
-        *p
+        for g in COMMERCIAL_GROUPS {
+            let _ = net::config::set_group(g, if enabled { net::GroupSetting::On } else { net::GroupSetting::Off });
+        }
+        self.tile_policy()
     }
 
     /// Use these tile servers from now on (all of them, replacing the earlier list). Refused as a
@@ -866,21 +872,6 @@ pub fn installer_data_dir() -> Option<PathBuf> {
     None
 }
 
-/// An administrator turned Google / Bing tile downloads off for every user of this PC: DWORD
-/// `CommercialTileDownloads` = 0 under `HKLM\Software\MCS` (machine-wide only, so a user can't
-/// undo it). E.g. `reg add HKLM\Software\MCS /v CommercialTileDownloads /t REG_DWORD /d 0 /f`.
-#[cfg(windows)]
-pub fn commercial_locked_by_policy() -> bool {
-    use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
-    registry_value(HKEY_LOCAL_MACHINE, "CommercialTileDownloads", RRF_RT_REG_DWORD, 4)
-        .is_some_and(|b| b.len() == 4 && u32::from_le_bytes([b[0], b[1], b[2], b[3]]) == 0)
-}
-
-#[cfg(not(windows))]
-pub fn commercial_locked_by_policy() -> bool {
-    false
-}
-
 /// The raw bytes of `Software\MCS` `<name>` under `root` (the 64-bit view, else the 32-bit one:
 /// the installer is a 32-bit program, so its HKLM writes may land there).
 #[cfg(windows)]
@@ -1136,6 +1127,7 @@ mod tests {
 
     #[test]
     fn commercial_downloads_are_off_until_allowed_and_can_be_locked() {
+        let _net = fresh_net_policy();
         let store = TileStore::new(std::env::temp_dir().join("mcs-tiles-policy-none"), "en");
         let google: Source = layer("GoogleSatelliteMap").unwrap().into();
         let osm: Source = layer("OpenStreetMap").unwrap().into();
@@ -1164,10 +1156,23 @@ mod tests {
         let tile_dir = dir.join("en").join("GoogleSatelliteMap").join("5").join("9");
         fs::create_dir_all(&tile_dir).unwrap();
         fs::write(tile_dir.join("7.jpg"), [0xFF, 0xD8, 0xFF, 7]).unwrap();
+        let _net = fresh_net_policy();
         let store = TileStore::new(dir.clone(), "en");
         store.lock_commercial_downloads();
         assert_eq!(store.get("GoogleSatelliteMap", 5, 7, 9).expect("cached tile").bytes[3], 7);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    /// The gate's settings are the process's: tests that change Google / Bing's take turns, each
+    /// from no policy and the groups at their defaults.
+    fn fresh_net_policy() -> std::sync::MutexGuard<'static, ()> {
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        net::config::set_policy(net::Policy::default());
+        for g in COMMERCIAL_GROUPS {
+            net::config::set_group(g, g.default_setting()).unwrap();
+        }
+        turn
     }
 
     fn server(id: &str, url: &str) -> CustomTileServer {

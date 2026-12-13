@@ -25,8 +25,8 @@ const loading = new Map<string, Promise<Float32Array | null>>();
 /** Tiles that failed (key → when), not asked for again for a minute. */
 const failed = new Map<string, number>();
 
-/** Whether missing tiles are downloaded: the maps' Online box, as the desktop app's SRTM
- *  downloads follow it (set_map_online). Until a map says, the saved box (baseMap.tsx
+/** Whether missing tiles are downloaded: the maps' Terrain box (set_map_online), as the desktop
+ *  app's SRTM downloads follow its network state. Until a map says, the saved box (baseMap.tsx
  *  MAP_ONLINE_KEY; not imported, it would load MapLibre), so a lookup made before the map is up
  *  doesn't fetch while it is off. Offline, a lookup answers from tiles already here. */
 let online = getSetting("map.online", true);

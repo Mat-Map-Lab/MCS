@@ -133,3 +133,14 @@
 .relay-warn { color: var(--warn); cursor: help; }
 .relay-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .system-spoken-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 18px; margin: 4px 0 10px 24px; }
+
+/* SYSTEM > Online services (OnlineServices.tsx). */
+.net-state-choice { display: flex; flex-direction: column; gap: 4px; }
+.net-services { width: 100%; border-collapse: collapse; }
+.net-services td { padding: 3px 6px; vertical-align: middle; }
+.net-services tr.net-group td { padding-top: 10px; border-top: 1px solid var(--border); }
+.net-services .net-service { padding-left: 18px; }
+.net-mirror { display: flex; gap: 4px; }
+.net-mirror input { width: 240px; }
+.net-counts { white-space: nowrap; }
+.net-group-field { display: inline-flex; flex-direction: column; gap: 6px; margin-right: 16px; }

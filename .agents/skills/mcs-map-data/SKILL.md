@@ -34,7 +34,7 @@ anchor 3 Sep 2026 (`tiles::chart_edition_start`); a cached chart tile from an ol
 week old is fetched again when online (else the cached one is shown). The advisory under the
 map-type list (`ChartAdvisory` in baseMap.tsx, from `chart_status`) shows the edition shown or
 "Caution: VFR chart is N days out of date". The service's edition comes from its ArcGIS
-catalog item snippet (the MapServer description is NOT kept up to date). Ticking Online
+catalog item snippet (the MapServer description is NOT kept up to date). Going online
 reloads the chart (`chartReloadStore`, new URL so no cache reuses stale tiles). No bulk
 download: the service forbids tile export, so only viewed tiles are cached.
 
@@ -53,7 +53,7 @@ gate (`mcs_net::backoff`).
 `src-tauri/crates/mcs-map/src/srtm.rs`: elevation from the `.hgt` cache (folder switchable:
 `set_dir`). `lookup(lat, lon, fetch)` downloads missing 1° squares as Mission Planner does
 (terrain.ardupilot.org SRTM1 then SRTM3, one at a time ≥ 1 s apart, listings cached a week in
-MP's format, ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+MP's format, ocean = on no list; none while offline: `set_online`, the gate). Never blocks:
 answers `Downloading`, ask again. The cursor readout (`CursorReadout`, both
 maps) does one lookup at a time and downloads a missing square only at tile level ≥ 9 (user
 choice; MP uses 7), re-asking every 1 s meanwhile. Zoom levels shown to the user

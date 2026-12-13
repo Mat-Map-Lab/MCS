@@ -12,6 +12,7 @@ import { AttributionControl, type IControl, Map as MlMap, NavigationControl, Ras
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { MAP_ONLINE_KEY, mapsOnlineAgainStore } from "../../core/mapOnline";
+import { backOnlineStore, networkStore } from "../../core/network";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -297,6 +298,16 @@ function useLoopFrames(def: OverlayDef | null): number[] {
  *  source at a new URL and the advisory asks again. */
 export const chartReloadStore = createStore(0);
 
+// Back online (the desktop app, from any of the places that change the state): reload the chart on
+// every map (see createBaseMap: out-of-date tiles fetched again) and ask for a loop overlay's
+// newest frames.
+if (!WEB) {
+  backOnlineStore.subscribe(() => {
+    chartReloadStore.update((n) => n + 1);
+    void refreshLoop();
+  });
+}
+
 /** The overlay laid over the maps now (null: none, or one no longer offered), with the setting
  *  and every entry of the menu. On the sectional map type the chart is already there (solid): no
  *  sectional overlay on it. */
@@ -309,18 +320,22 @@ function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs
   return { setting, defs, def: def && !(isChartType && def.id === "sectional") ? def : null };
 }
 
-/** Map kind + source dropdowns, the "Online" toggle and the overlay menu. The type is shared by
- *  all maps unless `typeKey` gives a map its own (copies of the Flight Map); Online and the
- *  overlay are always shared. */
+/** Map kind + source dropdowns, the web planner's Terrain box and the overlay menu. The type is shared by
+ *  all maps unless `typeKey` gives a map its own (copies of the Flight Map); the overlay is always
+ *  shared. */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
-  const [online, setOnline] = useSetting(MAP_ONLINE_KEY, true);
+  // The web planner: its own saved box (terrain only). The desktop app: a view of the network
+  // state Rust owns (core/network.ts; the top bar and SYSTEM > Online services change it too).
+  const [webOnline, setWebOnline] = useSetting(MAP_ONLINE_KEY, true);
+  const net = useStore(networkStore);
+  const online = WEB ? webOnline : net ? net.state !== "off" : true;
   const custom = useStore(customServersStore);
   const policy = useStore(tilePolicyStore);
   useEffect(() => {
-    api.setMapOnline(online).catch(() => {});
-  }, [online]);
+    if (WEB) api.setMapOnline(webOnline).catch(() => {});
+  }, [webOnline]);
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
@@ -338,20 +353,14 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   const isChartType = active.id === SECTIONAL_TYPE;
   const { setting, defs, def } = useActiveOverlay(isChartType);
   const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
+  /** The web planner's Terrain box. */
   const changeOnline = (on: boolean) => {
-    setOnline(on);
-    // Going online: once the Rust side knows, look up again the terrain found missing, and (the
-    // desktop app: on the web only terrain was off) reload the chart on every map (see
-    // createBaseMap) and ask for a loop overlay's newest frames.
+    setWebOnline(on);
+    // Going online: once the backend knows, look up again the terrain found missing.
     if (on) {
       api
         .setMapOnline(true)
-        .then(() => {
-          mapsOnlineAgainStore.update((n) => n + 1);
-          if (WEB) return;
-          chartReloadStore.update((n) => n + 1);
-          void refreshLoop();
-        })
+        .then(() => mapsOnlineAgainStore.update((n) => n + 1))
         .catch(() => {});
     }
   };
@@ -391,15 +400,12 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           )}
         </span>
       </span>
-      {/* The web planner has no cache: its tiles always come from the sources, so the same
-          setting there turns only terrain downloads on and off (web/terrain.ts, #126). */}
-      {WEB ? (
+      {/* The web planner has no cache: its tiles always come from the sources, so this box there
+          turns only terrain downloads on and off (web/terrain.ts, #126). The desktop app has no
+          box: the network status in the top bar is its one switch (RFC #148). */}
+      {WEB && (
         <label title="Download the ground heights not already loaded in this page (AWS Terrain Tiles), for the Ground readout, the slope and clearance checks and the Mission Graph. Off: nothing is asked for, so the provider doesn't see where you plan. Map tiles always load from their sources.">
           <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Terrain
-        </label>
-      ) : (
-        <label title="Download map tiles and terrain that are not in the cache (saved into it)">
-          <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Online
         </label>
       )}
       <span className="map-overlay">

@@ -4,17 +4,31 @@ import { act as reactAct, fireEvent, render, screen } from "@testing-library/rea
 import { describe, expect, it } from "vitest";
 import { startApp } from "../test/harness";
 
-type Policy = { commercialDownloads: boolean; lockedOff: boolean };
+type Setting = "on" | "ask" | "off";
 
 async function open(opts: { locked?: boolean; refuseServers?: string } = {}) {
-  const policy: Policy = { commercialDownloads: false, lockedOff: !!opts.locked };
+  const groups: Record<string, Setting> = { google: "off", bing: "off" };
+  const row = (group: string, label: string) => ({ group, label, setting: { value: groups[group], locked: !!opts.locked }, services: [] });
   const app = await startApp({
     reply: (cmd, args) => {
-      if (cmd === "set_commercial_tiles") {
-        policy.commercialDownloads = !!args.enabled && !policy.lockedOff;
-        return { ...policy };
+      if (cmd === "net_overview") {
+        return {
+          status: { state: "online", locked: false, noConnection: false, metered: false, policy: [] },
+          groups: [row("google", "Google"), row("bing", "Bing")],
+          mirrorHosts: [],
+          proxy: null,
+          proxySource: "none",
+        };
       }
-      if (cmd === "tile_policy") return { ...policy };
+      if (cmd === "net_set_group") {
+        if (opts.locked) throw "set by your organization's policy";
+        groups[args.group as string] = args.setting as Setting;
+        return null;
+      }
+      if (cmd === "tile_policy") {
+        const on = groups.google !== "off" || groups.bing !== "off";
+        return { commercialDownloads: on, lockedOff: !!opts.locked };
+      }
       if (cmd === "set_custom_tile_servers") {
         if (opts.refuseServers) throw opts.refuseServers;
         return null;
@@ -24,34 +38,38 @@ async function open(opts: { locked?: boolean; refuseServers?: string } = {}) {
   });
   const { MapSourceSettings } = await import("./MapSourceSettings");
   render(<MapSourceSettings />);
-  await reactAct(() => Promise.resolve());
+  await reactAct(() => new Promise((r) => setTimeout(r, 0)));
   return app;
 }
 
-const box = () => screen.getByRole("checkbox", { name: /Download Google and Bing tiles/ });
+const google = () => screen.getByRole("combobox", { name: "Google: downloads" });
+const bing = () => screen.getByRole("combobox", { name: "Bing: downloads" });
 const settle = () => reactAct(() => new Promise((r) => setTimeout(r, 0)));
 
 describe("Google and Bing maps", () => {
   it("are off by default and turn on only after the notice is accepted", async () => {
     const app = await open();
-    expect(box()).not.toBeChecked();
-    fireEvent.click(box());
+    expect(google()).toHaveValue("off");
+    expect(bing()).toHaveValue("off");
+    fireEvent.change(google(), { target: { value: "on" } });
     expect(screen.getByRole("alertdialog")).toHaveTextContent("You are responsible for complying");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await settle();
-    expect(box()).not.toBeChecked();
-    expect(app.commands().filter((c) => c.cmd === "set_commercial_tiles").map((c) => c.args.enabled)).toEqual([false]);
+    expect(google()).toHaveValue("off");
+    expect(app.commands().some((c) => c.cmd === "net_set_group")).toBe(false);
 
-    fireEvent.click(box());
+    fireEvent.change(google(), { target: { value: "on" } });
     fireEvent.click(screen.getByRole("button", { name: "I understand, turn on" }));
     await settle();
-    expect(box()).toBeChecked();
-    expect(localStorage.getItem("mcs.map.commercialTiles")).toBe("true");
+    expect(app.commands().find((c) => c.cmd === "net_set_group")?.args).toEqual({ group: "google", setting: "on" });
+    expect(google()).toHaveValue("on");
+    expect(bing()).toHaveValue("off");
   });
 
   it("can't be turned on when the PC's policy locks them off", async () => {
     await open({ locked: true });
-    expect(box()).toBeDisabled();
+    expect(google()).toBeDisabled();
+    expect(bing()).toBeDisabled();
     expect(screen.getByText(/Turned off for this PC by your administrator/)).toBeInTheDocument();
   });
 });
