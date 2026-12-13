@@ -1,12 +1,13 @@
 # MCS: instructions for agents
 
 MCS (Mission Control System): ground control station for ArduPilot and PX4, Rust core + Tauri 2
-+ React UI, Windows. Hard rules and skill router. Humans: CONTRIBUTING.md. Architecture and
-code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
++ React UI, Windows. Architecture and code map: `docs/architecture.md`; commands, dev env
+vars: CONTRIBUTING.md.
 
 ## Hard rules (what enforces each)
-- Mission Planner (GPLv3) is a reference for formats and behavior only: never copy or port
-  its code, or any code under an incompatible license: `.github/PULL_REQUEST_TEMPLATE.md`.
+- New features take ArduPilot / Mission Planner behavior from their docs, not memory (basic
+  actions excepted); never copy or port Mission Planner's (GPLv3) or other incompatible code:
+  `.github/PULL_REQUEST_TEMPLATE.md`, `mcs-features`.
 - License texts are fetched from their official source, never written from memory;
   `THIRD-PARTY-NOTICES.txt` is generated: `npm run check:notices`, `.agents/skills/mcs-packaging/SKILL.md`.
 - Rust is the source of truth for everything that crosses to the UI; `src/core/generated/` is
@@ -48,7 +49,7 @@ code map: `docs/architecture.md`; commands, dev env vars: CONTRIBUTING.md.
 ## Skills: read the one for your task
 | Skill (in `.agents/skills/`) | When |
 |---|---|
-| `mcs-features/SKILL.md` | first, for anything shown, used or edited on more than one page |
+| `mcs-features/SKILL.md` | first, for a new feature or anything on more than one page |
 | `mcs-contract/SKILL.md` | a Tauri command, an event, a Rust type the UI sends or receives |
 | `mcs-vehicle-link/SKILL.md` | connections, the Hub, telemetry, modes, MAVLink, the mavlink crate, telemetry logs (.tlog) |
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
