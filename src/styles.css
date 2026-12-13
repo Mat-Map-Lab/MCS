@@ -562,6 +562,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
   filter: opacity(0); transition: filter 0.12s;
 }
 .wp-insert.near { filter: none; }
+/* No hover (a touch screen, desktop app or web): always shown. */
+@media (hover: none) { .wp-insert { filter: none; } }
 .wp-insert:hover { filter: none; background: #ffe14d; color: #000; }
 /* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
 .wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive,
