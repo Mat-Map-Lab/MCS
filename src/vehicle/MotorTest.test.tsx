@@ -3,7 +3,7 @@
 // Stop works meanwhile, and a refusal reaches the user.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Param, VehicleState } from "../core/types";
+import type { Param, SetupCommand, VehicleState } from "../core/types";
 import { startApp, vehicle, type App } from "../test/harness";
 
 let app: App;
@@ -20,7 +20,7 @@ async function start(params: Record<string, number>, v: VehicleState) {
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: {} };
       if (cmd === "setup_command") {
-        if (hold && a.command.kind === "motorTest") return hold.then(() => "accepted");
+        if (hold && (a.command as SetupCommand).kind === "motorTest") return hold.then(() => "accepted");
         if (refuse) throw refuse;
         return "accepted";
       }
