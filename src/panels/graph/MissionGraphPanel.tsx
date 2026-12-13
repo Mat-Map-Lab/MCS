@@ -21,6 +21,7 @@ import { usePanelSetting } from "../instances";
 import { GRAPHS, type Graph, type GraphKind, type RouteMark, type YQuantity, buildGraph, isGraphKind, niceTicks, routeMarks, terrainAssumption, yRange } from "./graphs";
 import { useGroundCheck } from "../../mission/groundCheck";
 import graphCss from "./graph.css?inline";
+import { GraphTip } from "./GraphTip";
 
 /** The panel's styles, put into the window that shows it: the code (and so the CSS) loads when
  *  the panel first shows, and a pop-out opened before that never got it (dockview copies the
@@ -392,7 +393,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
         </svg>
       )}
       {hp && leg && (
-        <div className="graph-tip" style={tipLeft > w / 2 ? { right: w - tipLeft + 10 } : { left: tipLeft + 10 }}>
+        <GraphTip x={tipLeft} w={w}>
           <div className="muted">
             {leg.from < 0 ? "H" : leg.from + 1} → {leg.to + 1}{leg.jump !== undefined ? ` (jump, item ${leg.jump + 1})` : leg.loiter !== undefined ? " (loiter circle)" : ""} ·{xValue(hp.s, x).toFixed(x.label === "km" || x.label === "mi" || x.label === "nm" ? 2 : 0)} {x.label}
           </div>
@@ -401,7 +402,7 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
             return <div key={s.name}><i style={{ background: s.color }} />{s.name}: <b>{v === null ? "—" : formatY(graph.y, v, units)}</b></div>;
           })}
           {graph.y !== "alt" && hp.alt !== null && <div className="muted">Altitude {formatQ("alt", hp.alt, 0, units)} AMSL</div>}
-        </div>
+        </GraphTip>
       )}
     </div>
   );
@@ -487,7 +488,7 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
         </svg>
       )}
       {hb && (
-        <div className="graph-tip" style={cx(hover!) > w / 2 ? { right: w - cx(hover!) + bw } : { left: cx(hover!) + bw }}>
+        <GraphTip x={cx(hover!)} w={w} gap={bw}>
           <div className="muted">Waypoint {hb.index + 1}</div>
           <div><b>{formatY("deg", Math.abs(hb.value), units)}</b> {hb.value > 0 ? "right" : hb.value < 0 ? "left" : "straight on"}</div>
           {legIn(hb.index) && legOut(hb.index) && (
@@ -495,7 +496,7 @@ function BarPlot({ graph, profile, units, selected, itemUids }: PlotProps) {
               {formatQ("dist", legIn(hb.index)!.samples.at(-1)!.s, 0, units)} in, {formatQ("dist", legOut(hb.index)!.samples.at(-1)!.s, 0, units)} out
             </div>
           )}
-        </div>
+        </GraphTip>
       )}
     </div>
   );

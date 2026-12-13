@@ -1,5 +1,6 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; VEHICLE, LOG REVIEW, SYSTEM, LAYOUT are built-in pages) with
+// adds are dock workspaces, as is SIMULATION; VEHICLE, LOG REVIEW, SYSTEM, LAYOUT are built-in pages,
+// LOG REVIEW a page with a dock workspace of its own panels) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
@@ -158,7 +159,8 @@ export function App() {
         <VehicleTitle />
         <div className="brand">MCS</div>
         <div className="topbar-tools">
-          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : undefined} />
+          {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
+          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" ? "logReview" : undefined} />
           <LockButton />
         </div>
         {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}

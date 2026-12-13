@@ -73,12 +73,13 @@ describe("every setting has a place", () => {
       "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "relay.config.v1", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
-      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "system.page", "theme.current.v1",
+      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "speech.alerts.v1", "speech.voice.v1", "system.keepAwake", "system.page", "theme.current.v1",
       "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record",
       "tuning.rate", "tuning.series.v1", "tuning.window", "ui.locked", "units", "units.v2", "vehicle.page",
     ];
-    // The Mission table's column choice: columns now show when some item uses them.
-    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];
+    // The Mission table's column choice: columns now show when some item uses them. LOG REVIEW's
+    // drawer and its splitter: its panels are now dockable (their places are its layout).
+    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols", "logReview.drawer", "logReview.split"];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
     expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);

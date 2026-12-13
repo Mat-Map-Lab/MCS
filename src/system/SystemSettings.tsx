@@ -8,6 +8,7 @@
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
+//  - Spoken alerts and the voice (SpokenAlertsSetting).
 //  - Recording telemetry logs, and where (TlogSetting).
 //  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
@@ -22,6 +23,7 @@ import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
 import { AutoReconnectSetting } from "./AutoReconnectSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
+import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
 import { ParamDocsSettings } from "./ParamDocsSettings";
@@ -85,6 +87,7 @@ export function SystemSettings() {
         <>
           <AutoReconnectSetting />
           <KeepAwakeSetting />
+          <SpokenAlertsSetting />
           <TlogSetting />
           <DataFolderSection />
           <MapSourceSettings />
