@@ -10,6 +10,11 @@ use mcs_net::{NetError, Policy, Refusal, Service};
 
 #[test]
 fn a_mirror_cant_redirect_past_the_policy() {
+    // A proxy set for the shell (ALL_PROXY…) would take the request instead of the mirror here.
+    for v in ["ALL_PROXY", "all_proxy", "HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"] {
+        // SAFETY: the only test in this binary, before it starts any thread.
+        unsafe { std::env::remove_var(v) };
+    }
     // The mirror (on this PC, an allowed mirror host): answers every request with a redirect.
     let mirror = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = mirror.local_addr().unwrap().port();

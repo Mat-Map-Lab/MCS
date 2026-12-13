@@ -2,7 +2,7 @@
 // question asked for a group set to Ask first, outside links while offline, and the hand-over of
 // the old UI settings to Rust.
 import { act as reactAct, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { NetStatus, NetworkState } from "../core/types";
 import { startApp } from "../test/harness";
 
@@ -23,6 +23,7 @@ async function open(over: Partial<NetStatus> = {}, saveFails = false) {
       }
       if (cmd === "net_overview") return { status: { ...status }, groups: [], mirrorHosts: [], proxy: null, proxySource: "none" };
       if (cmd === "net_answer") return null;
+      if (cmd === "set_commercial_tiles") return { commercialDownloads: args.enabled === true, lockedOff: false };
       return undefined;
     },
   });
@@ -172,6 +173,38 @@ describe("the old network settings", () => {
     await network.migrateNetworkSettings();
     expect(app.commands().filter((c) => c.cmd === "net_set_state").map((c) => c.args)).toEqual([{ network: "online" }]);
     expect(app.commands().some((c) => c.cmd === "set_commercial_tiles")).toBe(false);
+  });
+
+  it("are never handed over after the user chose, even when the marker can't be saved", async () => {
+    localStorage.setItem("mcs.map.commercialTiles", "true");
+    const { app } = await open();
+    // Storage full: nothing new can be written (removing still works).
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    const tiles = await import("../panels/map/tilePolicy");
+    await tiles.setCommercialTiles(false);
+    setItem.mockRestore();
+    expect(localStorage.getItem("mcs.net.migrated.v1")).toBeNull();
+    // The next start: the old "on" is gone, nothing is replayed.
+    vi.resetModules();
+    const restarted = await import("../core/network");
+    await restarted.migrateNetworkSettings();
+    expect(app.commands().filter((c) => c.cmd === "set_commercial_tiles").map((c) => c.args)).toEqual([{ enabled: false }]);
+  });
+
+  it("stop when the user chooses while they are being handed over; the choice is sent last", async () => {
+    localStorage.setItem("mcs.map.online", "false");
+    localStorage.setItem("mcs.map.commercialTiles", "true");
+    const { app, network } = await open();
+    const tiles = await import("../panels/map/tilePolicy");
+    const handOver = network.migrateNetworkSettings();
+    await Promise.all([handOver, tiles.setCommercialTiles(false)]);
+    const sent = app.commands().filter((c) => c.cmd === "net_set_state" || c.cmd === "set_commercial_tiles");
+    expect(sent.map((c) => [c.cmd, c.args])).toEqual([
+      ["net_set_state", { network: "off" }],
+      ["set_commercial_tiles", { enabled: false }],
+    ]);
   });
 
   it("change nothing on a PC that never turned them", async () => {

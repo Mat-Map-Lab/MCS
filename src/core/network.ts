@@ -5,7 +5,12 @@
 import { api } from "./api";
 import { onEvent } from "./events";
 import { WEB } from "./platform";
-import { getSetting, isSettingSaved, setSetting } from "./settings";
+import {
+  getSetting,
+  isSettingSaved,
+  removeSettings,
+  setSetting,
+} from "./settings";
 import { createStore } from "./store";
 import type { NetAsk, NetStatus, NetworkState } from "./types";
 
@@ -16,7 +21,11 @@ export const netAskStore = createStore<NetAsk[]>([]);
 /** Bumped each time MCS goes from Off to online (maps reload what they lacked). */
 export const backOnlineStore = createStore(0);
 
-export const STATE_LABELS: Record<NetworkState, string> = { off: "Offline", mirrorsOnly: "Mirrors only", online: "Online" };
+export const STATE_LABELS: Record<NetworkState, string> = {
+  off: "Offline",
+  mirrorsOnly: "Mirrors only",
+  online: "Online",
+};
 
 function adopt(s: NetStatus) {
   const was = networkStore.get()?.state;
@@ -30,24 +39,45 @@ export function startNetwork() {
   if (started || WEB) return;
   started = true;
   void onEvent("net-status", adopt);
-  void onEvent("net-ask", (a) => netAskStore.update((l) => (l.some((x) => x.group === a.group && x.metered === a.metered) ? l : [...l, a])));
+  void onEvent("net-ask", (a) =>
+    netAskStore.update((l) =>
+      l.some((x) => x.group === a.group && x.metered === a.metered)
+        ? l
+        : [...l, a],
+    ),
+  );
   api.netStatus().then(adopt, (e) => console.error("network status failed", e));
-  api.netPendingAsks().then((l) => netAskStore.set(l), () => {});
+  api.netPendingAsks().then(
+    (l) => netAskStore.set(l),
+    () => {},
+  );
 }
 
 /** Change the state (Off / Mirrors only / Online). Rejects while the policy locks it. */
-export async function setNetworkState(network: NetworkState): Promise<NetStatus> {
-  userChoseNetwork();
+export async function setNetworkState(
+  network: NetworkState,
+): Promise<NetStatus> {
+  await userChoseNetwork();
   const s = await api.netSetState(network);
   adopt(s);
   return s;
 }
 
-/** The user chose a network setting (the state, a group): the old UI settings are never handed
- *  over after that, even if their hand-over failed, so they can't undo the choice at the next
- *  start. */
-export function userChoseNetwork() {
-  if (!WEB) setSetting(NET_MIGRATED_KEY, true);
+/** The old UI settings handed to Rust once (`migrateNetworkSettings`). */
+const LEGACY_KEYS = ["map.online", "map.commercialTiles"];
+let userChose = false;
+
+/** Call before sending a network setting the user chose (the state, a group). The old UI settings
+ *  are never handed over after that, so they can't undo the choice: not later in a hand-over
+ *  under way, not at the next start (they are removed: that works even when storage is full and
+ *  the marker can't be written). A hand-over already sending finishes first, so the user's choice
+ *  is sent last. */
+export async function userChoseNetwork(): Promise<void> {
+  if (WEB) return;
+  userChose = true;
+  setSetting(NET_MIGRATED_KEY, true);
+  removeSettings((k) => LEGACY_KEYS.includes(k));
+  await migration;
 }
 
 /** Offline by choice or by policy, or the policy locks the state: outside links aren't opened
@@ -58,8 +88,13 @@ export function linksBlocked(): boolean {
 }
 
 /** Answer a question; it leaves the list. */
-export async function answerAsk(ask: NetAsk, answer: "allow" | "justThisOnce" | "notNow") {
-  netAskStore.update((l) => l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)));
+export async function answerAsk(
+  ask: NetAsk,
+  answer: "allow" | "justThisOnce" | "notNow",
+) {
+  netAskStore.update((l) =>
+    l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)),
+  );
   await api.netAnswer(ask.group, ask.metered, answer);
 }
 
@@ -75,9 +110,20 @@ let migration: Promise<void> | null = null;
 export function migrateNetworkSettings(): Promise<void> {
   if (WEB) return Promise.resolve();
   migration ??= (async () => {
-    if (getSetting(NET_MIGRATED_KEY, false)) return;
-    if (isSettingSaved("map.online") && getSetting<boolean>("map.online", true) === false) await api.netSetState("off");
-    if (isSettingSaved("map.commercialTiles") && getSetting<boolean>("map.commercialTiles", false) === true) await api.setCommercialTiles(true);
+    // Checked before each step: the user may choose meanwhile (their choice wins).
+    const done = () => userChose || getSetting(NET_MIGRATED_KEY, false);
+    if (done()) return;
+    if (
+      isSettingSaved("map.online") &&
+      getSetting<boolean>("map.online", true) === false
+    )
+      await api.netSetState("off");
+    if (done()) return;
+    if (
+      isSettingSaved("map.commercialTiles") &&
+      getSetting<boolean>("map.commercialTiles", false) === true
+    )
+      await api.setCommercialTiles(true);
     setSetting(NET_MIGRATED_KEY, true);
   })().catch((e) => {
     migration = null;

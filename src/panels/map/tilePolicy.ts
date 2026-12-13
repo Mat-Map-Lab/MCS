@@ -32,7 +32,9 @@ function adopt(p: TilePolicy) {
  *  (the old UI setting is handed over once: migrateNetworkSettings); the web planner has no Google
  *  or Bing and answers from its saved setting. */
 export function applyCommercialTiles(): Promise<TilePolicy> {
-  const ask = WEB ? api.setCommercialTiles(getSetting(COMMERCIAL_TILES_KEY, false)) : migrateNetworkSettings().then(() => api.tilePolicy());
+  const ask = WEB
+    ? api.setCommercialTiles(getSetting(COMMERCIAL_TILES_KEY, false))
+    : migrateNetworkSettings().then(() => api.tilePolicy());
   return ask.then((p) => {
     adopt(p);
     return p;
@@ -51,11 +53,13 @@ export function refreshTilePolicy(): Promise<TilePolicy> {
  *  downloads off asks Rust again which layers the cache holds, so sources downloaded meanwhile
  *  stay in the menus. */
 export function setCommercialTiles(enabled: boolean): Promise<TilePolicy> {
-  setSetting(COMMERCIAL_TILES_KEY, enabled);
-  userChoseNetwork();
-  return api.setCommercialTiles(enabled).then(async (p) => {
-    if (!p.commercialDownloads) await applyDataDir().catch(() => {});
-    adopt(p);
-    return p;
-  });
+  // The web planner keeps the choice; the desktop's is Rust's (its old copy goes).
+  if (WEB) setSetting(COMMERCIAL_TILES_KEY, enabled);
+  return userChoseNetwork()
+    .then(() => api.setCommercialTiles(enabled))
+    .then(async (p) => {
+      if (!p.commercialDownloads) await applyDataDir().catch(() => {});
+      adopt(p);
+      return p;
+    });
 }
