@@ -339,23 +339,16 @@ pub struct Sitl {
     /// Simulators shipped with the installer (stable channel), copied in when missing.
     bundled: Option<PathBuf>,
     child: Mutex<Option<Child>>,
-    agent: ureq::Agent,
     #[cfg(windows)]
     job: Option<mcs_util::job::KillOnClose>,
 }
 
 impl Sitl {
     pub fn new(root: PathBuf) -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_connect(Some(Duration::from_secs(15)))
-            .timeout_per_read(Some(Duration::from_secs(30)))
-            .build()
-            .into();
         Self {
             root,
             bundled: None,
             child: Mutex::new(None),
-            agent,
             #[cfg(windows)]
             job: mcs_util::job::KillOnClose::new(),
         }
@@ -613,13 +606,8 @@ impl Sitl {
     }
 
     fn download(&self, url: &str, dest: &Path, progress: &dyn Fn(f32)) -> Result<(), String> {
-        let mut resp = self
-            .agent
-            .get(url)
-            .call()
-            .map_err(|e| format!("download {url}: {e}"))?;
-        let total = resp.body().content_length();
-        let mut reader = resp.body_mut().as_reader();
+        let mcs_net::Download { len: total, body: mut reader } =
+            mcs_net::get(mcs_net::Service::Sitl, url).stream().map_err(|e| format!("download {url}: {e}"))?;
         let tmp = dest.with_extension("part");
         let mut out = File::create(&tmp).map_err(|e| format!("{}: {e}", tmp.display()))?;
         let mut buf = vec![0u8; 64 * 1024];

@@ -45,8 +45,8 @@ maps): one overlay, an opacity each. Loop overlays (IEM / NOAA radar, a user's "
 server; `crates/mcs-map/src/frame_loop.rs`, `radar.rs`, `panels/map/loopOverlay.ts`): each
 frame is a layer `<base>@<unix seconds>`, tiles **in memory only** (never the data folder),
 dropped once older than the loop. NOAA frames are pinned by raster id, never `time=` (it can't
-reach the newest raster); 512 px. Radar loops preload only while playing. Refused (429, radar 403): 5 min
-back-off (`REFUSED_BACKOFF`).
+reach the newest raster); 512 px. Radar loops preload only while playing. Refused (429, radar 403): the
+gate (`mcs_net::backoff`).
 
 ## Terrain (SRTM)
 

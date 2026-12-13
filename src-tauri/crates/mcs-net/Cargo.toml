@@ -1,0 +1,11 @@
+[package]
+name = "mcs-net"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS's one gate for requests to outside services (RFC #148): the service table, the HTTP client, its User-Agent and timeouts"
+
+[dependencies]
+ureq = "3.5.2"
+log = "0.4.35"

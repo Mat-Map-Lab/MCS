@@ -15,31 +15,31 @@
 //! other programs: their tiles already in the cache are always shown, but they are downloaded
 //! only when the user turns that on (SYSTEM > Settings, [`TileStore::set_commercial_downloads`]),
 //! and never when an administrator has locked it off for the PC ([`commercial_locked_by_policy`]).
-//! Requests say who they are ([`USER_AGENT`]), as OpenStreetMap's tile policy requires.
+//! Requests go through the gate (`mcs-net`), which says who MCS is, as OpenStreetMap's
+//! tile policy requires; each layer names its service ([`Layer::service`]).
 //!
 //! Users can add their own tile servers ([`CustomTileServer`], SYSTEM > Settings), e.g. their
 //! organization's imagery or a server on an air-gapped network; each is cached in its own folder
 //! (`Custom-<id>`) like the built-in layers.
 
-use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
+use mcs_net::{self as net, NetError, Service};
 use crate::frame_loop::{FrameCache, LoopSource, LoopSpec, LoopStatus, format_time, split_frame};
 use crate::radar::{self, NoaaRaster};
 
-/// Sent with every download (tiles, the FAA catalog, terrain): names MCS honestly, never a browser.
-pub const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/Mat-Map-Lab/MCS)");
-const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
 
 /// A cached map layer. `name` is its folder in the cache: the GMap.NET name Mission Planner uses
 /// for its layers, MCS's own name for the others.
 pub struct Layer {
     pub name: &'static str,
     url: &'static str,
+    /// The outside service its tiles come from (the gate's table).
+    pub service: Service,
     min_zoom: u32,
     max_zoom: u32,
     /// Google / Bing: downloaded only when the user allows it ([`TilePolicy`]); cached tiles are
@@ -139,6 +139,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "EoxS2Cloudless",
         url: "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
+        service: Service::EoxImagery,
         min_zoom: 0,
         max_zoom: 15,
         commercial: false,
@@ -149,6 +150,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "UsgsImagery",
         url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",
+        service: Service::UsgsMaps,
         min_zoom: 0,
         max_zoom: 16,
         commercial: false,
@@ -158,6 +160,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "UsgsTopo",
         url: "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}",
+        service: Service::UsgsMaps,
         min_zoom: 0,
         max_zoom: 16,
         commercial: false,
@@ -168,6 +171,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "OpenStreetMap",
         url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        service: Service::OpenStreetMap,
         min_zoom: 0,
         max_zoom: 19,
         commercial: false,
@@ -176,6 +180,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "GoogleSatelliteMap",
         url: "https://mt{s}.google.com/vt/lyrs=s&hl={lang}&x={x}&y={y}&z={z}",
+        service: Service::GoogleMaps,
         min_zoom: 0,
         max_zoom: 22,
         commercial: true,
@@ -184,6 +189,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "GoogleHybridMap",
         url: "https://mt{s}.google.com/vt/lyrs=h&hl={lang}&x={x}&y={y}&z={z}",
+        service: Service::GoogleMaps,
         min_zoom: 0,
         max_zoom: 22,
         commercial: true,
@@ -192,6 +198,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "GoogleMap",
         url: "https://mt{s}.google.com/vt/lyrs=m&hl={lang}&x={x}&y={y}&z={z}",
+        service: Service::GoogleMaps,
         min_zoom: 0,
         max_zoom: 22,
         commercial: true,
@@ -200,6 +207,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "BingSatelliteMap",
         url: "https://ecn.t{s}.tiles.virtualearth.net/tiles/a{quadkey}.jpeg?g=4810&mkt={lang}&n=z",
+        service: Service::BingMaps,
         min_zoom: 1,
         max_zoom: 20,
         commercial: true,
@@ -208,6 +216,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "BingHybridMap",
         url: "https://ecn.t{s}.tiles.virtualearth.net/tiles/h{quadkey}.jpeg?g=4810&mkt={lang}&n=z",
+        service: Service::BingMaps,
         min_zoom: 1,
         max_zoom: 20,
         commercial: true,
@@ -218,6 +227,7 @@ pub const LAYERS: &[Layer] = &[
     Layer {
         name: "FaaVfrSectional",
         url: "https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/{z}/{y}/{x}",
+        service: Service::FaaChart,
         min_zoom: 8,
         max_zoom: 12,
         commercial: false,
@@ -304,6 +314,7 @@ impl CustomTileServer {
 struct Source {
     folder: String,
     url: String,
+    service: Service,
     min_zoom: u32,
     max_zoom: u32,
     commercial: bool,
@@ -315,8 +326,8 @@ struct Source {
 
 impl Source {
     /// A loop frame's layer (`name` = `<base>@<seconds>`) fetched from `url`.
-    fn frame(name: &str, url: String, max_zoom: u32, custom: bool) -> Self {
-        Self { folder: name.to_string(), url, min_zoom: 0, max_zoom, commercial: false, chart: false, custom, memory: true }
+    fn frame(name: &str, url: String, service: Service, max_zoom: u32, custom: bool) -> Self {
+        Self { folder: name.to_string(), url, service, min_zoom: 0, max_zoom, commercial: false, chart: false, custom, memory: true }
     }
 }
 
@@ -325,6 +336,7 @@ impl From<&Layer> for Source {
         Self {
             folder: l.name.to_string(),
             url: l.url.to_string(),
+            service: l.service,
             min_zoom: l.min_zoom,
             max_zoom: l.max_zoom,
             commercial: l.commercial,
@@ -340,6 +352,7 @@ impl From<&CustomTileServer> for Source {
         Self {
             folder: c.layer_name(),
             url: c.url.trim().to_string(),
+            service: Service::UserTileServers,
             min_zoom: 0,
             max_zoom: c.max_zoom,
             commercial: false,
@@ -386,7 +399,6 @@ pub struct TileStore {
     /// `...\gmapcache\TileDBv3`; changed at run time when the user picks another data folder.
     root: RwLock<PathBuf>,
     lang: String,
-    agent: ureq::Agent,
     online: Mutex<OnlineState>,
     /// Day the oldest chart tile served since start-up (or the last folder change) was fetched.
     chart_oldest: Mutex<Option<i64>>,
@@ -402,8 +414,6 @@ pub struct TileStore {
     iem: Mutex<(Option<i64>, Option<Instant>)>,
     /// NOAA's recent rasters (newest first) and when NOAA was last asked.
     noaa: Mutex<(Vec<NoaaRaster>, Option<Instant>)>,
-    /// Loop sources (`IemRadar`, `NoaaRadar`, `Custom-<id>`) that refused requests, and when.
-    refused: Mutex<HashMap<String, Instant>>,
 }
 
 /// How often the radar services are asked for their newest frames (only while a map shows them),
@@ -416,34 +426,32 @@ fn radar_due(asked: Option<Instant>, known: bool) -> bool {
     asked.is_none_or(|t| t.elapsed() >= if known { RADAR_ASK_EVERY } else { RADAR_RETRY })
 }
 
-/// A loop source that refused requests is not asked again (tiles, newest frame) for this long: a
-/// service that blocks heavy users must not be kept busy (NOAA blocks the whole address).
-pub const REFUSED_BACKOFF: Duration = Duration::from_secs(5 * 60);
+/// Every service the maps download from (their pauses end when the maps go online again).
+const MAP_SERVICES: &[Service] = &[
+    Service::OpenStreetMap,
+    Service::EoxImagery,
+    Service::UsgsMaps,
+    Service::GoogleMaps,
+    Service::BingMaps,
+    Service::UserTileServers,
+    Service::FaaChart,
+    Service::IemRadar,
+    Service::NoaaRadar,
+];
 
-/// Does this answer from a loop source mean "stop asking"? 429 (too many requests) from any; 403
-/// only from the built-in radar services (their block): S3-style user servers answer 403 for a
-/// tile that isn't there.
-fn is_refusal(base: &str, status: u16) -> bool {
-    status == 429 || (status == 403 && (base == radar::IEM_BASE || base == radar::NOAA_BASE))
-}
-
+/// Whether missing tiles are downloaded (the maps' "Online" box). The pause after a network failure
+/// and the back-off after a refusal are the gate's (`mcs_net::backoff`).
 struct OnlineState {
     enabled: bool,
-    failed_at: Option<Instant>,
 }
 
 impl TileStore {
     /// `cache_root` is the folder holding `<lang>\<Layer>\...` (i.e. `...\gmapcache\TileDBv3`).
     pub fn new(cache_root: PathBuf, lang: &str) -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(8)))
-            .build()
-            .into();
         Self {
             root: RwLock::new(cache_root),
             lang: lang.to_string(),
-            agent,
-            online: Mutex::new(OnlineState { enabled: true, failed_at: None }),
+            online: Mutex::new(OnlineState { enabled: true }),
             chart_oldest: Mutex::new(None),
             chart_service: Mutex::new(None),
             commercial: Mutex::new(TilePolicy { commercial_downloads: false, locked_off: false }),
@@ -451,7 +459,6 @@ impl TileStore {
             frames: Mutex::new(FrameCache::default()),
             iem: Mutex::new((None, None)),
             noaa: Mutex::new((Vec::new(), None)),
-            refused: Mutex::new(HashMap::new()),
         }
     }
 
@@ -512,10 +519,10 @@ impl TileStore {
 
     fn resolve_frame(&self, name: &str, base: &str, sec: i64) -> Option<Source> {
         match base {
-            radar::IEM_BASE => Some(Source::frame(name, radar::iem_url(sec)?, radar::RADAR_MAX_ZOOM, false)),
+            radar::IEM_BASE => Some(Source::frame(name, radar::iem_url(sec)?, Service::IemRadar, radar::RADAR_MAX_ZOOM, false)),
             radar::NOAA_BASE => {
                 let ids = radar::noaa_frame_ids(&self.noaa.lock().unwrap().0, sec * 1000)?;
-                Some(Source::frame(name, radar::noaa_url(&ids), radar::NOAA_MAX_ZOOM, false))
+                Some(Source::frame(name, radar::noaa_url(&ids), Service::NoaaRadar, radar::NOAA_MAX_ZOOM, false))
             }
             _ => {
                 let id = base.strip_prefix(CUSTOM_PREFIX)?;
@@ -526,7 +533,7 @@ impl TileStore {
                     return None;
                 }
                 let url = c.url.trim().replace("{time}", &format_time(spec.time_format, sec));
-                Some(Source::frame(name, url, c.max_zoom, true))
+                Some(Source::frame(name, url, Service::UserTileServers, c.max_zoom, true))
             }
         }
     }
@@ -536,8 +543,7 @@ impl TileStore {
         if layer.commercial && !self.tile_policy().commercial_downloads {
             return false;
         }
-        let s = self.online.lock().unwrap();
-        s.enabled && !s.failed_at.is_some_and(|t| t.elapsed() < OFFLINE_BACKOFF)
+        self.online.lock().unwrap().enabled
     }
 
     pub fn root(&self) -> PathBuf {
@@ -565,10 +571,10 @@ impl TileStore {
     }
 
     pub fn set_online(&self, enabled: bool) {
-        let mut s = self.online.lock().unwrap();
-        s.enabled = enabled;
-        s.failed_at = None;
+        self.online.lock().unwrap().enabled = enabled;
         if enabled {
+            // Try the network now, not after the pause that followed a failure.
+            net::clear_no_connection(MAP_SERVICES);
             // The maps reload the chart now (out-of-date tiles are fetched again): start counting
             // what they show afresh, and ask the FAA service for its edition again.
             *self.chart_oldest.lock().unwrap() = None;
@@ -682,42 +688,34 @@ impl TileStore {
             self.frames.lock().unwrap().drop_before(&base, oldest);
         }
         let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-        let refused_until_ms = self.refused_for(&base).map(|left| now_ms + left.as_millis() as i64);
+        let (service, key) = self.refusal_key(&base);
+        let refused_until_ms = net::refused_for(service, &key).map(|left| now_ms + left.as_millis() as i64);
         LoopStatus { latest_ms: frames.last().copied(), frames_ms: frames, refused_until_ms }
     }
 
-    /// How much longer loop source `base` is left alone after refusing requests (None: not refused).
-    fn refused_for(&self, base: &str) -> Option<Duration> {
-        let at = *self.refused.lock().unwrap().get(base)?;
-        REFUSED_BACKOFF.checked_sub(at.elapsed()).filter(|left| !left.is_zero())
-    }
-
-    /// Loop source `base` answered HTTP `status`: a refusal starts the back-off.
-    fn note_status(&self, base: &str, status: u16) {
-        if !is_refusal(base, status) {
-            return;
-        }
-        let before = self.refused.lock().unwrap().insert(base.to_string(), Instant::now());
-        // Requests already under way are refused too: log the first.
-        if before.is_none_or(|t| t.elapsed() >= REFUSED_BACKOFF) {
-            log::warn!("{base} refused requests (HTTP {status}): not asking it again for {} minutes", REFUSED_BACKOFF.as_secs() / 60);
+    /// What a loop source's refusal holds back (the gate's back-off key): the radar service, or one
+    /// of the user's loop servers (its address too, so two servers given the same id over time,
+    /// or in tests, are told apart).
+    fn refusal_key(&self, base: &str) -> (Service, String) {
+        match base {
+            radar::IEM_BASE => (Service::IemRadar, base.to_string()),
+            radar::NOAA_BASE => (Service::NoaaRadar, base.to_string()),
+            _ => {
+                let id = base.strip_prefix(CUSTOM_PREFIX).unwrap_or(base);
+                let url = self.custom.read().unwrap().iter().find(|c| c.id == id).map(|c| c.url.trim().to_string()).unwrap_or_default();
+                (Service::UserTileServers, format!("{base} {url}"))
+            }
         }
     }
 
     /// A radar service's answer (None: offline, refused, or it failed; that doesn't put the maps
     /// offline). `base`: its frames' layer base, for the back-off after a refusal.
-    fn ask_radar(&self, base: &str, url: &str) -> Option<String> {
-        if !self.online.lock().unwrap().enabled || self.refused_for(base).is_some() {
+    fn ask_radar(&self, service: Service, base: &str, url: &str) -> Option<String> {
+        if !self.online.lock().unwrap().enabled {
             return None;
         }
-        match self.agent.get(url).header("User-Agent", USER_AGENT).call() {
-            Ok(mut resp) => resp.body_mut().read_to_string().ok(),
-            Err(ureq::Error::StatusCode(status)) => {
-                self.note_status(base, status);
-                None
-            }
-            Err(_) => None,
-        }
+        // A refusal (the gate leaves the source alone for a while) is the gate's to note.
+        net::get(service, url).refusal_key(base).text().ok()
     }
 
     fn iem_latest(&self) -> Option<i64> {
@@ -725,7 +723,7 @@ impl TileStore {
         if !radar_due(asked, known.is_some()) || !self.online.lock().unwrap().enabled {
             return known;
         }
-        let fresh = self.ask_radar(radar::IEM_BASE, radar::IEM_LATEST_URL).and_then(|s| radar::parse_iem_latest(&s));
+        let fresh = self.ask_radar(Service::IemRadar, radar::IEM_BASE, radar::IEM_LATEST_URL).and_then(|s| radar::parse_iem_latest(&s));
         self.note_iem_latest(fresh)
     }
 
@@ -748,7 +746,7 @@ impl TileStore {
             (!s.0.is_empty(), s.1)
         };
         if radar_due(asked, known) && self.online.lock().unwrap().enabled {
-            let fresh = self.ask_radar(radar::NOAA_BASE, radar::NOAA_CATALOG_URL).and_then(|s| radar::parse_noaa_catalog(&s));
+            let fresh = self.ask_radar(Service::NoaaRadar, radar::NOAA_BASE, radar::NOAA_CATALOG_URL).and_then(|s| radar::parse_noaa_catalog(&s));
             self.note_noaa_catalog(fresh);
         }
         radar::noaa_frames(&self.noaa.lock().unwrap().0)
@@ -772,44 +770,33 @@ impl TileStore {
                 return None;
             }
         }
-        let mut resp = self.agent.get(FAA_SECTIONAL_ITEM_URL).header("User-Agent", USER_AGENT).call().ok()?;
-        parse_service_edition(&resp.body_mut().read_to_string().ok()?)
+        parse_service_edition(&net::get(Service::FaaChart, FAA_SECTIONAL_ITEM_URL).text().ok()?)
     }
 
     fn download(&self, layer: &Source, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
         if !self.may_download(layer) {
             return None;
         }
-        // A loop frame: its source may be in its back-off after refusing requests.
-        let loop_base = if layer.memory { split_frame(&layer.folder).map(|(base, _)| base) } else { None };
-        if loop_base.is_some_and(|base| self.refused_for(base).is_some()) {
-            return None;
-        }
         let url = fill_url(&layer.url, &self.lang, z, x, y, layer.custom);
-        match self.agent.get(&url).header("User-Agent", USER_AGENT).call() {
-            Ok(mut resp) => resp.body_mut().read_to_vec().ok().filter(|b| !b.is_empty()),
-            // 404 etc. means "no imagery here", not "offline"; a loop source may be refusing us.
-            Err(ureq::Error::StatusCode(status)) => {
-                if let Some(base) = loop_base {
-                    self.note_status(base, status);
-                }
-                None
-            }
-            // A user's own server (or a radar service) being down says nothing about the internet:
-            // don't stop the rest.
-            Err(e) if layer.custom || layer.memory => {
-                // Fails for every tile while the server is down: log it now and then.
+        let mut req = net::get(layer.service, url);
+        // A loop frame: a refusal holds back all of its source's frames (the gate's back-off).
+        if let Some((base, _)) = if layer.memory { split_frame(&layer.folder) } else { None } {
+            req = req.refusal_key(self.refusal_key(base).1);
+        }
+        match req.bytes() {
+            Ok(bytes) => Some(bytes).filter(|b| !b.is_empty()),
+            // 404 etc. means "no imagery here", not "offline"; a refusal is the gate's to note.
+            Err(NetError::Status(_)) => None,
+            // The gate holds this server back for now (a refusal, or the pause after a failure).
+            Err(NetError::Refused(_)) => None,
+            // No answer: the gate pauses this server only ([`net::NO_CONNECTION_PAUSE`]); one
+            // server down says nothing about the others. Fails for every tile meanwhile: log it
+            // now and then. The gate's errors never repeat the URL (it can carry an API key).
+            Err(e) => {
                 static THROTTLE: LogThrottle = LogThrottle::new(Duration::from_secs(30));
                 if let Some(skipped) = THROTTLE.allow() {
-                    // A bad URL error repeats the URL, which can carry the user's API key.
-                    let why = if matches!(e, ureq::Error::BadUri(_)) { "its URL is not valid".to_string() } else { e.to_string() };
-                    log::warn!("tile server {} failed: {why}{}", layer.folder, skipped_note(skipped));
+                    log::warn!("tile server {} failed, pausing it for a while: {e}{}", layer.folder, skipped_note(skipped));
                 }
-                None
-            }
-            Err(e) => {
-                log::warn!("tile download failed, going offline for a while: {e}");
-                self.online.lock().unwrap().failed_at = Some(Instant::now());
                 None
             }
         }
@@ -1132,9 +1119,19 @@ mod tests {
     }
 
     #[test]
-    fn user_agent_names_mcs_not_a_browser() {
-        assert!(USER_AGENT.starts_with("MCS/"));
-        assert!(!USER_AGENT.contains("Mozilla") && !USER_AGENT.contains("Chrome"));
+    fn every_address_is_its_services() {
+        // Every server number {s} stands for (0-3), at a few tile levels.
+        for l in LAYERS {
+            for (x, y) in [(0, 0), (1, 0), (2, 0), (3, 0)] {
+                let url = fill_url(l.url, "en", 2, x, y, false);
+                assert!(l.service.allows(&url), "{}: {url} is not an address of {:?}", l.name, l.service);
+            }
+        }
+        assert!(Service::FaaChart.allows(FAA_SECTIONAL_ITEM_URL));
+        assert!(Service::IemRadar.allows(radar::IEM_LATEST_URL));
+        assert!(Service::IemRadar.allows(&radar::iem_url(1_765_000_200).unwrap()));
+        assert!(Service::NoaaRadar.allows(radar::NOAA_CATALOG_URL));
+        assert!(Service::NoaaRadar.allows(&radar::noaa_url(&[1, 2])));
     }
 
     #[test]
@@ -1251,7 +1248,8 @@ Connection: close
         assert_eq!(asked.load(Ordering::SeqCst), 1, "not asked while refused");
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64;
         let left = store.loop_status(&wx).refused_until_ms.expect("refused") - now;
-        assert!((REFUSED_BACKOFF.as_millis() as i64 - 10_000..=REFUSED_BACKOFF.as_millis() as i64).contains(&left), "{left}");
+        let full = net::REFUSED_BACKOFF.as_millis() as i64;
+        assert!((full - 10_000..=full).contains(&left), "{left}");
         // Other sources are still asked.
         assert_eq!(store.loop_status(&LoopSource::Custom { id: "other".into() }).refused_until_ms, None);
     }
@@ -1269,8 +1267,6 @@ Connection: close
         assert!(store.get(&frame, 3, 2, 2).is_none());
         assert_eq!(asked.load(Ordering::SeqCst), 2);
         assert_eq!(store.loop_status(&wx).refused_until_ms, None);
-        assert!(is_refusal(radar::NOAA_BASE, 403) && is_refusal(radar::IEM_BASE, 403));
-        assert!(is_refusal("Custom-wx", 429) && !is_refusal(radar::NOAA_BASE, 404) && !is_refusal(radar::NOAA_BASE, 500));
     }
 
     #[test]

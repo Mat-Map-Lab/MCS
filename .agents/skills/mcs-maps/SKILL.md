@@ -24,8 +24,8 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   `map.commercialTiles`, default off) and never when `HKLM\Software\MCS` DWORD
   `CommercialTileDownloads` = 0 (`commercial_locked_by_policy`, for organizations). Every layer
   shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the
-  map's attribution control stays on). Requests send the honest `tiles::USER_AGENT` (never a
-  browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
+  map's attribution control stays on). Downloads go through `mcs-net` (each layer names its
+  `Service`), which sends the honest User-Agent (never a browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
   each is a map type, or an entry of the overlay menu (kind "Overlay (static)", or "Overlay
   (loop)": `{time}` frames looped like the radar, `mcs-map-data`); Rust checks them
   (`CustomTileServer::check`; `{z}/{x}/{y}`, `{quadkey}` or `{bbox}`) and caches them in

@@ -774,6 +774,8 @@ pub fn run() {
     startup::mark("rust:main");
     syslog::install();
     install_panic_log();
+    // Outside requests name the app's version, not their crate's.
+    mcs_net::set_app_version(env!("CARGO_PKG_VERSION"));
 
     let tiles = Arc::new(TileStore::at_default_dir());
     let srtm = Arc::new(Srtm::at_default_dir());
