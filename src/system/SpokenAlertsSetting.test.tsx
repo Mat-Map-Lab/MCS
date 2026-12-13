@@ -20,7 +20,8 @@ describe("spoken alerts setting", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: /Waypoint reached/ }));
     fireEvent.change(screen.getByRole("combobox", { name: /Vehicle messages/ }), { target: { value: "4" } });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Low battery volts" }), { target: { value: "10.5" } });
-    const alt = screen.getAllByPlaceholderText("Off")[0];
+    const alt = screen.getByRole("textbox", { name: /Altitude callout every/ });
+    expect(screen.getByRole("textbox", { name: /Distance callout every/ })).not.toBe(alt);
     fireEvent.focus(alt);
     fireEvent.change(alt, { target: { value: "100" } });
     fireEvent.blur(alt);
@@ -31,5 +32,16 @@ describe("spoken alerts setting", () => {
     fireEvent.click(master);
     expect(getSpokenAlerts().enabled).toBe(false);
     expect(screen.getByRole("checkbox", { name: /Armed \/ disarmed/ })).toBeDisabled();
+  });
+
+  it("shows a broken saved rate (an imported profile's null) as normal", async () => {
+    localStorage.clear();
+    const { setSetting } = await import("../core/settings");
+    const { VOICE_KEY, getVoiceSetting } = await import("../core/speech");
+    setSetting(VOICE_KEY, { voice: "", rate: null });
+    const { SpokenAlertsSetting } = await import("./SpokenAlertsSetting");
+    render(<SpokenAlertsSetting />);
+    expect(screen.getByText("1.0×")).toBeInTheDocument();
+    expect(getVoiceSetting().rate).toBe(1);
   });
 });

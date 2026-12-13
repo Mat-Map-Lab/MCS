@@ -94,7 +94,7 @@ export function SpokenAlertsSetting() {
           </span>
           <span />
         </div>
-        <div className="system-unit-row">
+        <label className="system-unit-row">
           <span className="system-unit-label">
             Altitude callout every
             <span className="muted small">Altitude above home while armed ("Altitude 400 feet"); empty or 0: off</span>
@@ -105,8 +105,8 @@ export function SpokenAlertsSetting() {
             <span className="muted">{unit("alt", units).label}</span>
           </span>
           <span />
-        </div>
-        <div className="system-unit-row">
+        </label>
+        <label className="system-unit-row">
           <span className="system-unit-label">
             Distance callout every
             <span className="muted small">Distance from home while armed ("Distance 500 meters"); empty or 0: off</span>
@@ -117,7 +117,7 @@ export function SpokenAlertsSetting() {
             <span className="muted">{unit("dist", units).label}</span>
           </span>
           <span />
-        </div>
+        </label>
         <label className="system-unit-row">
           <span className="system-unit-label">
             Voice

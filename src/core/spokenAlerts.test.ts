@@ -110,7 +110,12 @@ describe("spoken alerts in the app", () => {
       speaking: false,
       pending: false,
       getVoices: () => [],
-      speak: (u: { text: string }) => said.push(u.text),
+      cancel: () => {},
+      // Each line ends at once (MCS hands over the next one when the last has ended).
+      speak: (u: { text: string; onend: (() => void) | null }) => {
+        said.push(u.text);
+        u.onend?.();
+      },
     });
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -140,6 +145,33 @@ describe("spoken alerts in the app", () => {
     alerts.setSpokenAlerts({ ...alerts.getSpokenAlerts(), enabled: false });
     await app.sendTelemetry([vehicle({ armed: false, modeName: "RTL" }), vehicle({ sysid: 2 })]);
     expect(said).toHaveLength(3);
+  });
+
+  it("stops an alert being said when alerts are turned off or playback starts", async () => {
+    // Lines don't end by themselves here: the first one is still being said.
+    let canceled = 0;
+    vi.stubGlobal("speechSynthesis", {
+      getVoices: () => [],
+      speak: (u: { text: string }) => said.push(u.text),
+      cancel: () => canceled++,
+    });
+    localStorage.clear();
+    const app = await startApp();
+    const alerts = await import("./spokenAlerts");
+    alerts.setSpokenAlerts({ ...alerts.getSpokenAlerts(), enabled: true });
+    await alerts.startSpokenAlerts();
+    await app.sendTelemetry(vehicle());
+    await app.sendTelemetry(vehicle({ armed: true, modeName: "Loiter" }));
+    expect(said).toEqual(["Armed"]); // "Mode Loiter" waits
+    alerts.setSpokenAlerts({ ...alerts.getSpokenAlerts(), enabled: false });
+    expect(canceled).toBe(1);
+    expect(said).toEqual(["Armed"]); // and is taken back
+
+    alerts.setSpokenAlerts({ ...alerts.getSpokenAlerts(), enabled: true });
+    await app.sendTelemetry(vehicle({ armed: false, modeName: "Loiter" }));
+    expect(said).toEqual(["Armed", "Disarmed"]);
+    app.telemetry.linkStore.set({ ...app.telemetry.linkStore.get(), playback: true });
+    expect(canceled).toBe(2);
   });
 
   it("says nothing while a telemetry log is played back", async () => {

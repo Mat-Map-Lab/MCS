@@ -8,8 +8,8 @@
 // Logic functions' own "Say" action is separate (always on); both use the voice chosen here
 // (core/speech.ts). `vehicleAlerts` is pure: tested in spokenAlerts.test.ts.
 import { onEvent } from "./events";
-import { getSetting, setSetting, useSetting } from "./settings";
-import { speak } from "./speech";
+import { getSetting, setSetting, subscribeSetting, useSetting } from "./settings";
+import { speak, stopSpeaking } from "./speech";
 import { linkStore, snapshotStore } from "./telemetry";
 import { type Units, convert, getUnits } from "./units";
 import type { StatusText, VehicleState } from "./types";
@@ -187,16 +187,27 @@ let started = false;
 
 const prefix = (sysid: number) => (snapshotStore.get().vehicles.length > 1 ? `Vehicle ${sysid}, ` : "");
 
+/** Alerts are turned off, or a telemetry log is played back. */
+const isQuiet = (s: SpokenAlerts = getSpokenAlerts()) => !s.enabled || linkStore.get().playback;
+
+/** Going quiet takes back the alerts still waiting or being said (a logic function's "Say" goes on). */
+let wasQuiet = true;
+function onQuietChange() {
+  const quiet = isQuiet();
+  if (quiet && !wasQuiet) stopSpeaking("alert");
+  wasQuiet = quiet;
+}
+
 function onSnapshot() {
   const s = getSpokenAlerts();
   const now = Date.now();
-  const quiet = !s.enabled || linkStore.get().playback;
+  const quiet = isQuiet(s);
   const seen = new Set<number>();
   for (const v of snapshotStore.get().vehicles) {
     seen.add(v.sysid);
     const { say, track } = vehicleAlerts(tracks.get(v.sysid), v, s, now);
     tracks.set(v.sysid, track);
-    if (!quiet) for (const line of say) speak(prefix(v.sysid) + line);
+    if (!quiet) for (const line of say) speak(prefix(v.sysid) + line, "alert");
   }
   // A vehicle gone from the list (link closed): heard again later counts as first heard.
   for (const id of [...tracks.keys()]) if (!seen.has(id)) tracks.delete(id);
@@ -204,20 +215,24 @@ function onSnapshot() {
 
 function onStatusText(m: StatusText) {
   const s = getSpokenAlerts();
-  if (!s.enabled || linkStore.get().playback || !saysMessage(m, s)) return;
+  if (isQuiet(s) || !saysMessage(m, s)) return;
   const key = `${m.sysid}:${m.text}`;
   const now = Date.now();
   const last = messageSaidAt.get(key);
   if (last !== undefined && now - last < MESSAGE_REPEAT_MS) return;
   messageSaidAt.set(key, now);
   if (messageSaidAt.size > 200) for (const [k, at] of messageSaidAt) if (now - at >= MESSAGE_REPEAT_MS) messageSaidAt.delete(k);
-  speak(prefix(m.sysid) + m.text);
+  speak(prefix(m.sysid) + m.text, "alert");
 }
 
-/** Start reading out alerts (main.tsx, once). */
+/** Start reading out alerts (main.tsx, once, after startTelemetry has read the link status, so a
+ *  log being played back is known before the first snapshot is looked at). */
 export async function startSpokenAlerts() {
   if (started) return;
   started = true;
+  wasQuiet = isQuiet();
+  subscribeSetting(SPOKEN_ALERTS_KEY, onQuietChange);
+  linkStore.subscribe(onQuietChange);
   snapshotStore.subscribe(onSnapshot);
   await onEvent("status-text", onStatusText);
 }
