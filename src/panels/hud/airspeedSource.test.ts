@@ -74,7 +74,7 @@ describe("airspeed source flag", () => {
   });
 
   it("synthetic mode before a wind estimate: ---", () => {
-    const { texts } = draw("speed", vehicle({ airspeed: 31, syntheticAirspeed: null }), { speedSource: "synthetic" });
+    const { texts } = draw("speed", vehicle({ airspeed: 31, airspeedSource: "sensor", tecsAirspeed: 31, syntheticAirspeed: null }), { speedSource: "synthetic" });
     expect(texts.map((t) => t.s)).toContain("---");
     expect(texts.map((t) => t.s)).not.toContain("31");
   });

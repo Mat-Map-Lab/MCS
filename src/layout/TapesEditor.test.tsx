@@ -76,7 +76,7 @@ describe("speed tape value", () => {
     expect(f(v({ airspeedSource: "synthetic", tecsAirspeed: 25 }), "reported")).toEqual({ value: 30, dim: true });
     expect(f(v({ airspeedSource: "synthetic", tecsAirspeed: 25 }), "synthetic")).toEqual({ value: 25, dim: false });
     expect(f(v({ airspeedSource: "sensor", tecsAirspeed: 30 }), "synthetic")).toEqual({ value: 25, dim: true });
-    expect(f(v({ syntheticAirspeed: null }), "synthetic")).toEqual({ value: null, dim: true }); // no wind yet: "---"
+    expect(f(v({ airspeedSource: "sensor", tecsAirspeed: 30, syntheticAirspeed: null }), "synthetic")).toEqual({ value: null, dim: true }); // no wind yet: "---"
     expect(f(v({}), "reported")).toEqual({ value: 30, dim: false });
   });
   it("falls back to dimmed reported airspeed when TECS uses a synthetic estimate MCS cannot calculate", async () => {
@@ -84,6 +84,15 @@ describe("speed tape value", () => {
     const noEstimate = v({ airspeedSource: "synthetic", tecsAirspeed: null, syntheticAirspeed: null });
     expect(style.speedTapeValue(noEstimate, "autopilot")).toEqual({ value: 30, dim: true });
     expect(style.speedTapeValue(noEstimate, "reported")).toEqual({ value: 30, dim: true });
+  });
+
+  it("unknown source (PX4 and others): the reported airspeed in every mode, with or without an estimate", async () => {
+    const { style } = await open();
+    for (const syntheticAirspeed of [null, 25]) {
+      for (const mode of style.SPEED_SOURCES) {
+        expect(style.speedTapeValue(v({ syntheticAirspeed }), mode)).toEqual({ value: 30, dim: false });
+      }
+    }
   });
 
   it("keeps zero as a valid TECS estimate", async () => {

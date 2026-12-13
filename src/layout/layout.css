@@ -88,6 +88,16 @@
 .hud-side-elements .side-head .small { font-weight: 400; }
 .hud-element-list { overflow: auto; padding: 4px; max-height: 280px; }
 .hud-empty { padding: 4px 6px; }
+/* Too narrow for three columns (the window's 800 px minimum leaves the HUD ~60 px): the HUD on
+   top at full width, the left and right columns side by side under it. */
+.layout-body:has(> .hud-editor) { container-type: inline-size; }
+@container (max-width: 1000px) {
+  .hud-editor { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 42%); }
+  .hud-editor-main { grid-column: 1 / -1; grid-row: 1; }
+  .hud-editor-side { width: auto; grid-row: 2; border-top: 1px solid var(--border); }
+  .hud-editor-side.left { grid-column: 1; border-right: 1px solid var(--border); }
+  .hud-editor-side.right { grid-column: 2; border-left: none; }
+}
 /* Under the HUD: the elements in its middle third. */
 .hud-center-bar { flex: none; display: flex; align-items: flex-start; gap: 8px; padding: 6px 10px; border-top: 1px solid var(--border); background: var(--bg-panel); }
 .hud-center-title { font-weight: 700; padding: 4px 0; flex: none; }

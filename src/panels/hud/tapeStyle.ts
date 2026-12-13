@@ -174,18 +174,18 @@ export interface AirspeedFields {
  *  it is dimmed: whenever the autopilot is known not to fly on the number shown. `tecsAirspeed`
  *  is the very value shown when it is the one used (Rust copies it), so equality tells. */
 export function speedTapeValue(v: AirspeedFields, mode: SpeedTapeSource): { value: number | null; dim: boolean } {
-  const known = v.airspeedSource !== null;
+  // Source unknown (PX4 and others, or an ArduPlane before SYS_STATUS): the reported airspeed
+  // in every mode, as nothing better is known.
+  if (v.airspeedSource === null) return { value: v.airspeed, dim: false };
   const used = v.tecsAirspeed;
   switch (mode) {
     case "autopilot":
-      // PX4 and others: the reported airspeed, as nothing better is known.
-      if (!known) return { value: v.airspeed, dim: false };
       return used !== null ? { value: used, dim: false } : { value: v.airspeed, dim: true };
     case "reported":
-      return { value: v.airspeed, dim: known && used !== v.airspeed };
+      return { value: v.airspeed, dim: used !== v.airspeed };
     case "synthetic": {
       const s = v.syntheticAirspeed;
-      return s === null ? { value: null, dim: true } : { value: s, dim: known && used !== s };
+      return s === null ? { value: null, dim: true } : { value: s, dim: used !== s };
     }
   }
 }
