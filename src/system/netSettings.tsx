@@ -1,6 +1,6 @@
 // The network settings' editors (RFC #148), one component each and used everywhere the setting
 // is offered (mcs-features): the state (the top bar's status menu, SYSTEM > Online services) and a
-// group's setting (SYSTEM > Online services; Google and Bing also on SYSTEM > Settings).
+// group's setting (SYSTEM > Online services).
 import { useState } from "react";
 import { api } from "../core/api";
 import { STATE_LABELS, networkStore, setNetworkState } from "../core/network";
@@ -24,6 +24,17 @@ const STATE_HINTS: Record<NetworkState, string> = {
   mirrorsOnly: "Only the mirrors and tile servers you or your organization set",
   off: "Nothing leaves this PC: maps and terrain from what is already on it",
 };
+
+/** Why a group's downloads can't happen now (null: they can, Ask first included: it asks). */
+export function useDownloadsBlocked(group: ServiceGroup): string | null {
+  const status = useStore(networkStore);
+  const overview = useStore(netOverviewStore);
+  if (status?.state === "off") return "MCS is offline (the network button at the top).";
+  const row = overview?.groups.find((g) => g.group === group);
+  if (row?.setting.value === "off") return `${row.label} is off${row.setting.locked ? " by your organization's policy" : " (above)"}.`;
+  if (status?.state === "mirrorsOnly" && row && !row.services.some((s) => s.mirror)) return `Mirrors only, and ${row.label} has no mirror (above).`;
+  return null;
+}
 
 /** Off / Mirrors only / Online. Vehicle links are never affected. */
 export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {

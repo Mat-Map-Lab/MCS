@@ -252,7 +252,7 @@ pub fn layer(name: &str) -> Option<&'static Layer> {
     LAYERS.iter().find(|l| l.name == name)
 }
 
-/// A tile server the user added (SYSTEM > Settings). Its name, attribution and whether it is a
+/// A tile server the user added (SYSTEM > Online services). Its name, attribution and whether it is a
 /// map or an overlay are the UI's business; Rust needs only where to fetch and where to cache.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

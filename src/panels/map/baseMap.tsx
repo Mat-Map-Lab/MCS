@@ -11,7 +11,6 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { MAP_ONLINE_KEY, mapsOnlineAgainStore } from "../../core/mapOnline";
 import { backOnlineStore, networkStore } from "../../core/network";
 import { WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
@@ -103,7 +102,6 @@ class ZoomLevelControl implements IControl {
 }
 
 export const MAP_TYPE_KEY = "map.type";
-export { MAP_ONLINE_KEY };
 
 /** Fresh install: over the former Meigs Field, Chicago (lon, lat; the user's chosen center). */
 const MEIGS_VIEW: View = { center: [-87.6084718, 41.8593747], zoom: 14 };
@@ -193,7 +191,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
       if (src instanceof RasterTileSource) src.setTiles([tileUrl(name, tileKey, reloadOf(name))]);
     }
   });
-  // Tile servers added / removed on SYSTEM > Settings.
+  // Tile servers added / removed on SYSTEM > Online services.
   const unsubCustom = customServersStore.subscribe(() => onStyleReady(map, () => syncCustomLayers(map, tileKey)));
   // Back online: load the chart again (new URL, so neither MapLibre nor the WebView reuses the
   // out-of-date tiles it has; the Rust side fetches stale ones again).
@@ -320,22 +318,18 @@ function useActiveOverlay(isChartType: boolean): { setting: OverlaySetting; defs
   return { setting, defs, def: def && !(isChartType && def.id === "sectional") ? def : null };
 }
 
-/** Map kind + source dropdowns, the web planner's Terrain box and the overlay menu. The type is shared by
+/** Map kind + source dropdowns and the overlay menu. The type is shared by
  *  all maps unless `typeKey` gives a map its own (copies of the Flight Map); the overlay is always
  *  shared. */
 export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   const [mapType, setMapTypeSetting] = useSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id));
   const [kindSource, setKindSource] = useSetting<Record<string, string>>(KIND_SOURCE_KEY, {});
-  // The web planner: its own saved box (terrain only). The desktop app: a view of the network
-  // state Rust owns (core/network.ts; the top bar and SYSTEM > Online services change it too).
-  const [webOnline, setWebOnline] = useSetting(MAP_ONLINE_KEY, true);
+  // The network state Rust owns (core/network.ts; the top bar and SYSTEM > Online services change
+  // it). The web planner has none: always online.
   const net = useStore(networkStore);
-  const online = WEB ? webOnline : net ? net.state !== "off" : true;
+  const online = net ? net.state !== "off" : true;
   const custom = useStore(customServersStore);
   const policy = useStore(tilePolicyStore);
-  useEffect(() => {
-    if (WEB) api.setMapOnline(webOnline).catch(() => {});
-  }, [webOnline]);
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
@@ -353,17 +347,6 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
   const isChartType = active.id === SECTIONAL_TYPE;
   const { setting, defs, def } = useActiveOverlay(isChartType);
   const setOverlay = (o: OverlaySetting) => setSetting<OverlaySetting>(OVERLAY_KEY, o);
-  /** The web planner's Terrain box. */
-  const changeOnline = (on: boolean) => {
-    setWebOnline(on);
-    // Going online: once the backend knows, look up again the terrain found missing.
-    if (on) {
-      api
-        .setMapOnline(true)
-        .then(() => mapsOnlineAgainStore.update((n) => n + 1))
-        .catch(() => {});
-    }
-  };
   const builtIn = defs.filter((d) => !d.id.startsWith("custom:"));
   const mine = defs.filter((d) => d.id.startsWith("custom:"));
   return (
@@ -393,21 +376,13 @@ export function MapTypeControls({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }
           {active.commercial && cachedOnly && (
             <span
               className="chart-advisory muted"
-              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Settings > Google and Bing maps.`}
+              title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Online services.`}
             >
               {active.source}: cached tiles only
             </span>
           )}
         </span>
       </span>
-      {/* The web planner has no cache: its tiles always come from the sources, so this box there
-          turns only terrain downloads on and off (web/terrain.ts, #126). The desktop app has no
-          box: the network status in the top bar is its one switch (RFC #148). */}
-      {WEB && (
-        <label title="Download the ground heights not already loaded in this page (AWS Terrain Tiles), for the Ground readout, the slope and clearance checks and the Mission Graph. Off: nothing is asked for, so the provider doesn't see where you plan. Map tiles always load from their sources.">
-          <input type="checkbox" checked={online} onChange={(e) => changeOnline(e.target.checked)} /> Terrain
-        </label>
-      )}
       <span className="map-overlay">
         <select
           value={def?.id ?? "none"}

@@ -157,10 +157,10 @@ The map toolbar picks the kind of map (satellite, street map, topographic, FAA V
 and its source. The default sources are open data that may be downloaded freely: Sentinel-2
 cloudless (EOX, CC BY 4.0) and USGS imagery, OpenStreetMap, USGS topo and the FAA charts; each
 map shows its attribution. Google and Bing tiles already in the folder are shown, but MCS
-downloads new ones only if you turn that on in **SYSTEM > Settings** (or **SYSTEM > Online
-services**) after reading why (their tile servers aren't offered to other programs; an
-administrator can lock it off for a PC with the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). **SYSTEM > Settings** also adds your
-own tile servers (your organization's imagery, a server on a closed network).
+downloads new ones only if you turn that on in **SYSTEM > Online services** after reading why
+(their tile servers aren't offered to other programs; an administrator can lock it off for a PC
+with the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). The same page adds your own tile
+servers (your organization's imagery, a server on a closed network).
 
 The overlay menu next to the map type lays the FAA VFR sectional, a weather radar or one of your own
 overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD
@@ -171,7 +171,7 @@ Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. Play / pause and a sl
 hour, and the note under the map menus says how old the latest frame is (a caution from 15
 minutes on). Radar is kept in memory only, never saved in the data folder. It is for situational
 awareness, not a weather briefing. If a radar service refuses requests (too many), MCS leaves
-it alone for a few minutes and the note says so. A tile server added in **SYSTEM > Settings** as "Overlay
+it alone for a few minutes and the note says so. A tile server added in **SYSTEM > Online services** as "Overlay
 (static)" or "Overlay (loop)" (time-stamped frames, `{time}` in its address) appears in the same
 menu.
 

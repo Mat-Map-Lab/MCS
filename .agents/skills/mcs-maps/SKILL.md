@@ -20,7 +20,7 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   when the cache has its tiles (`shownMapTypes`; Rust `layers_present` counts non-empty folders)
   or downloads are on; a saved choice not offered shows the default and is kept. Missing tiles
   download only when the user sets their `mcs-net` group (Google, Bing; default Off) On or
-  Ask first, after the notice (`GroupSettingField`, on SYSTEM > Settings and > Online services),
+  Ask first, after the notice (`GroupSettingField`, SYSTEM > Online services),
   and never when the policy locks it Off (`HKLM\Software\MCS` DWORD `CommercialTileDownloads` =
   0, or a locked group: `mcs-network`). Every layer
   shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the

@@ -36,9 +36,10 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
 ## UI
 - The app wiring is `src-tauri/src/net.rs`; the UI reads it through `src/core/network.ts`. The
   state's editor and a group's editor are in `src/system/netSettings.tsx`, used by the top bar's
-  indicator and SYSTEM > Online services (the maps have no box of their own; the web planner's
-  Terrain box is its own); Google / Bing also on SYSTEM >
-  Settings (`mcs-features`: one editor everywhere).
+  indicator and SYSTEM > Online services (the maps have no switch of their own; the web planner
+  always downloads terrain). That page also holds Google / Bing (their groups), the user's tile
+  servers (`src/system/TileServersEditor.tsx`) and the parameter dictionaries, whose downloads
+  say why while blocked (`useDownloadsBlocked`).
 - Outside links open only through `openExternal` (`src/core/externalLinks.ts`); while offline or
   locked, their address is copied instead. Every window installs the link guard.
 - The WebView's CSP (`src-tauri/tauri.conf.json`) allows only MCS's own protocols: nothing in

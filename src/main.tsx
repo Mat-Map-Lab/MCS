@@ -123,7 +123,8 @@ if (WEB) {
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
 
-// The data folder (map tiles + terrain, SYSTEM > Settings), the user's tile servers and whether
+// The data folder (map tiles + terrain, SYSTEM > Settings), the user's tile servers (SYSTEM >
+// Online services) and whether
 // Google / Bing tiles download are set before any map asks for a tile (a tile refused because
 // Rust didn't know yet would not be asked for again). Quick calls; the timeout only guards
 // against a folder on a drive that doesn't answer.

@@ -125,7 +125,7 @@ export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every 
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Settings), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 

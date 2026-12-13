@@ -19,6 +19,8 @@ async function open(opts: { mirrorLocked?: boolean; refuseMirror?: string } = {}
     { group: "google", label: "Google", setting: { value: "off", locked: false }, services: [service({ service: "googleMaps", label: "Google tiles", hosts: ["mt0.google.com"], commercial: true, stats: { requests: 0, failed: 0, refused: 0, lastRequestMs: null } })] },
     { group: "bing", label: "Bing", setting: { value: "off", locked: false }, services: [] },
     { group: "noaa", label: "NOAA", setting: { value: "ask", locked: true }, services: [] },
+    { group: "userServers", label: "Your tile servers", setting: { value: "on", locked: false }, services: [] },
+    { group: "arduPilotDownloads", label: "ArduPilot downloads", setting: { value: "off", locked: false }, services: [] },
   ];
   if (opts.mirrorLocked) groups[0].services[0].mirror = { value: "https://tiles.example.org", locked: true };
   const app = await startApp({
@@ -37,6 +39,7 @@ async function open(opts: { mirrorLocked?: boolean; refuseMirror?: string } = {}
         if (opts.refuseMirror) throw opts.refuseMirror;
         return null;
       }
+      if (cmd === "param_docs_catalog") return [{ firmware: "ArduPlane", latestDate: null, releases: [{ version: "4.6.3", cached: false }], listed: true }];
       if (cmd === "tile_policy") return { commercialDownloads: groups[1].setting.value !== "off", lockedOff: false };
       return undefined;
     },
@@ -74,6 +77,8 @@ describe("SYSTEM > Online services", () => {
   it("saves a mirror, and shows Rust's reason when refused", async () => {
     const app = await open();
     await page();
+    expect(screen.queryByRole("textbox", { name: "OpenStreetMap tiles: mirror" })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: "Mirror…" })[0]);
     const box = screen.getByRole("textbox", { name: "OpenStreetMap tiles: mirror" });
     fireEvent.change(box, { target: { value: "https://tiles.example.org" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
@@ -83,6 +88,7 @@ describe("SYSTEM > Online services", () => {
     cleanup();
     await open({ refuseMirror: "a mirror must start with https://" });
     await page();
+    fireEvent.click(screen.getAllByRole("button", { name: "Mirror…" })[0]);
     fireEvent.change(screen.getByRole("textbox", { name: "OpenStreetMap tiles: mirror" }), { target: { value: "ftp://x" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await settle();
@@ -97,23 +103,35 @@ describe("SYSTEM > Online services", () => {
   });
 });
 
-describe("the Google setting", () => {
-  // mcs-features: one editor on every page that offers it.
-  it("is the same on SYSTEM > Online services and SYSTEM > Settings, notice included", async () => {
-    for (const where of ["OnlineServices", "MapSourceSettings"] as const) {
-      cleanup();
-      const app = await open();
-      const mod = await import(`./${where}`);
-      const Page = mod[where] as () => React.JSX.Element;
-      render(<Page />);
-      await settle();
-      const google = screen.getByRole("combobox", { name: "Google: downloads" });
-      expect([...google.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["On", "Ask first", "Off"]);
-      fireEvent.change(google, { target: { value: "ask" } });
-      expect(screen.getByRole("alertdialog")).toHaveTextContent("You are responsible for complying");
-      fireEvent.click(screen.getByRole("button", { name: "I understand, turn on" }));
-      await settle();
-      expect(app.commands().find((c) => c.cmd === "net_set_group")?.args).toEqual({ group: "google", setting: "ask" });
-    }
+describe("what MCS downloads", () => {
+  it("Google asks for its terms first: Cancel changes nothing", async () => {
+    const app = await open();
+    await page();
+    const google = screen.getByRole("combobox", { name: "Google: downloads" });
+    expect([...google.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["On", "Ask first", "Off"]);
+    fireEvent.change(google, { target: { value: "on" } });
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("You are responsible for complying");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await settle();
+    expect(app.commands().some((c) => c.cmd === "net_set_group")).toBe(false);
+    fireEvent.change(google, { target: { value: "ask" } });
+    fireEvent.click(screen.getByRole("button", { name: "I understand, turn on" }));
+    await settle();
+    expect(app.commands().find((c) => c.cmd === "net_set_group")?.args).toEqual({ group: "google", setting: "ask" });
+  });
+
+  it("the user's tile servers are edited in their group", async () => {
+    await open();
+    await page();
+    const card = screen.getByRole("region", { name: "Your tile servers" });
+    expect(card).toContainElement(screen.getByRole("button", { name: "Add a tile server…" }));
+  });
+
+  it("parameter dictionaries can't be downloaded while ArduPilot downloads are off", async () => {
+    await open();
+    await page();
+    expect(screen.getByText(/Downloads off: ArduPilot downloads is off/)).toBeInTheDocument();
+    for (const b of screen.getAllByRole("button", { name: "Download" })) expect(b).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Export…" })).toBeEnabled();
   });
 });

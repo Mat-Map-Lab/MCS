@@ -57,15 +57,26 @@
 .param-docs-add select { min-width: 90px; }
 .param-docs-busy { width: 84px; }
 .param-docs-files { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.custom-servers { border-collapse: collapse; max-width: 640px; width: 100%; margin-bottom: 8px; }
+/* SYSTEM > Online services > Your tile servers (TileServersEditor) */
+.tile-servers { padding: 0 10px 10px; }
+.tile-servers > p { margin: 4px 0 8px; }
+.custom-servers { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
 .custom-servers td { padding: 6px; border-top: 1px solid var(--border); vertical-align: top; }
 .custom-servers td:last-child { text-align: right; }
 .custom-servers .system-path-text { word-break: break-all; }
-.custom-server-form { display: grid; grid-template-columns: 1fr auto; gap: 6px; max-width: 640px; align-items: center; }
-.custom-server-form > input[aria-label="Address"], .custom-server-form > input[aria-label="Attribution"] { grid-column: 1 / -1; }
-.custom-server-form input[type="number"] { width: 52px; }
+.custom-server-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; align-items: end; padding: 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-input); }
+.csf-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.csf-field > span { font-size: 11px; color: var(--text-muted); }
+.csf-field input[type="text"], .csf-field select { width: 100%; box-sizing: border-box; }
+.csf-field input[type="number"] { width: 64px; }
+.csf-wide { grid-column: 1 / -1; }
+.csf-check { display: flex; align-items: center; gap: 6px; padding-bottom: 3px; }
+.csf-help summary { cursor: pointer; }
+.csf-help p { margin: 4px 0 0; }
+.csf-buttons { display: flex; gap: 8px; }
+.custom-server-form input[type="number"] { width: 64px; }
 /* "Overlay (loop)": the frames' time format, step, number and delay, on their own row. */
-.custom-server-loop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.custom-server-loop { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 /* SYSTEM > Plugins */
 .plugins-nav { overflow-y: auto; }
 .plugins-nav .layout-nav-desc.bad { color: var(--danger); }
@@ -135,12 +146,24 @@
 .system-spoken-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 18px; margin: 4px 0 10px 24px; }
 
 /* SYSTEM > Online services (OnlineServices.tsx). */
-.net-state-choice { display: flex; flex-direction: column; gap: 4px; }
-.net-services { width: 100%; border-collapse: collapse; }
-.net-services td { padding: 3px 6px; vertical-align: middle; }
-.net-services tr.net-group td { padding-top: 10px; border-top: 1px solid var(--border); }
-.net-services .net-service { padding-left: 18px; }
+.net-state-choice { display: flex; flex-direction: column; gap: 6px; }
+.net-facts { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; color: var(--text-muted); font-size: 12px; }
+.net-groups { display: flex; flex-direction: column; gap: 10px; }
+.net-group { border: 1px solid var(--border); border-radius: 4px; }
+.net-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 10px; background: var(--hover); border-bottom: 1px solid var(--border); }
+.net-group-head .net-group-field { margin-right: 0; }
+.net-group-head .net-group-field { align-items: flex-end; }
+.net-group-head .system-notice { max-width: 460px; }
+.net-group-note { margin: 6px 10px 0 !important; max-width: none !important; }
+.net-service { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px; align-items: center; gap: 4px 12px; padding: 6px 10px; }
+.net-service + .net-service { border-top: 1px solid var(--border); }
+.net-service-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.net-service-name { display: flex; align-items: center; gap: 6px; }
+.net-hosts { overflow-wrap: anywhere; }
+.net-tag { padding: 0 6px; border-radius: 8px; background: var(--chip); color: var(--text-muted); font-size: 10px; }
+.net-counts { white-space: nowrap; text-align: right; }
+.net-mirror-open { width: 76px; }
+.net-mirror-row { grid-column: 1 / -1; }
 .net-mirror { display: flex; gap: 4px; }
-.net-mirror input { width: 240px; }
-.net-counts { white-space: nowrap; }
+.net-mirror input { flex: 1; min-width: 0; }
 .net-group-field { display: inline-flex; flex-direction: column; gap: 6px; margin-right: 16px; }
