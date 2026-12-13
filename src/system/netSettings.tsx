@@ -3,7 +3,7 @@
 // group's setting (SYSTEM > Online services).
 import { useId, useState } from "react";
 import { api } from "../core/api";
-import { STATE_LABELS, networkStore, setNetworkState } from "../core/network";
+import { STATE_LABELS, networkStore, setNetworkState, userChoseNetwork } from "../core/network";
 import { createStore, useStore } from "../core/store";
 import type { GroupSetting, NetOverview, NetworkState, ServiceGroup } from "../core/types";
 import { refreshTilePolicy } from "../panels/map/tilePolicy";
@@ -90,6 +90,7 @@ export function GroupSettingField({ group, label }: { group: ServiceGroup; label
   const { value, locked } = row.setting;
   const save = (setting: GroupSetting) => {
     setNotice(null);
+    userChoseNetwork();
     api
       .netSetGroup(group, setting)
       .then(() => Promise.all([refreshNetOverview(), COMMERCIAL.includes(group) ? refreshTilePolicy() : null]))

@@ -37,9 +37,17 @@ export function startNetwork() {
 
 /** Change the state (Off / Mirrors only / Online). Rejects while the policy locks it. */
 export async function setNetworkState(network: NetworkState): Promise<NetStatus> {
+  userChoseNetwork();
   const s = await api.netSetState(network);
   adopt(s);
   return s;
+}
+
+/** The user chose a network setting (the state, a group): the old UI settings are never handed
+ *  over after that, even if their hand-over failed, so they can't undo the choice at the next
+ *  start. */
+export function userChoseNetwork() {
+  if (!WEB) setSetting(NET_MIGRATED_KEY, true);
 }
 
 /** Offline by choice or by policy, or the policy locks the state: outside links aren't opened

@@ -164,6 +164,16 @@ describe("the old network settings", () => {
     expect(localStorage.getItem("mcs.net.migrated.v1")).toBe("true");
   });
 
+  it("are never handed over after the user chose a network setting", async () => {
+    localStorage.setItem("mcs.map.online", "false");
+    localStorage.setItem("mcs.map.commercialTiles", "true");
+    const { app, network } = await open();
+    await network.setNetworkState("online");
+    await network.migrateNetworkSettings();
+    expect(app.commands().filter((c) => c.cmd === "net_set_state").map((c) => c.args)).toEqual([{ network: "online" }]);
+    expect(app.commands().some((c) => c.cmd === "set_commercial_tiles")).toBe(false);
+  });
+
   it("change nothing on a PC that never turned them", async () => {
     const { app, network } = await open();
     await network.migrateNetworkSettings();

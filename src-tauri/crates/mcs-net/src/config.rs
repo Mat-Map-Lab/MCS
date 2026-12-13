@@ -111,6 +111,8 @@ struct Config {
     session: Session,
     /// Where the user's settings are saved (None: not saved, e.g. tests).
     file: Option<PathBuf>,
+    /// Saving is off this session (unreadable settings that couldn't be kept): why.
+    no_save: Option<String>,
 }
 
 static CONFIG: Mutex<Option<Config>> = Mutex::new(None);
@@ -123,7 +125,7 @@ fn with<T>(f: impl FnOnce(&mut Config) -> T) -> T {
 /// Start with the user's settings saved in `file` (read now, written on every change) and the
 /// administrator's `policy`. A missing file is a new install: the policy's state or Online.
 pub fn init(file: Option<PathBuf>, policy: Policy) {
-    let (user, file) = load_user(file);
+    let (user, file, no_save) = load_user(file);
     let new_install = user.is_none();
     let mut user = user.unwrap_or_default();
     if new_install {
@@ -132,21 +134,24 @@ pub fn init(file: Option<PathBuf>, policy: Policy) {
         }
     }
     with(|c| {
-        *c = Config { user, policy, session: Session::default(), file };
+        *c = Config { user, policy, session: Session::default(), file, no_save };
     });
 }
 
 /// The saved settings (None: a new install) and where to save changes. Settings that are there
 /// but can't be read: offline until the user chooses (what was saved is unknown), the file kept
 /// beside first; if it can't be, nothing is saved over it this session.
-fn load_user(file: Option<PathBuf>) -> (Option<UserSettings>, Option<PathBuf>) {
-    let Some(f) = file else { return (None, None) };
+/// The third value: why saving is off this session (a change is then in force until MCS closes,
+/// and says so).
+fn load_user(file: Option<PathBuf>) -> (Option<UserSettings>, Option<PathBuf>, Option<String>) {
+    let Some(f) = file else { return (None, None, None) };
     match read_settings(&f) {
-        Ok(user) => (user, Some(f)),
+        Ok(user) => (user, Some(f), None),
         Err(e) => {
             log::error!("network settings in {} can't be read ({e}): offline until changed", f.display());
             let off = UserSettings { state: NetworkState::Off, ..Default::default() };
-            (Some(off), keep_unreadable(&f).then_some(f))
+            let no_save = (!keep_unreadable(&f)).then(|| format!("{} can't be read or kept", f.display()));
+            (Some(off), Some(f), no_save)
         }
     }
 }
@@ -180,6 +185,9 @@ fn read_settings(file: &std::path::Path) -> Result<Option<UserSettings>, String>
 /// Save the user's settings. A change that can't be saved stays in force until MCS closes, and
 /// the caller hears so (the next change tries again: it saves everything).
 fn save(c: &Config) -> Result<(), String> {
+    if let Some(why) = &c.no_save {
+        return Err(format!("in force until MCS closes, but not saved ({why})"));
+    }
     let Some(path) = &c.file else { return Ok(()) };
     let json = serde_json::to_vec_pretty(&c.user).map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent() {
@@ -483,18 +491,24 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("network.json");
         assert_eq!(read_settings(&file), Ok(None));
-        assert_eq!(load_user(Some(file.clone())), (None, Some(file.clone())));
+        assert_eq!(load_user(Some(file.clone())), (None, Some(file.clone()), None));
         std::fs::write(&file, "{ not json").unwrap();
         assert!(read_settings(&file).is_err());
         // Offline, kept beside, then saved to as usual.
-        let (user, save_to) = load_user(Some(file.clone()));
+        let (user, save_to, no_save) = load_user(Some(file.clone()));
         assert_eq!(user.map(|u| u.state), Some(NetworkState::Off));
-        assert_eq!(save_to.as_ref(), Some(&file));
+        assert_eq!((save_to.as_ref(), no_save), (Some(&file), None));
         assert_eq!(std::fs::read_to_string(file.with_extension("json.unreadable")).unwrap(), "{ not json");
         // Can't be kept (a folder where the copy goes): never saved over.
         std::fs::remove_file(file.with_extension("json.unreadable")).unwrap();
         std::fs::create_dir(file.with_extension("json.unreadable")).unwrap();
-        assert_eq!(load_user(Some(file.clone())).1, None);
+        let (user, save_to, no_save) = load_user(Some(file.clone()));
+        assert!(no_save.is_some());
+        // A change is in force, says it isn't saved, and doesn't touch the file.
+        let mut c = Config { user: user.unwrap(), file: save_to, no_save, ..Default::default() };
+        c.user.state = NetworkState::Online;
+        assert!(save(&c).unwrap_err().contains("not saved"));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "{ not json");
         let _ = std::fs::remove_dir_all(dir);
     }
 

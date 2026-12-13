@@ -8,7 +8,7 @@
 import { api } from "../../core/api";
 import { applyDataDir } from "../../core/dataDir";
 import { getSetting, setSetting } from "../../core/settings";
-import { migrateNetworkSettings } from "../../core/network";
+import { migrateNetworkSettings, userChoseNetwork } from "../../core/network";
 import { WEB } from "../../core/platform";
 import { createStore } from "../../core/store";
 import type { TilePolicy } from "../../core/types";
@@ -52,6 +52,7 @@ export function refreshTilePolicy(): Promise<TilePolicy> {
  *  stay in the menus. */
 export function setCommercialTiles(enabled: boolean): Promise<TilePolicy> {
   setSetting(COMMERCIAL_TILES_KEY, enabled);
+  userChoseNetwork();
   return api.setCommercialTiles(enabled).then(async (p) => {
     if (!p.commercialDownloads) await applyDataDir().catch(() => {});
     adopt(p);

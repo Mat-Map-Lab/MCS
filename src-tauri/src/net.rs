@@ -71,8 +71,7 @@ pub(crate) async fn net_overview() -> Result<NetOverview, String> {
 #[tauri::command]
 pub(crate) async fn net_set_state<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, network: NetworkState) -> Result<NetStatus, String> {
     // A choice that couldn't be saved is still in force: applied and shown, then the error.
-    let result = mcs_net::set_state(network);
-    apply_state(&state, mcs_net::config::state());
+    let result = set_and_apply(&state, network);
     let status = mcs_net::status();
     emit_ui(&app, status.clone());
     result.map(|_| status)
@@ -104,7 +103,15 @@ pub(crate) async fn net_pending_asks() -> Result<Vec<NetAsk>, String> {
 /// `set_map_online`, kept for the contract the web planner shares (its Terrain box): on is
 /// Online, off is Off. The desktop UI has no such box: it sets the state with `net_set_state`.
 pub(crate) fn set_online_box(state: &AppState, online: bool) -> Result<(), String> {
-    let now = mcs_net::set_state(if online { NetworkState::Online } else { NetworkState::Off })?;
-    apply_state(state, now);
-    Ok(())
+    set_and_apply(state, if online { NetworkState::Online } else { NetworkState::Off }).map(drop)
+}
+
+/// Set the state and apply the one in force to the maps and terrain, one change at a time (two
+/// at once could leave the maps offline while the gate is online).
+fn set_and_apply(state: &AppState, network: NetworkState) -> Result<NetworkState, String> {
+    static ONE_AT_A_TIME: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let result = mcs_net::set_state(network);
+    apply_state(state, mcs_net::config::state());
+    result
 }

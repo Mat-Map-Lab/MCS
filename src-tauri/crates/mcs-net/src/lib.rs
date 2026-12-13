@@ -189,9 +189,14 @@ pub fn answer(group: ServiceGroup, metered: bool, answer: AskAnswer) -> Result<(
         pending.remove(&(group, metered));
         config::answer(group, metered, answer)
     };
-    // Allowed (also when it couldn't be saved: it is in force): whatever paused after failing
-    // meanwhile may try now.
-    if answer != AskAnswer::NotNow {
+    // Allowed (also when it couldn't be saved: it is in force; not when refused, e.g. the policy
+    // locks the group): whatever paused after failing meanwhile may try now.
+    let allowed = match answer {
+        AskAnswer::NotNow => false,
+        AskAnswer::Allow if !metered => result.is_ok() || config::group_setting(group).value == GroupSetting::On,
+        _ => true,
+    };
+    if allowed {
         clear_no_connection(&services_of(group));
     }
     result
