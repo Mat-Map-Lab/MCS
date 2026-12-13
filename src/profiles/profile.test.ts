@@ -61,7 +61,7 @@ describe("every setting has a place", () => {
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.gcsSysid", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "logReview.drawer", "logReview.lastDir", "logReview.levels", "logReview.messages", "logReview.mission", "logReview.recent", "logReview.split", "logReview.view", "dronecan.checkUpdates", "dronecan.options.v1", "dronecan.port", "dronecan.tab", "hud.aoaZones.v1",
       "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1",
       "imu.rate", "imu.view", "imu.window", "layout.hud.grid", "layout.hud.preview",
@@ -213,6 +213,38 @@ describe("export and import", () => {
     ] });
     expect(get("layout.flightData.v2")).toEqual(layout("map"));
     expect(get("quick.fields@quick~old")).toBeUndefined();
+  });
+});
+
+describe("MCS defaults (built in)", () => {
+  it("puts screens, layouts and settings back to default; keeps your screens, logic, saved presets and This computer settings", async () => {
+    // A theme saved by an older MCS (its "MCS Default" colors as they were then).
+    put("theme.current.v1", { name: "MCS Default", scheme: "dark", fontSize: 13, colors: { "connect-bg": "#2b3a1c" } });
+    put("theme.presets.v1", [{ name: "Mine", scheme: "dark", fontSize: 13, colors: {} }]);
+    put("layout.flightData.v2", layout("hud", "quick~old"));
+    put("quick.fields@quick~old", ["x"]);
+    put("quick.fields", ["alt"]);
+    put("units.v2", { speed: "kts" });
+    put("params.groups", [{ name: "G", params: ["X"] }]);
+    put("conn.port", "COM7");
+    put("screens.v1", [{ id: "plan", label: "MY PLAN", icon: "⌖", kind: "workspace", builtIn: true }, { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, hidden: true }, { id: "s1", label: "MINE", icon: "◫", kind: "workspace", template: "empty" }]);
+    await boot({ rules: [rule({ name: "Mine", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] })] });
+    const plan = await importAll(P.defaultsProfile());
+    expect(plan.warnings).toEqual([]);
+    expect(get("theme.current.v1")).toBeUndefined();
+    expect(get("layout.flightData.v2")).toBeUndefined();
+    expect(get("quick.fields@quick~old")).toBeUndefined();
+    expect(get("quick.fields")).toBeUndefined();
+    expect(get("units.v2")).toBeUndefined();
+    // Kept: saved by name, or this computer's.
+    expect(get("theme.presets.v1")).toHaveLength(1);
+    expect(get("params.groups")).toHaveLength(1);
+    expect(get("conn.port")).toBe("COM7");
+    const screens = get("screens.v1") as { id: string; label: string; hidden?: boolean }[];
+    expect(screens[0]).toMatchObject({ id: "data", label: "DATA", hidden: false });
+    expect(screens.find((s) => s.id === "plan")?.label).toBe("PLAN");
+    expect(screens.some((s) => s.id === "s1")).toBe(true);
+    expect(app.engine.rulesStore.get().map((r) => r.name)).toEqual(["Mine"]);
   });
 });
 

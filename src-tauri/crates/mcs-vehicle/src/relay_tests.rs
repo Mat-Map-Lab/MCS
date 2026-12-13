@@ -401,14 +401,14 @@ fn a_request_for_a_message_mcs_has_is_answered_with_it() {
 fn a_secondary_with_mcss_system_id_is_flagged_and_announced_when_it_has_control() {
     let (relay, _, notes) = relay();
     let port = start(&relay, endpoint("a", udp_server(), RelayAccess::Monitor, true));
-    let gcs = Gcs::connect(port, GCS_SYSID);
+    let gcs = Gcs::connect(port, gcs_sysid());
     assert!(registered(&relay));
     assert!(relay.status().endpoints[0].clients[0].same_sysid_as_mcs);
     assert!(!notes.lock().unwrap().iter().any(|(sev, _)| *sev == 4), "monitor: shown, not announced");
 
     let mut ep = endpoint("a", RelayTransport::UdpServer { port, local_only: true }, RelayAccess::Control, true);
     relay.configure(&RelayConfig { enabled: true, endpoints: vec![ep.clone()] }).unwrap();
-    let gcs2 = Gcs::connect(port, GCS_SYSID);
+    let gcs2 = Gcs::connect(port, gcs_sysid());
     assert!(wait_until(|| notes.lock().unwrap().iter().any(|(sev, t)| *sev == 4 && t.contains("system id 255"))));
     gcs2.send(&gcs_heartbeat());
     gcs.send(&gcs_heartbeat());

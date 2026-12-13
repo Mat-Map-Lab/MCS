@@ -11,7 +11,7 @@
 //!   answered by MCS from what it overheard on the link, so a secondary has up-to-date data
 //!   without loading the radio. The relay never asks the vehicle for anything itself: what MCS
 //!   hasn't read (its parameter list, say) can't be answered.
-//! * A secondary using MCS's own system id (255) is flagged in the status, and announced while its
+//! * A secondary using MCS's own system id (255 unless changed) is flagged in the status, and announced while its
 //!   endpoint has control: the vehicle's answers to the two can't be told apart.
 //!
 //! Threads: one writer per endpoint (a bounded queue: a slow serial port drops telemetry, never
@@ -37,7 +37,7 @@ use serde::{Deserialize, Serialize};
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
 use crate::ftp;
-use crate::link::GCS_SYSID;
+use crate::link::gcs_sysid;
 use crate::params::id_str;
 use crate::vehicle::is_vehicle_heartbeat;
 
@@ -161,7 +161,7 @@ pub struct RelayClientStatus {
     /// Its MAVLink ids, once it sent something.
     pub sysid: Option<u8>,
     pub compid: Option<u8>,
-    /// It uses MCS's own system id (255): the vehicle's answers to either go to both.
+    /// It uses MCS's own system id (255 unless changed in SYSTEM > Settings): the vehicle's answers to either go to both.
     pub same_sysid_as_mcs: bool,
     /// Milliseconds since it last sent something (None: never).
     #[cfg_attr(feature = "ts", ts(type = "number | null"))]
@@ -580,7 +580,7 @@ impl Client {
             address: self.address.clone(),
             sysid: s.sysid,
             compid: s.compid,
-            same_sysid_as_mcs: s.sysid == Some(GCS_SYSID),
+            same_sysid_as_mcs: s.sysid == Some(gcs_sysid()),
             heard_ms_ago: s.heard.map(|t| t.elapsed().as_millis() as u64),
             to_vehicle: s.to_vehicle,
             blocked: s.blocked,
@@ -880,7 +880,7 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage
             s.sysid = Some(sysid);
             s.compid = Some(h.component_id);
         }
-        let warn = sysid == GCS_SYSID && settings.access == RelayAccess::Control && !s.warned_sysid;
+        let warn = sysid == gcs_sysid() && settings.access == RelayAccess::Control && !s.warned_sysid;
         if warn {
             s.warned_sysid = true;
         }
@@ -897,7 +897,7 @@ fn handle_inner(ep: &Arc<EpShared>, c: &Arc<Client>, h: MavHeader, m: MavMessage
         ep.say(
             4,
             format!(
-                "the ground station there uses system id {GCS_SYSID}, as MCS does: the vehicle's answers go to both. \
+                "the ground station there uses system id {sysid}, as MCS does: the vehicle's answers go to both. \
                  Give it another MAVLink system id in its settings"
             ),
         );

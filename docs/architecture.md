@@ -144,7 +144,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         arrival (a played log's time); the rate graphs want of the vehicle
                         (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
-                        component, in (reader) and out (Link's sent hook, as 255/190); field text
+                        component, in (reader) and out (Link's sent hook, as gcs_sysid()/190); field text
                         from the messages' serde form, only for the ones the panel has open
   src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
                         MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
