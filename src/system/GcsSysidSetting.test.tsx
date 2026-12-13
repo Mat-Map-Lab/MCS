@@ -50,5 +50,23 @@ describe("This GCS ID", () => {
     const { GcsSysidSetting } = await import("./GcsSysidSetting");
     render(<GcsSysidSetting />);
     expect(screen.getByText(/SYSID_MYGCS is 255, not 200/)).toBeInTheDocument();
+    expect(screen.queryByText(/SYSID_ENFORCE/)).toBeNull();
+  });
+
+  it("with SYSID_ENFORCE on, says the vehicle ignores parameter writes from this id too", async () => {
+    localStorage.clear();
+    localStorage.setItem("mcs.conn.gcsSysid", "254");
+    const v = vehicle();
+    const params = [
+      { name: "SYSID_MYGCS", value: 255, ptype: 4, default: null },
+      { name: "SYSID_ENFORCE", value: 1, ptype: 2, default: null },
+    ];
+    const app = await startApp({ reply: (cmd) => (cmd === "params_download" ? { params, hasDefaults: false, via: "ftp" } : undefined) });
+    await app.sendTelemetry(v);
+    const ps = await import("../vehicle/paramStore");
+    await ps.refreshParams({ sysid: v.sysid, compid: v.compid });
+    const { GcsSysidSetting } = await import("./GcsSysidSetting");
+    render(<GcsSysidSetting />);
+    expect(screen.getByText(/With SYSID_ENFORCE on it ignores everything this GCS sends, parameter writes too: set this id back to 255/)).toBeInTheDocument();
   });
 });

@@ -6,7 +6,11 @@
 // rehearsal of a lost link on a time line (which action the vehicle would be in, second by second).
 // The battery failsafe is Battery Monitor's own editor (BatteryFailsafe), not a copy.
 import { Fragment, useEffect, useState } from "react";
+import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
+import { useStore } from "../core/store";
+import { messagesStore } from "../core/telemetry";
+import { GcsSysidSetting } from "../system/GcsSysidSetting";
 import { BatteryFailsafe, useCells } from "./BatteryMonitor";
 import { type Monitor, monitors, reading } from "./battery";
 import { type GroupId, type Lane, type Live, groups, labelFrom, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
@@ -63,6 +67,7 @@ export function Failsafes() {
                   <ParamField key={f.name} name={f.name} label={f.label} bits={f.bits} st={st} w={w} />
                 ))}
               </div>
+              {g.id === "gcs" && <GcsSysidSetting />}
             </SetupSection>
           </div>
         ))}
@@ -131,6 +136,9 @@ function MonitorFailsafe({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWri
 function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undefined; st: SetupState; pending: boolean; onJump: (id: GroupId) => void }) {
   const { ls, st } = props;
   const span = rehearsalSpan(ls);
+  const [savedGcsId] = useSetting<unknown>(GCS_SYSID_KEY, GCS_SYSID_DEFAULT);
+  const messages = useStore(messagesStore);
+  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, messages };
   const [t, setT] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const rehearsing = t !== null;
@@ -199,7 +207,7 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
       </div>
       <div className={`fs-flow ${rehearsing ? "rehearsing" : ""}`}>
         {ls.map((lane) => (
-          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
+          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
         ))}
       </div>
     </SetupSection>

@@ -1,4 +1,5 @@
-// SYSTEM > Settings > This GCS ID: the MAVLink system id MCS sends with (core/gcsSysid.ts).
+// SYSTEM > Settings > This GCS ID: the MAVLink system id MCS sends with (core/gcsSysid.ts). The
+// same editor sits in VEHICLE > Failsafes' GCS section, to trip the GCS failsafe on the bench.
 // ArduPilot takes RC overrides and counts GCS-failsafe heartbeats only from its SYSID_MYGCS
 // (MAV_GCS_SYSID in newer firmware), so the section shows that parameter when it has been read.
 import { useEffect, useState } from "react";
@@ -20,6 +21,9 @@ export function GcsSysidSetting() {
 
   const params = useStore(paramStore);
   const vehicleParam = params.sysid !== null ? findParam(params.sysid, VEHICLE_GCS_PARAMS) : undefined;
+  // ArduPilot 4.5 / 4.6: SYSID_ENFORCE drops every message not from SYSID_MYGCS (accept_packet).
+  const enforce = params.sysid !== null ? findParam(params.sysid, ["SYSID_ENFORCE"]) : undefined;
+  const enforced = enforce?.value ? enforce.name : null;
 
   const apply = (text: string) => {
     const n = validGcsSysid(text.trim());
@@ -76,6 +80,7 @@ export function GcsSysidSetting() {
             <span className="warn">
               Vehicle {params.sysid}: {vehicleParam.name} is {vehicleParam.value}, not {id}. It ignores this GCS's RC overrides, and its GCS
               failsafe doesn't count this GCS's heartbeats.
+              {enforced && ` With ${enforced} on it ignores everything this GCS sends, parameter writes too: set this id back to ${vehicleParam.value} to change them.`}
             </span>
           )}
         </div>

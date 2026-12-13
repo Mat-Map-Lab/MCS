@@ -53,6 +53,12 @@ const CANDIDATES: { id: Exclude<GroupId, "battery">; title: string; blurb: strin
       { name: "FS_GCS_ENABLE", label: "GCS failsafe" },
       { name: "FS_GCS_ENABL", label: "GCS failsafe" },
       { name: "FS_GCS_TIMEOUT", label: "No GCS for" },
+      // Which GCS the vehicle counts (MCS's own id is the shared editor below these): with a
+      // different id, or enforcement on, the GCS failsafe can be tested on the bench.
+      { name: "MAV_GCS_SYSID", label: "Vehicle's GCS id" },
+      { name: "SYSID_MYGCS", label: "Vehicle's GCS id" },
+      { name: "SYSID_ENFORCE", label: "Only this GCS" },
+      { name: "MAV_OPTIONS", label: "MAVLink options", bits: true },
     ],
   },
   {
@@ -302,7 +308,7 @@ export interface Live {
 }
 
 /** How the vehicle stands against a lane's trigger now. */
-export function liveCheck(lane: Lane, get: Get, v: VehicleState | null): Live {
+export function liveCheck(lane: Lane, get: Get, v: VehicleState | null, gcs?: GcsContext): Live {
   if (!v?.connected) return { text: "Not connected", tripped: null };
   switch (lane.id) {
     case "radio": {
@@ -314,8 +320,7 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null): Live {
       return { text: `Throttle (ch ${ch}) ${pwm} µs`, tripped: !!thr && (thr.above ? pwm > thr.value : pwm < thr.value) };
     }
     case "gcs":
-      // We know when MCS last heard the vehicle, not whether the vehicle still hears MCS.
-      return { text: `MCS heard the vehicle ${(v.msSinceHeartbeat / 1000).toFixed(1)} s ago`, tripped: null };
+      return gcsCheck(get, v, gcs);
     case "ekf": {
       if (!v.ekf) return { text: "No EKF status reported", tripped: null };
       const e = v.ekf;
@@ -334,6 +339,46 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null): Live {
     default:
       return { text: "", tripped: null };
   }
+}
+
+/** What the GCS lane's live check needs beyond the vehicle state. */
+export interface GcsContext {
+  /** The MAVLink system id MCS sends with (SYSTEM > Settings > This GCS ID). */
+  gcsId: number;
+  /** The message log, newest first (core/telemetry messagesStore). */
+  messages: readonly { sysid: number; text: string; source: string }[];
+}
+
+// The vehicle's own word on its GCS failsafe, from ArduPilot's source (master, checked 2026-12):
+// Copter announce_failsafe "GCS Failsafe" / "GCS Failsafe - <action>" / "GCS + Battery Failsafe -
+// …"; Plane "GCS Failsafe On: <mode>" (older) / "GCS Failsafe On: switched to <mode>"; Rover
+// "GCS Failsafe"; Sub "MYGCS: heartbeat lost". All four clear with "GCS Failsafe Cleared"; Plane
+// 4.5 clears with "GCS Failsafe Off" (seen from a Cube Orange on ArduPlane 4.5.7).
+const GCS_FS_ON = /^(GCS( \+ Battery)? Failsafe(?! (Cleared|Off))|MYGCS: heartbeat lost)/;
+const GCS_FS_OFF = /^GCS Failsafe (Cleared|Off)/;
+
+/**
+ * The GCS lane: MCS hearing the vehicle says nothing about the vehicle hearing MCS. ArduPilot
+ * counts only heartbeats from its SYSID_MYGCS (MAV_GCS_SYSID) for the GCS failsafe
+ * (GCS_MAVLINK::handle_heartbeat, sysid_is_gcs), so a different id here is a GCS link lost to the
+ * vehicle; and the vehicle's latest GCS failsafe message says whether it has tripped.
+ */
+export function gcsCheck(get: Get, v: VehicleState, ctx?: GcsContext): Live {
+  const heard = `MCS heard the vehicle ${(v.msSinceHeartbeat / 1000).toFixed(1)} s ago`;
+  const last = ctx?.messages.find((m) => m.source === "vehicle" && m.sysid === v.sysid && (GCS_FS_ON.test(m.text) || GCS_FS_OFF.test(m.text)));
+  const reportedOn = last ? GCS_FS_ON.test(last.text) : null;
+  const name = get("MAV_GCS_SYSID") !== undefined ? "MAV_GCS_SYSID" : "SYSID_MYGCS";
+  const theirs = get(name);
+  // Newer firmware may take a range of ids (MAV_GCS_SYSID_HI): no verdict from the id then.
+  const mismatch = !!ctx && theirs !== undefined && get("MAV_GCS_SYSID_HI") === undefined && theirs !== ctx.gcsId;
+  if (mismatch) {
+    return {
+      text: `The vehicle only counts GCS ${num(theirs)}'s heartbeats (${name}); MCS sends as ${ctx.gcsId}${reportedOn ? ". It reports its GCS failsafe on" : ""}`,
+      tripped: true,
+    };
+  }
+  if (reportedOn) return { text: `The vehicle reports its GCS failsafe on: "${last!.text}"`, tripped: true };
+  return { text: reportedOn === false ? `${heard}; the vehicle cleared its GCS failsafe` : heard, tripped: null };
 }
 
 /** Copter's ekf_over_threshold (see the notes above). Null when it hangs on optical flow's

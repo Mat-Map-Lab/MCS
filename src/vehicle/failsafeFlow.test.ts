@@ -16,6 +16,11 @@ describe("failsafe groups", () => {
     expect(gs[0].fields.map((f) => f.name)).toEqual(["FS_THR_ENABLE", "FS_THR_VALUE"]);
     expect(gs[1].fields[0].bits).toBe(true);
   });
+
+  it("the GCS section has the vehicle's GCS id and its enforcement, to trip the GCS failsafe on the bench", () => {
+    const has = (n: string) => ["FS_GCS_ENABL", "SYSID_MYGCS", "SYSID_ENFORCE"].includes(n);
+    expect(groups(has)[0].fields.map((f) => f.name)).toEqual(["FS_GCS_ENABL", "SYSID_MYGCS", "SYSID_ENFORCE"]);
+  });
 });
 
 describe("failsafe flow", () => {
@@ -89,6 +94,26 @@ describe("failsafe live checks and status", () => {
   it("GCS: MCS can't tell whether the vehicle hears it", () => {
     const p = { FS_GCS_ENABLE: 1 };
     expect(liveCheck(lane(p, "gcs"), getter(p), vehicle()).tripped).toBe(null);
+  });
+
+  it("GCS: tripped when the vehicle counts another GCS id's heartbeats, or reports its failsafe on", () => {
+    const msg = (text: string, sysid = 1) => ({ sysid, text, source: "vehicle" });
+    const check = (p: Record<string, number>, gcsId: number, messages: { sysid: number; text: string; source: string }[] = []) =>
+      liveCheck(lane(p, "gcs"), getter(p), vehicle(), { gcsId, messages });
+    const p = { FS_GCS_ENABLE: 1, SYSID_MYGCS: 255 };
+    expect(check(p, 255).tripped).toBe(null);
+    expect(check(p, 254)).toEqual({ text: "The vehicle only counts GCS 255's heartbeats (SYSID_MYGCS); MCS sends as 254", tripped: true });
+    expect(check({ ...p, MAV_GCS_SYSID: 254 }, 254).tripped).toBe(null);
+    expect(check({ ...p, MAV_GCS_SYSID_HI: 255 }, 254).tripped).toBe(null); // a range: no verdict from the id
+    for (const t of ["GCS Failsafe On: RTL", "GCS Failsafe On: switched to RTL", "GCS Failsafe", "GCS Failsafe - Disarming", "GCS + Battery Failsafe - Continuing Landing", "MYGCS: heartbeat lost"]) {
+      expect(check(p, 255, [msg(t)]).tripped, t).toBe(true);
+    }
+    // The newest of on / cleared wins; another vehicle's messages and MCS's own don't count.
+    expect(check(p, 255, [msg("GCS Failsafe Cleared"), msg("GCS Failsafe On: RTL")])).toEqual({ text: "MCS heard the vehicle 0.1 s ago; the vehicle cleared its GCS failsafe", tripped: null });
+    expect(check(p, 255, [msg("GCS Failsafe Off"), msg("GCS Failsafe On: RTL")]).tripped).toBe(null); // Plane 4.5
+    expect(check(p, 255, [msg("PreArm: RC not calibrated"), msg("GCS Failsafe On: RTL")]).tripped).toBe(true);
+    expect(check(p, 255, [msg("GCS Failsafe On: RTL", 2)]).tripped).toBe(null);
+    expect(check(p, 255, [{ sysid: 1, text: "GCS Failsafe", source: "gcs" }]).tripped).toBe(null);
   });
 
   it("EKF follows Copter's ekf_over_threshold, including velocity alone at 2× without optical flow", () => {
