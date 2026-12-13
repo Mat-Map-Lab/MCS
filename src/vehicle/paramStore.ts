@@ -35,6 +35,9 @@ export interface ParamState {
   /** Vehicle connected while armed: its automatic read waits until it disarms (reading every
    *  parameter over a weak link in flight can take minutes). Refresh Params reads it now. */
   waitingForDisarm: number | null;
+  /** Counts the lists loaded (a read, a file): a write's reply is applied only to the list it was
+   *  sent from, never to one loaded meanwhile (another vehicle on the same link and ids). */
+  generation: number;
 }
 
 const empty: ParamState = {
@@ -52,6 +55,7 @@ const empty: ParamState = {
   writing: null,
   waitingForDisarm: null,
   error: null,
+  generation: 0,
 };
 
 export const paramStore = createStore<ParamState>(empty);
@@ -123,15 +127,38 @@ export function findParam(sysid: number, names: string[]): Param | undefined {
   return undefined;
 }
 
+/** Which autopilot list a write was meant for: the link, the vehicle and the list loaded. */
+export interface ParamTarget {
+  link: number;
+  sysid: number;
+  generation: number;
+}
+
+/** The list shown now as a write target (null: not an autopilot's list). */
+export function currentTarget(): ParamTarget | null {
+  const s = paramStore.get();
+  return s.sysid === null || s.component !== null ? null : { link: s.link, sysid: s.sysid, generation: s.generation };
+}
+
+/** The list shown is still the one `t` was taken from, on the link open now. */
+export function isCurrentTarget(t: ParamTarget): boolean {
+  const s = paramStore.get();
+  return s.sysid === t.sysid && s.component === null && s.link === t.link && s.generation === t.generation && onThisLink(s);
+}
+
 /** Write one parameter straight away (outside the pending edits): for buttons and logic
  *  functions. Needs the vehicle's parameter list (for the type). Done only when the vehicle
- *  reports the new value back; the list is updated with what it reports. Returns that value. */
-export async function writeParamNow(sysid: number, name: string, value: number): Promise<number> {
+ *  reports the new value back; the list is updated with what it reports, if it is still the list
+ *  the write was meant for (`target`, default the one shown now). Returns that value. */
+export async function writeParamNow(sysid: number, name: string, value: number, target: ParamTarget | null = currentTarget()): Promise<number> {
+  if (!target || target.sysid !== sysid || !isCurrentTarget(target)) throw new Error("The vehicle or its parameters changed: not written");
   const p = findParam(sysid, [name]);
   if (!p) throw new Error(`${name || "(no name)"} isn't in this vehicle's parameter list (read the parameters first)`);
-  const got = await api.paramSet(paramStore.get().link, sysid, null, name, value, p.ptype);
-  const cur = paramStore.get();
-  setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
+  const got = await api.paramSet(target.link, sysid, null, name, value, p.ptype);
+  if (isCurrentTarget(target)) {
+    const cur = paramStore.get();
+    setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
+  }
   if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
   return got;
 }
@@ -212,6 +239,7 @@ export async function refreshParams(target: ComponentId | null = selectedCompone
     const prev = paramStore.get();
     const keepPending = prev.sysid === sysid && prev.compid === compid ? prev.pending : new Map<string, number>();
     setParams(set.params, {
+      generation: paramStore.get().generation + 1,
       sysid,
       compid,
       link,
@@ -357,7 +385,12 @@ export async function writePending(): Promise<WriteResult> {
   const names = [...s.pending.keys()].sort((a, b) => Number(a.endsWith("_ENABLE")) - Number(b.endsWith("_ENABLE")) || naturalCompare(a, b));
   const result: WriteResult = { written: [], failed: [], rebootNeeded: [], enabledFeature: false };
   update({ writing: { done: 0, total: names.length } });
+  const generation = s.generation;
   for (const [i, name] of names.entries()) {
+    if (paramStore.get().generation !== generation) {
+      result.failed.push(`${name}: another parameter list was loaded meanwhile`);
+      continue;
+    }
     const p = paramStore.get().byName.get(name);
     const value = paramStore.get().pending.get(name);
     if (!p || value === undefined) continue;
@@ -368,6 +401,10 @@ export async function writePending(): Promise<WriteResult> {
     try {
       const got = await api.paramSet(s.link, s.sysid, s.compid, name, value, p.ptype);
       const cur = paramStore.get();
+      if (cur.generation !== generation) {
+        result.failed.push(`${name}: written, but another parameter list was loaded meanwhile`);
+        continue;
+      }
       const params = cur.params.map((x) => (x.name === name ? { ...x, value: got } : x));
       const pending = new Map(cur.pending);
       if (Math.abs(got - value) <= 1e-4 * Math.max(1, Math.abs(value))) {
@@ -414,7 +451,7 @@ export async function loadFile(path: string): Promise<FileLoadResult> {
     const file = path.split(/[\\/]/).pop() ?? path;
     setParams(
       entries.map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 6 : 9, default: null })),
-      { sysid: null, compid: null, component: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
+      { generation: s.generation + 1, sysid: null, compid: null, component: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
     );
     return { changed: 0, unchanged: entries.length, unknown: [] };
   }

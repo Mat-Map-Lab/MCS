@@ -8,10 +8,15 @@ import { startApp, vehicle, type App } from "../test/harness";
 
 let app: App;
 
+/** `setReply`: what param_set answers (default: the value sent, as a vehicle that took it). */
+let setReply: (value: number) => number = (value) => value;
+
 async function start(params: Record<string, number>, v: VehicleState, meta: Record<string, ParamMeta> = {}) {
   const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 4 : 9, default: null }));
+  setReply = (value) => value;
   app = await startApp({
     reply: (cmd, a) => {
+      if (cmd === "param_set") return setReply(a.value as number);
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: meta };
       if (cmd === "param_set") return a.value;
@@ -287,6 +292,39 @@ describe("Failsafes page", () => {
     await waitFor(() => expect(within(lane("gcs")).getByText("Enabled always RTL")).toHaveClass("now"));
     fireEvent.click(screen.getByText("Live"));
     await waitFor(() => expect(screen.getByText("Throttle (ch 3) 1100 µs")).toBeInTheDocument());
+  });
+
+  it("two quick check box clicks keep each other's bits", async () => {
+    await start(params, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    const bits = within(await screen.findByRole("group", { name: "FENCE_TYPE" }));
+    fireEvent.click(bits.getByLabelText("Polygon")); // 3 → 7
+    fireEvent.click(bits.getByLabelText("Max altitude")); // while that is in flight: 7 → 6
+    await waitFor(() => expect(writes()).toEqual([["FENCE_TYPE", 7], ["FENCE_TYPE", 6]]));
+  });
+
+  it("a write is not sent when another parameter list was loaded while asking", async () => {
+    const ps = await start(params, live({ armed: true }), meta);
+    const { writeSetupParam } = await import("./setupParams");
+    const confirm = async () => {
+      ps.paramStore.set({ ...ps.paramStore.get(), generation: ps.paramStore.get().generation + 1 }); // e.g. Refresh Params meanwhile
+      return true;
+    };
+    await expect(writeSetupParam("FS_THR_ENABLE", 3, confirm)).rejects.toThrow(/Another vehicle or parameter list/);
+    expect(writes()).toEqual([]);
+  });
+
+  it("a staged Full Parameter Tree edit is kept when the vehicle refuses the new value", async () => {
+    const ps = await start(params, live(), meta);
+    ps.setPending("FS_THR_ENABLE", 3);
+    setReply = () => 1; // the vehicle keeps its old value
+    const { writeSetupParam } = await import("./setupParams");
+    await expect(writeSetupParam("FS_THR_ENABLE", 0, async () => true)).rejects.toThrow(/kept FS_THR_ENABLE/);
+    expect(ps.paramStore.get().pending.get("FS_THR_ENABLE")).toBe(3);
+    setReply = (value) => value;
+    await writeSetupParam("FS_THR_ENABLE", 0, async () => true);
+    expect(ps.paramStore.get().pending.has("FS_THR_ENABLE")).toBe(false); // replaced once taken
   });
 
   it("the battery failsafe is one editor: the same settings on Failsafes and Battery Monitor, a change on one shows on the other", async () => {

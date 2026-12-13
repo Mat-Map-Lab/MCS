@@ -3,7 +3,7 @@
 // vehicle type), the "failsafe flow" each one sets up (what triggers it, then which action after
 // how long), and how close the vehicle is to tripping each one now.
 import type { ParamMeta, VehicleState } from "../core/types";
-import { monitors, reading } from "./battery";
+import { monitors, reading, toMah } from "./battery";
 import { rcMap } from "./radioCal";
 
 export type Get = (name: string) => number | undefined;
@@ -156,10 +156,16 @@ const secs = (s: number) => `${num(Number(s.toFixed(1)))} s`;
 //   then long (FS_LONG_ACTN after FS_LONG_TIMEOUT, drawn from the loss); the GCS
 //   failsafe has only the long stage: "FS_LONG_ACTN applies just as in the case of a long
 //   Throttle Failsafe", after FS_LONG_TIMEOUT (plane/docs/apms-failsafe-function).
-// - Rover: one action, FS_ACTION, for both; radio after FS_TIMEOUT (default 1 s), GCS after
-//   FS_GCS_TIMEOUT (default 5 s) (rover/docs/rover-failsafes).
-// - EKF (Copter, Rover): two of the compass / position / velocity variances above FS_EKF_THRESH
-//   for 1 s (common-ekf-inav-failsafe).
+// - Rover: one action, FS_ACTION, for both (rover/docs/rover-failsafes). From Rover-4.6.3's
+//   source: failsafe_trigger acts once a failsafe has lasted FS_TIMEOUT, so RC loss (no valid
+//   frame for 0.5 s, radio.cpp; throttle below FS_THR_VALUE at once) acts at 0.5 s + FS_TIMEOUT,
+//   and GCS loss (flagged after FS_GCS_TIMEOUT, Rover.cpp) at FS_GCS_TIMEOUT + FS_TIMEOUT.
+// - Plane reverses the throttle test when the throttle channel is reversed (rc_throttle_value_ok,
+//   Plane-4.6.3 radio.cpp); Copter and Rover don't.
+// - EKF (Copter-4.6.3 ekf_check.cpp, ekf_over_threshold): compass and velocity each vote when at
+//   or above FS_EKF_THRESH; velocity at 2× the threshold counts twice unless optical flow is
+//   healthy; position alone doesn't vote but trips with one vote. 2 votes, for 1 s (10 checks at
+//   10 Hz). Height variance doesn't count (common-ekf-inav-failsafe says "any two").
 
 /** Plane's long stage (the RC failsafe's second stage, the GCS failsafe's only one). */
 function planeLong(get: Get, label: Label): Stage[] {
@@ -176,12 +182,23 @@ function planeStages(get: Get, label: Label): Stage[] {
   return [...first, ...planeLong(get, label)];
 }
 
+/** Rover flags RC loss after this long with no valid frame (a constant in its radio.cpp). */
+const RC_LOST_S = { rover: 0.5 };
+
+/** The throttle failsafe value, and whether it trips above it (Plane, throttle channel reversed). */
+function throttleTest(get: Get): { value: number; above: boolean } | null {
+  const value = get("THR_FS_VALUE") ?? get("FS_THR_VALUE");
+  if (!value) return null;
+  const plane = get("THR_FS_VALUE") !== undefined;
+  return { value, above: plane && get(`RC${rcMap(get).throttle}_REVERSED`) === 1 };
+}
+
 function radioLane(get: Get, label: Label): Lane | null {
   const plane = get("FS_SHORT_ACTN") !== undefined;
   const enable = plane ? "THR_FAILSAFE" : "FS_THR_ENABLE";
   const en = get(enable);
-  const fsv = get("THR_FS_VALUE") ?? get("FS_THR_VALUE");
-  const trigger = `No RC${fsv ? `, or throttle below ${num(fsv)} µs` : ""}`;
+  const thr = throttleTest(get);
+  const trigger = `No RC${thr ? `, or throttle ${thr.above ? "above" : "below"} ${num(thr.value)} µs${thr.above ? " (reversed)" : ""}` : ""}`;
   const base = { id: "radio" as const, key: "radio", title: "Radio lost", timed: true };
   if (en !== undefined) {
     const on = en !== 0;
@@ -192,7 +209,7 @@ function radioLane(get: Get, label: Label): Lane | null {
     }
     const rover = get("FS_ACTION");
     if (rover !== undefined) {
-      const t = get("FS_TIMEOUT") ?? 1;
+      const t = RC_LOST_S.rover + (get("FS_TIMEOUT") ?? 1);
       return { ...base, trigger, on, stages: [{ when: `after ${secs(t)}`, action: label("FS_ACTION", rover), at: t }] };
     }
     const t = get("RC_FS_TIMEOUT") ?? 1;
@@ -215,7 +232,10 @@ function gcsLane(get: Get, label: Label): Lane | null {
   if (get("FS_LONG_ACTN") !== undefined) return { ...base, stages: planeLong(get, label), note: `Plane: the long stage only (${label(name, en)}).` };
   const t = get("FS_GCS_TIMEOUT") ?? 5;
   const rover = get("FS_ACTION");
-  if (rover !== undefined) return { ...base, stages: [{ when: `after ${secs(t)}`, action: label("FS_ACTION", rover), at: t }], note: en === 2 ? label(name, en) : undefined };
+  if (rover !== undefined) {
+    const at = t + (get("FS_TIMEOUT") ?? 1); // flagged after FS_GCS_TIMEOUT, acted on FS_TIMEOUT later
+    return { ...base, stages: [{ when: `after ${secs(at)}`, action: label("FS_ACTION", rover), at }], note: en === 2 ? label(name, en) : undefined };
+  }
   return { ...base, stages: [{ when: `after ${secs(t)}`, action: label(name, en), at: t }] };
 }
 
@@ -224,7 +244,7 @@ function ekfLane(get: Get, label: Label): Lane | null {
   if (act === undefined) return null;
   const thresh = get("FS_EKF_THRESH") ?? 0.8;
   const on = thresh > 0; // FS_EKF_THRESH 0 turns it off; FS_EKF_ACTION 0 still reports
-  return { id: "ekf", key: "ekf", title: "EKF bad", trigger: `Two of compass / position / velocity variances above ${num(thresh)}`, on, timed: false, stages: on ? [{ when: "for 1 s", action: label("FS_EKF_ACTION", act) }] : [] };
+  return { id: "ekf", key: "ekf", title: "EKF bad", trigger: `Compass and velocity variances, or position and one of them, at ${num(thresh)} or more (velocity alone at ${num(2 * thresh)} without optical flow)`, on, timed: false, stages: on ? [{ when: "for 1 s", action: label("FS_EKF_ACTION", act) }] : [] };
 }
 
 function batteryLanes(get: Get, label: Label): Lane[] {
@@ -289,25 +309,24 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null): Live {
       if (lane.title === "Pilot input lost") return { text: "Joystick input is sent by the GCS", tripped: null };
       const ch = rcMap(get).throttle;
       const pwm = v.rcChannels[ch - 1];
-      const fsv = get("THR_FS_VALUE") ?? get("FS_THR_VALUE") ?? 0;
+      const thr = throttleTest(get);
       if (!pwm) return { text: "No RC channels reported", tripped: null };
-      return { text: `Throttle (ch ${ch}) ${pwm} µs`, tripped: fsv > 0 && pwm < fsv };
+      return { text: `Throttle (ch ${ch}) ${pwm} µs`, tripped: !!thr && (thr.above ? pwm > thr.value : pwm < thr.value) };
     }
     case "gcs":
-      return { text: `Link up, heard ${(v.msSinceHeartbeat / 1000).toFixed(1)} s ago`, tripped: false };
+      // We know when MCS last heard the vehicle, not whether the vehicle still hears MCS.
+      return { text: `MCS heard the vehicle ${(v.msSinceHeartbeat / 1000).toFixed(1)} s ago`, tripped: null };
     case "ekf": {
       if (!v.ekf) return { text: "No EKF status reported", tripped: null };
-      // It trips on the second-worst of the three (two above the threshold).
-      const second = [v.ekf.compass, v.ekf.posHoriz, v.ekf.velocity].sort((a, b) => b - a)[1];
-      const thresh = get("FS_EKF_THRESH") ?? 0.8;
-      return { text: `Second-worst variance ${second.toFixed(2)}`, tripped: thresh > 0 && second > thresh };
+      const e = v.ekf;
+      const worst = `Compass ${e.compass.toFixed(2)}, velocity ${e.velocity.toFixed(2)}, position ${e.posHoriz.toFixed(2)}`;
+      return { text: worst, tripped: ekfOver(e.compass, e.velocity, e.posHoriz, get("FS_EKF_THRESH") ?? 0.8, get("FLOW_TYPE")) };
     }
     case "battery": {
       const m = monitors(get).find((x) => x.prefix === lane.key);
       const b = m ? reading(v, m.index) : null;
       if (!b) return { text: "No reading", tripped: null };
-      const low = get(`${lane.key}_LOW_VOLT`) ?? 0;
-      return { text: `${b.voltage.toFixed(2)} V now`, tripped: low > 0 && b.voltage < low };
+      return { text: `${b.voltage.toFixed(2)} V now`, tripped: batteryTripped(lane.key, get, b) };
     }
     case "fence":
       if (v.fenceBreached === null) return { text: "No fence status reported", tripped: null };
@@ -317,11 +336,43 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null): Live {
   }
 }
 
+/** Copter's ekf_over_threshold (see the notes above). Null when it hangs on optical flow's
+ *  health, which telemetry doesn't report (FLOW_TYPE set: a flow sensor may be healthy). */
+export function ekfOver(compass: number, velocity: number, position: number, thresh: number, flowType: number | undefined): boolean | null {
+  if (!(thresh > 0)) return false;
+  const base = Number(compass >= thresh);
+  const doubled = velocity >= 2 * thresh;
+  const votes = (vel: number) => base + vel;
+  const trips = (n: number) => n >= 2 || (position >= thresh && n >= 1);
+  const single = votes(velocity >= thresh ? 1 : 0);
+  if (!doubled) return trips(single);
+  if (!flowType) return trips(votes(2)); // no flow sensor: never healthy
+  return trips(single) || (trips(votes(2)) ? null : false);
+}
+
+/** Any configured low / critical voltage or capacity level crossed; null when one can't be
+ *  checked (no capacity count) and none crossed. */
+export function batteryTripped(p: string, get: Get, b: { voltage: number; consumed: number | null }): boolean | null {
+  let unknown = false;
+  for (const level of ["LOW", "CRT"]) {
+    const volts = get(`${p}_${level}_VOLT`) ?? 0;
+    const mah = get(`${p}_${level}_MAH`) ?? 0;
+    if (volts > 0 && b.voltage < volts) return true;
+    if (mah > 0) {
+      const capacity = get(`${p}_CAPACITY`) ?? 0;
+      if (b.consumed === null || !(capacity > 0)) unknown = true;
+      else if (capacity - toMah(b.consumed) < mah) return true;
+    }
+  }
+  return unknown ? null : false;
+}
+
 /** The VEHICLE page list's word on the failsafes: warns when radio or battery protection is off. */
 export function failsafeSummary(get: Get): { level: "ok" | "warn"; text: string } | null {
   const ls = lanes(get, (n, v) => `${n}=${v}`);
   if (!ls.length) return null;
-  const off = ls.filter((l) => !l.on && (l.id === "radio" || l.id === "battery"));
+  const off: { title: string }[] = ls.filter((l) => !l.on && (l.id === "radio" || l.id === "battery"));
+  if (get("BATT_MONITOR") === 0) off.push({ title: "Battery monitor" }); // its lane is left out
   if (off.length) return { level: "warn", text: `Off: ${off.map((l) => l.title).join(", ")}` };
   return { level: "ok", text: `${ls.filter((l) => l.on).length} on` };
 }

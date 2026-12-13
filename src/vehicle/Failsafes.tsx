@@ -12,6 +12,9 @@ import { type Monitor, monitors, reading } from "./battery";
 import { type GroupId, type Lane, type Live, groups, labelFrom, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
 import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, type ParamWriter, useParamWriter, useSetupState } from "./setupKit";
 
+/** The live check of a list that isn't the shown vehicle's: its readings can't be compared. */
+const NOT_THIS_VEHICLE: Live = { text: "Not this vehicle's parameters", tripped: null };
+
 /** Rehearsal speed: seconds of failsafe time per real second. */
 const SPEED = 4;
 const TICK_MS = 100;
@@ -25,8 +28,10 @@ export function Failsafes() {
 
   const has = (name: string) => st.s.byName.has(name);
   const get = (name: string) => w.value(st.s.byName.get(name));
+  // The flow says what the vehicle will do: only values it has confirmed, not ones being written.
+  const confirmed = (name: string) => st.s.byName.get(name)?.value;
   const gs = groups(has);
-  const ls = lanes(get, labelFrom(st.meta));
+  const ls = lanes(confirmed, labelFrom(st.meta));
   const batts = monitors(get);
   const jump = (id: GroupId) => {
     document.getElementById(`fs-${id}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
@@ -47,7 +52,7 @@ export function Failsafes() {
         ) : !ls.length && !gs.length ? (
           <div className="panel-empty">No failsafe parameters in this vehicle's list.</div>
         ) : (
-          <FailsafeFlow ls={ls} get={get} st={st} onJump={jump} />
+          <FailsafeFlow ls={ls} get={confirmed} st={st} pending={w.writing.size > 0} onJump={jump} />
         )}
         {before.map((g) => (
           <div key={g.id} id={`fs-${g.id}`} className={section(g.id)}>
@@ -123,7 +128,7 @@ function MonitorFailsafe({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWri
  * each stage and its action. Off failsafes are gaps ("nothing happens"). Rehearse plays a lost
  * link: the radio and GCS lanes light up the stage the vehicle would be in at each second.
  */
-function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undefined; st: SetupState; onJump: (id: GroupId) => void }) {
+function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undefined; st: SetupState; pending: boolean; onJump: (id: GroupId) => void }) {
   const { ls, st } = props;
   const span = rehearsalSpan(ls);
   const [t, setT] = useState<number | null>(null);
@@ -189,10 +194,12 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
         {rehearsing
           ? "Rehearsal: the radio and the GCS link were lost at T+0. Lit: what the vehicle would be doing now (armed and flying)."
           : "What trips each failsafe, then what the vehicle does. A dashed lane is a gap: nothing happens. Click a failsafe to go to its settings."}
+        {props.pending && <span className="warn-text"> Writing to the vehicle: the flow shows its values until it confirms the new ones.</span>}
+        {!st.editable && st.s.params.length > 0 && <span className="warn-text"> These parameters aren't the connected vehicle's: no live checks.</span>}
       </div>
       <div className={`fs-flow ${rehearsing ? "rehearsing" : ""}`}>
         {ls.map((lane) => (
-          <FlowLane key={lane.key} lane={lane} live={liveCheck(lane, props.get, st.vehicle)} t={t} span={span} onJump={props.onJump} />
+          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
         ))}
       </div>
     </SetupSection>

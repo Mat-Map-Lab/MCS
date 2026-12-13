@@ -2,7 +2,7 @@
 // failsafe flow (trigger → stages), the rehearsal time line, the live checks and the page status.
 import { describe, expect, it } from "vitest";
 import { vehicle } from "../test/harness";
-import { failsafeSummary, groups, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
+import { batteryTripped, ekfOver, failsafeSummary, groups, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
 
 const getter = (p: Record<string, number>) => (n: string) => p[n];
 const label = (n: string, v: number) => `${n}:${v}`;
@@ -39,10 +39,10 @@ describe("failsafe flow", () => {
     expect(lane({ ...p, THR_FAILSAFE: 2 }, "radio").note).toMatch(/no failsafe action/);
   });
 
-  it("Rover: FS_ACTION for both, radio after FS_TIMEOUT, GCS after FS_GCS_TIMEOUT; Sub: pilot input", () => {
+  it("Rover: FS_ACTION for both, acted on FS_TIMEOUT after the loss is flagged (Rover-4.6.3 source); Sub: pilot input", () => {
     const rover = { FS_THR_ENABLE: 1, FS_ACTION: 2, FS_TIMEOUT: 1, FS_GCS_ENABLE: 1, FS_GCS_TIMEOUT: 5 };
-    expect(lane(rover, "radio").stages).toEqual([{ when: "after 1 s", action: "FS_ACTION:2", at: 1 }]);
-    expect(lane(rover, "gcs").stages).toEqual([{ when: "after 5 s", action: "FS_ACTION:2", at: 5 }]);
+    expect(lane(rover, "radio").stages).toEqual([{ when: "after 1.5 s", action: "FS_ACTION:2", at: 1.5 }]); // 0.5 s without frames + FS_TIMEOUT
+    expect(lane(rover, "gcs").stages).toEqual([{ when: "after 6 s", action: "FS_ACTION:2", at: 6 }]); // FS_GCS_TIMEOUT + FS_TIMEOUT
     expect(lane({ FS_PILOT_INPUT: 1, FS_PILOT_TIMEOUT: 3 }, "radio")).toMatchObject({ title: "Pilot input lost", stages: [{ at: 3 }] });
   });
 
@@ -76,7 +76,41 @@ describe("failsafe live checks and status", () => {
     expect(liveCheck(l, getter(p), vehicle({ rcChannels: [] })).tripped).toBe(null);
   });
 
+  it("Plane trips above THR_FS_VALUE when the throttle channel is reversed; Copter never reverses", () => {
+    const plane = { THR_FAILSAFE: 1, THR_FS_VALUE: 2050, FS_SHORT_ACTN: 0, FS_LONG_ACTN: 1, RCMAP_THROTTLE: 3, RC3_REVERSED: 1 };
+    const l = lane(plane, "radio");
+    expect(l.trigger).toBe("No RC, or throttle above 2050 µs (reversed)");
+    expect(liveCheck(l, getter(plane), vehicle({ rcChannels: [0, 0, 2100] })).tripped).toBe(true);
+    expect(liveCheck(l, getter(plane), vehicle({ rcChannels: [0, 0, 1500] })).tripped).toBe(false);
+    const copter = { FS_THR_ENABLE: 1, FS_THR_VALUE: 975, RCMAP_THROTTLE: 3, RC3_REVERSED: 1 };
+    expect(liveCheck(lane(copter, "radio"), getter(copter), vehicle({ rcChannels: [0, 0, 900] })).tripped).toBe(true);
+  });
+
+  it("GCS: MCS can't tell whether the vehicle hears it", () => {
+    const p = { FS_GCS_ENABLE: 1 };
+    expect(liveCheck(lane(p, "gcs"), getter(p), vehicle()).tripped).toBe(null);
+  });
+
+  it("EKF follows Copter's ekf_over_threshold, including velocity alone at 2× without optical flow", () => {
+    expect(ekfOver(0.1, 1.7, 0.1, 0.8, undefined)).toBe(true); // velocity counts twice, no flow sensor
+    expect(ekfOver(0.1, 1.7, 0.1, 0.8, 5)).toBe(null); // a flow sensor: depends on its health
+    expect(ekfOver(0.9, 0.1, 0.9, 0.8, undefined)).toBe(true); // position + one vote
+    expect(ekfOver(0.1, 0.1, 0.9, 0.8, undefined)).toBe(false); // position alone doesn't
+    expect(ekfOver(0.9, 0.9, 0.1, 0.8, 5)).toBe(true);
+    expect(ekfOver(0.9, 0.9, 0.1, 0, undefined)).toBe(false); // threshold 0: off
+  });
+
+  it("battery: every configured voltage and capacity level, unknown without a capacity count", () => {
+    const g = getter({ BATT_LOW_VOLT: 0, BATT_CRT_VOLT: 13.2, BATT_LOW_MAH: 1000, BATT_CAPACITY: 5000 });
+    expect(batteryTripped("BATT", g, { voltage: 12, consumed: null })).toBe(true); // critical only
+    expect(batteryTripped("BATT", g, { voltage: 16, consumed: 4200 * 3.6 })).toBe(true); // 800 mAh left
+    expect(batteryTripped("BATT", g, { voltage: 16, consumed: 1000 * 3.6 })).toBe(false);
+    expect(batteryTripped("BATT", g, { voltage: 16, consumed: null })).toBe(null);
+  });
+
   it("the page list warns when the radio or battery failsafe is off", () => {
+    expect(failsafeSummary(getter({ FS_THR_ENABLE: 1, BATT_MONITOR: 0 }))).toEqual({ level: "warn", text: "Off: Battery monitor" });
+    expect(failsafeSummary(getter({ FS_THR_ENABLE: 1, BATT_MONITOR: 4, BATT_LOW_VOLT: 14, BATT2_MONITOR: 0 }))).toEqual({ level: "ok", text: "2 on" });
     expect(failsafeSummary(getter({ FS_THR_ENABLE: 0, FS_GCS_ENABLE: 1 }))).toEqual({ level: "warn", text: "Off: Radio lost" });
     expect(failsafeSummary(getter({ FS_THR_ENABLE: 1, FS_GCS_ENABLE: 0 }))).toEqual({ level: "ok", text: "1 on" });
     expect(failsafeSummary(getter({}))).toBe(null);
