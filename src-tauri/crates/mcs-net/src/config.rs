@@ -123,7 +123,20 @@ fn with<T>(f: impl FnOnce(&mut Config) -> T) -> T {
 /// Start with the user's settings saved in `file` (read now, written on every change) and the
 /// administrator's `policy`. A missing file is a new install: the policy's state or Online.
 pub fn init(file: Option<PathBuf>, policy: Policy) {
-    let user = file.as_ref().and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice::<UserSettings>(&b).ok());
+    let user = match &file {
+        None => None,
+        Some(f) => match read_settings(f) {
+            Ok(user) => user,
+            Err(e) => {
+                // Not a new install: what was saved is unknown, so offline until the user chooses.
+                // The file is kept beside, not lost when a change saves a new one.
+                let kept = f.with_extension("json.unreadable");
+                let _ = std::fs::copy(f, &kept);
+                log::error!("network settings in {} can't be read ({e}): offline until changed (kept as {})", f.display(), kept.display());
+                Some(UserSettings { state: NetworkState::Off, ..Default::default() })
+            }
+        },
+    };
     let new_install = user.is_none();
     let mut user = user.unwrap_or_default();
     if new_install {
@@ -136,16 +149,29 @@ pub fn init(file: Option<PathBuf>, policy: Policy) {
     });
 }
 
-fn save(c: &Config) {
-    let Some(path) = &c.file else { return };
-    let Ok(json) = serde_json::to_vec_pretty(&c.user) else { return };
+/// The saved settings: None when there are none (a new install), Err when they are there but
+/// can't be read.
+fn read_settings(file: &std::path::Path) -> Result<Option<UserSettings>, String> {
+    match std::fs::read(file) {
+        Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(|e| e.to_string()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Save the user's settings. A change that can't be saved stays in force until MCS closes, and
+/// the caller hears so (the next change tries again: it saves everything).
+fn save(c: &Config) -> Result<(), String> {
+    let Some(path) = &c.file else { return Ok(()) };
+    let json = serde_json::to_vec_pretty(&c.user).map_err(|e| e.to_string())?;
     if let Some(dir) = path.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
     let tmp = path.with_extension("json.part");
-    if std::fs::write(&tmp, json).and_then(|()| std::fs::rename(&tmp, path)).is_err() {
-        log::warn!("network settings could not be saved in {}", path.display());
-    }
+    std::fs::write(&tmp, json).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| {
+        log::warn!("network settings could not be saved in {}: {e}", path.display());
+        format!("in force until MCS closes, but not saved ({e})")
+    })
 }
 
 /// The state in force: the policy's when locked, else the user's.
@@ -173,8 +199,9 @@ pub fn set_state(state: NetworkState) -> Result<NetworkState, String> {
         if c.user.state != state {
             log::info!("network: {state:?} (was {:?})", c.user.state);
             c.user.state = state;
-            save(c);
         }
+        // Saved even when unchanged: a choice that couldn't be saved before is tried again.
+        save(c)?;
         Ok(effective_state(c))
     })
 }
@@ -201,7 +228,7 @@ pub fn set_group(group: ServiceGroup, setting: GroupSetting) -> Result<Managed<G
         }
         c.user.groups.insert(group, setting);
         c.session.declined.remove(&group);
-        save(c);
+        save(c)?;
         Ok(effective_group(c, group))
     })
 }
@@ -246,8 +273,7 @@ pub fn set_mirror(service: Service, base: Option<String>) -> Result<(), String> 
                 c.user.mirrors.remove(&service);
             }
         }
-        save(c);
-        Ok(())
+        save(c)
     })
 }
 
@@ -368,7 +394,22 @@ fn may_follow_in(c: &Config, service: Service, url: &str) -> Result<(), Refusal>
     }
     let own_address = effective_mirror(c, service).is_some() || service.info().hosts.is_empty();
     let allowed = if own_address { host_allowed(&c.policy, &host) } else { service.allows(url) };
-    if allowed { Ok(()) } else { Err(Refusal::RedirectedElsewhere) }
+    if !allowed {
+        return Err(Refusal::RedirectedElsewhere);
+    }
+    // Each hop is a new request: the state or the group may have changed since the first.
+    match effective_state(c) {
+        NetworkState::Off => return Err(Refusal::Offline { locked: c.policy.state.is_some_and(|s| s.locked) }),
+        NetworkState::MirrorsOnly if !own_address => return Err(Refusal::NotAMirror),
+        _ => {}
+    }
+    let group = service.info().group;
+    let setting = effective_group(c, group);
+    match setting.value {
+        GroupSetting::Off => Err(Refusal::GroupOff { group, locked: setting.locked }),
+        GroupSetting::Ask if !c.session.allowed.contains(&group) => Err(Refusal::Ask { group }),
+        _ => Ok(()),
+    }
 }
 
 /// `url` moved onto a mirror's base: `https://terrain.ardupilot.org/SRTM1/x.zip` with base
@@ -405,6 +446,39 @@ mod tests {
         assert!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip").is_ok());
         assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://terrain.ardupilot.org/x.zip"), Err(Refusal::RedirectedElsewhere));
         assert!(may_follow_in(&c, Service::SrtmTerrain, "http://127.0.0.1:9/x").is_ok());
+        // Switched off while the first answer was on its way: no further hop.
+        c.user.state = NetworkState::Off;
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip"), Err(Refusal::Offline { locked: false }));
+        c.user.state = NetworkState::Online;
+        c.user.groups.insert(ServiceGroup::ArduPilotTerrain, GroupSetting::Off);
+        assert!(matches!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip"), Err(Refusal::GroupOff { .. })));
+    }
+
+    #[test]
+    fn unreadable_settings_start_offline_and_are_kept() {
+        let dir = std::env::temp_dir().join(format!("mcs-netcfg-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("network.json");
+        assert_eq!(read_settings(&file), Ok(None));
+        std::fs::write(&file, "{ not json").unwrap();
+        assert!(read_settings(&file).is_err());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_change_that_cant_be_saved_says_so_and_is_tried_again() {
+        let dir = std::env::temp_dir().join(format!("mcs-netsave-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        // A folder where the file should go: the write fails.
+        let file = dir.join("network.json");
+        std::fs::create_dir_all(&file).unwrap();
+        let mut c = cfg(NetworkState::Off);
+        c.file = Some(file.clone());
+        assert!(save(&c).is_err());
+        std::fs::remove_dir(&file).unwrap();
+        assert_eq!(save(&c), Ok(()));
+        assert_eq!(read_settings(&file).unwrap().map(|u| u.state), Some(NetworkState::Off));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

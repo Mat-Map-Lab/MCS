@@ -30,6 +30,11 @@ pub const POLICY_FILE: &str = "mcs-policy.json";
 /// The policy in force on this PC: `mcs-policy.json` beside `exe_dir` (if given and present),
 /// overlaid by the registry's machine policy.
 pub fn load(exe_dir: Option<&Path>) -> Policy {
+    load_with(exe_dir, &registry())
+}
+
+/// [`load`] with the registry's values given (tests: none, whatever this PC has).
+fn load_with(exe_dir: Option<&Path>, registry: &Raw) -> Policy {
     let mut policy = Policy::default();
     if let Some(path) = exe_dir.map(|d| d.join(POLICY_FILE)) {
         let parsed = match std::fs::read(&path) {
@@ -54,7 +59,7 @@ pub fn load(exe_dir: Option<&Path>) -> Policy {
             }
         }
     }
-    overlay(&mut policy, &registry());
+    overlay(&mut policy, registry);
     policy
 }
 
@@ -70,6 +75,8 @@ pub(crate) struct Raw {
     pub groups: Vec<(String, String, bool)>,
     /// (service id, base)
     pub mirrors: Vec<(String, String)>,
+    /// Values that are there but couldn't be read (name and why).
+    pub unreadable: Vec<String>,
 }
 
 /// Parse an id case-insensitively against the names serde gives `T`'s variants.
@@ -82,6 +89,13 @@ const STATES: [NetworkState; 3] = [NetworkState::Off, NetworkState::MirrorsOnly,
 const SETTINGS: [GroupSetting; 3] = [GroupSetting::On, GroupSetting::Ask, GroupSetting::Off];
 
 pub(crate) fn overlay(policy: &mut Policy, raw: &Raw) {
+    // A policy value that is there must not be ignored: say so, and lock everything off.
+    if !raw.unreadable.is_empty() {
+        log::error!(r"HKLM\Software\MCS: {} can't be read: MCS stays offline", raw.unreadable.join(", "));
+        policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+        policy.sources.push(r"HKLM\Software\MCS (unreadable: offline)".into());
+        return;
+    }
     let mut used = false;
     if let Some(s) = raw.network.as_deref() {
         match parse_id(s, STATES) {
@@ -134,20 +148,36 @@ pub(crate) fn overlay(policy: &mut Policy, raw: &Raw) {
 
 #[cfg(windows)]
 fn registry() -> Raw {
+    use windows_sys::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_PATH_NOT_FOUND};
     use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6432KEY, RegGetValueW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let unreadable = std::cell::RefCell::new(Vec::new());
+    // A value: from the 64-bit view, else the 32-bit one. Absent from both: None. There but not
+    // readable (wrong type, access denied…): noted in `unreadable`, and None.
     let get = |key: &str, name: &str, kind| -> Option<Vec<u8>> {
         let (k, v) = (wide(key), wide(name));
-        [0, RRF_SUBKEY_WOW6432KEY].into_iter().find_map(|view| {
+        for view in [0, RRF_SUBKEY_WOW6432KEY] {
             let mut buf = vec![0u8; 4096];
-            let mut bytes = buf.len() as u32;
-            // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
-            let err = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, k.as_ptr(), v.as_ptr(), kind | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes) };
-            (err == 0).then(|| {
-                buf.truncate(bytes as usize);
-                buf
-            })
-        })
+            let err = loop {
+                let mut bytes = buf.len() as u32;
+                // SAFETY: valid NUL-terminated strings; `bytes` is the buffer's size in bytes.
+                let err = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, k.as_ptr(), v.as_ptr(), kind | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut bytes) };
+                match err {
+                    0 => {
+                        buf.truncate(bytes as usize);
+                        return Some(buf);
+                    }
+                    // Larger than the buffer: `bytes` says how large (it may grow meanwhile).
+                    ERROR_MORE_DATA if (bytes as usize) > buf.len() && bytes <= 1 << 20 => buf.resize(bytes as usize, 0),
+                    e => break e,
+                }
+            };
+            if err != ERROR_FILE_NOT_FOUND && err != ERROR_PATH_NOT_FOUND {
+                unreadable.borrow_mut().push(format!(r"{key}\{name} (error {err})"));
+                return None;
+            }
+        }
+        None
     };
     let text = |key: &str, name: &str| {
         get(key, name, RRF_RT_REG_SZ).map(|b| {
@@ -187,6 +217,7 @@ fn registry() -> Raw {
         commercial_tiles: dword(base, "CommercialTileDownloads"),
         groups,
         mirrors,
+        unreadable: unreadable.into_inner(),
     }
 }
 
@@ -211,6 +242,7 @@ mod tests {
             commercial_tiles: Some(0),
             groups: vec![("ARDUPILOTDOWNLOADS".into(), "ask".into(), false), ("noaa".into(), "Off".into(), true)],
             mirrors: vec![("srtmTerrain".into(), "https://terrain.corp/srtm/".into())],
+            unreadable: Vec::new(),
         };
         overlay(&mut p, &raw);
         assert_eq!(p.state, Some(Managed { value: NetworkState::MirrorsOnly, locked: true }));
@@ -221,6 +253,25 @@ mod tests {
         assert_eq!(p.groups[&ServiceGroup::Noaa], Managed { value: GroupSetting::Off, locked: true });
         assert_eq!(p.mirrors[&Service::SrtmTerrain], "https://terrain.corp/srtm");
         assert_eq!(p.sources, [r"HKLM\Software\MCS"]);
+    }
+
+    #[test]
+    fn an_unreadable_registry_value_keeps_mcs_offline() {
+        let mut p = Policy::default();
+        let raw = Raw { network: Some("online".into()), unreadable: vec![r"Software\MCS\MirrorHosts (error 1630)".into()], ..Default::default() };
+        overlay(&mut p, &raw);
+        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: true }));
+    }
+
+    #[test]
+    fn the_registry_wins_over_the_file() {
+        let dir = std::env::temp_dir().join(format!("mcs-policy-both-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(POLICY_FILE), r#"{"network": {"value": "online", "locked": false}, "proxy": "http://file:1"}"#).unwrap();
+        let p = load_with(Some(&dir), &Raw { network: Some("off".into()), network_locked: Some(1), ..Default::default() });
+        assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: true }));
+        assert_eq!(p.proxy.as_deref(), Some("http://file:1"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
@@ -235,6 +286,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-policy-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join(POLICY_FILE), r#"{"network": {"value": "off", "locked": false}, "mirrors": {"openStreetMap": "https://osm.corp"}}"#).unwrap();
+        // This PC's registry left out: only the file.
+        let load = |dir: Option<&Path>| load_with(dir, &Raw::default());
         let p = load(Some(&dir));
         assert_eq!(p.state, Some(Managed { value: NetworkState::Off, locked: false }));
         assert_eq!(p.mirrors[&Service::OpenStreetMap], "https://osm.corp");

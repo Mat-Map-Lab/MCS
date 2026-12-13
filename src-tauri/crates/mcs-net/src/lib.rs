@@ -183,8 +183,12 @@ pub fn set_ask_hook(f: impl Fn(NetAsk) + Send + Sync + 'static) {
 
 /// The user answered a question about `group`.
 pub fn answer(group: ServiceGroup, metered: bool, answer: AskAnswer) -> Result<(), String> {
-    PENDING.lock().unwrap_or_else(|e| e.into_inner()).remove(&(group, metered));
-    config::answer(group, metered, answer)?;
+    {
+        // One step with the answer: a refusal in between can't leave the question pending.
+        let mut pending = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+        pending.remove(&(group, metered));
+        config::answer(group, metered, answer)?;
+    }
     if answer != AskAnswer::NotNow {
         // Allowed: whatever paused after failing meanwhile may try now.
         clear_no_connection(&services_of(group));
@@ -210,7 +214,12 @@ fn after_refusal(service: Service, r: Refusal) {
         _ => None,
     };
     if let Some(metered) = ask {
-        if !config::declined(group) && PENDING.lock().unwrap_or_else(|e| e.into_inner()).insert((group, metered)) {
+        // Checked and noted in one step with `answer` (the hook is called after).
+        let new = {
+            let mut pending = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+            !config::declined(group) && pending.insert((group, metered))
+        };
+        if new {
             if let Some(hook) = ASK_HOOK.get() {
                 hook(NetAsk { group, label: group.label(), metered });
             }
@@ -233,7 +242,8 @@ fn after_refusal(service: Service, r: Refusal) {
         if kind == 0 {
             log::error!("{}: a request to an address not its own was refused (a bug)", service.info().label);
         } else if kind == 8 {
-            log::error!("{}: requests refused: the policy's proxy can't be used ({})", service.info().label, config::policy_proxy().unwrap_or_default());
+            // Not its value: it may hold a password.
+            log::error!("{}: requests refused: the proxy in the policy can't be used (not an http, https, socks4 or socks5 address)", service.info().label);
         } else {
             log::info!("{}: requests held back: {r}", service.info().label);
         }
@@ -382,7 +392,8 @@ pub fn overview() -> NetOverview {
     let s = status();
     let (proxy, proxy_source) = match proxy::proxy_for("https://terrain.ardupilot.org/", policy.proxy.as_deref(), s.state != NetworkState::Off) {
         Ok((p, from)) => (p.map(|p| format!("{}:{}", p.host(), p.port())), from),
-        Err(_) => (policy.proxy.map(|p| format!("{p} (can't be used: requests are refused)")), proxy::ProxySource::Policy),
+        // Not its value: it may hold a password.
+        Err(_) => (Some("the policy's proxy can't be used: requests are refused".to_string()), proxy::ProxySource::Policy),
     };
     NetOverview { status: s, groups, mirror_hosts: policy.mirror_hosts, proxy, proxy_source }
 }
@@ -421,6 +432,11 @@ pub fn exists(service: Service, url: &str) -> Result<(), NetError> {
 pub fn check(service: Service, url: &str) -> Result<(), Refusal> {
     let target = config::decide(service, url, metered).inspect_err(|&r| after_refusal(service, r))?;
     let authority = authority_of(&target).ok_or(Refusal::NotItsAddress)?;
+    // As `send` would: a policy proxy that can't be used (parsed only, no PAC lookup).
+    if proxy::proxy_for(&target, config::policy_proxy().as_deref(), false).is_err() {
+        after_refusal(service, Refusal::BadProxy);
+        return Err(Refusal::BadProxy);
+    }
     backoff::check(service, &authority, &authority)
 }
 
