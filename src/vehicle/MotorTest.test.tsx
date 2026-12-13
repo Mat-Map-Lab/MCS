@@ -8,15 +8,19 @@ import { startApp, vehicle, type App } from "../test/harness";
 
 let app: App;
 let refuse: string | null = null;
+/** Set: motor test starts wait for it before the vehicle answers (a slow or lost ACK). */
+let hold: Promise<void> | null = null;
 
 async function start(params: Record<string, number>, v: VehicleState) {
   const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: 4, default: null }));
   refuse = null;
+  hold = null;
   app = await startApp({
-    reply: (cmd) => {
+    reply: (cmd, a) => {
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: {} };
       if (cmd === "setup_command") {
+        if (hold && a.command.kind === "motorTest") return hold.then(() => "accepted");
         if (refuse) throw refuse;
         return "accepted";
       }
@@ -78,6 +82,41 @@ describe("Motor Test page", () => {
     fireEvent.click(screen.getByText("Spin A? Props off?"));
     await waitFor(() => expect(document.querySelector(".toast")).toHaveTextContent("Motor test A: failed: Motor Test: vehicle not landed"));
     expect(screen.queryByText(/Spinning/)).not.toBeInTheDocument();
+  });
+
+  it("Stop works while a start waits for its answer, and that late answer doesn't bring the test back", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    let release!: () => void;
+    hold = new Promise((r) => (release = r));
+    fireEvent.click(screen.getByText("Spin A (Motor 1)"));
+    fireEvent.click(screen.getByText("Spin A? Props off?"));
+    await waitFor(() => expect(sent()).toHaveLength(1));
+    const stopButton = screen.getByText("■ Stop").closest("button")!;
+    expect(stopButton).toBeEnabled();
+    fireEvent.click(stopButton);
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "motorTestStop" }));
+    release();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText(/Spinning/)).not.toBeInTheDocument();
+    expect(screen.getByText("Spin A (Motor 1)").closest("button")).toBeEnabled();
+  });
+
+  it("another vehicle's kept parameters don't label this one's motors", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    await app.sendTelemetry(copter({ sysid: 2 }));
+    await waitFor(() => expect(screen.getByText(/Read this vehicle's parameters first/)).toBeInTheDocument());
+    expect(screen.queryByText("Frame: Quad X")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Spin A/)).not.toBeInTheDocument();
+  });
+
+  it("QuadPlane: at most 30 s per motor", async () => {
+    await start({ Q_ENABLE: 1, Q_FRAME_CLASS: 1, Q_FRAME_TYPE: 1 }, vehicle({ firmware: "ArduPlane" }));
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Duration"), { target: { value: "45" } });
+    expect(screen.getByText("Duration is above 0 and at most 30 s on a QuadPlane")).toBeInTheDocument();
+    expect(screen.getByText("Spin A (Motor 1)").closest("button")).toBeDisabled();
   });
 
   it("a QuadPlane uses Q_FRAME_*; a plain plane gets an explanation", async () => {

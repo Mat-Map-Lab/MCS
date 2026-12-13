@@ -2,8 +2,9 @@
 // runs it, from FRAME_CLASS / FRAME_TYPE (QuadPlane: Q_FRAME_CLASS / Q_FRAME_TYPE). For VEHICLE >
 // Motor Test's diagram.
 //
-// The geometry is ArduPilot's (AP_MotorsMatrix / AP_MotorsTri, checked against master in Dec
-// 2026) written down as data: no ArduPilot code. A frame defined there by an angle has its motor
+// The geometry is ArduPilot's (AP_MotorsMatrix / AP_MotorsTri at Copter-4.5.7) written down as
+// data: no ArduPilot code. Each table lists the motors in MOTn order, as ArduPilot does (row i is
+// Motor i + 1), never in test-letter order. A frame defined there by an angle has its motor
 // at (sin a, cos a); one defined by roll / pitch factors at (-roll, pitch). Positions are body
 // frame, x to the right and y to the front, as seen from above. Motor n is the autopilot's
 // MOTn: the servo output whose SERVOx_FUNCTION is "Motor n".
@@ -75,8 +76,8 @@ const HEXA: Record<number, FrameLayout> = {
 };
 
 const OCTA: Record<number, FrameLayout> = {
-  0: { name: "Octa +", motors: byAngle([[0, CW, 1], [45, CCW, 2], [90, CW, 3], [135, CCW, 4], [180, CW, 5], [-135, CCW, 6], [-90, CW, 7], [-45, CCW, 8]]) },
-  1: { name: "Octa X", motors: byAngle([[22.5, CW, 1], [67.5, CCW, 2], [112.5, CW, 3], [157.5, CCW, 4], [-157.5, CW, 5], [-112.5, CCW, 6], [-67.5, CW, 7], [-22.5, CCW, 8]]) },
+  0: { name: "Octa +", motors: byAngle([[0, CW, 1], [180, CW, 5], [45, CCW, 2], [135, CCW, 4], [-45, CCW, 8], [-135, CCW, 6], [-90, CW, 7], [90, CW, 3]]) },
+  1: { name: "Octa X", motors: byAngle([[22.5, CW, 1], [-157.5, CW, 5], [67.5, CCW, 2], [157.5, CCW, 4], [-22.5, CCW, 8], [-112.5, CCW, 6], [-67.5, CW, 7], [112.5, CW, 3]]) },
   2: {
     name: "Octa V",
     motors: byFactor([[0.83, 0.34, CW, 7], [-0.67, -0.32, CW, 3], [0.67, -0.32, CCW, 6], [-0.5, -1, CCW, 4], [1, 1, CCW, 8], [-0.83, 0.34, CCW, 2], [-1, 1, CW, 1], [0.5, -1, CW, 5]]),
@@ -102,8 +103,6 @@ const OCTAQUAD: Record<number, FrameLayout> = {
   12: octaQuad("OctaQuad X (Betaflight)", [[135, CW, 3], [45, CCW, 1], [-135, CCW, 5], [-45, CW, 7], [135, CCW, 4], [45, CW, 2], [-135, CW, 6], [-45, CCW, 8]]),
   14: octaQuad("OctaQuad X (clockwise)", [[45, CCW, 1], [45, CW, 2], [135, CW, 3], [135, CCW, 4], [-135, CCW, 5], [-135, CW, 6], [-45, CW, 7], [-45, CCW, 8]]),
   18: octaQuad("OctaQuad X (Betaflight, reversed)", [[135, CCW, 3], [45, CW, 1], [-135, CW, 5], [-45, CCW, 7], [135, CW, 4], [45, CCW, 2], [-135, CCW, 6], [-45, CW, 8]]),
-  20: octaQuad("OctaQuad X (co-rotating)", [[45, CCW, 1], [-45, CW, 7], [-135, CCW, 5], [135, CW, 3], [-45, CW, 8], [45, CCW, 2], [135, CW, 4], [-135, CCW, 6]]),
-  21: octaQuad("OctaQuad X (co-rotating, clockwise)", [[45, CCW, 1], [45, CCW, 2], [135, CW, 3], [135, CW, 4], [-135, CCW, 5], [-135, CCW, 6], [-45, CW, 7], [-45, CW, 8]]),
 };
 
 const y6 = (name: string, rows: RawRow[]): FrameLayout => ({ name, motors: byFactor(rows), note: COAX });
@@ -111,7 +110,7 @@ const y6 = (name: string, rows: RawRow[]): FrameLayout => ({ name, motors: byFac
 const Y6_DEFAULT = y6("Y6", [[-1, 0.666, CCW, 2], [1, 0.666, CW, 5], [1, 0.666, CCW, 6], [0, -1.333, CW, 4], [-1, 0.666, CW, 1], [0, -1.333, CCW, 3]]);
 const Y6: Record<number, FrameLayout> = {
   10: y6("Y6B", [[-1, 0.5, CW, 1], [-1, 0.5, CCW, 2], [0, -1, CW, 3], [0, -1, CCW, 4], [1, 0.5, CW, 5], [1, 0.5, CCW, 6]]),
-  11: y6("Y6F", [[-1, 0.5, CCW, 1], [-1, 0.5, CW, 2], [0, -1, CCW, 3], [0, -1, CW, 4], [1, 0.5, CCW, 5], [1, 0.5, CW, 6]]),
+  11: y6("Y6F", [[0, -1, CCW, 3], [-1, 0.5, CCW, 1], [1, 0.5, CCW, 5], [0, -1, CW, 4], [-1, 0.5, CW, 2], [1, 0.5, CW, 6]]),
 };
 
 const DODECAHEXA: Record<number, FrameLayout> = {

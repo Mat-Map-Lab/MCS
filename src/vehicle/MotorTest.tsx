@@ -6,7 +6,7 @@
 // a time and stops by itself after the duration; "all in sequence" is its own sequence (each motor
 // in turn). It arms the motors while a test runs, so the vehicle shows ARMED meanwhile: the page
 // refuses only when the vehicle is armed and no test of ours is running.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import type { SetupCommand } from "../core/types";
@@ -17,7 +17,12 @@ import "./motorTest.css";
 
 const DEFAULT_THROTTLE = 5; // percent
 const DEFAULT_DURATION = 2; // s
-const MAX_DURATION = 600; // ArduPilot's limit (calibration.rs MOTOR_TEST_MAX_S)
+/** Longest test per motor, s: ArduCopter's (calibration.rs MOTOR_TEST_MAX_S), ArduPlane's
+ *  (QuadPlane, MOTOR_TEST_TIMEOUT_MS_MAX). */
+const MAX_DURATION_COPTER = 600;
+const MAX_DURATION_PLANE = 30;
+/** ArduPlane runs at most this many motors in one sequence. */
+const PLANE_MAX_SEQUENCE = 8;
 
 /** A test the page started: which motor (test order) from when, for how long. */
 interface Running {
@@ -42,13 +47,18 @@ export function spinningNow(r: Running, now: number): number | null {
 
 export function MotorTest() {
   const st = useSetupState(200);
-  const get = (name: string) => st.s.byName.get(name)?.value;
+  // Only the connected vehicle's own parameters: a list kept from another vehicle would label
+  // its motors with the wrong frame.
+  const get = (name: string) => (st.editable ? st.s.byName.get(name)?.value : undefined);
   const [throttle, setThrottle] = useState(DEFAULT_THROTTLE);
   const [duration, setDuration] = useState(DEFAULT_DURATION);
   const [running, setRunning] = useState<Running | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [stopping, setStopping] = useState(false);
   const [since, setSince] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  /** Bumped by Stop and by a change of vehicle: a start answered after that isn't shown as running. */
+  const generation = useRef(0);
 
   // Redraw while a test runs (which motor turns), and forget it once it has ended.
   useEffect(() => {
@@ -63,13 +73,16 @@ export function MotorTest() {
 
   // A different vehicle (or none): whatever ran there isn't ours to show.
   const sysid = st.vehicle?.sysid;
-  useEffect(() => setRunning(null), [sysid]);
+  useEffect(() => {
+    generation.current++;
+    setRunning(null);
+  }, [sysid]);
 
   if (st.firmware === "Px4") {
     return <Unsupported text="Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page." />;
   }
   const which = frameParams(get);
-  if (st.firmware === "ArduRover" || st.firmware === "ArduSub" || (st.s.params.length > 0 && !which)) {
+  if (st.firmware === "ArduRover" || st.firmware === "ArduSub" || (st.editable && st.s.params.length > 0 && !which)) {
     return (
       <Unsupported
         text={
@@ -81,20 +94,34 @@ export function MotorTest() {
     );
   }
 
+  const plane = st.firmware === "ArduPlane";
+  const maxDuration = plane ? MAX_DURATION_PLANE : MAX_DURATION_COPTER;
   const cls = which ? get(which.cls) : undefined;
   const type = which ? get(which.type) : undefined;
   const layout = frameLayout(cls, type);
   const count = motorCount(layout, get);
+  const sequenceCount = plane ? Math.min(count, PLANE_MAX_SEQUENCE) : count;
   const vehicle = st.vehicle;
   const ourTest = running !== null && now < endOf(running) + 1000;
-  const blocked = !vehicle ? "Connect a vehicle first" : !st.live ? "The vehicle isn't connected (no heartbeat)" : vehicle.armed && !ourTest ? "The vehicle is armed: disarm it first" : null;
-  const badInput = !(throttle >= 0 && throttle <= 100) ? "Throttle is 0 to 100 %" : !(duration > 0 && duration <= MAX_DURATION) ? `Duration is above 0 and at most ${MAX_DURATION} s` : null;
-  const canSpin = !blocked && !badInput && !busy && !ourTest;
+  const blocked = !vehicle
+    ? "Connect a vehicle first"
+    : !st.live
+      ? "The vehicle isn't connected (no heartbeat)"
+      : !st.editable
+        ? "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
+        : vehicle.armed && !ourTest
+          ? "The vehicle is armed: disarm it first"
+          : null;
+  const badInput = !(throttle >= 0 && throttle <= 100)
+    ? "Throttle is 0 to 100 %"
+    : !(duration > 0 && duration <= maxDuration)
+      ? `Duration is above 0 and at most ${maxDuration} s${plane ? " on a QuadPlane" : ""}`
+      : null;
+  const canSpin = !blocked && !badInput && !starting && !ourTest;
   const spinning = running ? spinningNow(running, now) : null;
 
   const send = async (command: SetupCommand, what: string, doc?: Document): Promise<boolean> => {
     if (sysid === undefined) return false;
-    setBusy(true);
     setSince((s) => s ?? Date.now());
     try {
       await api.setupCommand(sysid, command);
@@ -102,19 +129,32 @@ export function MotorTest() {
     } catch (e) {
       toast(`${what}: ${e}`, { doc });
       return false;
-    } finally {
-      setBusy(false);
     }
   };
   const spin = async (first: number, n: number) => {
-    const ok = await send({ kind: "motorTest", motor: first, throttle, duration, count: n }, n > 1 ? "Motor test (all in sequence)" : `Motor test ${testLetter(first)}`);
-    if (ok) setRunning({ first, count: n, duration, start: Date.now() });
+    const g = generation.current;
+    setStarting(true);
+    try {
+      const ok = await send({ kind: "motorTest", motor: first, throttle, duration, count: n }, n > 1 ? "Motor test (all in sequence)" : `Motor test ${testLetter(first)}`);
+      // Not after Stop or another vehicle: that start's answer came too late to show.
+      if (ok && generation.current === g) setRunning({ first, count: n, duration, start: Date.now() });
+    } finally {
+      setStarting(false);
+    }
   };
+  // Never waits for a start's answer: the motor may already turn.
   const stop = async (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
-    if (await send({ kind: "motorTestStop" }, "Stop", doc)) {
-      setRunning(null);
-      toast("Motor test stopped", { severity: "info", doc });
+    generation.current++;
+    setStopping(true);
+    try {
+      const what = plane ? "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)" : "Stop";
+      if (await send({ kind: "motorTestStop" }, what, doc)) {
+        setRunning(null);
+        toast("Motor test stopped", { severity: "info", doc });
+      }
+    } finally {
+      setStopping(false);
     }
   };
 
@@ -173,10 +213,10 @@ export function MotorTest() {
               <label className="setup-field">
                 <span className="setup-field-label">Duration</span>
                 <input
-                  className={`setup-num ${duration > 0 && duration <= MAX_DURATION ? "" : "bad"}`}
+                  className={`setup-num ${duration > 0 && duration <= maxDuration ? "" : "bad"}`}
                   type="number"
                   min={0.1}
-                  max={MAX_DURATION}
+                  max={maxDuration}
                   step={0.5}
                   aria-label="Duration"
                   value={duration}
@@ -190,6 +230,12 @@ export function MotorTest() {
               Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself
               after the duration.
             </p>
+            {plane && (
+              <p className="setup-help warn-text">
+                QuadPlane: at most {MAX_DURATION_PLANE} s per motor and {PLANE_MAX_SEQUENCE} motors in a sequence. ArduPlane 4.5 and older refuse Stop while a test runs: keep
+                the duration short.
+              </p>
+            )}
             <div className="motor-buttons">
               {letters.map((o) => (
                 <ConfirmButton
@@ -212,11 +258,11 @@ export function MotorTest() {
                 confirmId="motorTestAll"
                 className="danger"
                 armed={vehicle?.armed}
-                disabled={!canSpin || count === 0}
+                disabled={!canSpin || sequenceCount === 0}
                 title={blocked ?? badInput ?? `Each motor in turn from A, ${duration} s each (the autopilot spins one motor at a time)`}
-                onConfirm={() => spin(1, count)}
+                onConfirm={() => spin(1, sequenceCount)}
               />
-              <button className="primary" disabled={!st.live || busy} onClick={stop} title="Stop the motor test now">
+              <button className="primary" disabled={!st.live || stopping} onClick={stop} title="Stop the motor test now">
                 ■ Stop
               </button>
               <span className="motor-status">
