@@ -215,7 +215,7 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
         return Ok(player.params(sysid, compid));
     }
     if autopilot && fw != Firmware::Px4 {
-        let link = hub.link_id();
+        let (link, started) = (hub.link_id(), Instant::now());
         let ftp = crate::ftp::read_file(hub, sysid, compid, "@PARAM/param.pck?withdefaults=1", &|done, total| {
             // Bytes, not parameters; good enough for a progress bar.
             if total > 0 {
@@ -225,7 +225,7 @@ pub fn download(hub: &Hub, sysid: u8, compid: Option<u8>, progress: Progress) ->
         match ftp.and_then(|bytes| unpack_pck(&bytes)) {
             Ok(set) if !set.params.is_empty() => {
                 // No PARAM_VALUE went by: tell the GCS relay what was read, as those would have.
-                hub.remember_params(link, sysid, compid, as_param_values(fw, &set.params));
+                hub.remember_params(link, started, sysid, compid, as_param_values(fw, &set.params));
                 return Ok(set);
             }
             Ok(_) => log::info!("param.pck empty; using the parameter list protocol"),

@@ -376,7 +376,20 @@ pub struct VehicleState {
     /// TECS_SYNAIRSPEED is set (None until the vehicle reports it).
     #[serde(skip)]
     tecs_synairspeed: Option<bool>,
+    /// When `tecs_synairspeed` was last observed (or forgotten at a reboot): an older
+    /// observation (a MAVFTP read started before it) doesn't replace it.
+    #[serde(skip)]
+    tecs_synairspeed_at: Option<Instant>,
+    /// ATTITUDE's time since boot, last seen: it going back means the autopilot restarted.
+    #[serde(skip)]
+    last_boot_ms: Option<u32>,
+    /// The autopilot restarted since the hub last asked ([`VehicleState::take_rebooted`]).
+    #[serde(skip)]
+    rebooted: bool,
 }
+
+/// Time since boot going back by more than this is a restart, not packets out of order.
+const REBOOT_BACKSTEP_MS: u32 = 2_000;
 
 /// Calibrated / true airspeed at `alt_msl` m (ISA troposphere, sqrt of the density ratio).
 fn cas_per_tas(alt_msl: f32) -> f32 {
@@ -469,7 +482,24 @@ impl VehicleState {
             nav_target_airspeed: 0.0,
             airspeed_sensor_in_use: None,
             tecs_synairspeed: None,
+            tecs_synairspeed_at: None,
+            last_boot_ms: None,
+            rebooted: false,
         }
+    }
+
+    /// True once after the autopilot restarted (same ids, link still open): the hub then asks
+    /// again for what it learned only once, such as TECS_SYNAIRSPEED.
+    pub fn take_rebooted(&mut self) -> bool {
+        std::mem::take(&mut self.rebooted)
+    }
+
+    /// The autopilot restarted: parameters learned before may have changed.
+    fn forget_session(&mut self) {
+        self.rebooted = true;
+        self.tecs_synairspeed = None;
+        self.tecs_synairspeed_at = Some(Instant::now());
+        self.update_airspeed_source();
     }
 
     /// True while TECS_SYNAIRSPEED is needed and not known yet (the hub asks for it).
@@ -477,12 +507,23 @@ impl VehicleState {
         self.firmware == Firmware::ArduPlane && self.tecs_synairspeed.is_none()
     }
 
-    /// Note a parameter value (from PARAM_VALUE or a MAVFTP read): the ones telemetry uses.
-    pub fn apply_param(&mut self, name: &str, value: f64) {
-        if name == TECS_SYNAIRSPEED {
-            self.tecs_synairspeed = Some(value != 0.0);
-            self.update_airspeed_source();
+    /// Note a parameter value observed now (PARAM_VALUE): the ones telemetry uses.
+    pub fn apply_param(&mut self, name: &str, value: f64) -> bool {
+        self.apply_param_observed(name, value, Instant::now())
+    }
+
+    /// Note a parameter value as the vehicle had it at `observed` (a MAVFTP read: when it
+    /// started). Ignored when a newer value, or a restart, was seen since. True when it changed
+    /// what telemetry shows.
+    pub fn apply_param_observed(&mut self, name: &str, value: f64, observed: Instant) -> bool {
+        if name != TECS_SYNAIRSPEED || self.tecs_synairspeed_at.is_some_and(|at| at > observed) {
+            return false;
         }
+        self.tecs_synairspeed_at = Some(observed);
+        let before = (self.tecs_synairspeed, self.airspeed_source);
+        self.tecs_synairspeed = Some(value != 0.0);
+        self.update_airspeed_source();
+        before != (self.tecs_synairspeed, self.airspeed_source)
     }
 
     fn update_airspeed_source(&mut self) {
@@ -656,6 +697,10 @@ impl VehicleState {
             }
             MavMessage::ATTITUDE(a) => {
                 self.last_attitude = Some(Instant::now());
+                if self.last_boot_ms.is_some_and(|last| a.time_boot_ms.saturating_add(REBOOT_BACKSTEP_MS) < last) {
+                    self.forget_session();
+                }
+                self.last_boot_ms = Some(a.time_boot_ms);
                 self.roll = a.roll.to_degrees();
                 self.pitch = a.pitch.to_degrees();
                 self.yaw = a.yaw.to_degrees();
@@ -1256,6 +1301,40 @@ mod tests {
         v.update(&h, &status(MavSysStatusSensor::empty())); // VFR_HUD now carries the autopilot's estimate
         v.show_flight_path(false);
         assert_eq!(v.tecs_airspeed, Some(31.0), "the reported estimate needs no local velocity");
+    }
+
+    #[test]
+    fn tecs_synairspeed_keeps_the_newest_observation_and_is_forgotten_at_a_restart() {
+        let h = MavHeader::default();
+        let aspd = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_DIFFERENTIAL_PRESSURE;
+        let attitude = |ms| MavMessage::ATTITUDE(apm::ATTITUDE_DATA { time_boot_ms: ms, ..Default::default() });
+        let mut v = VehicleState::new(1, 1);
+        v.update(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: MavType::MAV_TYPE_FIXED_WING,
+            autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        }));
+        v.update(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { onboard_control_sensors_present: aspd, ..Default::default() }));
+
+        let read_started = Instant::now() - Duration::from_secs(5);
+        assert!(v.apply_param(TECS_SYNAIRSPEED, 1.0), "PARAM_VALUE now");
+        assert!(!v.apply_param_observed(TECS_SYNAIRSPEED, 0.0, read_started), "an older read");
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Synthetic));
+        assert!(!v.apply_param(TECS_SYNAIRSPEED, 1.0), "same value: nothing changed");
+
+        // Time since boot: small steps back are packets out of order; a big one is a restart.
+        v.update(&h, &attitude(60_000));
+        v.update(&h, &attitude(59_500));
+        assert!(!v.take_rebooted());
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::Synthetic));
+        v.update(&h, &attitude(1_200));
+        assert!(v.take_rebooted());
+        assert!(!v.take_rebooted(), "reported once");
+        assert_eq!(v.airspeed_source, None, "the old session's TECS_SYNAIRSPEED is gone");
+        assert!(v.wants_synthetic_airspeed_param());
+        assert!(!v.apply_param_observed(TECS_SYNAIRSPEED, 1.0, read_started), "a read from before the restart");
+        assert!(v.apply_param(TECS_SYNAIRSPEED, 0.0));
+        assert_eq!(v.airspeed_source, Some(AirspeedSource::None));
     }
 
     #[test]

@@ -403,14 +403,21 @@ impl Hub {
 
     /// A parameter list read without PARAM_VALUEs on the link (MAVFTP): the GCS relay answers
     /// from it. Ignored when `link` ([`Hub::link_id`] before the read) is no longer the open one.
-    pub fn remember_params(&self, link: u64, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
+    /// `started`: when the read began; a value the vehicle reported after that is kept.
+    pub fn remember_params(&self, link: u64, started: Instant, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
         let slot = self.link.lock().unwrap();
         if self.shared.link_id.load(Ordering::SeqCst) == link && slot.is_some() {
             // The values telemetry uses (they came by no PARAM_VALUE the vehicle state saw).
+            let mut changed = false;
             if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid).filter(|v| v.compid == compid) {
                 for p in &values {
-                    v.apply_param(&params::id_str(&p.param_id), params::decode_value(v.firmware, p.param_value, p.param_type));
+                    let value = params::decode_value(v.firmware, p.param_value, p.param_type);
+                    changed |= v.apply_param_observed(&params::id_str(&p.param_id), value, started);
                 }
+            }
+            if changed {
+                // Consumers that publish only on a new version (plugin services) see it now.
+                self.shared.version.fetch_add(1, Ordering::Relaxed);
             }
             self.shared.relay.params_read(sysid, compid, values);
         }
@@ -1207,6 +1214,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     let mut need_streams = None;
     let mut need_version = None;
     let mut need_param = None;
+    let mut rebooted = false;
     let mut next_rate = None;
     {
         let mut vehicles = shared.vehicles.write().unwrap();
@@ -1254,7 +1262,12 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
                 if matches!(m, MavMessage::HEARTBEAT(_)) && v.firmware_version.is_none() && v.firmware != Firmware::Unknown {
                     need_version = Some((v.compid, v.firmware));
                 }
-                if matches!(m, MavMessage::HEARTBEAT(_)) && v.wants_synthetic_airspeed_param() {
+                if v.take_rebooted() {
+                    rebooted = true;
+                }
+                // A played log can change it later (a MAVFTP read it recorded): look on each heartbeat.
+                let follow_log = playback && v.firmware == Firmware::ArduPlane;
+                if matches!(m, MavMessage::HEARTBEAT(_)) && (follow_log || v.wants_synthetic_airspeed_param()) {
                     need_param = Some(v.compid);
                 }
             } else if shared.sources.lock().unwrap().record_gimbal(sysid, h.component_id, m) {
@@ -1268,6 +1281,11 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     if found {
         log::info!("vehicle found: system id {sysid}, {:?}", found_firmware.unwrap_or(Firmware::Unknown));
         (shared.sink)(HubEvent::VehicleFound { sysid });
+    }
+    if rebooted {
+        // Its parameters may have changed: ask again, with fresh tries.
+        log::info!("vehicle {sysid} restarted (time since boot went back); reading TECS_SYNAIRSPEED again");
+        shared.param_requested.lock().unwrap().remove(&sysid);
     }
 
     if let Some((compid, (msg, hz))) = next_rate {
@@ -1299,8 +1317,19 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
 /// Ask an ArduPlane for TECS_SYNAIRSPEED (one parameter, never the list: the HUD airspeed
 /// source needs it when no airspeed sensor is in use). Repeated on heartbeats until the
 /// PARAM_VALUE arrives ([`VehicleState::update`]), a few times at most. A played log answers
-/// from the parameters it holds instead.
+/// from the parameters it holds at the moment shown instead, on every heartbeat (a later
+/// MAVFTP read in the log can change it).
 fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8) {
+    let player = slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned());
+    if let Some(player) = player {
+        if let Some(value) = player.param(sysid, compid, vehicle::TECS_SYNAIRSPEED) {
+            let changed = shared.vehicles.write().unwrap().get_mut(&sysid).is_some_and(|v| v.apply_param(vehicle::TECS_SYNAIRSPEED, value));
+            if changed {
+                shared.version.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        return;
+    }
     {
         let mut req = shared.param_requested.lock().unwrap();
         let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
@@ -1317,17 +1346,6 @@ fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8,
         }
         return;
     };
-    if let Some(player) = link.player() {
-        let value = player.params(sysid, compid).params.into_iter().find(|p| p.name == vehicle::TECS_SYNAIRSPEED);
-        drop(guard);
-        if let Some(p) = value {
-            if let Some(v) = shared.vehicles.write().unwrap().get_mut(&sysid) {
-                v.apply_param(&p.name, p.value);
-            }
-            shared.version.fetch_add(1, Ordering::Relaxed);
-        }
-        return;
-    }
     let _ = link.send(&MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
         param_index: -1,
         target_system: sysid,

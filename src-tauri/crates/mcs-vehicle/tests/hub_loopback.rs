@@ -93,6 +93,7 @@ fn hub_discovers_vehicle_and_sends_commands() {
         "TECS_SYNAIRSPEED not asked for"
     );
     assert!(!received.lock().unwrap().iter().any(|m| matches!(m, MavMessage::PARAM_REQUEST_LIST(_))));
+    let read_started = Instant::now(); // a MAVFTP read begun before the vehicle answers
     vehicle
         .send(&h, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
             param_id: "TECS_SYNAIRSPEED".into(),
@@ -118,12 +119,16 @@ fn hub_discovers_vehicle_and_sends_commands() {
     }];
     let link = hub.link_status().link;
     let source = || hub.snapshot().vehicles.into_iter().find(|v| v.sysid == 7).unwrap().airspeed_source;
-    hub.remember_params(link + 1, 7, 1, bulk_value());
+    hub.remember_params(link, read_started, 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "a read started before the vehicle reported keeps the newer value");
+    hub.remember_params(link + 1, Instant::now(), 7, 1, bulk_value());
     assert_eq!(source(), Some(AirspeedSource::Synthetic), "stale link");
-    hub.remember_params(link, 7, 2, bulk_value());
+    hub.remember_params(link, Instant::now(), 7, 2, bulk_value());
     assert_eq!(source(), Some(AirspeedSource::Synthetic), "non-autopilot component");
-    hub.remember_params(link, 7, 1, bulk_value());
+    let version = hub.snapshot().version;
+    hub.remember_params(link, Instant::now(), 7, 1, bulk_value());
     assert_eq!(source(), Some(AirspeedSource::None), "current link and component");
+    assert!(hub.snapshot().version > version, "version-gated consumers (plugins) see the change");
 
     // Commands reach the vehicle with the right target.
     hub.arm(7, true, false).unwrap();
