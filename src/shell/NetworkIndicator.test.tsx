@@ -131,7 +131,7 @@ describe("outside links", () => {
     const { app } = await open();
     const { openExternal } = await import("../core/externalLinks");
     await openExternal("https://ardupilot.org/");
-    expect(app.calls.some((c) => c.cmd.startsWith("plugin:opener") && JSON.stringify(c.args).includes("ardupilot.org"))).toBe(true);
+    expect(app.calls.filter((c) => c.cmd === "plugin:opener|open_url").map((c) => c.args.url)).toEqual(["https://ardupilot.org/"]);
   });
 });
 
