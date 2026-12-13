@@ -13,7 +13,7 @@ address: string,
  */
 sysid: number | null, compid: number | null, 
 /**
- * It uses MCS's own system id (255): the vehicle's answers to either go to both.
+ * It uses MCS's own system id (255 unless changed in SYSTEM > Settings): the vehicle's answers to either go to both.
  */
 sameSysidAsMcs: boolean, 
 /**

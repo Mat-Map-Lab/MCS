@@ -3,7 +3,7 @@
 // last reboot that only take effect after one.
 import { createStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
-import { discardPending, fromAutopilot, metaFor, paramStore, writeParamNow } from "./paramStore";
+import { type ParamTarget, currentTarget, discardPending, fromAutopilot, isCurrentTarget, metaFor, paramStore, writeParamNow } from "./paramStore";
 
 /** The parameters can be written: they came from the autopilot of the vehicle connected now. */
 export function canWrite(): boolean {
@@ -14,24 +14,28 @@ export function canWrite(): boolean {
 export const paramValue = (name: string): number | undefined => paramStore.get().byName.get(name)?.value;
 
 /**
- * Write one parameter now. Asks first (`confirm`) while the vehicle is armed or when the value
- * is outside the documented range; returns false if the user said no. Throws if the vehicle
- * didn't take it. An unwritten edit of the same parameter (Full Parameter Tree) is dropped: this
- * value replaces it. A parameter documented as needing a reboot is noted in `rebootStore`.
+ * Write one parameter now, to `target` (the list the change was made on; default the one shown).
+ * Asks first (`confirm`) while the vehicle is armed or when the value is outside the documented
+ * range; returns false if the user said no. Throws if the vehicle didn't take it, or if another
+ * vehicle or parameter list is shown by the time it would be sent. An unwritten edit of the same
+ * parameter (Full Parameter Tree) is dropped once the vehicle has taken this value (kept if it
+ * didn't). A parameter documented as needing a reboot is noted in `rebootStore`.
  */
-export async function writeSetupParam(name: string, value: number, confirm: (text: string) => Promise<boolean>): Promise<boolean> {
-  const s = paramStore.get();
-  if (!canWrite() || s.sysid === null) throw new Error("Vehicle not connected");
+export async function writeSetupParam(name: string, value: number, confirm: (text: string) => Promise<boolean>, target: ParamTarget | null = currentTarget()): Promise<boolean> {
+  if (!canWrite() || !target) throw new Error("Vehicle not connected");
+  if (!isCurrentTarget(target)) throw new Error("Another vehicle or parameter list is shown now: not written");
   const warnings: string[] = [];
   const meta = metaFor(name);
   const range = meta?.range;
   if (range && (value < range[0] || value > range[1])) warnings.push(`${value} is outside ${range[0]} … ${range[1]}.`);
   if (vehicleStore.get()?.armed) warnings.push("The vehicle is ARMED.");
   if (warnings.length && !(await confirm(`Set ${name} to ${value}?\n\n${warnings.join("\n")}`))) return false;
-  discardPending(name);
-  const before = s.byName.get(name)?.value;
-  await writeParamNow(s.sysid, name, value);
-  if (before !== value && (meta?.rebootRequired || REBOOT_NEEDED.some((re) => re.test(name)))) noteReboot(s.sysid, name);
+  // Asking took time: the vehicle or its list may have changed meanwhile.
+  if (!canWrite() || !isCurrentTarget(target)) throw new Error("Another vehicle or parameter list is shown now: not written");
+  const before = paramStore.get().byName.get(name)?.value;
+  await writeParamNow(target.sysid, name, value, target);
+  if (isCurrentTarget(target)) discardPending(name);
+  if (before !== value && (meta?.rebootRequired || REBOOT_NEEDED.some((re) => re.test(name)))) noteReboot(target.sysid, name);
   return true;
 }
 

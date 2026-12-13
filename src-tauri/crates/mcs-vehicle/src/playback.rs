@@ -296,8 +296,8 @@ impl Scan {
                 self.firmware.insert(sysid, crate::vehicle::firmware_of(hb.autopilot, hb.mavtype));
             }
         }
-        // 255 / 190: Mission Planner's (and MCS's) identity.
-        sysid == 255 || compid == 190 || self.gcs.contains(&sysid)
+        // 255 / 190: Mission Planner's (and MCS's default) identity; MCS's own if it was changed.
+        sysid == 255 || sysid == crate::link::gcs_sysid() || compid == crate::link::GCS_COMPID || self.gcs.contains(&sysid)
     }
 
     fn firmware(&self, sysid: u8) -> Firmware {

@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **SYSTEM** (MCS on this
 **LAYOUT** (HUD editor), **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. **LOG REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the only screen that talks to the vehicle's setup): Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser. **LOG REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -144,7 +144,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
                         arrival (a played log's time); the rate graphs want of the vehicle
                         (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
-                        component, in (reader) and out (Link's sent hook, as 255/190); field text
+                        component, in (reader) and out (Link's sent hook, as gcs_sysid()/190); field text
                         from the messages' serde form, only for the ones the panel has open
   src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
                         MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
@@ -305,9 +305,10 @@ src/                    web UI (TypeScript/React)
   vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
                         (SERVOn_ function / reverse / min / trim / max, written straight away; live
                         SERVO_OUTPUT_RAW position), servoParams (rows, writes); AccelCalibration,
-                        CompassCalibration, RadioCalibration, BatteryMonitor (their logic in accelCal /
-                        compass / radioCal / battery .ts); setupKit (shared: param writes, toolbar,
-                        reboot banner, `setup_command` runner), setupParams (write one param now,
+                        CompassCalibration, RadioCalibration, BatteryMonitor, Failsafes (their logic in
+                        accelCal / compass / radioCal / battery / failsafeFlow .ts; the battery failsafe
+                        editor BatteryFailsafe is BatteryMonitor's, embedded in Failsafes); setupKit
+                        (shared: param writes, toolbar, reboot banner, `setup_command` runner), setupParams (write one param now,
                         `rebootStore`), setupStatus (each page's status in the page list); paramStore
                         (vehicle params, pending edits, write/files/compare, auto-read on connect),
                         paramTree (prefix tree), FullParamTree (the page; exports ParamGrid /

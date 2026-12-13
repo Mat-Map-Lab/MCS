@@ -57,15 +57,7 @@ function MonitorCard({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWriter 
   const has = (name: string) => st.s.byName.has(name);
   const get = (name: string) => w.value(st.s.byName.get(name));
   const b = st.live ? reading(st.vehicle, m.index) : null;
-  const [cellsSaved, setCellsSaved] = useSetting<Record<string, number>>(CELLS_KEY, {});
-  const cells = cellsSaved[p] || b?.cells.length || (b ? guessCells(b.voltage) : null) || null;
-  const cellsGuessed = !cellsSaved[p] && !b?.cells.length;
-  const setCells = (n: number | null) => {
-    const next = { ...cellsSaved };
-    if (n) next[p] = n;
-    else delete next[p];
-    setCellsSaved(next);
-  };
+  const { cells, cellsGuessed, setCells } = useCells(p, b);
   const off = m.type === 0;
   const anyOf = (...names: string[]) => names.some(has);
 
@@ -98,12 +90,27 @@ function MonitorCard({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWriter 
               <ParamField name={`${p}_CAPACITY`} label="Capacity" st={st} w={w} />
             </div>
             <Calibrate p={p} b={b} st={st} w={w} />
-            <Failsafe p={p} b={b} cells={cells} st={st} w={w} />
+            <BatteryFailsafe p={p} b={b} cells={cells} st={st} w={w} />
           </div>
         </>
       )}
     </SetupSection>
   );
+}
+
+/** A monitor's cell count: the one typed (saved per monitor), else the cells it measures, else a
+ *  guess from the voltage. Shared by Battery Monitor and Failsafes. */
+export function useCells(p: string, b: Battery | null) {
+  const [cellsSaved, setCellsSaved] = useSetting<Record<string, number>>(CELLS_KEY, {});
+  const cells = cellsSaved[p] || b?.cells.length || (b ? guessCells(b.voltage) : null) || null;
+  const cellsGuessed = !cellsSaved[p] && !b?.cells.length;
+  const setCells = (n: number | null) => {
+    const next = { ...cellsSaved };
+    if (n) next[p] = n;
+    else delete next[p];
+    setCellsSaved(next);
+  };
+  return { cells, cellsGuessed, setCells };
 }
 
 function LiveReading(props: { b: Battery | null; cells: number | null; cellsGuessed: boolean; onCells: (n: number | null) => void; capacity: number | undefined }) {
@@ -212,8 +219,9 @@ function Calibrate({ p, b, st, w }: { p: string; b: Battery | null; st: SetupSta
 }
 
 /** Low / critical thresholds and actions, with the voltages per cell and a gauge of the
- *  voltage now against them. */
-function Failsafe({ p, b, cells, st, w }: { p: string; b: Battery | null; cells: number | null; st: SetupState; w: ParamWriter }) {
+ *  voltage now against them. The one editor of a monitor's failsafe: VEHICLE › Battery Monitor
+ *  and VEHICLE › Failsafes both embed it (mcs-features). */
+export function BatteryFailsafe({ p, b, cells, st, w }: { p: string; b: Battery | null; cells: number | null; st: SetupState; w: ParamWriter }) {
   const get = (name: string) => w.value(st.s.byName.get(name));
   const low = get(`${p}_LOW_VOLT`);
   const crit = get(`${p}_CRT_VOLT`);
@@ -223,7 +231,7 @@ function Failsafe({ p, b, cells, st, w }: { p: string; b: Battery | null; cells:
   const bottom = cells ? cells * 3.0 : Math.min(...marks, top) * 0.85;
   const at = (v: number) => `${Math.max(0, Math.min(1, (v - bottom) / (top - bottom))) * 100}%`;
   return (
-    <div>
+    <div className="batt-fs" data-monitor={p}>
       <h4>Failsafe</h4>
       <div className="batt-fs-row">
         <ParamField name={`${p}_LOW_VOLT`} label="Low voltage" st={st} w={w} />

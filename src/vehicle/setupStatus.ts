@@ -1,6 +1,7 @@
 // What the VEHICLE screen's page list says about each page at a glance (calibrated or not), from
 // the vehicle's parameters: Mission Planner shows nothing there.
 import { imuStatus } from "./accelCal";
+import { failsafeSummary } from "./failsafeFlow";
 import { LARGE_OFFSET, compassSlots } from "./compass";
 import { AXES, rcMap } from "./radioCal";
 
@@ -43,7 +44,7 @@ function battery(get: Get): PageStatus | null {
   return t === 0 ? { level: "off", text: "Monitor off" } : { level: "ok", text: "Monitor on" };
 }
 
-const BY_PAGE: Record<string, (get: Get) => PageStatus | null> = { accel, compass, radio, battery };
+const BY_PAGE: Record<string, (get: Get) => PageStatus | null> = { accel, compass, radio, battery, failsafes: failsafeSummary };
 
 /** The page's status, or null when there's nothing to say (or no parameters). */
 export const pageStatus = (page: string, get: Get): PageStatus | null => BY_PAGE[page]?.(get) ?? null;

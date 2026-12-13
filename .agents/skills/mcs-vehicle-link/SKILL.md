@@ -18,7 +18,7 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
 - **Never crash:** link callbacks run inside `catch_unwind`; release builds keep
   `panic = "unwind"` (`src-tauri/Cargo.toml`), never abort. Panics are appended to
   `%LOCALAPPDATA%\MCS\crash.log`.
-- GCS identity sysid 255 / compid 190, as Mission Planner (a reference only: AGENTS.md).
+- GCS identity sysid 255 (user's choice: `link::gcs_sysid()`, never a literal) / compid 190.
 - Radios and other non-vehicle heartbeats are never vehicles (`is_vehicle_heartbeat`).
 - `VehicleState.has_position` is false within 0.001° of 0,0 (what an autopilot reports before
   it has a position).

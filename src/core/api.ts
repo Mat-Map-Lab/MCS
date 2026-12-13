@@ -51,6 +51,7 @@ export const api = {
   stopReconnecting: () => call("stop_reconnecting"),
   /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
   setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
+  setGcsSysid: (sysid: number) => call("set_gcs_sysid", { sysid }),
   /** SYSTEM > GCS Relay: run these endpoints for other ground stations; resolves with what runs. */
   relayConfigure: (config: RelayConfig) => call("relay_configure", { config }),
   relayStatus: () => call("relay_status"),

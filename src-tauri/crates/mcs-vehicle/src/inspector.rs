@@ -2,7 +2,7 @@
 //! bandwidth and latest field values (the Debug column's "MAVLink Inspector" panel).
 //!
 //! The hub records each message the reader receives and each one MCS sends (as system
-//! [`GCS_SYSID`](crate::link::GCS_SYSID)), keeping only the latest copy of each type and the
+//! [`gcs_sysid`](crate::link::gcs_sysid)), keeping only the latest copy of each type and the
 //! arrival times of the last few seconds, so recording is a lock, a small clone and a push. Field
 //! values are turned into text only for the messages the UI has open, when it asks.
 
@@ -15,7 +15,7 @@ use mavlink::{MavHeader, MavlinkVersion, Message};
 use num_traits::FromPrimitive;
 use serde::{Deserialize, Serialize};
 
-use crate::link::{GCS_COMPID, GCS_SYSID};
+use crate::link::{GCS_COMPID, gcs_sysid};
 
 /// Rates are averaged over this long; a message not seen for this long shows 0 Hz.
 const RATE_WINDOW: Duration = Duration::from_secs(3);
@@ -198,7 +198,7 @@ impl Inspector {
 }
 
 fn component(sysid: u8, compid: u8, mav_type: Option<&MavType>) -> InspectorComponent {
-    let ours = sysid == GCS_SYSID && compid == GCS_COMPID;
+    let ours = sysid == gcs_sysid() && compid == GCS_COMPID;
     let mav_type = if ours { Some(MavType::MAV_TYPE_GCS) } else { mav_type.copied() };
     InspectorComponent {
         sysid,
