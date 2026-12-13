@@ -1,0 +1,316 @@
+// VEHICLE > Motor Test (ArduCopter, QuadPlane): spin each motor on its own to check that it is
+// connected to the right output and turns the right way, with a diagram of where each motor sits
+// and which way it should turn, from FRAME_CLASS / FRAME_TYPE (Q_FRAME_… on a QuadPlane).
+//
+// The autopilot tests by letter (A = the first motor clockwise from the front), spins one motor at
+// a time and stops by itself after the duration; "all in sequence" is its own sequence (each motor
+// in turn). It arms the motors while a test runs, so the vehicle shows ARMED meanwhile: the page
+// refuses only when the vehicle is armed and no test of ours is running.
+import { useEffect, useState } from "react";
+import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
+import type { SetupCommand } from "../core/types";
+import { FRAME_CLASS_NAMES, type FrameLayout, type MotorPos, frameLayout, frameParams, motorCount, testLetter } from "./motorLayout";
+import { SetupSection, SetupToolbar, VehicleMessages, useSetupState } from "./setupKit";
+import { api } from "../core/api";
+import "./motorTest.css";
+
+const DEFAULT_THROTTLE = 5; // percent
+const DEFAULT_DURATION = 2; // s
+const MAX_DURATION = 600; // ArduPilot's limit (calibration.rs MOTOR_TEST_MAX_S)
+
+/** A test the page started: which motor (test order) from when, for how long. */
+interface Running {
+  first: number;
+  count: number;
+  duration: number;
+  /** Date.now() when the vehicle accepted it. */
+  start: number;
+}
+
+/** When a running test ends: each motor runs `duration`, then rests half that before the next. */
+const endOf = (r: Running) => r.start + 1000 * r.duration * (r.count + 0.5 * (r.count - 1));
+
+/** The motor (test order) a running test spins at `now`, or null while it rests between two. */
+export function spinningNow(r: Running, now: number): number | null {
+  const t = (now - r.start) / 1000;
+  if (t < 0 || now >= endOf(r)) return null;
+  const slot = r.duration * 1.5;
+  const i = Math.floor(t / slot);
+  return t - i * slot < r.duration ? r.first + i : null;
+}
+
+export function MotorTest() {
+  const st = useSetupState(200);
+  const get = (name: string) => st.s.byName.get(name)?.value;
+  const [throttle, setThrottle] = useState(DEFAULT_THROTTLE);
+  const [duration, setDuration] = useState(DEFAULT_DURATION);
+  const [running, setRunning] = useState<Running | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [since, setSince] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+
+  // Redraw while a test runs (which motor turns), and forget it once it has ended.
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => {
+      const n = Date.now();
+      setNow(n);
+      if (n >= endOf(running) + 1000) setRunning(null);
+    }, 100);
+    return () => window.clearInterval(t);
+  }, [running]);
+
+  // A different vehicle (or none): whatever ran there isn't ours to show.
+  const sysid = st.vehicle?.sysid;
+  useEffect(() => setRunning(null), [sysid]);
+
+  if (st.firmware === "Px4") {
+    return <Unsupported text="Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page." />;
+  }
+  const which = frameParams(get);
+  if (st.firmware === "ArduRover" || st.firmware === "ArduSub" || (st.s.params.length > 0 && !which)) {
+    return (
+      <Unsupported
+        text={
+          st.firmware === "ArduPlane"
+            ? "Motor Test is for multicopters and QuadPlanes: this plane has no VTOL motors (Q_ENABLE is 0). Servo Output shows its outputs."
+            : "Motor Test is for ArduPilot multicopters and QuadPlanes."
+        }
+      />
+    );
+  }
+
+  const cls = which ? get(which.cls) : undefined;
+  const type = which ? get(which.type) : undefined;
+  const layout = frameLayout(cls, type);
+  const count = motorCount(layout, get);
+  const vehicle = st.vehicle;
+  const ourTest = running !== null && now < endOf(running) + 1000;
+  const blocked = !vehicle ? "Connect a vehicle first" : !st.live ? "The vehicle isn't connected (no heartbeat)" : vehicle.armed && !ourTest ? "The vehicle is armed: disarm it first" : null;
+  const badInput = !(throttle >= 0 && throttle <= 100) ? "Throttle is 0 to 100 %" : !(duration > 0 && duration <= MAX_DURATION) ? `Duration is above 0 and at most ${MAX_DURATION} s` : null;
+  const canSpin = !blocked && !badInput && !busy && !ourTest;
+  const spinning = running ? spinningNow(running, now) : null;
+
+  const send = async (command: SetupCommand, what: string, doc?: Document): Promise<boolean> => {
+    if (sysid === undefined) return false;
+    setBusy(true);
+    setSince((s) => s ?? Date.now());
+    try {
+      await api.setupCommand(sysid, command);
+      return true;
+    } catch (e) {
+      toast(`${what}: ${e}`, { doc });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const spin = async (first: number, n: number) => {
+    const ok = await send({ kind: "motorTest", motor: first, throttle, duration, count: n }, n > 1 ? "Motor test (all in sequence)" : `Motor test ${testLetter(first)}`);
+    if (ok) setRunning({ first, count: n, duration, start: Date.now() });
+  };
+  const stop = async (e: React.MouseEvent) => {
+    const doc = e.currentTarget.ownerDocument;
+    if (await send({ kind: "motorTestStop" }, "Stop", doc)) {
+      setRunning(null);
+      toast("Motor test stopped", { severity: "info", doc });
+    }
+  };
+
+  const letters = Array.from({ length: count }, (_, i) => i + 1);
+  const motorAt = (order: number) => layout?.motors.find((m) => m.order === order);
+  const spinLabel = (order: number) => {
+    const m = motorAt(order);
+    return m ? `${testLetter(order)} (Motor ${m.n})` : testLetter(order);
+  };
+
+  return (
+    <div className="param-page setup-page">
+      <SetupToolbar st={st} what="frame" readOnly />
+      <div className="setup-scroll">
+        <div className="setup-banner bad motor-props" role="alert">
+          <b>⚠ Remove all propellers before testing motors.</b>
+          <span>A motor test spins the motor for real, even with the vehicle on the bench, and ignores the arming checks.</span>
+        </div>
+        {blocked && st.s.params.length > 0 && <div className="setup-banner warn">{blocked}.</div>}
+
+        <div className="motor-layout">
+          <SetupSection title={layout ? `Frame: ${layout.name}` : `Frame: ${cls !== undefined ? FRAME_CLASS_NAMES[cls] ?? `class ${cls}` : "unknown"}${type !== undefined && !layout ? `, type ${type}` : ""}`}>
+            {layout ? (
+              <>
+                <MotorDiagram layout={layout} spinning={spinning} />
+                <p className="setup-help muted">
+                  Seen from above, nose up. Each motor shows its test letter and its output (Motor n = the output whose SERVOx_FUNCTION is "Motor n"), and the way
+                  its propeller must turn: <span className="motor-key cw">↻ clockwise</span> <span className="motor-key ccw">↺ counter-clockwise</span>.
+                  {layout.note && <> {layout.note}</>}
+                </p>
+              </>
+            ) : (
+              <p className="setup-help muted">
+                {which ? `No diagram for this frame (${which.cls} ${cls ?? "–"}, ${which.type} ${type ?? "–"}). ` : "Read the parameters to see the frame. "}
+                Motors are still tested by letter: A is the first motor clockwise from the front.
+              </p>
+            )}
+          </SetupSection>
+
+          <SetupSection title="Test">
+            <div className="motor-inputs">
+              <label className="setup-field">
+                <span className="setup-field-label">Throttle</span>
+                <input
+                  className={`setup-num ${throttle >= 0 && throttle <= 100 ? "" : "bad"}`}
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  aria-label="Throttle"
+                  value={throttle}
+                  onChange={(e) => setThrottle(e.target.valueAsNumber)}
+                />
+                <span className="muted setup-unit">%</span>
+              </label>
+              <label className="setup-field">
+                <span className="setup-field-label">Duration</span>
+                <input
+                  className={`setup-num ${duration > 0 && duration <= MAX_DURATION ? "" : "bad"}`}
+                  type="number"
+                  min={0.1}
+                  max={MAX_DURATION}
+                  step={0.5}
+                  aria-label="Duration"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.valueAsNumber)}
+                />
+                <span className="muted setup-unit">s</span>
+              </label>
+            </div>
+            {badInput && <div className="bad-text">{badInput}</div>}
+            <p className="setup-help muted">
+              Throttle is a percent of the motor output range: start low (5 %) and raise it only if a motor doesn't turn. The autopilot stops each test by itself
+              after the duration.
+            </p>
+            <div className="motor-buttons">
+              {letters.map((o) => (
+                <ConfirmButton
+                  key={o}
+                  label={`Spin ${spinLabel(o)}`}
+                  confirmLabel={`Spin ${testLetter(o)}? Props off?`}
+                  confirmId="motorTest"
+                  className={spinning === o ? "motor-on" : undefined}
+                  armed={vehicle?.armed}
+                  disabled={!canSpin}
+                  title={blocked ?? badInput ?? (ourTest ? "A test is running: Stop it or wait for it to end" : `Spin motor ${testLetter(o)} at ${throttle} % for ${duration} s`)}
+                  onConfirm={() => spin(o, 1)}
+                />
+              ))}
+            </div>
+            <div className="motor-buttons">
+              <ConfirmButton
+                label="Spin all in sequence"
+                confirmLabel="Spin all? Props off?"
+                confirmId="motorTestAll"
+                className="danger"
+                armed={vehicle?.armed}
+                disabled={!canSpin || count === 0}
+                title={blocked ?? badInput ?? `Each motor in turn from A, ${duration} s each (the autopilot spins one motor at a time)`}
+                onConfirm={() => spin(1, count)}
+              />
+              <button className="primary" disabled={!st.live || busy} onClick={stop} title="Stop the motor test now">
+                ■ Stop
+              </button>
+              <span className="motor-status">
+                {ourTest && running && (spinning !== null ? <span className="warn-text">Spinning {spinLabel(spinning)}…</span> : <span className="muted">Next motor…</span>)}
+              </span>
+            </div>
+            <p className="setup-help muted">
+              Check each motor turns the way the diagram shows. One in the wrong place: swap its output, or set the outputs' functions on Servo Output. One turning
+              the wrong way: swap two of its three wires (or reverse it in the ESC's settings).
+            </p>
+            <VehicleMessages since={since} sysid={sysid} />
+          </SetupSection>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Unsupported({ text }: { text: string }) {
+  return (
+    <div className="param-page">
+      <div className="panel-empty">{text}</div>
+    </div>
+  );
+}
+
+const R = 100; // the frame's radius in the drawing
+const PROP = 22;
+
+/** The frame from above: arms, each motor with its letter, output and spin direction. */
+export function MotorDiagram({ layout, spinning }: { layout: FrameLayout; spinning: number | null }) {
+  // Coaxial pairs: the second of two motors at one place is drawn beside the first.
+  const placed: { m: MotorPos; cx: number; cy: number }[] = [];
+  for (const m of layout.motors) {
+    let cx = m.x * R;
+    let cy = -m.y * R;
+    const twin = placed.find((p) => Math.abs(p.m.x - m.x) < 0.01 && Math.abs(p.m.y - m.y) < 0.01);
+    if (twin) {
+      // Apart along the arm's perpendicular.
+      const len = Math.hypot(m.x, m.y) || 1;
+      const off = PROP * 1.05;
+      twin.cx -= (-m.y / len) * off;
+      twin.cy -= (-m.x / len) * off;
+      cx += (-m.y / len) * off;
+      cy += (-m.x / len) * off;
+    }
+    placed.push({ m, cx, cy });
+  }
+  const pad = PROP * 2.6;
+  return (
+    <svg className="motor-diagram" viewBox={`${-R - pad} ${-R - pad} ${2 * (R + pad)} ${2 * (R + pad)}`} role="img" aria-label={`${layout.name} motor layout`}>
+      <polygon className="motor-nose" points={`0,${-R - pad + 6} -9,${-R - pad + 22} 9,${-R - pad + 22}`} />
+      <text className="motor-front" x={14} y={-R - pad + 19}>
+        Front
+      </text>
+      {layout.motors.map((m) => (
+        <line key={`arm${m.n}`} className="motor-arm" x1={0} y1={0} x2={m.x * R} y2={-m.y * R} />
+      ))}
+      <rect className="motor-body" x={-16} y={-22} width={32} height={44} rx={6} />
+      {placed.map(({ m, cx, cy }) => (
+        <g key={m.n} className={`motor ${m.spin ?? "any"} ${spinning === m.order ? "on" : ""}`} aria-label={`Motor ${m.n}, test ${testLetter(m.order)}, ${m.spin === "cw" ? "clockwise" : m.spin === "ccw" ? "counter-clockwise" : "either way"}`}>
+          <circle className="motor-prop" cx={cx} cy={cy} r={PROP} />
+          {m.spin && <SpinArrow cx={cx} cy={cy} cw={m.spin === "cw"} />}
+          <text className="motor-letter" x={cx} y={cy - 1}>
+            {testLetter(m.order)}
+          </text>
+          <text className="motor-n" x={cx} y={cy + 12}>
+            M{m.n}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+/** A three-quarter circle around the motor with an arrowhead in the direction it turns. */
+function SpinArrow({ cx, cy, cw }: { cx: number; cy: number; cw: boolean }) {
+  const r = PROP + 5;
+  // From the top, 270° round (screen y points down: clockwise = increasing angle).
+  const a0 = -Math.PI / 2;
+  const a1 = a0 + (cw ? 1 : -1) * Math.PI * 1.5;
+  const p = (a: number, rr = r) => [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+  const [x0, y0] = p(a0);
+  const [x1, y1] = p(a1);
+  const sweep = cw ? 1 : 0;
+  // Arrowhead at the end, pointing along the turn.
+  const dir = cw ? 1 : -1;
+  const tip = p(a1 + dir * 0.28);
+  const b1 = p(a1, r - 5);
+  const b2 = p(a1, r + 5);
+  return (
+    <g className="motor-spin">
+      <path d={`M ${x0} ${y0} A ${r} ${r} 0 1 ${sweep} ${x1} ${y1}`} />
+      <polygon points={`${tip[0]},${tip[1]} ${b1[0]},${b1[1]} ${b2[0]},${b2[1]}`} />
+    </g>
+  );
+}

@@ -1,0 +1,101 @@
+// VEHICLE > Motor Test: the spin buttons send MAV_CMD_DO_MOTOR_TEST by test letter only after
+// confirming, the page refuses while armed (but not during its own test, which arms the motors),
+// Stop works meanwhile, and a refusal reaches the user.
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { Param, VehicleState } from "../core/types";
+import { startApp, vehicle, type App } from "../test/harness";
+
+let app: App;
+let refuse: string | null = null;
+
+async function start(params: Record<string, number>, v: VehicleState) {
+  const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: 4, default: null }));
+  refuse = null;
+  app = await startApp({
+    reply: (cmd) => {
+      if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
+      if (cmd === "param_meta") return { source: "test", params: {} };
+      if (cmd === "setup_command") {
+        if (refuse) throw refuse;
+        return "accepted";
+      }
+      return undefined;
+    },
+  });
+  await app.sendTelemetry(v);
+  const ps = await import("./paramStore");
+  await ps.refreshParams({ sysid: v.sysid, compid: v.compid });
+  const { MotorTest } = await import("./MotorTest");
+  render(<MotorTest />);
+}
+
+const sent = () => app.commands().filter((c) => c.cmd === "setup_command").map((c) => c.args.command);
+const copter = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduCopter", vehicleClass: "copter", mavType: 2, ...over });
+const QUAD_X = { FRAME_CLASS: 1, FRAME_TYPE: 1 };
+
+describe("Motor Test page", () => {
+  it("shows the frame and the prop warning; a spin button asks first, then sends the test", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    expect(screen.getByRole("alert")).toHaveTextContent("Remove all propellers");
+    expect(screen.getByRole("img", { name: "Quad X motor layout" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Throttle"), { target: { value: "8" } });
+    fireEvent.click(screen.getByText("Spin B (Motor 4)"));
+    expect(sent()).toEqual([]); // not on the first click
+    fireEvent.click(screen.getByText("Spin B? Props off?"));
+    await waitFor(() => expect(sent()).toEqual([{ kind: "motorTest", motor: 2, throttle: 8, duration: 2, count: 1 }]));
+    // Running: the other buttons wait, Stop works even though the test armed the vehicle.
+    await waitFor(() => expect(screen.getByText(/Spinning B \(Motor 4\)/)).toBeInTheDocument());
+    await app.sendTelemetry(copter({ armed: true }));
+    expect(screen.getByText("Spin A (Motor 1)").closest("button")).toBeDisabled();
+    expect(screen.queryByText(/disarm it first/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("■ Stop"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "motorTestStop" }));
+  });
+
+  it("all in sequence: one test from A over every motor", async () => {
+    await start({ FRAME_CLASS: 2, FRAME_TYPE: 1 }, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Hexa X")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Spin all in sequence"));
+    fireEvent.click(screen.getByText("Spin all? Props off?"));
+    await waitFor(() => expect(sent()).toEqual([{ kind: "motorTest", motor: 1, throttle: 5, duration: 2, count: 6 }]));
+  });
+
+  it("refuses while armed", async () => {
+    await start(QUAD_X, copter({ armed: true }));
+    await waitFor(() => expect(screen.getByText("The vehicle is armed: disarm it first.")).toBeInTheDocument());
+    expect(screen.getByText("Spin A (Motor 1)").closest("button")).toBeDisabled();
+    expect(screen.getByText("Spin all in sequence").closest("button")).toBeDisabled();
+  });
+
+  it("the vehicle's refusal is a toast", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    refuse = "failed: Motor Test: vehicle not landed";
+    fireEvent.click(screen.getByText("Spin A (Motor 1)"));
+    fireEvent.click(screen.getByText("Spin A? Props off?"));
+    await waitFor(() => expect(document.querySelector(".toast")).toHaveTextContent("Motor test A: failed: Motor Test: vehicle not landed"));
+    expect(screen.queryByText(/Spinning/)).not.toBeInTheDocument();
+  });
+
+  it("a QuadPlane uses Q_FRAME_*; a plain plane gets an explanation", async () => {
+    await start({ Q_ENABLE: 1, Q_FRAME_CLASS: 1, Q_FRAME_TYPE: 0 }, vehicle({ firmware: "ArduPlane" }));
+    await waitFor(() => expect(screen.getByText("Frame: Quad +")).toBeInTheDocument());
+  });
+
+  it("no motor test for a plane without VTOL motors", async () => {
+    await start({ Q_ENABLE: 0, SERVO1_FUNCTION: 4 }, vehicle({ firmware: "ArduPlane" }));
+    await waitFor(() => expect(screen.getByText(/this plane has no VTOL motors/)).toBeInTheDocument());
+  });
+});
+
+describe("which motor spins when", () => {
+  it("each motor runs its duration, then rests half that", async () => {
+    const { spinningNow } = await import("./MotorTest");
+    const r = { first: 1, count: 3, duration: 2, start: 0 };
+    expect([0, 1999, 2000, 3000, 3500, 6100, 7000, 9000].map((t) => spinningNow(r, t))).toEqual([1, 1, null, 2, 2, 3, 3, null]);
+  });
+});
+

@@ -116,6 +116,16 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
   },
   {
+    id: "motorTest", label: "Spin one motor (VEHICLE > Motor Test)", where: "Vehicle setup",
+    hint: "Spins the motor for real: propellers off first", def: DOUBLE,
+    sample: { label: "Spin A (Motor 1)", confirmLabel: "Spin A? Props off?" },
+  },
+  {
+    id: "motorTestAll", label: "Spin all motors in sequence (VEHICLE > Motor Test)", where: "Vehicle setup",
+    hint: "Spins every motor in turn: propellers off first", def: DOUBLE,
+    sample: { label: "Spin all in sequence", confirmLabel: "Spin all? Props off?", className: "danger" },
+  },
+  {
     id: "canRestart", label: "Restart a CAN node (VEHICLE > DroneCAN)", where: "Vehicle setup",
     hint: "The device (GPS, compass, ESC…) stops working while it restarts", def: DOUBLE,
     sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },
