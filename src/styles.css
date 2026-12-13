@@ -29,6 +29,8 @@
   --jump: #ff9f43;
   /* Loiter laps on the Mission Graph. */
   --loiter: #e879f9;
+  /* Survey areas (PLAN's Survey mode). */
+  --survey: #ff9f43;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -588,6 +590,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .fence-insert:hover { background: #3ddc84; color: #000; }
 .fence-insert.excl { color: #ff453a; border-color: #ff453a; }
 .fence-insert.excl:hover { background: #ff453a; color: #000; }
+/* Survey area corners (PLAN, Survey mode). Map markers set their own background and border. */
+.survey-corner {
+  width: 12px; height: 12px; box-sizing: border-box; border-radius: 2px; cursor: move;
+  border: 2px solid #ff9f43; background: #2a1a08; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.survey-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: #ff9f43; border-color: #ff9f43; }
+.survey-insert:hover { background: #ff9f43; color: #000; }
 .fence-return {
   min-width: 20px; height: 20px; border-radius: 3px; text-align: center; cursor: move;
   font: 700 11px/16px var(--font); color: #fff; background: #b45309; border: 2px solid #fbbf24;
@@ -1075,6 +1084,27 @@ button.fav.on { color: #ffd040; }
 
 /* ---------- Overlay mode ---------- */
 .mode-switch button.mode-overlay.active { background: #00e5ff; }
+.mode-switch button.mode-survey.active { background: #ff9f43; }
+/* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
+.survey-panel .panel-toolbar { flex-wrap: wrap; }
+.survey-panel .panel-toolbar button { white-space: nowrap; }
+.survey-body { flex: 1; display: flex; min-height: 0; overflow: auto; }
+.survey-list { display: flex; flex-direction: column; flex: none; width: 150px; border-right: 1px solid var(--border); overflow-y: auto; }
+.survey-list button { border: none; border-radius: 0; text-align: left; padding: 4px 8px; background: transparent; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.survey-list button.active { background: var(--bg-raised); color: var(--accent); font-weight: 600; }
+.survey-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px dashed var(--text-muted); }
+.survey-dot.in { border: none; background: var(--survey); }
+.survey-editor { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.survey-form { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 4px 10px; padding: 6px 8px; font-size: 12px; }
+.survey-form > label { color: var(--text-muted); }
+.survey-form > select, .survey-form > input { justify-self: start; }
+.survey-form .survey-num { width: 70px; }
+.survey-form .survey-name { width: 200px; }
+/* "Add corners" while drawing (the pattern buttons are a mode switch: their own colors). */
+.survey-form > span > button.active { border-color: var(--accent); color: var(--accent); }
+.survey-pattern { justify-self: start; }
+.survey-pattern button.active { background: var(--survey); }
+.survey-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; }
 .mode-switch .count {
   margin-left: 4px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700;
   background: rgba(0,229,255,0.25);

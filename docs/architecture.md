@@ -243,6 +243,8 @@ src/                    web UI (TypeScript/React)
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
                         route (shortest order through selected waypoints),
+                        survey (lines / crosshatch / concentric rings over an area, and their mission
+                        items), surveyStore (surveys in the mission document: their rows follow every edit),
                         profile (the route sampled over the ground for the Mission Graph; ground lookups
                         shared with the table: terrainLegs `useGroundLookup` / `groundAt`),
                         vehicleMission (mission on the vehicle, auto-read on connect)

@@ -102,7 +102,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Delete screen", confirmLabel: "Click again to delete" },
   },
   {
-    id: "delete", label: "Delete (logic functions, buttons, groups, presets, overlays)", where: "Editing",
+    id: "delete", label: "Delete (logic functions, buttons, groups, presets, overlays, surveys)", where: "Editing",
     hint: "The small delete / remove buttons in editors", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?" },
   },

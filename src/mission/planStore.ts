@@ -13,6 +13,7 @@ import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffset
 import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
 import { type LatLon, pathLength, shortestOrder } from "./route";
+import type { Survey } from "./survey";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -39,6 +40,9 @@ export interface PlanState {
   selection: number[];
   /** Changed since last load/save/upload. */
   dirty: boolean;
+  /** Mission only: the survey areas and the rows each made (mission/surveyStore.ts). Kept with
+   *  the items so undo / redo takes a survey and its waypoints back together. */
+  surveys?: Survey[];
 }
 
 export const KINDS: { id: MissionKind; label: string; noun: string }[] = [
@@ -71,7 +75,9 @@ const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => (
 interface Snapshot {
   home: PlanHome | null;
   items: PlanItem[];
+  surveys?: Survey[];
 }
+const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
 interface Doc {
   store: ReturnType<typeof createStore<PlanState>>;
   past: Snapshot[];
@@ -91,15 +97,18 @@ export const rallyStore = docs.rally.store;
 export const docStore = (kind: MissionKind) => docs[kind].store;
 
 // ---------------------------------------------------------------- mode
-/** What the PLAN table and map show: one of the vehicle lists, or the map overlays (KML lines
- *  shown for reference; not a vehicle list, see mission/overlays.ts). */
-export type PlanMode = MissionKind | "overlay";
+/** What the PLAN table and map show: one of the vehicle lists, the map overlays (KML lines
+ *  shown for reference; not a vehicle list, see mission/overlays.ts), or the survey areas (they
+ *  make mission waypoints: survey mode edits the mission, see mission/surveyStore.ts). */
+export type PlanMode = MissionKind | "overlay" | "survey";
 const MODE_KEY = "plan.mode";
 const savedMode = getSetting<PlanMode>(MODE_KEY, "mission");
+/** The vehicle list a mode edits: Survey edits the mission; Overlay none (null). */
+const listOf = (mode: PlanMode): MissionKind | null => (mode === "overlay" ? null : mode === "survey" ? "mission" : docs[mode] ? mode : null);
 /** Which document the table and map edit. Shared by PLAN and DATA, and remembered. */
-export const planModeStore = createStore<PlanMode>(savedMode === "overlay" || docs[savedMode] ? savedMode : "mission");
+export const planModeStore = createStore<PlanMode>(savedMode === "overlay" || listOf(savedMode) ? savedMode : "mission");
 /** The list actions work on: the mode's list, or in Overlay mode the list last edited. */
-let lastList: MissionKind = savedMode === "overlay" || !docs[savedMode] ? "mission" : savedMode;
+let lastList: MissionKind = listOf(savedMode) ?? "mission";
 const active = (): MissionKind => lastList;
 export const usePlanMode = () => useStore(planModeStore);
 /** The vehicle list being edited, or null in Overlay mode. */
@@ -108,7 +117,7 @@ export const editingKind = (): MissionKind | null => (planModeStore.get() === "o
 export function setPlanMode(mode: PlanMode) {
   if (mode === planModeStore.get()) return;
   setSetting(MODE_KEY, mode);
-  if (mode !== "overlay") lastList = mode;
+  lastList = listOf(mode) ?? lastList;
   planModeStore.set(mode);
   syncActive();
   syncHistory();
@@ -141,7 +150,7 @@ const syncHistory = () => {
 export function checkpoint(kind: MissionKind = active()) {
   const d = docs[kind];
   const s = d.store.get();
-  d.past.push({ home: s.home, items: s.items });
+  d.past.push(snapshot(s));
   if (d.past.length > HISTORY) d.past.shift();
   d.future.length = 0;
   syncHistory();
@@ -191,7 +200,7 @@ export function undo(kind: MissionKind = active()) {
   if (!prev) return;
   epoch++;
   const s = d.store.get();
-  d.future.push({ home: s.home, items: s.items });
+  d.future.push(snapshot(s));
   d.store.set({ ...s, ...prev, dirty: true });
   syncHistory();
 }
@@ -202,7 +211,7 @@ export function redo(kind: MissionKind = active()) {
   if (!next) return;
   epoch++;
   const s = d.store.get();
-  d.past.push({ home: s.home, items: s.items });
+  d.past.push(snapshot(s));
   d.store.set({ ...s, ...next, dirty: true });
   syncHistory();
 }
@@ -269,11 +278,14 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   epoch++;
   const items = m.items.map(withUid);
   const store = docs[kind].store;
+  const surveys = store.get().surveys;
   store.set({
     home: kind === "mission" ? m.home && normalize(m.home) : null,
     items: kind === "fence" ? normalizeFence(assignPolygons(items)) : items,
     ...one(null),
     dirty,
+    // The surveys stay, no longer tied to rows: the mission they made is gone.
+    ...(surveys ? { surveys: surveys.map((v) => (v.uids.length ? { ...v, uids: [] } : v)) } : {}),
   });
 }
 
@@ -327,12 +339,28 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
 }
 
 /** Like apply(), for changes that insert/remove/reorder items: keeps DO_JUMP targets right. */
-function applyStructural(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>) {
+function applyStructural(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, record = true) {
   apply(kind, (s) => {
     const r = change(s);
     return r.items && kind === "mission" ? { ...r, items: keepJumpTargets(s.items, r.items) } : r;
-  });
+  }, record);
 }
+
+/** A change to the mission and its surveys (mission/surveyStore.ts), as one undo step unless
+ *  `record` is false (the later moves of a drag). Rows inserted / removed keep DO_JUMP targets
+ *  right. A change that leaves the rows and home as they were (a survey not in the mission yet)
+ *  doesn't mark the mission unsaved. */
+export function editMission(change: (s: PlanState) => Partial<PlanState>, record = true) {
+  const before = docs.mission.store.get();
+  applyStructural("mission", change, record);
+  const after = docs.mission.store.get();
+  if (after.items === before.items && after.home === before.home && after.dirty !== before.dirty) {
+    docs.mission.store.set({ ...after, dirty: before.dirty });
+  }
+}
+
+/** New mission rows (with their uids) for these items. */
+export const newPlanItems = (items: MissionItem[]): PlanItem[] => items.map(withUid);
 
 // ---------------------------------------------------------------- fence polygons
 /** MAVLink fence commands. */

@@ -79,6 +79,12 @@ import { MeasureTool } from "../map/measure";
 import { MeasureMenuItems } from "../map/MeasureMenuItems";
 import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
+import type { LatLonPair } from "../../mission/survey";
+import {
+  addCorner, getSurvey, getSurveys, linkedRows, moveCorner, newSurvey, pathOf, regenerateSurvey, removeCorner, selectSurvey,
+  surveyDrawingStore, surveySelStore,
+} from "../../mission/surveyStore";
+import { SurveyOverlay } from "../map/surveyOverlay";
 import { vehicleSvg } from "../map/vehicleIcon";
 import { type CursorPos, CursorReadout } from "../map/CursorReadout";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "../map/JumpTo";
@@ -97,6 +103,8 @@ interface Menu {
   /** Mission: the leg under the cursor, as the index of the item it goes to (its locks are on
    *  that item's row, as in the table). */
   leg?: number;
+  /** Survey mode: the survey corner right-clicked. */
+  corner?: { survey: number; i: number };
 }
 
 /** What a click on the map adds in Fence mode. */
@@ -138,8 +146,14 @@ export function PlanMapPanel() {
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   useMapTypeSync(map);
 
+  /** The survey new clicks add corners to (Survey mode; shared with the Survey editor's "Add corners"). */
+  const surveyDrawing = useStore(surveyDrawingStore);
+  const surveyDrawingCorners = useStore(planStore).surveys?.find((v) => v.id === surveyDrawing)?.area.length ?? 0;
   // A polygon being drawn ends when the tool or mode changes, or it disappears (undo, delete).
   useEffect(() => setDrawing(null), [fenceTool, mode]);
+  useEffect(() => {
+    if (mode !== "survey") surveyDrawingStore.set(null);
+  }, [mode]);
   useEffect(() => {
     if (drawing !== null && drawingCorners === 0) setDrawing(null);
   }, [drawing, drawingCorners]);
@@ -189,16 +203,18 @@ export function PlanMapPanel() {
     return () => win.removeEventListener("keydown", onKey);
   }, [areaTool]);
 
-  // Esc / Enter finish the polygon.
+  // Esc / Enter finish the polygon (fence) or the survey area.
   useEffect(() => {
-    if (drawing === null) return;
+    if (drawing === null && surveyDrawing === null) return;
     const win = containerRef.current?.ownerDocument.defaultView ?? window;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter") setDrawing(null);
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      setDrawing(null);
+      surveyDrawingStore.set(null);
     };
     win.addEventListener("keydown", onKey);
     return () => win.removeEventListener("keydown", onKey);
-  }, [drawing]);
+  }, [drawing, surveyDrawing]);
 
   useEffect(() => {
     const m = createBaseMap(containerRef.current!, "plan.view");
@@ -296,6 +312,43 @@ export function PlanMapPanel() {
       },
     });
 
+    // ---- surveys: a corner drag is one undo step; the survey's waypoints are made again when it ends.
+    /** The survey whose corner is being dragged: its path is previewed until its waypoints follow. */
+    let draggingSurvey: number | null = null;
+    const surveyOverlay = new SurveyOverlay(m, {
+      id: "plan",
+      editable: planModeStore.get() === "survey",
+      onDrag: (id, i, lat, lon, phase) => {
+        if (phase === "start") {
+          draggingSurvey = id;
+          return checkpoint("mission");
+        }
+        moveCorner(id, i, lat, wrapLon(lon), { record: false, regen: false });
+        if (phase === "end") {
+          draggingSurvey = null;
+          regenerateSurvey(id, false);
+        }
+      },
+      onInsert: (id, after, lat, lon) => {
+        setMenu(null);
+        addCorner(id, lat, wrapLon(lon), after);
+      },
+      onContextMenu: (id, i, x, y) => {
+        const c = getSurvey(id)?.area[i];
+        if (c) setMenu({ x, y, lat: c[0], lon: c[1], index: null, kind: null, corner: { survey: id, i } });
+      },
+    });
+    const redrawSurveys = () => {
+      const s = planStore.get();
+      const surveys = s.surveys ?? [];
+      // Previews: surveys not in the mission, and one being reshaped.
+      const paths = new Map<number, LatLonPair[]>();
+      for (const v of surveys) {
+        if (v.id === draggingSurvey || !linkedRows(v, s.items).rows.length) paths.set(v.id, pathOf(v, s).points);
+      }
+      surveyOverlay.update(surveys, surveySelStore.get(), paths);
+    };
+
     // What plugins draw (SYSTEM > Plugins, the "map" permission).
     const pluginOverlay = new PluginOverlay(m);
 
@@ -318,10 +371,10 @@ export function PlanMapPanel() {
     // ---- box / lasso select: the points of the list being edited inside the outline drawn.
     const area = new AreaSelect(m, {
       tool: () => live.current.areaTool,
-      enabled: () => planModeStore.get() !== "overlay" && !measure.measuring,
+      enabled: () => planModeStore.get() !== "overlay" && planModeStore.get() !== "survey" && !measure.measuring,
       onSelect: (outline, add) => {
         const kind = planModeStore.get();
-        if (kind === "overlay") return;
+        if (kind === "overlay" || kind === "survey") return;
         if (!outline.length) {
           if (!add) select(null, kind); // a click with the tool: clear the selection
           return;
@@ -343,11 +396,14 @@ export function PlanMapPanel() {
       overlay.setEditable(editing("mission"));
       fenceOverlay.setEditable(editing("fence"));
       rallyOverlay.setEditable(editing("rally"));
+      surveyOverlay.setEditable(planModeStore.get() === "survey");
       redrawFence();
+      redrawSurveys();
     };
     redrawMission();
     redrawFence();
     redrawRally();
+    redrawSurveys();
     // The Mission Graph's crosshair, as a point on the route.
     const cursorEl = document.createElement("div");
     cursorEl.className = "graph-cursor-marker";
@@ -361,6 +417,8 @@ export function PlanMapPanel() {
     const unsubs = [
       graphCursorStore.subscribe(showGraphCursor),
       planStore.subscribe(redrawMission),
+      planStore.subscribe(redrawSurveys),
+      surveySelStore.subscribe(redrawSurveys),
       litLegsStore.subscribe(() => overlay.lightLegs(litLegsStore.get().selected, litLegsStore.get().hovered)),
       fenceStore.subscribe(redrawFence),
       rallyStore.subscribe(redrawRally),
@@ -395,10 +453,13 @@ export function PlanMapPanel() {
         selectMany(ends, e.originalEvent.ctrlKey || e.originalEvent.metaKey, "mission");
         return;
       }
-      if (!live.current.clickAdds) return;
       const lat = e.lngLat.lat;
       const lon = wrapLon(e.lngLat.lng);
       const kind = planModeStore.get();
+      // Survey: a click adds a corner to the area being drawn (asked for: even with Click adds
+      // off), selects the survey clicked, or starts a new one.
+      if (kind === "survey") return surveyClick(lat, lon, surveyOverlay.surveyAt(e.point));
+      if (!live.current.clickAdds) return;
       if (kind === "overlay") return; // overlays are reference lines: nothing to add
       if (kind === "mission") addItem(newWaypoint(lat, lon), true, "mission");
       else if (kind === "rally") addItem(newRallyPoint(lat, lon), true, "rally");
@@ -415,7 +476,7 @@ export function PlanMapPanel() {
         lat: e.lngLat.lat,
         lon: wrapLon(e.lngLat.lng),
         index: null,
-        kind: kind === "overlay" ? null : kind,
+        kind: kind === "overlay" || kind === "survey" ? null : kind,
         ...(leg !== null ? { leg } : {}),
       });
     });
@@ -459,6 +520,7 @@ export function PlanMapPanel() {
       measure.remove();
       measureRef.current = null;
       rallyOverlay.remove();
+      surveyOverlay.remove();
       pluginOverlay.remove();
       area.remove();
       areaRef.current = null;
@@ -488,11 +550,25 @@ export function PlanMapPanel() {
     } else setReturnPoint(lat, lon);
   }
 
+  /** A click in Survey mode: a corner for the area being drawn; else select the survey clicked;
+   *  else (Click adds) start a new survey there. */
+  function surveyClick(lat: number, lon: number, under: number | null) {
+    const drawingId = surveyDrawingStore.get();
+    if (drawingId !== null && getSurvey(drawingId)) return addCorner(drawingId, lat, lon);
+    if (under !== null) return selectSurvey(under);
+    if (!live.current.clickAdds) return;
+    surveyDrawingStore.set(newSurvey([[lat, lon]]));
+  }
+
   /** Zoom to what is being edited (or everything planned, if that list is empty). */
   const fitPlan = () => {
     const b = new LngLatBounds();
     const add = (lon: number, lat: number) => b.extend([lon, lat]);
     const addKind = (k: PlanMode) => {
+      if (k === "survey") {
+        getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(lon, lat)));
+        return;
+      }
       if (k === "overlay") {
         overlayStore.get().filter((o) => o.visible).forEach((o) => shapePoints(o.shapes).forEach(([lat, lon]) => add(lon, lat)));
         return;
@@ -569,10 +645,17 @@ export function PlanMapPanel() {
         ) : (
           <MapTypeControls />
         )}
-        {mode !== "overlay" && <label title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : "a rally point"}`}>
+        {mode !== "overlay" && <label title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : mode === "survey" ? "a new survey area (click for each corner, then Finish); a click on an area selects it" : "a rally point"}`}>
           <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
-          {mode === "mission" ? "WP" : mode === "fence" ? "fence" : "rally point"}
+          {mode === "mission" ? "WP" : mode === "fence" ? "fence" : mode === "survey" ? "survey" : "rally point"}
         </label>}
+        {mode === "survey" && surveyDrawing !== null && (
+          <span className="drawing-status">
+            {surveyDrawingCorners} corner{surveyDrawingCorners === 1 ? "" : "s"}
+            {surveyDrawingCorners < 3 && " (needs 3+)"}
+            <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">Finish</button>
+          </span>
+        )}
         {mode === "fence" && (
           <div className="fence-tools" role="radiogroup" aria-label="Fence shape">
             {FENCE_TOOLS.map((t) => (
@@ -590,7 +673,7 @@ export function PlanMapPanel() {
             <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">Finish</button>
           </span>
         )}
-        {mode !== "overlay" && (
+        {mode !== "overlay" && mode !== "survey" && (
           <div className="area-tools map-toolbar-extra" role="group" aria-label="Select on the map">
             <button className={areaTool === "box" ? "active" : ""} onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
               title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.">
@@ -602,7 +685,7 @@ export function PlanMapPanel() {
             </button>
           </div>
         )}
-        <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode}`}>Fit</button>
+        <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}>Fit</button>
         {PHONE && (
           <button className={`tools-toggle ${toolsOpen ? "active" : ""}`} onClick={() => {
             // Less hides Box and Lasso: one left picked up would act with no button to put it down.
@@ -648,10 +731,36 @@ export function PlanMapPanel() {
               <button onClick={() => menuAction(() => setReturnPoint(menu.lat, menu.lon))}>Set return point here</button>
             </>
           )}
+          {/* ---- Survey mode: a corner, or the empty map */}
+          {mode === "survey" && menu.corner && (() => {
+            const v = getSurvey(menu.corner.survey);
+            const c = menu.corner;
+            return v && (
+              <>
+                <div className="menu-coords">{v.name}, corner {c.i + 1}</div>
+                <button disabled={v.area.length <= 3} title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
+                  onClick={() => menuAction(() => removeCorner(c.survey, c.i))}>Delete this corner</button>
+                <button onClick={() => menuAction(() => { selectSurvey(c.survey); surveyDrawingStore.set(c.survey); })}>Add corners to this area</button>
+                <hr />
+              </>
+            );
+          })()}
+          {mode === "survey" && !menu.corner && (
+            <>
+              {surveyDrawing !== null && (
+                <>
+                  <button onClick={() => menuAction(() => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</button>
+                  <button onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</button>
+                  <hr />
+                </>
+              )}
+              <button onClick={() => menuAction(() => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</button>
+            </>
+          )}
           {menu.index === null && menu.kind === "rally" && (
             <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
           )}
-          {menu.index === null && <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>}
+          {menu.index === null && !menu.corner && <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>}
           <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
           <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
 

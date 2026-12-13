@@ -15,6 +15,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
+import { SurveyPanel } from "./SurveyPanel";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
@@ -405,15 +406,16 @@ function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[
 }
 
 /** The Mission panel (module id "waypoints"): the table of the list being edited with its vehicle,
- *  file and editing controls and a summary, or the overlay list. */
+ *  file and editing controls and a summary, the overlay list, or the surveys. */
 export function WaypointTablePanel() {
-  return usePlanMode() === "overlay" ? <OverlayListPanel /> : <ListTable />;
+  const mode = usePlanMode();
+  return mode === "overlay" ? <OverlayListPanel /> : mode === "survey" ? <SurveyPanel /> : <ListTable />;
 }
 
 function ListTable() {
   // The list being edited: mission, fence or rally points (PlanModeSwitch).
   const plan = useThrottledStore(activePlanStore, 50);
-  const mode = usePlanMode() as MissionKind; // never "overlay" here (see WaypointTablePanel)
+  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" here (see WaypointTablePanel)
   const isMission = mode === "mission";
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */
