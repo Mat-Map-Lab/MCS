@@ -295,6 +295,10 @@ describe("LOG REVIEW", () => {
     act(() => store.cursorStore.set(null));
     fireEvent.pointerEnter(screen.getByText("PreArm: Bad compass"));
     expect(store.cursorStore.get()).toBe(30);
+    // Off the row but still in the list (the space below the rows): unmarked too.
+    fireEvent.pointerLeave(screen.getByText("PreArm: Bad compass").closest(".log-message")!);
+    expect(store.cursorStore.get()).toBe(null);
+    fireEvent.pointerEnter(screen.getByText("PreArm: Bad compass"));
     fireEvent.pointerLeave(screen.getByText("PreArm: Bad compass").closest(".log-messages-list")!);
     expect(store.cursorStore.get()).toBe(null);
     // Clicked: its moment, kept after the pointer leaves.

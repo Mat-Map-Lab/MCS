@@ -393,7 +393,7 @@ function LogMessages() {
         }}
       >
         {texts.map((t, i) => (
-          <button key={i} className="log-message" onPointerEnter={() => hoverMoment(t.time)} onClick={() => showMoment(t.time)}>
+          <button key={i} className="log-message" onPointerEnter={() => hoverMoment(t.time)} onPointerLeave={() => hoverMoment(null)} onClick={() => showMoment(t.time)}>
             <span className="log-message-time">{fmtTime(t.time)}</span>
             <span className={`log-severity ${levelOf(t.severity)}`}>{t.severity === null ? "" : (SEVERITY_NAMES[t.severity] ?? t.severity)}</span>
             {t.text}

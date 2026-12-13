@@ -3,7 +3,7 @@
 // shaded behind them. Drag: select a stretch (zoom to it, fit lines; drag its edges to change
 // it); Shift+drag: pan; wheel: zoom at the pointer; double-click: the whole log. Values are asked of Rust for the stretch
 // shown, thinned to the graph's width, so a long log draws as fast as a short one.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
@@ -612,13 +612,22 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
   const plotted = useStore(plotStore);
   const { summary } = useStore(docStore);
   const [busy, setBusy] = useState(false);
+  // Its own width (the bar, and the fit table once open), so it is kept inside the graph.
+  const box = useRef<HTMLDivElement>(null);
+  const [boxW, setBoxW] = useState(0);
+  useLayoutEffect(() => {
+    const w = box.current?.offsetWidth ?? 0;
+    if (w !== boxW) setBoxW(w);
+  });
   if (!sel || width <= 0) return null;
   const pw = Math.max(1, width - PAD.left - PAD.right);
   const x = (t: number) => PAD.left + Math.min(1, Math.max(0, (t - view.from) / (view.to - view.from || 1))) * pw;
   const from = x(sel.from);
   const to = x(sel.to);
-  // From the band's edge toward the side with more room (as the hover readout).
-  const side = (from + to) / 2 < width / 2 ? { left: from } : { right: width - to };
+  // From the band's edge toward the side with more room (as the hover readout), moved back in
+  // when it is wider than the room there.
+  const room = Math.max(0, width - boxW);
+  const side = (from + to) / 2 < width / 2 ? { left: Math.min(from, room) } : { right: Math.min(width - to, room) };
   const doFit = async () => {
     setBusy(true);
     try {
@@ -630,7 +639,7 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
     }
   };
   return (
-    <div className="log-selection" style={{ ...side, bottom: PAD.bottom + 4, maxHeight: `calc(100% - ${PAD.top + PAD.bottom + 8}px)` }}>
+    <div className="log-selection" ref={box} style={{ ...side, bottom: PAD.bottom + 4, maxHeight: `calc(100% - ${PAD.top + PAD.bottom + 8}px)` }}>
       {fit && (
         <div className="log-fit">
           <table className="log-fit-table">

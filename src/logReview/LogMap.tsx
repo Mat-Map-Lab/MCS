@@ -238,7 +238,9 @@ export function LogMap() {
       features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
     });
     const doc = map.getContainer().ownerDocument;
-    const events = mission ? (summary?.missionEvents ?? []) : [];
+    // By time (a .bin keeps file order, which can step back after a clock reset); equal times
+    // keep their order.
+    const events = mission ? [...(summary?.missionEvents ?? [])].sort((a, b) => a.time - b.time) : [];
     /** Point at `t` while the pointer is on `el`; a click keeps it (and not the map's click). */
     const pointable = (el: HTMLElement, t: () => number) => {
       el.addEventListener("mouseenter", () => hoverMoment(t()));
