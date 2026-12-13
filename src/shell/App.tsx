@@ -159,10 +159,12 @@ export function App() {
         <ScreenMenu />
         <VehicleTitle />
         <div className="brand">MCS</div>
-        {!WEB && <NetworkIndicator />}
-        <div className="topbar-tools">
+        {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
+        <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
+          {!WEB && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" ? "logReview" : undefined} />
+          {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
         {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}

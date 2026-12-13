@@ -24,7 +24,7 @@ export function NetworkIndicator() {
   const noConnection = status.noConnection && status.state !== "off";
   const label = noConnection ? "No connection" : STATE_LABELS[status.state];
   const kind = noConnection ? "bad" : status.state === "online" ? "on" : status.state === "off" ? "off" : "mirrors";
-  const note = status.locked ? "🔒 policy" : status.metered ? "metered" : "";
+  const note = status.locked ? "🔒" : status.metered ? "metered" : "";
   const title =
     (noConnection ? "Requests are failing: the network seems down. " : `Network: ${label}. `) +
     (status.locked ? "Set by your organization's policy. " : "Click to change. ") +
@@ -33,9 +33,10 @@ export function NetworkIndicator() {
   return (
     <div className="net-indicator settings" ref={ref}>
       <button className={`net-button ${kind}`} onClick={() => setOpen(!open)} title={title} aria-label={title}>
-        <span className="net-dot" aria-hidden /> {label}
+        <span className="net-dot" aria-hidden />
+        <span className="net-label">{label}</span>
+        <span className="net-note">{note}</span>
       </button>
-      <span className="net-note muted">{note}</span>
       {open && (
         <div className="settings-menu net-menu">
           <div className="settings-title">Network</div>

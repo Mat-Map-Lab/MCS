@@ -63,7 +63,8 @@ describe("the network status", () => {
 
   it("can't be changed when the policy locks it", async () => {
     await open({ state: "off", locked: true });
-    expect(screen.getByText("🔒 policy")).toBeInTheDocument();
+    expect(indicator()).toHaveTextContent("🔒");
+    expect(indicator()).toHaveAccessibleName(/Set by your organization's policy/);
     fireEvent.click(indicator());
     for (const r of screen.getAllByRole("radio")) expect(r).toBeDisabled();
   });
