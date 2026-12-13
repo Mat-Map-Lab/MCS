@@ -109,7 +109,7 @@ fn hub_discovers_vehicle_and_sends_commands() {
         "airspeed source never became synthetic"
     );
 
-    // A bulk read (for example MAVFTP) updates TECS even without a PARAM_VALUE on the wire.
+    // A bulk read (MAVFTP) sets TECS_SYNAIRSPEED without a PARAM_VALUE, from the current link and autopilot only.
     let bulk_value = || vec![apm::PARAM_VALUE_DATA {
         param_id: "TECS_SYNAIRSPEED".into(),
         param_value: 0.0,
