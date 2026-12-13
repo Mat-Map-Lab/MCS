@@ -49,6 +49,11 @@ connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: 
  */
 airspeedSource: AirspeedSource | null, 
 /**
+ * SYS_STATUS: an airspeed sensor is set up (ArduPilot: ARSPD_TYPE not 0), used or not. With
+ * SYN, false is the plane's normal setup; true means a sensor stopped being used.
+ */
+airspeedSensorFitted: boolean, 
+/**
  * Synthetic airspeed worked out by MCS, m/s EAS (as VFR_HUD): the ground velocity minus the
  * autopilot's wind estimate, as ArduPilot works out its own (its wind estimate is
  * horizontal). Close to the autopilot's, not the same (the autopilot doesn't send its own).

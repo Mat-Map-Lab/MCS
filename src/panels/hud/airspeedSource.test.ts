@@ -4,13 +4,15 @@ import { METRIC } from "../../core/units";
 import type { AirspeedSource, VehicleState } from "../../core/types";
 import { vehicle } from "../../test/harness";
 
-/** A canvas that records the texts drawn and the fill color each was drawn in. */
+/** A canvas that records the texts drawn and the fill color each was drawn in, and its fills. */
 function recorder() {
   const texts: { s: string; color: string }[] = [];
+  const fills: string[] = [];
   const state: Record<string, unknown> = { fillStyle: "" };
   const ctx = new Proxy(state, {
     get: (t, k) => {
       if (k === "fillText") return (s: string) => texts.push({ s, color: String(t.fillStyle) });
+      if (k === "fill") return () => fills.push(String(t.fillStyle));
       if (k === "measureText") return (s: string) => ({ width: s.length * 7 });
       if (k in t) return t[k as string];
       return () => {};
@@ -20,14 +22,14 @@ function recorder() {
       return true;
     },
   });
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, texts };
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, texts, fills };
 }
 
 function draw(id: string, v: VehicleState | null, options: Partial<Pick<HudData, "editing" | "speedSource">> = {}) {
-  const { ctx, texts } = recorder();
+  const { ctx, texts, fills } = recorder();
   const d: HudData = { v, units: METRIC, message: null, now: new Date(), editing: false, ...options };
   const drew = WIDGET_BY_ID.get(id)!.draw(ctx, 62, 300, 1, d);
-  return { drew, texts };
+  return { drew, texts, fills };
 }
 
 describe("airspeed source flag", () => {
@@ -37,6 +39,17 @@ describe("airspeed source flag", () => {
     ["none", "NO SRC"],
   ])("%s shows %s", (source, label) => {
     expect(draw("airspeedSource", vehicle({ airspeedSource: source })).texts.map((t) => t.s)).toEqual([label]);
+  });
+
+  it("is green when flying as set up, amber for a fitted sensor not in use and for NO SRC", () => {
+    const pill = (airspeedSource: AirspeedSource, airspeedSensorFitted: boolean) =>
+      draw("airspeedSource", vehicle({ airspeedSource, airspeedSensorFitted })).fills[0];
+    const green = pill("sensor", true);
+    expect(pill("synthetic", false)).toBe(green); // no sensor: SYN is the normal setup
+    const amber = pill("synthetic", true); // the sensor failed or ARSPD_USE is 0
+    expect(amber).not.toBe(green);
+    expect(pill("none", false)).toBe(amber);
+    expect(pill("none", true)).toBe(amber);
   });
 
   it("is hidden when unknown (other vehicles, before SYS_STATUS), shown on LAYOUT", () => {

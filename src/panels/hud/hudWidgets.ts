@@ -620,22 +620,27 @@ const ekf: WidgetDef = {
 /** HUD flag per airspeed source (Rust `AirspeedSource`; the readout uses the same words). */
 export const AIRSPEED_FLAG: Record<AirspeedSource, { label: string; color: string }> = {
   sensor: { label: "AIR", color: GREEN },
-  synthetic: { label: "SYN", color: YELLOW },
+  synthetic: { label: "SYN", color: GREEN },
   none: { label: "NO SRC", color: YELLOW },
 };
+
+/** Green: flying as the plane is set up to (AIR, or SYN on a plane with no airspeed sensor).
+ *  Amber: SYN while a sensor is set up but not used (failed, or ARSPD_USE 0), and NO SRC. */
+export function airspeedFlagColor(source: AirspeedSource, sensorFitted: boolean): string {
+  return source === "synthetic" && sensorFitted ? YELLOW : AIRSPEED_FLAG[source].color;
+}
 
 const airspeedSource: WidgetDef = {
   id: "airspeedSource",
   label: "Airspeed source",
-  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
+  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
   defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
   // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
   size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {
     const source = d.v?.airspeedSource ?? (d.editing ? "sensor" : null);
     if (!source) return false;
-    const f = AIRSPEED_FLAG[source];
-    pill(ctx, w, h, k, f.label, f.color);
+    pill(ctx, w, h, k, AIRSPEED_FLAG[source].label, airspeedFlagColor(source, d.v?.airspeedSensorFitted ?? false));
   },
 };
 

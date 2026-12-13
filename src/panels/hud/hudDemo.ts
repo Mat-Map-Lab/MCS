@@ -29,6 +29,7 @@ export const DEMO_VEHICLE: VehicleState = {
   groundspeed: 21.4,
   airspeed: 22.8,
   airspeedSource: "sensor",
+  airspeedSensorFitted: true,
   syntheticAirspeed: 22.4,
   tecsAirspeed: 22.8,
   climb: 1.2,

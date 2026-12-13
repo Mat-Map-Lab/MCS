@@ -229,6 +229,9 @@ pub struct VehicleState {
     /// What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
     /// arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.
     pub airspeed_source: Option<AirspeedSource>,
+    /// SYS_STATUS: an airspeed sensor is set up (ArduPilot: ARSPD_TYPE not 0), used or not. With
+    /// SYN, false is the plane's normal setup; true means a sensor stopped being used.
+    pub airspeed_sensor_fitted: bool,
     /// Synthetic airspeed worked out by MCS, m/s EAS (as VFR_HUD): the ground velocity minus the
     /// autopilot's wind estimate, as ArduPilot works out its own (its wind estimate is
     /// horizontal). Close to the autopilot's, not the same (the autopilot doesn't send its own).
@@ -478,6 +481,7 @@ impl VehicleState {
             path_sample: None,
             velocity_ned: None,
             airspeed_sensor_reporting: false,
+            airspeed_sensor_fitted: false,
             nav_target_alt_rel: 0.0,
             nav_target_airspeed: 0.0,
             airspeed_sensor_in_use: None,
@@ -757,6 +761,7 @@ impl VehicleState {
                 );
                 // Not in use, "healthy" means the sensor itself is (health = all healthy and,
                 // if used, taken by the AHRS): VFR_HUD then shows its reading.
+                self.airspeed_sensor_fitted = s.onboard_control_sensors_present.contains(aspd);
                 self.airspeed_sensor_reporting =
                     s.onboard_control_sensors_present.contains(aspd) && s.onboard_control_sensors_health.contains(aspd);
                 self.update_airspeed_source();
@@ -1314,7 +1319,9 @@ mod tests {
             autopilot: MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
             ..Default::default()
         }));
+        assert!(!v.airspeed_sensor_fitted);
         v.update(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA { onboard_control_sensors_present: aspd, ..Default::default() }));
+        assert!(v.airspeed_sensor_fitted, "present bit: a sensor is set up, used or not");
 
         let read_started = Instant::now() - Duration::from_secs(5);
         assert!(v.apply_param(TECS_SYNAIRSPEED, 1.0), "PARAM_VALUE now");
