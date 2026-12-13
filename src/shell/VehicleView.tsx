@@ -16,6 +16,7 @@ const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").t
 const CompassCalibration = lazyRetry(() => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration), <div className="panel-empty">Loading…</div>).component;
 const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration), <div className="panel-empty">Loading…</div>).component;
 const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), <div className="panel-empty">Loading…</div>).component;
+const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), <div className="panel-empty">Loading…</div>).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), <div className="panel-empty">Loading…</div>).component;
 import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
 import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
@@ -36,6 +37,7 @@ const PAGES: VehiclePage[] = [
   { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration /> },
   { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration /> },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
+  { id: "failsafes", label: "Failsafes", description: "Radio, GCS, EKF, battery and geofence: what trips each, what happens", page: () => <Failsafes /> },
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
   { id: "hwid", label: "Hardware ID", description: "Sensors found: chip, protocol, bus, address, device id", page: () => <HardwareId /> },
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },

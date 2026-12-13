@@ -234,6 +234,82 @@ describe("Battery Monitor page", () => {
   });
 });
 
+describe("Failsafes page", () => {
+  const params = {
+    FS_THR_ENABLE: 1, FS_THR_VALUE: 975, RC_FS_TIMEOUT: 1, FS_GCS_ENABLE: 0, FS_GCS_TIMEOUT: 5, FS_EKF_ACTION: 1, FS_EKF_THRESH: 0.8,
+    FENCE_ENABLE: 1, FENCE_TYPE: 3, FENCE_ACTION: 1, RCMAP_THROTTLE: 3,
+    BATT_MONITOR: 4, BATT_VOLT_MULT: 10, BATT_CAPACITY: 5000, BATT_LOW_VOLT: 14.1, BATT_CRT_VOLT: 13.2, BATT_LOW_MAH: 0, BATT_CRT_MAH: 0, BATT_FS_LOW_ACT: 2, BATT_FS_CRT_ACT: 1, BATT_FS_VOLTSRC: 0, BATT_ARM_VOLT: 0, BATT2_MONITOR: 0,
+  };
+  const values = (vs: [number, string][]): ParamMeta => ({ displayName: "", description: "", units: "", range: null, increment: null, values: vs, bitmask: [], readOnly: false, rebootRequired: false, user: "Standard" });
+  const meta = {
+    FS_THR_ENABLE: values([[0, "Disabled"], [1, "Enabled always RTL"], [3, "Enabled always Land"]]),
+    FS_GCS_ENABLE: values([[0, "Disabled"], [1, "Enabled always RTL"]]),
+    FS_EKF_ACTION: values([[1, "Land"], [2, "AltHold"]]),
+    FENCE_ACTION: values([[0, "Report Only"], [1, "RTL or Land"]]),
+    FENCE_TYPE: { ...values([]), bitmask: [[0, "Max altitude"], [1, "Circle"], [2, "Polygon"]] },
+    BATT_FS_LOW_ACT: values([[0, "Warn only"], [2, "RTL"]]),
+    BATT_FS_CRT_ACT: values([[0, "Warn only"], [1, "Land"]]),
+  } as Record<string, ParamMeta>;
+  const live = (over: Partial<VehicleState> = {}) => copter({ rcChannels: [1500, 1500, 1100, 1500], batteries: [{ id: 0, voltage: 16, cells: [], current: 5, consumed: null, remaining: 60, temperature: null }], ...over });
+  const lane = (key: string) => document.querySelector(`.fs-lane[data-lane="${key}"]`) as HTMLElement;
+
+  it("draws each failsafe as trigger → action, the ones off as gaps, and writes their settings", async () => {
+    await start(params, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    await waitFor(() => expect(within(lane("radio")).getByText("Enabled always RTL")).toBeInTheDocument());
+    expect(within(lane("radio")).getByText("after 1 s")).toBeInTheDocument();
+    expect(within(lane("radio")).getByText("Throttle (ch 3) 1100 µs")).toBeInTheDocument();
+    expect(within(lane("gcs")).getByText("Nothing happens")).toBeInTheDocument();
+    expect(within(lane("ekf")).getByText("Land")).toBeInTheDocument();
+    expect(within(lane("BATT")).getByText("RTL")).toBeInTheDocument();
+    expect(within(lane("fence")).getByText("RTL or Land")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("FS_GCS_ENABLE"), { target: { value: "1" } });
+    await waitFor(() => expect(within(lane("gcs")).getByText("after 5 s")).toBeInTheDocument());
+    fireEvent.click(within(screen.getByRole("group", { name: "FENCE_TYPE" })).getByLabelText("Polygon"));
+    await waitFor(() => expect(writes()).toEqual([["FS_GCS_ENABLE", 1], ["FENCE_TYPE", 7]]));
+
+    await app.sendTelemetry(live({ rcChannels: [1500, 1500, 900, 1500] })); // receiver's failsafe throttle
+    await waitFor(() => expect(lane("radio")).toHaveClass("tripped"));
+  });
+
+  it("rehearses a lost link: the stage the vehicle would be in at each second", async () => {
+    await start({ ...params, FS_GCS_ENABLE: 1 }, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    const slider = await screen.findByLabelText("Seconds since the link was lost");
+    fireEvent.change(slider, { target: { value: "2" } });
+    await waitFor(() => expect(within(lane("radio")).getByText("Enabled always RTL")).toHaveClass("now"));
+    expect(within(lane("gcs")).queryByText("still flying as before…")).toBeInTheDocument();
+    expect(lane("ekf")).toHaveClass("asleep");
+    fireEvent.change(slider, { target: { value: "6" } });
+    await waitFor(() => expect(within(lane("gcs")).getByText("Enabled always RTL")).toHaveClass("now"));
+    fireEvent.click(screen.getByText("Live"));
+    await waitFor(() => expect(screen.getByText("Throttle (ch 3) 1100 µs")).toBeInTheDocument());
+  });
+
+  it("the battery failsafe is one editor: the same settings on Failsafes and Battery Monitor, a change on one shows on the other", async () => {
+    await start(params, live(), meta);
+    const labelsOn = () => [...document.querySelectorAll('.batt-fs[data-monitor="BATT"] .setup-field-label')].map((e) => e.textContent);
+    const { Failsafes } = await import("./Failsafes");
+    const { BatteryMonitor } = await import("./BatteryMonitor");
+    let page = render(<Failsafes />);
+    await waitFor(() => expect(labelsOn().length).toBeGreaterThan(0));
+    const onFailsafes = labelsOn();
+    const box = document.querySelector('.batt-fs[data-monitor="BATT"] input[aria-label="BATT_LOW_VOLT"]') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "14.4" } });
+    fireEvent.blur(box);
+    await waitFor(() => expect(writes()).toEqual([["BATT_LOW_VOLT", 14.4]]));
+    page.unmount();
+
+    page = render(<BatteryMonitor />);
+    await waitFor(() => expect(labelsOn()).toEqual(onFailsafes));
+    await waitFor(() => expect((document.querySelector('.batt-fs input[aria-label="BATT_LOW_VOLT"]') as HTMLInputElement).value).toBe("14.4"));
+    page.unmount();
+  });
+});
+
 describe("where the parameter and file pages are", () => {
   const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
 
@@ -243,7 +319,7 @@ describe("where the parameter and file pages are", () => {
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Failsafes", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Full Parameter Tree"));

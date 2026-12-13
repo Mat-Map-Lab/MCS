@@ -146,6 +146,8 @@ export function ParamField(props: {
   disabled?: boolean;
   /** No drop-down even when documented (a number is clearer, e.g. a pin). */
   number?: boolean;
+  /** A bitmask: one check box per documented bit (a number box when undocumented). */
+  bits?: boolean;
 }) {
   const { st, w, name } = props;
   const p = st.s.byName.get(name);
@@ -156,10 +158,22 @@ export function ParamField(props: {
   const title = [meta?.displayName, meta?.description].filter(Boolean).join(": ") || name;
   let box: ReactNode;
   if (!p || value === undefined) box = <span className="muted" title={`${name} isn't in this vehicle's parameter list`}>–</span>;
-  else if (meta?.values.length && !props.number) {
-    const known = meta.values.some(([v]) => v === value);
+  else if (props.bits && meta?.bitmask.length) {
     box = (
-      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} value={String(value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
+      <span className={`setup-bits ${w.writing.has(name) ? "pending" : ""}`} role="group" aria-label={name}>
+        {meta.bitmask.map(([bit, label]) => (
+          <label key={bit} className="setup-bit">
+            <input type="checkbox" checked={(value & (1 << bit)) !== 0} disabled={!!off} onChange={(e) => w.write(name, e.target.checked ? value | (1 << bit) : value & ~(1 << bit))} />
+            {label}
+          </label>
+        ))}
+      </span>
+    );
+  } else if (meta?.values.length && !props.number) {
+    // A float32 parameter reads back as 0.800000011920929, not the documented 0.8.
+    const known = meta.values.find(([v]) => Math.abs(v - value) <= 1e-6 * Math.max(1, Math.abs(v)));
+    box = (
+      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
         {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
@@ -182,12 +196,14 @@ export function ParamField(props: {
       />
     );
   }
+  // Check boxes have their own labels (a label can't hold labels).
+  const Outer = props.bits && meta?.bitmask.length ? "div" : "label";
   return (
-    <label className={`setup-field ${props.className ?? ""}`} title={title}>
+    <Outer className={`setup-field ${props.className ?? ""}`} title={title}>
       {props.label !== undefined && <span className="setup-field-label">{props.label}</span>}
       {box}
       {unit && p && <span className="muted setup-unit">{unit}</span>}
-    </label>
+    </Outer>
   );
 }
 
