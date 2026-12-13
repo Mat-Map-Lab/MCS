@@ -164,6 +164,7 @@ export async function openLog(path: string): Promise<void> {
     selectionStore.set(null);
     fitStore.set(null);
     cursorStore.set(null);
+    kept = null;
     seriesStore.set(new Map()); // the log before's values
     docsStore.set(null);
     fieldDocsStore.set(null);
@@ -194,6 +195,7 @@ export function closeLog() {
   selectionStore.set(null);
   fitStore.set(null);
   cursorStore.set(null);
+  kept = null;
   seriesStore.set(new Map());
   docsStore.set(null);
   fieldDocsStore.set(null);
@@ -244,15 +246,34 @@ export function panBy(seconds: number) {
 
 export const showAll = () => showSpan({ from: 0, to: duration() });
 
-/** Show `t` on the graph (moved there if it is outside the stretch shown) and point at it. */
+/** The moment clicked last (a message, a waypoint, a point of a track): the mark goes back to it
+ *  when the pointer leaves what it was pointing at. */
+let kept: number | null = null;
+
+/** The moment clicked last (showMoment), or null. */
+export const keptMoment = () => kept;
+
+/** Show `t` on the graph (moved there if it is outside the stretch shown) and point at it; kept
+ *  there when the pointer moves off (hoverMoment(null)). */
 export function showMoment(t: number) {
   const v = viewStore.get();
   if (t < v.from || t > v.to) {
     const half = (v.to - v.from) / 2;
     showSpan({ from: t - half, to: t + half });
   }
+  kept = t;
   cursorStore.set(t);
 }
+
+/** Point at `t` while the pointer is on something of that moment (the graph doesn't move);
+ *  null: off it, back to the moment kept. Every view follows the cursor: the graph's line, the
+ *  tracks' dots, the message and the waypoint of that moment. */
+export function hoverMoment(t: number | null) {
+  cursorStore.set(t ?? kept);
+}
+
+/** The latest of `times` (sorted) at or before the cursor `t`: its index, or -1. */
+export const latestAt = (times: number[], t: number | null) => (t === null ? -1 : indexAtOrBefore(times, t));
 
 /** The EKF's track: POS in a .bin, GLOBAL_POSITION_INT in a .tlog. */
 export const isEkfPath = (name: string) => name === "POS" || name === "GLOBAL_POSITION_INT";

@@ -1,4 +1,4 @@
-/* LOG REVIEW screen (LogReview.tsx). Colors are theme variables. */
+/* LOG REVIEW screen (LogReview.tsx): its toolbar, workspace and panels. Colors are theme variables. */
 .log-review {
   display: flex;
   flex-direction: column;
@@ -48,47 +48,27 @@
   text-align: center;
   color: var(--text-muted);
 }
-.log-main {
+/* The page's dock workspace under the toolbar (hidden with no log open). */
+.log-workspace {
   flex: 1;
-  display: flex;
   min-height: 0;
+  position: relative;
 }
-.log-side {
-  width: 250px;
-  flex: none;
-  border-right: 1px solid var(--border);
-  background: var(--bg-panel);
+/* One of the page's panels (LOG_PANELS), filling its dock cell. */
+.log-panel {
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-height: 0;
-}
-.log-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  min-height: 0;
-}
-.log-top {
-  display: flex;
-  flex-direction: column;
-  min-height: 120px;
-  flex-grow: 0;
-  flex-shrink: 0;
   background: var(--bg-panel);
+  color: var(--text);
 }
-.log-split {
-  height: 5px;
-  flex: none;
-  cursor: row-resize;
-  background: var(--border);
-}
-.log-split:hover {
-  background: var(--accent-dim);
-}
-/* The graph alone while the drawer is closed. */
-.log-top.full {
+.log-map-host {
+  position: relative;
   flex: 1;
+  display: flex;
+  min-height: 0;
 }
 
 /* Fields */
@@ -239,17 +219,37 @@
   color: var(--text-muted);
   pointer-events: none;
 }
+/* The selection's bar and fit table (LogGraph's SelectionOverlay): floating at the foot of the
+   band, over the graph, so the graph keeps its size. */
 .log-selection {
-  border-top: 1px solid var(--row-line);
-  padding: 4px 8px;
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100% - 16px);
+  padding: 4px 6px;
   font-size: 12px;
-  max-height: 40%;
-  overflow: auto;
+  background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 .log-selection-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* The hover readout's selection stats, under a rule. */
+.log-tip-section {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--border);
+}
+.log-fit {
+  overflow: auto;
+  min-height: 0;
+  margin-bottom: 4px;
 }
 .log-fit-table,
 .log-params-table {
@@ -272,34 +272,6 @@
   font-weight: normal;
 }
 
-/* Drawer: its buttons under the graph, its page under them (closed at first). */
-.log-drawer-bar {
-  display: flex;
-  gap: 2px;
-  padding: 3px 6px;
-  flex: none;
-  background: var(--bg-bar);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.log-drawer-bar button.active {
-  background: var(--bg-panel);
-  border-color: var(--accent);
-}
-.log-drawer-close {
-  margin-left: auto;
-}
-.log-drawer {
-  flex: 1;
-  position: relative;
-  min-height: 80px;
-  display: flex;
-  background: var(--bg-panel);
-}
-.log-tab-page {
-  flex: 1;
-  min-width: 0;
-}
 .log-map {
   position: relative;
   flex: 1;
@@ -420,6 +392,11 @@
 .log-message {
   white-space: normal;
 }
+/* The latest message at the moment pointed at (graph, map, list). */
+.log-message.current {
+  background: var(--hover);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 .log-message-time {
   width: 70px;
   flex: none;
@@ -454,8 +431,10 @@
   color: var(--text-muted);
 }
 
-/* Where the vehicle was as a mission item started (LogMap): small, under the mission's own markers. */
+/* Where the vehicle was as a mission item started (LogMap): a small flag off that point, above the
+   mission's own markers (.wp-marker, z-index 1), which it is placed clear of. */
 .log-wp-hit {
+  z-index: 2;
   min-width: 16px;
   height: 16px;
   padding: 0 3px;
@@ -467,8 +446,16 @@
   text-align: center;
   cursor: pointer;
 }
+/* The item the vehicle was on at the moment pointed at: its start lit (the mission's own marker
+   is lit as `.wp-marker.current`, as on the other maps). No transform: MapLibre places markers with it. */
+.log-wp-hit.current {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 0 3px var(--bg-panel);
+  z-index: 3;
+}
 
-/* Linking a .bin to the .tlog of the same flight (toolbar and Messages drawer). */
+/* Linking a .bin to the .tlog of the same flight (toolbar and Messages panel). */
 .log-link {
   display: inline-flex;
   align-items: center;

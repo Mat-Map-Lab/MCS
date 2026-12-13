@@ -1097,6 +1097,7 @@ button.fav.on { color: #ffd040; }
 .module-column.home-config .settings-title { color: #7fd0ff; }
 .module-column.home-sim .settings-title { color: var(--warn); }
 .module-column.home-debug .settings-title { color: var(--text-muted); }
+.module-column.home-log .settings-title { color: var(--accent); }
 
 /* Measure distance (map right-click menu). */
 .measure-label {
