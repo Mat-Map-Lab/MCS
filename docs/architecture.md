@@ -234,7 +234,10 @@ src/                    web UI (TypeScript/React)
                         store (tiny observable + hooks), telemetry (event → stores),
                         settings (localStorage), units, fields (registry of readouts),
                         dataDir (map + terrain data folder, applied before the UI renders),
-                        tlog (telemetry logs: recording settings, the log recorded / played)
+                        tlog (telemetry logs: recording settings, the log recorded / played),
+                        speech (the one voice: spoken alerts and logic functions' Say),
+                        spokenAlerts (armed, mode, battery, failsafes, messages, callouts read
+                        out; edited on SYSTEM > Settings > Spoken alerts)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /

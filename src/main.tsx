@@ -14,6 +14,7 @@ import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
+import { startSpokenAlerts } from "./core/spokenAlerts";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyRelay } from "./core/relay";
@@ -78,6 +79,8 @@ if (!WEB) {
   // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
   installEditMenu(window);
   startLogic();
+  // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts.
+  startSpokenAlerts().catch((e) => console.error("spoken alerts listener failed", e));
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();
   applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));

@@ -132,3 +132,4 @@
 .relay-clients td { padding: 3px 6px; border-bottom: 1px solid var(--row-line); font-variant-numeric: tabular-nums; }
 .relay-warn { color: var(--warn); cursor: help; }
 .relay-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.system-spoken-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 6px 18px; margin: 4px 0 10px 24px; }
