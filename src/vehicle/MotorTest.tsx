@@ -4,8 +4,10 @@
 //
 // The autopilot tests by letter (A = the first motor clockwise from the front), spins one motor at
 // a time and stops by itself after the duration; "all in sequence" is its own sequence (each motor
-// in turn). It arms the motors while a test runs, so the vehicle shows ARMED meanwhile: the page
-// refuses only when the vehicle is armed and no test of ours is running.
+// in turn). It arms the motors while a test runs and disarms them when it ends, so the vehicle's
+// armed state is the truth: armed = a test may be running (Stop), and a new test starts only from
+// disarmed. The page's own record of its test (which motor turns now) is only for the drawing; a
+// disarmed report clears it. "Accepted" is never proof of a stop: see `stop`.
 import { useEffect, useRef, useState } from "react";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
@@ -21,8 +23,8 @@ const DEFAULT_DURATION = 2; // s
  *  (QuadPlane, MOTOR_TEST_TIMEOUT_MS_MAX). */
 const MAX_DURATION_COPTER = 600;
 const MAX_DURATION_PLANE = 30;
-/** After Stop, a disarmed report counts from this long after sending (heartbeats come at 1 Hz;
- *  one sent before the stop arrived must not count), ms. */
+/** After a start or a stop, a disarmed report counts from this long after it (heartbeats come at
+ *  1 Hz; one sent before the command arrived must not count), ms. */
 export const STOP_SETTLE_MS = 1500;
 /** Still armed this long after Stop: not confirmed, ms. */
 export const STOP_CONFIRM_MS = 4000;
@@ -86,6 +88,12 @@ export function MotorTest() {
     setStopWatch(null);
   }, [sysid]);
 
+  // The vehicle disarmed: no test runs, whatever the page's record says (also after a Stop whose
+  // confirmation ran out).
+  useEffect(() => {
+    if (running && st.vehicle?.armed === false && now - running.start >= STOP_SETTLE_MS) setRunning(null);
+  }, [running, now, st.vehicle?.armed]);
+
   // After Stop: stopped once the vehicle reports disarmed (the autopilot disarms the motors when a
   // test ends), seen at least STOP_SETTLE_MS after sending, so a heartbeat from before can't count.
   const armed = st.vehicle?.armed;
@@ -142,15 +150,16 @@ export function MotorTest() {
       ? "The vehicle isn't connected (no heartbeat)"
       : !st.editable
         ? "Read this vehicle's parameters first (Refresh Params): the frame comes from them"
-        : vehicle.armed && !ourTest
-          ? "The vehicle is armed: disarm it first"
+        : vehicle.armed && !ourTest && !stopWatch
+          ? "The vehicle is armed (a motor test arms it too): Stop, or disarm it first"
           : null;
   const badInput = !(throttle >= 0 && throttle <= 100)
     ? "Throttle is 0 to 100 %"
     : !(duration > 0 && duration <= maxDuration)
       ? `Duration is above 0 and at most ${maxDuration} s${plane ? " on a QuadPlane" : ""}`
       : null;
-  const canSpin = !blocked && !badInput && !starting && !ourTest && !stopWatch;
+  // A new test only from disarmed, with no start or stop still waiting for its answer.
+  const canSpin = !blocked && !badInput && !vehicle?.armed && !starting && !stopping && !stopWatch && !ourTest;
   const spinning = running ? spinningNow(running, now) : null;
 
   const send = async (command: SetupCommand, what: string, doc?: Document): Promise<boolean> => {
@@ -160,7 +169,9 @@ export function MotorTest() {
       await api.setupCommand(sysid, command);
       return true;
     } catch (e) {
-      toast(`${what}: ${e}`, { doc });
+      // No answer isn't "not sent": the vehicle may have the command and be running it.
+      const unsure = String(e) === "no answer" && command.kind === "motorTest";
+      toast(`${what}: ${e}${unsure ? ". The test may have started: watch the motors and use Stop" : ""}`, { doc });
       return false;
     }
   };
