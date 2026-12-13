@@ -49,10 +49,14 @@ function addScreen(source: { template: TemplateId } | { copyOf: ScreenEntry }): 
   return id;
 }
 
+/** LOG REVIEW's own workspace (a page, not a workspace screen): its layout resets with the
+ *  built-in screens'. */
+const LOG_REVIEW_WORKSPACE = "logReview";
+
 /**
  * ⚙ > Reset all UI: every screen you made deleted (with its layout and panel-copy settings), the
- * built-in screens back to default (shown, names, order) and DATA / PLAN in their default layouts
- * with every pop-out closed. Units, HUD layout, logic functions, parameter groups and the data
+ * built-in screens back to default (shown, names, order) and DATA / PLAN / SIMULATION / LOG REVIEW
+ * in their default layouts with every pop-out closed. Units, HUD layout, logic functions, parameter groups and the data
  * folder are not touched.
  */
 export function resetAllUi() {
@@ -62,7 +66,7 @@ export function resetAllUi() {
   screenStore.set(HOME_SCREEN);
   screensStore.set(screensStore.get().filter((s) => s.builtIn));
   resetBuiltInScreens();
-  resetLayouts(screensStore.get().filter((s) => s.kind === "workspace").map((s) => workspaceIdOf(s.id)));
+  resetLayouts([...screensStore.get().filter((s) => s.kind === "workspace").map((s) => workspaceIdOf(s.id)), LOG_REVIEW_WORKSPACE]);
 }
 
 function hideScreen(id: string) {
@@ -271,11 +275,11 @@ export function ScreenMenu() {
           confirmId="resetScreens"
           label={<><span className="menu-icon">⟲</span><span className="menu-label">RESET SCREENS</span></>}
           confirmLabel={<><span className="menu-icon">⟲</span><span className="menu-label">CONFIRM</span></>}
-          title="Built-in screens back to default: all shown, in their usual order, DATA and PLAN in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
+          title="Built-in screens back to default: all shown, in their usual order, DATA, PLAN, SIMULATION and LOG REVIEW in their default layouts (pop-outs closed). Your own screens are not changed. (Click twice)"
           onConfirm={() => {
             scrollHome.current = true;
             resetBuiltInScreens();
-            resetLayouts(screensStore.get().filter((s) => s.kind === "workspace" && s.builtIn).map((s) => workspaceIdOf(s.id)));
+            resetLayouts([...screensStore.get().filter((s) => s.kind === "workspace" && s.builtIn).map((s) => workspaceIdOf(s.id)), LOG_REVIEW_WORKSPACE]);
           }}
         />
         </>)}

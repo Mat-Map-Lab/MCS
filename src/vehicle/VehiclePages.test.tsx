@@ -319,7 +319,7 @@ describe("where the parameter and file pages are", () => {
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Failsafes", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Full Parameter Tree"));

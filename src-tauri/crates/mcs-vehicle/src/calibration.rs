@@ -1,5 +1,6 @@
 //! Sensor calibration and other VEHICLE setup commands (VEHICLE > Accelerometer / Compass / Radio
-//! Calibration / Battery Monitor), and what the autopilot reports while a calibration runs.
+//! Calibration / Battery Monitor / Motor Test), and what the autopilot reports while a calibration
+//! runs.
 //!
 //! Re-implemented from the MAVLink spec (common + ardupilotmega) and ArduPilot's observed
 //! behavior; Mission Planner's pages were a reference for what to offer, not for code.
@@ -20,6 +21,9 @@
 //! * Readings for the pages, in `VehicleState`: `batteries` (SI: consumed charge in coulombs),
 //!   `mag_field` (tesla), `accel_cal`, `mag_cal`. While VEHICLE > Radio Calibration is shown the UI
 //!   asks for RC_CHANNELS at 10 Hz (`RcFast`).
+//! * Motor test: MAV_CMD_DO_MOTOR_TEST. ArduCopter (and QuadPlane) spin one motor at a time, by
+//!   test order (A, B, C… clockwise from the front), not by output number; a second test
+//!   replaces the running one, and while a test runs the autopilot reports itself armed.
 
 use std::time::Duration;
 
@@ -289,7 +293,19 @@ pub enum SetupCommand {
     Reboot,
     /// RC_CHANNELS fast (10 Hz) while radio calibration is shown, or back to normal (2 Hz).
     RcFast { fast: bool },
+    /// VEHICLE > Motor Test (MAV_CMD_DO_MOTOR_TEST): spin the motor `motor` in the autopilot's
+    /// test order (1 = A, the first one clockwise from the front) at `throttle` percent (0-100)
+    /// for `duration` seconds (at most 600, ArduPilot's limit), then the next `count - 1` motors
+    /// in turn, each for `duration` (count 0 or 1 = only this one). The autopilot spins one motor
+    /// at a time: a new test replaces the running one.
+    MotorTest { motor: u8, throttle: f32, duration: f32, count: u8 },
+    /// Stop a running motor test now (a test of 0 s). Allowed while armed: the autopilot arms
+    /// the motors itself while a test runs.
+    MotorTestStop,
 }
+
+/// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
+pub const MOTOR_TEST_MAX_S: f32 = 600.0;
 
 impl SetupCommand {
     /// The COMMAND_LONG, or None for commands that aren't one.
@@ -313,6 +329,23 @@ impl SetupCommand {
             // P1 yaw, P2 compass mask (0 = all), P3 / P4 lat / lon (0 = the vehicle's own).
             Self::CompassFromHeading { heading } => (MavCmd::MAV_CMD_FIXED_MAG_CAL_YAW, p([heading.rem_euclid(360.0), 0., 0., 0., 0., 0., 0.])),
             Self::Reboot => (MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, p([1., 0., 0., 0., 0., 0., 0.])),
+            // P1 motor in test order, P2 throttle type (0 = percent), P3 throttle, P4 timeout (s),
+            // P5 motor count, P6 test order (0 = the autopilot's default).
+            Self::MotorTest { motor, throttle, duration, count } => (
+                MavCmd::MAV_CMD_DO_MOTOR_TEST,
+                p([
+                    f32::from(motor.max(1)),
+                    0.,
+                    if throttle.is_finite() { throttle.clamp(0., 100.) } else { 0. },
+                    if duration.is_finite() { duration.clamp(0., MOTOR_TEST_MAX_S) } else { 0. },
+                    f32::from(count),
+                    0.,
+                    0.,
+                ]),
+            ),
+            // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
+            // the middle of a sequence (the new count of 1 replaces the old).
+            Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
             Self::RcFast { .. } => return None,
         })
     }
@@ -329,7 +362,7 @@ impl SetupCommand {
 
     /// Refused while armed by MCS itself (the autopilot refuses too; this says why).
     pub fn needs_disarmed(self) -> bool {
-        !matches!(self, Self::RcFast { .. } | Self::CompassCancel)
+        !matches!(self, Self::RcFast { .. } | Self::CompassCancel | Self::MotorTestStop)
     }
 }
 
@@ -366,6 +399,26 @@ mod tests {
         let (c, p) = SetupCommand::AccelPosition { position: AccelPosition::NoseUp }.command_long().unwrap();
         assert_eq!((c, p[0]), (MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS, 5.0));
         assert!(SetupCommand::RcFast { fast: true }.command_long().is_none());
+    }
+
+    #[test]
+    fn motor_test_params() {
+        let (c, p) = SetupCommand::MotorTest { motor: 3, throttle: 7.5, duration: 2.0, count: 0 }.command_long().unwrap();
+        assert_eq!(c, MavCmd::MAV_CMD_DO_MOTOR_TEST);
+        assert_eq!(p, [3., 0., 7.5, 2., 0., 0., 0.]);
+        // All in sequence from A.
+        let (_, p) = SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 3., count: 6 }.command_long().unwrap();
+        assert_eq!(&p[..5], &[1., 0., 5., 3., 6.]);
+        // Out of range or nonsense never reaches the vehicle as such.
+        let (_, p) = SetupCommand::MotorTest { motor: 0, throttle: 250., duration: 9999., count: 1 }.command_long().unwrap();
+        assert_eq!(&p[..4], &[1., 0., 100., MOTOR_TEST_MAX_S]);
+        let (_, p) = SetupCommand::MotorTest { motor: 1, throttle: f32::NAN, duration: -1., count: 1 }.command_long().unwrap();
+        assert_eq!(&p[2..4], &[0., 0.]);
+        // Stop: a 0 s test of one motor, allowed while armed (the test arms the motors).
+        let (c, p) = SetupCommand::MotorTestStop.command_long().unwrap();
+        assert_eq!((c, p), (MavCmd::MAV_CMD_DO_MOTOR_TEST, [1., 0., 0., 0., 1., 0., 0.]));
+        assert!(!SetupCommand::MotorTestStop.needs_disarmed());
+        assert!(SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 2., count: 1 }.needs_disarmed());
     }
 
     #[test]

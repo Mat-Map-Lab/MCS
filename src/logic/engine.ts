@@ -9,6 +9,7 @@
 import { api } from "../core/api";
 import { onEvent } from "../core/events";
 import { getSetting, isSettingSaved } from "../core/settings";
+import { speak } from "../core/speech";
 import { createStore } from "../core/store";
 import { logMessage, selectedSysidStore } from "../core/telemetry";
 import type { ActionOutcome, Ask, ConditionLive, LogicEvent, LogicState, Mission, SwitchState, VehicleTarget } from "../core/types";
@@ -446,11 +447,6 @@ function closeAsk(id: number) {
 }
 
 // ------------------------------------------------------------------ messages, speech, sound
-
-function speak(text: string) {
-  if (!text.trim() || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-}
 
 let audio: AudioContext | null = null;
 

@@ -14,6 +14,7 @@ import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
+import { startSpokenAlerts } from "./core/spokenAlerts";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyRelay } from "./core/relay";
@@ -66,8 +67,10 @@ if (!WEB) void savedOnlineApplied();
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
 // web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
 // that runs on the PC.
+// Done once the telemetry listeners are on and the link status has been read.
+let telemetryStarted: Promise<void> = Promise.resolve();
 if (!PLANNER) {
-  startTelemetry().catch((e) => console.error("telemetry listener failed", e));
+  telemetryStarted = startTelemetry().catch((e) => console.error("telemetry listener failed", e));
   startSitlEvents().catch((e) => console.error("sitl listener failed", e));
   startVehicleMission().catch((e) => console.error("mission listener failed", e));
   startParams().catch((e) => console.error("parameter listener failed", e));
@@ -78,6 +81,9 @@ if (!WEB) {
   // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
   installEditMenu(window);
   startLogic();
+  // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
+  // the link status is read, so a log being played back (after a reload) is never read out.
+  void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();
   applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
