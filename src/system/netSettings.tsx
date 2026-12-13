@@ -55,7 +55,15 @@ export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
     <div className="net-state-choice" role="radiogroup" aria-label="Network">
       {(["online", "mirrorsOnly", "off"] as NetworkState[]).map((s) => (
         <label key={s} className="system-choice" title={status.locked ? "Set by your organization's policy" : STATE_HINTS[s]}>
-          <input type="radio" name={name} checked={status.state === s} disabled={status.locked} onChange={() => choose(s)} />
+          <input
+            type="radio"
+            name={name}
+            checked={status.state === s}
+            disabled={status.locked}
+            onChange={() => choose(s)}
+            // The choice in force again: saves it again (one that couldn't be saved is in force anyway).
+            onClick={() => status.state === s && choose(s)}
+          />
           <span className="system-choice-text">
             <b>{STATE_LABELS[s]}</b>
             <span className="muted small">{STATE_HINTS[s]}</span>

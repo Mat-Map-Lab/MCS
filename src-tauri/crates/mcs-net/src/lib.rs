@@ -183,17 +183,18 @@ pub fn set_ask_hook(f: impl Fn(NetAsk) + Send + Sync + 'static) {
 
 /// The user answered a question about `group`.
 pub fn answer(group: ServiceGroup, metered: bool, answer: AskAnswer) -> Result<(), String> {
-    {
+    let result = {
         // One step with the answer: a refusal in between can't leave the question pending.
         let mut pending = PENDING.lock().unwrap_or_else(|e| e.into_inner());
         pending.remove(&(group, metered));
-        config::answer(group, metered, answer)?;
-    }
+        config::answer(group, metered, answer)
+    };
+    // Allowed (also when it couldn't be saved: it is in force): whatever paused after failing
+    // meanwhile may try now.
     if answer != AskAnswer::NotNow {
-        // Allowed: whatever paused after failing meanwhile may try now.
         clear_no_connection(&services_of(group));
     }
-    Ok(())
+    result
 }
 
 /// Questions not answered yet (a window that opens later shows them too).
@@ -255,11 +256,12 @@ fn after_refusal(service: Service, r: Refusal) {
 /// Change the network state (refused while the policy locks it). Going online again ends the
 /// pauses after network failures: try now.
 pub fn set_state(state: NetworkState) -> Result<NetworkState, String> {
-    let now = config::set_state(state)?;
-    if now != NetworkState::Off {
+    // A choice that couldn't be saved is still in force: the pauses end all the same.
+    let result = config::set_state(state);
+    if config::state() != NetworkState::Off {
         clear_no_connection(&SERVICES.iter().map(|s| s.service).collect::<Vec<_>>());
     }
-    Ok(now)
+    result
 }
 
 /// What the status indicator shows.
@@ -544,7 +546,7 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
                 count(service, |s| s.failed += 1);
                 return Err(NetError::Status(status));
             };
-            if let Err(r) = config::may_follow(service, &next) {
+            if let Err(r) = config::may_follow(service, &target, &next) {
                 return refused(r);
             }
             target = next;

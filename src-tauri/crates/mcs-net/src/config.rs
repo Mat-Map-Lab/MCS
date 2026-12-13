@@ -123,20 +123,7 @@ fn with<T>(f: impl FnOnce(&mut Config) -> T) -> T {
 /// Start with the user's settings saved in `file` (read now, written on every change) and the
 /// administrator's `policy`. A missing file is a new install: the policy's state or Online.
 pub fn init(file: Option<PathBuf>, policy: Policy) {
-    let user = match &file {
-        None => None,
-        Some(f) => match read_settings(f) {
-            Ok(user) => user,
-            Err(e) => {
-                // Not a new install: what was saved is unknown, so offline until the user chooses.
-                // The file is kept beside, not lost when a change saves a new one.
-                let kept = f.with_extension("json.unreadable");
-                let _ = std::fs::copy(f, &kept);
-                log::error!("network settings in {} can't be read ({e}): offline until changed (kept as {})", f.display(), kept.display());
-                Some(UserSettings { state: NetworkState::Off, ..Default::default() })
-            }
-        },
-    };
+    let (user, file) = load_user(file);
     let new_install = user.is_none();
     let mut user = user.unwrap_or_default();
     if new_install {
@@ -147,6 +134,37 @@ pub fn init(file: Option<PathBuf>, policy: Policy) {
     with(|c| {
         *c = Config { user, policy, session: Session::default(), file };
     });
+}
+
+/// The saved settings (None: a new install) and where to save changes. Settings that are there
+/// but can't be read: offline until the user chooses (what was saved is unknown), the file kept
+/// beside first; if it can't be, nothing is saved over it this session.
+fn load_user(file: Option<PathBuf>) -> (Option<UserSettings>, Option<PathBuf>) {
+    let Some(f) = file else { return (None, None) };
+    match read_settings(&f) {
+        Ok(user) => (user, Some(f)),
+        Err(e) => {
+            log::error!("network settings in {} can't be read ({e}): offline until changed", f.display());
+            let off = UserSettings { state: NetworkState::Off, ..Default::default() };
+            (Some(off), keep_unreadable(&f).then_some(f))
+        }
+    }
+}
+
+/// Copy settings that can't be read beside (`network.json.unreadable`) before a change saves new
+/// ones. False if that failed: then they must not be saved over.
+fn keep_unreadable(file: &std::path::Path) -> bool {
+    let kept = file.with_extension("json.unreadable");
+    match std::fs::copy(file, &kept) {
+        Ok(_) => {
+            log::warn!("unreadable network settings kept as {}", kept.display());
+            true
+        }
+        Err(e) => {
+            log::error!("unreadable network settings could not be kept as {} ({e}): changes are not saved until MCS restarts", kept.display());
+            false
+        }
+    }
 }
 
 /// The saved settings: None when there are none (a new install), Err when they are there but
@@ -383,14 +401,15 @@ fn decide_in(c: &Config, service: Service, url: &str, metered: impl FnOnce() -> 
 /// May a request of `service` that was let through go on to `url` (a redirect)? Its own hosts for
 /// a request to the service; the hosts the policy allows for a mirror or the user's tile servers;
 /// the PC itself always.
-pub(crate) fn may_follow(service: Service, url: &str) -> Result<(), Refusal> {
-    with(|c| may_follow_in(c, service, url))
+pub(crate) fn may_follow(service: Service, from: &str, url: &str) -> Result<(), Refusal> {
+    with(|c| may_follow_in(c, service, from, url))
 }
 
-fn may_follow_in(c: &Config, service: Service, url: &str) -> Result<(), Refusal> {
+fn may_follow_in(c: &Config, service: Service, from: &str, url: &str) -> Result<(), Refusal> {
     let host = host_of(url).ok_or(Refusal::RedirectedElsewhere)?;
+    // The PC itself only from the PC itself: an outside server can't send MCS to a local service.
     if is_loopback(&host) {
-        return Ok(());
+        return if host_of(from).is_some_and(|h| is_loopback(&h)) { Ok(()) } else { Err(Refusal::RedirectedElsewhere) };
     }
     let own_address = effective_mirror(c, service).is_some() || service.info().hosts.is_empty();
     let allowed = if own_address { host_allowed(&c.policy, &host) } else { service.allows(url) };
@@ -436,22 +455,26 @@ mod tests {
 
     #[test]
     fn a_redirect_stays_where_the_request_may_go() {
+        const FROM: &str = "https://terrain.ardupilot.org/x.zip";
         let mut c = cfg(NetworkState::Online);
         // A service: its own hosts only.
-        assert!(may_follow_in(&c, Service::SrtmTerrain, "https://terrain.ardupilot.org/other.zip").is_ok());
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://elsewhere.example/x"), Err(Refusal::RedirectedElsewhere));
+        assert!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://terrain.ardupilot.org/other.zip").is_ok());
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://elsewhere.example/x"), Err(Refusal::RedirectedElsewhere));
         // A mirror: the hosts the policy allows for mirrors.
         c.policy.mirrors.insert(Service::SrtmTerrain, "https://mirror.corp/srtm".into());
         c.policy.mirror_hosts = vec!["mirror.corp".into()];
-        assert!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip").is_ok());
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://terrain.ardupilot.org/x.zip"), Err(Refusal::RedirectedElsewhere));
-        assert!(may_follow_in(&c, Service::SrtmTerrain, "http://127.0.0.1:9/x").is_ok());
+        assert!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip").is_ok());
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://terrain.ardupilot.org/x.zip"), Err(Refusal::RedirectedElsewhere));
+        // The PC itself: only from the PC itself, never from an outside server.
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/x.zip", "http://127.0.0.1:9/x"), Err(Refusal::RedirectedElsewhere));
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "http://localhost:9/x"), Err(Refusal::RedirectedElsewhere));
+        assert!(may_follow_in(&c, Service::SrtmTerrain, "http://127.0.0.1:8/x", "http://127.0.0.1:9/x").is_ok());
         // Switched off while the first answer was on its way: no further hop.
         c.user.state = NetworkState::Off;
-        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip"), Err(Refusal::Offline { locked: false }));
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"), Err(Refusal::Offline { locked: false }));
         c.user.state = NetworkState::Online;
         c.user.groups.insert(ServiceGroup::ArduPilotTerrain, GroupSetting::Off);
-        assert!(matches!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip"), Err(Refusal::GroupOff { .. })));
+        assert!(matches!(may_follow_in(&c, Service::SrtmTerrain, FROM, "https://mirror.corp/srtm/y.zip"), Err(Refusal::GroupOff { .. })));
     }
 
     #[test]
@@ -460,8 +483,18 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("network.json");
         assert_eq!(read_settings(&file), Ok(None));
+        assert_eq!(load_user(Some(file.clone())), (None, Some(file.clone())));
         std::fs::write(&file, "{ not json").unwrap();
         assert!(read_settings(&file).is_err());
+        // Offline, kept beside, then saved to as usual.
+        let (user, save_to) = load_user(Some(file.clone()));
+        assert_eq!(user.map(|u| u.state), Some(NetworkState::Off));
+        assert_eq!(save_to.as_ref(), Some(&file));
+        assert_eq!(std::fs::read_to_string(file.with_extension("json.unreadable")).unwrap(), "{ not json");
+        // Can't be kept (a folder where the copy goes): never saved over.
+        std::fs::remove_file(file.with_extension("json.unreadable")).unwrap();
+        std::fs::create_dir(file.with_extension("json.unreadable")).unwrap();
+        assert_eq!(load_user(Some(file.clone())).1, None);
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -70,11 +70,12 @@ pub(crate) async fn net_overview() -> Result<NetOverview, String> {
 /// Off / Mirrors only / Online (refused while the policy locks it). Returns the status now.
 #[tauri::command]
 pub(crate) async fn net_set_state<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, network: NetworkState) -> Result<NetStatus, String> {
-    let now = mcs_net::set_state(network)?;
-    apply_state(&state, now);
+    // A choice that couldn't be saved is still in force: applied and shown, then the error.
+    let result = mcs_net::set_state(network);
+    apply_state(&state, mcs_net::config::state());
     let status = mcs_net::status();
     emit_ui(&app, status.clone());
-    Ok(status)
+    result.map(|_| status)
 }
 
 #[tauri::command]

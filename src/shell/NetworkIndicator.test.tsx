@@ -8,7 +8,7 @@ import { startApp } from "../test/harness";
 
 const settle = () => reactAct(() => new Promise((r) => setTimeout(r, 0)));
 
-async function open(over: Partial<NetStatus> = {}) {
+async function open(over: Partial<NetStatus> = {}, saveFails = false) {
   const status: NetStatus = { state: "online", locked: false, noConnection: false, metered: false, policy: [], ...over };
   const app = await startApp({
     reply: (cmd, args) => {
@@ -17,6 +17,8 @@ async function open(over: Partial<NetStatus> = {}) {
       if (cmd === "net_set_state") {
         if (status.locked) throw "the network is set by your organization's policy";
         status.state = args.network as NetworkState;
+        // In force but not saved: Rust reports the error after applying it.
+        if (saveFails) throw "in force until MCS closes, but not saved (disk full)";
         return { ...status };
       }
       if (cmd === "net_overview") return { status: { ...status }, groups: [], mirrorHosts: [], proxy: null, proxySource: "none" };
@@ -49,6 +51,21 @@ describe("the network status", () => {
     expect(app.commands().find((c) => c.cmd === "net_set_state")?.args).toEqual({ network: "off" });
     expect(indicator()).toHaveTextContent("Offline");
     expect(network.linksBlocked()).toBe(true);
+  });
+
+  it("tries to save the state in force again when it is chosen again", async () => {
+    const { app } = await open({}, true);
+    fireEvent.click(indicator());
+    fireEvent.click(screen.getByRole("radio", { name: /Offline/ }));
+    await settle();
+    // Rust's status event after the unsaved change.
+    await reactAct(async () => {
+      app.emit("net-status", { state: "off", locked: false, noConnection: false, metered: false, policy: [] });
+    });
+    expect(screen.getByRole("radio", { name: /Offline/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /Offline/ }));
+    await settle();
+    expect(app.commands().filter((c) => c.cmd === "net_set_state").map((c) => c.args)).toEqual([{ network: "off" }, { network: "off" }]);
   });
 
   it("shows the state in its menu while SYSTEM > Online services shows it too", async () => {

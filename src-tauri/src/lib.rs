@@ -268,7 +268,7 @@ async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TileP
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
 async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
-    Ok(state.tiles.set_commercial_downloads(enabled))
+    state.tiles.set_commercial_downloads(enabled)
 }
 
 /// The tile servers the user added (SYSTEM > Settings), all of them. Refused as a whole, with the

@@ -486,13 +486,20 @@ impl TileStore {
         TilePolicy { commercial_downloads: !off(&g) || !off(&b), locked_off: off(&g) && g.locked && off(&b) && b.locked }
     }
 
-    /// Download missing Google / Bing tiles or not (the user's choice); refused while locked off.
-    /// Returns the policy now in force.
-    pub fn set_commercial_downloads(&self, enabled: bool) -> TilePolicy {
+    /// Download missing Google / Bing tiles or not (the user's choice); a group the policy locks
+    /// is left as it is. Returns the policy now in force, or why the choice couldn't be saved (in
+    /// force until MCS closes).
+    pub fn set_commercial_downloads(&self, enabled: bool) -> Result<TilePolicy, String> {
+        let mut not_saved = None;
         for g in COMMERCIAL_GROUPS {
-            let _ = net::config::set_group(g, if enabled { net::GroupSetting::On } else { net::GroupSetting::Off });
+            if net::config::group_setting(g).locked {
+                continue;
+            }
+            if let Err(e) = net::config::set_group(g, if enabled { net::GroupSetting::On } else { net::GroupSetting::Off }) {
+                not_saved.get_or_insert(e);
+            }
         }
-        self.tile_policy()
+        not_saved.map_or_else(|| Ok(self.tile_policy()), Err)
     }
 
     /// Use these tile servers from now on (all of them, replacing the earlier list). Refused as a
@@ -1136,7 +1143,7 @@ mod tests {
         assert_eq!(store.tile_policy(), TilePolicy { commercial_downloads: false, locked_off: false });
         assert!(store.may_download(osm));
         assert!(!store.may_download(google));
-        assert!(store.set_commercial_downloads(true).commercial_downloads);
+        assert!(store.set_commercial_downloads(true).unwrap().commercial_downloads);
         assert!(store.may_download(google));
         // Offline wins over everything.
         store.set_online(false);
@@ -1145,7 +1152,7 @@ mod tests {
         // The PC's policy: off, and the user can't turn it back on.
         store.lock_commercial_downloads();
         assert!(!store.may_download(google));
-        assert_eq!(store.set_commercial_downloads(true), TilePolicy { commercial_downloads: false, locked_off: true });
+        assert_eq!(store.set_commercial_downloads(true).unwrap(), TilePolicy { commercial_downloads: false, locked_off: true });
         assert!(!store.may_download(google));
         assert!(store.may_download(osm));
     }
