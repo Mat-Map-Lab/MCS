@@ -141,7 +141,7 @@ describe("export and import", () => {
     put(key, "reported");
     await boot();
     const saved = P.buildProfile("Reported speed", new Set(["hud"]));
-    expect(saved.parts[0].settings[key]).toBe("reported");
+    expect(saved.parts[0]?.settings?.[key]).toBe("reported");
 
     put(key, "synthetic");
     await boot();
