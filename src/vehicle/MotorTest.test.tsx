@@ -10,17 +10,22 @@ let app: App;
 let refuse: string | null = null;
 /** Set: motor test starts wait for it before the vehicle answers (a slow or lost ACK). */
 let hold: Promise<void> | null = null;
+/** The same for Stop. */
+let holdStop: Promise<void> | null = null;
 
 async function start(params: Record<string, number>, v: VehicleState) {
   const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: 4, default: null }));
   refuse = null;
   hold = null;
+  holdStop = null;
   app = await startApp({
     reply: (cmd, a) => {
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: {} };
       if (cmd === "setup_command") {
-        if (hold && (a.command as SetupCommand).kind === "motorTest") return hold.then(() => "accepted");
+        const kind = (a.command as SetupCommand).kind;
+        if (hold && kind === "motorTest") return hold.then(() => "accepted");
+        if (holdStop && kind === "motorTestStop") return holdStop.then(() => "accepted");
         if (refuse) throw refuse;
         return "accepted";
       }
@@ -37,6 +42,7 @@ async function start(params: Record<string, number>, v: VehicleState) {
 const sent = () => app.commands().filter((c) => c.cmd === "setup_command").map((c) => c.args.command);
 const copter = (over: Partial<VehicleState> = {}) => vehicle({ firmware: "ArduCopter", vehicleClass: "copter", mavType: 2, ...over });
 const QUAD_X = { FRAME_CLASS: 1, FRAME_TYPE: 1 };
+const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
 
 describe("Motor Test page", () => {
   it("shows the frame and the prop warning; a spin button asks first, then sends the test", async () => {
@@ -57,6 +63,39 @@ describe("Motor Test page", () => {
     expect(screen.queryByText(/disarm it first/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("■ Stop"));
     await waitFor(() => expect(sent()).toContainEqual({ kind: "motorTestStop" }));
+    // "Accepted" alone isn't proof (a start's late answer answers a stop too): stopped once the
+    // vehicle reports disarmed.
+    await waitFor(() => expect(screen.getByText("Stopping…")).toBeInTheDocument());
+    expect(toasts()).not.toContain("Motor test stopped");
+    await app.sendTelemetry(copter({ armed: false }));
+    await waitFor(() => expect(toasts()).toContain("Motor test stopped"), { timeout: 3000 });
+    expect(screen.queryByText(/Spinning|Stopping/)).not.toBeInTheDocument();
+  });
+
+  it("a Stop the vehicle accepted but that didn't disarm it says so", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    fireEvent.click(screen.getByText("Spin A (Motor 1)"));
+    fireEvent.click(screen.getByText("Spin A? Props off?"));
+    await waitFor(() => expect(screen.getByText(/Spinning A/)).toBeInTheDocument());
+    await app.sendTelemetry(copter({ armed: true }));
+    fireEvent.click(screen.getByText("■ Stop"));
+    await waitFor(() => expect(toasts()).toContain("Stop not confirmed: the vehicle still reports armed. Press Stop again."), { timeout: 6000 });
+    expect(toasts()).not.toContain("Motor test stopped");
+  }, 10_000);
+
+  it("a Stop answered after another vehicle was picked doesn't touch that vehicle's page", async () => {
+    await start(QUAD_X, copter());
+    await waitFor(() => expect(screen.getByText("Frame: Quad X")).toBeInTheDocument());
+    let release!: () => void;
+    holdStop = new Promise((r) => (release = r));
+    fireEvent.click(screen.getByText("■ Stop"));
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "motorTestStop" }));
+    await app.sendTelemetry(copter({ sysid: 2 }));
+    release();
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(screen.queryByText("Stopping…")).not.toBeInTheDocument();
+    expect(toasts()).not.toContain("Motor test stopped");
   });
 
   it("all in sequence: one test from A over every motor", async () => {
@@ -99,6 +138,8 @@ describe("Motor Test page", () => {
     release();
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByText(/Spinning/)).not.toBeInTheDocument();
+    // Spins wait until the stop is confirmed (the vehicle reports disarmed).
+    await waitFor(() => expect(toasts()).toContain("Motor test stopped"), { timeout: 3000 });
     expect(screen.getByText("Spin A (Motor 1)").closest("button")).toBeEnabled();
   });
 

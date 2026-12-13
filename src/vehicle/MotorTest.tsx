@@ -21,6 +21,11 @@ const DEFAULT_DURATION = 2; // s
  *  (QuadPlane, MOTOR_TEST_TIMEOUT_MS_MAX). */
 const MAX_DURATION_COPTER = 600;
 const MAX_DURATION_PLANE = 30;
+/** After Stop, a disarmed report counts from this long after sending (heartbeats come at 1 Hz;
+ *  one sent before the stop arrived must not count), ms. */
+export const STOP_SETTLE_MS = 1500;
+/** Still armed this long after Stop: not confirmed, ms. */
+export const STOP_CONFIRM_MS = 4000;
 /** ArduPlane runs at most this many motors in one sequence. */
 const PLANE_MAX_SEQUENCE = 8;
 
@@ -59,6 +64,8 @@ export function MotorTest() {
   const [now, setNow] = useState(Date.now());
   /** Bumped by Stop and by a change of vehicle: a start answered after that isn't shown as running. */
   const generation = useRef(0);
+  /** A Stop the vehicle accepted, waiting for it to report disarmed. */
+  const [stopWatch, setStopWatch] = useState<{ sysid: number; sent: number; generation: number; doc: Document } | null>(null);
 
   // Redraw while a test runs (which motor turns), and forget it once it has ended.
   useEffect(() => {
@@ -76,7 +83,33 @@ export function MotorTest() {
   useEffect(() => {
     generation.current++;
     setRunning(null);
+    setStopWatch(null);
   }, [sysid]);
+
+  // After Stop: stopped once the vehicle reports disarmed (the autopilot disarms the motors when a
+  // test ends), seen at least STOP_SETTLE_MS after sending, so a heartbeat from before can't count.
+  const armed = st.vehicle?.armed;
+  useEffect(() => {
+    if (!stopWatch) return;
+    const t = window.setInterval(() => setNow(Date.now()), 200);
+    return () => window.clearInterval(t);
+  }, [stopWatch]);
+  useEffect(() => {
+    if (!stopWatch) return;
+    if (generation.current !== stopWatch.generation || sysid !== stopWatch.sysid) {
+      setStopWatch(null);
+      return;
+    }
+    const age = now - stopWatch.sent;
+    if (age >= STOP_SETTLE_MS && armed === false) {
+      setStopWatch(null);
+      setRunning(null);
+      toast("Motor test stopped", { severity: "info", doc: stopWatch.doc });
+    } else if (age >= STOP_CONFIRM_MS) {
+      setStopWatch(null);
+      toast("Stop not confirmed: the vehicle still reports armed. Press Stop again.", { severity: "warn", doc: stopWatch.doc });
+    }
+  }, [now, stopWatch, armed, sysid]);
 
   if (st.firmware === "Px4") {
     return <Unsupported text="Motor Test is for ArduPilot multicopters and QuadPlanes. On PX4 use QGroundControl's Actuators page." />;
@@ -117,7 +150,7 @@ export function MotorTest() {
     : !(duration > 0 && duration <= maxDuration)
       ? `Duration is above 0 and at most ${maxDuration} s${plane ? " on a QuadPlane" : ""}`
       : null;
-  const canSpin = !blocked && !badInput && !starting && !ourTest;
+  const canSpin = !blocked && !badInput && !starting && !ourTest && !stopWatch;
   const spinning = running ? spinningNow(running, now) : null;
 
   const send = async (command: SetupCommand, what: string, doc?: Document): Promise<boolean> => {
@@ -142,17 +175,20 @@ export function MotorTest() {
       setStarting(false);
     }
   };
-  // Never waits for a start's answer: the motor may already turn.
+  // Never waits for a start's answer: the motor may already turn. The vehicle's "accepted" isn't
+  // taken as proof: a start and a stop are the same command, so a late answer to the start can
+  // answer the stop too. Stopped = the vehicle reports disarmed afterwards (stopWatch).
   const stop = async (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
-    generation.current++;
+    const g = ++generation.current;
+    const target = sysid;
+    const sent = Date.now();
     setStopping(true);
     try {
       const what = plane ? "Stop (ArduPlane 4.5 and older can't stop a running test: it ends by itself after the duration)" : "Stop";
-      if (await send({ kind: "motorTestStop" }, what, doc)) {
-        setRunning(null);
-        toast("Motor test stopped", { severity: "info", doc });
-      }
+      const ok = await send({ kind: "motorTestStop" }, what, doc);
+      // Not if another vehicle was picked meanwhile: its test isn't this stop's.
+      if (ok && target !== undefined && generation.current === g) setStopWatch({ sysid: target, sent, generation: g, doc });
     } finally {
       setStopping(false);
     }
@@ -266,7 +302,7 @@ export function MotorTest() {
                 ■ Stop
               </button>
               <span className="motor-status">
-                {ourTest && running && (spinning !== null ? <span className="warn-text">Spinning {spinLabel(spinning)}…</span> : <span className="muted">Next motor…</span>)}
+                {stopWatch ? <span className="muted">Stopping…</span> : ourTest && running && (spinning !== null ? <span className="warn-text">Spinning {spinLabel(spinning)}…</span> : <span className="muted">Next motor…</span>)}
               </span>
             </div>
             <p className="setup-help muted">
