@@ -31,7 +31,7 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { type ScreenEntry, screensStore, workspaceIdOf } from "../shell/screens";
+import { type ScreenEntry, defaultScreens, screensStore, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
@@ -111,7 +111,7 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by", group: "Settings", keys: ["plan.clearance"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
-  { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort", "dronecan.port"], defaultOn: false },
+  { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort", "dronecan.port", "conn.gcsSysid"], defaultOn: false },
   { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
   { id: "tlogDir", label: "Telemetry log folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["tlog.dir"], defaultOn: false },
 ];
@@ -283,6 +283,39 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
   }
   if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.label, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
   return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
+}
+
+/** Things the user saved by name, which "MCS defaults" leaves alone: theme / HUD / Actions
+ *  presets, tile servers, parameter groups and favorites. (HUD user items stay too: mergeItems.) */
+const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
+
+/** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
+ *  layout and every setting category except "This computer" ones back to its default. It carries
+ *  no values: each part only `knows` its keys, so an import puts them back to default (the same
+ *  path as a profile whose writer had them at their defaults). Your own screens and logic
+ *  functions are not touched, nor what KEPT_BY_DEFAULTS lists. */
+export function defaultsProfile(): Profile {
+  const parts: ProfilePart[] = defaultScreens()
+    .filter((s) => s.kind === "workspace")
+    .map((s) => {
+      const ws = workspaceIdOf(s.id);
+      return {
+        id: `screen:${s.id}`, label: `${s.label} screen`, screen: s, settings: {},
+        // The panels' own settings (first copies) go back to default with the layout.
+        knows: [layoutKeyOf(ws), ...screenKeys(ws), ...Object.values(PANEL_SETTING_KEYS).flat()],
+      };
+    });
+  for (const c of CATEGORIES) {
+    if (!c.defaultOn) continue;
+    const items = c.keys.filter((k) => k in ITEM_SETTINGS);
+    parts.push({
+      id: c.id, label: c.label,
+      settings: c.id === "screenList" ? { "screens.v1": defaultScreens() } : {},
+      knows: c.keys.filter((k) => !KEPT_BY_DEFAULTS.has(k)),
+      ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
+    });
+  }
+  return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name: "MCS defaults", createdAt: "", parts };
 }
 
 /** `profile` with the parameter dictionary part added, when chosen (read from the Rust side). */

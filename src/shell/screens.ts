@@ -48,6 +48,9 @@ const ALL_BUILT_IN: ScreenEntry[] = [
  *  PC. (The web demo has them all: its SIMULATION runs the pretend plane.) */
 const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : WEB ? ALL_BUILT_IN.filter((s) => s.id !== "logReview") : ALL_BUILT_IN;
 
+/** The built-in screens as they come (names, icons, order, all shown): the "MCS defaults" profile. */
+export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));
+
 /** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
 export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;
 

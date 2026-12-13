@@ -197,6 +197,7 @@ export interface Commands {
   set_commercial_tiles: { args: { enabled: boolean }; result: TilePolicy };
   set_custom_tile_servers: { args: { servers: Array<CustomTileServer> }; result: void };
   set_data_dir: { args: { dir?: string | null }; result: DataDirInfo };
+  set_gcs_sysid: { args: { sysid: number }; result: void };
   set_keep_awake: { args: { enabled: boolean }; result: void };
   set_map_online: { args: { online: boolean }; result: void };
   set_mission_current: { args: { sysid: number; seq: number }; result: void };

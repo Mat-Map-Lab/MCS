@@ -13,7 +13,7 @@ import { toast } from "../shell/toast";
 import { type AppliedNote, appliedNoteStore } from "../profiles/appliedNote";
 import {
   CATEGORIES, LOGIC_PART, PARAM_DOCS_PART, type PartChoice, type PartGroup, PROFILE_EXT, type Profile, applyImport, buildProfile,
-  isKnownPart, paramDocsOf, parseProfile, partChoices, planImport, profileToText, withParamDocs,
+  defaultsProfile, isKnownPart, paramDocsOf, parseProfile, partChoices, planImport, profileToText, withParamDocs,
 } from "../profiles/profile";
 import { MAX_NAME, MAX_PRESETS, type Preset, deletePreset, presetsStore, renamePreset, savePreset } from "../profiles/presets";
 import { screensStore } from "../shell/screens";
@@ -89,6 +89,21 @@ export function ProfilesEditor() {
         Presets on this computer <span className="muted small">({presets.length} / {MAX_PRESETS})</span>
       </h3>
       <div className="profiles-list">
+        {/* Built in: every built-in screen and setting back to how MCS comes (your own screens,
+            logic functions, saved presets, tile servers and parameter groups stay). */}
+        <div className="profiles-row">
+          <span className="profiles-name">MCS defaults</span>
+          <span className="muted small profiles-meta">Built in · screens, layouts, HUD, theme, settings as MCS comes</span>
+          <span className="profiles-row-buttons">
+            <button
+              className="primary"
+              onClick={() => setDialog({ kind: "import", profile: defaultsProfile(), source: "MCS defaults" })}
+              title="Put the parts you choose back to how MCS comes: built-in screens and their layouts, HUD, Actions tab, confirmations, theme, units, map and other settings. Your own screens, logic functions, saved presets, tile servers, parameter groups and This computer settings are not changed."
+            >
+              Load…
+            </button>
+          </span>
+        </div>
         {presets.length === 0 && <div className="muted small">No presets yet.</div>}
         {presets.map((p) => (
           <div key={p.id} className="profiles-row">

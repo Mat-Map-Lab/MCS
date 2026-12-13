@@ -43,8 +43,8 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   `param_docs_export` / `param_docs_import`: adds missing releases, replaces the latest only with
   a newer one).
 - **VEHICLE pages** (`src/vehicle/`, ArduPilot only) write each change straight away
-  (`writeSetupParam`: asks while armed or out of range; drops the tree's unwritten edit; notes
-  reboot-needing ones for the banner). Calibrations: `setup_command` (module docs of
+  (`writeSetupParam`: asks while armed or out of range; bound to the list it was made on;
+  drops the tree's edit once taken; notes reboot-needing ones). Calibrations: `setup_command` (module docs of
   `mcs-vehicle/src/calibration.rs`; live check `sitl_live.rs`). Servo Output: one row per
   `SERVO<n>_FUNCTION` (1-32); ▲▼, wheel and Up / Down steps × the multipliers
   (`setup.servoSteps.v1`) are written once, 0.5 s after the last. Live position: `servoOutputs`.

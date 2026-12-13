@@ -7,6 +7,7 @@
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
 //  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
+//  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
 //  - Spoken alerts and the voice (SpokenAlertsSetting).
 //  - Recording telemetry logs, and where (TlogSetting).
@@ -22,6 +23,7 @@ import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoo
 import { ThemeSection } from "./ThemeSettings";
 import { MapSourceSettings } from "./MapSourceSettings";
 import { AutoReconnectSetting } from "./AutoReconnectSetting";
+import { GcsSysidSetting } from "./GcsSysidSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
@@ -86,6 +88,7 @@ export function SystemSettings() {
       {!WEB && (
         <>
           <AutoReconnectSetting />
+          <GcsSysidSetting />
           <KeepAwakeSetting />
           <SpokenAlertsSetting />
           <TlogSetting />

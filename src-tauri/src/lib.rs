@@ -212,6 +212,13 @@ async fn set_auto_reconnect(state: State<'_, AppState>, enabled: bool) -> Result
     Ok(())
 }
 
+/// The MAVLink system id MCS sends with (SYSTEM > Settings > Connection, sent by the UI at start
+/// and when changed; 1-255). Applies to an open link straight away.
+#[tauri::command]
+async fn set_gcs_sysid(sysid: u8) -> Result<(), String> {
+    mcs_vehicle::link::set_gcs_sysid(sysid)
+}
+
 /// SYSTEM > GCS Relay: run the endpoints other ground stations connect to (at start, and when
 /// changed). Opening ports and serial devices blocks, so it runs off the UI thread.
 #[tauri::command]
@@ -922,6 +929,7 @@ pub fn run() {
             net::net_pending_asks,
             set_keep_awake,
             set_auto_reconnect,
+            set_gcs_sysid,
             relay_configure,
             relay_status,
             relay_kick,

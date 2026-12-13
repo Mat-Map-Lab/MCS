@@ -19,6 +19,7 @@ import { startLogic } from "./logic/engine";
 import { startSpokenAlerts } from "./core/spokenAlerts";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
+import { applyGcsSysid } from "./core/gcsSysid";
 import { applyRelay } from "./core/relay";
 import { applyKeepAwake } from "./core/keepAwake";
 import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
@@ -94,6 +95,7 @@ if (!WEB) {
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();
   applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
+  applyGcsSysid().catch((e) => console.error("gcs system id setting failed", e));
   applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
   // SYSTEM > GCS Relay: open the saved endpoints (nothing while the relay is off).
   applyRelay().catch((e) => console.error("gcs relay setting failed", e));
