@@ -20,6 +20,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
+use mcs_net::{self as net, Service};
 use serde::Serialize;
 
 use super::codec::Value;
@@ -29,7 +30,6 @@ use super::session::{CanMode, CanUpdatePhase, CanUpdateState, Session};
 /// image CRC-64.
 const APP_DESCRIPTORS: [[u8; 8]; 2] = [[0xd7, 0xe4, 0xf7, 0xba, 0xd0, 0x0f, 0x9b, 0xee], [0x40, 0xa2, 0xe4, 0xf1, 0x64, 0x68, 0x91, 0x06]];
 const MANIFEST_URL: &str = "https://firmware.ardupilot.org/manifest.json.gz";
-const USER_AGENT: &str = concat!("MCS/", env!("CARGO_PKG_VERSION"), " (ground control station; +https://github.com/Mat-Map-Lab/MCS)");
 /// Largest image accepted.
 const MAX_IMAGE: u64 = 16 << 20;
 
@@ -93,21 +93,14 @@ pub fn apj_image(data: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-fn agent() -> ureq::Agent {
-    ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(10))).timeout_global(Some(Duration::from_secs(120))).build().into()
+/// The service a firmware address belongs to: CubePilot's server, else ArduPilot's (the offers
+/// come from [`find_update`]; the gate refuses any other host).
+fn firmware_service(url: &str) -> Service {
+    if net::host_of(url).is_some_and(|h| Service::CubePilotFirmware.info().hosts.contains(&h.as_str())) { Service::CubePilotFirmware } else { Service::ArduPilotFirmware }
 }
 
 pub fn download(url: &str) -> Result<Vec<u8>, String> {
-    let data = agent()
-        .get(url)
-        .header("User-Agent", USER_AGENT)
-        .call()
-        .map_err(|e| format!("{url}: {e}"))?
-        .body_mut()
-        .with_config()
-        .limit(MAX_IMAGE)
-        .read_to_vec()
-        .map_err(|e| format!("{url}: {e}"))?;
+    let data = net::get(firmware_service(url), url).limit(MAX_IMAGE).bytes().map_err(|e| format!("{url}: {e}"))?;
     if url.to_ascii_lowercase().ends_with(".apj") { apj_image(&data) } else { Ok(data) }
 }
 
@@ -213,13 +206,7 @@ pub fn manifest() -> Result<Vec<PeriphBuild>, String> {
     let path = cache_dir().join("manifest.json.gz");
     let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < Duration::from_secs(86_400));
     if !fresh {
-        match agent()
-            .get(MANIFEST_URL)
-            .header("User-Agent", USER_AGENT)
-            .call()
-            .map_err(|e| e.to_string())
-            .and_then(|mut r| r.body_mut().with_config().limit(64 << 20).read_to_vec().map_err(|e| e.to_string()))
-        {
+        match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
             Ok(gz) => {
                 // Keep it only if it reads (a captive portal page must not replace a good copy).
                 if periph_builds(flate2::read::GzDecoder::new(&gz[..])).is_ok_and(|b| !b.is_empty()) {
@@ -249,7 +236,7 @@ pub fn find_update(name: &str, hw: &str, beta: bool) -> Result<Option<CanFirmwar
         let server = if beta { "https://firmware.cubepilot.org/UAVCAN/beta/" } else { "https://firmware.cubepilot.org/UAVCAN/" };
         let hw = hw.parse::<f64>().map(|v| format!("{v:.1}")).unwrap_or_else(|_| hw.to_string());
         let url = format!("{server}{name}/{hw}/firmware.bin");
-        if agent().head(&url).header("User-Agent", USER_AGENT).call().is_ok() {
+        if net::exists(Service::CubePilotFirmware, &url).is_ok() {
             return Ok(Some(CanFirmwareOffer { url, version: if beta { "beta".into() } else { "latest".into() }, source: "CubePilot".into() }));
         }
     }

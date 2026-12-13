@@ -5,6 +5,8 @@ import type { FtpTransferProgress } from "./FtpTransferProgress";
 import type { GcsMessage } from "./GcsMessage";
 import type { LinkStatus } from "./LinkStatus";
 import type { LogicEvent } from "./LogicEvent";
+import type { NetAsk } from "./NetAsk";
+import type { NetStatus } from "./NetStatus";
 import type { ParamProgress } from "./ParamProgress";
 import type { PluginMapChange } from "./PluginMapChange";
 import type { PluginPageMessage } from "./PluginPageMessage";
@@ -36,4 +38,6 @@ export interface Events {
   "plugin-map": PluginMapChange;
   "plugin-page": PluginPageMessage;
   "tlog": TlogState;
+  "net-status": NetStatus;
+  "net-ask": NetAsk;
 }

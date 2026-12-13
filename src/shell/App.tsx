@@ -12,7 +12,7 @@ import { MODULES } from "../panels/registry";
 import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
-import { DEMO, PLANNER } from "../core/platform";
+import { DEMO, PLANNER, WEB } from "../core/platform";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
@@ -24,6 +24,7 @@ import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
 import { openLog } from "../logReview/reviewStore";
+import { NetworkAsk, NetworkIndicator } from "./NetworkIndicator";
 import { SettingsMenu } from "./SettingsMenu";
 import { VehicleTitle } from "./VehicleTitle";
 import { LockButton, lockClassFor } from "./uiLock";
@@ -158,13 +159,17 @@ export function App() {
         <ScreenMenu />
         <VehicleTitle />
         <div className="brand">MCS</div>
-        <div className="topbar-tools">
+        {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
+        <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
+          {!WEB && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" ? "logReview" : undefined} />
+          {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
         {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
       </header>
+      {!WEB && <NetworkAsk />}
       <main className="screens">
         {screens
           .filter((s) => s.kind === "workspace" && visited.has(s.id))

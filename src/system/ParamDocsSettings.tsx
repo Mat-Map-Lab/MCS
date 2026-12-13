@@ -1,15 +1,17 @@
-// SYSTEM > Settings: the parameter dictionary (ArduPilot's parameter documentation, one per
+// SYSTEM > Online services: the parameter dictionary (ArduPilot's parameter documentation, one per
 // firmware release) for offline use. MCS downloads the dictionary for the release a vehicle runs
 // when it connects (mcs_vehicle::param_meta); here the user fetches the releases their vehicles run
 // ahead of time, for a PC used without internet, or removes ones they no longer want. Export… /
 // Import… carry them to another PC in one file (paramDictFile.ts), as a UI profile can
-// (profiles/profile.ts, "Parameter dictionary").
+// (profiles/profile.ts, "Parameter dictionary"). Downloads are ArduPilot downloads (mcs-net): while
+// they can't happen (offline, the group off) the buttons say why.
 import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import type { DocsCatalog, DocsFile, Firmware } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
+import { useDownloadsBlocked } from "./netSettings";
 import { DICT_NAMES as NAMES, ParamDictDialog } from "./ParamDictDialog";
 import { DICT_EXT, dictToText, parseDictText } from "./paramDictFile";
 import "./system.css";
@@ -29,6 +31,7 @@ export function ParamDocsSettings() {
   const [picked, setPicked] = useState<Partial<Record<Firmware, string>>>({});
   /** The window choosing what goes into the file / comes in from it. */
   const [dialog, setDialog] = useState<{ kind: "export" | "import"; files: DocsFile[]; source?: string } | null>(null);
+  const blocked = useDownloadsBlocked("arduPilotDownloads");
 
   const refresh = () =>
     api
@@ -103,7 +106,7 @@ export function ParamDocsSettings() {
   return (
     <section className="system-section">
       <div className="system-head">
-        <h3>Parameter dictionary</h3>
+        <h3>Parameter dictionaries</h3>
       </div>
       <p className="muted small">
         The descriptions, options and ranges of each parameter, from ArduPilot, one dictionary per firmware release.
@@ -136,7 +139,7 @@ export function ParamDocsSettings() {
                   ) : (
                     <span className="muted small">not on this PC</span>
                   )}
-                  <button disabled={!!busy || !c.listed} onClick={() => download(c.firmware, null)} title="Download ArduPilot's current (master) parameter dictionary">
+                  <button disabled={!!busy || !c.listed || !!blocked} onClick={() => download(c.firmware, null)} title={blocked ?? "Download ArduPilot's current (master) parameter dictionary"}>
                     {c.latestDate ? "Update" : "Download"}
                   </button>
                 </span>
@@ -156,7 +159,7 @@ export function ParamDocsSettings() {
                   <select value={choice} disabled={!missing.length || !!busy} onChange={(e) => setPicked({ ...picked, [c.firmware]: e.target.value })}>
                     {missing.length ? missing.map((r) => <option key={r.version} value={r.version}>{r.version}</option>) : <option value="">{c.listed ? "all on this PC" : "offline"}</option>}
                   </select>
-                  <button disabled={!choice || !!busy} onClick={() => download(c.firmware, choice)}>
+                  <button disabled={!choice || !!busy || !!blocked} title={blocked ?? undefined} onClick={() => download(c.firmware, choice)}>
                     Download
                   </button>
                   <span className="muted small param-docs-busy">{doing ? "downloading…" : ""}</span>
@@ -177,7 +180,8 @@ export function ParamDocsSettings() {
       {dialog && (
         <ParamDictDialog kind={dialog.kind} files={dialog.files} here={catalog} source={dialog.source} onConfirm={finish} onClose={() => setDialog(null)} />
       )}
-      {offline && <div className="system-status warn">⚠ ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed.</div>}
+      {blocked && <div className="system-status muted small">Downloads off: {blocked} Export… and Import… still work.</div>}
+      {offline && !blocked && <div className="system-status warn">⚠ ArduPilot's server couldn't be reached: only the dictionaries on this PC are listed.</div>}
       {error && <div className="system-status bad">{error}</div>}
     </section>
   );

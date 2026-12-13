@@ -35,8 +35,8 @@ Vehicle parameters: MAVFTP or the list protocol, confirmed writes, docs from Ard
   Mission Planner. Helicopters use the Copter docs (they hold `H_`). The UI keys the set by
   firmware + version (`paramStore.loadMeta(firmware, sysid)`), reloads when the version arrives,
   says which docs are shown and how well they fit (`describeMeta`), and marks parameters the
-  shown docs lack ("Not in the ArduPilot 4.5.7 dictionary"). **Offline:** SYSTEM > Settings >
-  Parameter dictionary downloads releases ahead of time, removes them (✕, `param_docs_remove`) and
+  shown docs lack ("Not in the ArduPilot 4.5.7 dictionary"). **Offline:** SYSTEM > Online services >
+  Parameter dictionaries gets releases in advance, removes them (✕, `param_docs_remove`) and
   exports / imports them as one `.mcsdict` file, chosen per vehicle type and version in
   `ParamDictDialog` (`src/system/paramDictFile.ts`; Import… also takes a UI profile). A UI
   profile file can carry every docs file (part `paramDocs`, unticked by default;

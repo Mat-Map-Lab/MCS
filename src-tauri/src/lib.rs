@@ -15,6 +15,7 @@ mod ftp;
 mod ipc_tests;
 mod keep_awake;
 mod logic;
+mod net;
 mod plan;
 mod review;
 mod plugin_commands;
@@ -254,9 +255,7 @@ async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(),
 
 #[tauri::command]
 async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
-    state.tiles.set_online(online);
-    state.srtm.set_online(online); // terrain downloads follow the maps' "Online" box
-    Ok(())
+    net::set_online_box(&state, online)
 }
 
 /// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
@@ -269,7 +268,7 @@ async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TileP
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
 async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
-    Ok(state.tiles.set_commercial_downloads(enabled))
+    state.tiles.set_commercial_downloads(enabled)
 }
 
 /// The tile servers the user added (SYSTEM > Settings), all of them. Refused as a whole, with the
@@ -406,6 +405,8 @@ ui_events! {
     "plugin-map" => plugin_services::PluginMapChange,
     "plugin-page" => plugin_services::PluginPageMessage,
     "tlog" => tlog::TlogState,
+    "net-status" => mcs_net::NetStatus,
+    "net-ask" => mcs_net::NetAsk,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -422,7 +423,7 @@ pub(crate) struct VehicleFound(u8);
 pub(crate) struct GcsMessage(mcs_vehicle::hub::StatusText);
 
 /// Ground heights for the vehicles' terrain requests: the SRTM folder, downloading missing
-/// squares as the Ground readout does (unless the maps' Online box is off).
+/// squares as the Ground readout does (unless MCS is offline).
 fn terrain_source(srtm: Arc<Srtm>) -> mcs_vehicle::terrain::TerrainSource {
     use mcs_map::srtm::{Terrain, tile_name};
     use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
@@ -623,6 +624,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
 
     #[cfg(windows)]
     no_default_context_menu(&main)?;
+    #[cfg(windows)]
+    no_smartscreen(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
     if !background {
@@ -696,6 +699,8 @@ fn create_popout_window(
     #[cfg(windows)]
     no_default_context_menu(&window)?;
     #[cfg(windows)]
+    no_smartscreen(&window)?;
+    #[cfg(windows)]
     destroy_on_js_close(&window)?;
 
     // Destroying the window outright skips the page's `beforeunload`, which is how dockview puts
@@ -730,6 +735,33 @@ fn no_default_context_menu(window: &WebviewWindow) -> tauri::Result<()> {
         };
         if let Err(e) = off {
             log::error!("right-click menu: {e}");
+        }
+    })
+}
+
+/// WebView2's SmartScreen checks send what the WebView opens to Microsoft (RFC #148: always off).
+/// MCS opens only its own pages; links go to the system browser and files are saved by Rust, so
+/// it protects nothing here. `IsReputationCheckingRequired` (ICoreWebView2Settings8, WebView2
+/// 1.0.1722.45+; applies to every WebView of the user data folder, from the next navigation):
+/// <https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2settings8>.
+/// wry's default browser arguments (kept: MCS sets none) also disable `msSmartScreenProtection`.
+#[cfg(windows)]
+fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings8;
+    use windows_core::Interface;
+    window.with_webview(|webview| {
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let off = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.Settings())
+                .and_then(|s| s.cast::<ICoreWebView2Settings8>())
+                .and_then(|s| s.SetIsReputationCheckingRequired(false))
+        };
+        // An older runtime without the setting: wry's arguments still turn SmartScreen off.
+        if let Err(e) = off {
+            log::warn!("SmartScreen setting: {e}");
         }
     })
 }
@@ -781,6 +813,8 @@ pub fn run() {
     startup::mark("rust:main");
     syslog::install();
     install_panic_log();
+    // Online mode before any request: the saved settings and the administrator's policy.
+    net::init();
 
     let tiles = Arc::new(TileStore::at_default_dir());
     let srtm = Arc::new(Srtm::at_default_dir());
@@ -856,6 +890,9 @@ pub fn run() {
                 ftp_cancel: Arc::default(),
                 keep_awake,
             });
+            // The maps and terrain follow the saved network state; questions and status to the UI.
+            net::apply_state(&app.state::<AppState>(), mcs_net::config::state());
+            net::start(app.handle());
             sim::autostart_from_env(app.handle());
             startup::mark("rust:setup-done");
             Ok(())
@@ -883,6 +920,13 @@ pub fn run() {
             text_file_read,
             text_file_write,
             set_map_online,
+            net::net_status,
+            net::net_overview,
+            net::net_set_state,
+            net::net_set_group,
+            net::net_set_mirror,
+            net::net_answer,
+            net::net_pending_asks,
             set_keep_awake,
             set_auto_reconnect,
             set_gcs_sysid,

@@ -19,13 +19,13 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   other programs: their cached tiles always show, and a Google / Bing source is in the menus only
   when the cache has its tiles (`shownMapTypes`; Rust `layers_present` counts non-empty folders)
   or downloads are on; a saved choice not offered shows the default and is kept. Missing tiles
-  download only after the user
-  accepts the notice on SYSTEM > Settings (`system/MapSourceSettings.tsx`, setting
-  `map.commercialTiles`, default off) and never when `HKLM\Software\MCS` DWORD
-  `CommercialTileDownloads` = 0 (`commercial_locked_by_policy`, for organizations). Every layer
+  download only when the user sets their `mcs-net` group (Google, Bing; default Off) On or
+  Ask first, after the notice (`GroupSettingField`, SYSTEM > Online services),
+  and never when the policy locks it Off (`HKLM\Software\MCS` DWORD `CommercialTileDownloads` =
+  0, or a locked group: `mcs-network`). Every layer
   shows its attribution (`ATTRIBUTION` in `panels/map/mapTypes.ts`, providers' own wording; the
-  map's attribution control stays on). Requests send the honest `tiles::USER_AGENT` (never a
-  browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
+  map's attribution control stays on). Downloads go through `mcs-net` (each layer names its
+  `Service`), which sends the honest User-Agent (never a browser's). **User tile servers** (`panels/map/customTiles.ts`, setting `map.customServers.v1`):
   each is a map type, or an entry of the overlay menu (kind "Overlay (static)", or "Overlay
   (loop)": `{time}` frames looped like the radar, `mcs-map-data`); Rust checks them
   (`CustomTileServer::check`; `{z}/{x}/{y}`, `{quadkey}` or `{bbox}`) and caches them in

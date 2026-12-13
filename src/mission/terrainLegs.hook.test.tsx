@@ -34,7 +34,7 @@ describe("useTerrainLegs", () => {
     expect(app.commands().filter((c) => c.cmd === "terrain_elevations")).toHaveLength(1);
   });
 
-  it("doesn't look the ground up before the saved Online box is in force (the backend starts online)", async () => {
+  it("doesn't look the ground up before the old saved Online box is handed to Rust (it starts online)", async () => {
     const app = await startApp({
       connected: false,
       reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined),
@@ -46,29 +46,28 @@ describe("useTerrainLegs", () => {
     await settle();
     await settle();
     const cmds = app.commands().map((c) => c.cmd);
-    const online = cmds.indexOf("set_map_online");
-    expect(online).toBeGreaterThanOrEqual(0);
-    expect(app.commands()[online].args).toEqual({ online: false });
-    expect(online).toBeLessThan(cmds.indexOf("terrain_elevations"));
+    const off = cmds.indexOf("net_set_state");
+    expect(off).toBeGreaterThanOrEqual(0);
+    expect(app.commands()[off].args).toEqual({ network: "off" });
+    expect(off).toBeLessThan(cmds.indexOf("terrain_elevations"));
   });
 
-  it("with the Online box off and the backend not told so, asks for no ground", async () => {
+  it("hands the old box over once; then Rust's network state decides each download", async () => {
     const app = await startApp({
       connected: false,
-      reply: (cmd, a) => {
-        if (cmd === "set_map_online") throw new Error("refused");
-        return cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined;
-      },
+      reply: (cmd, a) => (cmd === "terrain_elevations" ? (a.points as [number, number][]).map(() => 200) : undefined),
     });
-    const { setSetting } = await import("../core/settings");
-    setSetting("map.online", false);
+    const { getSetting, setSetting } = await import("../core/settings");
+    setSetting("map.online", true);
     const { useTerrainLegs } = await import("./terrainLegs");
     renderHook(() => useTerrainLegs(home, [wp(-87, 3), wp(-86.99, 10)], true));
     await settle();
     await settle();
     const cmds = app.commands().map((c) => c.cmd);
-    expect(cmds).toContain("set_map_online");
-    expect(cmds).not.toContain("terrain_elevations");
+    expect(cmds).not.toContain("net_set_state"); // it was on: nothing to hand over
+    expect(cmds).not.toContain("set_map_online");
+    expect(cmds).toContain("terrain_elevations");
+    expect(getSetting("net.migrated.v1", false)).toBe(true);
   });
 
   it("checks straight legs against the ground: not from home, not to or from a land; after a takeoff, red only", async () => {

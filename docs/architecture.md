@@ -32,9 +32,10 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | Crate | Holds | Depends on |
 |---|---|---|
 | `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
+| `mcs-net` | the one gate for requests to outside services: the service table, the HTTP client (RFC #148) | nothing of ours |
 | `mcs-mission` | mission data with no I/O: the model, the command catalog, `.waypoints` and KML files | `mcs-util` |
-| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-mission` |
-| `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util` |
+| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission` |
+| `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
 | `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits | nothing of ours |
@@ -53,8 +54,10 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
+  src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
+                        "net-ask" events, its commands; the maps and terrain follow the state
   src/plugins.rs        plugin commands (list / add / remove / turn on / settings / run / cancel), a run's
                         inputs (mission, SRTM terrain, job.json), mcsplugin:// protocol (their pages)
   src/plugin_services.rs  plugin services: start / stop / autostart, permission checks, a 10 Hz pump
@@ -82,6 +85,19 @@ src-tauri/crates/mcs-util/   helpers with no MCS knowledge
   src/log_throttle.rs   first line now, then at most one per period with a skipped count
   src/local_time.rs     the PC's local date and time (Windows GetLocalTime), for file names
   src/job.rs            Windows kill-on-close job object (SITL, plugins: never outlive MCS)
+src-tauri/crates/mcs-net/    the one gate for outside requests (RFC #148); vehicle links never use it
+  src/lib.rs            the HTTP agent, the honest User-Agent (`set_app_version`), each service's
+                        timeouts, refusals (`NetError`), request counts (`stats`)
+  src/services.rs       `SERVICES`: every outside service, its group, hosts and timeouts; a request
+                        to a host not its service's is refused
+  src/config.rs         the state (Online / Mirrors only / Off), each group's On / Ask / Off, mirrors,
+                        this session's answers; `decide` (network.json, overlaid by the policy)
+  src/policy.rs         the administrator's policy: HKLM\Software\MCS, or mcs-policy.json beside mcs.exe
+  src/backoff.rs        a service refusing (429, radar 403) or an address failing is left alone a while
+  src/proxy.rs          the proxy: policy, HTTPS_PROXY / HTTP_PROXY, else Windows' (WinHTTP, PAC)
+  src/metered.rs        whether Windows says the connection is metered (large downloads ask first)
+  tests/one_gate.rs     no other crate has an HTTP client
+  tests/one_gate.rs     fails if another crate depends on an HTTP client or names one
 src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
   src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip)
@@ -169,7 +185,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   tests/                hub_loopback, mission_loopback (fake vehicles, loopback only),
                         sitl_live (mission + fence/rally), sitl_params_live (real ArduPlane;
                         #[ignore], internet first time)
-src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util only; mcs-vehicle
+src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-util and mcs-net only; mcs-vehicle
                         never depends on it: SITL gets terrain as a function)
   src/tiles.rs          map tiles from Mission Planner's cache (+ optional download into it);
                         root switchable at run time (`set_root`, data folder); open layers, Google /
@@ -181,7 +197,7 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
   src/srtm.rs           terrain elevation from MP's SRTM .hgt cache (folder switchable: `set_dir`);
                         `lookup(lat, lon, fetch)` downloads missing 1° squares as MP does (terrain.ardupilot.org
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
-                        ocean = on no list; off with the maps' Online box: `set_online`). Never blocks:
+                        ocean = on no list; none while offline: `set_online`, the gate). Never blocks:
                         answers `Downloading`, ask again
   src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) read
                         from the SRTM folder through its own memory-capped cache of thinned grids
@@ -237,7 +253,9 @@ src/                    web UI (TypeScript/React)
                         tlog (telemetry logs: recording settings, the log recorded / played),
                         speech (the one voice: spoken alerts and logic functions' Say),
                         spokenAlerts (armed, mode, battery, failsafes, messages, callouts read
-                        out; edited on SYSTEM > Settings > Spoken alerts)
+                        out; edited on SYSTEM > Settings > Spoken alerts),
+                        network (online mode from Rust: state, questions, the old settings handed over),
+                        externalLinks (outside links: opened, or their address copied while offline)
   mission/              catalog (column↔slot access), planStore (3 documents: mission / fence /
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
@@ -322,12 +340,15 @@ src/                    web UI (TypeScript/React)
   system/               SYSTEM pages (MCS on this PC, nothing sent to the vehicle): ButtonsSwitches,
                         LogicFunctions, SystemSettings (SYSTEM > Settings: MCS's own settings, display
                         units, map and terrain data folder, parameter docs), PluginsSettings (SYSTEM >
-                        Plugins: add a folder, turn on / off, settings in the user's units, run, log)
+                        Plugins: add a folder, turn on / off, settings in the user's units, run, log),
+                        OnlineServices (SYSTEM > Online services) and netSettings (its editors, shared
+                        with the top bar's NetworkIndicator, SYSTEM > Settings and the maps' Online box)
   shell/                App (top menu), screens (the screen list: built-in + user screens, templates),
                         ScreenMenu (screen buttons, right-click menu, + to add), Workspace (generic
                         dockview screen: add-panel window menu, tab menu, copies), FlightDataView /
                         PlanView / SimView (DATA / PLAN / SIMULATION default layouts = templates),
                         planShortcuts, VehicleView, SystemView, LayoutView, ConnectionControls, SettingsMenu, ConfirmButton,
+                        NetworkIndicator (the network status and its questions),
                         windowing (drop zones, pop out / dock, saved layouts), GroupActions (tab-bar
                         ⇱ ▾ ⇲ and PanelTab: right-click / middle-click on a tab)
 public/popout.html      empty page dockview moves popped-out panels into

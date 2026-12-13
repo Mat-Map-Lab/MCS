@@ -463,20 +463,7 @@ pub fn import(cache_dir: &Path, files: &[DocsFile]) -> Result<usize, String> {
 }
 
 pub(crate) fn get_text(url: &str, limit: u64) -> Result<String, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_connect(Some(Duration::from_secs(10)))
-        .timeout_global(Some(Duration::from_secs(60)))
-        .build()
-        .into();
-    agent
-        .get(url)
-        .call()
-        .map_err(|e| e.to_string())?
-        .body_mut()
-        .with_config()
-        .limit(limit)
-        .read_to_string()
-        .map_err(|e| e.to_string())
+    mcs_net::get(mcs_net::Service::ParamDocs, url).limit(limit).text().map_err(|e| e.to_string())
 }
 
 /// Keep a downloaded file only if it parses (a captive portal page must not replace a good copy).

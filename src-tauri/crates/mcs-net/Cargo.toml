@@ -1,0 +1,22 @@
+[package]
+name = "mcs-net"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS's one gate for requests to outside services (RFC #148): the service table, the network state and policy, the HTTP client, its proxy, User-Agent and back-off"
+
+[dependencies]
+log = "0.4.35"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+ureq = "3.5.2"
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+ts = ["dep:ts-rs"]
+
+[target."cfg(windows)".dependencies]
+# metered.rs: GetNetworkConnectivityHint (loaded at run time); proxy.rs: the system proxy
+# (WinHTTP); policy.rs: HKLM\Software\MCS.
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Networking_WinHttp", "Win32_Networking_WinSock", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
