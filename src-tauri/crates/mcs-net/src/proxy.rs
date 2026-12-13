@@ -25,11 +25,25 @@ pub enum ProxySource {
 
 static CACHE: Mutex<Option<HashMap<String, (Instant, Option<String>)>>> = Mutex::new(None);
 
+/// The policy's proxy can't be used (not an http, https, socks4 or socks5 address): requests are
+/// refused, never sent without it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BadPolicyProxy(pub String);
+
 /// The proxy for `url` (`http://host:port`), and where it came from. `policy`: the policy's proxy.
-pub fn proxy_for(url: &str, policy: Option<&str>) -> (Option<ureq::Proxy>, ProxySource) {
+/// `resolve`: may ask Windows, which can download a setup script (PAC) or look for one (WPAD);
+/// false only reports an answer already known (for a page shown while offline).
+pub fn proxy_for(url: &str, policy: Option<&str>, resolve: bool) -> Result<(Option<ureq::Proxy>, ProxySource), BadPolicyProxy> {
     if let Some(p) = policy {
-        return (ureq::Proxy::new(p).ok(), ProxySource::Policy);
+        return match ureq::Proxy::new(p) {
+            Ok(proxy) => Ok((Some(proxy), ProxySource::Policy)),
+            Err(e) => Err(BadPolicyProxy(e.to_string())),
+        };
     }
+    Ok(proxy_without_policy(url, resolve))
+}
+
+fn proxy_without_policy(url: &str, resolve: bool) -> (Option<ureq::Proxy>, ProxySource) {
     if let Some(p) = ureq::Proxy::try_from_env() {
         return (Some(p), ProxySource::Environment);
     }
@@ -43,6 +57,9 @@ pub fn proxy_for(url: &str, policy: Option<&str>) -> (Option<ureq::Proxy>, Proxy
                 return (p.as_deref().and_then(|p| ureq::Proxy::new(p).ok()), if p.is_some() { ProxySource::System } else { ProxySource::None });
             }
         }
+    }
+    if !resolve {
+        return (None, ProxySource::None);
     }
     let p = system_proxy(url, &host, https);
     CACHE.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(key, (Instant::now(), p.clone()));
@@ -177,8 +194,13 @@ mod tests {
 
     #[test]
     fn the_policy_proxy_wins() {
-        let (p, from) = proxy_for("https://tile.openstreetmap.org/", Some("http://proxy.corp:3128"));
+        let (p, from) = proxy_for("https://tile.openstreetmap.org/", Some("http://proxy.corp:3128"), true).unwrap();
         assert!(p.is_some());
         assert_eq!(from, ProxySource::Policy);
+    }
+
+    #[test]
+    fn a_policy_proxy_that_cant_be_used_is_an_error_not_a_direct_connection() {
+        assert!(proxy_for("https://tile.openstreetmap.org/", Some("ftp://proxy.corp:3128"), true).is_err());
     }
 }

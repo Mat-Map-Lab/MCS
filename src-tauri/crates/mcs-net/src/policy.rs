@@ -32,22 +32,26 @@ pub const POLICY_FILE: &str = "mcs-policy.json";
 pub fn load(exe_dir: Option<&Path>) -> Policy {
     let mut policy = Policy::default();
     if let Some(path) = exe_dir.map(|d| d.join(POLICY_FILE)) {
-        match std::fs::read(&path) {
+        let parsed = match std::fs::read(&path) {
             // Notepad and Windows PowerShell may save it with a byte order mark.
-            Ok(bytes) => match serde_json::from_slice::<Policy>(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)) {
-                Ok(p) => {
-                    policy = p;
-                    policy.sources.push(path.display().to_string());
-                }
-                // A broken policy must not be ignored silently: say so, and lock everything off.
-                Err(e) => {
-                    log::error!("{} can't be read ({e}): MCS stays offline", path.display());
-                    policy.state = Some(Managed { value: NetworkState::Off, locked: true });
-                    policy.sources.push(format!("{} (unreadable: offline)", path.display()));
-                }
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => log::warn!("{}: {e}", path.display()),
+            Ok(bytes) => Some(serde_json::from_slice::<Policy>(bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes)).map_err(|e| e.to_string())),
+            // No file: no policy.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            // There but not readable (access denied, a folder…): as broken as bad JSON.
+            Err(e) => Some(Err(e.to_string())),
+        };
+        match parsed {
+            None => {}
+            Some(Ok(p)) => {
+                policy = p;
+                policy.sources.push(path.display().to_string());
+            }
+            // A policy that is there must not be ignored: say so, and lock everything off.
+            Some(Err(e)) => {
+                log::error!("{} can't be read ({e}): MCS stays offline", path.display());
+                policy.state = Some(Managed { value: NetworkState::Off, locked: true });
+                policy.sources.push(format!("{} (unreadable: offline)", path.display()));
+            }
         }
     }
     overlay(&mut policy, &registry());
@@ -238,6 +242,13 @@ mod tests {
         assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::MirrorsOnly, locked: true }));
         std::fs::write(dir.join(POLICY_FILE), "{ not json").unwrap();
         assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::Off, locked: true }));
+        // There but not readable as a file: locked off too.
+        std::fs::remove_file(dir.join(POLICY_FILE)).unwrap();
+        std::fs::create_dir(dir.join(POLICY_FILE)).unwrap();
+        assert_eq!(load(Some(&dir)).state, Some(Managed { value: NetworkState::Off, locked: true }));
+        // None at all: no policy.
+        std::fs::remove_dir(dir.join(POLICY_FILE)).unwrap();
+        assert_eq!(load(Some(&dir)).state, None);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

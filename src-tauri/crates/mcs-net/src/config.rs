@@ -328,16 +328,15 @@ fn decide_in(c: &Config, service: Service, url: &str, metered: impl FnOnce() -> 
     let state = effective_state(c);
     let mirror = effective_mirror(c, service);
     let state_locked = c.policy.state.is_some_and(|s| s.locked);
-    // "Just this once" lifts Off and Mirrors only too, unless the administrator locked the state.
-    let granted = c.session.allowed.contains(&group) && !state_locked;
     let target = match &mirror {
         Some(m) => rebase(url, &m.value).ok_or(Refusal::NotItsAddress)?,
         None => url.to_string(),
     };
     let own_address = mirror.is_some() || info.hosts.is_empty();
+    // The state always wins: "Just this once" answers Ask first only, never Off or Mirrors only.
     match state {
-        NetworkState::Off if !granted => return Err(Refusal::Offline { locked: state_locked }),
-        NetworkState::MirrorsOnly if !own_address && !granted => return Err(Refusal::NotAMirror),
+        NetworkState::Off => return Err(Refusal::Offline { locked: state_locked }),
+        NetworkState::MirrorsOnly if !own_address => return Err(Refusal::NotAMirror),
         _ => {}
     }
     if own_address && !host_of(&target).is_some_and(|h| host_allowed(&c.policy, &h)) {
@@ -353,6 +352,23 @@ fn decide_in(c: &Config, service: Service, url: &str, metered: impl FnOnce() -> 
         return Err(Refusal::Metered { group });
     }
     Ok(target)
+}
+
+/// May a request of `service` that was let through go on to `url` (a redirect)? Its own hosts for
+/// a request to the service; the hosts the policy allows for a mirror or the user's tile servers;
+/// the PC itself always.
+pub(crate) fn may_follow(service: Service, url: &str) -> Result<(), Refusal> {
+    with(|c| may_follow_in(c, service, url))
+}
+
+fn may_follow_in(c: &Config, service: Service, url: &str) -> Result<(), Refusal> {
+    let host = host_of(url).ok_or(Refusal::RedirectedElsewhere)?;
+    if is_loopback(&host) {
+        return Ok(());
+    }
+    let own_address = effective_mirror(c, service).is_some() || service.info().hosts.is_empty();
+    let allowed = if own_address { host_allowed(&c.policy, &host) } else { service.allows(url) };
+    if allowed { Ok(()) } else { Err(Refusal::RedirectedElsewhere) }
 }
 
 /// `url` moved onto a mirror's base: `https://terrain.ardupilot.org/SRTM1/x.zip` with base
@@ -376,6 +392,20 @@ mod tests {
     }
     const SRTM: &str = "https://terrain.ardupilot.org/SRTM1/N47E008.hgt.zip";
     const NEVER_METERED: fn() -> bool = || false;
+
+    #[test]
+    fn a_redirect_stays_where_the_request_may_go() {
+        let mut c = cfg(NetworkState::Online);
+        // A service: its own hosts only.
+        assert!(may_follow_in(&c, Service::SrtmTerrain, "https://terrain.ardupilot.org/other.zip").is_ok());
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://elsewhere.example/x"), Err(Refusal::RedirectedElsewhere));
+        // A mirror: the hosts the policy allows for mirrors.
+        c.policy.mirrors.insert(Service::SrtmTerrain, "https://mirror.corp/srtm".into());
+        c.policy.mirror_hosts = vec!["mirror.corp".into()];
+        assert!(may_follow_in(&c, Service::SrtmTerrain, "https://mirror.corp/srtm/y.zip").is_ok());
+        assert_eq!(may_follow_in(&c, Service::SrtmTerrain, "https://terrain.ardupilot.org/x.zip"), Err(Refusal::RedirectedElsewhere));
+        assert!(may_follow_in(&c, Service::SrtmTerrain, "http://127.0.0.1:9/x").is_ok());
+    }
 
     #[test]
     fn online_goes_to_the_service() {
@@ -429,12 +459,15 @@ mod tests {
     }
 
     #[test]
-    fn just_this_once_lifts_off_unless_locked() {
+    fn just_this_once_never_lifts_off_or_mirrors_only() {
+        // Granted while Online (its group set to Ask first), then the user goes offline.
         let mut c = cfg(NetworkState::Off);
         c.session.allowed.insert(ServiceGroup::ArduPilotTerrain);
+        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::Offline { locked: false }));
+        c.user.state = NetworkState::MirrorsOnly;
+        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::NotAMirror));
+        c.user.state = NetworkState::Online;
         assert!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED).is_ok());
-        c.policy.state = Some(Managed { value: NetworkState::Off, locked: true });
-        assert_eq!(decide_in(&c, Service::SrtmTerrain, SRTM, NEVER_METERED), Err(Refusal::Offline { locked: true }));
     }
 
     #[test]
