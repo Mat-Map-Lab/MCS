@@ -1319,13 +1319,15 @@ impl Sources {
     /// A readout's or source's value now, when it is a known number (crate::graphs). `v` is the
     /// live state, not a snapshot.
     pub fn number(&self, id: &str, v: &VehicleState) -> Option<f64> {
+        // Only a snapshot has the targets and the synthetic airspeed (worked out, with their
+        // freshness, when it is taken).
+        let snapshot = matches!(id, "targetAlt" | "targetAirspeed" | "syntheticAirspeed").then(|| v.snapshot());
+        let v = snapshot.as_ref().unwrap_or(v);
         let x = if readouts::READOUTS.iter().any(|r| r.id == id) {
             readouts::value(id, v)
         } else {
             let heard = self.vehicles.get(&v.sysid)?;
-            // Only a snapshot has the targets.
-            let targets = matches!(id, "targetAlt" | "targetAirspeed").then(|| v.snapshot());
-            value(id, &Vehicle { v: targets.as_ref().unwrap_or(v), heard })
+            value(id, &Vehicle { v, heard })
         };
         match x? {
             ReadoutValue::Number(x) => Some(x),

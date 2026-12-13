@@ -407,3 +407,70 @@ fn real_arduplane_loads_terrain_from_mcs() {
     sitl.stop();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The HUD airspeed source (AIR / SYN / NO SRC) against real ArduPlane: the SITL airspeed sensor in
+/// use, then ARSPD_USE 0 (NO SRC: TECS_SYNAIRSPEED is 0, asked for by MCS on its own), then
+/// TECS_SYNAIRSPEED 1 (SYN), then the sensor back (AIR). Instance 3 (TCP 5790) at Meigs Field,
+/// in a folder of its own, as the terrain test.
+#[test]
+#[ignore]
+fn real_arduplane_airspeed_source() {
+    use mcs_vehicle::params;
+    use mcs_vehicle::vehicle::AirspeedSource;
+
+    let root = std::env::temp_dir().join(format!("mcs-sitl-airspeed-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let sitl = Sitl::new(root.clone()).with_bundled(Sitl::default_root().join("PlaneStable"));
+    let opts = SitlOptions {
+        vehicle: SitlVehicle::Plane,
+        frame: None,
+        channel: SitlChannel::Stable,
+        home_lat: 41.85943,
+        home_lon: -87.608687,
+        home_alt: Some(181.0),
+        heading: 0.0,
+        speedup: 1,
+        wipe: true,
+        update: false,
+        custom_binary: None,
+        extra_args: "-I3".into(),
+    };
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    let hub = Hub::new(|_| {});
+    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while hub.connect(cfg.clone()).is_err() {
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
+        assert!(Instant::now() < deadline, "SITL never listened on 5790");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let wait = |what: &str, want: AirspeedSource| {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        loop {
+            let got = hub.vehicle_snapshot(1).and_then(|v| v.airspeed_source);
+            if got == Some(want) {
+                println!("{what}: {got:?}");
+                return;
+            }
+            assert!(Instant::now() < deadline, "{what}: {got:?}, wanted {want:?}");
+            std::thread::sleep(Duration::from_millis(250));
+        }
+    };
+    let set = |name: &str, value: f64| {
+        let (_, ptype) = params::read_one(&hub, 1, name).expect(name);
+        let got = params::set(&hub, hub.link_id(), 1, None, name, value, ptype).expect(name);
+        assert_eq!(got, value, "{name}");
+    };
+
+    wait("SITL airspeed sensor", AirspeedSource::Sensor);
+    set("ARSPD_USE", 0.0);
+    wait("ARSPD_USE 0, TECS_SYNAIRSPEED 0", AirspeedSource::None);
+    set("TECS_SYNAIRSPEED", 1.0);
+    wait("TECS_SYNAIRSPEED 1", AirspeedSource::Synthetic);
+    set("ARSPD_USE", 1.0);
+    wait("ARSPD_USE 1", AirspeedSource::Sensor);
+
+    hub.disconnect();
+    sitl.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}

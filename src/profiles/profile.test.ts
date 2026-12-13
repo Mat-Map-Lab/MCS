@@ -63,7 +63,7 @@ describe("every setting has a place", () => {
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
       "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
       "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "logReview.drawer", "logReview.lastDir", "logReview.levels", "logReview.messages", "logReview.mission", "logReview.recent", "logReview.split", "logReview.view", "dronecan.checkUpdates", "dronecan.options.v1", "dronecan.port", "dronecan.tab", "hud.aoaZones.v1",
-      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1",
       "imu.rate", "imu.view", "imu.window", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
@@ -134,6 +134,32 @@ describe("export and import", () => {
     ]);
     const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
     expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);
+  });
+
+  it("round trips the speed tape mode, and distinguishes an older profile from a saved default", async () => {
+    const key = "hud.speedSource.v1";
+    put(key, "reported");
+    await boot();
+    const saved = P.buildProfile("Reported speed", new Set(["hud"]));
+    expect(saved.parts[0]?.settings?.[key]).toBe("reported");
+
+    put(key, "synthetic");
+    await boot();
+    await importAll(saved);
+    expect(get(key)).toBe("reported");
+
+    const withoutMode = { format: "mcs-ui-profile", version: 1, name: "HUD", parts: [
+      { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"] },
+    ] };
+    await boot();
+    await importAll(withoutMode);
+    expect(get(key)).toBe("reported");
+
+    await boot();
+    await importAll({ ...withoutMode, parts: [{ ...withoutMode.parts[0], knows: ["hud.layout.v1", key] }] });
+    await boot();
+    const { getSpeedTapeSource } = await import("../panels/hud/tapeStyle");
+    expect(getSpeedTapeSource()).toBe("autopilot");
   });
 
   it("only touches the chosen parts; a chosen part's settings the profile lacks go back to defaults", async () => {

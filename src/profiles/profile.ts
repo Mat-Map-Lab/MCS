@@ -92,8 +92,8 @@ interface SettingsCategory {
 export const CATEGORIES: SettingsCategory[] = [
   { id: "screenList", label: "Screen list", hint: "Order, names and icons of the screens; hidden built-in screens", group: "Layout and look", keys: ["screens.v1"], defaultOn: true },
   {
-    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, airspeed colors, target markers, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
-    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
+    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
+    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
   },
   { id: "actions", label: "Actions tab", hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },

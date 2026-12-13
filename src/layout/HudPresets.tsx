@@ -19,7 +19,7 @@ import "./layout.css";
 const when = (ms: number) =>
   new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function HudPresets({ onLoaded }: { onLoaded?: () => void }) {
+export function HudPresets({ onLoaded, action }: { onLoaded?: () => void; /** A button in the heading. */ action?: React.ReactNode }) {
   // Re-render when the layout or the presets change.
   useSetting(HUD_LAYOUT_KEY, {});
   useSetting(PRESETS_KEY, {});
@@ -47,6 +47,7 @@ export function HudPresets({ onLoaded }: { onLoaded?: () => void }) {
     <div className="hud-presets">
       <div className="side-head">
         <span>Presets</span>
+        {action}
       </div>
       <select
         value={value}

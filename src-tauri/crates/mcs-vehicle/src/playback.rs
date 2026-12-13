@@ -247,6 +247,14 @@ impl LogFile {
         let has_defaults = params.iter().any(|p| p.default.is_some());
         Some(ParamSet { params, has_defaults, via: ParamSource::Log })
     }
+
+    /// One parameter's value as of `t`, chosen as [`Self::params_at`] chooses (cheap enough for
+    /// every heartbeat).
+    pub fn param_at(&self, sysid: u8, compid: u8, name: &str, t: u64) -> Option<f64> {
+        let mut of = self.params.get(&(sysid, compid))?.iter().filter(|u| u.param.name == name);
+        let first = of.clone().next()?;
+        Some(of.rfind(|u| u.time_us <= t).unwrap_or(first).param.value)
+    }
 }
 
 /// What the scan keeps between messages.
@@ -608,6 +616,14 @@ impl Player {
             .unwrap_or(ParamSet { params: Vec::new(), has_defaults: false, via: ParamSource::Log })
     }
 
+    /// One parameter of (sysid, compid) as [`Player::params`] has it, as of the message being fed
+    /// (the clock moves on only after a batch, so a value fed earlier in it counts), or the moment
+    /// shown when that is later (catching up after a seek feeds older messages).
+    pub fn param(&self, sysid: u8, compid: u8, name: &str) -> Option<f64> {
+        let t = self.feeding_us.load(Ordering::Relaxed).max(self.now_us());
+        self.log.param_at(sysid, compid, name, t)
+    }
+
     fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
         let (sysid, time_us) = (self.log.entries[i].sysid, self.log.entries[i].time_us);
@@ -812,7 +828,10 @@ mod tests {
         let value = |ms: u64, name: &str| {
             let set = l.params_at(1, 1, T0 + ms * 1000).unwrap();
             assert_eq!(set.via, ParamSource::Log);
-            set.params.iter().find(|p| p.name == name).map(|p| p.value)
+            let found = set.params.iter().find(|p| p.name == name).map(|p| p.value);
+            // The one-parameter lookup (each heartbeat during playback) chooses the same value.
+            assert_eq!(l.param_at(1, 1, name, T0 + ms * 1000), found, "{name} at {ms} ms");
+            found
         };
         // Not read yet at 5 ms: the values it had are the first ones in the log.
         assert_eq!(value(5, "WPNAV_SPEED"), Some(500.0));
@@ -909,6 +928,40 @@ mod tests {
         player.set_playing(true);
         // (-2: its history, the two heartbeats before.)
         assert_eq!((next(), next(), next(), next(), next()), (-1, -2, -2, 2, 3));
+        player.stop();
+    }
+
+    #[test]
+    fn a_heartbeat_sees_a_parameter_fed_before_it_in_the_same_batch() {
+        let l = log(&[
+            (0, VEHICLE, param("TECS_SYNAIRSPEED", 0.0, 0, 1)),
+            (10, VEHICLE, hb(1)),
+            (20, VEHICLE, param("TECS_SYNAIRSPEED", 1.0, u16::MAX, 1)),
+            (30, VEHICLE, hb(2)),
+        ]);
+        let me: Arc<std::sync::OnceLock<std::sync::Weak<Player>>> = Arc::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let player = {
+            let me = me.clone();
+            Player::start(l, move |e| {
+                if let LinkEvent::Message(_, MavMessage::HEARTBEAT(_)) = e {
+                    // Hold the feed until the test has the player (and has set the speed).
+                    let deadline = Instant::now() + Duration::from_secs(5);
+                    while me.get().is_none() && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                    let p = me.get().and_then(|w| w.upgrade());
+                    let _ = tx.send(p.and_then(|p| p.param(1, 1, "TECS_SYNAIRSPEED")));
+                }
+            })
+            .unwrap()
+        };
+        // At full speed the rest is one batch, fed before the player's clock moves on.
+        player.set_speed(MAX_SPEED);
+        me.set(Arc::downgrade(&player)).unwrap();
+        let next = || rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(next(), Some(0.0));
+        assert_eq!(next(), Some(1.0), "the later value, fed before this heartbeat");
         player.stop();
     }
 
