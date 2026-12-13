@@ -555,10 +555,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-insert {
   width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
   background: rgba(29,31,34,0.75); color: #ffe14d; border: 1.5px solid #ffe14d;
-  font: 700 14px/14px var(--font); text-align: center; cursor: copy; opacity: 0.7;
+  font: 700 14px/14px var(--font); text-align: center; cursor: copy;
   box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  /* Hidden until the mouse comes near (insertReveal.ts); still there to press. A filter, not
+     `opacity`: MapLibre sets every marker's opacity inline (markers behind terrain). */
+  filter: opacity(0); transition: filter 0.12s;
 }
-.wp-insert:hover { opacity: 1; background: #ffe14d; color: #000; }
+.wp-insert.near { filter: none; }
+.wp-insert:hover { filter: none; background: #ffe14d; color: #000; }
 /* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
 .wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive,
 .ground-mark.inactive {

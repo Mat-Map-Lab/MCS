@@ -27,6 +27,8 @@ html.touch .wp-table th .col-resizer { width: 16px; }
 html.touch .workspace .dv-dockview { --dv-tabs-and-actions-container-height: 38px; }
 /* Map markers keep their look but take a ~44 px press around them (MapLibre already positions
    each marker absolutely, so the ::before is placed on it). */
+/* No hover on a touch screen: the ⊕ insert markers are always shown (desktop: near the mouse). */
+html.touch .wp-insert { filter: none; }
 html.touch :is(.wp-marker, .wp-insert, .rally-marker, .fence-vertex, .fence-center, .fence-radius, .fence-return)::before {
   content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); border-radius: 50%;
 }
