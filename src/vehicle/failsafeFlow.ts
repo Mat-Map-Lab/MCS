@@ -345,17 +345,9 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null, gcs?: Gc
 export interface GcsContext {
   /** The MAVLink system id MCS sends with (SYSTEM > Settings > This GCS ID). */
   gcsId: number;
-  /** The message log, newest first (core/telemetry messagesStore). */
-  messages: readonly { sysid: number; text: string; source: string }[];
+  /** The vehicle's latest GCS failsafe report on this link (gcsFailsafeReports.ts). */
+  report: { on: boolean; text: string } | undefined;
 }
-
-// The vehicle's own word on its GCS failsafe, from ArduPilot's source (master, checked 2026-12):
-// Copter announce_failsafe "GCS Failsafe" / "GCS Failsafe - <action>" / "GCS + Battery Failsafe -
-// …"; Plane "GCS Failsafe On: <mode>" (older) / "GCS Failsafe On: switched to <mode>"; Rover
-// "GCS Failsafe"; Sub "MYGCS: heartbeat lost". All four clear with "GCS Failsafe Cleared"; Plane
-// 4.5 clears with "GCS Failsafe Off" (seen from a Cube Orange on ArduPlane 4.5.7).
-const GCS_FS_ON = /^(GCS( \+ Battery)? Failsafe(?! (Cleared|Off))|MYGCS: heartbeat lost)/;
-const GCS_FS_OFF = /^GCS Failsafe (Cleared|Off)/;
 
 /**
  * The GCS lane: MCS hearing the vehicle says nothing about the vehicle hearing MCS. ArduPilot
@@ -365,8 +357,8 @@ const GCS_FS_OFF = /^GCS Failsafe (Cleared|Off)/;
  */
 export function gcsCheck(get: Get, v: VehicleState, ctx?: GcsContext): Live {
   const heard = `MCS heard the vehicle ${(v.msSinceHeartbeat / 1000).toFixed(1)} s ago`;
-  const last = ctx?.messages.find((m) => m.source === "vehicle" && m.sysid === v.sysid && (GCS_FS_ON.test(m.text) || GCS_FS_OFF.test(m.text)));
-  const reportedOn = last ? GCS_FS_ON.test(last.text) : null;
+  const last = ctx?.report;
+  const reportedOn = last ? last.on : null;
   const name = get("MAV_GCS_SYSID") !== undefined ? "MAV_GCS_SYSID" : "SYSID_MYGCS";
   const theirs = get(name);
   // Newer firmware may take a range of ids (MAV_GCS_SYSID_HI): no verdict from the id then.
@@ -377,7 +369,7 @@ export function gcsCheck(get: Get, v: VehicleState, ctx?: GcsContext): Live {
       tripped: true,
     };
   }
-  if (reportedOn) return { text: `The vehicle reports its GCS failsafe on: "${last!.text}"`, tripped: true };
+  if (last?.on) return { text: `The vehicle reports its GCS failsafe on: "${last.text}"`, tripped: true };
   return { text: reportedOn === false ? `${heard}; the vehicle cleared its GCS failsafe` : heard, tripped: null };
 }
 

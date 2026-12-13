@@ -16,24 +16,47 @@ describe("This GCS ID", () => {
     render(<GcsSysidSetting />);
     const input = screen.getByLabelText(/system id/) as HTMLInputElement;
     expect(input.value).toBe("255");
-    expect(screen.getByRole("button", { name: "Default" })).toBeDisabled();
+    const applyBtn = screen.getByRole("button", { name: /Apply/ });
+    const defaultBtn = screen.getByRole("button", { name: /Default/ });
+    expect(defaultBtn).toBeDisabled();
+    expect(applyBtn).toBeDisabled();
+    // The link is open (the harness's default): each change is confirmed, with a second click.
+    const confirm = async (b: HTMLElement) => {
+      fireEvent.click(b);
+      await settle();
+      fireEvent.click(b);
+      await settle();
+    };
 
     fireEvent.change(input, { target: { value: "0" } });
-    fireEvent.blur(input);
-    await settle();
+    await confirm(applyBtn);
     expect(screen.getByText(/whole number from 1 to 255/)).toBeInTheDocument();
     expect(input.value).toBe("255");
 
     fireEvent.change(input, { target: { value: "200" } });
-    fireEvent.blur(input);
+    fireEvent.blur(input); // leaving the field changes nothing
+    fireEvent.click(applyBtn); // one click asks
+    await settle();
+    expect(localStorage.getItem("mcs.conn.gcsSysid")).toBeNull();
+    fireEvent.click(applyBtn);
     await settle();
     expect(localStorage.getItem("mcs.conn.gcsSysid")).toBe("200");
     await applyGcsSysid();
     expect(app.commands().filter((c) => c.cmd === "set_gcs_sysid").map((c) => c.args.sysid)).toEqual([255, 200, 200]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Default" }));
-    await settle();
+    await confirm(defaultBtn);
     expect(localStorage.getItem("mcs.conn.gcsSysid")).toBe("255");
+  });
+
+  it("with no link open, a change needs no confirmation", async () => {
+    localStorage.clear();
+    await startApp({ connected: false });
+    const { GcsSysidSetting } = await import("./GcsSysidSetting");
+    render(<GcsSysidSetting />);
+    fireEvent.change(screen.getByLabelText(/system id/), { target: { value: "42" } });
+    fireEvent.click(screen.getByRole("button", { name: /Apply/ }));
+    await settle();
+    expect(localStorage.getItem("mcs.conn.gcsSysid")).toBe("42");
   });
 
   it("says when the vehicle's SYSID_MYGCS isn't this id", async () => {

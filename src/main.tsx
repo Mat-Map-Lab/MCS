@@ -7,6 +7,7 @@ import { loadCatalog } from "./mission/catalog";
 import { startVehicleMission } from "./mission/vehicleMission";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./vehicle/paramStore";
+import { startGcsFailsafeReports } from "./vehicle/gcsFailsafeReports";
 import { startFallbackReads } from "./mission/fallbacks";
 import { startTerrainOffWatch } from "./mission/terrainOff";
 import { savedOnlineApplied } from "./core/mapOnline";
@@ -75,6 +76,7 @@ if (!PLANNER) {
   startSitlEvents().catch((e) => console.error("sitl listener failed", e));
   startVehicleMission().catch((e) => console.error("mission listener failed", e));
   startParams().catch((e) => console.error("parameter listener failed", e));
+  startGcsFailsafeReports().catch((e) => console.error("GCS failsafe listener failed", e));
   startFallbackReads();
   startTerrainOffWatch();
 }

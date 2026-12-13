@@ -9,10 +9,11 @@ import { Fragment, useEffect, useState } from "react";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
-import { messagesStore } from "../core/telemetry";
+import { linkStore } from "../core/telemetry";
 import { GcsSysidSetting } from "../system/GcsSysidSetting";
 import { BatteryFailsafe, useCells } from "./BatteryMonitor";
 import { type Monitor, monitors, reading } from "./battery";
+import { gcsFailsafeReport, gcsFailsafeStore } from "./gcsFailsafeReports";
 import { type GroupId, type Lane, type Live, groups, labelFrom, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
 import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, type ParamWriter, useParamWriter, useSetupState } from "./setupKit";
 
@@ -67,7 +68,8 @@ export function Failsafes() {
                   <ParamField key={f.name} name={f.name} label={f.label} bits={f.bits} st={st} w={w} />
                 ))}
               </div>
-              {g.id === "gcs" && <GcsSysidSetting />}
+              {/* MCS's own id changes the open link: only beside the connected vehicle's list. */}
+              {g.id === "gcs" && st.editable && <GcsSysidSetting />}
             </SetupSection>
           </div>
         ))}
@@ -137,8 +139,10 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
   const { ls, st } = props;
   const span = rehearsalSpan(ls);
   const [savedGcsId] = useSetting<unknown>(GCS_SYSID_KEY, GCS_SYSID_DEFAULT);
-  const messages = useStore(messagesStore);
-  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, messages };
+  const reports = useStore(gcsFailsafeStore);
+  const link = useStore(linkStore).link;
+  const report = st.vehicle ? gcsFailsafeReport(st.vehicle.sysid, reports, link) : undefined;
+  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, report };
   const [t, setT] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const rehearsing = t !== null;

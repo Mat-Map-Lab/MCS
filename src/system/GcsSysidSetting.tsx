@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, setGcsSysid, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
+import { linkStore } from "../core/telemetry";
+import { ConfirmButton } from "../shell/ConfirmButton";
 import { findParam, paramStore } from "../vehicle/paramStore";
 import "./system.css";
 
@@ -25,6 +27,11 @@ export function GcsSysidSetting() {
   const enforce = params.sysid !== null ? findParam(params.sysid, ["SYSID_ENFORCE"]) : undefined;
   const enforced = enforce?.value ? enforce.name : null;
 
+  // A new id takes effect on the open link at once: a vehicle counting the old id stops counting
+  // MCS's heartbeats (its GCS failsafe trips), so a change is confirmed while a link is open.
+  const link = useStore(linkStore);
+  const live = link.connected && !link.playback;
+
   const apply = (text: string) => {
     const n = validGcsSysid(text.trim());
     if (n === null) {
@@ -33,6 +40,7 @@ export function GcsSysidSetting() {
       return;
     }
     setError(null);
+    setDraft(String(n));
     if (n !== id) setGcsSysid(n).catch((e) => setError(String(e)));
   };
 
@@ -53,11 +61,18 @@ export function GcsSysidSetting() {
             aria-label="This ground station's MAVLink system id"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            onBlur={(e) => apply(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
               if (e.key === "Escape") setDraft(String(id));
             }}
+          />
+          <ConfirmButton
+            label="Apply"
+            confirmLabel="Change id?"
+            confirmId="gcsSysid"
+            needsConfirm={live}
+            disabled={draft.trim() === String(id)}
+            title={live ? "Send with this id from now on: the open link switches at once" : "Send with this id from now on"}
+            onConfirm={() => apply(draft)}
           />
           <span className="system-choice-text">
             <b>MAVLink system id MCS sends with</b>
@@ -67,9 +82,15 @@ export function GcsSysidSetting() {
               newer firmware): change that to match. A change applies to an open link straight away.
             </span>
           </span>
-          <button disabled={id === GCS_SYSID_DEFAULT} onClick={(e) => { e.preventDefault(); apply(String(GCS_SYSID_DEFAULT)); }} title={`Back to ${GCS_SYSID_DEFAULT}`}>
-            Default
-          </button>
+          <ConfirmButton
+            label="Default"
+            confirmLabel="Change id?"
+            confirmId="gcsSysid"
+            needsConfirm={live}
+            disabled={id === GCS_SYSID_DEFAULT}
+            title={`Back to ${GCS_SYSID_DEFAULT}`}
+            onConfirm={() => apply(String(GCS_SYSID_DEFAULT))}
+          />
         </label>
       </div>
       {vehicleParam && (
