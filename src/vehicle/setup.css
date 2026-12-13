@@ -126,6 +126,10 @@
 .fs-batts { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px 24px; }
 .fs-batts .setup-field { display: flex; }
 .fs-batts .setup-field-label { width: 128px; flex: none; }
+/* A long option label ("CIRCLE/no change(if already in AUTO|GUIDED|LOITER)") stays in its column:
+   the field and its drop-down shrink to fit, and the drop-down cuts its text short. */
+.fs-fields .setup-field, .fs-batts .setup-field { min-width: 0; }
+.fs-fields .setup-select, .fs-batts .setup-select { min-width: 0; max-width: 100%; flex: 0 1 auto; text-overflow: ellipsis; }
 .fs-batt-title { font-weight: 700; }
 
 /* The failsafe flow: one lane per failsafe, trigger → stages. */

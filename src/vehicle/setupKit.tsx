@@ -173,7 +173,7 @@ export function ParamField(props: {
     // A float32 parameter reads back as 0.800000011920929, not the documented 0.8.
     const known = meta.values.find(([v]) => Math.abs(v - value) <= 1e-6 * Math.max(1, Math.abs(v)));
     box = (
-      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
+      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} title={known?.[1]} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
         {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
