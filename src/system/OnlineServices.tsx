@@ -109,7 +109,7 @@ function ServiceLine({ row: s }: { row: ServiceRow }) {
           {s.revealsLocation && <span className="net-tag" title="Its requests show the provider where the map or vehicle is">location</span>}
           {s.largeDownload && <span className="net-tag" title="Asks first on a metered connection">large</span>}
         </span>
-        <span className="muted small system-path-text net-hosts">{s.hosts.length ? s.hosts.join(", ") : "your servers' addresses"}</span>
+        {s.hosts.length > 0 && <span className="muted small system-path-text net-hosts">{s.hosts.join(", ")}</span>}
       </div>
       <span className="muted small net-counts" title="Sent · failed · held back by MCS">
         {s.stats.requests} sent{s.stats.failed > 0 && ` · ${s.stats.failed} failed`}

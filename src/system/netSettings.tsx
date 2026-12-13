@@ -1,7 +1,7 @@
 // The network settings' editors (RFC #148), one component each and used everywhere the setting
 // is offered (mcs-features): the state (the top bar's status menu, SYSTEM > Online services) and a
 // group's setting (SYSTEM > Online services).
-import { useState } from "react";
+import { useId, useState } from "react";
 import { api } from "../core/api";
 import { STATE_LABELS, networkStore, setNetworkState } from "../core/network";
 import { createStore, useStore } from "../core/store";
@@ -39,6 +39,8 @@ export function useDownloadsBlocked(group: ServiceGroup): string | null {
 /** Off / Mirrors only / Online. Vehicle links are never affected. */
 export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
   const status = useStore(networkStore);
+  // Its own radio group: the top bar's menu and SYSTEM > Online services can both be open.
+  const name = useId();
   if (!status) return <div className="muted small">Network status not known yet.</div>;
   const choose = (s: NetworkState) => {
     setNetworkState(s).then(
@@ -53,7 +55,7 @@ export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
     <div className="net-state-choice" role="radiogroup" aria-label="Network">
       {(["online", "mirrorsOnly", "off"] as NetworkState[]).map((s) => (
         <label key={s} className="system-choice" title={status.locked ? "Set by your organization's policy" : STATE_HINTS[s]}>
-          <input type="radio" name="net-state" checked={status.state === s} disabled={status.locked} onChange={() => choose(s)} />
+          <input type="radio" name={name} checked={status.state === s} disabled={status.locked} onChange={() => choose(s)} />
           <span className="system-choice-text">
             <b>{STATE_LABELS[s]}</b>
             <span className="muted small">{STATE_HINTS[s]}</span>

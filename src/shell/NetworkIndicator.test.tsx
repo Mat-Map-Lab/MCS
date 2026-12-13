@@ -51,6 +51,16 @@ describe("the network status", () => {
     expect(network.linksBlocked()).toBe(true);
   });
 
+  it("shows the state in its menu while SYSTEM > Online services shows it too", async () => {
+    await open({ state: "mirrorsOnly" });
+    const { NetworkStateChoice } = await import("../system/netSettings");
+    render(<NetworkStateChoice />);
+    fireEvent.click(indicator());
+    const checked = screen.getAllByRole("radio", { name: /Mirrors only/ });
+    expect(checked).toHaveLength(2);
+    for (const r of checked) expect(r).toBeChecked();
+  });
+
   it("can't be changed when the policy locks it", async () => {
     await open({ state: "off", locked: true });
     expect(screen.getByText("🔒 policy")).toBeInTheDocument();
