@@ -6,9 +6,14 @@
 // rehearsal of a lost link on a time line (which action the vehicle would be in, second by second).
 // The battery failsafe is Battery Monitor's own editor (BatteryFailsafe), not a copy.
 import { Fragment, useEffect, useState } from "react";
+import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
+import { useStore } from "../core/store";
+import { linkStore } from "../core/telemetry";
+import { GcsSysidSetting } from "../system/GcsSysidSetting";
 import { BatteryFailsafe, useCells } from "./BatteryMonitor";
 import { type Monitor, monitors, reading } from "./battery";
+import { gcsFailsafeReport, gcsFailsafeStore } from "./gcsFailsafeReports";
 import { type GroupId, type Lane, type Live, groups, labelFrom, lanes, liveCheck, rehearsalSpan, stageAt } from "./failsafeFlow";
 import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, type ParamWriter, useParamWriter, useSetupState } from "./setupKit";
 
@@ -63,6 +68,8 @@ export function Failsafes() {
                   <ParamField key={f.name} name={f.name} label={f.label} bits={f.bits} st={st} w={w} />
                 ))}
               </div>
+              {/* MCS's own id changes the open link: only beside the connected vehicle's list. */}
+              {g.id === "gcs" && st.editable && <GcsSysidSetting />}
             </SetupSection>
           </div>
         ))}
@@ -131,6 +138,11 @@ function MonitorFailsafe({ m, st, w }: { m: Monitor; st: SetupState; w: ParamWri
 function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undefined; st: SetupState; pending: boolean; onJump: (id: GroupId) => void }) {
   const { ls, st } = props;
   const span = rehearsalSpan(ls);
+  const [savedGcsId] = useSetting<unknown>(GCS_SYSID_KEY, GCS_SYSID_DEFAULT);
+  const reports = useStore(gcsFailsafeStore);
+  const link = useStore(linkStore).link;
+  const report = st.vehicle ? gcsFailsafeReport(st.vehicle.sysid, reports, link) : undefined;
+  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, report };
   const [t, setT] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const rehearsing = t !== null;
@@ -199,7 +211,7 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
       </div>
       <div className={`fs-flow ${rehearsing ? "rehearsing" : ""}`}>
         {ls.map((lane) => (
-          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
+          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
         ))}
       </div>
     </SetupSection>

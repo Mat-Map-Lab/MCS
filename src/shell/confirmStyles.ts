@@ -141,6 +141,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Reset to defaults", confirmLabel: "Erase them?", className: "danger" },
   },
   {
+    id: "gcsSysid", label: "Change This GCS ID (SYSTEM > Settings, VEHICLE > Failsafes)", where: "Connection",
+    hint: "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides",
+    def: DOUBLE, sample: { label: "Apply", confirmLabel: "Change id?" },
+  },
+  {
     id: "relayControl", label: "Give a relayed ground station control (SYSTEM > GCS Relay)", where: "Connection",
     hint: "Lets the ground stations on that endpoint arm, change modes, write missions and parameters", def: DOUBLE,
     sample: { label: "Full control", confirmLabel: "Allow control?", className: "danger" },
