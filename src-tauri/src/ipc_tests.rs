@@ -94,6 +94,11 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::review::review_series,
             super::review::review_fit,
             super::review::review_close,
+            super::joystick::joystick_preset,
+            super::joystick::joystick_set_config,
+            super::joystick::joystick_start,
+            super::joystick::joystick_stop,
+            super::joystick::joystick_state,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
@@ -893,4 +898,55 @@ fn review_bin_open_series_fit_close() {
     let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string(), "seq": 3 })).unwrap_err();
     assert!(err.as_str().unwrap().contains("log-"), "names the file: {err}");
     std::fs::remove_file(&path).ok();
+}
+
+/// The Joystick panel's path: the setup from the UI, turned on for the vehicle, the sticks reach
+/// it as RC_CHANNELS_OVERRIDE (scaled to the RC ranges the UI filled in), and turning it off hands
+/// every channel back to the radio (0); the UI hears both in the `joystick` event.
+#[test]
+fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
+    use mcs_joystick::pad::{FakePads, PadState};
+    let (app, webview, hub, port) = app();
+    let pads = FakePads::gamepad();
+    app.manage(super::joystick::start(app.handle(), hub.clone(), Box::new(pads.clone())));
+    let events: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let e = events.clone();
+    app.listen("joystick", move |ev| e.lock().unwrap().push(serde_json::from_str(ev.payload()).unwrap()));
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let mut config = invoke(&webview, "joystick_preset", json!({ "firmware": "ArduPlane" })).unwrap();
+    assert_eq!(config["output"], json!("rcOverride"));
+    assert_eq!(config["axes"][0]["device"], json!("xinput:0"));
+    // Without the vehicle's RC ranges it refuses.
+    assert_eq!(invoke(&webview, "joystick_set_config", json!({ "config": config })), Ok(Value::Null));
+    let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1 })).unwrap_err();
+    assert!(refused.as_str().unwrap().contains("RC1_MIN"), "{refused}");
+    for b in config["axes"].as_array_mut().unwrap() {
+        b["range"] = json!({ "min": 1000, "trim": 1500, "max": 2000 });
+    }
+    invoke(&webview, "joystick_set_config", json!({ "config": config })).unwrap();
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1 })), Ok(Value::Null));
+
+    // Left stick full up: throttle (channel 3) to RC3_MAX.
+    pads.set("xinput:0", PadState::gamepad([0.0, 1.0, 0.0, 0.0], [0.0; 2], &[]));
+    let overrides = || {
+        rx.iter().take_while(|(_, at)| at.elapsed() < Duration::from_secs(3)).filter_map(|(m, _)| match m {
+            MavMessage::RC_CHANNELS_OVERRIDE(o) => Some(o),
+            _ => None,
+        })
+    };
+    let o = overrides().find(|o| o.chan3_raw == 2000).expect("no throttle override at the vehicle");
+    assert_eq!((o.target_system, o.target_component), (1, 1));
+    assert_eq!((o.chan1_raw, o.chan2_raw, o.chan4_raw, o.chan5_raw), (1500, 1500, 1500, 0));
+
+    assert_eq!(invoke(&webview, "joystick_stop", json!({})), Ok(Value::Null));
+    let released = overrides().find(|o| o.chan3_raw == 0).expect("no release at the vehicle");
+    assert_eq!([released.chan1_raw, released.chan2_raw, released.chan4_raw], [0, 0, 0]);
+    let state = invoke(&webview, "joystick_state", json!({})).unwrap();
+    assert_eq!(state["active"], Value::Null);
+    assert_eq!(state["lastStop"][0], json!("user"));
+    assert!(wait_until(Duration::from_secs(2), || events.lock().unwrap().len() >= 2));
+    let kinds: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["kind"] != json!("devices")).map(|e| e["kind"].clone()).collect();
+    assert_eq!(kinds, vec![json!("started"), json!("stopped")]);
 }

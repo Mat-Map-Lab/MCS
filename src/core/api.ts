@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -84,6 +84,16 @@ export const api = {
   logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
   /** Pause logic functions while a telemetry log plays (true) or let them run on it. */
   logicSetHoldInPlayback: (hold: boolean) => call("logic_set_hold_in_playback", { hold }),
+
+  // Joystick (src/joystick, the Joystick panel; Rust: mcs-joystick)
+  /** The setup a new user starts from for a firmware (null: no joystick for it yet). */
+  joystickPreset: (firmware: Firmware) => call("joystick_preset", { firmware }),
+  /** The gamepads, what would be sent, whether it is on. */
+  joystickState: () => call("joystick_state"),
+  /** The setup for the shown vehicle (with its RC ranges); a different one while on turns it off. */
+  joystickSetConfig: (config: JoystickConfig | null) => call("joystick_set_config", { config }),
+  joystickStart: (sysid: number) => call("joystick_start", { sysid }),
+  joystickStop: () => call("joystick_stop"),
 
   // PLAN
   missionCatalog: () => call("mission_catalog"),

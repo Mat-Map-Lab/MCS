@@ -16,6 +16,7 @@ import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startSpokenAlerts } from "./core/spokenAlerts";
+import { startJoystickEvents } from "./joystick/joystick";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyGcsSysid } from "./core/gcsSysid";
@@ -84,6 +85,8 @@ if (!WEB) {
   // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
   installEditMenu(window);
   startLogic();
+  // The Joystick panel: Rust reads the gamepad; the UI gives it the setup and hears when it stops.
+  startJoystickEvents().catch((e) => console.error("joystick listener failed", e));
   // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
   // the link status is read, so a log being played back (after a reload) is never read out.
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));

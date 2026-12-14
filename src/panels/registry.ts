@@ -92,6 +92,7 @@ const SimSetupPanel = lazyModule(() => import("./sim/SimSetupPanel").then((m) =>
 const SimLogPanel = lazyModule(() => import("./sim/SimLogPanel").then((m) => m.SimLogPanel));
 const SystemLogPanel = lazyModule(() => import("./debug/SystemLogPanel").then((m) => m.SystemLogPanel));
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
+const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((m) => m.JoystickPanel));
 
 /** Every module. Every workspace screen offers all of them (tab-bar right-click). LOG REVIEW's
  *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
@@ -133,6 +134,8 @@ export const MODULES: PanelDef[] = [
   // ---- native to SYSTEM
   // Buttons / switches for logic functions (SYSTEM > Logic Functions) and their active lights.
   { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system" },
+  // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
+  { id: "joystick", title: "Joystick", component: JoystickPanel, home: "system" },
   // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
   { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },

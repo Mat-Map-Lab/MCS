@@ -1068,6 +1068,55 @@ impl Hub {
             None => Err("not connected".into()),
         }
     }
+
+    /// The autopilot of `sysid`, if the vehicle is still heard on link `link_id`.
+    fn heard_on(&self, link_id: u64, sysid: u8) -> Result<u8, String> {
+        if self.link_id() != link_id {
+            return Err("the link changed".into());
+        }
+        match self.shared.vehicles.read().unwrap().get(&sysid) {
+            Some(v) if v.connected => Ok(v.compid),
+            Some(_) => Err(format!("vehicle {sysid} isn't heard (no heartbeat)")),
+            None => Err(format!("no vehicle with system id {sysid}")),
+        }
+    }
+
+    /// Joystick: RC_CHANNELS_OVERRIDE chan1-8 to `sysid` on link `link_id` (0 = released to the
+    /// RC radio; chan9-18 left at 0, which the message reads as "ignore"; mavlink.io common.xml).
+    /// Fails when the link changed or the vehicle isn't heard, so the joystick stops.
+    pub fn rc_override(&self, link_id: u64, sysid: u8, channels: [u16; 8]) -> Result<(), String> {
+        let compid = self.heard_on(link_id, sysid)?;
+        let [c1, c2, c3, c4, c5, c6, c7, c8] = channels;
+        self.send_on(link_id, &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
+            target_system: sysid,
+            target_component: compid,
+            chan1_raw: c1,
+            chan2_raw: c2,
+            chan3_raw: c3,
+            chan4_raw: c4,
+            chan5_raw: c5,
+            chan6_raw: c6,
+            chan7_raw: c7,
+            chan8_raw: c8,
+            ..Default::default()
+        }))
+    }
+
+    /// Joystick: MANUAL_CONTROL to `sysid` on link `link_id`; `[x, y, z, r]` (ArduSub: x, y, r
+    /// -1000..1000, z 0..1000 with 500 neutral), button bits = BTNn_FUNCTION. Fails as
+    /// [`Hub::rc_override`].
+    pub fn manual_control(&self, link_id: u64, sysid: u8, [x, y, z, r]: [i16; 4], buttons: u16) -> Result<(), String> {
+        self.heard_on(link_id, sysid)?;
+        self.send_on(link_id, &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
+            target: sysid,
+            x,
+            y,
+            z,
+            r,
+            buttons,
+            ..Default::default()
+        }))
+    }
 }
 
 impl Drop for Hub {

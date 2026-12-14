@@ -13,6 +13,7 @@ mod dronecan;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
+mod joystick;
 mod keep_awake;
 mod logic;
 mod plan;
@@ -406,6 +407,7 @@ ui_events! {
     "plugin-map" => plugin_services::PluginMapChange,
     "plugin-page" => plugin_services::PluginPageMessage,
     "tlog" => tlog::TlogState,
+    "joystick" => mcs_joystick::runner::JoystickEvent,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -841,6 +843,7 @@ pub fn run() {
             }
             let mission_busy = Arc::new(AtomicBool::new(false));
             app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
+            app.manage(joystick::start(app.handle(), hub.clone(), Box::new(mcs_joystick::pad::SystemPads::default())));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -968,6 +971,11 @@ pub fn run() {
             logic::logic_answer,
             logic::logic_plan_reply,
             logic::logic_set_hold_in_playback,
+            joystick::joystick_preset,
+            joystick::joystick_state,
+            joystick::joystick_set_config,
+            joystick::joystick_start,
+            joystick::joystick_stop,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,

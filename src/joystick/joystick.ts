@@ -1,0 +1,244 @@
+// Joystick / gamepad control, the UI's side. Rust (mcs-joystick) reads the game controller and
+// sends the sticks on its own thread; the UI keeps the user's setups (one per kind of vehicle,
+// each axis and button on any device; setting `joystick.setups.v3`), gives Rust the setup for the
+// vehicle shown with that vehicle's RC ranges (RCn_MIN / TRIM / MAX, read by name: MCS never reads
+// the full list on its own), turns it on and off, says when it stopped by itself (Messages, a
+// toast, a spoken alert), and carries out the Actions tab buttons a device button is bound to
+// (padActions.ts, loaded on first use).
+//
+// Started once from main.tsx; small, because it is on the startup path.
+import { api } from "../core/api";
+import { onEvent } from "../core/events";
+import { getSetting, setSetting, subscribeSetting, useSetting } from "../core/settings";
+import { speak } from "../core/speech";
+import { getSpokenAlerts } from "../core/spokenAlerts";
+import { createStore, useStore } from "../core/store";
+import { logMessage, vehicleStore } from "../core/telemetry";
+import type { Firmware, JoystickConfig, JoystickEvent, JoystickPreset, ManualAxis, PadInfo, StopReason, VehicleState } from "../core/types";
+import { toast } from "../shell/toast";
+import { autopilotParamValue, paramStore, readParamsByName, singleParamStore } from "../vehicle/paramStore";
+
+export const SETUPS_KEY = "joystick.setups.v3";
+/** One setup per kind of vehicle; each axis and button names its device, so one setup can use a
+ *  stick, rudder pedals and a throttle together. */
+export type Setups = Partial<Record<JoystickPreset, JoystickConfig>>;
+
+/** Which setup a firmware uses (null: no joystick for it yet). */
+export function presetOf(firmware: Firmware | undefined): JoystickPreset | null {
+  switch (firmware) {
+    case "ArduPlane": return "plane";
+    case "ArduCopter": return "copter";
+    case "ArduRover": return "rover";
+    case "ArduSub": return "sub";
+    default: return null;
+  }
+}
+
+export const PRESET_LABEL: Record<JoystickPreset, string> = { plane: "Plane", copter: "Copter", rover: "Rover / Boat", sub: "Sub" };
+
+/** ArduSub's MANUAL_CONTROL axes. */
+export const MANUAL_AXIS_LABEL: Record<ManualAxis, string> = { x: "Forward (x)", y: "Lateral (y)", z: "Vertical (z)", r: "Yaw (r)" };
+
+/** The game controllers on the PC (Rust's `devices` event; read once at start). */
+export const devicesStore = createStore<PadInfo[]>([]);
+
+/** A device's description, if it is plugged in. */
+export const deviceInfo = (id: string): PadInfo | undefined => devicesStore.get().find((d) => d.id === id);
+
+/** The setups MCS starts from, by kind of vehicle (asked of Rust once each; forgotten when the
+ *  devices change, since the default depends on what is plugged in). */
+const defaults = createStore<Setups>({});
+const asking = new Set<JoystickPreset>();
+export const FIRMWARE_OF: Record<JoystickPreset, Firmware> = { plane: "ArduPlane", copter: "ArduCopter", rover: "ArduRover", sub: "ArduSub" };
+function askDefault(p: JoystickPreset) {
+  if (defaults.get()[p] || asking.has(p)) return;
+  asking.add(p);
+  api.joystickPreset(FIRMWARE_OF[p])
+    .then((c) => c && defaults.set({ ...defaults.get(), [p]: c }))
+    .catch(() => {})
+    .finally(() => asking.delete(p));
+}
+
+/** The user's setup for a kind of vehicle, else MCS's default for the devices plugged in (null
+ *  until Rust answered). */
+export function setupFor(p: JoystickPreset): JoystickConfig | null {
+  const saved = getSetting<Setups>(SETUPS_KEY, {})[p];
+  if (saved) return saved;
+  askDefault(p);
+  return defaults.get()[p] ?? null;
+}
+
+/** Whether the user changed the setup (else it is MCS's default). */
+export const isSaved = (p: JoystickPreset): boolean => !!getSetting<Setups>(SETUPS_KEY, {})[p];
+
+/** Same as setupFor, re-rendering when it is saved, the default arrives or devices change. */
+export function useSetup(p: JoystickPreset): JoystickConfig | null {
+  useStore(defaults);
+  useStore(devicesStore);
+  useSetting<Setups>(SETUPS_KEY, {});
+  return setupFor(p);
+}
+
+/** Save a setup (ranges are the vehicle's, never saved). */
+export function saveSetup(p: JoystickPreset, c: JoystickConfig) {
+  const clean: JoystickConfig = { ...c, axes: c.axes.map(({ range: _, ...b }) => b) };
+  setSetting<Setups>(SETUPS_KEY, { ...getSetting<Setups>(SETUPS_KEY, {}), [p]: clean });
+}
+
+/** Back to MCS's default for that kind of vehicle. */
+export function resetSetup(p: JoystickPreset) {
+  const all = { ...getSetting<Setups>(SETUPS_KEY, {}) };
+  delete all[p];
+  setSetting(SETUPS_KEY, all);
+}
+
+/** The devices a setup uses, each once. */
+export function devicesOf(c: JoystickConfig): string[] {
+  return [...new Set([...c.axes.map((b) => b.device), ...c.buttons.map((b) => b.device)])];
+}
+
+/** A device as the user knows it ("Xbox-style gamepad 1", a product name, else its id). */
+export function deviceName(id: string): string {
+  return deviceInfo(id)?.name ?? (id.startsWith("xinput:") ? `Xbox-style gamepad ${Number(id.slice(7)) + 1}` : id);
+}
+
+/** The vehicle's parameter that picks the flight mode channel (never put on the joystick:
+ *  ardupilot.org/copter/docs/common-joystick.html). */
+export const MODE_CHANNEL_PARAM: Partial<Record<JoystickPreset, string>> = { plane: "FLTMODE_CH", copter: "FLTMODE_CH", rover: "MODE_CH" };
+
+/** The RC channels a setup drives. */
+export const channelsOf = (c: JoystickConfig) => c.axes.flatMap((b) => (b.target.kind === "channel" ? [b.target.channel] : []));
+
+/** Parameters the joystick needs or checks, for one kind of vehicle. */
+export function paramsNeeded(p: JoystickPreset, c: JoystickConfig | null): string[] {
+  const ranges = (c ? channelsOf(c) : []).flatMap((n) => [`RC${n}_MIN`, `RC${n}_TRIM`, `RC${n}_MAX`]);
+  const common = ["MAV_GCS_SYSID", "SYSID_MYGCS", "RC_OVERRIDE_TIME", "RC_OPTIONS"];
+  const own = p === "sub" ? ["FS_PILOT_INPUT", "FS_PILOT_TIMEOUT"] : [MODE_CHANNEL_PARAM[p] ?? ""].filter(Boolean);
+  return [...ranges, ...common, ...own];
+}
+
+/** The setup with the vehicle's RC ranges where they are known. */
+export function withRanges(c: JoystickConfig, get: (name: string) => number | undefined = autopilotParamValue): JoystickConfig {
+  return {
+    ...c,
+    axes: c.axes.map((b) => {
+      const { range: _, ...rest } = b;
+      if (b.target.kind !== "channel") return rest;
+      const n = b.target.channel;
+      const [min, trim, max] = [get(`RC${n}_MIN`), get(`RC${n}_TRIM`), get(`RC${n}_MAX`)];
+      return min !== undefined && trim !== undefined && max !== undefined ? { ...rest, range: { min, trim, max } } : rest;
+    }),
+  };
+}
+
+export interface JoystickUiState {
+  /** The vehicle the sticks go to (null: off). */
+  active: number | null;
+  /** The last time it stopped. */
+  stopped: { reason: StopReason; detail: string } | null;
+}
+export const joystickStore = createStore<JoystickUiState>({ active: null, stopped: null });
+
+/** How a stop reads in Messages and out loud. */
+export const STOP_TEXT: Record<StopReason, string> = {
+  user: "turned off",
+  button: "turned off by a joystick button",
+  padLost: "the game controller was unplugged",
+  sendFailed: "the vehicle link was lost",
+  configChanged: "the setup changed",
+  fault: "MCS's joystick loop failed",
+};
+
+/** The setup Rust has: the shown vehicle's, with its ranges (null: no vehicle or no joystick for it). */
+function currentConfig(v: VehicleState | null): JoystickConfig | null {
+  const p = presetOf(v?.firmware);
+  const c = p ? setupFor(p) : null;
+  return c ? withRanges(c) : null;
+}
+
+let pushed = "";
+function push() {
+  const c = currentConfig(vehicleStore.get());
+  const json = JSON.stringify(c);
+  if (json === pushed) return;
+  pushed = json;
+  api.joystickSetConfig(c).catch((e) => logMessage(`Joystick setup refused: ${e}`, 4));
+}
+
+/** Turn the joystick on for the shown vehicle: reads what it needs, then asks Rust (which checks
+ *  the device, the setup and that the sticks are at rest). Rejects with the reason. */
+export async function startJoystick(): Promise<void> {
+  const v = vehicleStore.get();
+  if (!v?.connected) throw new Error("no vehicle connected");
+  const p = presetOf(v.firmware);
+  if (!p) throw new Error(`MCS can't drive ${v.firmware} with a joystick yet`);
+  const c = setupFor(p);
+  if (!c) throw new Error("the joystick setup isn't loaded yet");
+  // Keep the device it is turned on with, so a device plugged in later never changes the setup
+  // while it is on.
+  if (!isSaved(p)) saveSetup(p, c);
+  const missing = paramsNeeded(p, c).filter((n) => autopilotParamValue(n) === undefined);
+  if (missing.length) await readParamsByName(v.sysid, missing);
+  const { problems } = await import("./checks").then((m) => m.vehicleChecks(p, c, autopilotParamValue));
+  const blocking = problems.find((x) => x.level === "error");
+  if (blocking) throw new Error(blocking.text);
+  push();
+  await api.joystickStart(v.sysid);
+}
+
+/** Turn it off (never asks: stopping must always work). */
+export function stopJoystick(): Promise<void> {
+  return api.joystickStop();
+}
+
+function onJoystickEvent(e: JoystickEvent) {
+  if (e.kind === "started") {
+    joystickStore.set({ active: e.sysid, stopped: null });
+    const p = presetOf(vehicleStore.get()?.firmware);
+    const c = p ? setupFor(p) : null;
+    const names = c ? devicesOf(c).map(deviceName).join(" + ") : "";
+    logMessage(`Joystick on: ${names || "the game controller"} drive${names.includes(" + ") ? "" : "s"} the vehicle`, 5, e.sysid);
+    return;
+  }
+  if (e.kind === "stopped") {
+    joystickStore.set({ active: null, stopped: { reason: e.reason, detail: e.detail } });
+    const bySelf = e.reason !== "user";
+    logMessage(`Joystick off: ${STOP_TEXT[e.reason]}${bySelf && e.detail ? ` (${e.detail})` : ""}`, bySelf ? 4 : 5, e.sysid);
+    if (bySelf) {
+      toast(`Joystick off: ${STOP_TEXT[e.reason]}`, { severity: e.reason === "button" ? "info" : "bad" });
+      const s = getSpokenAlerts();
+      if (s.enabled && s.joystick) speak(`Joystick off, ${STOP_TEXT[e.reason]}`, "alert");
+    }
+    return;
+  }
+  if (e.kind === "devices") {
+    setDevices(e.devices);
+    return;
+  }
+  void import("./padActions").then((m) => m.onPadButton(`${e.device}|${e.button}`, e.name, e.item, e.pressed));
+}
+
+function setDevices(devices: PadInfo[]) {
+  if (JSON.stringify(devices) === JSON.stringify(devicesStore.get())) return;
+  defaults.set({});
+  devicesStore.set(devices);
+}
+
+let started = false;
+/** Listen to the joystick and keep Rust's setup current (main.tsx, once). */
+export async function startJoystickEvents(): Promise<void> {
+  if (started) return;
+  started = true;
+  vehicleStore.subscribe(push);
+  paramStore.subscribe(push);
+  singleParamStore.subscribe(push);
+  defaults.subscribe(push);
+  devicesStore.subscribe(push);
+  subscribeSetting(SETUPS_KEY, push);
+  await onEvent("joystick", onJoystickEvent);
+  // After a reload Rust may still be sending: show it.
+  const s = await api.joystickState();
+  setDevices(s.devices);
+  joystickStore.set({ active: s.active, stopped: s.lastStop ? { reason: s.lastStop[0], detail: s.lastStop[1] } : null });
+  push();
+}

@@ -1,0 +1,84 @@
+//! Joystick / gamepad control (the Joystick panel): the commands the UI uses and the `joystick`
+//! event. The game controller is read and the sticks are sent by mcs-joystick's thread, so a busy or
+//! reloading WebView never freezes the sticks; the Hub builds RC_CHANNELS_OVERRIDE (ArduPlane,
+//! ArduCopter, ArduRover) or MANUAL_CONTROL (ArduSub) and sends them only on the link and to the
+//! vehicle the joystick was turned on for.
+
+use std::sync::Arc;
+
+use mcs_joystick::mapping::{JoystickConfig, JoystickPreset, Output, OutputKind};
+use mcs_joystick::pad::PadSource;
+use mcs_joystick::runner::{Joystick, JoystickSnapshot, Sender, StopReason, Target};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::modes::Firmware;
+use tauri::{AppHandle, Runtime, State};
+
+/// The joystick (managed state).
+pub(crate) struct JoystickApp(pub Joystick, pub Arc<Hub>);
+
+/// Start the joystick thread with these game controllers (the PC's: `SystemPads`; tests: a fake).
+pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, hub: Arc<Hub>, pads: Box<dyn PadSource>) -> JoystickApp {
+    let h = hub.clone();
+    let sender: Sender = Arc::new(move |t: Target, out: &Output| match *out {
+        Output::Rc { channels } => h.rc_override(t.link, t.sysid, channels),
+        Output::Manual { x, y, z, r, buttons } => h.manual_control(t.link, t.sysid, [x, y, z, r], buttons),
+    });
+    let handle = app.clone();
+    JoystickApp(Joystick::start(pads, sender, move |e| crate::emit_ui(&handle, e)), hub)
+}
+
+/// The message a firmware takes the sticks in (None: MCS can't drive it yet).
+pub(crate) fn output_for(firmware: Firmware) -> Option<OutputKind> {
+    match firmware {
+        Firmware::ArduPlane | Firmware::ArduCopter | Firmware::ArduRover => Some(OutputKind::RcOverride),
+        Firmware::ArduSub => Some(OutputKind::ManualControl),
+        Firmware::Px4 | Firmware::Unknown => None,
+    }
+}
+
+/// The setup a new user starts from, for a firmware, with the game controllers plugged in (a
+/// stick, and rudder pedals or a throttle unit when there are some; none: XInput gamepad 1).
+/// None: the firmware isn't supported.
+#[tauri::command]
+pub async fn joystick_preset(js: State<'_, JoystickApp>, firmware: Firmware) -> Result<Option<JoystickConfig>, String> {
+    let p = match firmware {
+        Firmware::ArduPlane => JoystickPreset::Plane,
+        Firmware::ArduCopter => JoystickPreset::Copter,
+        Firmware::ArduRover => JoystickPreset::Rover,
+        Firmware::ArduSub => JoystickPreset::Sub,
+        Firmware::Px4 | Firmware::Unknown => return Ok(None),
+    };
+    Ok(Some(JoystickConfig::preset(p, &js.0.devices())))
+}
+
+/// The gamepads, what would be sent, whether it is on (the panel asks while it is shown).
+#[tauri::command]
+pub async fn joystick_state(js: State<'_, JoystickApp>) -> Result<JoystickSnapshot, String> {
+    Ok(js.0.snapshot())
+}
+
+/// The setup for the vehicle the user works with (None: none). A different one while on turns it
+/// off.
+#[tauri::command]
+pub async fn joystick_set_config(js: State<'_, JoystickApp>, config: Option<JoystickConfig>) -> Result<(), String> {
+    js.0.set_config(config)
+}
+
+/// Turn the joystick on for vehicle `sysid` on the open link, with the setup last set.
+#[tauri::command]
+pub async fn joystick_start(js: State<'_, JoystickApp>, sysid: u8) -> Result<(), String> {
+    let hub = &js.1;
+    if hub.playback().is_some() {
+        return Err("a telemetry log is playing: nothing can be sent".into());
+    }
+    let (_, firmware) = hub.vehicle_target(sysid)?;
+    let output = output_for(firmware).ok_or_else(|| format!("MCS can't drive {firmware:?} with a joystick yet"))?;
+    js.0.start_for(Target { link: hub.link_id(), sysid }, output)
+}
+
+/// Turn the joystick off (hands the channels back to the RC radio).
+#[tauri::command]
+pub async fn joystick_stop(js: State<'_, JoystickApp>) -> Result<(), String> {
+    js.0.stop(StopReason::User, "turned off in MCS");
+    Ok(())
+}

@@ -19,6 +19,8 @@ import { UnitInput } from "../../shell/UnitInput";
 import { DO_ACTIONS } from "../../logic/commonCommands";
 import { ControlButton } from "../../logic/ControlButton";
 import { controlsStore } from "../../logic/engine";
+import { joystickStore, presetOf, startJoystick, stopJoystick } from "../../joystick/joystick";
+import { toast } from "../../shell/toast";
 import type { GridTile } from "./actionsGrid";
 
 /** Quick mode buttons per firmware, by mode name ("Quick mode 1…7" tiles pick from these). */
@@ -420,6 +422,30 @@ function HeadingTile({ v, tile }: TileProps) {
   );
 }
 
+/** The joystick or gamepad (Joystick panel): turn it on (asks, as set for "joystickOn") or off (never asks). */
+function JoystickTile({ v }: TileProps) {
+  const js = useStore(joystickStore);
+  if (js.active !== null) {
+    return (
+      <button className="danger" title="Hand the sticks back to the RC radio" onClick={() => void stopJoystick()}>
+        Joystick Off
+      </button>
+    );
+  }
+  const ok = v.connected && presetOf(v.firmware) !== null;
+  return (
+    <ConfirmButton
+      label="Joystick On"
+      confirmLabel="Drive with the joystick?"
+      confirmId="joystickOn"
+      armed={v.armed}
+      disabled={!ok}
+      title={ok ? "The joystick drives the vehicle (set it up in the Joystick panel)" : `No joystick for ${v.firmware}`}
+      onConfirm={() => startJoystick().catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`))}
+    />
+  );
+}
+
 /** A user's button / switch (SYSTEM > Buttons & Switches). */
 function ControlTile({ tile }: TileProps) {
   const c = useStore(controlsStore).find((x) => x.id === tile.control);
@@ -435,13 +461,14 @@ export type TileType =
   | "mode" | "modeSelect" | "currentMode"
   | "wpPick" | "wpPrev" | "wpNext" | "restartMission"
   | "speed" | "altitude" | "loiter"
+  | "joystick"
   | "control";
 
 export interface TileDef {
   type: TileType;
   label: string;
   hint: string;
-  group: "Layout" | "Arming" | "Flight mode" | "Mission" | "Speed, altitude & loiter" | "Your buttons & switches";
+  group: "Layout" | "Arming" | "Flight mode" | "Mission" | "Speed, altitude & loiter" | "Joystick" | "Your buttons & switches";
   /** Size when added. */
   w: number;
   h: number;
@@ -475,6 +502,7 @@ export const TILE_DEFS: TileDef[] = [
   { type: "speed", label: "Change Speed", hint: "Target airspeed / ground speed", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <SpeedTile {...p} /> },
   { type: "altitude", label: "Change Altitude", hint: "Target altitude, with its frame", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <AltitudeTile {...p} /> },
   { type: "loiter", label: "Loiter Radius", hint: "WP_LOITER_RAD / LOIT_RADIUS", group: "Speed, altitude & loiter", w: 4, h: 1, color: true, render: (p) => <LoiterTile {...p} /> },
+  { type: "joystick", label: "Joystick On / Off", hint: "Turn joystick / gamepad control on or off (set up in the Joystick panel)", group: "Joystick", w: 1, h: 1, render: (p) => <JoystickTile {...p} /> },
   { type: "control", label: "Your button / switch", hint: "A button or switch made on SYSTEM > Buttons & Switches", group: "Your buttons & switches", w: 1, h: 1, perControl: true, render: (p) => <ControlTile {...p} /> },
 ];
 
