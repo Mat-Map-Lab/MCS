@@ -276,6 +276,9 @@ pub struct Hub {
     /// The telemetry log of the open link, while one is recorded.
     recorder: Mutex<Option<Arc<Recorder>>>,
     reconnect: Arc<Reconnect>,
+    /// Run just before MCS closes the open link, while it still works (`switching` held): the
+    /// joystick sends its release here (once the link is gone, nothing reaches the vehicle).
+    closing: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 
 impl Hub {
@@ -327,6 +330,7 @@ impl Hub {
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
             reconnect: Arc::default(),
+            closing: Mutex::new(None),
         }
     }
 
@@ -550,7 +554,50 @@ impl Hub {
         self.disconnect_now();
     }
 
+    /// `f` runs just before MCS closes the open link (disconnect, a new link, SITL stopped),
+    /// while it still works.
+    pub fn on_link_closing(&self, f: impl Fn() + Send + Sync + 'static) {
+        *self.closing.lock().unwrap() = Some(Arc::new(f));
+    }
+
+    /// Hand the open link's port to something else (DroneCAN's SLCAN through the autopilot): the
+    /// closing hook runs first, while the link still speaks MAVLink, then `f` (its last
+    /// messages on the link), then the link closes if `f` succeeded. No link change and no
+    /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
+    /// after the hook ran and before the port stops being MAVLink.
+    pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.run_closing_hook();
+        let out = f(self)?;
+        self.disconnect_now();
+        Ok(out)
+    }
+
+    /// The closing hook, if a link is open.
+    fn run_closing_hook(&self) {
+        let open = self.link.lock().unwrap().is_some(); // the slot lock is let go here: the hook sends
+        if open {
+            let hook = self.closing.lock().unwrap().clone();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
+    }
+
+    /// Run `f` with the open link's id, with no connect or disconnect in between (they wait):
+    /// what starts sending on a link can't slip in after that link's closing hook ran. Refused
+    /// while a link is opening or closing.
+    pub fn with_steady_link<T>(&self, f: impl FnOnce(u64) -> Result<T, String>) -> Result<T, String> {
+        let _one = match self.switching.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return Err("the link is opening or closing: try again".into()),
+        };
+        f(self.link_id())
+    }
+
     fn disconnect_now(&self) {
+        self.run_closing_hook();
         let waited_for = self.reconnect.take();
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
@@ -1067,6 +1114,66 @@ impl Hub {
             Some(l) => l.send(msg).map_err(|e| e.to_string()),
             None => Err("not connected".into()),
         }
+    }
+
+    /// The autopilot of `sysid`, if the vehicle is still heard on link `link_id`.
+    /// The vehicle's component id when `sysid` is on link `link_id` and heard: a heartbeat
+    /// inside HEARTBEAT_TIMEOUT_MS (the stored `connected` is only brought up to date in
+    /// snapshots). `release`: a joystick release, sent while the link is the same even with no
+    /// heartbeat (the vehicle may still hear it).
+    fn heard_on(&self, link_id: u64, sysid: u8, release: bool) -> Result<u8, String> {
+        if self.link_id() != link_id {
+            return Err("the link changed".into());
+        }
+        match self.shared.vehicles.read().unwrap().get(&sysid) {
+            Some(v) if release || v.heartbeat_age_ms() < vehicle::HEARTBEAT_TIMEOUT_MS => Ok(v.compid),
+            Some(_) => Err(format!("vehicle {sysid} isn't heard (no heartbeat)")),
+            None => Err(format!("no vehicle with system id {sysid}")),
+        }
+    }
+
+    /// Joystick: RC_CHANNELS_OVERRIDE chan1-8 to `sysid` on link `link_id` (0 = released to the
+    /// RC radio; chan9-18 left at 0, which the message reads as "ignore"; mavlink.io common.xml).
+    /// Fails when the link changed or the vehicle isn't heard (`release`: only when the link
+    /// changed), so the joystick stops.
+    pub fn rc_override(&self, link_id: u64, sysid: u8, channels: [u16; 8], release: bool) -> Result<(), String> {
+        if release && channels != [0; 8] {
+            return Err("a release sends 0 on every channel".into());
+        }
+        let compid = self.heard_on(link_id, sysid, release)?;
+        let [c1, c2, c3, c4, c5, c6, c7, c8] = channels;
+        self.send_on(link_id, &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
+            target_system: sysid,
+            target_component: compid,
+            chan1_raw: c1,
+            chan2_raw: c2,
+            chan3_raw: c3,
+            chan4_raw: c4,
+            chan5_raw: c5,
+            chan6_raw: c6,
+            chan7_raw: c7,
+            chan8_raw: c8,
+            ..Default::default()
+        }))
+    }
+
+    /// Joystick: MANUAL_CONTROL to `sysid` on link `link_id`; `[x, y, z, r]` (ArduSub: x, y, r
+    /// -1000..1000, z 0..1000 with 500 neutral), button bits = BTNn_FUNCTION. Fails as
+    /// [`Hub::rc_override`].
+    pub fn manual_control(&self, link_id: u64, sysid: u8, [x, y, z, r]: [i16; 4], buttons: u16, release: bool) -> Result<(), String> {
+        if release && ([x, y, z, r], buttons) != ([0, 0, 500, 0], 0) {
+            return Err("a release sends the neutral sticks (x, y, r 0, z 500) and no buttons".into());
+        }
+        self.heard_on(link_id, sysid, release)?;
+        self.send_on(link_id, &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
+            target: sysid,
+            x,
+            y,
+            z,
+            r,
+            buttons,
+            ..Default::default()
+        }))
     }
 }
 

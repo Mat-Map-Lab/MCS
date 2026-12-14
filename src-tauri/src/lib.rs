@@ -13,6 +13,7 @@ mod dronecan;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
+mod joystick;
 mod keep_awake;
 mod logic;
 mod net;
@@ -78,6 +79,7 @@ async fn list_ports() -> Vec<PortInfo> {
 
 #[tauri::command]
 async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), String> {
+    // A new link replaces the open one: the Hub's closing hook releases the joystick on it first.
     let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || hub.connect(config))
         .await
@@ -86,6 +88,7 @@ async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), S
 
 #[tauri::command]
 async fn disconnect(state: State<'_, AppState>) -> Result<(), String> {
+    // The Hub's closing hook releases the joystick while the link still works.
     let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || hub.disconnect()).await.map_err(|e| e.to_string())
 }
@@ -405,6 +408,7 @@ ui_events! {
     "plugin-map" => plugin_services::PluginMapChange,
     "plugin-page" => plugin_services::PluginPageMessage,
     "tlog" => tlog::TlogState,
+    "joystick" => mcs_joystick::runner::JoystickEvent,
     "net-status" => mcs_net::NetStatus,
     "net-ask" => mcs_net::NetAsk,
 }
@@ -875,6 +879,7 @@ pub fn run() {
             }
             let mission_busy = Arc::new(AtomicBool::new(false));
             app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
+            app.manage(joystick::start(app.handle(), hub.clone(), Box::new(mcs_joystick::pad::SystemPads::default())));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -1012,6 +1017,11 @@ pub fn run() {
             logic::logic_answer,
             logic::logic_plan_reply,
             logic::logic_set_hold_in_playback,
+            joystick::joystick_preset,
+            joystick::joystick_state,
+            joystick::joystick_set_config,
+            joystick::joystick_start,
+            joystick::joystick_stop,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,
@@ -1051,6 +1061,9 @@ pub fn run() {
         .run(|app, event| {
             // Never leave a simulator running in the background after MCS closes.
             if let tauri::RunEvent::Exit = event {
+                // The joystick is never dropped (the process exits): release the sticks now, off
+                // this thread and waited for briefly.
+                joystick::release_on_exit(app);
                 if let Some(state) = app.try_state::<AppState>() {
                     state.sitl.stop();
                 }

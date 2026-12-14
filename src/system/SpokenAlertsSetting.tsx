@@ -7,7 +7,7 @@ import { unit, useUnits } from "../core/units";
 import { UnitInput } from "../shell/UnitInput";
 import "./system.css";
 
-type Flag = "armed" | "mode" | "failsafe" | "battery" | "waypoint" | "link";
+type Flag = "armed" | "mode" | "failsafe" | "battery" | "waypoint" | "link" | "joystick";
 
 const FLAGS: { key: Flag; label: string; hint: string }[] = [
   { key: "armed", label: "Armed / disarmed", hint: "\"Armed\", \"Disarmed\"" },
@@ -16,6 +16,7 @@ const FLAGS: { key: Flag; label: string; hint: string }[] = [
   { key: "battery", label: "Low battery", hint: "When it falls to the levels below; again every minute while armed" },
   { key: "waypoint", label: "Waypoint reached", hint: "\"Waypoint 3\"" },
   { key: "link", label: "Link lost / regained", hint: "Heartbeats from a vehicle stop or come back" },
+  { key: "joystick", label: "Joystick off by itself", hint: "The joystick was unplugged, the link was lost or one of its buttons turned it off (Joystick panel)" },
 ];
 
 function useVoices(): SpeechSynthesisVoice[] {

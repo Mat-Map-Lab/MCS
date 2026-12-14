@@ -312,7 +312,11 @@ export function liveCheck(lane: Lane, get: Get, v: VehicleState | null, gcs?: Gc
   if (!v?.connected) return { text: "Not connected", tripped: null };
   switch (lane.id) {
     case "radio": {
-      if (lane.title === "Pilot input lost") return { text: "Joystick input is sent by the GCS", tripped: null };
+      if (lane.title === "Pilot input lost") {
+        // ArduSub: the sticks come from the GCS (MCS: the Joystick panel, MANUAL_CONTROL).
+        const on = gcs?.joystick === v.sysid;
+        return { text: on ? "MCS joystick on: sticks sent" : "MCS joystick off: no sticks from MCS", tripped: null };
+      }
       const ch = rcMap(get).throttle;
       const pwm = v.rcChannels[ch - 1];
       const thr = throttleTest(get);
@@ -347,6 +351,8 @@ export interface GcsContext {
   gcsId: number;
   /** The vehicle's latest GCS failsafe report on this link (gcsFailsafeReports.ts). */
   report: { on: boolean; text: string } | undefined;
+  /** The vehicle the MCS joystick drives (Joystick panel; null: off). */
+  joystick?: number | null;
 }
 
 /**

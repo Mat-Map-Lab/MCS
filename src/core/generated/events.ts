@@ -3,6 +3,7 @@ import type { AdsbAircraft } from "./AdsbAircraft";
 import type { CommandAck } from "./CommandAck";
 import type { FtpTransferProgress } from "./FtpTransferProgress";
 import type { GcsMessage } from "./GcsMessage";
+import type { JoystickEvent } from "./JoystickEvent";
 import type { LinkStatus } from "./LinkStatus";
 import type { LogicEvent } from "./LogicEvent";
 import type { NetAsk } from "./NetAsk";
@@ -38,6 +39,7 @@ export interface Events {
   "plugin-map": PluginMapChange;
   "plugin-page": PluginPageMessage;
   "tlog": TlogState;
+  "joystick": JoystickEvent;
   "net-status": NetStatus;
   "net-ask": NetAsk;
 }

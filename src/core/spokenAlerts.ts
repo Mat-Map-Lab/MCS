@@ -31,6 +31,8 @@ export interface SpokenAlerts {
   batteryVoltage: number;
   waypoint: boolean;
   link: boolean;
+  /** The joystick turned off by itself (device unplugged, link lost, one of its buttons). */
+  joystick: boolean;
   /** Altitude above home callout every this many meters while armed; 0 = off. */
   altStep: number;
   /** Distance from home callout every this many meters while armed; 0 = off. */
@@ -48,6 +50,7 @@ export const SPOKEN_ALERTS_DEFAULT: SpokenAlerts = {
   batteryVoltage: 0,
   waypoint: false,
   link: true,
+  joystick: true,
   altStep: 0,
   distStep: 0,
 };

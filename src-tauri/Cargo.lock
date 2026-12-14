@@ -2103,6 +2103,7 @@ version = "0.4.0"
 dependencies = [
  "log",
  "mcs-dataflash",
+ "mcs-joystick",
  "mcs-logic",
  "mcs-map",
  "mcs-net",
@@ -2127,6 +2128,17 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "ts-rs",
+]
+
+[[package]]
+name = "mcs-joystick"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

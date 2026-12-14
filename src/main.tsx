@@ -18,6 +18,7 @@ import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startSpokenAlerts } from "./core/spokenAlerts";
+import { startJoystickEvents } from "./joystick/joystick";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyGcsSysid } from "./core/gcsSysid";
@@ -27,6 +28,7 @@ import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
+import { api } from "./core/api";
 import { PHONE, PLANNER, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
 import { installEditMenu } from "./shell/editMenu";
@@ -91,6 +93,8 @@ if (!WEB) {
   // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
   installEditMenu(window);
   startLogic();
+  // The Joystick panel: Rust reads the gamepad; the UI gives it the setup and hears when it stops.
+  startJoystickEvents().catch((e) => void api.systemLogWrite("error", `Joystick: listening to the joystick failed (its on / off state may not show): ${e}`).catch(() => {}));
   // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
   // the link status is read, so a log being played back (after a reload) is never read out.
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));

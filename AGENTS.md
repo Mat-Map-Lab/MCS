@@ -1,7 +1,7 @@
 # MCS: instructions for agents
 
-MCS (Mission Control System): ground control station for ArduPilot and PX4, Rust core + Tauri 2
-+ React UI, Windows. Architecture and code map: `docs/architecture.md`; commands, dev env
+MCS (Mission Control System): ground station for ArduPilot and PX4, Rust + Tauri 2 + React,
+Windows. Code map: `docs/architecture.md`; commands, dev env
 vars: CONTRIBUTING.md.
 
 ## Hard rules (what enforces each)
@@ -13,8 +13,8 @@ vars: CONTRIBUTING.md.
 - Rust is the source of truth for everything that crosses to the UI; `src/core/generated/` is
   never edited by hand. The UI calls Rust only through `src/core/api.ts`, listens only through
   `src/core/events.ts`; Rust emits only with `emit_ui` after `ui_events!`: `npm run check:contract`.
-- Each Rust crate has one job (the `mcs-*` crates, the app): a new module goes in the
-  crate whose name it fits, else ask; `mcs-vehicle` and `mcs-map` never depend on each other:
+- Each Rust crate has one job: a new module goes in the crate whose name it fits, else
+  ask; `mcs-vehicle` and `mcs-map` never depend on each other:
   `docs/architecture.md` ("Which crate a module goes in").
 - A closed set of values that crosses the boundary is a Rust enum, not a string:
   `.agents/skills/mcs-contract/SKILL.md`.
@@ -40,7 +40,7 @@ vars: CONTRIBUTING.md.
 - Tests and benchmarks bind 127.0.0.1 only, use fake vehicles, never a port Mission Planner
   holds: `.agents/skills/mcs-tests/SKILL.md`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
-  `npm run check:startup` (release build), `.agents/skills/mcs-startup/SKILL.md`.
+  `npm run check:startup`, `.agents/skills/mcs-startup/SKILL.md`.
 - A PR with a visible UI change has before / after screenshots (open map sources only) attached
   with `gh … --attach`, never committed: `.agents/skills/drive-mcs/SKILL.md`.
 - CI runs `npm run check` on every PR: don't run it first or wait for CI unless asked; make
@@ -64,6 +64,7 @@ vars: CONTRIBUTING.md.
 | `mcs-windows/SKILL.md` | tiling, pop-out windows, saved layouts, dockview |
 | `mcs-ui-controls/SKILL.md` | buttons, confirmations, units, themes, settings |
 | `mcs-hud-layout/SKILL.md` | HUD elements, the AOA gauge, the LAYOUT screen, UI profiles |
+| `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides, Joystick panel |
 | `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SYSTEM > Plugins, the Plugin panel, page bridges |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
 | `mcs-tests/SKILL.md` | tests: writing, placing, running; stress tests, latency benchmark |

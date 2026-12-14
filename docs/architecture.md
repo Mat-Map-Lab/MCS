@@ -39,6 +39,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
 | `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits | nothing of ours |
+| `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
 | `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
@@ -54,7 +55,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -72,6 +73,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         node table, inspector, stats, node params, restart, firmware update, passthroughs
   src/keep_awake.rs     Windows power request (screen on, no sleep / idle lock) held while a vehicle
                         is connected and SYSTEM > Settings says so; updated by the telemetry pump
+  src/joystick.rs       Joystick panel commands (preset / state / setup / start / stop), the `joystick` event;
+                        mcs-joystick's sender = `Hub::rc_override` / `Hub::manual_control` on the link it was turned on for
   src/tlog.rs           telemetry logs: where they're recorded (default Documents\MCS\logs, SYSTEM > Settings),
                         the playback controls (play / pause, speed, seek), the "tlog" event (sent by the pump)
   src/review.rs         LOG REVIEW commands: the flight log open, a .bin (mcs-dataflash) or a .tlog
@@ -219,6 +222,14 @@ src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI
   src/series.rs         a field thinned for a graph (each pixel column's first, lowest, highest, last sample),
                         least-squares line fit over a stretch
   src/synth.rs          writes small DataFlash logs for tests
+src-tauri/crates/mcs-joystick/  joystick / gamepad control, no MAVLink (the app wires it to the Hub)
+  src/pad.rs            the device model (numbered axes and buttons), XInput, SystemPads, a fake for tests
+  src/hid.rs            every other game controller (joysticks, throttles, pedals) through raw HID;
+                        both readers work without focus (WGI does not)
+  src/mapping.rs        the setup (any device's axis → RC channel 1-8 or Sub axis, reverse, expo, deadzone, buttons), presets,
+                        stick → PWM in RCn_MIN / TRIM / MAX, MANUAL_CONTROL values, validation, the release
+  src/runner.rs         the thread: 50 Hz read, 25 Hz send; off by itself (device, link, vehicle, setup,
+                        button, panic) with the release sent; `Core` takes the clock, for tests
 src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)
@@ -269,6 +280,10 @@ src/                    web UI (TypeScript/React)
                         postMessage channel: MCS theme, data kept for it in setting plugin.data.<id>,
                         telemetry / mission / map by permission), pluginServices (services' state,
                         what plugins draw on the maps, the mission fed to services)
+  joystick/             the joystick's UI side: joystick (a setup per kind of vehicle, each axis / button on any device, `joystick.setups.v3`; the
+                        setup Rust gets, with RC ranges read by name; On / Off; stops in Messages / toast /
+                        speech), checks (what the vehicle's parameters say), padActions (device buttons →
+                        Actions tab buttons, with their confirmation; lazy)
   debug/                Report an issue dialog (⚙ menu, lazy-loaded) + report (report text, GitHub
                         new-issue link)
   profiles/             UI profiles (LAYOUT > Profiles): profile (parts, export, import plan, apply),
@@ -305,6 +320,7 @@ src/                    web UI (TypeScript/React)
                         each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
                         from the middle one). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
                         canvas outside React, controls.tsx: time shown, rate, pause
+    joystick/           JoystickPanel ("Joystick", home System, lazy): each row's device, live axes, axes, buttons, checks, On / Off
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
     tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
                         position slider; what is being recorded
