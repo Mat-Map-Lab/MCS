@@ -50,6 +50,9 @@ updates:
     ignore:
       # Must be the version tauri / wry use (its types cross our API): updated by hand with them.
       - dependency-name: webview2-com
+      # Must be the version webview2-com uses: its `Interface` trait is what `cast` comes from
+      # on webview2-com's types (lib.rs, no_smartscreen). Updated by hand with webview2-com.
+      - dependency-name: windows-core
     groups:
       tauri:
         patterns: ["tauri", "tauri-*"]
