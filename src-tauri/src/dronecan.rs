@@ -149,7 +149,6 @@ pub(crate) async fn dronecan_connect<R: Runtime>(app: AppHandle<R>, state: State
     let hub = state.hub.clone();
     let host2 = host.inner().clone();
     let logs = crate::tlog::default_dir(&app);
-    let app2 = app.clone();
     blocking(move || {
         let o = options;
         let mut mavcan = None;
@@ -167,10 +166,9 @@ pub(crate) async fn dronecan_connect<R: Runtime>(app: AppHandle<R>, state: State
                         return Err(format!("MCS is connected to the autopilot on {p}, not {name}"));
                     }
                     let sysid = o.sysid.or_else(|| hub.vehicle_ids().first().copied()).ok_or("no vehicle connected")?;
-                    // The port stops speaking MAVLink next: the joystick's release goes out first.
-                    crate::joystick::release_now(&app2, "the autopilot's port was switched to SLCAN");
-                    iface::autopilot_to_slcan(&hub, sysid, bus)?;
-                    hub.disconnect();
+                    // The port stops speaking MAVLink: the Hub releases the joystick first and lets
+                    // no joystick start in until the link is closed.
+                    hub.take_over_link(|hub| iface::autopilot_to_slcan(hub, sysid, bus))?;
                     *host2.give_back.lock().unwrap() = cfg;
                     baud = b;
                     std::thread::sleep(Duration::from_millis(500));

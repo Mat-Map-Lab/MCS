@@ -955,8 +955,23 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     let kinds: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["kind"] != json!("devices")).map(|e| e["kind"].clone()).collect();
     assert_eq!(kinds, vec![json!("started"), json!("stopped")]);
 
-    // A "release" that isn't one is refused: only zeros skip the heartbeat check.
+    // A "release" that isn't one is refused: only zeros (Sub: neutral) skip the heartbeat check.
     assert!(hub.rc_override(hub.link_id(), 1, [1500; 8], true).is_err());
+    assert!(hub.manual_control(hub.link_id(), 1, [0, 0, 1000, 0], 0, true).is_err());
+    assert!(hub.manual_control(hub.link_id(), 1, [0, 0, 500, 0], 1, true).is_err());
+
+    // A takeover of the link's port (DroneCAN SLCAN): the joystick is released first, and no
+    // start gets in until it is over. Here the takeover fails, so the link stays open.
+    pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    let taken: Result<(), String> = hub.take_over_link(|_| {
+        assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null, "released before the takeover");
+        let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
+        assert!(refused.as_str().unwrap().contains("opening or closing"), "{refused}");
+        Err("the autopilot has no SLCAN".into())
+    });
+    assert!(taken.is_err());
+    assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null);
 
     // Disconnecting while on: the Hub's closing hook sends the whole release on the link first.
     pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));

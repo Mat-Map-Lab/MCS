@@ -167,8 +167,14 @@ impl Core {
 
     /// Read every device plugged in and every one the setup uses.
     fn read_all(&mut self) {
+        self.read_all_and(None);
+    }
+
+    /// As [`read_all`](Self::read_all), and the devices `also` uses (a setup about to be started).
+    fn read_all_and(&mut self, also: Option<&JoystickConfig>) {
         let mut ids: Vec<String> = self.devices.iter().map(|d| d.id.clone()).collect();
-        for d in self.config.as_ref().map(|c| c.devices()).unwrap_or_default() {
+        let used = self.config.iter().chain(also).flat_map(|c| c.devices());
+        for d in used.collect::<Vec<_>>() {
             if !ids.contains(&d) {
                 ids.push(d);
             }
@@ -267,8 +273,13 @@ impl Core {
 
     /// Whether it could be turned on now, or why not.
     pub fn can_start(&self) -> Result<(), String> {
+        self.could_start(self.config.as_ref())
+    }
+
+    /// Whether setup `c` could be turned on now, or why not.
+    fn could_start(&self, c: Option<&JoystickConfig>) -> Result<(), String> {
         // In the order the user fixes them: the setup, the devices, the vehicle's ranges, the sticks.
-        let c = self.config.as_ref().ok_or("no joystick setup for this vehicle")?;
+        let c = c.ok_or("no joystick setup for this vehicle")?;
         c.validate()?;
         c.fits(&self.devices)?;
         if let Some(d) = c.devices().into_iter().find(|d| !self.latest.contains_key(d)) {
@@ -296,17 +307,27 @@ impl Core {
     /// As [`start`](Self::start), with what happened in `events` even when it fails (a device
     /// list scanned, the old vehicle's session stopped by a new setup).
     pub fn start_into(&mut self, target: Target, output: OutputKind, now: Instant, events: &mut Vec<JoystickEvent>) -> Result<(), String> {
-        if self.active.as_ref().is_some_and(|a| a.target == target) {
+        self.start_setup(target, output, None, now, events)
+    }
+
+    /// As [`start_into`](Self::start_into), with `config` (Some) becoming the setup only once it
+    /// is known it can start: a refused start changes nothing, the session on now included.
+    pub fn start_setup(&mut self, target: Target, output: OutputKind, config: Option<JoystickConfig>, now: Instant, events: &mut Vec<JoystickEvent>) -> Result<(), String> {
+        if self.active.as_ref().is_some_and(|a| a.target == target && config.as_ref().is_none_or(|c| *c == a.config)) {
             return Ok(());
         }
-        if self.config.as_ref().is_some_and(|c| c.output != output) {
+        let want = config.as_ref().or(self.config.as_ref());
+        if want.is_some_and(|c| c.output != output) {
             return Err("the joystick setup is for another kind of vehicle".into());
         }
         // A fresh look, not one from up to a second ago.
         self.scan(now, events);
-        self.read_all();
-        // Checked before the old vehicle's session stops: a refused switch leaves it as it was.
-        self.can_start()?;
+        self.read_all_and(config.as_ref());
+        // Checked before anything changes: a refused start leaves the session on now as it was.
+        self.could_start(config.as_ref().or(self.config.as_ref()))?;
+        if let Some(c) = config {
+            events.extend(self.set_config(Some(c), now));
+        }
         events.extend(self.stop(StopReason::User, "turned on for another vehicle".into(), now));
         let config = self.config.clone().expect("can_start checked it");
         self.last_buttons = self.latest.clone();
@@ -442,12 +463,13 @@ impl Joystick {
         self.h.clone()
     }
 
+    /// The setup for the vehicle the user works with. Taken even when it isn't valid (then it
+    /// can't be turned on, and says why): a different setup always turns it off, so Rust never
+    /// goes on driving with a setup the panel no longer shows. Err: why it isn't valid.
     pub fn set_config(&self, config: Option<JoystickConfig>) -> Result<(), String> {
-        if let Some(c) = &config {
-            c.validate()?;
-        }
+        let valid = config.as_ref().map_or(Ok(()), |c| c.validate());
         self.with(|core, now| ((), core.set_config(config, now)));
-        Ok(())
+        valid
     }
 
     /// Turn it on for `target` with exactly `config` (the setup the UI checked): set and started
@@ -455,8 +477,8 @@ impl Joystick {
     pub fn start_with(&self, target: Target, output: OutputKind, config: JoystickConfig) -> Result<(), String> {
         config.validate()?;
         self.with(|core, now| {
-            let mut events = core.set_config(Some(config), now);
-            let r = core.start_into(target, output, now, &mut events);
+            let mut events = Vec::new();
+            let r = core.start_setup(target, output, Some(config), now, &mut events);
             (r, events)
         })
     }
@@ -840,6 +862,38 @@ mod tests {
         assert!(c.start_into(other, OutputKind::RcOverride, t0, &mut events).unwrap_err().contains("let go of the sticks"));
         assert!(!events.iter().any(|e| matches!(e, JoystickEvent::Stopped { .. })), "{events:?}");
         assert_eq!(c.snapshot().active, Some(1));
+    }
+
+    /// A setup that isn't valid (every binding removed) still turns it off: Rust never goes on
+    /// driving with a setup the panel no longer shows.
+    #[test]
+    fn an_invalid_setup_while_on_turns_it_off() {
+        let (sender, _) = recorder();
+        let events: Arc<Mutex<Vec<JoystickEvent>>> = Arc::default();
+        let e = events.clone();
+        let j = Joystick::start(Box::new(FakePads::gamepad()), sender, move |ev| e.lock().unwrap().push(ev));
+        j.start_with(T, OutputKind::RcOverride, rover()).unwrap();
+        let empty = JoystickConfig { axes: vec![], buttons: vec![], ..rover() };
+        assert!(j.set_config(Some(empty)).unwrap_err().contains("nothing is bound"));
+        assert!(!j.is_on());
+        assert!(events.lock().unwrap().iter().any(|e| matches!(e, JoystickEvent::Stopped { reason: StopReason::ConfigChanged, .. })));
+        assert!(j.snapshot().blocked.unwrap().contains("nothing is bound"));
+    }
+
+    /// Through `start_with`: a refused switch to another vehicle with another setup leaves the
+    /// first vehicle's session, and its setup, as they were.
+    #[test]
+    fn a_refused_start_with_another_setup_changes_nothing() {
+        let (sender, _) = recorder();
+        let pads = FakePads::gamepad();
+        let j = Joystick::start(Box::new(pads.clone()), sender, |_| {});
+        j.start_with(T, OutputKind::RcOverride, rover()).unwrap();
+        pads.set(PAD, full_throttle());
+        let mut other = rover();
+        other.axes[1].reverse = true;
+        let e = j.start_with(Target { link: T.link, sysid: 2 }, OutputKind::RcOverride, other).unwrap_err();
+        assert!(e.contains("let go of the sticks"), "{e}");
+        assert_eq!(j.snapshot().active, Some(1));
     }
 
     /// Started with the setup the UI checked: that setup, even if another was set before.

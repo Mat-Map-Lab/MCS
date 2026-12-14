@@ -34,8 +34,8 @@ the code.
 - Off by itself when any device it uses, the link or the vehicle goes, the setup changes, a "Joystick off"
   button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub:
   neutral) a few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME.
-  Closing the link releases first: `Hub::on_link_closing`; SLCAN takeover and exit call
-  `release_now` / `release_on_exit` (bounded). A release needs the same link, not a heartbeat.
+  Closing the link releases first: `Hub::on_link_closing`, `Hub::take_over_link` (SLCAN);
+  exit: `release_on_exit` (bounded). A release needs the same link, not a heartbeat.
 - `joystick_start` carries the setup the UI checked, under `Hub::with_steady_link`; an edit made
   meanwhile is pushed after it (turning it off). Unread mode channel: refused.
 - Turning off never asks; turning on asks (`joystickOn`). The UI refuses on `checks.ts` errors

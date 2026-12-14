@@ -166,18 +166,21 @@ function currentConfig(v: VehicleState | null): JoystickConfig | null {
   return c ? withRanges(c) : null;
 }
 
-/** The setup Rust last accepted (JSON); a refused one is never recorded, so it is sent again. */
+/** The setup last given to Rust (JSON). Rust takes every setup, a setup that isn't valid too (it
+ *  then can't be turned on and says why; a different one turns it off), so this is what it has. */
 let pushed = "";
 function push() {
   const c = currentConfig(vehicleStore.get());
   const json = JSON.stringify(c);
   if (json === pushed) return;
   pushed = json;
-  api.joystickSetConfig(c).catch((e) => {
-    if (pushed === json) pushed = "";
-    logMessage(`Joystick setup refused: ${e}`, 4);
-  });
+  api.joystickSetConfig(c).catch((e) => logMessage(`Joystick setup isn't valid: ${e}`, 4));
 }
+
+/** How many times it has turned off. Advanced in the `stopped` handler itself, before anything
+ *  else runs: a device button press still being worked out compares it (padActions.ts). */
+let offs = 0;
+export const joystickOffs = (): number => offs;
 
 /** Turn the joystick on for vehicle `sysid` (the one the user confirmed for; it must still be
  *  the one shown): reads what it needs, checks one copy of the setup, and gives Rust exactly that
@@ -230,6 +233,7 @@ function onJoystickEvent(e: JoystickEvent) {
     return;
   }
   if (e.kind === "stopped") {
+    offs++;
     joystickStore.set({ active: null, stopped: { reason: e.reason, detail: e.detail } });
     // Device buttons work only while it is on: whatever one started (a hold, a second press, a
     // confirm window) is dropped. Only if padActions was ever loaded.

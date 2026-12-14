@@ -21,7 +21,7 @@ import { shortCommandName } from "../mission/abbrev";
 import { vehicleMissionStore } from "../mission/vehicleMission";
 import { QUICK_MODES, type TileType, run } from "../panels/actions/actionTiles";
 import { askInWindow } from "../shell/ConfirmButton";
-import { joystickStore } from "./joystick";
+import { joystickOffs, joystickStore } from "./joystick";
 import { type ConfirmStyle, allowsArmed, getConfirmStyle } from "../shell/confirmStyles";
 import { toast } from "../shell/toast";
 import { clearReboot } from "../vehicle/setupParams";
@@ -125,14 +125,10 @@ const down = new Map<string, number>();
 /** Confirm windows open, to close when it turns off. */
 const asking = new Set<() => void>();
 let pressCount = 0;
-/** Advanced by every turn off: a press still being worked out from before never runs, even after
- *  it is turned on again for the same vehicle. */
-let session = 0;
 
 /** The joystick turned off: drop every hold, second press and confirm window (device buttons
  *  work only while it is on). */
 export function cancelPadActions() {
-  session++;
   for (const t of holding.values()) clearTimeout(t);
   holding.clear();
   waiting.clear();
@@ -175,11 +171,13 @@ export async function onPadButton(button: string, name: string, item: string, pr
   }
   const press = ++pressCount;
   down.set(button, press);
-  const epoch = session;
+  // A turn off (counted in joystick.ts's stopped handler, at once) while the action is worked out
+  // drops the press, even when it is on again for the same vehicle by then.
+  const epoch = joystickOffs();
   const a = await padAction(item, v);
   // Turned off (even if on again since), or another vehicle, while the action was being worked
   // out: nothing is done.
-  if (epoch !== session || drivenVehicle()?.sysid !== v.sysid) return;
+  if (epoch !== joystickOffs() || drivenVehicle()?.sysid !== v.sysid) return;
   const heldNow = down.get(button) === press;
   if (typeof a === "string") return refuse(`${name}: not done, ${a}`, v);
   const act = () => {

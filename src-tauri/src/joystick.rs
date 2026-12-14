@@ -90,9 +90,9 @@ pub async fn joystick_stop(js: State<'_, JoystickApp>) -> Result<(), String> {
     Ok(())
 }
 
-/// Turn it off and send the whole release now, before the link is taken away by something the
-/// Hub doesn't close itself (DroneCAN's SLCAN switching the autopilot's port).
-pub(crate) fn release_now<R: Runtime>(app: &AppHandle<R>, detail: &str) {
+/// Turn it off and send the whole release now (MCS closing: [`release_on_exit`]). Whatever
+/// closes or takes over the link releases through the Hub's closing hook instead.
+fn release_now<R: Runtime>(app: &AppHandle<R>, detail: &str) {
     use tauri::Manager;
     if let Some(js) = app.try_state::<JoystickApp>() {
         js.0.stop_and_release(StopReason::User, detail);

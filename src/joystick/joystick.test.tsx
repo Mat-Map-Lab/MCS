@@ -40,10 +40,12 @@ const PARAMS: Record<string, number> = {
 
 const SNAP: JoystickSnapshot = { devices: [GAMEPAD, VKB], pads: { "xinput:0": { axes: [0, 0, 0, 0, -1, -1], buttons: Array(14).fill(false) } }, active: null, output: null, lastStop: null, blocked: null };
 
-function boot(params: Record<string, number> = PARAMS, snap: Partial<JoystickSnapshot> | (() => Partial<JoystickSnapshot>) = {}, onCmd?: (cmd: string) => void) {
+function boot(params: Record<string, number> = PARAMS, snap: Partial<JoystickSnapshot> | (() => Partial<JoystickSnapshot>) = {}, onCmd?: (cmd: string) => unknown) {
   return startApp({
     reply: (cmd, a) => {
-      onCmd?.(cmd);
+      // A test's own answer (undefined: the usual one).
+      const own = onCmd?.(cmd);
+      if (own !== undefined) return own;
       if (cmd === "joystick_preset") return PLANE;
       if (cmd === "joystick_state") return { ...SNAP, ...(typeof snap === "function" ? snap() : snap) };
       if (cmd === "get_modes") return [{ number: 10, name: "Auto" }, { number: 11, name: "RTL" }, { number: 12, name: "Loiter" }];
@@ -114,7 +116,9 @@ describe("joystick setup and On", () => {
 
   it("a setup edited while the start was on its way is sent after it (which turns it off in Rust)", async () => {
     let edit = () => {};
-    const app = await boot(PARAMS, {}, (cmd) => cmd === "joystick_start" && edit());
+    const app = await boot(PARAMS, {}, (cmd) => {
+      if (cmd === "joystick_start") edit();
+    });
     const js = await started(app);
     edit = () => js.saveSetup("plane", { ...PLANE, axes: PLANE.axes.slice(0, 3) });
     await js.startJoystick(1);
@@ -230,6 +234,21 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
     await turnedOn(app);
     await act(() => vi.advanceTimersByTimeAsync(1500));
     expect(app.commands().some((c) => c.cmd === "rtl")).toBe(false);
+  });
+
+  it("a press whose flight mode lookup is still out when it turns off (and on again) never runs", async () => {
+    let answer: (modes: unknown) => void = () => {};
+    const app = await boot(PARAMS, {}, (cmd) => (cmd === "get_modes" ? new Promise((r) => (answer = r)) : undefined));
+    await started(app);
+    await turnedOn(app);
+    const { onPadButton } = await import("./padActions");
+    const press = onPadButton("xinput:0|3", "Y", "mode:Loiter", true);
+    await vi.waitFor(() => expect(app.commands().some((c) => c.cmd === "get_modes")).toBe(true));
+    await app.emit("joystick", { kind: "stopped", sysid: 1, reason: "user", detail: "turned off in MCS" });
+    await turnedOn(app);
+    answer([{ number: 12, name: "Loiter" }]);
+    await press;
+    expect(app.commands().some((c) => c.cmd === "set_mode")).toBe(false);
   });
 
   it("a released button cancels a hold whose action was still being worked out", async () => {

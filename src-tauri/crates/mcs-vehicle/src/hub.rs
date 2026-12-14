@@ -560,6 +560,30 @@ impl Hub {
         *self.closing.lock().unwrap() = Some(Arc::new(f));
     }
 
+    /// Hand the open link's port to something else (DroneCAN's SLCAN through the autopilot): the
+    /// closing hook runs first, while the link still speaks MAVLink, then `f` (its last
+    /// messages on the link), then the link closes if `f` succeeded. No link change and no
+    /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
+    /// after the hook ran and before the port stops being MAVLink.
+    pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.run_closing_hook();
+        let out = f(self)?;
+        self.disconnect_now();
+        Ok(out)
+    }
+
+    /// The closing hook, if a link is open.
+    fn run_closing_hook(&self) {
+        let open = self.link.lock().unwrap().is_some(); // the slot lock is let go here: the hook sends
+        if open {
+            let hook = self.closing.lock().unwrap().clone();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
+    }
+
     /// Run `f` with the open link's id, with no connect or disconnect in between (they wait):
     /// what starts sending on a link can't slip in after that link's closing hook ran. Refused
     /// while a link is opening or closing.
@@ -573,13 +597,7 @@ impl Hub {
     }
 
     fn disconnect_now(&self) {
-        let open = self.link.lock().unwrap().is_some(); // the slot lock is let go here: the hook sends
-        if open {
-            let hook = self.closing.lock().unwrap().clone();
-            if let Some(hook) = hook {
-                hook();
-            }
-        }
+        self.run_closing_hook();
         let waited_for = self.reconnect.take();
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
