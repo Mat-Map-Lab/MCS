@@ -179,6 +179,8 @@ export function Map3dPanel() {
       if (!focus || distM([pose.lat, pose.lon], focus) > REFOCUS_M) refocus(pose.lat, pose.lon);
       const ex = map.getTerrain()?.exaggeration ?? 1;
       const mode = cameraRef.current;
+      scene.showVehicle = mode !== "cockpit";
+      scene.vehicleClass = vehicleStore.get()?.vehicleClass ?? "plane";
       if (mode === "chase") {
         const back = CHASE_BACK_M / 111_320;
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
