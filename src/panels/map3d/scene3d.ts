@@ -18,15 +18,42 @@ precision mediump float;
 uniform vec4 u_color;
 out vec4 o;
 void main() { o = u_color; }`;
+// Lines: each vertex carries its segment's two ends and is pushed sideways in screen space, so a
+// line keeps its width in pixels from any angle (a flat ribbon would vanish edge-on).
+const LINE_VS = `#version 300 es
+uniform mat4 u_m;
+uniform vec2 u_vp;     // viewport, pixels
+uniform float u_width; // line width, pixels
+in vec3 a_a;
+in vec3 a_b;
+in float a_end;  // 0: this vertex is at a, 1: at b
+in float a_side; // -1 or 1
+void main() {
+  vec4 a = u_m * vec4(a_a, 1.0);
+  vec4 b = u_m * vec4(a_b, 1.0);
+  // An end behind the camera is moved along the segment to just in front of it.
+  const float NEAR = 1e-6;
+  if (a.w < NEAR && b.w >= NEAR) a = mix(a, b, (NEAR - a.w) / (b.w - a.w));
+  else if (b.w < NEAR && a.w >= NEAR) b = mix(b, a, (NEAR - b.w) / (a.w - b.w));
+  vec4 p = a_end < 0.5 ? a : b;
+  // The segment's direction in pixels, its normal, then back to clip units.
+  vec2 d = (b.xy / b.w - a.xy / a.w) * u_vp;
+  d = dot(d, d) > 0.0 ? normalize(d) : vec2(1.0, 0.0);
+  vec2 off = vec2(-d.y, d.x) * u_width / u_vp; // half the width each side, in NDC (2 per viewport)
+  gl_Position = p + vec4(off * a_side * p.w, 0.0, 0.0);
+}`;
 
 /** Map data colors (not UI chrome): the same in every theme. */
 const VEHICLE = [1.0, 0.85, 0.1, 1];
 const TRAIL = [0.85, 0.2, 0.75, 0.9];
 const MISSION = [1.0, 1.0, 1.0, 0.9];
 const DROP = [1.0, 0.85, 0.1, 0.6];
-/** Ribbon widths and the vehicle's size, in screen pixels at the vehicle. */
-const RIBBON_PX = 3;
+/** Line widths, in screen pixels; the vehicle's size, in screen pixels at the vehicle. */
+const LINE_PX = 3;
+const DROP_PX = 1.5;
 const VEHICLE_PX = 28;
+/** A line's parts behind the terrain are still drawn, this much fainter. */
+const HIDDEN_ALPHA = 0.35;
 
 export class Scene3d implements CustomLayerInterface {
   readonly id = "scene3d";
@@ -38,6 +65,7 @@ export class Scene3d implements CustomLayerInterface {
   private map: MlMap | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private prog: WebGLProgram | null = null;
+  private lineProg: WebGLProgram | null = null;
   private buf: WebGLBuffer | null = null;
 
   onAdd(map: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
@@ -50,17 +78,22 @@ export class Scene3d implements CustomLayerInterface {
       g.compileShader(s);
       return s;
     };
-    const p = g.createProgram()!;
-    g.attachShader(p, sh(g.VERTEX_SHADER, VS));
-    g.attachShader(p, sh(g.FRAGMENT_SHADER, FS));
-    g.linkProgram(p);
-    this.prog = p;
+    const link = (vs: string) => {
+      const p = g.createProgram()!;
+      g.attachShader(p, sh(g.VERTEX_SHADER, vs));
+      g.attachShader(p, sh(g.FRAGMENT_SHADER, FS));
+      g.linkProgram(p);
+      return p;
+    };
+    this.prog = link(VS);
+    this.lineProg = link(LINE_VS);
     this.buf = g.createBuffer();
   }
 
   onRemove() {
     if (this.gl) {
       this.gl.deleteProgram(this.prog);
+      this.gl.deleteProgram(this.lineProg);
       this.gl.deleteBuffer(this.buf);
     }
     this.gl = this.map = null;
@@ -70,7 +103,7 @@ export class Scene3d implements CustomLayerInterface {
     const g = gl as WebGL2RenderingContext;
     const map = this.map;
     const origin = this.pose ?? (this.mission[0] ? { lon: this.mission[0][0], lat: this.mission[0][1], alt: this.mission[0][2] } : null);
-    if (!map || !this.prog || !origin) return;
+    if (!map || !this.prog || !this.lineProg || !origin) return;
     const ex = map.getTerrain()?.exaggeration ?? 1;
     const o = MercatorCoordinate.fromLngLat([origin.lon, origin.lat], 0);
     const unit = o.meterInMercatorCoordinateUnits();
@@ -88,46 +121,74 @@ export class Scene3d implements CustomLayerInterface {
     for (let i = 0; i < 12; i++) mo[i] = m[i];
     for (let r = 0; r < 4; r++) mo[12 + r] = m[r] * o.x + m[4 + r] * o.y + m[12 + r];
 
-    g.useProgram(this.prog);
-    g.uniformMatrix4fv(g.getUniformLocation(this.prog, "u_m"), false, mo);
-    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
-    const loc = g.getAttribLocation(this.prog, "a_pos");
-    g.enableVertexAttribArray(loc);
-    g.vertexAttribPointer(loc, 3, g.FLOAT, false, 0, 0);
-    g.enable(g.DEPTH_TEST);
-    g.depthFunc(g.LEQUAL);
     g.enable(g.BLEND);
     g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
-    const draw = (verts: number[], color: number[], mode: number) => {
-      if (verts.length < 6) return;
-      g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
-      g.uniform4fv(g.getUniformLocation(this.prog!, "u_color"), color);
-      g.drawArrays(mode, 0, verts.length / 3);
-    };
-    const halfW = (RIBBON_PX / 2) * mpp * unit;
-    draw(ribbon(this.mission.map((p) => rel(...p)), halfW), MISSION, g.TRIANGLES);
-    draw(ribbon(this.trail.map((p) => rel(...p)), halfW), TRAIL, g.TRIANGLES);
+    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
+    g.enable(g.DEPTH_TEST);
+
+    // Lines: always seen. The parts in front of the terrain first, then the hidden parts fainter
+    // (they pass only where the terrain is nearer, so nothing is drawn twice).
+    const lp = this.lineProg;
+    g.useProgram(lp);
+    g.uniformMatrix4fv(g.getUniformLocation(lp, "u_m"), false, mo);
+    const attrs = ([["a_a", 3, 0], ["a_b", 3, 3], ["a_end", 1, 6], ["a_side", 1, 7]] as const).map(([name, size, off]) => {
+      const loc = g.getAttribLocation(lp, name);
+      g.enableVertexAttribArray(loc);
+      g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
+      return loc;
+    });
+    g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
+    const lines: [number[], number[], number][] = [
+      [segments([this.mission.map((p) => rel(...p))]), MISSION, LINE_PX],
+      [segments([this.trail.map((p) => rel(...p))]), TRAIL, LINE_PX],
+    ];
     if (this.pose) {
       const v = this.pose;
       const ground = map.queryTerrainElevation([v.lon, v.lat]);
-      if (ground !== null) draw([0, 0, v.alt * ex * unit, 0, 0, ground * unit], DROP, g.LINES);
+      if (ground !== null) lines.push([segments([[[0, 0, v.alt * ex * unit], [0, 0, ground * unit]]]), DROP, DROP_PX]);
+    }
+    for (const [hidden, func] of [[false, g.LEQUAL], [true, g.GREATER]] as const) {
+      g.depthFunc(func);
+      g.depthMask(!hidden);
+      for (const [verts, color, px] of lines) {
+        if (!verts.length) continue;
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
+        g.uniform1f(g.getUniformLocation(lp, "u_width"), px * devicePixelRatio);
+        g.uniform4fv(g.getUniformLocation(lp, "u_color"), hidden ? [color[0], color[1], color[2], color[3] * HIDDEN_ALPHA] : color);
+        g.drawArrays(g.TRIANGLES, 0, verts.length / 8);
+      }
+    }
+    g.depthMask(true);
+    for (const loc of attrs) g.disableVertexAttribArray(loc);
+
+    if (this.pose) {
+      g.useProgram(this.prog);
+      g.uniformMatrix4fv(g.getUniformLocation(this.prog, "u_m"), false, mo);
+      const loc = g.getAttribLocation(this.prog, "a_pos");
+      g.enableVertexAttribArray(loc);
+      g.vertexAttribPointer(loc, 3, g.FLOAT, false, 0, 0);
       g.disable(g.DEPTH_TEST); // always seen, as the 2D map's icon
-      draw(vehicleShape(v, VEHICLE_PX * mpp, ex, unit), VEHICLE, g.TRIANGLES);
+      const verts = vehicleShape(this.pose, VEHICLE_PX * mpp, ex, unit);
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
+      g.uniform4fv(g.getUniformLocation(this.prog, "u_color"), VEHICLE);
+      g.drawArrays(g.TRIANGLES, 0, verts.length / 3);
+      g.disableVertexAttribArray(loc);
     }
     g.disable(g.BLEND);
   }
 }
 
-/** Flat ribbons (triangles) along a line: half width `w`, Mercator units. */
-function ribbon(pts: [number, number, number][], w: number): number[] {
+/** Two triangles per segment of each polyline, widened on screen by the line shader: per vertex
+ * the segment's ends a and b, which end it sits at, and its side (8 floats). */
+export function segments(polylines: [number, number, number][][]): number[] {
   const out: number[] = [];
-  for (let i = 0; i + 1 < pts.length; i++) {
-    const [a, b] = [pts[i], pts[i + 1]];
-    const dx = b[0] - a[0], dy = b[1] - a[1];
-    const len = Math.hypot(dx, dy) || 1;
-    const nx = (-dy / len) * w, ny = (dx / len) * w;
-    const q = [a[0] + nx, a[1] + ny, a[2], a[0] - nx, a[1] - ny, a[2], b[0] + nx, b[1] + ny, b[2], b[0] - nx, b[1] - ny, b[2]];
-    out.push(...q.slice(0, 9), ...q.slice(3, 12));
+  for (const pts of polylines) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      const v = (end: number, side: number) => out.push(...a, ...b, end, side);
+      v(0, 1); v(0, -1); v(1, 1);
+      v(0, -1); v(1, -1); v(1, 1);
+    }
   }
   return out;
 }
