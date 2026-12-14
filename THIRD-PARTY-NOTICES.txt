@@ -46,7 +46,7 @@ PACKAGES
   Source: https://github.com/maplibre/geojson-vt
   License files: LICENSE [T6]
 
-@maplibre/maplibre-gl-style-spec 26.11.0 (npm package)
+@maplibre/maplibre-gl-style-spec 27.1.0 (npm package)
   License: ISC
   Source: https://github.com/maplibre/maplibre-style-spec
   License files: LICENSE.txt [T7]
@@ -96,17 +96,17 @@ csstype 3.2.4 (npm package)
   Source: https://github.com/frenic/csstype
   License files: LICENSE [T15]
 
-dockview 8.11.0 (npm package)
+dockview 8.11.1 (npm package)
   License: MIT
   Source: git+https://github.com/dockview/dockview.git
   License files: LICENCE.md [T16]
 
-dockview-core 8.11.0 (npm package)
+dockview-core 8.11.1 (npm package)
   License: MIT
   Source: git+https://github.com/dockview/dockview.git
   License files: LICENCE.md [T16]
 
-dockview-react 8.11.0 (npm package)
+dockview-react 8.11.1 (npm package)
   License: MIT
   Source: git+https://github.com/dockview/dockview.git
   License files: LICENCE.md [T16]
@@ -131,7 +131,7 @@ kdbush 4.1.0 (npm package)
   Source: git://github.com/mourner/kdbush.git
   License files: LICENSE [T20]
 
-maplibre-gl 6.20.0 (npm package)
+maplibre-gl 6.21.0 (npm package)
   License: BSD-3-Clause
   Source: https://github.com/maplibre/maplibre-gl-js
   License files: LICENSE.txt [T21]
