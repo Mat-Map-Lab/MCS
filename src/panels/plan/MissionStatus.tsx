@@ -22,7 +22,7 @@ import {
 import { ConfirmButton } from "../../shell/ConfirmButton";
 
 /** Mission length: meters shown as km (a mission is usually kilometers long), feet as miles. */
-function formatTotal(m: number, units: Units): string {
+export function formatTotal(m: number, units: Units): string {
   if (units.dist === "m") return `${(m / 1000).toFixed(2)} km`;
   if (units.dist === "ft") return formatQ("dist", m, 0, { ...units, dist: "mi" });
   return formatQ("dist", m, 0, units);

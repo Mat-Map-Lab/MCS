@@ -15,6 +15,10 @@
 .graph-wp { stroke: var(--border); stroke-width: 1; }
 .graph-wp-sel { stroke: var(--accent); }
 .graph-wp-sel-label { fill: var(--accent); font-weight: 600; }
+.graph-survey-band { fill: var(--survey); opacity: 0.08; }
+.graph-survey-band.graph-survey-sel { fill: var(--accent); opacity: 0.16; }
+.graph-survey-edge { stroke: var(--survey); stroke-width: 1; opacity: 0.6; }
+.graph-survey-label { fill: var(--survey); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-panel); stroke-width: 3px; stroke-linejoin: round; }
 .graph-cross { stroke: var(--text-muted); stroke-width: 1; }
 /* A DO_JUMP's leg: a faint band under the series, a bracket and label along the top. */
 .graph-jump-band { fill: var(--jump); opacity: 0.08; }

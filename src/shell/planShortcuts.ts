@@ -16,8 +16,11 @@ export function handlePlanKey(e: KeyboardEvent, active: boolean) {
   // A window open over the app (Jump to, KML import…): its keys are its own, wherever the focus
   // is in it (a button) or behind it (the page body after a click on the window's background).
   const modal = (target?.ownerDocument ?? document).querySelector(".modal-backdrop");
-  // Overlay mode edits no list: undo / delete would act on one that isn't shown.
+  // Overlay mode edits no list: undo / delete would act on one that isn't shown. Survey mode
+  // edits the mission through its surveys: undo / redo, but no select-all / delete of rows it
+  // doesn't show.
   if (typing || modal || planModeStore.get() === "overlay") return;
+  const survey = planModeStore.get() === "survey";
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
   if (ctrl && key === "z" && !e.shiftKey) {
@@ -26,6 +29,8 @@ export function handlePlanKey(e: KeyboardEvent, active: boolean) {
   } else if (ctrl && (key === "y" || (key === "z" && e.shiftKey))) {
     e.preventDefault();
     redo();
+  } else if (survey) {
+    return;
   } else if (ctrl && key === "a") {
     e.preventDefault();
     selectMany(activePlanStore.get().items.map((i) => i.uid));

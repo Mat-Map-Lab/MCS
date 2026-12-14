@@ -60,6 +60,14 @@ const MIN_LEG_PX = 48;
 /** How near (px) to a leg's line a right-click counts as on the leg. */
 const LEG_HIT_PX = 6;
 
+/** The survey a PLAN mission row belongs to (planStore's `survey`), if any. */
+const surveyOf = (it: MissionItem | undefined) => (it as { survey?: number } | undefined)?.survey;
+/** Item `i` is a survey row after the first of its block. */
+const insideSurvey = (items: readonly MissionItem[], i: number) => {
+  const g = surveyOf(items[i]);
+  return g !== undefined && i > 0 && surveyOf(items[i - 1]) === g;
+};
+
 /** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
  *  continuous across the antimeridian. */
 function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
@@ -243,8 +251,10 @@ export class MissionOverlay {
     this.updateExtras(home, items);
     this.updateLockedLegs(path, home, items);
 
-    // Item markers (positional items only), reusing marker objects by position in the list.
-    const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it));
+    // Item markers (positional items only), reusing marker objects by position in the list. A
+    // survey's waypoints (PLAN: one row in the table) have none: its path is drawn, and its area
+    // is edited in Survey mode.
+    const shown = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && surveyOf(it) === undefined);
     while (this.slots.length > shown.length) this.slots.pop()!.marker.remove();
     shown.forEach(({ it, index }, k) => {
       let slot = this.slots[k];
@@ -282,7 +292,8 @@ export class MissionOverlay {
       this.home = null;
     }
 
-    if (this.opts.onInsert) this.updateInserts(path, this.curves);
+    // No ⊕ inside a survey (its rows are made from its settings): only into it, and out of it.
+    if (this.opts.onInsert) this.updateInserts(path, this.curves, (end) => insideSurvey(items, end));
   }
 
   /** Dashed extras: a circle for each item's loiter / acceptance radius, and a line from where
@@ -513,8 +524,8 @@ export class MissionOverlay {
   }
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
-  private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>) {
-    const legs = path.slice(1).map((q, k) => ({ p: path[k], q }));
+  private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
+    const legs = path.slice(1).map((q, k) => ({ p: path[k], q })).filter(({ q }) => !skip(q.index));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
       let slot = this.inserts[k];

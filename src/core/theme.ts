@@ -13,7 +13,7 @@ export type ThemeVar =
   | "bg" | "bg-panel" | "bg-raised" | "bg-input" | "bg-bar" | "topbar-top" | "topbar-bottom"
   | "border" | "row-line"
   | "text" | "text-muted"
-  | "accent" | "accent-dim" | "danger" | "danger-dim" | "warn" | "jump" | "loiter"
+  | "accent" | "accent-dim" | "danger" | "danger-dim" | "warn" | "jump" | "loiter" | "survey"
   | "chip" | "led-off" | "connect-bg" | "disconnect-bg";
 
 export interface Theme {
@@ -44,6 +44,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "warn", label: "Warning", group: "Highlights" },
   { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
+  { key: "survey", label: "Survey areas", group: "Highlights", hint: "PLAN's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
   { key: "chip", label: "Badges", group: "Highlights", hint: "Small status badges" },
   { key: "led-off", label: "Lights off", group: "Highlights", hint: "Indicator lights that are off" },
   { key: "connect-bg", label: "Connect button", group: "Highlights", hint: "The CONNECT button (not connected)" },
@@ -74,6 +75,7 @@ export const DEFAULT_THEME: Theme = {
     "warn": "#f0b030",
     "jump": "#ff9f43",
     "loiter": "#e879f9",
+    "survey": "#ff9f43",
     "chip": "#34383e",
     "led-off": "#4a4f56",
     "connect-bg": "#3a2020",
@@ -106,6 +108,7 @@ export const SUNLIGHT_THEME: Theme = {
     "warn": "#8f5300",
     "jump": "#b34d00",
     "loiter": "#a21caf",
+    "survey": "#b34d00",
     "chip": "#c8c8c8",
     "led-off": "#7a7a7a",
     "connect-bg": "#ffcccc",
