@@ -1,0 +1,14 @@
+[package]
+name = "mcs-dataflash"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# TypeScript types for the UI, generated from the Rust types (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+ts = ["dep:ts-rs"]

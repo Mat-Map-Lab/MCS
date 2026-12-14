@@ -11,7 +11,7 @@
 // the UI's code.
 import type { FunctionComponent } from "react";
 import { lazyRetry } from "../core/lazyRetry";
-import { DEMO } from "../core/platform";
+import { DEMO, PLANNER } from "../core/platform";
 import { notInDemoPanel } from "../shell/NotInDemo";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
@@ -22,8 +22,9 @@ import { StatusPanel } from "./status/StatusPanel";
 import { moduleOf } from "./instances";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
 
-/** The screen a module belongs to (its column in the tab-bar right-click menu). */
-export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug";
+/** The screen a module belongs to (its column in the tab-bar right-click menu). "log": LOG
+ *  REVIEW's own panels, which are not in MODULES (logReview/LogReview.tsx: offered there only). */
+export type ModuleHome = "data" | "plan" | "vehicle" | "system" | "sim" | "debug" | "log";
 
 export interface PanelDef {
   /** Unique id across MCS; used in saved layouts, so don't rename casually. */
@@ -75,6 +76,7 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "system", label: "System" },
   { id: "sim", label: "Simulation" },
   { id: "debug", label: "Debug" },
+  { id: "log", label: "Log Review" },
 ];
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
@@ -96,8 +98,10 @@ const SimSetupPanel = lazyModule(() => import("./sim/SimSetupPanel").then((m) =>
 const SimLogPanel = lazyModule(() => import("./sim/SimLogPanel").then((m) => m.SimLogPanel));
 const SystemLogPanel = lazyModule(() => import("./debug/SystemLogPanel").then((m) => m.SystemLogPanel));
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
+const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((m) => m.JoystickPanel));
 
-/** Every module. The DATA and PLAN screens both offer all of them (tab-bar right-click). */
+/** Every module. Every workspace screen offers all of them (tab-bar right-click). LOG REVIEW's
+ *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
 export const MODULES: PanelDef[] = ([
   // ---- native to DATA
   { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
@@ -136,6 +140,9 @@ export const MODULES: PanelDef[] = ([
   // ---- native to SYSTEM
   // Buttons / switches for logic functions (SYSTEM > Logic Functions) and their active lights.
   { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system", notInDemo: true },
+  // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
+  // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.
+  ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
   // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
   { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
@@ -147,8 +154,12 @@ export const MODULES: PanelDef[] = ([
   { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug", notInDemo: true },
 ] satisfies PanelDef[]).map((m): PanelDef => (DEMO && m.notInDemo ? { ...m, component: notInDemoPanel(m.title) } : m));
 
-/** A module by its id, or by the id of one of its panel instances ("quick~…"). */
-export const moduleDef = (id: string) => MODULES.find((m) => m.id === moduleOf(id));
+/** A module of `panels` (a workspace's own list: WorkspaceDef.panels) by its id, or by the id of
+ *  one of its panel instances ("quick~…"). */
+export const panelDefIn = (panels: PanelDef[], id: string) => panels.find((m) => m.id === moduleOf(id));
+
+/** A module of MODULES by its id, or by the id of one of its panel instances ("quick~…"). */
+export const moduleDef = (id: string) => panelDefIn(MODULES, id);
 
 /** Old panel ids in saved layouts → current ids (PLAN had its own copy of Messages). */
 export const MODULE_ID_ALIASES: Record<string, string> = { planMessages: "messages" };

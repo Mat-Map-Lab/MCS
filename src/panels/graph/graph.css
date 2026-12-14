@@ -2,7 +2,7 @@
    the registry loads only when the panel first shows, so these rules stay out of the startup CSS. */
 .graph-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .graph-legend { display: inline-flex; gap: 10px; white-space: nowrap; }
-.graph-legend i, .graph-tip i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+.graph-legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
 .graph-status { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .graph-plot { position: relative; flex: 1; min-height: 60px; overflow: hidden; cursor: crosshair; }
 .graph-plot svg { display: block; }
@@ -15,6 +15,10 @@
 .graph-wp { stroke: var(--border); stroke-width: 1; }
 .graph-wp-sel { stroke: var(--accent); }
 .graph-wp-sel-label { fill: var(--accent); font-weight: 600; }
+.graph-survey-band { fill: var(--survey); opacity: 0.08; }
+.graph-survey-band.graph-survey-sel { fill: var(--accent); opacity: 0.16; }
+.graph-survey-edge { stroke: var(--survey); stroke-width: 1; opacity: 0.6; }
+.graph-survey-label { fill: var(--survey); font-size: 11px; font-weight: 600; paint-order: stroke; stroke: var(--bg-panel); stroke-width: 3px; stroke-linejoin: round; }
 .graph-cross { stroke: var(--text-muted); stroke-width: 1; }
 /* A DO_JUMP's leg: a faint band under the series, a bracket and label along the top. */
 .graph-jump-band { fill: var(--jump); opacity: 0.08; }
@@ -30,8 +34,3 @@
 .graph-ground-mark text { fill: #000; font-size: 11px; font-weight: 700; pointer-events: none; }
 .graph-ground-mark.danger circle { fill: var(--danger); }
 .graph-ground-mark.danger text { fill: #fff; }
-.graph-tip {
-  position: absolute; top: 20px; pointer-events: none; padding: 4px 8px; white-space: nowrap;
-  background: var(--bg-raised); border: 1px solid var(--border); border-radius: 4px; color: var(--text);
-  font-variant-numeric: tabular-nums;
-}

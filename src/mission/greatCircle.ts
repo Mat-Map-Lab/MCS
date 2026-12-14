@@ -6,6 +6,9 @@ const STEP_DEG = 0.1; // ~11 km: the chord is within a few meters of the arc
 const MAX_STEPS = 512;
 
 /** Longitude in -180..180. In-range values are returned unchanged (no rounding). */
+/** `lon` moved by whole turns to within 180° of `ref` (continuous with it across the antimeridian). */
+export const unwrapLon = (ref: number, lon: number): number => ref + ((((lon - ref + 180) % 360) + 360) % 360) - 180;
+
 export function wrapLon(lon: number): number {
   if (!Number.isFinite(lon) || (lon >= -180 && lon <= 180)) return lon;
   return ((((lon + 180) % 360) + 360) % 360) - 180;
@@ -54,6 +57,26 @@ export function greatCirclePath(pts: LonLat[]): LonLat[] {
     out.push([nearLon(p[0], out[out.length - 1][0]), p[1]]);
   });
   return out;
+}
+
+/** The point a fraction `t` (0..1) of the way along the great circle from `a` to `b`, as
+ *  greatCirclePath draws it (longitude in -180..180). The two ends come back as given. */
+export function greatCirclePoint(a: LonLat, b: LonLat, t: number): LonLat {
+  if (t <= 0) return [wrapLon(a[0]), a[1]];
+  if (t >= 1) return [wrapLon(b[0]), b[1]];
+  const va = toVec(a);
+  let vb = toVec(b);
+  let d = angle(va, vb);
+  if (Math.PI - d < 1e-9) {
+    // Exactly opposite points: nudge the end as greatCirclePath does, so both pick the same way.
+    vb = toVec([b[0], b[1] > 0 ? b[1] - 1e-5 : b[1] + 1e-5]);
+    d = angle(va, vb);
+  }
+  if (d < 1e-12) return [wrapLon(a[0]), a[1]];
+  const wa = Math.sin((1 - t) * d) / Math.sin(d);
+  const wb = Math.sin(t * d) / Math.sin(d);
+  const [x, y, z] = [0, 1, 2].map((n) => wa * va[n] + wb * vb[n]);
+  return [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD];
 }
 
 /** Halfway along the great circle from `a` to `b` (longitude in -180..180), e.g. for a leg's label. */

@@ -61,24 +61,25 @@ describe("every setting has a place", () => {
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
       "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
-      "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "hud.aoaZones.v1",
-      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1",
-      "imu.rate", "imu.view", "imu.window", "layout.hud.grid", "layout.hud.preview",
+      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.gcsSysid", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
+      "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "logReview.drawer", "logReview.lastDir", "logReview.levels", "logReview.messages", "logReview.mission", "logReview.recent", "logReview.split", "logReview.view", "dronecan.checkUpdates", "dronecan.options.v1", "dronecan.port", "dronecan.tab", "hud.aoaZones.v1",
+      "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1",
+      "imu.rate", "imu.view", "imu.window", "joystick.setups.v3", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
       "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
-      "map.overlays", "map.sectional", "map.type", "map.view", "params.favourites", "params.groupTab", "params.groups",
+      "map.overlays", "map.sectional", "map.type", "map.view", "net.migrated.v1", "params.favourites", "params.groupTab", "params.groups",
       "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
-      "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.view", "plugin.panel.id",
-      "profiles.presets.v1", "quick.colors", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
+      "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
+      "profiles.presets.v1", "quick.colors", "relay.config.v1", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
-      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "system.keepAwake", "system.page", "theme.current.v1",
+      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "speech.alerts.v1", "speech.voice.v1", "system.keepAwake", "system.page", "theme.current.v1",
       "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record",
       "tuning.rate", "tuning.series.v1", "tuning.window", "ui.locked", "units", "units.v2", "vehicle.page",
     ];
-    // The Mission table's column choice: columns now show when some item uses them.
-    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols"];
+    // The Mission table's column choice: columns now show when some item uses them. LOG REVIEW's
+    // drawer and its splitter: its panels are now dockable (their places are its layout).
+    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols", "logReview.drawer", "logReview.split"];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
     expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);
@@ -130,10 +131,36 @@ describe("export and import", () => {
     // The screen list as the first computer showed it (built-ins it hadn't saved slot in after
     // the built-in before them, so MINE ends up last there too).
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
-      "data:FLY", "plan:PLAN", "vehicle:VEHICLE", "system:SYSTEM", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
+      "data:FLY", "plan:PLAN", "vehicle:VEHICLE", "logReview:LOG REVIEW", "system:SYSTEM", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
     ]);
     const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
     expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);
+  });
+
+  it("round trips the speed tape mode, and distinguishes an older profile from a saved default", async () => {
+    const key = "hud.speedSource.v1";
+    put(key, "reported");
+    await boot();
+    const saved = P.buildProfile("Reported speed", new Set(["hud"]));
+    expect(saved.parts[0]?.settings?.[key]).toBe("reported");
+
+    put(key, "synthetic");
+    await boot();
+    await importAll(saved);
+    expect(get(key)).toBe("reported");
+
+    const withoutMode = { format: "mcs-ui-profile", version: 1, name: "HUD", parts: [
+      { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"] },
+    ] };
+    await boot();
+    await importAll(withoutMode);
+    expect(get(key)).toBe("reported");
+
+    await boot();
+    await importAll({ ...withoutMode, parts: [{ ...withoutMode.parts[0], knows: ["hud.layout.v1", key] }] });
+    await boot();
+    const { getSpeedTapeSource } = await import("../panels/hud/tapeStyle");
+    expect(getSpeedTapeSource()).toBe("autopilot");
   });
 
   it("only touches the chosen parts; a chosen part's settings the profile lacks go back to defaults", async () => {
@@ -186,6 +213,40 @@ describe("export and import", () => {
     ] });
     expect(get("layout.flightData.v2")).toEqual(layout("map"));
     expect(get("quick.fields@quick~old")).toBeUndefined();
+  });
+});
+
+describe("MCS defaults (built in)", () => {
+  it("puts screens, layouts and settings back to default; keeps your screens, logic, saved presets and This computer settings", async () => {
+    // A theme saved by an older MCS (its "MCS Default" colors as they were then).
+    put("theme.current.v1", { name: "MCS Default", scheme: "dark", fontSize: 13, colors: { "connect-bg": "#2b3a1c" } });
+    put("theme.presets.v1", [{ name: "Mine", scheme: "dark", fontSize: 13, colors: {} }]);
+    put("layout.flightData.v2", layout("hud", "quick~old"));
+    put("quick.fields@quick~old", ["x"]);
+    put("quick.fields", ["alt"]);
+    put("units.v2", { speed: "kts" });
+    put("params.groups", [{ name: "G", params: ["X"] }]);
+    put("plan.surveys.v1", [{ id: 1, name: "Field", area: [[40, -87], [40, -86.99], [40.01, -86.99]], settings: {} }]);
+    put("conn.port", "COM7");
+    put("screens.v1", [{ id: "plan", label: "MY PLAN", icon: "⌖", kind: "workspace", builtIn: true }, { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, hidden: true }, { id: "s1", label: "MINE", icon: "◫", kind: "workspace", template: "empty" }]);
+    await boot({ rules: [rule({ name: "Mine", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] })] });
+    const plan = await importAll(P.defaultsProfile());
+    expect(plan.warnings).toEqual([]);
+    expect(get("theme.current.v1")).toBeUndefined();
+    expect(get("layout.flightData.v2")).toBeUndefined();
+    expect(get("quick.fields@quick~old")).toBeUndefined();
+    expect(get("quick.fields")).toBeUndefined();
+    expect(get("units.v2")).toBeUndefined();
+    // Kept: saved by name, or this computer's.
+    expect(get("theme.presets.v1")).toHaveLength(1);
+    expect(get("params.groups")).toHaveLength(1);
+    expect(get("plan.surveys.v1")).toHaveLength(1);
+    expect(get("conn.port")).toBe("COM7");
+    const screens = get("screens.v1") as { id: string; label: string; hidden?: boolean }[];
+    expect(screens[0]).toMatchObject({ id: "data", label: "DATA", hidden: false });
+    expect(screens.find((s) => s.id === "plan")?.label).toBe("PLAN");
+    expect(screens.some((s) => s.id === "s1")).toBe(true);
+    expect(app.engine.rulesStore.get().map((r) => r.name)).toEqual(["Mine"]);
   });
 });
 

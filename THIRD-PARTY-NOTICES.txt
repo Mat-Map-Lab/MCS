@@ -1465,6 +1465,11 @@ smallvec 1.16.6 (Rust crate)
   Source: https://github.com/smallvec/smallvec
   License files: LICENSE-APACHE [T42], LICENSE-MIT [T191]
 
+socket2 0.6.5 (Rust crate)
+  License: MIT OR Apache-2.0
+  Source: https://github.com/rust-lang/socket2
+  License files: LICENSE-APACHE [T42], LICENSE-MIT [T57]
+
 softbuffer 0.4.8 (Rust crate)
   License: MIT OR Apache-2.0
   Source: https://github.com/rust-windowing/softbuffer
@@ -1967,6 +1972,11 @@ zvariant_utils 4.2.0 (Rust crate)
   License: MIT
   Source: https://github.com/z-galaxy/zbus/
   License files: LICENSE [T34]
+
+dronecan/DSDL a63c1cb6dc49 (vendored data)
+  License: MIT
+  Source: https://github.com/dronecan/DSDL/tree/a63c1cb6dc49d3950797f4eb61661f8f9677c0c2
+  License files: LICENSE [T233]
 
 ==============================================================================
 LICENSE TEXTS
@@ -16451,3 +16461,27 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+----- [T233] -----
+
+The MIT License (MIT)
+
+Copyright (c) 2014-2015 Pavel Kirienko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

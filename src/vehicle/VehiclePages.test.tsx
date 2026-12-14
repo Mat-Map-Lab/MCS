@@ -8,10 +8,15 @@ import { startApp, vehicle, type App } from "../test/harness";
 
 let app: App;
 
+/** `setReply`: what param_set answers (default: the value sent, as a vehicle that took it). */
+let setReply: (value: number) => number = (value) => value;
+
 async function start(params: Record<string, number>, v: VehicleState, meta: Record<string, ParamMeta> = {}) {
   const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 4 : 9, default: null }));
+  setReply = (value) => value;
   app = await startApp({
     reply: (cmd, a) => {
+      if (cmd === "param_set") return setReply(a.value as number);
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: meta };
       if (cmd === "param_set") return a.value;
@@ -234,16 +239,125 @@ describe("Battery Monitor page", () => {
   });
 });
 
+describe("Failsafes page", () => {
+  const params = {
+    FS_THR_ENABLE: 1, FS_THR_VALUE: 975, RC_FS_TIMEOUT: 1, FS_GCS_ENABLE: 0, FS_GCS_TIMEOUT: 5, FS_EKF_ACTION: 1, FS_EKF_THRESH: 0.8,
+    FENCE_ENABLE: 1, FENCE_TYPE: 3, FENCE_ACTION: 1, RCMAP_THROTTLE: 3,
+    BATT_MONITOR: 4, BATT_VOLT_MULT: 10, BATT_CAPACITY: 5000, BATT_LOW_VOLT: 14.1, BATT_CRT_VOLT: 13.2, BATT_LOW_MAH: 0, BATT_CRT_MAH: 0, BATT_FS_LOW_ACT: 2, BATT_FS_CRT_ACT: 1, BATT_FS_VOLTSRC: 0, BATT_ARM_VOLT: 0, BATT2_MONITOR: 0,
+  };
+  const values = (vs: [number, string][]): ParamMeta => ({ displayName: "", description: "", units: "", range: null, increment: null, values: vs, bitmask: [], readOnly: false, rebootRequired: false, user: "Standard" });
+  const meta = {
+    FS_THR_ENABLE: values([[0, "Disabled"], [1, "Enabled always RTL"], [3, "Enabled always Land"]]),
+    FS_GCS_ENABLE: values([[0, "Disabled"], [1, "Enabled always RTL"]]),
+    FS_EKF_ACTION: values([[1, "Land"], [2, "AltHold"]]),
+    FENCE_ACTION: values([[0, "Report Only"], [1, "RTL or Land"]]),
+    FENCE_TYPE: { ...values([]), bitmask: [[0, "Max altitude"], [1, "Circle"], [2, "Polygon"]] },
+    BATT_FS_LOW_ACT: values([[0, "Warn only"], [2, "RTL"]]),
+    BATT_FS_CRT_ACT: values([[0, "Warn only"], [1, "Land"]]),
+  } as Record<string, ParamMeta>;
+  const live = (over: Partial<VehicleState> = {}) => copter({ rcChannels: [1500, 1500, 1100, 1500], batteries: [{ id: 0, voltage: 16, cells: [], current: 5, consumed: null, remaining: 60, temperature: null }], ...over });
+  const lane = (key: string) => document.querySelector(`.fs-lane[data-lane="${key}"]`) as HTMLElement;
+
+  it("draws each failsafe as trigger → action, the ones off as gaps, and writes their settings", async () => {
+    await start(params, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    await waitFor(() => expect(within(lane("radio")).getByText("Enabled always RTL")).toBeInTheDocument());
+    expect(within(lane("radio")).getByText("after 1 s")).toBeInTheDocument();
+    expect(within(lane("radio")).getByText("Throttle (ch 3) 1100 µs")).toBeInTheDocument();
+    expect(within(lane("gcs")).getByText("Nothing happens")).toBeInTheDocument();
+    expect(within(lane("ekf")).getByText("Land")).toBeInTheDocument();
+    expect(within(lane("BATT")).getByText("RTL")).toBeInTheDocument();
+    expect(within(lane("fence")).getByText("RTL or Land")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("FS_GCS_ENABLE"), { target: { value: "1" } });
+    await waitFor(() => expect(within(lane("gcs")).getByText("after 5 s")).toBeInTheDocument());
+    fireEvent.click(within(screen.getByRole("group", { name: "FENCE_TYPE" })).getByLabelText("Polygon"));
+    await waitFor(() => expect(writes()).toEqual([["FS_GCS_ENABLE", 1], ["FENCE_TYPE", 7]]));
+
+    await app.sendTelemetry(live({ rcChannels: [1500, 1500, 900, 1500] })); // receiver's failsafe throttle
+    await waitFor(() => expect(lane("radio")).toHaveClass("tripped"));
+  });
+
+  it("rehearses a lost link: the stage the vehicle would be in at each second", async () => {
+    await start({ ...params, FS_GCS_ENABLE: 1 }, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    const slider = await screen.findByLabelText("Seconds since the link was lost");
+    fireEvent.change(slider, { target: { value: "2" } });
+    await waitFor(() => expect(within(lane("radio")).getByText("Enabled always RTL")).toHaveClass("now"));
+    expect(within(lane("gcs")).queryByText("still flying as before…")).toBeInTheDocument();
+    expect(lane("ekf")).toHaveClass("asleep");
+    fireEvent.change(slider, { target: { value: "6" } });
+    await waitFor(() => expect(within(lane("gcs")).getByText("Enabled always RTL")).toHaveClass("now"));
+    fireEvent.click(screen.getByText("Live"));
+    await waitFor(() => expect(screen.getByText("Throttle (ch 3) 1100 µs")).toBeInTheDocument());
+  });
+
+  it("two quick check box clicks keep each other's bits", async () => {
+    await start(params, live(), meta);
+    const { Failsafes } = await import("./Failsafes");
+    render(<Failsafes />);
+    const bits = within(await screen.findByRole("group", { name: "FENCE_TYPE" }));
+    fireEvent.click(bits.getByLabelText("Polygon")); // 3 → 7
+    fireEvent.click(bits.getByLabelText("Max altitude")); // while that is in flight: 7 → 6
+    await waitFor(() => expect(writes()).toEqual([["FENCE_TYPE", 7], ["FENCE_TYPE", 6]]));
+  });
+
+  it("a write is not sent when another parameter list was loaded while asking", async () => {
+    const ps = await start(params, live({ armed: true }), meta);
+    const { writeSetupParam } = await import("./setupParams");
+    const confirm = async () => {
+      ps.paramStore.set({ ...ps.paramStore.get(), generation: ps.paramStore.get().generation + 1 }); // e.g. Refresh Params meanwhile
+      return true;
+    };
+    await expect(writeSetupParam("FS_THR_ENABLE", 3, confirm)).rejects.toThrow(/Another vehicle or parameter list/);
+    expect(writes()).toEqual([]);
+  });
+
+  it("a staged Full Parameter Tree edit is kept when the vehicle refuses the new value", async () => {
+    const ps = await start(params, live(), meta);
+    ps.setPending("FS_THR_ENABLE", 3);
+    setReply = () => 1; // the vehicle keeps its old value
+    const { writeSetupParam } = await import("./setupParams");
+    await expect(writeSetupParam("FS_THR_ENABLE", 0, async () => true)).rejects.toThrow(/kept FS_THR_ENABLE/);
+    expect(ps.paramStore.get().pending.get("FS_THR_ENABLE")).toBe(3);
+    setReply = (value) => value;
+    await writeSetupParam("FS_THR_ENABLE", 0, async () => true);
+    expect(ps.paramStore.get().pending.has("FS_THR_ENABLE")).toBe(false); // replaced once taken
+  });
+
+  it("the battery failsafe is one editor: the same settings on Failsafes and Battery Monitor, a change on one shows on the other", async () => {
+    await start(params, live(), meta);
+    const labelsOn = () => [...document.querySelectorAll('.batt-fs[data-monitor="BATT"] .setup-field-label')].map((e) => e.textContent);
+    const { Failsafes } = await import("./Failsafes");
+    const { BatteryMonitor } = await import("./BatteryMonitor");
+    let page = render(<Failsafes />);
+    await waitFor(() => expect(labelsOn().length).toBeGreaterThan(0));
+    const onFailsafes = labelsOn();
+    const box = document.querySelector('.batt-fs[data-monitor="BATT"] input[aria-label="BATT_LOW_VOLT"]') as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "14.4" } });
+    fireEvent.blur(box);
+    await waitFor(() => expect(writes()).toEqual([["BATT_LOW_VOLT", 14.4]]));
+    page.unmount();
+
+    page = render(<BatteryMonitor />);
+    await waitFor(() => expect(labelsOn()).toEqual(onFailsafes));
+    await waitFor(() => expect((document.querySelector('.batt-fs input[aria-label="BATT_LOW_VOLT"]') as HTMLInputElement).value).toBe("14.4"));
+    page.unmount();
+  });
+});
+
 describe("where the parameter and file pages are", () => {
   const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
 
-  it("VEHICLE has the parameter and file pages after the hardware pages; SYSTEM has none of them", async () => {
+  it("VEHICLE has the parameter, CAN and file pages after the hardware pages; SYSTEM has none of them", async () => {
     // jsdom has no scrolling; the parameter grid scrolls to the selected row.
     Element.prototype.scrollTo ??= () => {};
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "MAVFTP"]);
+    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor", "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP"]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Full Parameter Tree"));
@@ -252,7 +366,7 @@ describe("where the parameter and file pages are", () => {
 
     const { SystemView } = await import("../shell/SystemView");
     render(<SystemView />);
-    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "Plugins", "Settings"]);
+    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins", "Settings"]);
     // The web demo's marks (src/demo/notInDemo.test.tsx) never show in the desktop app.
     expect(document.querySelector(".not-in-demo")).toBeNull();
   });
@@ -277,5 +391,22 @@ describe("where the parameter and file pages are", () => {
     paramStore.set({ ...paramStore.get(), writing: null });
     await waitFor(() => expect(screen.getByText(/⇪ Write Params \(1\)/).closest("button")?.disabled).toBe(false)); // once it ends
     setup.unmount();
+  });
+});
+
+describe("Hardware ID page", () => {
+  it("lists the sensors the parameters name, decoded", async () => {
+    const icm42688 = 2 | (1 << 3) | (0x34 << 16);
+    await start({ COMPASS_DEV_ID: 97539, INS_ACC_ID: icm42688, INS_GYR_ID: icm42688, BARO1_DEVID: 1 | (0x77 << 8) | (0x0b << 16) }, copter());
+    const { HardwareId } = await import("./HardwareId");
+    render(<HardwareId />);
+    const acc = (await screen.findByText("Accelerometer 1")).closest("tr")!;
+    expect(within(acc).getByText("ICM42688")).toBeInTheDocument();
+    expect(within(acc).getByText("SPI")).toBeInTheDocument();
+    const compass = screen.getByText("Compass 1").closest("tr")!;
+    expect(within(compass).getByText("node 125")).toBeInTheDocument();
+    expect(within(screen.getByText("Barometer 1").closest("tr")!).getByText("0x77")).toBeInTheDocument();
+    expect(screen.getByText(/Read-only, from the parameters/)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
   });
 });

@@ -2,7 +2,9 @@
 // your buttons and switches, logic functions, plugins and settings. A list of pages on the left
 // and the chosen page on the right; pages are entries in PAGES (and imported above).
 import { ButtonsSwitches } from "../system/ButtonsSwitches";
+import { GcsRelay } from "../system/GcsRelay";
 import { LogicFunctions } from "../system/LogicFunctions";
+import { OnlineServices } from "../system/OnlineServices";
 import { PluginsSettings } from "../system/PluginsSettings";
 import { SystemSettings } from "../system/SystemSettings";
 import { PLANNER, WEB } from "../core/platform";
@@ -15,13 +17,15 @@ interface SystemPage {
   label: string;
   description: string;
   page: () => React.ReactElement;
-  /** Runs on the PC only (logic engine, plugins): not in a browser. */
+  /** Runs on the PC only (logic engine, relay, network, plugins): not in a browser. */
   desktopOnly?: boolean;
 }
 
 const ALL_PAGES: SystemPage[] = [
   { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches, desktopOnly: true },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions, desktopOnly: true },
+  { id: "relay", label: "GCS Relay", description: "Share the vehicle link with other ground stations, with or without control", page: GcsRelay, desktopOnly: true },
+  { id: "net", label: "Online services", description: "Online, mirrors only or offline; each outside service, its mirror and what was sent", page: OnlineServices, desktopOnly: true },
   { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings, desktopOnly: true },
   { id: "settings", label: "Settings", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];

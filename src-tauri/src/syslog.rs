@@ -263,6 +263,8 @@ pub struct DebugInfo {
     pub crash_log_tail: Option<String>,
     /// e.g. "windows x86_64".
     pub platform: String,
+    /// Online mode and the requests per outside service since start (no addresses).
+    pub network: String,
 }
 
 /// The last `max` bytes of a text file, starting on a whole line.
@@ -302,6 +304,7 @@ pub async fn debug_info() -> Result<DebugInfo, String> {
             crash_log_tail: crash.as_deref().and_then(|p| tail(p, 16 * 1024)),
             crash_log_file: crash.map(|p| p.display().to_string()),
             platform: format!("{} {}", std::env::consts::OS, std::env::consts::ARCH),
+            network: mcs_net::report(),
         }
     })
     .await

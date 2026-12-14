@@ -114,7 +114,7 @@ function groundTitle(g: TerrainAt | null, zoom: number): string {
     case "downloading":
       return `${base} Downloading this 1° square from terrain.ardupilot.org into the terrain data folder.`;
     case "offline":
-      return `${base} Not in the terrain data folder, and downloads are off (map "Online" box) or the network failed (tried again after 30 s).`;
+      return `${base} Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), ArduPilot terrain is off or waiting for your answer (SYSTEM > Online services), or the network failed (tried again after 30 s).`;
     case "missing":
       return tileZoom(zoom) < TERRAIN_FETCH_MIN_ZOOM
         ? `${base} Not in the terrain data folder. Zoom in to download it.`

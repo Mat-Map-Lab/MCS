@@ -55,6 +55,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::graph_samples,
             super::named_values,
             super::link_status,
+            super::relay_configure,
+            super::relay_status,
             super::arm,
             super::logic::logic_state,
             super::logic::logic_set_rules,
@@ -88,10 +90,20 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::plugin_services::plugin_service_start,
             super::plugin_services::plugin_service_stop,
             super::plugin_services::plugins_mission,
+            super::review::review_open,
+            super::review::review_series,
+            super::review::review_fit,
+            super::review::review_close,
+            super::joystick::joystick_preset,
+            super::joystick::joystick_set_config,
+            super::joystick::joystick_start,
+            super::joystick::joystick_stop,
+            super::joystick::joystick_state,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
+        .manage(super::review::OpenReview::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -420,6 +432,58 @@ fn link_status_reports_the_connection() {
     let (_app, webview, _hub, _port) = app();
     let r = invoke(&webview, "link_status", json!({})).unwrap();
     assert_eq!(r["connected"], json!(true));
+}
+
+/// SYSTEM > GCS Relay: the settings as the UI sends them open an endpoint; a secondary on it gets
+/// the vehicle's telemetry through the Hub, and with control its commands reach the vehicle.
+#[test]
+fn relay_shares_the_link_with_a_secondary_ground_station() {
+    let (_app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    let endpoint = |access: &str| {
+        json!({ "config": { "enabled": true, "endpoints": [{
+            "id": "e1", "enabled": true, "access": access, "answerReads": true, "allowedIps": [],
+            "transport": { "kind": "udpServer", "port": 0, "localOnly": true },
+        }]}})
+    };
+    let status = invoke(&webview, "relay_configure", endpoint("monitor")).unwrap();
+    assert_eq!(status["endpoints"][0]["running"], json!(true), "{status}");
+    let relay_port = status["endpoints"][0]["localPort"].as_u64().unwrap() as u16;
+
+    let gcs = UdpSocket::bind("127.0.0.1:0").unwrap();
+    gcs.connect(("127.0.0.1", relay_port)).unwrap();
+    gcs.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+    let gcs = UdpConfig::from_socket(gcs, UdpMode::Udpout).unwrap().connect::<MavMessage>().unwrap();
+    let me = MavHeader { system_id: 200, component_id: 190, sequence: 0 };
+    let _ = gcs.send(&me, &heartbeat());
+    let heard = wait_until(Duration::from_secs(5), || {
+        let _ = v.send(&H, &battery(77));
+        matches!(gcs.recv(), Ok((h, MavMessage::SYS_STATUS(s))) if h.system_id == 1 && s.battery_remaining == 77)
+    });
+    assert!(heard, "the secondary never got the vehicle's telemetry");
+    let clients = &invoke(&webview, "relay_status", json!({})).unwrap()["endpoints"][0]["clients"];
+    assert_eq!(clients[0]["sysid"], json!(200));
+
+    let arm = MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA {
+        command: MavCmd::MAV_CMD_COMPONENT_ARM_DISARM,
+        param1: 1.0,
+        target_system: 1,
+        target_component: 1,
+        ..Default::default()
+    });
+    let arm_at_vehicle = |rx: &mpsc::Receiver<(MavMessage, Instant)>| {
+        rx.try_iter().any(|(m, _)| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+    };
+    // Monitor: kept from the vehicle.
+    let _ = gcs.send(&me, &arm);
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!arm_at_vehicle(&rx));
+    // Control: sent on.
+    invoke(&webview, "relay_configure", endpoint("control")).unwrap();
+    let _ = gcs.send(&me, &arm);
+    assert!(wait_until(Duration::from_secs(3), || arm_at_vehicle(&rx)), "the secondary's command never reached the vehicle");
+    invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
 }
 
 /// The "telemetry" event is what the logic engine reads: its field names must match
@@ -791,4 +855,137 @@ fn a_plugin_command_needs_its_permission_and_asks_unless_allowed_not_to() {
     invoke(&webview, "logic_answer", json!({ "id": ask["id"], "send": false })).unwrap();
     let r = call.join().unwrap();
     assert_eq!(r["detail"], json!("not sent (the user said no)"), "{r}");
+}
+
+/// LOGS: a DataFlash log opened as the UI does, a field's values for a graph, a fit, closed.
+#[test]
+fn review_bin_open_series_fit_close() {
+    use mcs_dataflash::synth::{Value as W, Writer};
+    let (_app, webview, _hub, port) = app();
+    let mut w = Writer::new();
+    w.units();
+    let att = w.format("ATT", "Qf", "TimeUS,Roll", Some(("sd", "F0")));
+    let mode = w.format("MODE", "QMBB", "TimeUS,Mode,ModeNum,Rsn", None);
+    let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+    let mise = w.format("MISE", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
+    w.msg(msg, &[W::Q(1_000_000), W::Z("ArduCopter V4.6.0 (abc)")]);
+    let f = W::F(0.0);
+    w.msg(mise, &[W::Q(1_200_000), W::H(3), W::H(2), W::H(17), f, f, f, f, W::L(0), W::L(0), f, W::B(3)]);
+    w.msg(mode, &[W::Q(1_000_000), W::B(5), W::B(5), W::B(1)]);
+    for i in 0..100u64 {
+        w.msg(att, &[W::Q(1_000_000 + i * 10_000), W::F(i as f32)]);
+    }
+    let path = std::env::temp_dir().join("mcs-ipc-tests").join(format!("log-{port}.bin"));
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, w.finish()).unwrap();
+
+    let summary = invoke(&webview, "review_open", json!({ "path": path.display().to_string(), "seq": 1 })).unwrap();
+    assert_eq!(summary["firmware"], "ArduCopter");
+    assert_eq!(summary["modes"][0]["name"], "Loiter", "named for the log's firmware");
+    assert_eq!(summary["missionEvents"][0]["name"], "LOITER_UNLIM", "named as PLAN names it");
+    let att = summary["messages"].as_array().unwrap().iter().find(|m| m["name"] == "ATT").unwrap();
+    assert_eq!(att["fields"], json!([{ "name": "Roll", "unit": "deg" }]));
+
+    let series = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll", "NOPE.X"], "from": 0.1, "to": 0.2, "columns": 800 })).unwrap();
+    assert_eq!(series.as_array().unwrap().len(), 1, "unknown fields left out");
+    assert_eq!(series[0]["value"].as_array().unwrap().len(), 13, "the stretch, one past each edge");
+    let fit = invoke(&webview, "review_fit", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0 })).unwrap();
+    assert!((fit[0]["slope"].as_f64().unwrap() - 100.0).abs() < 1e-6, "{fit}");
+
+    invoke(&webview, "review_close", json!({ "seq": 2 })).unwrap();
+    let err = invoke(&webview, "review_series", json!({ "ids": ["ATT.Roll"], "from": 0.0, "to": 1.0, "columns": 10 })).unwrap_err();
+    assert_eq!(err, "No log is open");
+    let err = invoke(&webview, "review_open", json!({ "path": path.with_extension("missing").display().to_string(), "seq": 3 })).unwrap_err();
+    assert!(err.as_str().unwrap().contains("log-"), "names the file: {err}");
+    std::fs::remove_file(&path).ok();
+}
+
+/// The Joystick panel's path: the setup from the UI, turned on for the vehicle, the sticks reach
+/// it as RC_CHANNELS_OVERRIDE (scaled to the RC ranges the UI filled in), and turning it off hands
+/// every channel back to the radio (0); the UI hears both in the `joystick` event.
+#[test]
+fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
+    use mcs_joystick::pad::{FakePads, PadState};
+    let (app, webview, hub, port) = app();
+    let pads = FakePads::gamepad();
+    app.manage(super::joystick::start(app.handle(), hub.clone(), Box::new(pads.clone())));
+    let events: Arc<Mutex<Vec<Value>>> = Arc::default();
+    let e = events.clone();
+    app.listen("joystick", move |ev| e.lock().unwrap().push(serde_json::from_str(ev.payload()).unwrap()));
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+
+    let mut config = invoke(&webview, "joystick_preset", json!({ "firmware": "ArduPlane" })).unwrap();
+    assert_eq!(config["output"], json!("rcOverride"));
+    assert_eq!(config["axes"][0]["device"], json!("xinput:0"));
+    // Without the vehicle's RC ranges it refuses.
+    let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
+    assert!(refused.as_str().unwrap().contains("RC1_MIN"), "{refused}");
+    // It starts with the setup the UI checked, sent with the start.
+    for b in config["axes"].as_array_mut().unwrap() {
+        b["range"] = json!({ "min": 1000, "trim": 1500, "max": 2000 });
+    }
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+
+    // Left stick full up: throttle (channel 3) to RC3_MAX.
+    pads.set("xinput:0", PadState::gamepad([0.0, 1.0, 0.0, 0.0], [0.0; 2], &[]));
+    // The first override that matches within 3 s (a real deadline: the Hub's heartbeats never
+    // stop arriving, and the vehicle may hear nothing at all).
+    let find_override = |want: &dyn Fn(&apm::RC_CHANNELS_OVERRIDE_DATA) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            let left = deadline.checked_duration_since(Instant::now())?;
+            match rx.recv_timeout(left).ok()? {
+                (MavMessage::RC_CHANNELS_OVERRIDE(o), _) if want(&o) => return Some(o),
+                _ => {}
+            }
+        }
+    };
+    let o = find_override(&|o| o.chan3_raw == 2000).expect("no throttle override at the vehicle");
+    assert_eq!((o.target_system, o.target_component), (1, 1));
+    assert_eq!((o.chan1_raw, o.chan2_raw, o.chan4_raw, o.chan5_raw), (1500, 1500, 1500, 0));
+
+    assert_eq!(invoke(&webview, "joystick_stop", json!({})), Ok(Value::Null));
+    let released = find_override(&|o| o.chan3_raw == 0).expect("no release at the vehicle");
+    assert_eq!([released.chan1_raw, released.chan2_raw, released.chan4_raw], [0, 0, 0]);
+    let state = invoke(&webview, "joystick_state", json!({})).unwrap();
+    assert_eq!(state["active"], Value::Null);
+    assert_eq!(state["lastStop"][0], json!("user"));
+    assert!(wait_until(Duration::from_secs(2), || events.lock().unwrap().len() >= 2));
+    let kinds: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["kind"] != json!("devices")).map(|e| e["kind"].clone()).collect();
+    assert_eq!(kinds, vec![json!("started"), json!("stopped")]);
+
+    // A "release" that isn't one is refused: only zeros (Sub: neutral) skip the heartbeat check.
+    assert!(hub.rc_override(hub.link_id(), 1, [1500; 8], true).is_err());
+    assert!(hub.manual_control(hub.link_id(), 1, [0, 0, 1000, 0], 0, true).is_err());
+    assert!(hub.manual_control(hub.link_id(), 1, [0, 0, 500, 0], 1, true).is_err());
+
+    // A takeover of the link's port (DroneCAN SLCAN): the joystick is released first, and no
+    // start gets in until it is over. Here the takeover fails, so the link stays open.
+    pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    let taken: Result<(), String> = hub.take_over_link(|_| {
+        assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null, "released before the takeover");
+        let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
+        assert!(refused.as_str().unwrap().contains("opening or closing"), "{refused}");
+        Err("the autopilot has no SLCAN".into())
+    });
+    assert!(taken.is_err());
+    assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null);
+
+    // Disconnecting while on: the Hub's closing hook sends the whole release on the link first.
+    pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    pads.set("xinput:0", PadState::gamepad([0.0, 1.0, 0.0, 0.0], [0.0; 2], &[]));
+    find_override(&|o| o.chan3_raw == 2000).expect("on again");
+    hub.disconnect();
+    let mut releases = 0;
+    while let Some(o) = find_override(&|_| true) {
+        if o.chan3_raw == 0 {
+            releases += 1;
+        }
+    }
+    assert_eq!(releases, mcs_joystick::runner::RELEASE_SENDS as usize, "the whole release before the link closed");
+    let state = invoke(&webview, "joystick_state", json!({})).unwrap();
+    assert_eq!(state["active"], Value::Null);
 }

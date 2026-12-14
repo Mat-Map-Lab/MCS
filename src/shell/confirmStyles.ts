@@ -66,6 +66,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Do Action", confirmLabel: "Confirm?" },
   },
   {
+    id: "joystickOn", label: "Turn the joystick on (Actions tab, Joystick panel)", where: "Actions tab",
+    hint: "The joystick or gamepad starts driving the vehicle. Turning it off never asks.", def: DOUBLE,
+    sample: { label: "Turn joystick on", confirmLabel: "Drive with the joystick?", className: "primary" },
+  },
+  {
     id: "flyToHere", label: "Fly To Here (map right-click)", where: "Flight map",
     hint: "Switches to Guided and flies to the clicked point at the current altitude", def: DOUBLE,
     sample: { label: "Fly To Here", confirmLabel: "Fly here? Click again" },
@@ -102,7 +107,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Delete screen", confirmLabel: "Click again to delete" },
   },
   {
-    id: "delete", label: "Delete (logic functions, buttons, groups, presets, overlays)", where: "Editing",
+    id: "delete", label: "Delete (logic functions, buttons, groups, presets, overlays, surveys)", where: "Editing",
     hint: "The small delete / remove buttons in editors", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?" },
   },
@@ -114,6 +119,46 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     id: "ftpDelete", label: "Delete a file or folder on the vehicle (VEHICLE > MAVFTP)", where: "Vehicle files",
     hint: "Removes it from the vehicle's storage: there is no undo", def: DOUBLE,
     sample: { label: "Delete", confirmLabel: "Delete it?", className: "danger" },
+  },
+  {
+    id: "motorTest", label: "Spin one motor (VEHICLE > Motor Test)", where: "Vehicle setup",
+    hint: "Spins the motor for real: propellers off first", def: DOUBLE,
+    sample: { label: "Spin A (Motor 1)", confirmLabel: "Spin A? Props off?" },
+  },
+  {
+    id: "motorTestAll", label: "Spin all motors in sequence (VEHICLE > Motor Test)", where: "Vehicle setup",
+    hint: "Spins every motor in turn: propellers off first", def: DOUBLE,
+    sample: { label: "Spin all in sequence", confirmLabel: "Spin all? Props off?", className: "danger" },
+  },
+  {
+    id: "canRestart", label: "Restart a CAN node (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "The device (GPS, compass, ESC…) stops working while it restarts", def: DOUBLE,
+    sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },
+  },
+  {
+    id: "canUpdate", label: "Update a CAN node's firmware (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "The device is out of action until the update ends", def: DOUBLE,
+    sample: { label: "Update", confirmLabel: "Update it?", className: "danger" },
+  },
+  {
+    id: "canParamsReset", label: "Reset a CAN node's parameters to defaults (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "Erases its saved parameters: defaults after it restarts", def: DOUBLE,
+    sample: { label: "Reset to defaults", confirmLabel: "Erase them?", className: "danger" },
+  },
+  {
+    id: "gcsSysid", label: "Change This GCS ID (SYSTEM > Settings, VEHICLE > Failsafes)", where: "Connection",
+    hint: "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides",
+    def: DOUBLE, sample: { label: "Apply", confirmLabel: "Change id?" },
+  },
+  {
+    id: "relayControl", label: "Give a relayed ground station control (SYSTEM > GCS Relay)", where: "Connection",
+    hint: "Lets the ground stations on that endpoint arm, change modes, write missions and parameters", def: DOUBLE,
+    sample: { label: "Full control", confirmLabel: "Allow control?", className: "danger" },
+  },
+  {
+    id: "canSlcan", label: "Switch the autopilot's USB to SLCAN (VEHICLE > DroneCAN)", where: "Vehicle setup",
+    hint: "Closes MAVLink on that port until DroneCAN disconnects", def: DOUBLE,
+    sample: { label: "Connect", confirmLabel: "Switch to SLCAN?", className: "primary" },
   },
 ];
 

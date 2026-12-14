@@ -9,12 +9,16 @@
 //! * `log::…!` lines go to the system log (`syslog`: the System Log panel, `%LOCALAPPDATA%\MCS\mcs.log`).
 
 mod config;
+mod dronecan;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
+mod joystick;
 mod keep_awake;
 mod logic;
+mod net;
 mod plan;
+mod review;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
@@ -32,6 +36,7 @@ use mcs_vehicle::hub::{Hub, HubEvent, LinkStatus};
 use crate::keep_awake::KeepAwake;
 use mcs_vehicle::link::{self, LinkConfig, PortInfo};
 use mcs_vehicle::modes::{self, ModeInfo};
+use mcs_vehicle::relay::{RelayConfig, RelayStatus};
 use mcs_vehicle::sitl::Sitl;
 use mcs_map::srtm::Srtm;
 use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
@@ -74,6 +79,7 @@ async fn list_ports() -> Vec<PortInfo> {
 
 #[tauri::command]
 async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), String> {
+    // A new link replaces the open one: the Hub's closing hook releases the joystick on it first.
     let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || hub.connect(config))
         .await
@@ -82,6 +88,7 @@ async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), S
 
 #[tauri::command]
 async fn disconnect(state: State<'_, AppState>) -> Result<(), String> {
+    // The Hub's closing hook releases the joystick while the link still works.
     let hub = state.hub.clone();
     tauri::async_runtime::spawn_blocking(move || hub.disconnect()).await.map_err(|e| e.to_string())
 }
@@ -208,6 +215,39 @@ async fn set_auto_reconnect(state: State<'_, AppState>, enabled: bool) -> Result
     Ok(())
 }
 
+/// The MAVLink system id MCS sends with (SYSTEM > Settings > Connection, sent by the UI at start
+/// and when changed; 1-255). Applies to an open link straight away.
+#[tauri::command]
+async fn set_gcs_sysid(sysid: u8) -> Result<(), String> {
+    mcs_vehicle::link::set_gcs_sysid(sysid)
+}
+
+/// SYSTEM > GCS Relay: run the endpoints other ground stations connect to (at start, and when
+/// changed). Opening ports and serial devices blocks, so it runs off the UI thread.
+#[tauri::command]
+async fn relay_configure(state: State<'_, AppState>, config: RelayConfig) -> Result<RelayStatus, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().configure(&config))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The relay's endpoints and the ground stations on them.
+#[tauri::command]
+async fn relay_status(state: State<'_, AppState>) -> Result<RelayStatus, String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().status()).await.map_err(|e| e.to_string())
+}
+
+/// Disconnect a ground station from a server endpoint (kept out until the endpoint opens again).
+#[tauri::command]
+async fn relay_kick(state: State<'_, AppState>, endpoint: String, client: u64) -> Result<(), String> {
+    let hub = state.hub.clone();
+    tauri::async_runtime::spawn_blocking(move || hub.relay().kick(&endpoint, client))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings setting,
 /// sent by the UI at start and when changed). The telemetry pump holds or releases it.
 #[tauri::command]
@@ -218,9 +258,7 @@ async fn set_keep_awake(state: State<'_, AppState>, enabled: bool) -> Result<(),
 
 #[tauri::command]
 async fn set_map_online(state: State<'_, AppState>, online: bool) -> Result<(), String> {
-    state.tiles.set_online(online);
-    state.srtm.set_online(online); // terrain downloads follow the maps' "Online" box
-    Ok(())
+    net::set_online_box(&state, online)
 }
 
 /// Whether missing Google / Bing tiles are downloaded (and whether this PC's policy forbids it).
@@ -233,7 +271,7 @@ async fn tile_policy(state: State<'_, AppState>) -> Result<mcs_map::tiles::TileP
 /// PC's policy locks them off; returns the policy now in force.
 #[tauri::command]
 async fn set_commercial_tiles(state: State<'_, AppState>, enabled: bool) -> Result<mcs_map::tiles::TilePolicy, String> {
-    Ok(state.tiles.set_commercial_downloads(enabled))
+    state.tiles.set_commercial_downloads(enabled)
 }
 
 /// The tile servers the user added (SYSTEM > Settings), all of them. Refused as a whole, with the
@@ -253,6 +291,22 @@ async fn move_cursor_by(app: AppHandle, dx: f64, dy: f64) -> Result<(), String> 
     let x = (p.x + dx).round() as i32 - o.x;
     let y = (p.y + dy).round() as i32 - o.y;
     main.set_cursor_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
+}
+
+/// ⚙ > Inspect (dev builds only): the WebView's developer tools for the window that asked.
+/// WebView2's own right-click menu is off (`no_default_context_menu`), so this replaces its Inspect.
+#[tauri::command]
+async fn open_devtools(window: WebviewWindow) -> Result<(), String> {
+    #[cfg(debug_assertions)]
+    {
+        window.open_devtools();
+        Ok(())
+    }
+    #[cfg(not(debug_assertions))]
+    {
+        let _ = window;
+        Err("Developer tools are only in dev builds.".into())
+    }
 }
 
 /// For the map's "VFR chart is N days out of date" advisory (FAA sectional layer).
@@ -354,6 +408,9 @@ ui_events! {
     "plugin-map" => plugin_services::PluginMapChange,
     "plugin-page" => plugin_services::PluginPageMessage,
     "tlog" => tlog::TlogState,
+    "joystick" => mcs_joystick::runner::JoystickEvent,
+    "net-status" => mcs_net::NetStatus,
+    "net-ask" => mcs_net::NetAsk,
 }
 
 /// A vehicle appeared on the link: its system id.
@@ -370,7 +427,7 @@ pub(crate) struct VehicleFound(u8);
 pub(crate) struct GcsMessage(mcs_vehicle::hub::StatusText);
 
 /// Ground heights for the vehicles' terrain requests: the SRTM folder, downloading missing
-/// squares as the Ground readout does (unless the maps' Online box is off).
+/// squares as the Ground readout does (unless MCS is offline).
 fn terrain_source(srtm: Arc<Srtm>) -> mcs_vehicle::terrain::TerrainSource {
     use mcs_map::srtm::{Terrain, tile_name};
     use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
@@ -539,6 +596,8 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
         })
+        // Paste in a text field's right-click menu reads the clipboard (shell/editMenu.ts).
+        .enable_clipboard_access()
         .on_new_window(move |url, features| {
             if !is_app_url(&url) {
                 return NewWindowResponse::Deny;
@@ -566,6 +625,11 @@ fn create_main_window(app: &tauri::App) -> tauri::Result<()> {
             }
         })
         .build()?;
+
+    #[cfg(windows)]
+    no_default_context_menu(&main)?;
+    #[cfg(windows)]
+    no_smartscreen(&main)?;
 
     // Fallback: never leave the window hidden if the page fails to load.
     if !background {
@@ -628,6 +692,7 @@ fn create_popout_window(
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
         // The main window has it off too: `dragDropEnabled` in tauri.conf.json.
         .disable_drag_drop_handler()
+        .enable_clipboard_access()
         .window_features(features)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {
@@ -635,6 +700,10 @@ fn create_popout_window(
         })
         .build()?;
 
+    #[cfg(windows)]
+    no_default_context_menu(&window)?;
+    #[cfg(windows)]
+    no_smartscreen(&window)?;
     #[cfg(windows)]
     destroy_on_js_close(&window)?;
 
@@ -653,6 +722,52 @@ fn create_popout_window(
         }
     });
     Ok(window)
+}
+
+/// No WebView2 right-click menu (Back, Reload, Print, Inspect…): the only right-click menus are
+/// MCS's own (their `contextmenu` handlers still run). Dev tools are under ⚙ > Inspect in dev builds.
+#[cfg(windows)]
+fn no_default_context_menu(window: &WebviewWindow) -> tauri::Result<()> {
+    window.with_webview(|webview| {
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let off = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.Settings())
+                .and_then(|s| s.SetAreDefaultContextMenusEnabled(false))
+        };
+        if let Err(e) = off {
+            log::error!("right-click menu: {e}");
+        }
+    })
+}
+
+/// WebView2's SmartScreen checks send what the WebView opens to Microsoft (RFC #148: always off).
+/// MCS opens only its own pages; links go to the system browser and files are saved by Rust, so
+/// it protects nothing here. `IsReputationCheckingRequired` (ICoreWebView2Settings8, WebView2
+/// 1.0.1722.45+; applies to every WebView of the user data folder, from the next navigation):
+/// <https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2settings8>.
+/// wry's default browser arguments (kept: MCS sets none) also disable `msSmartScreenProtection`.
+#[cfg(windows)]
+fn no_smartscreen(window: &WebviewWindow) -> tauri::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings8;
+    use windows_core::Interface;
+    window.with_webview(|webview| {
+        // SAFETY: COM calls on the WebView's own thread, where `with_webview` runs this.
+        let off = unsafe {
+            webview
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.Settings())
+                .and_then(|s| s.cast::<ICoreWebView2Settings8>())
+                .and_then(|s| s.SetIsReputationCheckingRequired(false))
+        };
+        // An older runtime without the setting: wry's arguments still turn SmartScreen off.
+        if let Err(e) = off {
+            log::warn!("SmartScreen setting: {e}");
+        }
+    })
 }
 
 /// On `window.close()` wry destroys only the WebView inside the window, leaving an empty frame
@@ -702,6 +817,8 @@ pub fn run() {
     startup::mark("rust:main");
     syslog::install();
     install_panic_log();
+    // Online mode before any request: the saved settings and the administrator's policy.
+    net::init();
 
     let tiles = Arc::new(TileStore::at_default_dir());
     let srtm = Arc::new(Srtm::at_default_dir());
@@ -724,6 +841,8 @@ pub fn run() {
         .manage(plugins::PluginHost::new())
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
+        .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(review::OpenReview::default())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -760,6 +879,7 @@ pub fn run() {
             }
             let mission_busy = Arc::new(AtomicBool::new(false));
             app.manage(logic::start(app.handle(), hub.clone(), mission_busy.clone(), logic::store_path()));
+            app.manage(joystick::start(app.handle(), hub.clone(), Box::new(mcs_joystick::pad::SystemPads::default())));
             app.manage(AppState {
                 hub,
                 tiles,
@@ -775,6 +895,9 @@ pub fn run() {
                 ftp_cancel: Arc::default(),
                 keep_awake,
             });
+            // The maps and terrain follow the saved network state; questions and status to the UI.
+            net::apply_state(&app.state::<AppState>(), mcs_net::config::state());
+            net::start(app.handle());
             sim::autostart_from_env(app.handle());
             startup::mark("rust:setup-done");
             Ok(())
@@ -802,8 +925,19 @@ pub fn run() {
             text_file_read,
             text_file_write,
             set_map_online,
+            net::net_status,
+            net::net_overview,
+            net::net_set_state,
+            net::net_set_group,
+            net::net_set_mirror,
+            net::net_answer,
+            net::net_pending_asks,
             set_keep_awake,
             set_auto_reconnect,
+            set_gcs_sysid,
+            relay_configure,
+            relay_status,
+            relay_kick,
             stop_reconnecting,
             map_cache_dir,
             chart_status,
@@ -812,7 +946,27 @@ pub fn run() {
             set_commercial_tiles,
             set_custom_tile_servers,
             move_cursor_by,
+            open_devtools,
             config::params_download,
+            dronecan::dronecan_connect,
+            dronecan::dronecan_disconnect,
+            dronecan::dronecan_state,
+            dronecan::dronecan_inspector,
+            dronecan::dronecan_inspect,
+            dronecan::dronecan_stats,
+            dronecan::dronecan_message_types,
+            dronecan::dronecan_set_filter,
+            dronecan::dronecan_params_read,
+            dronecan::dronecan_params_cancel,
+            dronecan::dronecan_param_set,
+            dronecan::dronecan_param_opcode,
+            dronecan::dronecan_restart,
+            dronecan::dronecan_update,
+            dronecan::dronecan_update_cancel,
+            dronecan::dronecan_find_update,
+            dronecan::dronecan_check_updates,
+            dronecan::dronecan_passthrough_start,
+            dronecan::dronecan_passthrough_stop,
             ftp::ftp_list,
             ftp::ftp_download,
             ftp::ftp_upload,
@@ -863,6 +1017,11 @@ pub fn run() {
             logic::logic_answer,
             logic::logic_plan_reply,
             logic::logic_set_hold_in_playback,
+            joystick::joystick_preset,
+            joystick::joystick_state,
+            joystick::joystick_set_config,
+            joystick::joystick_start,
+            joystick::joystick_stop,
             plugins::plugins_list,
             plugins::plugins_folder,
             plugins::plugin_add,
@@ -887,12 +1046,24 @@ pub fn run() {
             tlog::tlog_set_playing,
             tlog::tlog_seek,
             tlog::tlog_set_speed,
+            review::review_open,
+            review::review_close,
+            review::review_series,
+            review::review_fit,
+            review::review_param_docs,
+            review::review_startup_file,
+            review::review_link_tlog,
+            review::review_find_tlogs,
+            review::review_field_docs,
         ])
         .build(tauri::generate_context!())
         .expect("error while building MCS")
         .run(|app, event| {
             // Never leave a simulator running in the background after MCS closes.
             if let tauri::RunEvent::Exit = event {
+                // The joystick is never dropped (the process exits): release the sticks now, off
+                // this thread and waited for briefly.
+                joystick::release_on_exit(app);
                 if let Some(state) = app.try_state::<AppState>() {
                     state.sitl.stop();
                 }

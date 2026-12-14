@@ -759,10 +759,20 @@ export function ParamDetail(props: { param: Param | undefined; meta: ParamMeta |
   );
 }
 
-function CompareDialog({ rows, onClose }: { rows: CompareRow[]; onClose: () => void }) {
+/** Differences between the shown values and a .param file, ticked ones taken as pending edits:
+ *  the vehicle's (default) or, with `onTake`, another editor's (VEHICLE > DroneCAN). */
+export function CompareDialog({ rows, onClose, onTake, missing = "not on vehicle" }: {
+  rows: CompareRow[];
+  onClose: () => void;
+  onTake?: (taken: CompareRow[]) => void;
+  /** Shown as the current value of a parameter the file has and the device lacks. */
+  missing?: string;
+}) {
   const [take, setTake] = useState<Set<string>>(() => new Set(rows.filter((r) => r.current !== null).map((r) => r.name)));
   const apply = () => {
-    for (const r of rows) if (take.has(r.name) && r.current !== null) setPending(r.name, r.file);
+    const taken = rows.filter((r) => take.has(r.name) && r.current !== null);
+    if (onTake) onTake(taken);
+    else for (const r of taken) setPending(r.name, r.file);
     onClose();
   };
   const toggle = (n: string) => {
@@ -781,7 +791,7 @@ function CompareDialog({ rows, onClose }: { rows: CompareRow[]; onClose: () => v
             <label key={r.name} className={`compare-row ${r.current === null ? "missing" : ""}`}>
               <input type="checkbox" disabled={r.current === null} checked={take.has(r.name)} onChange={() => toggle(r.name)} />
               <span>{r.name}</span>
-              <span>{r.current === null ? "not on vehicle" : fmt(r.current)}</span>
+              <span>{r.current === null ? missing : fmt(r.current)}</span>
               <span>{fmt(r.file)}</span>
             </label>
           ))}

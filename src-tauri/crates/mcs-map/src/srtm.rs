@@ -12,19 +12,18 @@
 //! listings are saved in the terrain folder (`SRTM1`, `SRTM3`, `North_America`…, one URL per
 //! line, reused for 7 days, as Mission Planner writes them). A square on neither list is ocean
 //! (remembered for the session). After a network failure downloads pause for 30 s, and the
-//! map's "Online" box turns them off ([`Srtm::set_online`]).
+//! network state (offline) turns them off ([`Srtm::set_online`]).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 const VOID: i16 = -32768;
 const SRTM1_URL: &str = "https://terrain.ardupilot.org/SRTM1/";
 const SRTM3_URL: &str = "https://terrain.ardupilot.org/SRTM3/";
 /// Saved server listings are reused this long (as Mission Planner).
 const LISTING_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
-const OFFLINE_BACKOFF: Duration = Duration::from_secs(30);
 
 struct Tile {
     size: usize,
@@ -66,7 +65,6 @@ struct Inner {
 struct Fetcher {
     state: Mutex<FetchState>,
     wake: Condvar,
-    agent: ureq::Agent,
     srtm1: String,
     srtm3: String,
     /// Pause after each download (Mission Planner: never more than one a second).
@@ -78,7 +76,6 @@ struct FetchState {
     queue: VecDeque<Square>,
     ocean: HashSet<Square>,
     enabled: bool,
-    failed_at: Option<Instant>,
     worker: bool,
     /// Squares finished since the queue was last empty: (downloaded, ocean), for one summary
     /// line per batch instead of one per square.
@@ -101,12 +98,6 @@ impl Srtm {
     }
 
     fn with_servers(dir: PathBuf, srtm1: &str, srtm3: &str, gap: Duration) -> Self {
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_connect(Some(Duration::from_secs(10)))
-            .timeout_global(Some(Duration::from_secs(600)))
-            .user_agent(crate::tiles::USER_AGENT)
-            .build()
-            .into();
         Self {
             inner: Mutex::new(Inner { dir: dir.clone(), cache: HashMap::new(), bad: HashSet::new() }),
             fetch: Arc::new(Fetcher {
@@ -115,12 +106,10 @@ impl Srtm {
                     queue: VecDeque::new(),
                     ocean: HashSet::new(),
                     enabled: true,
-                    failed_at: None,
                     worker: false,
                     batch: (0, 0),
                 }),
                 wake: Condvar::new(),
-                agent,
                 srtm1: srtm1.to_string(),
                 srtm3: srtm3.to_string(),
                 gap,
@@ -151,13 +140,14 @@ impl Srtm {
         }
     }
 
-    /// Allow downloading missing tiles (the maps' "Online" box). Turning it on also ends the
+    /// Allow downloading missing tiles (MCS is online). Turning it on also ends the
     /// pause after a network failure.
     pub fn set_online(&self, enabled: bool) {
         let mut f = self.fetch.state.lock().unwrap();
         f.enabled = enabled;
-        f.failed_at = None;
-        if !enabled {
+        if enabled {
+            mcs_net::clear_no_connection(&[mcs_net::Service::SrtmTerrain]);
+        } else {
             f.queue.clear();
         }
     }
@@ -216,7 +206,8 @@ impl Srtm {
         if !fetch {
             return Terrain::Missing;
         }
-        if !f.enabled || f.failed_at.is_some_and(|t| t.elapsed() < OFFLINE_BACKOFF) {
+        // Paused after a network failure, or the server refused requests: the gate's back-off.
+        if !f.enabled || mcs_net::check(mcs_net::Service::SrtmTerrain, &self.fetch.srtm1).is_err() {
             return Terrain::Offline;
         }
         f.queue.push_back(sq);
@@ -305,7 +296,6 @@ impl Fetcher {
                         // Everything else waiting would fail the same way: drop it; the maps
                         // ask again once the pause is over.
                         log::warn!("terrain {name} download failed, pausing downloads: {e}");
-                        f.failed_at = Some(Instant::now());
                         f.queue.clear();
                     }
                 }
@@ -383,8 +373,7 @@ impl Fetcher {
     }
 
     fn get(&self, url: &str, limit: u64) -> Result<Vec<u8>, String> {
-        let mut resp = self.agent.get(url).call().map_err(|e| format!("{url}: {e}"))?;
-        resp.body_mut().with_config().limit(limit).read_to_vec().map_err(|e| format!("{url}: {e}"))
+        mcs_net::get(mcs_net::Service::SrtmTerrain, url).limit(limit).bytes().map_err(|e| format!("{url}: {e}"))
     }
 }
 
@@ -439,6 +428,12 @@ pub fn count_tiles(dir: &Path) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn its_servers_are_its_services() {
+        use mcs_net::Service;
+        assert!(Service::SrtmTerrain.allows(SRTM1_URL) && Service::SrtmTerrain.allows(SRTM3_URL));
+    }
 
     #[test]
     fn names_tiles_like_mission_planner() {
@@ -532,7 +527,7 @@ mod tests {
     }
 
     fn wait_for(s: &Srtm, lat: f64, lon: f64) -> Terrain {
-        let t0 = Instant::now();
+        let t0 = std::time::Instant::now();
         loop {
             let r = s.lookup(lat, lon, true);
             if r != Terrain::Downloading || t0.elapsed() > Duration::from_secs(20) {
@@ -622,7 +617,7 @@ mod tests {
         // Failed: not marked as ocean, and other squares aren't tried during the pause.
         assert_eq!(wait_for(&s, 41.5, -87.5), Terrain::Offline);
         assert_eq!(s.lookup(42.5, -87.5, true), Terrain::Offline);
-        // Ticking "Online" again ends the pause.
+        // Going online again ends the pause.
         s.set_online(true);
         assert_eq!(s.lookup(42.5, -87.5, true), Terrain::Downloading);
         let _ = std::fs::remove_dir_all(dir);

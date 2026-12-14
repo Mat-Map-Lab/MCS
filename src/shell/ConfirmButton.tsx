@@ -192,7 +192,7 @@ export function ConfirmButton(props: {
 /** "Confirm window": a small modal in the button's own window (works in pop-outs). Confirm is
  *  enabled only after a moment, so a double click on the button can't also confirm. Returns what
  *  closes it without an answer. */
-function askInWindow(doc: Document, question: ReactNode, label: ReactNode, onConfirm: () => void): () => void {
+export function askInWindow(doc: Document, question: ReactNode, label: ReactNode, onConfirm: () => void): () => void {
   const text = plainText;
   const backdrop = doc.createElement("div");
   backdrop.className = "modal-backdrop";

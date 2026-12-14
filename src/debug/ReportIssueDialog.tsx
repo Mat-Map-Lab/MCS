@@ -5,7 +5,7 @@
 // backdrop, Close or Escape; what was typed is kept until MCS closes.
 import { useEffect, useMemo, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { openExternal } from "../core/externalLinks";
 import { api } from "../core/api";
 import { createStore, useStore } from "../core/store";
 import { linkStore, vehicleStore } from "../core/telemetry";
@@ -61,6 +61,7 @@ export function ReportIssueDialog({ onClose }: { onClose: () => void }) {
           : "not connected",
       log: draft.withLog ? lines.slice(-REPORT_LINES) : [],
       crashLog: withCrash ? info?.crashLogTail ?? null : null,
+      network: info?.network,
     }),
     [draft, version, info, vehicle, link, lines, withCrash],
   );
@@ -74,7 +75,7 @@ export function ReportIssueDialog({ onClose }: { onClose: () => void }) {
       setNote("The report is too long for a link and could not be copied: use Copy report, then paste it on GitHub.");
       return;
     }
-    openUrl(url).then(
+    openExternal(url).then(
       () => setNote(full ? "Opened GitHub in your browser: check the report there and submit it." : "Opened GitHub; the full report is on the clipboard: paste it in the description."),
       () => setNote("Could not open the browser."),
     );

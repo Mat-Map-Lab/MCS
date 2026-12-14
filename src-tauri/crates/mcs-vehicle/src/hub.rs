@@ -23,8 +23,10 @@ use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
+use crate::params;
 use crate::playback::Player;
 use crate::reconnect::{self, Lost, Reconnect};
+use crate::relay::Relay;
 use crate::sources::Sources;
 use crate::terrain::{TerrainServer, TerrainSource};
 use crate::tlog::Recorder;
@@ -147,11 +149,16 @@ struct Shared {
     link_id: AtomicU64,
     vehicles: RwLock<BTreeMap<u8, VehicleState>>,
     version: AtomicU64,
-    sink: Box<dyn Fn(HubEvent) + Send + Sync>,
+    sink: Arc<dyn Fn(HubEvent) + Send + Sync>,
+    /// Shares the link with other ground stations (SYSTEM > GCS Relay).
+    relay: Arc<Relay>,
     /// When we last asked each vehicle for its telemetry streams.
     streams_requested: Mutex<BTreeMap<u8, Instant>>,
     /// When we last asked each vehicle for its firmware version, and how many times.
     version_requested: Mutex<BTreeMap<u8, (Instant, u8)>>,
+    /// When we last asked each ArduPlane for TECS_SYNAIRSPEED (HUD airspeed source), and how
+    /// many times (same pace and limit as the version).
+    param_requested: Mutex<BTreeMap<u8, (Instant, u8)>>,
     link_status: Mutex<LinkStatus>,
     /// Protocol helpers (mission transfer, later params) waiting for specific messages.
     subscribers: Mutex<Vec<Subscriber>>,
@@ -232,6 +239,7 @@ fn clear_state(shared: &Shared) {
     shared.vehicles.write().unwrap().clear();
     shared.streams_requested.lock().unwrap().clear();
     shared.version_requested.lock().unwrap().clear();
+    shared.param_requested.lock().unwrap().clear();
     shared.missions.lock().unwrap().clear();
     shared.recent_texts.lock().unwrap().clear();
     shared.traffic.lock().unwrap().clear();
@@ -239,6 +247,7 @@ fn clear_state(shared: &Shared) {
     shared.sources.lock().unwrap().clear();
     shared.graphs.clear();
     shared.terrain.reset();
+    shared.relay.clear();
     shared.version.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -267,17 +276,34 @@ pub struct Hub {
     /// The telemetry log of the open link, while one is recorded.
     recorder: Mutex<Option<Arc<Recorder>>>,
     reconnect: Arc<Reconnect>,
+    /// Run just before MCS closes the open link, while it still works (`switching` held): the
+    /// joystick sends its release here (once the link is gone, nothing reaches the vehicle).
+    closing: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 
 impl Hub {
     pub fn new(sink: impl Fn(HubEvent) + Send + Sync + 'static) -> Self {
+        let sink: Arc<dyn Fn(HubEvent) + Send + Sync> = Arc::new(sink);
+        let link: LinkSlot = Arc::new(Mutex::new(None));
+        let relay = {
+            let (slot, sink) = (link.clone(), sink.clone());
+            Arc::new(Relay::new(
+                Arc::new(move |h, m| match slot.lock().unwrap().as_ref() {
+                    Some(l) => l.send_as(h, m).map_err(|e| e.to_string()),
+                    None => Err("not connected".into()),
+                }),
+                Arc::new(move |severity, text| (sink)(HubEvent::GcsMessage(StatusText { sysid: 0, severity, text, time: now_ms() }))),
+            ))
+        };
         Self {
             shared: Arc::new(Shared {
                 vehicles: RwLock::new(BTreeMap::new()),
                 version: AtomicU64::new(0),
-                sink: Box::new(sink),
+                sink,
+                relay,
                 streams_requested: Mutex::new(BTreeMap::new()),
                 version_requested: Mutex::new(BTreeMap::new()),
+                param_requested: Mutex::new(BTreeMap::new()),
                 link_id: AtomicU64::new(0),
                 link_status: Mutex::new(LinkStatus {
                     link: 0,
@@ -298,12 +324,13 @@ impl Hub {
                 started: Instant::now(),
                 terrain: TerrainServer::default(),
             }),
-            link: Arc::new(Mutex::new(None)),
+            link,
             switching: Mutex::new(()),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
             reconnect: Arc::default(),
+            closing: Mutex::new(None),
         }
     }
 
@@ -311,6 +338,11 @@ impl Hub {
     /// being recorded goes on until its link closes.
     pub fn set_log_dir(&self, dir: Option<PathBuf>) {
         *self.log_dir.lock().unwrap() = dir;
+    }
+
+    /// The folder telemetry logs are recorded into (None: not recording).
+    pub fn log_dir(&self) -> Option<PathBuf> {
+        self.log_dir.lock().unwrap().clone()
     }
 
     /// The telemetry log being recorded now.
@@ -368,6 +400,33 @@ impl Hub {
         self.shared.terrain.set_source(source);
     }
 
+    /// The GCS relay: other ground stations sharing this link (SYSTEM > GCS Relay).
+    pub fn relay(&self) -> &Relay {
+        &self.shared.relay
+    }
+
+    /// A parameter list read without PARAM_VALUEs on the link (MAVFTP): the GCS relay answers
+    /// from it. Ignored when `link` ([`Hub::link_id`] before the read) is no longer the open one.
+    /// `started`: when the read began; a value the vehicle reported after that is kept.
+    pub fn remember_params(&self, link: u64, started: Instant, sysid: u8, compid: u8, values: Vec<apm::PARAM_VALUE_DATA>) {
+        let slot = self.link.lock().unwrap();
+        if self.shared.link_id.load(Ordering::SeqCst) == link && slot.is_some() {
+            // The values telemetry uses (they came by no PARAM_VALUE the vehicle state saw).
+            let mut changed = false;
+            if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid).filter(|v| v.compid == compid) {
+                for p in &values {
+                    let value = params::decode_value(v.firmware, p.param_value, p.param_type);
+                    changed |= v.apply_param_observed(&params::id_str(&p.param_id), value, started);
+                }
+            }
+            if changed {
+                // Consumers that publish only on a new version (plugin services) see it now.
+                self.shared.version.fetch_add(1, Ordering::Relaxed);
+            }
+            self.shared.relay.params_read(sysid, compid, values);
+        }
+    }
+
     /// The messages seen on the link (since it opened), for the MAVLink Inspector.
     pub fn inspector(&self) -> &Inspector {
         &self.inspector
@@ -410,6 +469,8 @@ impl Hub {
         // A log isn't recorded while one plays.
         let recorder = if playback { None } else { self.start_recording() };
         let (rec_in, rec_out) = (recorder.clone(), recorder.clone());
+        // A played log isn't shared with other ground stations (nothing could be sent to it).
+        let (relay_in, relay_out) = (self.shared.relay.clone(), self.shared.relay.clone());
 
         let link = Link::open(
             config,
@@ -419,6 +480,9 @@ impl Hub {
                         r.record(&h, &m);
                     }
                     inspector.record(&h, &m);
+                    if !playback {
+                        relay_in.from_vehicle(&h, &m);
+                    }
                     handle_message(&shared, &slot, playback, &h, &m)
                 }
                 LinkEvent::Failed(err) => {
@@ -435,6 +499,7 @@ impl Hub {
                 if let Some(r) = &rec_out {
                     r.record(h, m);
                 }
+                relay_out.from_ground(h, m);
                 sent_to.record(h, m)
             }),
         )
@@ -479,12 +544,60 @@ impl Hub {
         self.shared.link_status.lock().unwrap().clone()
     }
 
+    /// The settings of the link open now (DroneCAN's SLCAN takes over its serial port).
+    pub fn link_config(&self) -> Option<LinkConfig> {
+        self.link.lock().unwrap().as_ref().map(|l| l.config.clone())
+    }
+
     pub fn disconnect(&self) {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
         self.disconnect_now();
     }
 
+    /// `f` runs just before MCS closes the open link (disconnect, a new link, SITL stopped),
+    /// while it still works.
+    pub fn on_link_closing(&self, f: impl Fn() + Send + Sync + 'static) {
+        *self.closing.lock().unwrap() = Some(Arc::new(f));
+    }
+
+    /// Hand the open link's port to something else (DroneCAN's SLCAN through the autopilot): the
+    /// closing hook runs first, while the link still speaks MAVLink, then `f` (its last
+    /// messages on the link), then the link closes if `f` succeeded. No link change and no
+    /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
+    /// after the hook ran and before the port stops being MAVLink.
+    pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        self.run_closing_hook();
+        let out = f(self)?;
+        self.disconnect_now();
+        Ok(out)
+    }
+
+    /// The closing hook, if a link is open.
+    fn run_closing_hook(&self) {
+        let open = self.link.lock().unwrap().is_some(); // the slot lock is let go here: the hook sends
+        if open {
+            let hook = self.closing.lock().unwrap().clone();
+            if let Some(hook) = hook {
+                hook();
+            }
+        }
+    }
+
+    /// Run `f` with the open link's id, with no connect or disconnect in between (they wait):
+    /// what starts sending on a link can't slip in after that link's closing hook ran. Refused
+    /// while a link is opening or closing.
+    pub fn with_steady_link<T>(&self, f: impl FnOnce(u64) -> Result<T, String>) -> Result<T, String> {
+        let _one = match self.switching.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return Err("the link is opening or closing: try again".into()),
+        };
+        f(self.link_id())
+    }
+
     fn disconnect_now(&self) {
+        self.run_closing_hook();
         let waited_for = self.reconnect.take();
         // Take the link out first and release the slot lock *before* joining its threads, so a
         // reader callback that is waiting on the slot can finish.
@@ -621,8 +734,8 @@ impl Hub {
     }
 
     /// What `VehicleState::snapshot` can't know: terrain supply, and while a log plays, how old
-    /// the heartbeat and the HUD targets are in the log's time (paused or slowed down, the
-    /// vehicle stays connected and its targets stay up).
+    /// the heartbeat, the HUD targets and the flight path are in the log's time (paused or slowed
+    /// down, the vehicle stays connected and its targets and flight path stay up).
     fn finish_snapshot(&self, mut v: VehicleState, player: Option<&Player>) -> VehicleState {
         v.terrain_supply = self.shared.terrain.supply(v.sysid);
         if let Some(p) = player {
@@ -631,6 +744,7 @@ impl Hub {
                 v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
             }
             v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
+            v.show_flight_path(p.position_age(v.sysid).is_some_and(|a| a < vehicle::POSITION_STALE));
         }
         self.shared.sources.lock().unwrap().fill(&mut v); // last: it reads the targets
         v
@@ -1001,10 +1115,72 @@ impl Hub {
             None => Err("not connected".into()),
         }
     }
+
+    /// The autopilot of `sysid`, if the vehicle is still heard on link `link_id`.
+    /// The vehicle's component id when `sysid` is on link `link_id` and heard: a heartbeat
+    /// inside HEARTBEAT_TIMEOUT_MS (the stored `connected` is only brought up to date in
+    /// snapshots). `release`: a joystick release, sent while the link is the same even with no
+    /// heartbeat (the vehicle may still hear it).
+    fn heard_on(&self, link_id: u64, sysid: u8, release: bool) -> Result<u8, String> {
+        if self.link_id() != link_id {
+            return Err("the link changed".into());
+        }
+        match self.shared.vehicles.read().unwrap().get(&sysid) {
+            Some(v) if release || v.heartbeat_age_ms() < vehicle::HEARTBEAT_TIMEOUT_MS => Ok(v.compid),
+            Some(_) => Err(format!("vehicle {sysid} isn't heard (no heartbeat)")),
+            None => Err(format!("no vehicle with system id {sysid}")),
+        }
+    }
+
+    /// Joystick: RC_CHANNELS_OVERRIDE chan1-8 to `sysid` on link `link_id` (0 = released to the
+    /// RC radio; chan9-18 left at 0, which the message reads as "ignore"; mavlink.io common.xml).
+    /// Fails when the link changed or the vehicle isn't heard (`release`: only when the link
+    /// changed), so the joystick stops.
+    pub fn rc_override(&self, link_id: u64, sysid: u8, channels: [u16; 8], release: bool) -> Result<(), String> {
+        if release && channels != [0; 8] {
+            return Err("a release sends 0 on every channel".into());
+        }
+        let compid = self.heard_on(link_id, sysid, release)?;
+        let [c1, c2, c3, c4, c5, c6, c7, c8] = channels;
+        self.send_on(link_id, &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
+            target_system: sysid,
+            target_component: compid,
+            chan1_raw: c1,
+            chan2_raw: c2,
+            chan3_raw: c3,
+            chan4_raw: c4,
+            chan5_raw: c5,
+            chan6_raw: c6,
+            chan7_raw: c7,
+            chan8_raw: c8,
+            ..Default::default()
+        }))
+    }
+
+    /// Joystick: MANUAL_CONTROL to `sysid` on link `link_id`; `[x, y, z, r]` (ArduSub: x, y, r
+    /// -1000..1000, z 0..1000 with 500 neutral), button bits = BTNn_FUNCTION. Fails as
+    /// [`Hub::rc_override`].
+    pub fn manual_control(&self, link_id: u64, sysid: u8, [x, y, z, r]: [i16; 4], buttons: u16, release: bool) -> Result<(), String> {
+        if release && ([x, y, z, r], buttons) != ([0, 0, 500, 0], 0) {
+            return Err("a release sends the neutral sticks (x, y, r 0, z 500) and no buttons".into());
+        }
+        self.heard_on(link_id, sysid, release)?;
+        self.send_on(link_id, &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
+            target: sysid,
+            x,
+            y,
+            z,
+            r,
+            buttons,
+            ..Default::default()
+        }))
+    }
 }
 
 impl Drop for Hub {
     fn drop(&mut self) {
+        // Close the relay's ports (its threads would otherwise outlive the hub).
+        let _ = self.shared.relay.configure(&crate::relay::RelayConfig::default());
         self.disconnect();
     }
 }
@@ -1144,6 +1320,8 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     let mut found_firmware = None;
     let mut need_streams = None;
     let mut need_version = None;
+    let mut need_param = None;
+    let mut rebooted = false;
     let mut next_rate = None;
     {
         let mut vehicles = shared.vehicles.write().unwrap();
@@ -1191,6 +1369,14 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
                 if matches!(m, MavMessage::HEARTBEAT(_)) && v.firmware_version.is_none() && v.firmware != Firmware::Unknown {
                     need_version = Some((v.compid, v.firmware));
                 }
+                if v.take_rebooted() {
+                    rebooted = true;
+                }
+                // A played log can change it later (a MAVFTP read it recorded): look on each heartbeat.
+                let follow_log = playback && v.firmware == Firmware::ArduPlane;
+                if matches!(m, MavMessage::HEARTBEAT(_)) && (follow_log || v.wants_synthetic_airspeed_param()) {
+                    need_param = Some(v.compid);
+                }
             } else if shared.sources.lock().unwrap().record_gimbal(sysid, h.component_id, m) {
                 shared.version.fetch_add(1, Ordering::Relaxed);
             }
@@ -1202,6 +1388,11 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     if found {
         log::info!("vehicle found: system id {sysid}, {:?}", found_firmware.unwrap_or(Firmware::Unknown));
         (shared.sink)(HubEvent::VehicleFound { sysid });
+    }
+    if rebooted {
+        // Its parameters may have changed: ask again, with fresh tries.
+        log::info!("vehicle {sysid} restarted (time since boot went back); reading TECS_SYNAIRSPEED again");
+        shared.param_requested.lock().unwrap().remove(&sysid);
     }
 
     if let Some((compid, (msg, hz))) = next_rate {
@@ -1225,6 +1416,49 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     if let Some((compid, fw)) = need_version {
         maybe_request_version(shared, slot, sysid, compid, fw);
     }
+    if let Some(compid) = need_param {
+        maybe_request_synthetic_airspeed(shared, slot, sysid, compid);
+    }
+}
+
+/// Ask an ArduPlane for TECS_SYNAIRSPEED (one parameter, never the list: the HUD airspeed
+/// source needs it when no airspeed sensor is in use). Repeated on heartbeats until the
+/// PARAM_VALUE arrives ([`VehicleState::update`]), a few times at most. A played log answers
+/// from the parameters it holds at the moment shown instead, on every heartbeat (a later
+/// MAVFTP read in the log can change it).
+fn maybe_request_synthetic_airspeed(shared: &Shared, slot: &LinkSlot, sysid: u8, compid: u8) {
+    let player = slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned());
+    if let Some(player) = player {
+        if let Some(value) = player.param(sysid, compid, vehicle::TECS_SYNAIRSPEED) {
+            let changed = shared.vehicles.write().unwrap().get_mut(&sysid).is_some_and(|v| v.apply_param(vehicle::TECS_SYNAIRSPEED, value));
+            if changed {
+                shared.version.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        return;
+    }
+    {
+        let mut req = shared.param_requested.lock().unwrap();
+        let entry = req.entry(sysid).or_insert((Instant::now() - VERSION_RETRY, 0));
+        if entry.1 >= VERSION_TRIES || entry.0.elapsed() < VERSION_RETRY {
+            return;
+        }
+        *entry = (Instant::now(), entry.1 + 1);
+    }
+    let guard = slot.lock().unwrap();
+    let Some(link) = guard.as_ref() else {
+        // Link not stored yet (first packets of a connect): don't count this try.
+        if let Some(e) = shared.param_requested.lock().unwrap().get_mut(&sysid) {
+            e.1 -= 1;
+        }
+        return;
+    };
+    let _ = link.send(&MavMessage::PARAM_REQUEST_READ(apm::PARAM_REQUEST_READ_DATA {
+        param_index: -1,
+        target_system: sysid,
+        target_component: compid,
+        param_id: vehicle::TECS_SYNAIRSPEED.into(),
+    }));
 }
 
 /// Ask for AUTOPILOT_VERSION (the exact firmware version, used to pick matching parameter

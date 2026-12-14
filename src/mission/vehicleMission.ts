@@ -6,7 +6,7 @@ import { createStore } from "../core/store";
 import { linkStore, logMessage, snapshotStore, vehicleStore } from "../core/telemetry";
 import { tlogStore } from "../core/tlog";
 import type { Mission, MissionKind, TransferProgress } from "../core/types";
-import { docStore, kindNoun, loadMission, planStore } from "./planStore";
+import { adoptVehicleHome, docStore, kindNoun, loadMission, planStore } from "./planStore";
 
 type VehicleList = { sysid: number; mission: Mission } | null;
 const lists: Record<MissionKind, ReturnType<typeof createStore<VehicleList>>> = {
@@ -99,8 +99,7 @@ export async function startVehicleMission() {
     const v = vehicleStore.get();
     const p = planStore.get();
     if (v?.home && isZero(p.home) && (v.home.lat !== 0 || v.home.lon !== 0)) {
-      const base = p.home ?? { command: 16, frame: 0, param1: 0, param2: 0, param3: 0, param4: 0, autocontinue: true, x: 0, y: 0, z: 0 };
-      planStore.set({ ...p, home: { ...base, x: v.home.lat, y: v.home.lon, z: v.home.alt } });
+      adoptVehicleHome(v.home.lat, v.home.lon, v.home.alt);
     }
   });
 

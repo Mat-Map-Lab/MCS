@@ -10,7 +10,7 @@
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -26,10 +26,32 @@ use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
 use crate::playback::{LogFile, Player};
 
-/// Our identity on the MAVLink network. 255/190 is what Mission Planner uses, so vehicle
-/// parameters such as SYSID_MYGCS work unchanged.
-pub const GCS_SYSID: u8 = 255;
+/// Our system id on the MAVLink network unless the user picks another (SYSTEM > Settings >
+/// Connection). 255/190 is what Mission Planner uses, so vehicle parameters such as SYSID_MYGCS
+/// (ArduPilot only takes RC overrides and counts GCS-failsafe heartbeats from that id) work unchanged.
+pub const DEFAULT_GCS_SYSID: u8 = 255;
+/// Our component id: always 190 (MAV_COMP_ID_MISSIONPLANNER).
 pub const GCS_COMPID: u8 = 190;
+
+/// The system id MCS sends with, read on every send and heartbeat: a change applies to an open
+/// link straight away. One per process (MCS is one ground station on every link it opens).
+static GCS_SYSID: AtomicU8 = AtomicU8::new(DEFAULT_GCS_SYSID);
+
+/// The system id MCS sends with now.
+pub fn gcs_sysid() -> u8 {
+    GCS_SYSID.load(Ordering::Relaxed)
+}
+
+/// Send with system id `id` from now on (1-255; 0 is MAVLink's "every system").
+pub fn set_gcs_sysid(id: u8) -> Result<(), String> {
+    if id == 0 {
+        return Err("0 means \"every system\" in MAVLink: pick 1 to 255".into());
+    }
+    if GCS_SYSID.swap(id, Ordering::Relaxed) != id {
+        log::info!("ground station system id is now {id}");
+    }
+    Ok(())
+}
 
 const READ_TIMEOUT: Duration = Duration::from_millis(100);
 
@@ -217,6 +239,25 @@ impl Link {
         }
     }
 
+    /// Send a message under another sender's ids (a ground station the GCS relay forwards; refused
+    /// while a log plays). The inspector and the telemetry log see it with those ids.
+    pub fn send_as(&self, header: &MavHeader, msg: &MavMessage) -> io::Result<()> {
+        match &self.transport {
+            Transport::Live { conn, on_sent, .. } => {
+                // 0 bytes: nothing went out (a UDP listener that has not heard the vehicle yet);
+                // not recorded as sent, so the relay can tell the secondary.
+                match conn.send(header, msg).map_err(|e| io::Error::other(e.to_string()))? {
+                    0 => Err(io::Error::new(io::ErrorKind::NotConnected, "the vehicle link has no peer yet")),
+                    _ => {
+                        notify_sent(on_sent, header, msg);
+                        Ok(())
+                    }
+                }
+            }
+            Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
+        }
+    }
+
     /// The log being played, when this link is one.
     pub fn player(&self) -> Option<&Arc<Player>> {
         match &self.transport {
@@ -301,7 +342,7 @@ fn is_timeout(e: &io::Error) -> bool {
 }
 
 fn gcs_header() -> MavHeader {
-    MavHeader { system_id: GCS_SYSID as u32, component_id: GCS_COMPID, sequence: 0 }
+    MavHeader { system_id: gcs_sysid() as u32, component_id: GCS_COMPID, sequence: 0 }
 }
 
 /// Tell the hook about a sent message; a panic in it never fails the send.
@@ -323,10 +364,10 @@ fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, on_s
         system_status: apm::MavState::MAV_STATE_ACTIVE,
         mavlink_version: 3,
     });
-    let header = gcs_header();
     let mut next = Instant::now();
     while !stop.load(Ordering::Relaxed) {
         if Instant::now() >= next {
+            let header = gcs_header(); // each beat: the system id may have changed
             if conn.send(&header, &msg).is_ok() {
                 notify_sent(&on_sent, &header, &msg);
             }

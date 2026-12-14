@@ -1,0 +1,33 @@
+[package]
+name = "mcs-joystick"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS joystick / gamepad control: reading gamepads, mapping sticks to channels, the sender's safety rules"
+
+[dependencies]
+log = "0.4"
+serde = { version = "1.0.229", features = ["derive"] }
+# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[target."cfg(windows)".dependencies]
+# pad.rs: XInput (xinput1_4.dll); hid.rs: raw HID game controllers (hid.dll, cfgmgr32.dll, overlapped
+# ReadFile). Both read whether or not an MCS window has focus.
+windows-sys = { version = "0.101.0", features = [
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Threading",
+    "Win32_UI_Input_XboxController",
+] }
+
+[dev-dependencies]
+serde_json = "1"
+
+[features]
+ts = ["dep:ts-rs"]

@@ -1,53 +1,8 @@
 // VEHICLE > Compass, the logic: ArduPilot's compasses from its parameters (in priority order),
-// what each device id says (bus, address, chip), and how good a calibration result is.
+// what each device id says (bus, address, chip: sensorIds.ts), and how good a calibration result is.
 import type { MagCalStatus } from "../core/types";
 
-/** ArduPilot device id: bus type (bits 0-2), bus (3-7), address (8-15), device type (16-23). */
-export interface DeviceId {
-  busType: number;
-  bus: number;
-  address: number;
-  devType: number;
-}
-
-export function decodeDeviceId(id: number): DeviceId {
-  const n = id >>> 0;
-  return { busType: n & 7, bus: (n >>> 3) & 31, address: (n >>> 8) & 0xff, devType: (n >>> 16) & 0xff };
-}
-
-const BUS = ["", "I2C", "SPI", "DroneCAN", "SITL", "MSP", "Serial"];
-
-/** ArduPilot's compass driver types (AP_Compass_Backend DevTypes) MCS names. */
-const COMPASS_CHIP: Record<number, string> = {
-  0x01: "HMC5883 (old)",
-  0x02: "LSM303D",
-  0x04: "AK8963",
-  0x05: "BMM150",
-  0x06: "LSM9DS1",
-  0x07: "HMC5883",
-  0x08: "LIS3MDL",
-  0x09: "AK09916",
-  0x0a: "IST8310",
-  0x0b: "ICM20948",
-  0x0c: "MMC3416",
-  0x0d: "QMC5883L",
-  0x0e: "MAG3110",
-  0x0f: "SITL",
-  0x10: "IST8308",
-  0x11: "RM3100",
-};
-
-/** "IST8310 on I2C bus 1, address 0x0E", "DroneCAN node 125". */
-export function describeCompass(id: number): string {
-  if (!id) return "none";
-  const d = decodeDeviceId(id);
-  const bus = BUS[d.busType] ?? `bus type ${d.busType}`;
-  const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(2, "0")}`;
-  if (d.busType === 3) return `DroneCAN node ${d.address}${d.devType ? `, sensor ${d.devType}` : ""}`;
-  if (d.busType === 4) return "SITL (simulated)";
-  const chip = COMPASS_CHIP[d.devType] ?? `type ${hex(d.devType)}`;
-  return `${chip} on ${bus} bus ${d.bus}${d.busType === 1 ? `, address ${hex(d.address)}` : ""}`;
-}
+export { decodeDeviceId, describeCompass, type DeviceId } from "./sensorIds";
 
 /** Parameter name of compass slot `n` (1-3) for a per-compass setting: suffix "" for 1. */
 export const slotName = (base: string, n: number, alt?: string) => (n === 1 ? base : `${alt ?? base}${n}`);

@@ -1,9 +1,10 @@
 // The VEHICLE setup pages' logic: accelerometer positions and IMU status, compass device ids and slots,
-// radio calibration plans, battery calibration sums, and the page list's status.
+// the hardware id list, radio calibration plans, battery calibration sums, and the page list's status.
 import { describe, expect, it } from "vitest";
 import { heldStill, imuStatus, inPosition } from "./accelCal";
 import { ampPerVoltName, corrected, guessCells, monitors } from "./battery";
 import { compassSlots, decodeDeviceId, describeCompass, fitnessLevel, sectionsFilled, unusedCompasses } from "./compass";
+import { describeDevice, hardwareRows, hardwareText } from "./sensorIds";
 import { capture, emptyCapture, modeParams, modeSlot, planCalibration, rcChannels, rcMap, remapWrites, stickPos, throttleFailsafe } from "./radioCal";
 import { pageStatus } from "./setupStatus";
 
@@ -177,5 +178,43 @@ describe("battery", () => {
     expect(ampPerVoltName("BATT", (n) => n === "BATT_AMP_PERVOLT")).toBe("BATT_AMP_PERVOLT");
     expect(pageStatus("battery", getter(p))).toEqual({ level: "ok", text: "Monitor on" });
     expect(pageStatus("battery", getter({ BATT_MONITOR: 0 }))).toEqual({ level: "off", text: "Monitor off" });
+  });
+});
+
+describe("hardware ids", () => {
+  // IST8310 on I2C bus 1 at 0x0E; ICM42688 on SPI bus 1; MS5611 on I2C bus 0 at 0x77; MS4525 on I2C bus 1 at 0x28.
+  const ist8310 = 1 | (1 << 3) | (0x0e << 8) | (0x0a << 16);
+  const icm42688 = 2 | (1 << 3) | (0x34 << 16);
+  const ms5611 = 1 | (0x77 << 8) | (0x0b << 16);
+  const ms4525 = 1 | (1 << 3) | (0x28 << 8) | (0x02 << 16);
+
+  it("names each kind of sensor from its own table", () => {
+    expect(describeDevice("accel", icm42688)).toBe("ICM42688 on SPI bus 1");
+    expect(describeDevice("baro", ms5611)).toBe("MS5611 on I2C bus 0, address 0x77");
+    expect(describeDevice("airspeed", ms4525)).toBe("MS4525 on I2C bus 1, address 0x28");
+    expect(describeDevice("baro", 3 | (2 << 3) | (42 << 8) | (0x0d << 16))).toBe("DroneCAN node 42");
+    expect(describeDevice("gyro", 4 | (0x2a << 16))).toBe("SITL (simulated)");
+  });
+
+  it("lists every sensor with its protocol, bus, address and compass priority", () => {
+    const p = {
+      COMPASS_DEV_ID: ist8310, COMPASS_DEV_ID2: 97539, COMPASS_DEV_ID3: 0,
+      COMPASS_PRIO1_ID: 97539, COMPASS_PRIO2_ID: ist8310, COMPASS_PRIO3_ID: 1 | (0x0d << 8) | (0x0d << 16),
+      INS_ACC_ID: icm42688, INS_ACC2_ID: 0, INS_GYR_ID: icm42688,
+      BARO1_DEVID: ms5611, BARO2_DEVID: 0, ARSPD_DEVID: ms4525,
+    };
+    const rows = hardwareRows(getter(p));
+    expect(rows.map((r) => [r.sensor, r.chip, r.protocol, r.bus, r.address, r.note])).toEqual([
+      ["Compass 1", "IST8310", "I2C", 1, 0x0e, "Priority 2"],
+      ["Compass 2", "sensor 1", "DroneCAN", 0, 125, "Priority 1"],
+      ["Compass 3", "QMC5883L", "I2C", 0, 0x0d, "Priority 3: not found at the last boot"],
+      ["Accelerometer 1", "ICM42688", "SPI", 1, null, ""],
+      ["Gyro 1", "ICM42688", "SPI", 1, null, ""],
+      ["Barometer 1", "MS5611", "I2C", 0, 0x77, ""],
+      ["Airspeed 1", "MS4525", "I2C", 1, 0x28, ""],
+    ]);
+    expect(rows[2].param).toBe("COMPASS_PRIO3_ID");
+    expect(hardwareText(rows).split("\n")[1]).toBe(`Compass 1\tCOMPASS_DEV_ID\t${ist8310}\t0x0A0E09\tI2C\t1\t0x0E\tIST8310\tPriority 2`);
+    expect(hardwareRows(getter({}))).toEqual([]);
   });
 });

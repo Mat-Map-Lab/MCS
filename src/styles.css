@@ -22,13 +22,15 @@
   --danger-dim: #6a2020;
   --chip: #34383e;
   --led-off: #4a4f56;
-  --connect-bg: #2b3a1c;
-  --disconnect-bg: #3a2020;
+  --connect-bg: #3a2020;
+  --disconnect-bg: #2b3a1c;
   --hover: rgba(255,255,255,0.05);
   /* DO_JUMP legs on the Mission Graph (the PLAN map's dashed jump lines' orange). */
   --jump: #ff9f43;
   /* Loiter laps on the Mission Graph. */
   --loiter: #e879f9;
+  /* Survey areas (PLAN's Survey mode). */
+  --survey: #ff9f43;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -175,6 +177,21 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .topbar-tools .settings-menu { top: 50px; }
 .lock-button:not(.locked) { filter: grayscale(1); opacity: 0.7; }
 .lock-button.locked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* The desktop's tools: a 2 x 2 grid (App.tsx), the network status (shell/NetworkIndicator.tsx) over
+   a cell kept free for later, ⚙ over the lock; rows as high as the ⚙ and lock buttons. */
+.topbar-grid { display: grid; grid-template-columns: 136px 34px; grid-template-rows: 21px 21px; gap: 3px; align-content: center; }
+/* Network status: a fixed width, so it never changes size whatever it says; metered or the
+   policy's lock at its right end. */
+.net-indicator { display: flex; }
+.net-button { display: flex; align-items: center; gap: 5px; width: 100%; height: 21px; padding: 0 6px; font-size: 11px; line-height: 1; white-space: nowrap; overflow: hidden; }
+.net-label { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.net-note { flex: none; font-size: 10px; color: var(--text-muted); }
+.net-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-muted); }
+.net-button.on .net-dot { background: var(--accent); }
+.net-button.mirrors .net-dot { background: var(--warn); }
+.net-button.off .net-dot { background: transparent; border: 1px solid var(--text-muted); }
+.net-button.bad .net-dot { background: var(--danger); }
+.net-indicator .settings-menu.net-menu { top: 26px; width: 300px; }
 .settings-item { display: block; width: 100%; text-align: left; margin: 2px 0; background: transparent; }
 .settings-item.settings-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .settings-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
@@ -196,9 +213,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .conn-button {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   width: 92px; height: 52px; font-weight: 700; font-size: 11px;
-  background: var(--connect-bg); border-color: var(--accent-dim);
+  background: var(--connect-bg); border-color: var(--danger);
 }
-.conn-button.connected { background: var(--disconnect-bg); border-color: var(--danger); }
+.conn-button.connected { background: var(--disconnect-bg); border-color: var(--accent-dim); }
 /* Waiting for a dropped serial link's port: click to stop. */
 .conn-button.reconnecting { border-color: var(--warn); padding: 0; }
 /* Asking (DISCONNECT): button.confirm's look, over .connected. */
@@ -555,10 +572,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .wp-insert {
   width: 18px; height: 18px; border-radius: 50%; box-sizing: border-box;
   background: rgba(29,31,34,0.75); color: #ffe14d; border: 1.5px solid #ffe14d;
-  font: 700 14px/14px var(--font); text-align: center; cursor: copy; opacity: 0.7;
+  font: 700 14px/14px var(--font); text-align: center; cursor: copy;
   box-shadow: 0 1px 3px rgba(0,0,0,0.6);
+  /* Hidden until the mouse comes near (insertReveal.ts); still there to press. A filter, not
+     `opacity`: MapLibre sets every marker's opacity inline (markers behind terrain). */
+  filter: opacity(0); transition: filter 0.12s;
 }
-.wp-insert:hover { opacity: 1; background: #ffe14d; color: #000; }
+.wp-insert.near { filter: none; }
+/* The last input was touch or pen (no hover to come near with): every one shown. */
+.inserts-all .wp-insert { filter: none; }
+.wp-insert:hover { filter: none; background: #ffe14d; color: #000; }
 /* Inactive layers on the PLAN map (another list is being edited): faded, clicks pass through. */
 .wp-marker.inactive, .fence-vertex.inactive, .fence-center.inactive, .fence-return.inactive, .rally-marker.inactive,
 .ground-mark.inactive {
@@ -588,6 +611,13 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .fence-insert:hover { background: #3ddc84; color: #000; }
 .fence-insert.excl { color: #ff453a; border-color: #ff453a; }
 .fence-insert.excl:hover { background: #ff453a; color: #000; }
+/* Survey area corners (PLAN, Survey mode). Map markers set their own background and border. */
+.survey-corner {
+  width: 12px; height: 12px; box-sizing: border-box; border-radius: 2px; cursor: move;
+  border: 2px solid var(--survey); background: #2a1a08; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+.survey-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: var(--survey); border-color: var(--survey); }
+.survey-insert:hover { background: var(--survey); color: #000; }
 .fence-return {
   min-width: 20px; height: 20px; border-radius: 3px; text-align: center; cursor: move;
   font: 700 11px/16px var(--font); color: #fff; background: #b45309; border: 2px solid #fbbf24;
@@ -854,6 +884,10 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 }
 /* The window menu must sit above dockview's drop overlays (9999). */
 .context-menu.panel-menu { z-index: 10000; }
+/* A text field's Cut / Copy / Paste (shell/editMenu.ts): above dialogs, whose fields have it too. */
+.context-menu.edit-menu { z-index: 11000; min-width: 140px; }
+/* The item picked with ↑ / ↓ (the focus stays in the field): an accent outline, not only a tint. */
+.context-menu.edit-menu button.active { background: var(--bg-raised); outline: 2px solid var(--accent); outline-offset: -2px; }
 .panel-host { width: 100%; height: 100%; }
 
 /* ---------- VEHICLE > Full Parameter Tree (also the Parameters panel, Param Groups) ---------- */
@@ -1078,6 +1112,31 @@ button.fav.on { color: #ffd040; }
 
 /* ---------- Overlay mode ---------- */
 .mode-switch button.mode-overlay.active { background: #00e5ff; }
+.mode-switch button.mode-survey.active { background: var(--survey); }
+/* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
+.survey-panel .panel-toolbar { flex-wrap: wrap; }
+.survey-panel .panel-toolbar button { white-space: nowrap; }
+.survey-body { flex: 1; display: flex; min-height: 0; overflow: auto; }
+.survey-list { display: flex; flex-direction: column; flex: none; width: 150px; border-right: 1px solid var(--border); overflow-y: auto; }
+.survey-list button { border: none; border-radius: 0; text-align: left; padding: 4px 8px; background: transparent; display: flex; align-items: center; gap: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.survey-list button.active { background: var(--bg-raised); color: var(--accent); font-weight: 600; }
+.survey-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; border: 1px dashed var(--text-muted); }
+.survey-dot.in { border: none; background: var(--survey); }
+.survey-editor { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.survey-form { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 4px 10px; padding: 6px 8px; font-size: 12px; }
+.survey-form > label { color: var(--text-muted); }
+.survey-form > select, .survey-form > input { justify-self: start; }
+.survey-form .survey-num { width: 70px; }
+.survey-form .survey-name { width: 200px; }
+/* "Add corners" while drawing (the pattern buttons are a mode switch: their own colors). */
+.survey-form > span > button.active { border-color: var(--accent); color: var(--accent); }
+.survey-pattern { justify-self: start; }
+.survey-pattern button.active { background: var(--survey); }
+.survey-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; }
+/* A survey in the Mission table: one row for its whole block of items. */
+.wp-table tr.survey-row td.survey-cell { white-space: nowrap; border-left: 3px solid var(--survey); }
+.survey-tag { font-size: 10px; font-weight: 700; color: var(--survey); border: 1px solid var(--survey); border-radius: 3px; padding: 0 4px; margin-right: 6px; }
+.survey-row-actions { margin-left: 10px; display: inline-flex; gap: 4px; }
 .mode-switch .count {
   margin-left: 4px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700;
   background: rgba(0,229,255,0.25);
@@ -1100,6 +1159,7 @@ button.fav.on { color: #ffd040; }
 .module-column.home-config .settings-title { color: #7fd0ff; }
 .module-column.home-sim .settings-title { color: var(--warn); }
 .module-column.home-debug .settings-title { color: var(--text-muted); }
+.module-column.home-log .settings-title { color: var(--accent); }
 
 /* Measure distance (map right-click menu). */
 .measure-label {

@@ -5,7 +5,7 @@ import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { HorizonEditor } from "./HorizonEditor";
 import { AoaZonesEditor } from "./AoaZonesEditor";
-import { SpeedBandsEditor, TargetMarkersEditor } from "./TapesEditor";
+import { AltitudeTapeEditor, SpeedTapeEditor } from "./TapesEditor";
 import { HudPresets } from "./HudPresets";
 import { UserItemEditor } from "./UserItemEditor";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -116,6 +116,11 @@ function snapAxis(lo: number, size: number, targets: Target[], threshold: number
 
 const LOCKED = "Screens and panels are locked (🔓 in the top bar unlocks them)";
 
+/** Which side of the HUD an element sits on (its center): its settings are listed on that side,
+ *  the middle third under the HUD. */
+type Side = "left" | "center" | "right";
+export const sideOf = (x: number): Side => (x < 0.4 ? "left" : x > 0.6 ? "right" : "center");
+
 export function HudLayoutEditor() {
   // Re-render on any layout change; read the merged layout (defaults + saved).
   useSetting(HUD_LAYOUT_KEY, {});
@@ -127,9 +132,14 @@ export function HudLayoutEditor() {
   const [source, setSource] = useSetting<"demo" | "live">("layout.hud.preview", "demo");
   const [aspect, setAspect] = useSetting<string>("layout.hud.shape", "match");
   const dataHud = useStore(dataHudSizeStore);
-  const [selected, setSelected] = useState<string | null>(null);
-  /** The element list is shown; the selected element's settings stay either way. */
-  const [listOpen, setListOpen] = useState(true);
+  const [selected, setSelectedId] = useState<string | null>(null);
+  /** The column the selected element's settings show in: its side when it was selected (kept
+   *  while it is dragged across, so they don't jump); the middle ones' in the right column. */
+  const [detailSide, setDetailSide] = useState<"left" | "right">("right");
+  const setSelected = (id: string | null) => {
+    setSelectedId(id);
+    if (id) setDetailSide(sideOf(getHudLayout()[id]?.x ?? 0.5) === "left" ? "left" : "right");
+  };
   /** The HUD's logical size (layout is computed at this size) and the zoom it is shown at. */
   const [frame, setFrame] = useState({ w: 0, h: 0, zoom: 1 });
   const stageRef = useRef<HTMLDivElement>(null);
@@ -254,12 +264,35 @@ export function HudLayoutEditor() {
   const selP = selected ? layout[selected] : undefined;
   const isUserItem = sel?.id.startsWith(USER_PREFIX);
 
-  // The list is long: show the selected element's row (a new user item is at the end).
+  // Show the selected element's row and settings (a column may be scrolled).
   const selectedRow = useRef<HTMLLabelElement>(null);
   useEffect(() => {
     // In braces: scrollIntoView returns a promise in newer WebView2s, which React would take for a cleanup.
     selectedRow.current?.scrollIntoView?.({ block: "nearest" });
-  }, [selected, listOpen]);
+  }, [selected]);
+
+  const bySide = (side: Side) => widgets.filter((w) => sideOf(layout[w.id].x) === side);
+  /** A side's element list: show / hide, click to select. */
+  const elementRows = (list: typeof widgets) =>
+    list.map((def) => (
+      <label key={def.id} ref={selected === def.id ? selectedRow : undefined} className={`hud-element ${selected === def.id ? "selected" : ""}`} title={def.hint}>
+        <input type="checkbox" checked={layout[def.id].visible} onChange={(e) => update(def.id, { visible: e.target.checked })} />
+        <span onClick={(e) => { e.preventDefault(); setSelected(def.id); }}>{def.label}</span>
+      </label>
+    ));
+  const sideList = (side: "left" | "right") => (
+    <div className="hud-side-elements">
+      <div className="side-head">
+        <span>{side === "left" ? "Left side" : "Right side"}</span>
+        <span className="muted small">{side === "left" ? "left third" : "right third"} of the HUD</span>
+      </div>
+      <div className="hud-element-list">
+        {elementRows(bySide(side))}
+        {bySide(side).length === 0 && <div className="muted small hud-empty">Nothing here: drag an element over.</div>}
+      </div>
+      {sel && selP && detailSide === side && detail}
+    </div>
+  );
 
   /** A new user item, shown in the middle under the horizon (each a line lower than the last). */
   const addItem = () => {
@@ -270,8 +303,73 @@ export function HudLayoutEditor() {
     setSelected(id);
   };
 
+  /** The selected element's settings, in the column on its side. */
+  const detail = sel && selP && (
+    <div className="hud-element-detail">
+      <div className="detail-title">{sel.label}</div>
+      <div className="muted small">{sel.hint}</div>
+      {isUserItem && <UserItemEditor key={sel.id} id={sel.id} />}
+      <ScaleRow
+        label={sel.ownWidth ? "Height" : "Size"}
+        value={selP.scale}
+        max={MAX_SCALE}
+        // A width that still follows the height is fixed first, so only the height changes.
+        onChange={(scale) => update(sel.id, sel.ownWidth ? { scale, widthScale: selP.widthScale ?? selP.scale } : { scale })}
+      />
+      {sel.ownWidth && (
+        <ScaleRow label="Width" value={selP.widthScale ?? selP.scale} max={MAX_WIDTH_SCALE} onChange={(widthScale) => update(sel.id, { widthScale })} />
+      )}
+      <div className="position-row">
+        <span>Position</span>
+        <PercentInput label="X" value={selP.x} onChange={(x) => update(sel.id, { x })} />
+        <PercentInput label="Y" value={selP.y} onChange={(y) => update(sel.id, { y })} />
+      </div>
+      <div className="detail-actions">
+        <button onClick={() => update(sel.id, { x: 0.5 })} title="Center on the HUD's vertical center line (left-right)">
+          Center ↔
+        </button>
+        <button onClick={() => update(sel.id, { y: 0.5 })} title="Center on the horizon line (up-down)">
+          Center ↕
+        </button>
+      </div>
+      <div className="detail-actions">
+        <button onClick={() => update(sel.id, { visible: !selP.visible })}>{selP.visible ? "Hide" : "Show"}</button>
+        {isUserItem ? (
+          <ConfirmButton
+            key={sel.id} // another item: asks again
+            confirmId="delete"
+            label="Delete item"
+            confirmLabel="Delete it?"
+            disabled={locked}
+            title={locked ? LOCKED : "Delete this item (Hide keeps it for later)"}
+            onConfirm={() => {
+              if (isUiLocked()) return;
+              setSelected(null);
+              deleteUserItem(sel.id);
+              resetHudLayout(sel.id);
+            }}
+          />
+        ) : (
+          <button onClick={() => resetHudLayout(sel.id)}>Reset element</button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div className="hud-editor">
+      <aside className="hud-editor-side left">
+        <HudPresets
+          onLoaded={() => setSelected(null)}
+          action={
+            <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size; your own items are hidden, not deleted">
+              Reset HUD
+            </button>
+          }
+        />
+        {sideList("left")}
+        <SpeedTapeEditor />
+      </aside>
       <div className="hud-editor-main">
         <div className="hud-editor-toolbar">
           <span className="muted">Preview</span>
@@ -341,100 +439,25 @@ export function HudLayoutEditor() {
            </div>
           </div>
         </div>
+        <div className="hud-center-bar">
+          <span className="hud-center-title" title="Elements in the middle third of the HUD; their settings show in the right column">Center</span>
+          <div className="hud-center-list">{elementRows(bySide("center"))}</div>
+          <button
+            className="hud-center-add"
+            onClick={addItem}
+            disabled={locked}
+            title={locked ? LOCKED : "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"}
+          >
+            Add user item
+          </button>
+        </div>
       </div>
 
-      <aside className="hud-editor-side">
-        <HudPresets onLoaded={() => setSelected(null)} />
-        <div className={`hud-elements-section ${listOpen ? "open" : ""}`}>
-          <div className="side-head">
-            <button className="hud-elements-toggle" aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)} title={listOpen ? "Hide the list" : "Show the list"}>
-              <span className="tri">▶</span> HUD elements
-            </button>
-            <button onClick={() => { resetHudLayout(); setSelected(null); }} title="Put every element back to its default place and size; your own items are hidden, not deleted">
-              Reset HUD
-            </button>
-          </div>
-          {listOpen && (
-            <>
-              <div className="hud-element-list">
-                {widgets.map((def) => (
-                  <label key={def.id} ref={selected === def.id ? selectedRow : undefined} className={`hud-element ${selected === def.id ? "selected" : ""}`} title={def.hint}>
-                    <input
-                      type="checkbox"
-                      checked={layout[def.id].visible}
-                      onChange={(e) => update(def.id, { visible: e.target.checked })}
-                    />
-                    <span onClick={(e) => { e.preventDefault(); setSelected(def.id); }}>{def.label}</span>
-                  </label>
-                ))}
-              </div>
-              <div className="hud-add-item">
-                <button
-                  onClick={addItem}
-                  disabled={locked}
-                  title={locked ? LOCKED : "Add a line of your own text with a live value in it: any of the vehicle's readouts, sensors, batteries, servos…"}
-                >
-                  Add user item
-                </button>
-              </div>
-            </>
-          )}
-          {sel && selP && (
-            <div className="hud-element-detail">
-              <div className="detail-title">{sel.label}</div>
-              <div className="muted small">{sel.hint}</div>
-              {isUserItem && <UserItemEditor key={sel.id} id={sel.id} />}
-              <ScaleRow
-                label={sel.ownWidth ? "Height" : "Size"}
-                value={selP.scale}
-                max={MAX_SCALE}
-                // A width that still follows the height is fixed first, so only the height changes.
-                onChange={(scale) => update(sel.id, sel.ownWidth ? { scale, widthScale: selP.widthScale ?? selP.scale } : { scale })}
-              />
-              {sel.ownWidth && (
-                <ScaleRow label="Width" value={selP.widthScale ?? selP.scale} max={MAX_WIDTH_SCALE} onChange={(widthScale) => update(sel.id, { widthScale })} />
-              )}
-              <div className="position-row">
-                <span>Position</span>
-                <PercentInput label="X" value={selP.x} onChange={(x) => update(sel.id, { x })} />
-                <PercentInput label="Y" value={selP.y} onChange={(y) => update(sel.id, { y })} />
-              </div>
-              <div className="detail-actions">
-                <button onClick={() => update(sel.id, { x: 0.5 })} title="Center on the HUD's vertical center line (left-right)">
-                  Center ↔
-                </button>
-                <button onClick={() => update(sel.id, { y: 0.5 })} title="Center on the horizon line (up-down)">
-                  Center ↕
-                </button>
-              </div>
-              <div className="detail-actions">
-                <button onClick={() => update(sel.id, { visible: !selP.visible })}>{selP.visible ? "Hide" : "Show"}</button>
-                {isUserItem ? (
-                  <ConfirmButton
-                    key={sel.id} // another item: asks again
-                    confirmId="delete"
-                    label="Delete item"
-                    confirmLabel="Delete it?"
-                    disabled={locked}
-                    title={locked ? LOCKED : "Delete this item (Hide keeps it for later)"}
-                    onConfirm={() => {
-                      if (isUiLocked()) return;
-                      setSelected(null);
-                      deleteUserItem(sel.id);
-                      resetHudLayout(sel.id);
-                    }}
-                  />
-                ) : (
-                  <button onClick={() => resetHudLayout(sel.id)}>Reset element</button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-        <HorizonEditor />
+      <aside className="hud-editor-side right">
+        {sideList("right")}
+        <AltitudeTapeEditor />
         <AoaZonesEditor />
-        <SpeedBandsEditor />
-        <TargetMarkersEditor />
+        <HorizonEditor />
       </aside>
     </div>
   );

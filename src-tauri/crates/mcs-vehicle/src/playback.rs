@@ -105,42 +105,42 @@ const HISTORY_IDS: &[u32] = &[
 ];
 
 #[derive(Debug, Clone, Copy)]
-struct Entry {
-    time_us: u64,
-    offset: usize,
-    sysid: u8,
-    compid: u8,
-    msg_id: u32,
+pub(crate) struct Entry {
+    pub(crate) time_us: u64,
+    pub(crate) offset: usize,
+    pub(crate) sysid: u8,
+    pub(crate) compid: u8,
+    pub(crate) msg_id: u32,
     /// Which battery, sensor… of those sharing the message.
-    instance: u8,
+    pub(crate) instance: u8,
     /// Sent by a ground station (this MCS or another), not a vehicle.
-    from_gcs: bool,
+    pub(crate) from_gcs: bool,
 }
 
 #[derive(Debug, Clone)]
-struct LoggedList {
-    time_us: u64,
-    sysid: u8,
-    kind: MissionKind,
-    mission: Mission,
+pub(crate) struct LoggedList {
+    pub(crate) time_us: u64,
+    pub(crate) sysid: u8,
+    pub(crate) kind: MissionKind,
+    pub(crate) mission: Mission,
 }
 
 #[derive(Debug, Clone)]
-struct ParamUpdate {
-    time_us: u64,
-    param: Param,
+pub(crate) struct ParamUpdate {
+    pub(crate) time_us: u64,
+    pub(crate) param: Param,
 }
 
 /// A telemetry log, read and indexed.
 pub struct LogFile {
-    path: PathBuf,
-    data: Vec<u8>,
-    entries: Vec<Entry>,
-    lists: Vec<LoggedList>,
+    pub(crate) path: PathBuf,
+    pub(crate) data: Vec<u8>,
+    pub(crate) entries: Vec<Entry>,
+    pub(crate) lists: Vec<LoggedList>,
     /// Per (system, component), in time order.
-    params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
+    pub(crate) params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
     /// When a list or a parameter list was complete, in order.
-    changes: Vec<u64>,
+    pub(crate) changes: Vec<u64>,
 }
 
 impl LogFile {
@@ -196,7 +196,7 @@ impl LogFile {
         self.entries.partition_point(|e| e.time_us < t)
     }
 
-    fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
+    pub(crate) fn message(&self, i: usize) -> Option<(MavHeader, MavMessage)> {
         let f = tlog::frame_at(&self.data, self.entries[i].offset)?;
         Some((f.header, f.msg?))
     }
@@ -247,6 +247,14 @@ impl LogFile {
         let has_defaults = params.iter().any(|p| p.default.is_some());
         Some(ParamSet { params, has_defaults, via: ParamSource::Log })
     }
+
+    /// One parameter's value as of `t`, chosen as [`Self::params_at`] chooses (cheap enough for
+    /// every heartbeat).
+    pub fn param_at(&self, sysid: u8, compid: u8, name: &str, t: u64) -> Option<f64> {
+        let mut of = self.params.get(&(sysid, compid))?.iter().filter(|u| u.param.name == name);
+        let first = of.clone().next()?;
+        Some(of.rfind(|u| u.time_us <= t).unwrap_or(first).param.value)
+    }
 }
 
 /// What the scan keeps between messages.
@@ -288,8 +296,8 @@ impl Scan {
                 self.firmware.insert(sysid, crate::vehicle::firmware_of(hb.autopilot, hb.mavtype));
             }
         }
-        // 255 / 190: Mission Planner's (and MCS's) identity.
-        sysid == 255 || compid == 190 || self.gcs.contains(&sysid)
+        // 255 / 190: Mission Planner's (and MCS's default) identity; MCS's own if it was changed.
+        sysid == 255 || sysid == crate::link::gcs_sysid() || compid == crate::link::GCS_COMPID || self.gcs.contains(&sysid)
     }
 
     fn firmware(&self, sysid: u8) -> Firmware {
@@ -452,6 +460,8 @@ pub struct Player {
     heartbeats: Mutex<BTreeMap<u8, u64>>,
     /// Log time of each system's last NAV_CONTROLLER_OUTPUT (the HUD's targets, in log time).
     nav_outputs: Mutex<BTreeMap<u8, u64>>,
+    /// Log time of each system's last GLOBAL_POSITION_INT (the HUD's flight path, in log time).
+    positions: Mutex<BTreeMap<u8, u64>>,
     /// Log time of the message being fed.
     feeding_us: AtomicU64,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -483,6 +493,7 @@ impl Player {
             stop: AtomicBool::new(false),
             heartbeats: Mutex::new(BTreeMap::new()),
             nav_outputs: Mutex::new(BTreeMap::new()),
+            positions: Mutex::new(BTreeMap::new()),
             feeding_us: AtomicU64::new(start),
             thread: Mutex::new(None),
         });
@@ -568,6 +579,12 @@ impl Player {
         Some(Duration::from_micros(self.now_us().saturating_sub(t)))
     }
 
+    /// How old, in log time, the last GLOBAL_POSITION_INT of `sysid` fed is.
+    pub fn position_age(&self, sysid: u8) -> Option<Duration> {
+        let t = *self.positions.lock().unwrap().get(&sysid)?;
+        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+    }
+
     /// The log time shown, ms after its start.
     pub fn now_ms(&self) -> f64 {
         self.since_start_ms(self.now_us())
@@ -599,6 +616,14 @@ impl Player {
             .unwrap_or(ParamSet { params: Vec::new(), has_defaults: false, via: ParamSource::Log })
     }
 
+    /// One parameter of (sysid, compid) as [`Player::params`] has it, as of the message being fed
+    /// (the clock moves on only after a batch, so a value fed earlier in it counts), or the moment
+    /// shown when that is later (catching up after a seek feeds older messages).
+    pub fn param(&self, sysid: u8, compid: u8, name: &str) -> Option<f64> {
+        let t = self.feeding_us.load(Ordering::Relaxed).max(self.now_us());
+        self.log.param_at(sysid, compid, name, t)
+    }
+
     fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
         let (sysid, time_us) = (self.log.entries[i].sysid, self.log.entries[i].time_us);
@@ -606,6 +631,7 @@ impl Player {
         match m {
             MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
             MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
+            MavMessage::GLOBAL_POSITION_INT(_) => _ = self.positions.lock().unwrap().insert(sysid, time_us),
             _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
@@ -625,6 +651,7 @@ impl Player {
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
                 self.heartbeats.lock().unwrap().clear();
                 self.nav_outputs.lock().unwrap().clear();
+                self.positions.lock().unwrap().clear();
                 for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
                     let Some((h, m)) = self.log.message(i) else { continue };
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));
@@ -801,7 +828,10 @@ mod tests {
         let value = |ms: u64, name: &str| {
             let set = l.params_at(1, 1, T0 + ms * 1000).unwrap();
             assert_eq!(set.via, ParamSource::Log);
-            set.params.iter().find(|p| p.name == name).map(|p| p.value)
+            let found = set.params.iter().find(|p| p.name == name).map(|p| p.value);
+            // The one-parameter lookup (each heartbeat during playback) chooses the same value.
+            assert_eq!(l.param_at(1, 1, name, T0 + ms * 1000), found, "{name} at {ms} ms");
+            found
         };
         // Not read yet at 5 ms: the values it had are the first ones in the log.
         assert_eq!(value(5, "WPNAV_SPEED"), Some(500.0));
@@ -898,6 +928,40 @@ mod tests {
         player.set_playing(true);
         // (-2: its history, the two heartbeats before.)
         assert_eq!((next(), next(), next(), next(), next()), (-1, -2, -2, 2, 3));
+        player.stop();
+    }
+
+    #[test]
+    fn a_heartbeat_sees_a_parameter_fed_before_it_in_the_same_batch() {
+        let l = log(&[
+            (0, VEHICLE, param("TECS_SYNAIRSPEED", 0.0, 0, 1)),
+            (10, VEHICLE, hb(1)),
+            (20, VEHICLE, param("TECS_SYNAIRSPEED", 1.0, u16::MAX, 1)),
+            (30, VEHICLE, hb(2)),
+        ]);
+        let me: Arc<std::sync::OnceLock<std::sync::Weak<Player>>> = Arc::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let player = {
+            let me = me.clone();
+            Player::start(l, move |e| {
+                if let LinkEvent::Message(_, MavMessage::HEARTBEAT(_)) = e {
+                    // Hold the feed until the test has the player (and has set the speed).
+                    let deadline = Instant::now() + Duration::from_secs(5);
+                    while me.get().is_none() && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                    let p = me.get().and_then(|w| w.upgrade());
+                    let _ = tx.send(p.and_then(|p| p.param(1, 1, "TECS_SYNAIRSPEED")));
+                }
+            })
+            .unwrap()
+        };
+        // At full speed the rest is one batch, fed before the player's clock moves on.
+        player.set_speed(MAX_SPEED);
+        me.set(Arc::downgrade(&player)).unwrap();
+        let next = || rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(next(), Some(0.0));
+        assert_eq!(next(), Some(1.0), "the later value, fed before this heartbeat");
         player.stop();
     }
 

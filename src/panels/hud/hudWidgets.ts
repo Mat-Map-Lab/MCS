@@ -5,9 +5,11 @@
 import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
-import { BAND_COLOR, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type TargetStyle, type TargetStyles, bandSegments } from "./tapeStyle";
+import {
+  BAND_COLOR, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type SpeedTapeSource, type TargetStyle, type TargetStyles, bandSegments, speedTapeValue,
+} from "./tapeStyle";
 import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
-import type { VehicleState } from "../../core/types";
+import type { AirspeedSource, VehicleState } from "../../core/types";
 import { type Units, convert, decimalsFor, unit } from "../../core/units";
 
 export interface WidgetPlacement {
@@ -37,10 +39,12 @@ export interface HudData {
   logicTexts?: { text: string; color: string; large: boolean }[];
   /** Color zones of the AOA gauge (LAYOUT; Mission Planner's by default). */
   aoaZones?: AoaZones;
-  /** The speed tape's color bands (LAYOUT > Airspeed colors) and their limits' speeds. */
+  /** The speed tape's color bands (LAYOUT > Speed tape) and their limits' speeds. */
   speedBands?: { style: SpeedBands; speeds: LimitSpeeds };
-  /** The tapes' target markers (LAYOUT > Target markers). */
+  /** The tapes' target markers (LAYOUT > Speed tape / Altitude tape). */
   targets?: TargetStyles;
+  /** Which airspeed the speed tape shows (LAYOUT > Speed tape). */
+  speedSource?: SpeedTapeSource;
   /** `v` is the layout editor's sample vehicle: user items show sample values. */
   sample?: boolean;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
@@ -49,6 +53,12 @@ export interface HudData {
   horizon?: HorizonStyle;
   /** The decoded background image, when there is one and it has loaded. */
   horizonImage?: HTMLImageElement | null;
+  /** Pixels per degree of the horizon and pitch ladder (set by drawHud), for elements drawn to
+   *  line up with them. */
+  ppd?: number;
+  /** Where the widget being drawn sits (its box's top-left on the HUD) and the HUD's size (set by
+   *  drawHud), for an element drawn away from its box that must stay on the HUD. */
+  place?: { x: number; y: number; W: number; H: number };
 }
 
 export interface WidgetDef {
@@ -73,6 +83,8 @@ const GREEN = "#27a33a";
 const YELLOW = "#d9a400";
 const RED = "#c8221a";
 const GRAY = "#5d6168";
+/** A value shown but not used by the autopilot. */
+const DIMMED = "#8a9099";
 /** Speed / altitude target on the tapes. */
 const TARGET = "#30e060";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
@@ -83,6 +95,9 @@ const deg = Math.PI / 180;
 export function hudUnit(W: number, H: number): number {
   return Math.max(0.6, Math.min(2.2, Math.min(W / 560, H / 420)));
 }
+
+/** Pixels per degree of pitch on the horizon and pitch ladder: ±25° fills the height. */
+export const pixelsPerDegree = (H: number): number => H / 50;
 
 export function font(k: number, px: number, weight = 600): string {
   return `${weight} ${Math.max(7, Math.round(px * k))}px ${FONT}`;
@@ -246,14 +261,16 @@ function tape(id: "speed" | "alt"): WidgetDef {
     id,
     label: left ? "Speed tape" : "Altitude tape",
     hint: left
-      ? "Airspeed (planes) or ground speed; inside edge = the airspeed limits (colors under \"Airspeed colors\" below), green bar on the outside edge = the airspeed the autopilot is holding (\"Target markers\")"
-      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Target markers\" below)",
+      ? "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
+      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
       const v = d.v;
       const speedIsAir = v ? ["plane", "vtol"].includes(v.vehicleClass) : true;
-      const raw = left ? (v ? (speedIsAir ? v.airspeed : v.groundspeed) : 0) : (v?.altRel ?? 0);
+      // The airspeed shown (LAYOUT > Speed tape), and whether the autopilot flies on it.
+      const air = left && speedIsAir && v ? speedTapeValue(v, d.speedSource ?? DEFAULT_SPEED_SOURCE) : null;
+      const raw = left ? (v ? (speedIsAir ? (air?.value ?? v.airspeed) : v.groundspeed) : 0) : (v?.altRel ?? 0);
       const value = convert(left ? "speed" : "alt", raw, d.units);
       const major = left ? 5 : 20;
       const minorDiv = left ? 1 : 2;
@@ -320,8 +337,10 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#fff";
-      ctx.fillText(String(shown === 0 ? 0 : shown), w / 2, cy + 1);
+      // Dimmed when the autopilot isn't flying on the number; "---" when it isn't known (no
+      // synthetic airspeed before a wind estimate).
+      ctx.fillStyle = air?.dim ? DIMMED : "#fff";
+      ctx.fillText(air && air.value === null ? "---" : String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box.
       const u = unit(left ? "speed" : "alt", d.units).label;
       ctx.font = font(k, 10, 700);
@@ -416,6 +435,73 @@ const aoaGauge: WidgetDef = {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     text(ctx, `AOA ${aoa.toFixed(1)}°`, w / 2, h - cap / 2, aoa >= z.red ? "#ff5050" : "#ffffff");
+  },
+};
+
+/** Largest offset of the flight path marker from the box center, degrees (keeps it on the HUD). */
+const FPM_MAX_DEG = 20;
+
+/** Where the flight path marker goes, in screen px from the reference (the HUD's center): null
+ *  without a flight path. `ppd` = pixels per degree of the pitch ladder. */
+export function flightPathOffset(
+  v: Pick<VehicleState, "flightPath" | "heading" | "pitch" | "roll">,
+  ppd: number,
+): { x: number; y: number } | null {
+  const fp = v.flightPath;
+  if (!fp) return null;
+  const drift = ((((fp.course - v.heading) % 360) + 540) % 360) - 180;
+  const lim = (a: number) => Math.max(-FPM_MAX_DEG, Math.min(FPM_MAX_DEG, a));
+  // In the horizon's frame (rolled with it), then turned to the screen.
+  const hx = lim(drift) * ppd;
+  const hy = lim(v.pitch - fp.angle) * ppd;
+  const r = -v.roll * deg;
+  return { x: hx * Math.cos(r) - hy * Math.sin(r), y: hx * Math.sin(r) + hy * Math.cos(r) };
+}
+
+/** Flight path marker (Mission Planner's velocity vector): a circle with wings and a fin where
+ *  the vehicle is actually going, drawn against the horizon. Left / right of center = the drift
+ *  between heading and course over the ground; above / below = the flight path angle against
+ *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale).
+ *  Its box is the reference (the aircraft symbol by default): kept at the HUD's center, the
+ *  marker lines up with the horizon and pitch ladder; it never leaves the HUD. Hidden below
+ *  1 m/s over the ground. On LAYOUT it is drawn at its box, where it is grabbed. */
+const flightPath: WidgetDef = {
+  id: "flightPath",
+  label: "Flight path marker",
+  hint: "Red circle with wings where the vehicle is actually going (drift and climb angle), lined up with the horizon; keep it at the center. Hidden below 1 m/s",
+  defaults: { x: 0.5, y: 0.5, scale: 1, visible: true },
+  size: (_W, _H, k) => ({ w: 60 * k, h: 36 * k }),
+  draw(ctx, w, h, k, d) {
+    const at = !d.editing && d.v && d.ppd ? flightPathOffset(d.v, d.ppd) : null;
+    if (!at && !d.editing) return false;
+    const rad = 8 * k;
+    let x = w / 2 + (at?.x ?? 0);
+    let y = h / 2 + (at?.y ?? 0);
+    if (d.place) {
+      // The whole marker stays on the HUD (a narrow one can be less than ±20° wide).
+      const reach = rad + 12 * k; // center to wing tip
+      const keep = (c: number, origin: number, span: number) => Math.max(reach - origin, Math.min(span - reach - origin, c));
+      x = keep(x, d.place.x, d.place.W);
+      y = keep(y, d.place.y, d.place.H);
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineCap = "round";
+    // A dark edge under the red, so it reads on sky and ground.
+    for (const [color, width] of [["rgba(0,0,0,0.55)", 4], ["#ff2020", 2]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width * Math.min(k, 1.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, rad, 0, 2 * Math.PI);
+      ctx.moveTo(-rad, 0);
+      ctx.lineTo(-rad - 12 * k, 0);
+      ctx.moveTo(rad, 0);
+      ctx.lineTo(rad + 12 * k, 0);
+      ctx.moveTo(0, -rad);
+      ctx.lineTo(0, -rad - 8 * k);
+      ctx.stroke();
+    }
+    ctx.restore();
   },
 };
 
@@ -528,6 +614,33 @@ const ekf: WidgetDef = {
     const e = d.v?.ekf;
     if (!e) return pill(ctx, w, h, k, "EKF", GRAY, "#cfd3d8");
     pill(ctx, w, h, k, "EKF", level(Math.max(e.velocity, e.posHoriz, e.posVert, e.compass, e.terrain), 0.5, 0.8));
+  },
+};
+
+/** HUD flag per airspeed source (Rust `AirspeedSource`; the readout uses the same words). */
+export const AIRSPEED_FLAG: Record<AirspeedSource, { label: string; color: string }> = {
+  sensor: { label: "AIR", color: GREEN },
+  synthetic: { label: "SYN", color: GREEN },
+  none: { label: "NO SRC", color: YELLOW },
+};
+
+/** Green: flying as the plane is set up to (AIR, or SYN on a plane with no airspeed sensor).
+ *  Amber: SYN while a sensor is set up but not used (failed, or ARSPD_USE 0), and NO SRC. */
+export function airspeedFlagColor(source: AirspeedSource, sensorFitted: boolean): string {
+  return source === "synthetic" && sensorFitted ? YELLOW : AIRSPEED_FLAG[source].color;
+}
+
+const airspeedSource: WidgetDef = {
+  id: "airspeedSource",
+  label: "Airspeed source",
+  hint: "What ArduPlane's speed / height controller (TECS) uses for airspeed: AIR = the airspeed sensor, SYN = synthetic (ground speed minus wind, TECS_SYNAIRSPEED; amber when a fitted sensor isn't being used), NO SRC = none (throttle from THR_CRUISE). Which airspeed the speed tape shows is set under \"Speed tape\". Hidden for other vehicles",
+  defaults: { x: 0.055, y: 0.155, scale: 1, visible: true },
+  // As wide as the speed tape: the longest label ("NO SRC") fits, and the size never changes.
+  size: (_W, _H, k) => ({ w: 58 * k, h: 18 * k }),
+  draw(ctx, w, h, k, d) {
+    const source = d.v?.airspeedSource ?? (d.editing ? "sensor" : null);
+    if (!source) return false;
+    pill(ctx, w, h, k, AIRSPEED_FLAG[source].label, airspeedFlagColor(source, d.v?.airspeedSensorFitted ?? false));
   },
 };
 
@@ -705,6 +818,7 @@ function userWidget(item: UserItem): WidgetDef {
 
 /** MCS's own widgets, in drawing order (later ones draw on top). */
 export const HUD_WIDGETS: WidgetDef[] = [
+  flightPath,
   rollArc,
   headingTape,
   tape("speed"),
@@ -724,6 +838,7 @@ export const HUD_WIDGETS: WidgetDef[] = [
   vibe,
   prearm,
   gps,
+  airspeedSource,
 ];
 
 export const WIDGET_BY_ID = new Map(HUD_WIDGETS.map((w) => [w.id, w]));

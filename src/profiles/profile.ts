@@ -31,7 +31,7 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { type ScreenEntry, screensStore, workspaceIdOf } from "../shell/screens";
+import { type ScreenEntry, defaultScreens, screensStore, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
@@ -92,8 +92,8 @@ interface SettingsCategory {
 export const CATEGORIES: SettingsCategory[] = [
   { id: "screenList", label: "Screen list", hint: "Order, names and icons of the screens; hidden built-in screens", group: "Layout and look", keys: ["screens.v1"], defaultOn: true },
   {
-    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, airspeed colors, target markers, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
-    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.speedBands.v1", "hud.targets.v1", "hud.userItems.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
+    id: "hud", label: "HUD layout", hint: "HUD elements, AOA zones, the speed tape's airspeed and colors, target markers, horizon style, HUD presets", group: "Layout and look", defaultOn: true,
+    keys: ["hud.layout.v1", "hud.aoaZones.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1", "hud.horizon.v1", "hud.presets.v1", "hud.preset.active", "layout.hud.grid", "layout.hud.preview", "layout.hud.shape", "layout.hud.snap"],
   },
   { id: "actions", label: "Actions tab", hint: "The button grids: Main and the presets for other vehicle types, their tiles and lock; the button bank's Hide used; the altitude frame", group: "Layout and look", keys: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame", "actions.bank.hideUsed"], defaultOn: true },
   { id: "confirm", label: "Confirmations", hint: "How each risky button asks (LAYOUT > Confirmations)", group: "Layout and look", keys: ["confirm.styles.v1"], defaultOn: true },
@@ -105,13 +105,14 @@ export const CATEGORIES: SettingsCategory[] = [
     keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
   },
   {
-    id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts)", group: "Settings", defaultOn: true,
-    keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1"],
+    id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)", group: "Settings", defaultOn: true,
+    keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1", "dronecan.options.v1", "dronecan.checkUpdates"],
   },
-  { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by", group: "Settings", keys: ["plan.clearance"], defaultOn: true },
+  { id: "joystick", label: "Joystick", hint: "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle", group: "Settings", keys: ["joystick.setups.v3"], defaultOn: true },
+  { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by; the PLAN survey areas and their settings", group: "Settings", keys: ["plan.clearance", "plan.surveys.v1"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
-  { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
-  { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used (COM ports differ per PC)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort"], defaultOn: false },
+  { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
+  { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort", "dronecan.port", "conn.gcsSysid"], defaultOn: false },
   { id: "dataDir", label: "Map and terrain data folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["data.dir"], defaultOn: false },
   { id: "tlogDir", label: "Telemetry log folder", hint: "A folder on this PC: the other PC may not have it", group: "This computer", keys: ["tlog.dir"], defaultOn: false },
 ];
@@ -125,7 +126,7 @@ export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every 
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Settings), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -156,9 +157,13 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item", "system.page", "vehicle.page", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
+  "layout.item", "system.page", "vehicle.page", "dronecan.tab", "logReview.mission", "logReview.messages", "logReview.levels", "logReview.lastDir", "logReview.recent", "logReview.view", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
+  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  "net.migrated.v1",
+  // This PC's ports, COM ports and network addresses: not for another PC.
+  "relay.config.v1",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
@@ -279,6 +284,40 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
   }
   if (chosen.has(LOGIC_PART.id)) parts.push({ id: LOGIC_PART.id, label: LOGIC_PART.label, logic: { rules: rulesStore.get(), controls: controlsStore.get() } });
   return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name, createdAt: new Date().toISOString(), ...(app ? { app } : {}), parts };
+}
+
+/** Things the user saved by name, which "MCS defaults" leaves alone: theme / HUD / Actions
+ *  presets, tile servers, parameter groups and favorites, PLAN surveys. (HUD user items stay too:
+ *  mergeItems.) */
+const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites", "plan.surveys.v1"]);
+
+/** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
+ *  layout and every setting category except "This computer" ones back to its default. It carries
+ *  no values: each part only `knows` its keys, so an import puts them back to default (the same
+ *  path as a profile whose writer had them at their defaults). Your own screens and logic
+ *  functions are not touched, nor what KEPT_BY_DEFAULTS lists. */
+export function defaultsProfile(): Profile {
+  const parts: ProfilePart[] = defaultScreens()
+    .filter((s) => s.kind === "workspace")
+    .map((s) => {
+      const ws = workspaceIdOf(s.id);
+      return {
+        id: `screen:${s.id}`, label: `${s.label} screen`, screen: s, settings: {},
+        // The panels' own settings (first copies) go back to default with the layout.
+        knows: [layoutKeyOf(ws), ...screenKeys(ws), ...Object.values(PANEL_SETTING_KEYS).flat()],
+      };
+    });
+  for (const c of CATEGORIES) {
+    if (!c.defaultOn) continue;
+    const items = c.keys.filter((k) => k in ITEM_SETTINGS);
+    parts.push({
+      id: c.id, label: c.label,
+      settings: c.id === "screenList" ? { "screens.v1": defaultScreens() } : {},
+      knows: c.keys.filter((k) => !KEPT_BY_DEFAULTS.has(k)),
+      ...(items.length ? { knowsItems: Object.fromEntries(items.map((k) => [k, ITEM_SETTINGS[k]()])) } : {}),
+    });
+  }
+  return { format: PROFILE_FORMAT, version: PROFILE_VERSION, name: "MCS defaults", createdAt: "", parts };
 }
 
 /** `profile` with the parameter dictionary part added, when chosen (read from the Rust side). */

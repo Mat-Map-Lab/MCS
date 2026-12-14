@@ -14,7 +14,7 @@ import { drawHud } from "./drawHud";
 import { HUD_LAYOUT_KEY, type HudLayout, type WidgetBox, WIDGET_BY_ID, getHudLayout, hudWidgets } from "./hudWidgets";
 import { DEMO_VEHICLE } from "./hudDemo";
 import { limitSpeeds, startSpeedParamReads } from "./speedParams";
-import { SPEED_BANDS_KEY, TARGETS_KEY, getSpeedBands, getTargetStyles } from "./tapeStyle";
+import { SPEED_BANDS_KEY, SPEED_SOURCE_KEY, TARGETS_KEY, getSpeedBands, getSpeedTapeSource, getTargetStyles } from "./tapeStyle";
 import { USER_ITEMS_KEY, extraSourcesStore, startSourceWatch } from "./userItems";
 import { HORIZON_KEY, type HorizonStyle, getHorizonStyle, horizonImage } from "./horizonStyle";
 
@@ -98,6 +98,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       subscribeSetting(AOA_ZONES_KEY, markDirty),
       subscribeSetting(SPEED_BANDS_KEY, markDirty),
       subscribeSetting(TARGETS_KEY, markDirty),
+      subscribeSetting(SPEED_SOURCE_KEY, markDirty),
       paramStore.subscribe(markDirty),
       singleParamStore.subscribe(markDirty),
       subscribeSetting(HORIZON_KEY, () => {
@@ -140,7 +141,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), sample: demo, editing, horizon, horizonImage: horizonImg }, widgets);
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), speedSource: getSpeedTapeSource(), sample: demo, editing, horizon, horizonImage: horizonImg }, widgets);
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     }
     const ro = new ResizeObserver(resize);

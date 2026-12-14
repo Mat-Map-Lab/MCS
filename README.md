@@ -149,20 +149,20 @@ MCS reads map tiles and terrain from a data folder laid out like Mission Planner
 (`gmapcache\TileDBv3\…` and `srtm\*.hgt`). By default that is Mission Planner's own folder
 (`C:\ProgramData\Mission Planner`), so anywhere you have viewed in Mission Planner, or packaged
 with MPDataFetcher, works offline. Without Mission Planner it is `C:\ProgramData\MCS`. The
-installer asks which folder to use, and **SYSTEM > Settings** can change it later. With **Online**
-ticked, missing tiles are downloaded and saved into that folder. No map or terrain data ships
+installer asks which folder to use, and **SYSTEM > Settings** can change it later. While MCS is
+online (see below), missing tiles are downloaded and saved into that folder. No map or terrain data ships
 with MCS (map providers' terms don't allow redistributing their tiles).
 
 The map toolbar picks the kind of map (satellite, street map, topographic, FAA VFR sectional…)
 and its source. The default sources are open data that may be downloaded freely: Sentinel-2
 cloudless (EOX, CC BY 4.0) and USGS imagery, OpenStreetMap, USGS topo and the FAA charts; each
 map shows its attribution. Google and Bing tiles already in the folder are shown, but MCS
-downloads new ones only if you turn that on in **SYSTEM > Settings** after reading why (their
-tile servers aren't offered to other programs; an administrator can lock it off for a PC with
-the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). **SYSTEM > Settings** also adds your
-own tile servers (your organization's imagery, a server on a closed network).
+downloads new ones only if you turn that on in **SYSTEM > Online services** after reading why
+(their tile servers aren't offered to other programs; an administrator can lock it off for a PC
+with the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). The same page adds your own tile
+servers (your organization's imagery, a server on a closed network).
 
-The overlay menu next to **Online** lays the FAA VFR sectional, a weather radar or one of your own
+The overlay menu next to the map type lays the FAA VFR sectional, a weather radar or one of your own
 overlay servers over any map, with a slider for how see-through it is. **IEM Radar** is the NEXRAD
 base reflectivity mosaic of the continental US from the Iowa Environmental Mesonet (Iowa State
 University, from National Weather Service radars), a frame every 5 minutes; **NOAA Radar** is the
@@ -171,7 +171,7 @@ Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. Play / pause and a sl
 hour, and the note under the map menus says how old the latest frame is (a caution from 15
 minutes on). Radar is kept in memory only, never saved in the data folder. It is for situational
 awareness, not a weather briefing. If a radar service refuses requests (too many), MCS leaves
-it alone for a few minutes and the note says so. A tile server added in **SYSTEM > Settings** as "Overlay
+it alone for a few minutes and the note says so. A tile server added in **SYSTEM > Online services** as "Overlay
 (static)" or "Overlay (loop)" (time-stamped frames, `{time}` in its address) appears in the same
 menu.
 
@@ -181,9 +181,28 @@ it from terrain.ardupilot.org (SRTM1, about 30 m, first; else SRTM3, about 90 m;
 square), one square at a time, at most one a second. The maps only ask for it when zoomed in
 to level 9 or more (shown under the maps' +/- buttons; Mission Planner uses 7); further
 out the readout says "zoom in for terrain".
-Squares with no tile on the server are ocean (0 m). Downloads follow the same **Online** box as
+Squares with no tile on the server are ocean (0 m). Downloads follow the same network switch as
 map tiles, and pause for 30 s after a network failure. The server's file lists are cached in the
 `srtm` folder for a week (the `SRTM1`, `SRTM3`, `North_America`… files, shared with Mission Planner).
+
+## Online and offline (SYSTEM > Online services)
+
+Everything MCS fetches from outside the PC (map tiles, weather radar, terrain, ArduPilot's
+parameter docs, simulators and firmware) goes through one switch, shown at the top right:
+**Online**, **Mirrors only** (only your own copies of those services and your own tile servers)
+or **Offline** (nothing leaves the PC; maps and terrain come from what is already on it). Vehicle links (serial, UDP, TCP, the GCS relay) never
+depend on it. While offline, links to web pages aren't opened: their address is copied instead.
+
+**SYSTEM > Online services** lists each service with its hosts, what was sent since MCS started,
+and its setting: **On**, **Ask first** or **Off**, by who runs it. A service can have a mirror (your
+own copy, same paths). On a metered connection, large downloads (simulators, firmware, radar
+loops) ask first. MCS uses the proxy Windows is set to (or `HTTPS_PROXY`).
+
+Administrators can set or lock all of this for a PC in `HKLM\Software\MCS` (`Network` = `Off`,
+`MirrorsOnly` or `Online`, `NetworkLocked` = 1, `MirrorHosts`, `Proxy`, and the subkeys `Groups`,
+`GroupDefaults` and `Mirrors`), or in `mcs-policy.json` beside `mcs.exe` (the portable build ships
+one that starts offline). The fields are described in
+`src-tauri/crates/mcs-net/src/policy.rs`.
 
 ## Building an installer
 
@@ -207,6 +226,19 @@ stable release.
 `mcs.exe` (`src-tauri/target/release/`) also runs on its own without installing, as long as the
 PC has the Microsoft Edge WebView2 Runtime (built into Windows 11 and up-to-date Windows 10). It
 then has no bundled simulators and uses the default data folder.
+
+**PCs without internet.** MCS turns off WebView2's own calls to Microsoft (SmartScreen) and
+otherwise sends nothing while offline, but the WebView2 Runtime's updates (Chromium security
+fixes) come from Microsoft. On an air-gapped network they are the administrator's job, in one of
+two ways ([Microsoft's guide](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)):
+
+- **Evergreen runtime** (what MCS uses): install it with Microsoft's standalone installer
+  (`MicrosoftEdgeWebView2RuntimeInstallerX64.exe /silent /install`), and keep it current with
+  Microsoft Edge update policies, WSUS or Configuration Manager
+  ([WebView2 in the enterprise](https://learn.microsoft.com/en-us/deployedge/webview2-enterprise)),
+  or by running newer standalone installers.
+- **Fixed Version runtime**: a copy of the runtime shipped with the program, never updated by
+  Windows; whoever ships it ships its security updates. MCS doesn't offer this build today.
 
 ## License
 

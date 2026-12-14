@@ -1,6 +1,6 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (VEHICLE, SYSTEM, LAYOUT) is a fixed page, shown locked for now.
+// a page screen (VEHICLE, LOG REVIEW, SYSTEM, LAYOUT) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { PLANNER } from "../core/platform";
@@ -35,6 +35,9 @@ const ALL_BUILT_IN: ScreenEntry[] = [
   { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
   // Everything that talks to the vehicle: its setup, parameters and files.
   { id: "vehicle", label: "VEHICLE", icon: "⚒", kind: "page", builtIn: true },
+  // ArduPilot DataFlash logs (.bin) from disk: graphs, flight paths, parameters (needs the app's
+  // Rust side, so not in a browser).
+  { id: "logReview", label: "LOG REVIEW", icon: "∿", kind: "page", builtIn: true },
   // MCS on this PC: buttons and switches, logic functions, plugins, settings.
   { id: "system", label: "SYSTEM", icon: "☰", kind: "page", builtIn: true },
   { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
@@ -42,8 +45,12 @@ const ALL_BUILT_IN: ScreenEntry[] = [
 ];
 
 /** The web planner has PLAN and SYSTEM (its Settings page) only: the others need a vehicle or the
- *  PC. (The web demo has them all: its SIMULATION runs the pretend plane.) */
+ *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; LOG REVIEW is listed,
+ *  marked "Not available in web demo", shell/App.tsx.) */
 const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
+
+/** The built-in screens as they come (names, icons, order, all shown): the "MCS defaults" profile. */
+export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));
 
 /** Templates a new screen can start from (the web planner has no DATA or SIMULATION). */
 export const NEW_SCREEN_TEMPLATES = PLANNER ? TEMPLATES.filter((t) => t.id === "plan" || t.id === "empty") : TEMPLATES;

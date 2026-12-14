@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alongLine } from "./greatCircle";
+import { alongLine, greatCirclePath, greatCirclePoint, wrapLon } from "./greatCircle";
 
 describe("alongLine", () => {
   it("a line of just its two ends (a short leg): the point between them, not an end", () => {
@@ -27,5 +27,30 @@ describe("alongLine", () => {
   it("no length (a jump back to the waypoint it is at): null", () => {
     expect(alongLine([[-87, 40]], 0.5)).toBeNull();
     expect(alongLine([[-87, 40], [-87, 40]], 0.5)).toBeNull();
+  });
+});
+
+describe("greatCirclePoint", () => {
+  it("identical ends: that point, at every fraction", () => {
+    for (const t of [0, 0.25, 0.5, 1]) {
+      const [lon, lat] = greatCirclePoint([-87, 40], [-87, 40], t);
+      expect(lon).toBeCloseTo(-87, 9);
+      expect(lat).toBeCloseTo(40, 9);
+    }
+  });
+
+  it("opposite points: the same way round as greatCirclePath draws, the ends as given", () => {
+    const a: [number, number] = [0, 0];
+    const b: [number, number] = [180, 0];
+    expect(greatCirclePoint(a, b, 0)).toEqual([0, 0]);
+    expect(greatCirclePoint(a, b, 1)).toEqual([180, 0]);
+    const path = greatCirclePath([a, b]);
+    const n = path.length - 1;
+    for (const k of [Math.round(n / 4), n / 2, Math.round((3 * n) / 4)]) {
+      const [lon, lat] = greatCirclePoint(a, b, k / n);
+      expect(Number.isFinite(lon) && Number.isFinite(lat)).toBe(true);
+      expect(lon).toBeCloseTo(wrapLon(path[k][0]), 6);
+      expect(lat).toBeCloseTo(path[k][1], 6);
+    }
   });
 });

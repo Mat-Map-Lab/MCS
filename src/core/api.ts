@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -45,12 +45,29 @@ export const api = {
   textFileRead: (path: string) => call("text_file_read", { path }),
   textFileWrite: (path: string, text: string) => call("text_file_write", { path, text }),
   setMapOnline: (online: boolean) => call("set_map_online", { online }),
+  /** Online mode (RFC #148, core/network.ts): the status the top bar shows. */
+  netStatus: () => call("net_status"),
+  /** SYSTEM > Online services: the groups, their services, mirrors, counts, proxy. */
+  netOverview: () => call("net_overview"),
+  /** Off / Mirrors only / Online; rejects while the policy locks it. */
+  netSetState: (network: NetworkState) => call("net_set_state", { network }),
+  netSetGroup: (group: ServiceGroup, setting: GroupSetting) => call("net_set_group", { group, setting }),
+  /** A mirror's base address for a service, or null for its own address. */
+  netSetMirror: (service: Service, base: string | null) => call("net_set_mirror", { service, base }),
+  netAnswer: (group: ServiceGroup, metered: boolean, answer: AskAnswer) => call("net_answer", { group, metered, answer }),
+  netPendingAsks: () => call("net_pending_asks"),
   /** Keep Windows from sleeping / locking while a vehicle is connected (SYSTEM > Settings). */
   setKeepAwake: (enabled: boolean) => call("set_keep_awake", { enabled }),
   /** Stop waiting for a dropped link; one that is open again by now stays open. */
   stopReconnecting: () => call("stop_reconnecting"),
   /** Open a serial link again by itself after it drops (SYSTEM > Settings). */
   setAutoReconnect: (enabled: boolean) => call("set_auto_reconnect", { enabled }),
+  setGcsSysid: (sysid: number) => call("set_gcs_sysid", { sysid }),
+  /** SYSTEM > GCS Relay: run these endpoints for other ground stations; resolves with what runs. */
+  relayConfigure: (config: RelayConfig) => call("relay_configure", { config }),
+  relayStatus: () => call("relay_status"),
+  /** Disconnect a ground station from a server endpoint (kept out until the endpoint reopens). */
+  relayKick: (endpoint: string, client: number) => call("relay_kick", { endpoint, client }),
   mapCacheDir: () => call("map_cache_dir"),
   /** FAA VFR sectional: which edition is shown, for the out-of-date advisory. */
   chartStatus: () => call("chart_status"),
@@ -63,6 +80,8 @@ export const api = {
   setCustomTileServers: (servers: CustomTileServer[]) => call("set_custom_tile_servers", { servers }),
   /** Move the mouse cursor by (dx, dy) physical pixels (map drag wrap-around). */
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
+  /** ⚙ > Inspect: the WebView's developer tools (dev builds only; rejects in a release build). */
+  openDevtools: () => call("open_devtools"),
 
   // Logic functions (run in Rust: mcs-logic)
   logicState: () => call("logic_state"),
@@ -76,6 +95,17 @@ export const api = {
   logicPlanReply: (request: number, mission: Mission | null) => call("logic_plan_reply", { request, mission }),
   /** Pause logic functions while a telemetry log plays (true) or let them run on it. */
   logicSetHoldInPlayback: (hold: boolean) => call("logic_set_hold_in_playback", { hold }),
+
+  // Joystick (src/joystick, the Joystick panel; Rust: mcs-joystick)
+  /** The setup a new user starts from for a firmware (null: no joystick for it yet). */
+  joystickPreset: (firmware: Firmware) => call("joystick_preset", { firmware }),
+  /** The gamepads, what would be sent, whether it is on. */
+  joystickState: () => call("joystick_state"),
+  /** The setup for the shown vehicle (with its RC ranges); a different one while on turns it off. */
+  joystickSetConfig: (config: JoystickConfig | null) => call("joystick_set_config", { config }),
+  /** On for `sysid` with exactly `config`, the setup checked against that vehicle. */
+  joystickStart: (sysid: number, config: JoystickConfig) => call("joystick_start", { sysid, config }),
+  joystickStop: () => call("joystick_stop"),
 
   // PLAN
   missionCatalog: () => call("mission_catalog"),
@@ -134,6 +164,33 @@ export const api = {
   ftpCrc: (at: FtpAt, path: string) => call("ftp_crc", { ...at, path }),
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
+
+  // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
+  dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),
+  dronecanDisconnect: () => call("dronecan_disconnect"),
+  dronecanState: () => call("dronecan_state"),
+  /** Every message type heard, per node. */
+  dronecanInspector: () => call("dronecan_inspector"),
+  dronecanInspect: (node: number, typeName: string, kind: CanTransferKind) => call("dronecan_inspect", { node, typeName, kind }),
+  dronecanStats: () => call("dronecan_stats"),
+  dronecanMessageTypes: () => call("dronecan_message_types"),
+  /** MAVLink CAN: forward only these data type ids (null: everything). */
+  dronecanSetFilter: (ids: number[] | null) => call("dronecan_set_filter", { ids }),
+  dronecanParamsRead: (node: number) => call("dronecan_params_read", { node }),
+  dronecanParamsCancel: () => call("dronecan_params_cancel"),
+  dronecanParamSet: (node: number, name: string, value: CanParamValue) => call("dronecan_param_set", { node, name, value }),
+  /** Save the node's parameters to flash, or erase them (defaults after a restart). */
+  dronecanParamOpcode: (node: number, opcode: CanParamOpcode) => call("dronecan_param_opcode", { node, opcode }),
+  dronecanRestart: (node: number) => call("dronecan_restart", { node }),
+  /** Update a node from a file or a URL; progress in the state's `update`. */
+  dronecanUpdate: (node: number, from: { path: string } | { url: string; label: string }) =>
+    call("dronecan_update", { node, path: "path" in from ? from.path : null, url: "url" in from ? from.url : null, label: "label" in from ? from.label : null }),
+  dronecanUpdateCancel: () => call("dronecan_update_cancel"),
+  dronecanFindUpdate: (node: number, beta: boolean) => call("dronecan_find_update", { node, beta }),
+  dronecanCheckUpdates: (on: boolean) => call("dronecan_check_updates", { on }),
+  dronecanPassthroughStart: (kind: CanPassthroughKind, node: number | null, port: number, baud: number) =>
+    call("dronecan_passthrough_start", { kind, node, port, baud }),
+  dronecanPassthroughStop: () => call("dronecan_passthrough_stop"),
   /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
   terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
   /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
@@ -157,6 +214,22 @@ export const api = {
   tlogSeek: (position: number) => call("tlog_seek", { position }),
   /** 1 = as recorded (0.1 to 100). */
   tlogSetSpeed: (speed: number) => call("tlog_set_speed", { speed }),
+  // Flight logs (.bin, .tlog) on the LOG REVIEW screen (src-tauri/src/review.rs): one open at a time.
+  /** Open a log (closing the one open); everything the screen lists comes back at once. */
+  reviewOpen: (path: string, seq: number) => call("review_open", { path, seq }),
+  reviewClose: (seq: number) => call("review_close", { seq }),
+  /** Fields' values over [from, to] (seconds from the log's start), thinned for `columns` pixels. */
+  reviewSeries: (ids: string[], from: number, to: number, columns: number) => call("review_series", { ids, from, to, columns }),
+  /** Each field over [from, to] summed up, with its straight-line fit. */
+  reviewFit: (ids: string[], from: number, to: number) => call("review_fit", { ids, from, to }),
+  /** Link a .tlog of the same flight to the open .bin: the severity of its texts. */
+  reviewLinkTlog: (path: string) => call("review_link_tlog", { path }),
+  reviewFindTlogs: () => call("review_find_tlogs"),
+  reviewFieldDocs: () => call("review_field_docs"),
+  /** Parameter documentation for the open log's firmware and release. */
+  reviewParamDocs: () => call("review_param_docs"),
+  /** A .bin or .tlog MCS was started with (Open with), once. */
+  reviewStartupFile: () => call("review_startup_file"),
 
   // SIMULATION
   sitlStart: (options: SitlOptions) => call("sitl_start", { options }),

@@ -1,9 +1,15 @@
 ---
 name: mcs-features
-description: "Use before adding or changing any feature that is shown, pressed, configured or stored in more than one place (a button, a tile, a confirmation, a logic input, a setting): map every surface first, give each setting one shared editor, and finish every surface in the same change."
+description: "Use before adding any new feature (ArduPilot / Mission Planner behavior from their docs, not memory) or changing one shown, pressed, configured or stored in more than one place (a button, a tile, a setting): map every surface, one shared editor per setting, every surface in the same change."
 ---
 
-# A feature on several pages
+# A new feature, and a feature on several pages
+
+## 0. Behavior from the docs, not memory (user requirement)
+How ArduPilot or Mission Planner behaves (parameter meanings, defaults, units, failsafe stages
+and timings, mode logic, protocol and file formats) is looked up before it is coded: ardupilot.org
+(the vehicle's pages and parameter list), Mission Planner's docs, the parameter dictionary. Cite
+the page in a code comment; where the docs are silent or disagree, say so in the PR. Basic actions (arm, a mode change, a plain parameter write) need no lookup.
 
 User requirement: a thing the user can adjust offers the **same** settings everywhere it can be
 adjusted. A partial copy is a bug (custom buttons: SYSTEM › Buttons & Switches edited name,

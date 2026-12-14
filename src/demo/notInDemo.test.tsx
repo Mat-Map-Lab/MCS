@@ -16,12 +16,12 @@ const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map(
 const navButton = (label: string) => screen.getByText(label).closest("button")!;
 
 describe("the web demo's pages it can't run", () => {
-  it("SYSTEM lists every page; Buttons & Switches, Logic Functions and Plugins are marked and not opened", async () => {
+  it("SYSTEM lists every page; all but Settings are marked and not opened", async () => {
     await startApp();
     const { SystemView } = await import("../shell/SystemView");
     render(<SystemView />);
-    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "Plugins", "Settings"]);
-    for (const label of ["Buttons & Switches", "Logic Functions", "Plugins"]) {
+    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins", "Settings"]);
+    for (const label of ["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins"]) {
       expect(navButton(label).disabled).toBe(true);
       expect(navButton(label).textContent).toContain("Not available in web demo");
     }
@@ -30,23 +30,33 @@ describe("the web demo's pages it can't run", () => {
     // Settings names the desktop app's other settings, marked too.
     expect(screen.getByText("In the desktop app")).toBeInTheDocument();
     expect(screen.getByText("Telemetry logs")).toBeInTheDocument();
+    expect(screen.getByText("Spoken alerts")).toBeInTheDocument();
+    // The demo has a vehicle: its GCS ID is set here (and in VEHICLE > Failsafes), not listed.
+    expect(screen.getByText("This GCS ID")).toBeInTheDocument();
     fireEvent.click(navButton("Plugins"));
     expect(navButton("Settings").className).toContain("active");
   });
 
-  it("VEHICLE marks MAVFTP (not opened) and the calibrations (the pages still open)", async () => {
+  it("VEHICLE marks DroneCAN and MAVFTP (not opened), the calibrations and motor test (the pages still open)", async () => {
     Element.prototype.scrollTo ??= () => {};
     await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     render(<VehicleView />);
-    expect(navLabels()).toEqual(["Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Battery Monitor", "Full Parameter Tree", "Param Groups", "MAVFTP"]);
-    expect(navButton("MAVFTP").disabled).toBe(true);
-    expect(navButton("MAVFTP").textContent).toContain("Not available in web demo");
+    expect(navLabels()).toEqual([
+      "Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor",
+      "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP",
+    ]);
+    for (const label of ["DroneCAN / UAVCAN", "MAVFTP"]) {
+      expect(navButton(label).disabled).toBe(true);
+      expect(navButton(label).textContent).toContain("Not available in web demo");
+    }
+    expect(navButton("Motor Test").disabled).toBe(false);
+    expect(navButton("Motor Test").textContent).toContain("Motor test not available in web demo");
     for (const label of ["Accelerometer", "Compass", "Radio Calibration"]) {
       expect(navButton(label).disabled).toBe(false);
       expect(navButton(label).textContent).toContain("Calibration not available in web demo");
     }
-    expect(navButton("Servo Output").textContent).not.toContain("web demo");
+    for (const label of ["Servo Output", "Failsafes", "Hardware ID"]) expect(navButton(label).textContent).not.toContain("web demo");
   });
 
   it("the map menus list Google / Bing (and Hybrid) and the Rust-made overlays greyed out, never chosen", async () => {
@@ -72,7 +82,7 @@ describe("the web demo's pages it can't run", () => {
 
   it("modules that need the desktop app show a panel saying so; the others are themselves", async () => {
     const { MODULES } = await import("../panels/registry");
-    expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual(["tlog", "logicControls", "mavlinkInspector"]);
+    expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual(["tlog", "logicControls", "joystick", "mavlinkInspector"]);
     for (const m of MODULES.filter((m) => m.notInDemo)) {
       const { unmount } = render(<m.component />);
       expect(screen.getByText(m.title)).toBeInTheDocument();
@@ -80,5 +90,10 @@ describe("the web demo's pages it can't run", () => {
       unmount();
     }
     expect(MODULES.find((m) => m.id === "quick")!.component.name).not.toBe("NotInDemoPanel");
+  });
+
+  it("LOG REVIEW is listed (shell/App.tsx shows the not-in-demo panel there)", async () => {
+    const { defaultScreens } = await import("../shell/screens");
+    expect(defaultScreens().map((s) => s.id)).toContain("logReview");
   });
 });

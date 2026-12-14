@@ -14,6 +14,7 @@ use mcs_vehicle::hub::{Hub, HubEvent};
 use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMessage, MavModeFlag};
 use mcs_vehicle::mavlink::{MavConnection, MavHeader};
 use mcs_vehicle::modes::Firmware;
+use mcs_vehicle::vehicle::AirspeedSource;
 
 #[test]
 fn hub_discovers_vehicle_and_sends_commands() {
@@ -79,6 +80,55 @@ fn hub_discovers_vehicle_and_sends_commands() {
         }),
         "no stream request sent"
     );
+
+    // An ArduPlane is asked for TECS_SYNAIRSPEED alone (HUD airspeed source), never the list;
+    // with its answer and no airspeed sensor in use, TECS flies on synthetic airspeed.
+    assert!(
+        wait_for(Duration::from_secs(3), || {
+            send_burst();
+            received.lock().unwrap().iter().any(|m| matches!(m,
+                MavMessage::PARAM_REQUEST_READ(r) if r.target_system == 7 && r.param_index == -1
+                    && r.param_id.to_str().is_ok_and(|s| s == "TECS_SYNAIRSPEED")))
+        }),
+        "TECS_SYNAIRSPEED not asked for"
+    );
+    assert!(!received.lock().unwrap().iter().any(|m| matches!(m, MavMessage::PARAM_REQUEST_LIST(_))));
+    let read_started = Instant::now(); // a MAVFTP read begun before the vehicle answers
+    vehicle
+        .send(&h, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+            param_id: "TECS_SYNAIRSPEED".into(),
+            param_value: 1.0,
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+            ..Default::default()
+        }))
+        .unwrap();
+    vehicle.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA::default())).unwrap();
+    assert!(
+        wait_for(Duration::from_secs(2), || {
+            hub.snapshot().vehicles.iter().any(|v| v.sysid == 7 && v.airspeed_source == Some(AirspeedSource::Synthetic))
+        }),
+        "airspeed source never became synthetic"
+    );
+
+    // A bulk read (MAVFTP) sets TECS_SYNAIRSPEED without a PARAM_VALUE, from the current link and autopilot only.
+    let bulk_value = || vec![apm::PARAM_VALUE_DATA {
+        param_id: "TECS_SYNAIRSPEED".into(),
+        param_value: 0.0,
+        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+        ..Default::default()
+    }];
+    let link = hub.link_status().link;
+    let source = || hub.snapshot().vehicles.into_iter().find(|v| v.sysid == 7).unwrap().airspeed_source;
+    hub.remember_params(link, read_started, 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "a read started before the vehicle reported keeps the newer value");
+    hub.remember_params(link + 1, Instant::now(), 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "stale link");
+    hub.remember_params(link, Instant::now(), 7, 2, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::Synthetic), "non-autopilot component");
+    let version = hub.snapshot().version;
+    hub.remember_params(link, Instant::now(), 7, 1, bulk_value());
+    assert_eq!(source(), Some(AirspeedSource::None), "current link and component");
+    assert!(hub.snapshot().version > version, "version-gated consumers (plugins) see the change");
 
     // Commands reach the vehicle with the right target.
     hub.arm(7, true, false).unwrap();

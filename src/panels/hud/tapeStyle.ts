@@ -144,3 +144,48 @@ export function setTargetStyle(tape: Tape, patch: Partial<TargetStyle>) {
   setSetting<TargetStyles>(TARGETS_KEY, { ...cur, [tape]: { ...cur[tape], ...patch } });
 }
 export const resetTargetStyles = () => setSetting(TARGETS_KEY, {});
+
+// ---------------------------------------------------------------------------------------------
+// Which airspeed the speed tape shows (planes and VTOLs; others show ground speed)
+// ---------------------------------------------------------------------------------------------
+
+/** autopilot: the one the autopilot flies on (TECS), switching with it; reported: VFR_HUD as the
+ *  autopilot sends it; synthetic: MCS's ground speed minus wind. */
+export type SpeedTapeSource = "autopilot" | "reported" | "synthetic";
+export const SPEED_SOURCES: SpeedTapeSource[] = ["autopilot", "reported", "synthetic"];
+export const SPEED_SOURCE_KEY = "hud.speedSource.v1";
+export const DEFAULT_SPEED_SOURCE: SpeedTapeSource = "autopilot";
+
+export function getSpeedTapeSource(): SpeedTapeSource {
+  const s = getSetting<unknown>(SPEED_SOURCE_KEY, DEFAULT_SPEED_SOURCE);
+  return SPEED_SOURCES.includes(s as SpeedTapeSource) ? (s as SpeedTapeSource) : DEFAULT_SPEED_SOURCE;
+}
+export const setSpeedTapeSource = (s: SpeedTapeSource) => setSetting(SPEED_SOURCE_KEY, s);
+
+/** What a vehicle's airspeed fields are (VehicleState, m/s EAS). */
+export interface AirspeedFields {
+  airspeed: number;
+  airspeedSource: "sensor" | "synthetic" | "none" | null;
+  syntheticAirspeed: number | null;
+  tecsAirspeed: number | null;
+}
+
+/** The speed tape's number in this mode, m/s (null: not known now, shown as "---"), and whether
+ *  it is dimmed: whenever the autopilot is known not to fly on the number shown. `tecsAirspeed`
+ *  is the very value shown when it is the one used (Rust copies it), so equality tells. */
+export function speedTapeValue(v: AirspeedFields, mode: SpeedTapeSource): { value: number | null; dim: boolean } {
+  // Source unknown (PX4 and others, or an ArduPlane before SYS_STATUS): the reported airspeed
+  // in every mode, as nothing better is known.
+  if (v.airspeedSource === null) return { value: v.airspeed, dim: false };
+  const used = v.tecsAirspeed;
+  switch (mode) {
+    case "autopilot":
+      return used !== null ? { value: used, dim: false } : { value: v.airspeed, dim: true };
+    case "reported":
+      return { value: v.airspeed, dim: used !== v.airspeed };
+    case "synthetic": {
+      const s = v.syntheticAirspeed;
+      return s === null ? { value: null, dim: true } : { value: s, dim: used !== s };
+    }
+  }
+}

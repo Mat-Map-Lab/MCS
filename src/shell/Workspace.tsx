@@ -2,6 +2,8 @@
 // can be dragged into tabs, splits or their own OS windows; each workspace saves its arrangement
 // separately. Panels are added from the window menu (tab-bar ▾ or right-click): a module that can
 // be open more than once (PanelDef.multi) gets another copy, others move to where they're asked.
+// A workspace offers and restores only its own panels (WorkspaceDef.panels): the screens offer
+// every module (MODULES); LOG REVIEW has panels of its own that no other screen offers.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -14,7 +16,7 @@ import {
   themeAbyss,
 } from "dockview-react";
 import "dockview-react/dist/styles/dockview.css";
-import { MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, moduleDef } from "../panels/registry";
+import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { DEMO, NOT_IN_DEMO } from "../core/platform";
@@ -69,6 +71,7 @@ export interface WorkspaceDef {
   id: string;
   /** Shown in pop-out window titles ("HUD (DATA) - MCS"). */
   label?: string;
+  /** The panels it offers (add-panel menu) and keeps in a saved layout: MODULES, or a page's own. */
   panels: PanelDef[];
   defaultLayout: (api: DockviewApi) => void;
   /** Has a default layout to go back to ("Reset … layout"): the built-in screens. A screen the
@@ -111,9 +114,10 @@ function whenVisible(el: HTMLElement, fn: () => void) {
   ro.observe(el);
 }
 
-/** Add module `id` to a layout, with its registry title and renderer (for default layouts). */
-export function addModule(api: DockviewApi, id: string, opts: Partial<Parameters<DockviewApi["addPanel"]>[0]> = {}) {
-  const def = moduleDef(id)!;
+/** Add module `id` to a layout, with its title and renderer (for default layouts): one of
+ *  `panels` (default: the registry's MODULES). */
+export function addModule(api: DockviewApi, id: string, opts: Partial<Parameters<DockviewApi["addPanel"]>[0]> = {}, panels: PanelDef[] = MODULES) {
+  const def = panelDefIn(panels, id)!;
   return api.addPanel({ id, component: id, title: def.title, renderer: def.renderer, ...opts } as Parameters<DockviewApi["addPanel"]>[0]);
 }
 
@@ -129,10 +133,10 @@ const baseTitle = (def: PanelDef, panelId: string) => (def.variants && def.varia
 /** Titles from the registry: the first copy plain ("Quick"), extra copies numbered in the order
  *  they were made ("Quick 2", "Quick 3"). A variants module numbers each variant's panels from
  *  its first ("Antenna LOS", "Antenna LOS 2"). */
-function renumberTitles(api: DockviewApi) {
+function renumberTitles(api: DockviewApi, panels: PanelDef[]) {
   const copies = new Map<string, IDockviewPanel[]>();
   for (const p of api.panels) {
-    const def = moduleDef(p.id);
+    const def = panelDefIn(panels, p.id);
     if (!def) continue;
     const base = baseTitle(def, p.id);
     if (!isCopy(p.id) && !def.variants) {
@@ -143,7 +147,7 @@ function renumberTitles(api: DockviewApi) {
     }
   }
   for (const [key, list] of copies) {
-    const def = moduleDef(list[0].id)!;
+    const def = panelDefIn(panels, list[0].id)!;
     const base = key.slice(def.id.length + 1);
     list.sort((a, b) => (a.id < b.id ? -1 : 1));
     list.forEach((p, i) => {
@@ -253,7 +257,7 @@ const inGrid = (g: DockviewGroupPanel) => locationOf(g) === "grid" && g.api.isVi
 /** Show a (one-per-screen) panel; if it's already open, bring its tab to the front. */
 export function showPanel(workspaceId: string, panelId: string, place?: PanelPlace) {
   const ws = workspaces.get()[workspaceId];
-  const def = moduleDef(panelId);
+  const def = ws && panelDefIn(ws.def.panels, panelId);
   if (!ws || !def) return;
   const { api } = ws;
   const existing = api.getPanel(panelId) ?? panelsOf(api, def.id)[0];
@@ -272,13 +276,13 @@ export function showPanel(workspaceId: string, panelId: string, place?: PanelPla
     group = place.tabWith.map(gridGroupOf).find((g) => g);
     if (!group) below = gridGroupOf(place.below);
   }
-  addInstance(api, def, def.id, group ?? (below ? undefined : defaultGroup(api)), below);
+  addInstance(ws.def, api, def, def.id, group ?? (below ? undefined : defaultGroup(api)), below);
 }
 
 /** A tab in the active group, like VS Code (or any group, if that one is popped out). */
 const defaultGroup = (api: DockviewApi) => (api.activeGroup && inGrid(api.activeGroup) ? api.activeGroup : api.groups.find(inGrid));
 
-function addInstance(api: DockviewApi, def: PanelDef, id: string, group?: DockviewGroupPanel, below?: DockviewGroupPanel) {
+function addInstance(ws: WorkspaceDef, api: DockviewApi, def: PanelDef, id: string, group?: DockviewGroupPanel, below?: DockviewGroupPanel) {
   api.addPanel({
     id,
     component: def.id,
@@ -287,7 +291,7 @@ function addInstance(api: DockviewApi, def: PanelDef, id: string, group?: Dockvi
     // An empty screen takes the first panel without a placement.
     ...(group ? { position: { referenceGroup: group } } : below ? { position: { referenceGroup: below, direction: "below" as const } } : api.groups.length ? { position: { direction: "right" as const } } : {}),
   });
-  renumberTitles(api);
+  renumberTitles(api, ws.panels);
 }
 
 /**
@@ -296,7 +300,7 @@ function addInstance(api: DockviewApi, def: PanelDef, id: string, group?: Dockvi
  */
 export function addPanelHere(workspaceId: string, moduleId: string, group?: DockviewGroupPanel) {
   const ws = workspaces.get()[workspaceId];
-  const def = moduleDef(moduleId);
+  const def = ws && panelDefIn(ws.def.panels, moduleId);
   if (!ws || !def) return;
   const { api } = ws;
   const target = group && api.groups.includes(group) ? group : defaultGroup(api);
@@ -308,19 +312,19 @@ export function addPanelHere(workspaceId: string, moduleId: string, group?: Dock
     return;
   }
   // The first copy takes the module id (and its plain settings) when it is free.
-  addInstance(api, def, api.getPanel(def.id) ? newCopyId(def.id) : def.id, target);
+  addInstance(ws.def, api, def, api.getPanel(def.id) ? newCopyId(def.id) : def.id, target);
 }
 
 /** Add a panel of a variants module (PanelDef.variants) showing `value`, as a tab in `group`
  *  (default: the active group). Always a copy, so its variant is its own setting. */
 export function addVariantHere(workspaceId: string, moduleId: string, value: string, group?: DockviewGroupPanel) {
   const ws = workspaces.get()[workspaceId];
-  const def = moduleDef(moduleId);
+  const def = ws && panelDefIn(ws.def.panels, moduleId);
   if (!ws || !def?.variants) return;
   const { api } = ws;
   const id = newCopyId(def.id);
   setSetting(instanceKey(def.variants.key, id), value);
-  addInstance(api, def, id, group && api.groups.includes(group) ? group : defaultGroup(api));
+  addInstance(ws.def, api, def, id, group && api.groups.includes(group) ? group : defaultGroup(api));
 }
 
 /** The open window menu: for a group (tab-bar ▾ / right-click), a tab (right-click), or the
@@ -336,6 +340,13 @@ interface Menu {
 
 // Wide enough for the Data / Plan / Config module columns side by side.
 const MENU_W = 820;
+
+/** How many add-panel menu columns these panels fill (one per home). */
+const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
+
+/** The add-panel menu's width for these panels: MENU_W for every column, narrower for fewer (a
+ *  page's own panels: one column). */
+const menuWidthFor = (panels: PanelDef[]) => Math.min(MENU_W, 120 + menuColumnsFor(panels) * 140);
 
 export function Workspace({ def }: { def: WorkspaceDef }) {
   const saveTimer = useRef<number>(undefined);
@@ -390,13 +401,21 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     const stops = def.panels.flatMap((p) =>
       p.variants
         ? [p.variants.subscribe(() => {
-            if (apiRef.current) renumberTitles(apiRef.current);
+            if (apiRef.current) renumberTitles(apiRef.current, def.panels);
             setVariantsSeen((n) => n + 1);
           })]
         : [],
     );
     return () => stops.forEach((s) => s());
   }, [def.panels]);
+
+  const menuW = useMemo(() => menuWidthFor(def.panels), [def.panels]);
+  // Fewer columns than the grid's five (styles.css): the ones there share the menu's width.
+  const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
+  const menuWRef = useRef(menuW);
+  menuWRef.current = menuW;
+  /** This workspace's module by panel id. */
+  const defOf = (id: string) => panelDefIn(def.panels, id);
 
   /** A module's rows in the add-panel menu: one, or one per variant. */
   const menuRows = (p: PanelDef) => (p.variants ? p.variants.list().length : 1);
@@ -408,7 +427,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     // Keep the menu on screen (right-hand columns sit against the window edge).
     const win = doc.defaultView ?? window;
     const tallest = Math.max(...MODULE_HOMES.map((h) => def.panels.filter((p) => p.home === h.id).reduce((n, p) => n + menuRows(p), 0)));
-    const w = tab ? 220 : MENU_W;
+    const w = tab ? 220 : menuWRef.current;
     const h = tab ? 160 : 170 + tallest * 28;
     setMenu({ x: Math.max(0, Math.min(x, win.innerWidth - w - 4)), y: Math.max(0, Math.min(y, win.innerHeight - h)), doc, group, tab });
   };
@@ -430,13 +449,13 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       label: def.label,
       openAddMenu: (button: HTMLElement) => {
         const r = button.getBoundingClientRect();
-        openMenuRef.current(r.left + r.width / 2 - MENU_W / 2, r.bottom + 4, button.ownerDocument);
+        openMenuRef.current(r.left + r.width / 2 - menuWRef.current / 2, r.bottom + 4, button.ownerDocument);
       },
     }),
     [def.label],
   );
   const openMenuFromButton = useCallback(
-    (right: number, bottom: number, group: DockviewGroupPanel, doc: Document) => openMenuRef.current(right - MENU_W, bottom, doc, group),
+    (right: number, bottom: number, group: DockviewGroupPanel, doc: Document) => openMenuRef.current(right - menuWRef.current, bottom, doc, group),
     [],
   );
 
@@ -517,7 +536,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     const init = () => {
       // Dockview may not have measured itself yet; default sizes need the real size.
       api.layout(el.clientWidth, el.clientHeight);
-      const known = (id: string) => def.panels.some((p) => p.id === moduleOf(id));
+      const known = (id: string) => !!panelDefIn(def.panels, id);
       const saved = getSetting<Layout | null>(layoutKey(def), null);
       let restored = false;
       if (saved) {
@@ -540,10 +559,10 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       const fresh = (def.introduced ?? []).filter((p) => !seen.includes(p.id));
       for (const p of fresh) {
         const ref = p.beside.find((id) => api.getPanel(id));
-        if (ref && !panelsOf(api, p.id).length) addModule(api, p.id, { inactive: true, position: { referencePanel: ref, direction: "within" } });
+        if (ref && !panelsOf(api, p.id).length) addModule(api, p.id, { inactive: true, position: { referencePanel: ref, direction: "within" } }, def.panels);
       }
       if (fresh.length) setSetting(seenKey, [...seen, ...fresh.map((p) => p.id)]);
-      renumberTitles(api);
+      renumberTitles(api, def.panels);
 
       let lastSaved = "";
       const save = () => {
@@ -555,14 +574,14 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
         lastSaved = text;
         setSetting(layoutKey(defRef.current), layout);
       };
-      applyResizePriorities(api);
+      applyResizePriorities(api, def.panels);
       // The HUD column keeps its aspect ratio as the window is resized (the map absorbs it).
       stopHudAspect.current?.();
       stopHudAspect.current = keepHudAspect(api, el, def.id);
       api.onDidLayoutChange(() => {
         // Panels moved / added / closed: which group holds the map (resizes first) may have changed.
-        applyResizePriorities(api);
-        renumberTitles(api);
+        applyResizePriorities(api, defRef.current.panels);
+        renumberTitles(api, defRef.current.panels);
         clearTimeout(saveTimer.current);
         saveTimer.current = window.setTimeout(save, 500);
       });
@@ -572,7 +591,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       // Startup timeline: the first screen is laid out; its first painted frame ends startup.
       startupMark("ui:screen-laid-out");
       // A map on it loads its code after this frame: startup ends when the first map is drawn.
-      if (api.panels.some((p) => p.api.isVisible && moduleDef(p.id)?.map)) startupAwait("ui:map-ready");
+      if (api.panels.some((p) => p.api.isVisible && panelDefIn(def.panels, p.id)?.map)) startupAwait("ui:map-ready");
       reportFirstFrame();
     };
 
@@ -657,20 +676,20 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           ) : (
             <button onClick={() => act(() => returnToMcs(menuTab.group))} title="Closing the window does the same">Return window to MCS</button>
           )}
-          {moduleDef(menuTab.id)?.variants ? (
-            <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(moduleDef(menuTab.id)!, menuTab.id), menuTab.group))}>
-              Add another {baseTitle(moduleDef(menuTab.id)!, menuTab.id)}
+          {defOf(menuTab.id)?.variants ? (
+            <button onClick={() => act(() => addVariantHere(def.id, moduleOf(menuTab.id), variantOf(defOf(menuTab.id)!, menuTab.id), menuTab.group))}>
+              Add another {baseTitle(defOf(menuTab.id)!, menuTab.id)}
             </button>
-          ) : moduleDef(menuTab.id)?.multi && (
+          ) : defOf(menuTab.id)?.multi && (
             <button onClick={() => act(() => addPanelHere(def.id, moduleOf(menuTab.id), menuTab.group))}>
-              Add another {moduleDef(menuTab.id)!.title}
+              Add another {defOf(menuTab.id)!.title}
             </button>
           )}
         </div>,
         menu.doc.body,
       )}
       {menu && !menuTab && createPortal(
-        <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: MENU_W }}>
+        <div className="context-menu panel-menu" style={{ left: menu.x, top: menu.y, width: menuW }}>
           {menuGroup && api && (
             <>
               <div className="settings-title">Window</div>
@@ -690,7 +709,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           )}
           <div className="settings-title">{menuGroup ? "Add panel here" : "Add panel"}</div>
           {/* Modules in one column per screen they come from; any can be added to any screen. */}
-          <div className="module-columns">
+          <div className="module-columns" style={menuCols < 5 ? { gridTemplateColumns: `repeat(${menuCols}, 1fr)` } : undefined}>
             {MODULE_HOMES.map((h) => {
               const mods = def.panels.filter((p) => p.home === h.id && menuRows(p) > 0);
               if (!mods.length) return null;

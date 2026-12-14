@@ -55,9 +55,10 @@ export function MissionButtons(props: {
   const vehicle = useThrottledStore(vehicleStore, 500);
   const transfer = useStore(transferStore);
   const planMode = usePlanMode();
-  // Overlay mode has no vehicle list: only Load KML applies (the list hooks below still need a kind).
+  // Overlay mode has no vehicle list: only Load KML applies (the list hooks below still need a
+  // kind). Survey mode edits the mission (its surveys make mission waypoints).
   const overlay = planMode === "overlay";
-  const mode: MissionKind = overlay ? "mission" : planMode;
+  const mode: MissionKind = overlay || planMode === "survey" ? "mission" : planMode;
   const busy = transfer !== null;
   // The web planner has no vehicle: files only.
   const show = PLANNER ? (props.show === "vehicle" ? "none" : "file") : (props.show ?? "both");

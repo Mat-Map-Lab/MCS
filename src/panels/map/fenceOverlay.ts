@@ -4,6 +4,7 @@
 // and PLAN in other modes, where clicks pass through to the map).
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
+import { revealNearMouse } from "./insertReveal";
 import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
@@ -42,9 +43,12 @@ export class FenceOverlay {
   private ready = false;
   private pending: (() => void) | null = null;
   private onZoom = () => this.updateEdgeVisibility();
+  /** Shows the edge ⊕s near the mouse. */
+  private unreveal: () => void;
 
   constructor(private map: MlMap, private opts: FenceOverlayOptions) {
     map.on("zoom", this.onZoom);
+    this.unreveal = revealNearMouse(map, () => this.edges.map((e) => e.el));
     const init = () => {
       const src = `${opts.id}-fence`;
       if (!map.getSource(src)) {
@@ -300,6 +304,7 @@ export class FenceOverlay {
   remove() {
     this.clear();
     this.map.off("zoom", this.onZoom);
+    this.unreveal();
     const src = `${this.opts.id}-fence`;
     for (const id of [`${src}-fill`, `${src}-line`]) if (this.map.getLayer(id)) this.map.removeLayer(id);
     if (this.map.getSource(src)) this.map.removeSource(src);

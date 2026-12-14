@@ -16,7 +16,7 @@ export function terrainNote(v: VehicleState): string[] {
   if (offline.length)
     out.push(
       `MCS can't send terrain for ${names(offline)}: it isn't in the terrain folder, and MCS can't download it ` +
-        "(the map's Online box is off, or there is no internet).",
+        "(MCS is offline, ArduPilot terrain is off in SYSTEM > Online services, or there is no internet).",
     );
   if (downloading.length) out.push(`Downloading terrain for ${names(downloading)}; MCS sends it to the vehicle when it arrives.`);
   if (noData.length) out.push(`The terrain data has no height in ${names(noData)}.`);

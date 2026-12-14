@@ -1,14 +1,14 @@
 // Building blocks of the VEHICLE setup pages (Accelerometer, Compass, Radio Calibration, Battery
 // Monitor): the vehicle and its parameters, a parameter written straight away, the toolbar, the
 // reboot banner, running a calibration command and the vehicle's messages meanwhile.
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
-import { useStore, useThrottledStore } from "../core/store";
+import { createStore, useStore, useThrottledStore } from "../core/store";
 import { autopilotOf, messagesStore, vehicleStore } from "../core/telemetry";
 import type { Param, ParamMeta, SetupCommand, VehicleState } from "../core/types";
 import { ValueInput, fmt } from "./FullParamTree";
-import { fromAutopilot, isIntegerParam, listMeta, loadMeta, metaStore, paramStore, refreshParams, type ParamState } from "./paramStore";
+import { type ParamTarget, currentTarget, fromAutopilot, isIntegerParam, listMeta, loadMeta, metaStore, paramStore, refreshParams, type ParamState } from "./paramStore";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { clearReboot, rebootStore, writeSetupParam } from "./setupParams";
@@ -42,62 +42,108 @@ export function useSetupState(telemetryMs = PARAMS_REDRAW_MS): SetupState {
 }
 
 export interface ParamWriter {
-  /** Parameter name → the value being written (shown meanwhile). */
+  /** Parameter name → the value being written to the list shown (shown meanwhile). */
   writing: Map<string, number>;
   /** Write now; a change while one is in flight is queued (only the newest counts). Resolves
-   *  true when written, false when the user said no or it failed (the error is a toast). */
+   *  true when written, false when the user said no, it failed or a newer change replaced it
+   *  before it was sent (errors are a toast). */
   write: (name: string, value: number) => Promise<boolean>;
+  /** Set or clear one bit of a bitmask, on top of the value being written (if any): two quick
+   *  clicks keep each other's bits. */
+  toggleBit: (name: string, bit: number, on: boolean) => Promise<boolean>;
   /** The value shown for a parameter: the one being written, else the vehicle's. */
   value: (p: Param | undefined) => number | undefined;
+}
+
+/** One parameter of one list being written: what to send after the write in flight (null: none),
+ *  and who waits for that. */
+interface WriteSlot {
+  next: { value: number; done: ((ok: boolean) => void)[] } | null;
+}
+
+// Shared by every setup page and kept when a page closes: Failsafes and Battery Monitor edit the
+// same battery parameters, and leaving a page mid-write must not start a second, competing write.
+// Keyed by the list written to (link, vehicle, list loaded) and the name.
+const slots = new Map<string, WriteSlot>();
+/** Key → the newest value asked for (shown until the vehicle's list has it). */
+const intendedStore = createStore<ReadonlyMap<string, number>>(new Map());
+const slotKey = (t: ParamTarget, name: string) => `${t.link}/${t.sysid}/${t.generation}/${name}`;
+
+function setIntended(key: string, value: number | null) {
+  const m = new Map(intendedStore.get());
+  if (value === null) m.delete(key);
+  else m.set(key, value);
+  intendedStore.set(m);
+}
+
+async function queueWrite(name: string, value: number, confirm: (text: string) => Promise<boolean>): Promise<boolean> {
+  const target = currentTarget();
+  if (!target) {
+    toast(`${name}: Vehicle not connected`);
+    return false;
+  }
+  const key = slotKey(target, name);
+  setIntended(key, value);
+  const busy = slots.get(key);
+  if (busy) {
+    // Replaces any value still waiting: that one is never sent.
+    busy.next?.done.forEach((d) => d(false));
+    return new Promise((resolve) => (busy.next = { value, done: [resolve] }));
+  }
+  const slot: WriteSlot = { next: null };
+  slots.set(key, slot);
+  let v = value;
+  let waiting: ((ok: boolean) => void)[] = [];
+  let ok = true;
+  try {
+    for (;;) {
+      ok = await writeSetupParam(name, v, confirm, target);
+      waiting.forEach((d) => d(ok));
+      waiting = [];
+      if (!slot.next) break;
+      ({ value: v, done: waiting } = slot.next);
+      slot.next = null;
+    }
+  } catch (e) {
+    ok = false;
+    waiting.forEach((d) => d(false));
+    const dropped = slot.next;
+    slot.next = null;
+    dropped?.done.forEach((d) => d(false));
+    toast(`${name}: ${e}${dropped ? ` (your newer change to ${fmt(dropped.value)} wasn't sent either: set it again)` : ""}`);
+  } finally {
+    slots.delete(key);
+    const done = () => {
+      if (!slots.has(key) && (!ok || intendedStore.get().get(key) === v)) setIntended(key, null);
+    };
+    // Keep showing the written value until the (throttled) parameter list has it too.
+    if (!ok) done();
+    else window.setTimeout(done, PARAMS_REDRAW_MS + 50);
+  }
+  return ok;
 }
 
 /** Parameter writes for a page (one at a time per parameter: two at once could each see the
  *  other's echo). `title`: the "are you sure?" window's title. */
 export function useParamWriter(title: string): ParamWriter {
-  const [writing, setWriting] = useState<Map<string, number>>(new Map());
-  /** Parameters being written → the value to write next (null = none waiting). */
-  const queue = useRef(new Map<string, number | null>());
+  const intended = useStore(intendedStore);
+  const s = useThrottledStore(paramStore, PARAMS_REDRAW_MS);
   const confirm = (text: string) => ask(text, { title, kind: "warning" });
-  const write = async (name: string, value: number): Promise<boolean> => {
-    setWriting((w) => new Map(w).set(name, value));
-    if (queue.current.has(name)) {
-      queue.current.set(name, value);
-      return true;
-    }
-    queue.current.set(name, null);
-    let v = value;
-    let ok = true;
-    try {
-      for (;;) {
-        ok = await writeSetupParam(name, v, confirm);
-        const next = queue.current.get(name);
-        if (next === null || next === undefined) break;
-        queue.current.set(name, null);
-        v = next;
-      }
-    } catch (e) {
-      ok = false;
-      toast(`${name}: ${e}`);
-    } finally {
-      queue.current.delete(name);
-      const done = () =>
-        setWriting((w) => {
-          if (!w.has(name) || (ok && w.get(name) !== v)) return w; // a newer write took over
-          const next = new Map(w);
-          next.delete(name);
-          return next;
-        });
-      // Keep showing the written value until the (throttled) parameter list has it too.
-      if (!ok) done();
-      else window.setTimeout(done, PARAMS_REDRAW_MS + 50);
-    }
-    return ok;
+  const prefix = s.sysid === null || s.component !== null ? null : `${s.link}/${s.sysid}/${s.generation}/`;
+  const writing = new Map<string, number>();
+  if (prefix) for (const [k, v] of intended) if (k.startsWith(prefix)) writing.set(k.slice(prefix.length), v);
+  const write = (name: string, value: number) => queueWrite(name, value, confirm);
+  const toggleBit = (name: string, bit: number, on: boolean) => {
+    const base = writing.get(name) ?? s.byName.get(name)?.value;
+    if (base === undefined) return Promise.resolve(false);
+    return write(name, on ? base | (1 << bit) : base & ~(1 << bit));
   };
-  return { writing, write, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
+  return { writing, write, toggleBit, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
 }
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
-export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string }) {
+/** `readOnly`: the page only shows parameters (it never writes). */
+export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what: string; readOnly?: boolean }) {
   const { s, vehicle } = props.st;
   const [reading, setReading] = useState(false);
   const onRefresh = async () => {
@@ -114,6 +160,7 @@ export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what
   let note: ReactNode;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
   else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : `Connect a vehicle to see its ${props.what}.`}</span>;
+  else if (props.readOnly) note = <span className="muted">Read-only, from the parameters ({s.source}).</span>;
   else if (!props.st.editable) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
   return (
@@ -144,6 +191,8 @@ export function ParamField(props: {
   disabled?: boolean;
   /** No drop-down even when documented (a number is clearer, e.g. a pin). */
   number?: boolean;
+  /** A bitmask: one check box per documented bit (a number box when undocumented). */
+  bits?: boolean;
 }) {
   const { st, w, name } = props;
   const p = st.s.byName.get(name);
@@ -154,10 +203,22 @@ export function ParamField(props: {
   const title = [meta?.displayName, meta?.description].filter(Boolean).join(": ") || name;
   let box: ReactNode;
   if (!p || value === undefined) box = <span className="muted" title={`${name} isn't in this vehicle's parameter list`}>–</span>;
-  else if (meta?.values.length && !props.number) {
-    const known = meta.values.some(([v]) => v === value);
+  else if (props.bits && meta?.bitmask.length) {
     box = (
-      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} value={String(value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
+      <span className={`setup-bits ${w.writing.has(name) ? "pending" : ""}`} role="group" aria-label={name}>
+        {meta.bitmask.map(([bit, label]) => (
+          <label key={bit} className="setup-bit">
+            <input type="checkbox" checked={(value & (1 << bit)) !== 0} disabled={!!off} onChange={(e) => w.toggleBit(name, bit, e.target.checked)} />
+            {label}
+          </label>
+        ))}
+      </span>
+    );
+  } else if (meta?.values.length && !props.number) {
+    // A float32 parameter reads back as 0.800000011920929, not the documented 0.8.
+    const known = meta.values.find(([v]) => Math.abs(v - value) <= 1e-6 * Math.max(1, Math.abs(v)));
+    box = (
+      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} title={known?.[1]} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
         {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
@@ -180,12 +241,14 @@ export function ParamField(props: {
       />
     );
   }
+  // Check boxes have their own labels (a label can't hold labels).
+  const Outer = props.bits && meta?.bitmask.length ? "div" : "label";
   return (
-    <label className={`setup-field ${props.className ?? ""}`} title={title}>
+    <Outer className={`setup-field ${props.className ?? ""}`} title={title}>
       {props.label !== undefined && <span className="setup-field-label">{props.label}</span>}
       {box}
       {unit && p && <span className="muted setup-unit">{unit}</span>}
-    </label>
+    </Outer>
   );
 }
 

@@ -25,20 +25,21 @@ describe("LAYOUT > Actions tab: button bank", () => {
     // Every button is in the bank, used or not.
     expect(bankItems()).toEqual(allItems([]).map((b) => b.label));
 
-    // The default grid has every button but the current mode readout (and headings, never used up).
+    // The default grid has every button but the current mode readout and Joystick On / Off (and
+    // headings, never used up).
     fireEvent.click(screen.getByLabelText("Hide used"));
-    expect(bankItems()).toEqual(["Heading", "Current mode"]);
+    expect(bankItems()).toEqual(["Heading", "Current mode", "Joystick On / Off"]);
     expect(JSON.parse(localStorage.getItem("mcs.actions.bank.hideUsed")!)).toBe(true);
 
     // Removing a tile returns it to the bank.
     const g = getGrid();
     act(() => setGrid({ ...g, tiles: g.tiles.filter((t) => t.type !== "arm" && t.mode !== "quick:2") }));
-    expect(bankItems()).toEqual(["Heading", "Arm / Disarm", "Quick mode 3", "Current mode"]);
+    expect(bankItems()).toEqual(["Heading", "Arm / Disarm", "Quick mode 3", "Current mode", "Joystick On / Off"]);
 
     // Double-click adds it in the first free place (beside Reboot Vehicle) and it leaves the bank again.
     fireEvent.doubleClick(screen.getByText("Arm / Disarm"));
     expect(getGrid().tiles.find((t) => t.type === "arm")).toMatchObject({ x: 2, y: 0, w: 1, h: 1 });
-    expect(bankItems()).toEqual(["Heading", "Quick mode 3", "Current mode"]);
+    expect(bankItems()).toEqual(["Heading", "Quick mode 3", "Current mode", "Joystick On / Off"]);
 
     // A heading can be added again and again.
     fireEvent.doubleClick(screen.getByText("Heading"));

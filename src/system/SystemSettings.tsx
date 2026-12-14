@@ -5,14 +5,14 @@
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
-//  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
+//  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
+//  - Spoken alerts and the voice (SpokenAlertsSetting).
 //  - Recording telemetry logs, and where (TlogSetting).
-//  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { DEMO, WEB } from "../core/platform";
+import { DEMO, PLANNER, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "../shell/NotInDemo";
 import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
 import { useStore } from "../core/store";
@@ -20,12 +20,12 @@ import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
 import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoordFormat } from "../core/coords";
 import { ThemeSection } from "./ThemeSettings";
-import { MapSourceSettings } from "./MapSourceSettings";
 import { AutoReconnectSetting } from "./AutoReconnectSetting";
+import { GcsSysidSetting } from "./GcsSysidSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
+import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
-import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 import "./system.css";
 
@@ -81,15 +81,16 @@ export function SystemSettings() {
         </div>
       </section>
       <MissionPlanningSetting />
-      {/* The web planner: no PC to keep awake, no data folder, no Google / Bing, no vehicle. */}
+      {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
+          and parameter dictionaries: SYSTEM > Online services. The web demo has a vehicle: its GCS ID. */}
+      {!WEB && <AutoReconnectSetting />}
+      {!PLANNER && <GcsSysidSetting />}
       {!WEB && (
         <>
-          <AutoReconnectSetting />
           <KeepAwakeSetting />
+          <SpokenAlertsSetting />
           <TlogSetting />
           <DataFolderSection />
-          <MapSourceSettings />
-          <ParamDocsSettings />
         </>
       )}
       {DEMO && <NotInDemoSettings />}
@@ -103,10 +104,9 @@ export function SystemSettings() {
 const DESKTOP_SETTINGS: { title: string; what: string }[] = [
   { title: "Connection", what: "Reconnect by itself after a serial link drops" },
   { title: "Sleep and screen lock", what: "Keep Windows awake while a vehicle is connected" },
+  { title: "Spoken alerts", what: "Armed, mode, battery, failsafes and messages, read out" },
   { title: "Telemetry logs", what: "Record every flight, and where" },
   { title: "Map and terrain data", what: "The folder map tiles and terrain are kept in, for flying offline" },
-  { title: "Google and Bing maps", what: "Their imagery, after you opt in; your own tile servers" },
-  { title: "Parameter dictionary", what: "Parameter descriptions kept for offline use" },
 ];
 
 function NotInDemoSettings() {
