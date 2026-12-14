@@ -103,7 +103,8 @@ export const api = {
   joystickState: () => call("joystick_state"),
   /** The setup for the shown vehicle (with its RC ranges); a different one while on turns it off. */
   joystickSetConfig: (config: JoystickConfig | null) => call("joystick_set_config", { config }),
-  joystickStart: (sysid: number) => call("joystick_start", { sysid }),
+  /** On for `sysid` with exactly `config`, the setup checked against that vehicle. */
+  joystickStart: (sysid: number, config: JoystickConfig) => call("joystick_start", { sysid, config }),
   joystickStop: () => call("joystick_stop"),
 
   // PLAN

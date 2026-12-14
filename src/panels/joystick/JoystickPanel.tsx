@@ -71,6 +71,9 @@ const heldButtons = (pads: Readings) => Object.entries(pads).flatMap(([id, p]) =
 export const DETECT_TRAVEL = 0.5;
 /** How long Detect waits for a move. */
 export const DETECT_MS = 15_000;
+/** How often RC ranges the vehicle didn't answer for are asked again while the panel is open. */
+const RANGE_RETRY_MS = 5_000;
+const RANGE_PARAM = /^RC\d+_(MIN|TRIM|MAX)$/;
 
 /** The axis moved furthest from `before` (at least DETECT_TRAVEL), on any device: [device, axis]. */
 export function movedAxis(before: Readings, now: Readings): [string, number] | null {
@@ -114,12 +117,25 @@ export function JoystickPanel() {
   const preset = vehiclePreset ?? picked;
   const config = useSetup(preset);
 
-  // The parameters it needs, read by name (never the full list) while the panel is open.
+  // The parameters it needs, read by name (never the full list) while the panel is open. The RC
+  // ranges are asked again while any is missing (a read that timed out would otherwise keep
+  // Turn on disabled); the others may simply not exist on this firmware, so they are asked once.
   const sysid = v?.connected ? v.sysid : null;
   useEffect(() => {
     if (sysid === null || !vehiclePreset || !config) return;
-    const missing = paramsNeeded(vehiclePreset, config).filter((n) => autopilotParamValue(n) === undefined);
-    if (missing.length) void readParamsByName(sysid, missing);
+    const needed = paramsNeeded(vehiclePreset, config);
+    let reading = false;
+    const read = (names: string[]) => {
+      const missing = names.filter((n) => autopilotParamValue(n) === undefined);
+      if (!missing.length || reading) return;
+      reading = true;
+      void readParamsByName(sysid, missing).finally(() => {
+        reading = false;
+      });
+    };
+    read(needed);
+    const t = setInterval(() => read(needed.filter((n) => RANGE_PARAM.test(n))), RANGE_RETRY_MS);
+    return () => clearInterval(t);
   }, [sysid, vehiclePreset, JSON.stringify(config?.axes.map((a) => a.target))]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The flight modes a button can set: the connected vehicle's, else its kind's.
@@ -215,7 +231,7 @@ export function JoystickPanel() {
     set({ ...config, axes: [...config.axes, { device: d.id, input, lever: d.axes[input].lever, target, reverse: false, expo: 0, deadzone: 5 }] });
     detect(config.axes.length);
   };
-  const turnOn = () => startJoystick().catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`));
+  const turnOn = (id: number) => startJoystick(id).catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`));
 
   const actionOptions = (current: ButtonAction | undefined) => {
     // A fixed mode it is bound to ("mode:Loiter"; "mode:quick:n" is an Actions tab button).
@@ -260,6 +276,8 @@ export function JoystickPanel() {
           </button>
         ) : (
           <ConfirmButton
+            // A confirmation started for one vehicle never turns it on for another one.
+            key={v?.sysid ?? "none"}
             className="js-onoff primary"
             label="Turn joystick on"
             confirmLabel="Drive with the joystick?"
@@ -267,7 +285,7 @@ export function JoystickPanel() {
             armed={v?.armed}
             disabled={!forThisVehicle || !!snap?.blocked}
             title={!forThisVehicle ? "Connect a vehicle of this kind" : snap?.blocked ?? "Start sending the sticks to the vehicle"}
-            onConfirm={turnOn}
+            onConfirm={() => v && turnOn(v.sysid)}
           />
         )}
       </div>
@@ -299,7 +317,11 @@ export function JoystickPanel() {
             <th title="Stick: the other way. Lever: its idle end is the other one.">Reverse</th>
             <th title="-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges">Expo</th>
             <th title="Percent of the travel near rest that counts as rest">Deadzone %</th>
-            <th title={rc ? "PWM sent (vehicle's RCn_MIN / TRIM / MAX)" : "Value sent"}>Sent</th><th />
+            {on ? (
+              <th title={rc ? "PWM sent (vehicle's RCn_MIN / TRIM / MAX)" : "Value sent"}>Sent</th>
+            ) : (
+              <th title={`What would be sent if it were on (nothing goes out while it is off)${rc ? ": PWM in the vehicle's RCn_MIN / TRIM / MAX" : ""}`}>Preview</th>
+            )}<th />
           </tr>
         </thead>
         <tbody>
@@ -365,7 +387,11 @@ export function JoystickPanel() {
           confirmId="delete"
           disabled={!editable || !isSaved(preset)}
           title={`Back to MCS's ${PRESET_LABEL[preset]} setup for the devices plugged in`}
-          onConfirm={() => resetSetup(preset)}
+          onConfirm={() => {
+            // Detect would otherwise put the next move on the restored default's row.
+            setDetecting(null);
+            resetSetup(preset);
+          }}
         />
       </div>
 

@@ -523,7 +523,7 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
     // Sticks at 25 Hz until the vehicle reports them.
     let deadline = Instant::now() + Duration::from_secs(10);
     while ch3() != pwm {
-        hub.rc_override(link, 1, sent).expect("send override");
+        hub.rc_override(link, 1, sent, false).expect("send override");
         assert!(Instant::now() < deadline, "channel 3 stayed {} (radio {radio}), never {pwm}", ch3());
         std::thread::sleep(Duration::from_millis(40));
     }
@@ -532,7 +532,7 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
     // The release: channel 3 is the radio's again well inside RC_OVERRIDE_TIME.
     let released = Instant::now();
     for _ in 0..3 {
-        hub.rc_override(link, 1, [0; 8]).expect("send release");
+        hub.rc_override(link, 1, [0; 8], true).expect("send release");
         std::thread::sleep(Duration::from_millis(40));
     }
     while ch3() == pwm {
@@ -541,7 +541,7 @@ fn real_ardurover_takes_rc_overrides_and_their_release() {
     }
     println!("released after {:?}: channel 3 {}", released.elapsed(), ch3());
     // A send on another link (a reconnect) is refused, so the joystick stops.
-    assert_eq!(hub.rc_override(link + 1, 1, sent), Err("the link changed".into()));
+    assert_eq!(hub.rc_override(link + 1, 1, sent, false), Err("the link changed".into()));
 
     hub.disconnect();
     sitl.stop();

@@ -63,13 +63,23 @@ function askDefault(p: JoystickPreset) {
  *  until Rust answered). */
 export function setupFor(p: JoystickPreset): JoystickConfig | null {
   const saved = getSetting<Setups>(SETUPS_KEY, {})[p];
-  if (saved) return saved;
+  if (saved && wellFormed(saved)) return saved;
   askDefault(p);
   return defaults.get()[p] ?? null;
 }
 
+/** A saved setup MCS can read (a profile can import anything): one that isn't is ignored, so MCS
+ *  starts from its default instead of failing. */
+function wellFormed(c: JoystickConfig): boolean {
+  return typeof c === "object" && c !== null && Array.isArray(c.axes) && Array.isArray(c.buttons)
+    && c.axes.every((b) => typeof b === "object" && b !== null && typeof b.target === "object" && b.target !== null);
+}
+
 /** Whether the user changed the setup (else it is MCS's default). */
-export const isSaved = (p: JoystickPreset): boolean => !!getSetting<Setups>(SETUPS_KEY, {})[p];
+export const isSaved = (p: JoystickPreset): boolean => {
+  const saved = getSetting<Setups>(SETUPS_KEY, {})[p];
+  return !!saved && wellFormed(saved);
+};
 
 /** Same as setupFor, re-rendering when it is saved, the default arrives or devices change. */
 export function useSetup(p: JoystickPreset): JoystickConfig | null {
@@ -112,7 +122,7 @@ export const channelsOf = (c: JoystickConfig) => c.axes.flatMap((b) => (b.target
 /** Parameters the joystick needs or checks, for one kind of vehicle. */
 export function paramsNeeded(p: JoystickPreset, c: JoystickConfig | null): string[] {
   const ranges = (c ? channelsOf(c) : []).flatMap((n) => [`RC${n}_MIN`, `RC${n}_TRIM`, `RC${n}_MAX`]);
-  const common = ["MAV_GCS_SYSID", "SYSID_MYGCS", "RC_OVERRIDE_TIME", "RC_OPTIONS"];
+  const common = ["MAV_GCS_SYSID", "MAV_GCS_SYSID_HI", "SYSID_MYGCS", "RC_OVERRIDE_TIME", "RC_OPTIONS"];
   const own = p === "sub" ? ["FS_PILOT_INPUT", "FS_PILOT_TIMEOUT"] : [MODE_CHANNEL_PARAM[p] ?? ""].filter(Boolean);
   return [...ranges, ...common, ...own];
 }
@@ -156,20 +166,27 @@ function currentConfig(v: VehicleState | null): JoystickConfig | null {
   return c ? withRanges(c) : null;
 }
 
+/** The setup Rust last accepted (JSON); a refused one is never recorded, so it is sent again. */
 let pushed = "";
 function push() {
   const c = currentConfig(vehicleStore.get());
   const json = JSON.stringify(c);
   if (json === pushed) return;
   pushed = json;
-  api.joystickSetConfig(c).catch((e) => logMessage(`Joystick setup refused: ${e}`, 4));
+  api.joystickSetConfig(c).catch((e) => {
+    if (pushed === json) pushed = "";
+    logMessage(`Joystick setup refused: ${e}`, 4);
+  });
 }
 
-/** Turn the joystick on for the shown vehicle: reads what it needs, then asks Rust (which checks
- *  the device, the setup and that the sticks are at rest). Rejects with the reason. */
-export async function startJoystick(): Promise<void> {
+/** Turn the joystick on for vehicle `sysid` (the one the user confirmed for; it must still be
+ *  the one shown): reads what it needs, checks one copy of the setup, and gives Rust exactly that
+ *  copy (Rust checks the device, the setup and that the sticks are at rest). Rejects with the
+ *  reason; also when the vehicle or the setup changed meanwhile. */
+export async function startJoystick(sysid: number): Promise<void> {
   const v = vehicleStore.get();
   if (!v?.connected) throw new Error("no vehicle connected");
+  if (v.sysid !== sysid) throw new Error("another vehicle is selected now: confirm again");
   const p = presetOf(v.firmware);
   if (!p) throw new Error(`MCS can't drive ${v.firmware} with a joystick yet`);
   const c = setupFor(p);
@@ -178,12 +195,17 @@ export async function startJoystick(): Promise<void> {
   // while it is on.
   if (!isSaved(p)) saveSetup(p, c);
   const missing = paramsNeeded(p, c).filter((n) => autopilotParamValue(n) === undefined);
-  if (missing.length) await readParamsByName(v.sysid, missing);
+  if (missing.length) await readParamsByName(sysid, missing);
+  // The reads took a while: the vehicle shown and the setup must still be the ones checked.
+  const now = vehicleStore.get();
+  if (now?.sysid !== sysid || !now.connected) throw new Error("the vehicle changed while MCS read its parameters");
+  if (JSON.stringify(setupFor(p)) !== JSON.stringify(c)) throw new Error("the setup changed while MCS read the parameters: try again");
   const { problems } = await import("./checks").then((m) => m.vehicleChecks(p, c, autopilotParamValue));
   const blocking = problems.find((x) => x.level === "error");
   if (blocking) throw new Error(blocking.text);
-  push();
-  await api.joystickStart(v.sysid);
+  const config = withRanges(c);
+  await api.joystickStart(sysid, config);
+  pushed = JSON.stringify(config);
 }
 
 /** Turn it off (never asks: stopping must always work). */
@@ -202,6 +224,9 @@ function onJoystickEvent(e: JoystickEvent) {
   }
   if (e.kind === "stopped") {
     joystickStore.set({ active: null, stopped: { reason: e.reason, detail: e.detail } });
+    // Device buttons work only while it is on: whatever one started (a hold, a second press, a
+    // confirm window) is dropped. Only if padActions was ever loaded.
+    if (padActionsLoaded) void import("./padActions").then((m) => m.cancelPadActions());
     const bySelf = e.reason !== "user";
     logMessage(`Joystick off: ${STOP_TEXT[e.reason]}${bySelf && e.detail ? ` (${e.detail})` : ""}`, bySelf ? 4 : 5, e.sysid);
     if (bySelf) {
@@ -215,6 +240,7 @@ function onJoystickEvent(e: JoystickEvent) {
     setDevices(e.devices);
     return;
   }
+  padActionsLoaded = true;
   void import("./padActions").then((m) => m.onPadButton(`${e.device}|${e.button}`, e.name, e.item, e.pressed));
 }
 
@@ -224,6 +250,7 @@ function setDevices(devices: PadInfo[]) {
   devicesStore.set(devices);
 }
 
+let padActionsLoaded = false;
 let started = false;
 /** Listen to the joystick and keep Rust's setup current (main.tsx, once). */
 export async function startJoystickEvents(): Promise<void> {

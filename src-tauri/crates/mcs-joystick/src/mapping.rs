@@ -259,7 +259,7 @@ impl JoystickConfig {
         }
         let mut channels = [false; 9];
         for b in &self.axes {
-            let axis = format!("axis {}", b.input + 1);
+            let axis = format!("axis {}", u32::from(b.input) + 1);
             if !(-100.0..=100.0).contains(&b.expo) || !b.expo.is_finite() {
                 return Err(format!("{axis}: expo must be from -100 to 100"));
             }
@@ -288,7 +288,7 @@ impl JoystickConfig {
         let mut seen = HashSet::new();
         for b in &self.buttons {
             if !seen.insert((&b.device, b.button)) {
-                return Err(format!("button {} has two jobs", b.button + 1));
+                return Err(format!("button {} has two jobs", u32::from(b.button) + 1));
             }
             if let ButtonAction::VehicleButton { index } = b.action {
                 if self.output != OutputKind::ManualControl {
@@ -308,13 +308,13 @@ impl JoystickConfig {
         for b in &self.axes {
             let d = find(&b.device)?;
             if b.input as usize >= d.axes.len() {
-                return Err(format!("{} has no axis {} (the setup is for another device)", d.name, b.input + 1));
+                return Err(format!("{} has no axis {} (the setup is for another device)", d.name, u32::from(b.input) + 1));
             }
         }
         for b in &self.buttons {
             let d = find(&b.device)?;
             if b.button as usize >= d.buttons.len() {
-                return Err(format!("{} has no button {} (the setup is for another device)", d.name, b.button + 1));
+                return Err(format!("{} has no button {} (the setup is for another device)", d.name, u32::from(b.button) + 1));
             }
         }
         Ok(())

@@ -34,6 +34,10 @@ the code.
 - Off by itself when any device it uses, the link or the vehicle goes, the setup changes, a "Joystick off"
   button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub:
   neutral) a few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME.
+  Disconnect, a new link and MCS closing send the whole release first (`release_now`), while
+  the link still works; a release needs the same link, not a fresh heartbeat.
+- `joystick_start` carries the setup the UI checked, for the vehicle the user confirmed for: Rust
+  sets and starts it under one lock, never a setup pushed meanwhile.
 - Turning off never asks; turning on asks (`joystickOn`). The UI refuses on `checks.ts` errors
   (overrides off, another GCS id, the mode channel on a stick).
 - RC ranges come from RCn_MIN / TRIM / MAX read by name (never the full list: `mcs-params`);

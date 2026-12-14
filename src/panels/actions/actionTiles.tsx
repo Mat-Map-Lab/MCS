@@ -435,13 +435,15 @@ function JoystickTile({ v }: TileProps) {
   const ok = v.connected && presetOf(v.firmware) !== null;
   return (
     <ConfirmButton
+      // A confirmation started for one vehicle never turns it on for another one.
+      key={v.sysid}
       label="Joystick On"
       confirmLabel="Drive with the joystick?"
       confirmId="joystickOn"
       armed={v.armed}
       disabled={!ok}
       title={ok ? "The joystick drives the vehicle (set it up in the Joystick panel)" : `No joystick for ${v.firmware}`}
-      onConfirm={() => startJoystick().catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`))}
+      onConfirm={() => startJoystick(v.sysid).catch((e) => toast(`Joystick not turned on: ${e instanceof Error ? e.message : e}`))}
     />
   );
 }

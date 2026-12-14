@@ -919,29 +919,34 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     assert_eq!(config["output"], json!("rcOverride"));
     assert_eq!(config["axes"][0]["device"], json!("xinput:0"));
     // Without the vehicle's RC ranges it refuses.
-    assert_eq!(invoke(&webview, "joystick_set_config", json!({ "config": config })), Ok(Value::Null));
-    let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1 })).unwrap_err();
+    let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
     assert!(refused.as_str().unwrap().contains("RC1_MIN"), "{refused}");
+    // It starts with the setup the UI checked, sent with the start.
     for b in config["axes"].as_array_mut().unwrap() {
         b["range"] = json!({ "min": 1000, "trim": 1500, "max": 2000 });
     }
-    invoke(&webview, "joystick_set_config", json!({ "config": config })).unwrap();
-    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1 })), Ok(Value::Null));
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
 
     // Left stick full up: throttle (channel 3) to RC3_MAX.
     pads.set("xinput:0", PadState::gamepad([0.0, 1.0, 0.0, 0.0], [0.0; 2], &[]));
-    let overrides = || {
-        rx.iter().take_while(|(_, at)| at.elapsed() < Duration::from_secs(3)).filter_map(|(m, _)| match m {
-            MavMessage::RC_CHANNELS_OVERRIDE(o) => Some(o),
-            _ => None,
-        })
+    // The first override that matches within 3 s (a real deadline: the Hub's heartbeats never
+    // stop arriving, and the vehicle may hear nothing at all).
+    let find_override = |want: &dyn Fn(&apm::RC_CHANNELS_OVERRIDE_DATA) -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            let left = deadline.checked_duration_since(Instant::now())?;
+            match rx.recv_timeout(left).ok()? {
+                (MavMessage::RC_CHANNELS_OVERRIDE(o), _) if want(&o) => return Some(o),
+                _ => {}
+            }
+        }
     };
-    let o = overrides().find(|o| o.chan3_raw == 2000).expect("no throttle override at the vehicle");
+    let o = find_override(&|o| o.chan3_raw == 2000).expect("no throttle override at the vehicle");
     assert_eq!((o.target_system, o.target_component), (1, 1));
     assert_eq!((o.chan1_raw, o.chan2_raw, o.chan4_raw, o.chan5_raw), (1500, 1500, 1500, 0));
 
     assert_eq!(invoke(&webview, "joystick_stop", json!({})), Ok(Value::Null));
-    let released = overrides().find(|o| o.chan3_raw == 0).expect("no release at the vehicle");
+    let released = find_override(&|o| o.chan3_raw == 0).expect("no release at the vehicle");
     assert_eq!([released.chan1_raw, released.chan2_raw, released.chan4_raw], [0, 0, 0]);
     let state = invoke(&webview, "joystick_state", json!({})).unwrap();
     assert_eq!(state["active"], Value::Null);

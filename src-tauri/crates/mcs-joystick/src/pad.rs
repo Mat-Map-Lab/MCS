@@ -133,11 +133,11 @@ impl PadInfo {
     }
 
     pub fn axis_name(&self, i: u8) -> String {
-        self.axes.get(i as usize).map_or_else(|| format!("axis {}", i + 1), |a| a.name.clone())
+        self.axes.get(i as usize).map_or_else(|| format!("axis {}", u32::from(i) + 1), |a| a.name.clone())
     }
 
     pub fn button_name(&self, i: u16) -> String {
-        self.buttons.get(i as usize).cloned().unwrap_or_else(|| format!("button {}", i + 1))
+        self.buttons.get(i as usize).cloned().unwrap_or_else(|| format!("button {}", u32::from(i) + 1))
     }
 }
 

@@ -42,8 +42,10 @@ pub struct Target {
     pub sysid: u8,
 }
 
-/// Sends an output to the target, or says why it can't (then the joystick stops).
-pub type Sender = Arc<dyn Fn(Target, &Output) -> Result<(), String> + Send + Sync>;
+/// Sends an output to the target, or says why it can't (then the joystick stops). The flag is
+/// true for the release: it goes out while the link is the same even when the vehicle's heartbeat
+/// stopped (sticks need a vehicle that is heard).
+pub type Sender = Arc<dyn Fn(Target, &Output, bool) -> Result<(), String> + Send + Sync>;
 
 /// Why the joystick turned off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -210,7 +212,7 @@ impl Core {
             events.extend(self.stop(StopReason::PadLost, detail, now));
             return events;
         }
-        let button_name = |id: &str, i: u16| self.info(id).map_or_else(|| format!("button {}", i + 1), |d| d.button_name(i));
+        let button_name = |id: &str, i: u16| self.info(id).map_or_else(|| format!("button {}", u32::from(i) + 1), |d| d.button_name(i));
         let mut off = None;
         for (id, i, down) in changed {
             for b in active.config.buttons.iter().filter(|b| b.device == id && b.button == i) {
@@ -235,7 +237,7 @@ impl Core {
         if active.last_send.is_none_or(|t| now.duration_since(t) >= SEND_PERIOD) {
             active.last_send = Some(now);
             let target = active.target;
-            if let Err(e) = (self.sender)(target, &out) {
+            if let Err(e) = (self.sender)(target, &out, false) {
                 events.extend(self.stop(StopReason::SendFailed, e, now));
             }
         }
@@ -247,7 +249,7 @@ impl Core {
     fn send_release(&mut self, now: Instant) {
         let Some(r) = &mut self.releasing else { return };
         if r.left == RELEASE_SENDS || now.duration_since(r.last) >= SEND_PERIOD {
-            let _ = (self.sender)(r.target, &r.output);
+            let _ = (self.sender)(r.target, &r.output, true);
             r.last = now;
             r.left -= 1;
             if r.left == 0 {
@@ -274,7 +276,7 @@ impl Core {
         }
         c.ready()?;
         if let Some(b) = c.not_at_rest(&self.latest) {
-            let name = self.info(&b.device).map_or_else(|| format!("axis {}", b.input + 1), |d| format!("{} {}", d.name, d.axis_name(b.input)));
+            let name = self.info(&b.device).map_or_else(|| format!("axis {}", u32::from(b.input) + 1), |d| format!("{} {}", d.name, d.axis_name(b.input)));
             return Err(if b.lever {
                 format!("put {name} at idle first (if its idle is the other end, tick Reverse)")
             } else {
@@ -287,21 +289,25 @@ impl Core {
     /// Turn it on for `target`, a vehicle that takes `output` (the setup was set with
     /// [`set_config`](Self::set_config) and must be for that kind of vehicle).
     pub fn start(&mut self, target: Target, output: OutputKind, now: Instant) -> Result<Vec<JoystickEvent>, String> {
+        let mut events = Vec::new();
+        self.start_into(target, output, now, &mut events).map(|_| events)
+    }
+
+    /// As [`start`](Self::start), with what happened in `events` even when it fails (a device
+    /// list scanned, the old vehicle's session stopped by a new setup).
+    pub fn start_into(&mut self, target: Target, output: OutputKind, now: Instant, events: &mut Vec<JoystickEvent>) -> Result<(), String> {
         if self.active.as_ref().is_some_and(|a| a.target == target) {
-            return Ok(Vec::new());
+            return Ok(());
         }
         if self.config.as_ref().is_some_and(|c| c.output != output) {
             return Err("the joystick setup is for another kind of vehicle".into());
         }
         // A fresh look, not one from up to a second ago.
-        let mut events = Vec::new();
-        self.scan(now, &mut events);
+        self.scan(now, events);
         self.read_all();
-        if self.active.is_none() {
-            self.can_start()?;
-        }
-        events.extend(self.stop(StopReason::User, "turned on for another vehicle".into(), now));
+        // Checked before the old vehicle's session stops: a refused switch leaves it as it was.
         self.can_start()?;
+        events.extend(self.stop(StopReason::User, "turned on for another vehicle".into(), now));
         let config = self.config.clone().expect("can_start checked it");
         self.last_buttons = self.latest.clone();
         if self.releasing.as_ref().is_some_and(|r| r.target == target) {
@@ -312,7 +318,17 @@ impl Core {
         self.active = Some(Active { target, config, last_send: None });
         self.last_stop = None;
         events.push(JoystickEvent::Started { sysid: target.sysid });
-        Ok(events)
+        Ok(())
+    }
+
+    /// Send what is left of the release now, all at once (MCS closing, the link about to close:
+    /// the thread may not get another turn).
+    pub fn flush_release(&mut self) {
+        if let Some(r) = self.releasing.take() {
+            for _ in 0..r.left {
+                let _ = (self.sender)(r.target, &r.output, true);
+            }
+        }
     }
 
     /// Turn it off (nothing happens when it is off). Starts sending the release.
@@ -404,15 +420,37 @@ impl Joystick {
         Ok(())
     }
 
+    /// Turn it on for `target` with exactly `config` (the setup the UI checked): set and started
+    /// under one lock, so no other setup can slip in between.
+    pub fn start_with(&self, target: Target, output: OutputKind, config: JoystickConfig) -> Result<(), String> {
+        config.validate()?;
+        self.with(|core, now| {
+            let mut events = core.set_config(Some(config), now);
+            let r = core.start_into(target, output, now, &mut events);
+            (r, events)
+        })
+    }
+
     pub fn start_for(&self, target: Target, output: OutputKind) -> Result<(), String> {
-        self.with(|core, now| match core.start(target, output, now) {
-            Ok(events) => (Ok(()), events),
-            Err(e) => (Err(e), Vec::new()),
+        self.with(|core, now| {
+            let mut events = Vec::new();
+            let r = core.start_into(target, output, now, &mut events);
+            (r, events)
         })
     }
 
     pub fn stop(&self, reason: StopReason, detail: &str) {
         self.with(|core, now| ((), core.stop(reason, detail.into(), now)));
+    }
+
+    /// Turn it off and send the whole release now, before returning (MCS closing, the user
+    /// disconnecting: the link is about to go).
+    pub fn stop_and_release(&self, reason: StopReason, detail: &str) {
+        self.with(|core, now| {
+            let events = core.stop(reason, detail.into(), now);
+            core.flush_release();
+            ((), events)
+        });
     }
 
     pub fn snapshot(&self) -> JoystickSnapshot {
@@ -430,16 +468,7 @@ impl Joystick {
 
 impl Drop for Joystick {
     fn drop(&mut self) {
-        self.stop(StopReason::User, "MCS is closing");
-        // Send the release now: the thread may not get another turn.
-        {
-            let mut core = self.core.lock().unwrap_or_else(|p| p.into_inner());
-            if let Some(r) = core.releasing.take() {
-                for _ in 0..r.left {
-                    let _ = (core.sender)(r.target, &r.output);
-                }
-            }
-        }
+        self.stop_and_release(StopReason::User, "MCS is closing");
         self.quit.store(true, Ordering::Relaxed);
     }
 }
@@ -483,7 +512,7 @@ mod tests {
         let sent: Sent = Arc::default();
         let s = sent.clone();
         (
-            Arc::new(move |t, o| {
+            Arc::new(move |t, o, _| {
                 s.lock().unwrap().push((t, *o));
                 Ok(())
             }),
@@ -497,7 +526,7 @@ mod tests {
         let sent: Sent = Arc::default();
         let fail: Arc<Mutex<Option<String>>> = Arc::default();
         let (s, f) = (sent.clone(), fail.clone());
-        let sender: Sender = Arc::new(move |t, o| match f.lock().unwrap().clone() {
+        let sender: Sender = Arc::new(move |t, o, _| match f.lock().unwrap().clone() {
             Some(e) => Err(e),
             None => {
                 s.lock().unwrap().push((t, *o));
@@ -769,6 +798,39 @@ mod tests {
         drop(j);
         let sent = sent.lock().unwrap();
         let releases = sent.iter().filter(|(_, o)| channels(o) == [0; 8]).count();
+        assert_eq!(releases, RELEASE_SENDS as usize);
+    }
+
+    /// Turning on for another vehicle while the sticks aren't at rest is refused before the first
+    /// vehicle's session stops: it keeps going, and the UI is never told otherwise.
+    #[test]
+    fn a_refused_switch_leaves_the_first_vehicle_on() {
+        let (mut c, pads, _, _) = core();
+        let t0 = Instant::now();
+        c.start(T, OutputKind::RcOverride, t0).unwrap();
+        pads.set(PAD, full_throttle());
+        let other = Target { link: T.link, sysid: 2 };
+        let mut events = Vec::new();
+        assert!(c.start_into(other, OutputKind::RcOverride, t0, &mut events).unwrap_err().contains("let go of the sticks"));
+        assert!(!events.iter().any(|e| matches!(e, JoystickEvent::Stopped { .. })), "{events:?}");
+        assert_eq!(c.snapshot().active, Some(1));
+    }
+
+    /// Started with the setup the UI checked: that setup, even if another was set before.
+    #[test]
+    fn start_with_uses_the_setup_it_is_given() {
+        let (sender, sent) = recorder();
+        let pads = FakePads::gamepad();
+        let j = Joystick::start(Box::new(pads.clone()), sender, |_| {});
+        let mut no_range = rover();
+        no_range.axes[0].range = None;
+        j.set_config(Some(no_range)).unwrap();
+        j.start_with(T, OutputKind::RcOverride, rover()).unwrap();
+        assert!(j.is_on());
+        pads.set(PAD, full_throttle());
+        // The release goes out in full before stop_and_release returns.
+        j.stop_and_release(StopReason::User, "disconnected");
+        let releases = sent.lock().unwrap().iter().filter(|(_, o)| channels(o) == [0; 8]).count();
         assert_eq!(releases, RELEASE_SENDS as usize);
     }
 }

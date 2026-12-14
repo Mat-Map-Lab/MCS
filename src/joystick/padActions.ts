@@ -8,7 +8,8 @@
 //   No confirmation:  at once
 // A button can also set any one flight mode ("mode:<name>", listed from the vehicle's modes): at
 // once, except RTL, which asks as set for RTL.
-// "Allow while armed" is checked again just before it runs. Only bank buttons that need no typed
+// "Allow while armed" is checked again just before it runs. Only for the vehicle the joystick
+// drives, and only while it is on: turning it off drops whatever a button started. Only bank buttons that need no typed
 // value can be on a joystick button (PAD_TYPES). Loaded on first use (joystick.ts, the Joystick panel).
 import { api } from "../core/api";
 import { logMessage, vehicleStore } from "../core/telemetry";
@@ -20,6 +21,7 @@ import { shortCommandName } from "../mission/abbrev";
 import { vehicleMissionStore } from "../mission/vehicleMission";
 import { QUICK_MODES, type TileType, run } from "../panels/actions/actionTiles";
 import { askInWindow } from "../shell/ConfirmButton";
+import { joystickStore } from "./joystick";
 import { type ConfirmStyle, allowsArmed, getConfirmStyle } from "../shell/confirmStyles";
 import { toast } from "../shell/toast";
 import { clearReboot } from "../vehicle/setupParams";
@@ -118,6 +120,29 @@ const DOUBLE_MS = 3000;
  *  then hold). */
 const waiting = new Map<string, { item: string; until: number }>();
 const holding = new Map<string, ReturnType<typeof setTimeout>>();
+/** Buttons down now (a release while the action is still being worked out cancels it). */
+const down = new Map<string, number>();
+/** Confirm windows open, to close when it turns off. */
+const asking = new Set<() => void>();
+let pressCount = 0;
+
+/** The joystick turned off: drop every hold, second press and confirm window (device buttons
+ *  work only while it is on). */
+export function cancelPadActions() {
+  for (const t of holding.values()) clearTimeout(t);
+  holding.clear();
+  waiting.clear();
+  down.clear();
+  for (const close of [...asking]) close();
+  asking.clear();
+}
+
+/** The vehicle the joystick drives, if it is on and that vehicle is the one shown. */
+function drivenVehicle(): VehicleState | null {
+  const active = joystickStore.get().active;
+  const v = vehicleStore.get();
+  return active !== null && v?.connected && v.sysid === active ? v : null;
+}
 
 function refuse(text: string, v?: VehicleState) {
   logMessage(text, 4, v?.sysid ?? 0);
@@ -128,6 +153,7 @@ function refuse(text: string, v?: VehicleState) {
  *  `item` went down or up (only while the joystick is on). */
 export async function onPadButton(button: string, name: string, item: string, pressed: boolean, now = Date.now()): Promise<void> {
   if (!pressed) {
+    down.delete(button);
     const t = holding.get(button);
     if (t !== undefined) {
       clearTimeout(t);
@@ -136,13 +162,24 @@ export async function onPadButton(button: string, name: string, item: string, pr
     }
     return;
   }
-  const v = vehicleStore.get();
-  if (!v?.connected) return;
+  // Buttons command the vehicle the sticks drive, never another one selected meanwhile.
+  const v = drivenVehicle();
+  if (!v) {
+    const shown = vehicleStore.get();
+    if (joystickStore.get().active !== null && shown?.connected) refuse(`${name}: not done, the joystick drives vehicle ${joystickStore.get().active}, not the one selected`, shown);
+    return;
+  }
+  const press = ++pressCount;
+  down.set(button, press);
   const a = await padAction(item, v);
+  // Turned off, or another vehicle, while the action was being worked out: nothing is done.
+  if (drivenVehicle()?.sysid !== v.sysid) return;
+  const heldNow = down.get(button) === press;
   if (typeof a === "string") return refuse(`${name}: not done, ${a}`, v);
   const act = () => {
-    const now = vehicleStore.get();
-    if (!allowsArmed(a.style) && now?.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, now);
+    const now = drivenVehicle();
+    if (!now || now.sysid !== v.sysid) return refuse(`${a.label}: not done, the joystick is off or drives another vehicle now`, vehicleStore.get() ?? undefined);
+    if (!allowsArmed(a.style) && now.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, now);
     a.run();
   };
   if (!allowsArmed(a.style) && v.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, v);
@@ -159,6 +196,8 @@ export async function onPadButton(button: string, name: string, item: string, pr
     return;
   }
   if (mode === "hold") {
+    // Let go before the hold could even start: cancelled, as a release during the hold is.
+    if (!heldNow) return void toast(`${name} let go: cancelled`, { severity: "info" });
     clearTimeout(holding.get(button));
     toast(`${a.confirmLabel} Keep holding ${name} for ${(a.style.holdMs / 1000).toFixed(1)} s`, { severity: "info", ms: a.style.holdMs });
     holding.set(button, setTimeout(() => {
@@ -167,5 +206,9 @@ export async function onPadButton(button: string, name: string, item: string, pr
     }, a.style.holdMs));
     return;
   }
-  askInWindow(document, a.confirmLabel, a.label, act);
+  const close = askInWindow(document, a.confirmLabel, a.label, () => {
+    asking.delete(close);
+    act();
+  });
+  asking.add(close);
 }

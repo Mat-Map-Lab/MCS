@@ -25,7 +25,9 @@ export function vehicleChecks(p: JoystickPreset, c: JoystickConfig, get: (name: 
   const out: Check[] = [];
   const gcsParam = get("MAV_GCS_SYSID") !== undefined ? "MAV_GCS_SYSID" : "SYSID_MYGCS";
   const vehicleGcs = get(gcsParam);
-  if (vehicleGcs !== undefined && vehicleGcs !== gcsId) {
+  // Newer firmware may take a range of ids (MAV_GCS_SYSID_HI): no verdict from the id then
+  // (as the GCS failsafe check, failsafeFlow.ts).
+  if (vehicleGcs !== undefined && get("MAV_GCS_SYSID_HI") === undefined && vehicleGcs !== gcsId) {
     out.push({ level: "error", text: `The vehicle takes sticks only from ground station ${vehicleGcs} (${gcsParam}); MCS is ${gcsId} (SYSTEM > Settings > This GCS ID).` });
   }
   if (p === "sub") {

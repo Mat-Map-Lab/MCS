@@ -120,7 +120,7 @@ export interface Commands {
   graph_samples: { args: { request: GraphRequest }; result: GraphSamples };
   joystick_preset: { args: { firmware: Firmware }; result: JoystickConfig | null };
   joystick_set_config: { args: { config?: JoystickConfig | null }; result: void };
-  joystick_start: { args: { sysid: number }; result: void };
+  joystick_start: { args: { sysid: number; config: JoystickConfig }; result: void };
   joystick_state: { args: { }; result: JoystickSnapshot };
   joystick_stop: { args: { }; result: void };
   kml_load_file: { args: { path: string }; result: Array<Shape> };

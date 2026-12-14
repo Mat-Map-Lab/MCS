@@ -1070,12 +1070,16 @@ impl Hub {
     }
 
     /// The autopilot of `sysid`, if the vehicle is still heard on link `link_id`.
-    fn heard_on(&self, link_id: u64, sysid: u8) -> Result<u8, String> {
+    /// The vehicle's component id when `sysid` is on link `link_id` and heard: a heartbeat
+    /// inside HEARTBEAT_TIMEOUT_MS (the stored `connected` is only brought up to date in
+    /// snapshots). `release`: a joystick release, sent while the link is the same even with no
+    /// heartbeat (the vehicle may still hear it).
+    fn heard_on(&self, link_id: u64, sysid: u8, release: bool) -> Result<u8, String> {
         if self.link_id() != link_id {
             return Err("the link changed".into());
         }
         match self.shared.vehicles.read().unwrap().get(&sysid) {
-            Some(v) if v.connected => Ok(v.compid),
+            Some(v) if release || v.heartbeat_age_ms() < vehicle::HEARTBEAT_TIMEOUT_MS => Ok(v.compid),
             Some(_) => Err(format!("vehicle {sysid} isn't heard (no heartbeat)")),
             None => Err(format!("no vehicle with system id {sysid}")),
         }
@@ -1083,9 +1087,10 @@ impl Hub {
 
     /// Joystick: RC_CHANNELS_OVERRIDE chan1-8 to `sysid` on link `link_id` (0 = released to the
     /// RC radio; chan9-18 left at 0, which the message reads as "ignore"; mavlink.io common.xml).
-    /// Fails when the link changed or the vehicle isn't heard, so the joystick stops.
-    pub fn rc_override(&self, link_id: u64, sysid: u8, channels: [u16; 8]) -> Result<(), String> {
-        let compid = self.heard_on(link_id, sysid)?;
+    /// Fails when the link changed or the vehicle isn't heard (`release`: only when the link
+    /// changed), so the joystick stops.
+    pub fn rc_override(&self, link_id: u64, sysid: u8, channels: [u16; 8], release: bool) -> Result<(), String> {
+        let compid = self.heard_on(link_id, sysid, release)?;
         let [c1, c2, c3, c4, c5, c6, c7, c8] = channels;
         self.send_on(link_id, &MavMessage::RC_CHANNELS_OVERRIDE(apm::RC_CHANNELS_OVERRIDE_DATA {
             target_system: sysid,
@@ -1105,8 +1110,8 @@ impl Hub {
     /// Joystick: MANUAL_CONTROL to `sysid` on link `link_id`; `[x, y, z, r]` (ArduSub: x, y, r
     /// -1000..1000, z 0..1000 with 500 neutral), button bits = BTNn_FUNCTION. Fails as
     /// [`Hub::rc_override`].
-    pub fn manual_control(&self, link_id: u64, sysid: u8, [x, y, z, r]: [i16; 4], buttons: u16) -> Result<(), String> {
-        self.heard_on(link_id, sysid)?;
+    pub fn manual_control(&self, link_id: u64, sysid: u8, [x, y, z, r]: [i16; 4], buttons: u16, release: bool) -> Result<(), String> {
+        self.heard_on(link_id, sysid, release)?;
         self.send_on(link_id, &MavMessage::MANUAL_CONTROL(apm::MANUAL_CONTROL_DATA {
             target: sysid,
             x,

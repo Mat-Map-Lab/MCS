@@ -64,30 +64,49 @@ async function started(app: App) {
   return js;
 }
 
+/** The joystick on for vehicle 1 (device buttons work only then). */
+const turnedOn = (app: App) => app.emit("joystick", { kind: "started", sysid: 1 });
+
 afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
 });
 
 describe("joystick setup and On", () => {
-  it("reads the RC ranges by name, gives Rust the setup with them, then turns it on", async () => {
+  it("reads the RC ranges by name, then turns it on with the setup it checked, ranges included", async () => {
     const app = await boot();
     const js = await started(app);
-    await js.startJoystick();
+    await js.startJoystick(1);
     const reads = app.commands().filter((c) => c.cmd === "param_read").map((c) => c.args.name);
     expect(reads).toEqual(expect.arrayContaining(["RC1_MIN", "RC3_TRIM", "RC4_MAX", "RC_OVERRIDE_TIME", "FLTMODE_CH"]));
     expect(app.commands().some((c) => c.cmd === "param_read_all" || c.cmd === "params_download")).toBe(false);
-    const last = app.commands().filter((c) => c.cmd === "joystick_set_config").at(-1)!.args.config as JoystickConfig;
-    expect(last.axes.map((a) => a.range)).toEqual([
+    const start = app.commands().at(-1)!;
+    expect(start.cmd).toBe("joystick_start");
+    expect(start.args.sysid).toBe(1);
+    expect((start.args.config as JoystickConfig).axes.map((a) => a.range)).toEqual([
       { min: 1100, trim: 1500, max: 1900 }, { min: 1100, trim: 1500, max: 1900 }, { min: 1000, trim: 1000, max: 2000 }, { min: 1100, trim: 1520, max: 1900 },
     ]);
-    expect(app.commands().at(-1)).toEqual({ cmd: "joystick_start", args: { sysid: 1 } });
+  });
+
+  it("a confirmation given for one vehicle never turns it on for another", async () => {
+    const app = await boot();
+    const js = await started(app);
+    await expect(js.startJoystick(2)).rejects.toThrow("another vehicle is selected");
+    expect(app.commands().some((c) => c.cmd === "joystick_start")).toBe(false);
+  });
+
+  it("a setup that can't be read (an imported profile) is ignored: MCS's default is used", async () => {
+    localStorage.setItem("mcs.joystick.setups.v3", JSON.stringify({ plane: { axes: null, buttons: [] } }));
+    const app = await boot();
+    const js = await started(app);
+    expect(js.isSaved("plane")).toBe(false);
+    expect(js.setupFor("plane")).toEqual(PLANE);
   });
 
   it("refuses before asking Rust when the vehicle ignores overrides", async () => {
     const app = await boot({ ...PARAMS, RC_OPTIONS: 2 });
     const js = await started(app);
-    await expect(js.startJoystick()).rejects.toThrow("Ignore MAVLink Overrides");
+    await expect(js.startJoystick(1)).rejects.toThrow("Ignore MAVLink Overrides");
     expect(app.commands().some((c) => c.cmd === "joystick_start")).toBe(false);
   });
 
@@ -117,6 +136,8 @@ describe("vehicle checks", () => {
   it("refuses what makes overrides useless or dangerous", () => {
     expect(texts({ RC_OVERRIDE_TIME: 0 })).toContainEqual({ level: "error", text: "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0." });
     expect(texts({ MAV_GCS_SYSID: 252 })[0]).toMatchObject({ level: "error" });
+    // A range of GCS ids (MAV_GCS_SYSID_HI): no verdict from the id.
+    expect(texts({ MAV_GCS_SYSID: 252, MAV_GCS_SYSID_HI: 255 }).some((x) => x.level === "error")).toBe(false);
     expect(texts({}, { ...PLANE, axes: [...PLANE.axes, stick(4, 8)] } as JoystickConfig).some((x) => x.level === "error" && x.text.includes("flight mode channel"))).toBe(true);
     expect(texts({ RC_OVERRIDE_TIME: -1 })[0]).toMatchObject({ level: "warn" });
     expect(texts({}).every((x) => x.level === "ok")).toBe(true);
@@ -135,6 +156,7 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
   it("Click twice: the second press within 3 s arms", async () => {
     const app = await boot();
     await started(app);
+    await turnedOn(app);
     const { onPadButton } = await import("./padActions");
     const t0 = Date.now();
     await onPadButton("xinput:0|0", "A", "arm", true, t0);
@@ -147,6 +169,7 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
   it("Click twice: a second press too late asks again", async () => {
     const app = await boot();
     await started(app);
+    await turnedOn(app);
     const { onPadButton } = await import("./padActions");
     const t0 = Date.now();
     await onPadButton("xinput:0|0", "A", "arm", true, t0);
@@ -159,6 +182,7 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const app = await boot();
     await started(app);
+    await turnedOn(app);
     const { onPadButton } = await import("./padActions");
     // Quick mode 3 of ArduPlane is RTL.
     app.calls.length = 0;
@@ -172,15 +196,56 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
     expect(app.commands().filter((c) => c.cmd === "rtl")).toEqual([{ cmd: "rtl", args: { sysid: 1 } }]);
   });
 
+  it("turning it off drops a hold in progress", async () => {
+    localStorage.setItem("mcs.confirm.styles.v1", JSON.stringify({ rtl: { mode: "hold", holdMs: 1000 } }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await boot();
+    await started(app);
+    await turnedOn(app);
+    const { onPadButton } = await import("./padActions");
+    await onPadButton("xinput:0|1", "B", "mode:quick:2", true);
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    await app.emit("joystick", { kind: "stopped", sysid: 1, reason: "user", detail: "turned off in MCS" });
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(app.commands().some((c) => c.cmd === "rtl")).toBe(false);
+  });
+
+  it("a released button cancels a hold whose action was still being worked out", async () => {
+    localStorage.setItem("mcs.confirm.styles.v1", JSON.stringify({ rtl: { mode: "hold", holdMs: 1000 } }));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await boot();
+    await started(app);
+    await turnedOn(app);
+    const { onPadButton } = await import("./padActions");
+    // The release arrives before the vehicle's modes do (the first press asks for them).
+    const press = onPadButton("xinput:0|1", "B", "mode:quick:2", true);
+    await onPadButton("xinput:0|1", "B", "mode:quick:2", false);
+    await press;
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(app.commands().some((c) => c.cmd === "rtl")).toBe(false);
+  });
+
+  it("buttons do nothing while it is off, or for a vehicle it doesn't drive", async () => {
+    const app = await boot();
+    await started(app);
+    const { onPadButton } = await import("./padActions");
+    await onPadButton("xinput:0|3", "Y", "mode:Loiter", true);
+    await app.emit("joystick", { kind: "started", sysid: 2 });
+    await onPadButton("xinput:0|3", "Y", "mode:Loiter", true);
+    expect(app.commands().some((c) => c.cmd === "set_mode")).toBe(false);
+    expect(app.telemetry.messagesStore.get().map((m) => m.text).join("\n")).toContain("drives vehicle 2");
+  });
+
   it("Allow while armed off: refused while armed", async () => {
     localStorage.setItem("mcs.confirm.styles.v1", JSON.stringify({ rebootVehicle: { mode: "none", holdMs: 3000, allowArmed: false } }));
     const app = await boot();
     await started(app);
+    await turnedOn(app);
     await app.sendTelemetry(vehicle({ armed: true }));
     const { onPadButton } = await import("./padActions");
     await onPadButton("xinput:0|3", "Y", "reboot", true);
     expect(app.commands().some((c) => c.cmd === "setup_command")).toBe(false);
-    expect(app.telemetry.messagesStore.get().at(-1)?.text).toContain("works only while the vehicle is disarmed");
+    expect(app.telemetry.messagesStore.get().map((m) => m.text).join("\n")).toContain("works only while the vehicle is disarmed");
   });
 });
 
@@ -222,7 +287,7 @@ describe("several devices", () => {
     const app = await boot();
     const js = await started(app);
     expect(js.isSaved("plane")).toBe(false);
-    await js.startJoystick();
+    await js.startJoystick(1);
     expect(js.isSaved("plane")).toBe(true);
     await app.emit("joystick", { kind: "devices", devices: [GAMEPAD, VKB, PEDALS] });
     expect(js.setupFor("plane")).toEqual(PLANE);
@@ -345,6 +410,7 @@ describe("flight modes on joystick buttons", () => {
 
     const { onPadButton, padItemLabel } = await import("./padActions");
     expect(padItemLabel("mode:Loiter")).toBe("Mode Loiter");
+    await turnedOn(app);
     await onPadButton("xinput:0|0", "A", "mode:Loiter", true);
     expect(app.commands().filter((c) => c.cmd === "set_mode")).toEqual([{ cmd: "set_mode", args: { sysid: 1, mode: 12 } }]);
   });

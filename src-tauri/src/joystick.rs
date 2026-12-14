@@ -19,9 +19,9 @@ pub(crate) struct JoystickApp(pub Joystick, pub Arc<Hub>);
 /// Start the joystick thread with these game controllers (the PC's: `SystemPads`; tests: a fake).
 pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, hub: Arc<Hub>, pads: Box<dyn PadSource>) -> JoystickApp {
     let h = hub.clone();
-    let sender: Sender = Arc::new(move |t: Target, out: &Output| match *out {
-        Output::Rc { channels } => h.rc_override(t.link, t.sysid, channels),
-        Output::Manual { x, y, z, r, buttons } => h.manual_control(t.link, t.sysid, [x, y, z, r], buttons),
+    let sender: Sender = Arc::new(move |t: Target, out: &Output, release: bool| match *out {
+        Output::Rc { channels } => h.rc_override(t.link, t.sysid, channels, release),
+        Output::Manual { x, y, z, r, buttons } => h.manual_control(t.link, t.sysid, [x, y, z, r], buttons, release),
     });
     let handle = app.clone();
     JoystickApp(Joystick::start(pads, sender, move |e| crate::emit_ui(&handle, e)), hub)
@@ -64,16 +64,17 @@ pub async fn joystick_set_config(js: State<'_, JoystickApp>, config: Option<Joys
     js.0.set_config(config)
 }
 
-/// Turn the joystick on for vehicle `sysid` on the open link, with the setup last set.
+/// Turn the joystick on for vehicle `sysid` on the open link with `config`: the setup the UI
+/// checked against that vehicle (it becomes the setup; a different one set later turns it off).
 #[tauri::command]
-pub async fn joystick_start(js: State<'_, JoystickApp>, sysid: u8) -> Result<(), String> {
+pub async fn joystick_start(js: State<'_, JoystickApp>, sysid: u8, config: JoystickConfig) -> Result<(), String> {
     let hub = &js.1;
     if hub.playback().is_some() {
         return Err("a telemetry log is playing: nothing can be sent".into());
     }
     let (_, firmware) = hub.vehicle_target(sysid)?;
     let output = output_for(firmware).ok_or_else(|| format!("MCS can't drive {firmware:?} with a joystick yet"))?;
-    js.0.start_for(Target { link: hub.link_id(), sysid }, output)
+    js.0.start_with(Target { link: hub.link_id(), sysid }, output, config)
 }
 
 /// Turn the joystick off (hands the channels back to the RC radio).
@@ -81,4 +82,13 @@ pub async fn joystick_start(js: State<'_, JoystickApp>, sysid: u8) -> Result<(),
 pub async fn joystick_stop(js: State<'_, JoystickApp>) -> Result<(), String> {
     js.0.stop(StopReason::User, "turned off in MCS");
     Ok(())
+}
+
+/// Turn it off and send the whole release before the link closes (the user disconnecting, MCS
+/// closing): once the link is gone, a release can't reach the vehicle.
+pub(crate) fn release_now<R: Runtime>(app: &AppHandle<R>, detail: &str) {
+    use tauri::Manager;
+    if let Some(js) = app.try_state::<JoystickApp>() {
+        js.0.stop_and_release(StopReason::User, detail);
+    }
 }

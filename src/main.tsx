@@ -28,6 +28,7 @@ import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
+import { api } from "./core/api";
 import { PHONE, PLANNER, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
 import { installEditMenu } from "./shell/editMenu";
@@ -93,7 +94,7 @@ if (!WEB) {
   installEditMenu(window);
   startLogic();
   // The Joystick panel: Rust reads the gamepad; the UI gives it the setup and hears when it stops.
-  startJoystickEvents().catch((e) => console.error("joystick listener failed", e));
+  startJoystickEvents().catch((e) => void api.systemLogWrite("error", `Joystick: listening to the joystick failed (its on / off state may not show): ${e}`).catch(() => {}));
   // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
   // the link status is read, so a log being played back (after a reload) is never read out.
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));

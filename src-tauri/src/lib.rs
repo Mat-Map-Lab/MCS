@@ -78,16 +78,20 @@ async fn list_ports() -> Vec<PortInfo> {
 }
 
 #[tauri::command]
-async fn connect(state: State<'_, AppState>, config: LinkConfig) -> Result<(), String> {
+async fn connect(app: AppHandle, state: State<'_, AppState>, config: LinkConfig) -> Result<(), String> {
     let hub = state.hub.clone();
+    // A new link replaces the open one: the joystick's release goes out on it first.
+    joystick::release_now(&app, "a new link replaced the one it was on");
     tauri::async_runtime::spawn_blocking(move || hub.connect(config))
         .await
         .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
-async fn disconnect(state: State<'_, AppState>) -> Result<(), String> {
+async fn disconnect(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let hub = state.hub.clone();
+    // Released while the link still works (after it closes the release can't reach the vehicle).
+    joystick::release_now(&app, "disconnected");
     tauri::async_runtime::spawn_blocking(move || hub.disconnect()).await.map_err(|e| e.to_string())
 }
 
@@ -1059,6 +1063,8 @@ pub fn run() {
         .run(|app, event| {
             // Never leave a simulator running in the background after MCS closes.
             if let tauri::RunEvent::Exit = event {
+                // The joystick is never dropped (the process exits): release the sticks now.
+                joystick::release_now(app, "MCS is closing");
                 if let Some(state) = app.try_state::<AppState>() {
                     state.sitl.stop();
                 }
