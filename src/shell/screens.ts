@@ -3,7 +3,7 @@
 // a page screen (VEHICLE, LOG REVIEW, SYSTEM, LAYOUT) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
-import { PLANNER, WEB } from "../core/platform";
+import { PLANNER } from "../core/platform";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 
@@ -45,8 +45,9 @@ const ALL_BUILT_IN: ScreenEntry[] = [
 ];
 
 /** The web planner has PLAN and SYSTEM (its Settings page) only: the others need a vehicle or the
- *  PC. (The web demo has them all: its SIMULATION runs the pretend plane.) */
-const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : WEB ? ALL_BUILT_IN.filter((s) => s.id !== "logReview") : ALL_BUILT_IN;
+ *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; LOG REVIEW is listed,
+ *  marked "Not available in web demo", shell/App.tsx.) */
+const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
 
 /** The built-in screens as they come (names, icons, order, all shown): the "MCS defaults" profile. */
 export const defaultScreens = (): ScreenEntry[] => BUILT_IN.map((s) => ({ ...s }));

@@ -153,6 +153,9 @@ const handlers: Handlers = {
   watch_sources: () => undefined,
   named_values: () => [],
   system_log: () => [],
+  // This GCS ID (SYSTEM > Settings, VEHICLE > Failsafes): kept as a setting; the pretend plane
+  // answers whichever id is set.
+  set_gcs_sysid: () => undefined,
 
   // Flying.
   arm: ({ sysid, arm: on, force }) => arm(sysid, on, force),
@@ -204,9 +207,11 @@ const handlers: Handlers = {
     ack(name, true);
   },
 
-  // The Actions tab's Reboot Vehicle (the demo has no VEHICLE setup pages).
+  // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations and motor test are marked
+  // "Not available in web demo": the pretend plane has no sensors to calibrate, no motors to spin).
   setup_command: ({ sysid, command }) => {
-    if (command.kind !== "reboot") throw "not in the web demo";
+    if (command.kind === "motorTest" || command.kind === "motorTestStop") throw "Motor test is not available in the web demo: it needs the MCS desktop app";
+    if (command.kind !== "reboot") throw "Calibration is not available in the web demo: it needs the MCS desktop app";
     reboot(sysid);
     return "accepted";
   },

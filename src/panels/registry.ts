@@ -11,7 +11,8 @@
 // the UI's code.
 import type { FunctionComponent } from "react";
 import { lazyRetry } from "../core/lazyRetry";
-import { WEB } from "../core/platform";
+import { DEMO, PLANNER } from "../core/platform";
+import { notInDemoPanel } from "../shell/NotInDemo";
 import { HudPanel } from "./hud/HudPanel";
 import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { QuickPanel } from "./quick/QuickPanel";
@@ -43,6 +44,10 @@ export interface PanelDef {
   variants?: PanelVariants;
   /** A map: when the first screen shows one, the startup timeline waits for it (ui:map-ready). */
   map?: boolean;
+  /** Needs the desktop app (telemetry log files, the logic engine, the MAVLink link): the web demo
+   *  lists it in the add-panel menu marked "Not available in web demo", not added, and shows a
+   *  panel saying so where a layout has it (shell/NotInDemo.tsx). */
+  notInDemo?: boolean;
 }
 
 /**
@@ -97,7 +102,7 @@ const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((
 
 /** Every module. Every workspace screen offers all of them (tab-bar right-click). LOG REVIEW's
  *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
-export const MODULES: PanelDef[] = [
+export const MODULES: PanelDef[] = ([
   // ---- native to DATA
   { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
   { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
@@ -106,7 +111,7 @@ export const MODULES: PanelDef[] = [
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
   { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
   // Play back a telemetry log; what is being recorded.
-  { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data" },
+  { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data", notInDemo: true },
   // Live graphs of any of the vehicle's values; each copy picks its own.
   { id: "tuning", title: "Tuning", component: TuningPanel, home: "data", multi: true },
   // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.
@@ -134,10 +139,10 @@ export const MODULES: PanelDef[] = [
   { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "vehicle" },
   // ---- native to SYSTEM
   // Buttons / switches for logic functions (SYSTEM > Logic Functions) and their active lights.
-  { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system" },
+  { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system", notInDemo: true },
   // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
-  // Desktop only: the browser planner has no game controllers (nor joystick_preset).
-  ...(WEB ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system" } satisfies PanelDef]),
+  // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.
+  ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
   // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
   { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
   { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
@@ -146,8 +151,8 @@ export const MODULES: PanelDef[] = [
   // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.
   { id: "systemLog", title: "System Log", component: SystemLogPanel, home: "debug" },
   // Every MAVLink message type on the link with its rate and latest values (mcs-vehicle inspector.rs).
-  { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug" },
-];
+  { id: "mavlinkInspector", title: "MAVLink Inspector", component: MavlinkInspectorPanel, home: "debug", notInDemo: true },
+] satisfies PanelDef[]).map((m): PanelDef => (DEMO && m.notInDemo ? { ...m, component: notInDemoPanel(m.title) } : m));
 
 /** A module of `panels` (a workspace's own list: WorkspaceDef.panels) by its id, or by the id of
  *  one of its panel instances ("quick~…"). */

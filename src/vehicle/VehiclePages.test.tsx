@@ -367,6 +367,8 @@ describe("where the parameter and file pages are", () => {
     const { SystemView } = await import("../shell/SystemView");
     render(<SystemView />);
     expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins", "Settings"]);
+    // The web demo's marks (src/demo/notInDemo.test.tsx) never show in the desktop app.
+    expect(document.querySelector(".not-in-demo")).toBeNull();
   });
 
   it("the Full Parameter Tree keeps its search, and starts no second write, after leaving VEHICLE", async () => {

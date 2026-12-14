@@ -13,6 +13,7 @@ import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { DEMO, PLANNER, WEB } from "../core/platform";
+import { notInDemoPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
@@ -39,7 +40,10 @@ refuseFileDrops(window);
 const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
 const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
-const LogReview = lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
+// The web demo lists LOG REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
+const LogReview = DEMO
+  ? notInDemoPanel("LOG REVIEW")
+  : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
@@ -163,7 +167,7 @@ export function App() {
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
           {!WEB && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
-          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" ? "logReview" : undefined} />
+          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined} />
           {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
