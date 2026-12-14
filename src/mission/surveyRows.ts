@@ -7,7 +7,7 @@
 // gets its new rows where the block is. Row uids are kept in order, so selection and DO_JUMP
 // targets follow. No store: planStore runs it inside each edit (the same undo step).
 import type { MissionItem } from "../core/types";
-import { type Family, isPositional } from "./catalog";
+import { type Family, catalogStore, isPositional } from "./catalog";
 import type { PlanItem } from "./planStore";
 import { type LatLonPair, type Survey, surveyItems, surveyPath } from "./survey";
 
@@ -25,7 +25,9 @@ const made = new WeakMap<Survey, { key: string; items: MissionItem[] }>();
 
 /** The mission items survey `v` makes when flown from `from` (empty: no path, see surveyPath). */
 export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowMaker, "family" | "waypoint">): MissionItem[] {
-  const key = `${from?.join(",") ?? ""}|${mk.family}`;
+  // Camera commands take their distance through the command list: rows made before it is loaded
+  // aren't kept once it is (planStore doesn't add a survey to the mission before it is).
+  const key = `${from?.join(",") ?? ""}|${mk.family}|${catalogStore.get() !== null}`;
   const hit = made.get(v);
   if (hit && hit.key === key) return hit.items;
   const items = surveyItems(surveyPath(v.area, v.settings, from).points, v.settings, mk.family, mk.waypoint);
@@ -74,7 +76,11 @@ export function normalizeSurveyRows(home: MissionItem | null, items: PlanItem[],
     if (placed.has(v.id)) continue;
     placed.add(v.id);
     const old = blocks.get(v.id)!;
-    const want = surveyRowItems(v, from, mk);
+    // No path now (fewer than 3 corners, too many waypoints): its last waypoints stay where they
+    // are, with the altitude, frame and camera it has now.
+    const kept = old.filter(isPositional).map((r): LatLonPair => [r.x, r.y]);
+    const made = surveyRowItems(v, from, mk);
+    const want = made.length ? made : kept.length ? surveyItems(kept, v.settings, mk.family, mk.waypoint) : [];
     const rows = !want.length ? old : want.map((w, k) => (old[k] && sameItem(old[k], w) ? old[k] : { ...mk.row(w, old[k]?.uid), survey: v.id }));
     for (const r of rows) {
       out.push(r);

@@ -3,6 +3,7 @@
 // In Survey mode the selected survey's corners are markers: drag to move, ⊕ on an edge inserts a
 // corner, right-click for the menu. Other modes: drawn faded, clicks pass through.
 import { type GeoJSONSource, type Map as MlMap, type PointLike, Marker, MercatorCoordinate } from "maplibre-gl";
+import { unwrapLon } from "../../mission/greatCircle";
 import type { LatLonPair, Survey } from "../../mission/survey";
 import { onStyleReady } from "./styleReady";
 
@@ -79,7 +80,10 @@ export class SurveyOverlay {
       this.pending = () => this.update(surveys, selected, paths);
       return;
     }
-    const ring = (a: LatLonPair[]) => [...a, a[0]].map(([lat, lon]) => [lon, lat]);
+    // Longitudes continuous with the first point's: an area across the antimeridian is drawn as
+    // the small area it is (MapLibre takes longitudes past ±180).
+    const line = (a: LatLonPair[]) => a.map(([lat, lon]) => [unwrapLon(a[0][1], lon), lat]);
+    const ring = (a: LatLonPair[]) => line([...a, a[0]]);
     (this.map.getSource(this.src) as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
       features: [
@@ -93,7 +97,7 @@ export class SurveyOverlay {
         ...[...paths].filter(([, p]) => p.length >= 2).map(([id, p]) => ({
           type: "Feature" as const,
           properties: { kind: "path", id },
-          geometry: { type: "LineString" as const, coordinates: p.map(([lat, lon]) => [lon, lat]) },
+          geometry: { type: "LineString" as const, coordinates: line(p) },
         })),
       ],
     });
@@ -168,8 +172,9 @@ export class SurveyOverlay {
         const p = a[i];
         const q = a[(i + 1) % a.length];
         if (!p || !q) return;
+        // b on a's side of the antimeridian: the midpoint is on the edge, not half a world away.
         edge.a = [p[1], p[0]];
-        edge.b = [q[1], q[0]];
+        edge.b = [unwrapLon(p[1], q[1]), q[0]];
         if (dragged) return;
         const ma = MercatorCoordinate.fromLngLat(edge.a);
         const mb = MercatorCoordinate.fromLngLat(edge.b);

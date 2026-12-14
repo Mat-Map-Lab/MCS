@@ -8,14 +8,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { distanceM } from "../../core/fields";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, toSI, useUnits } from "../../core/units";
-import { ALT_FRAMES } from "../../mission/catalog";
+import { ALT_FRAMES, catalogStore } from "../../mission/catalog";
 import { overlayStore } from "../../mission/overlays";
 import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore } from "../../mission/planStore";
 import {
   type SurveyPattern, type SurveySettings, type Survey, MIN_SPACING, areaM2, longestEdgeAngle, startCornerNames,
 } from "../../mission/survey";
 import {
-  addSurveyToMission, convertSurvey, fenceAreas, inMission, newSurvey, overlayAreas, pathOf, removeSurvey, selectSurvey,
+  addSurveyToMission, convertSurvey, fenceAreas, getSurvey, inMission, newSurvey, overlayAreas, pathOf, removeSurvey, selectSurvey,
   surveyDrawingStore, surveyRows, surveySelStore, updateSurvey,
 } from "../../mission/surveyStore";
 import { ConfirmButton } from "../../shell/ConfirmButton";
@@ -106,6 +106,8 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const units = useUnits();
   const plan = useThrottledStore(planStore, 50);
   const drawing = useStore(surveyDrawingStore);
+  /** The command list is in (the camera commands' distance goes through it). */
+  const catalogReady = useStore(catalogStore) !== null;
   const s = v.settings;
   const set = (patch: Partial<SurveySettings>, continuing?: boolean) => updateSurvey(v.id, { settings: patch }, { record: !continuing });
   const lines = s.pattern !== "concentric";
@@ -124,7 +126,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
     <div className="survey-editor">
       <div className="survey-form">
         <label>Name</label>
-        <NameField value={v.name} onChange={(name) => updateSurvey(v.id, { name })} />
+        <NameField value={v.name} latest={() => getSurvey(v.id)?.name ?? v.name} onChange={(name) => updateSurvey(v.id, { name })} />
 
         <label>Area</label>
         <span>
@@ -224,7 +226,7 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
         {rows.length ? (
           <ConvertButton id={v.id} />
         ) : (
-          <button className="primary" disabled={!!path.problem} onClick={() => addSurveyToMission(v.id)}
+          <button className="primary" disabled={!!path.problem || !catalogReady} onClick={() => addSurveyToMission(v.id)}
             title="Put the survey in the mission after the selected row (or at the end), as one row. Waypoints and commands can go before and after it; changing the survey afterwards makes its waypoints again where it is">
             Add to mission
           </button>
@@ -251,15 +253,15 @@ export function ConvertButton({ id, compact }: { id: number; compact?: boolean }
 
 /** The survey's name: typed into a field of its own, so a keystroke isn't undone by the
  *  throttled snapshot the editor reads (a name changed elsewhere, or by Undo, shows when the
- *  field isn't being typed in). */
-function NameField({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+ *  field isn't being typed in; on blur it takes the stored name, not the snapshot's). */
+function NameField({ value, latest, onChange }: { value: string; latest: () => string; onChange: (name: string) => void }) {
   const [text, setText] = useState(value);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current?.ownerDocument.activeElement !== ref.current) setText(value);
   }, [value]);
   return (
-    <input ref={ref} type="text" className="survey-name" value={text} onBlur={() => setText(value)}
+    <input ref={ref} type="text" className="survey-name" value={text} onBlur={() => setText(latest())}
       onChange={(e) => {
         setText(e.target.value);
         onChange(e.target.value);

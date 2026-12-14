@@ -197,4 +197,13 @@ describe("edge cases", () => {
     expect(insetPolygon(notch, 5)).not.toBeNull();
     expect(insetPolygon(notch, 10)).toBeNull();
   });
+
+  it("stops the rings where an inset would reach outside the area once edges drop out", () => {
+    // From review: dropping two short edges left a triangle reaching ~54 m past the area's top.
+    let poly: [number, number][] = [[42, 5], [-79, -19], [-66, -73], [32, -20], [26, -9]];
+    const area2 = poly.reduce((a, p, i) => a + p[0] * poly[(i + 1) % poly.length][1] - poly[(i + 1) % poly.length][0] * p[1], 0);
+    if (area2 < 0) poly = [...poly].reverse();
+    expect(insetPolygon(poly, 40)).toBeNull();
+    expect(insetPolygon(poly, 5)).not.toBeNull();
+  });
 });

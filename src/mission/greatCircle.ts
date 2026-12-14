@@ -6,6 +6,9 @@ const STEP_DEG = 0.1; // ~11 km: the chord is within a few meters of the arc
 const MAX_STEPS = 512;
 
 /** Longitude in -180..180. In-range values are returned unchanged (no rounding). */
+/** `lon` moved by whole turns to within 180° of `ref` (continuous with it across the antimeridian). */
+export const unwrapLon = (ref: number, lon: number): number => ref + ((((lon - ref + 180) % 360) + 360) % 360) - 180;
+
 export function wrapLon(lon: number): number {
   if (!Number.isFinite(lon) || (lon >= -180 && lon <= 180)) return lon;
   return ((((lon + 180) % 360) + 360) % 360) - 180;

@@ -173,12 +173,54 @@ function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, 
   const next = { ...s, ...change(s), dirty: true };
   if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
   if (kind === "mission" && (next.items !== s.items || next.home !== s.home || next.surveys !== s.surveys)) {
-    const rows = normalizeSurveyRows(next.home, next.items, next.surveys, rowMaker());
-    // A block made again or put back together moves the rows after it: DO_JUMPs follow them.
-    if (rows !== next.items) next.items = keepJumpTargets(next.items, rows);
-    next.items = dropTerrainAngleLocks(next.home, next.items);
+    next.items = missionRows(next.home, next.items, next.surveys);
   }
   store.set(next);
+}
+
+/** The mission's rows as an edit leaves them: each survey's block whole and made from its
+ *  settings (DO_JUMPs following the rows it moves), and the locks that can't hold dropped. */
+function missionRows(home: PlanHome | null, items: PlanItem[], surveys: Survey[] | undefined): PlanItem[] {
+  const rows = normalizeSurveyRows(home, items, surveys, rowMaker());
+  // A block made again or put back together moves the rows after it: DO_JUMPs follow them.
+  const out = rows !== items ? keepJumpTargets(items, rows) : items;
+  return dropTerrainAngleLocks(home, dropSurveyLegLocks(out));
+}
+
+const SURVEY_LEG = "A survey's waypoints are made from its settings, so the legs into and out of it can't be locked";
+const LEG_LOCKS: readonly LockAttr[] = ["dist", "bearing", "aoc"];
+
+/** The leg to item `i` starts or ends at a survey's waypoint (mission/surveyRows.ts). */
+export function legTouchesSurvey(items: readonly PlanItem[], i: number): boolean {
+  if (items[i]?.survey !== undefined) return true;
+  for (let k = i - 1; k >= 0; k--) if (isPositional(items[k])) return items[k].survey !== undefined;
+  return false;
+}
+
+/** Survey rows take no locks, and neither do the legs into and out of a survey: a change to the
+ *  survey (or what it is flown from) makes its waypoints again without solving round them. Any
+ *  that an edit leaves there are removed, with a note. */
+function dropSurveyLegLocks(items: PlanItem[]): PlanItem[] {
+  const dropped: number[] = [];
+  const out = items.map((it, i) => {
+    if (!it.locks?.length || !isPositional(it)) return it;
+    const keep = it.survey !== undefined ? [] : legTouchesSurvey(items, i) ? it.locks.filter((a) => !LEG_LOCKS.includes(a)) : it.locks;
+    if (keep.length === it.locks.length) return it;
+    dropped.push(i + 1);
+    return { ...it, locks: keep.length ? keep : undefined };
+  });
+  if (!dropped.length) return items;
+  note(`${SURVEY_LEG}: unlocked ${dropped.length > 1 ? "rows" : "row"} ${dropped.join(", ")}.`, "info");
+  return out;
+}
+
+/** Home as the vehicle reports it, filled into a plan that has none (vehicleMission.ts): not an
+ *  edit (no undo step, the mission isn't marked changed), but surveys flown from home follow it. */
+export function adoptVehicleHome(lat: number, lon: number, alt: number) {
+  const s = docs.mission.store.get();
+  const base = s.home ?? blank(16, 0, 0, 0, 0);
+  const home = { ...base, x: lat, y: wrapLon(lon), z: alt };
+  docs.mission.store.set({ ...s, home, items: missionRows(home, s.items, s.surveys) });
 }
 
 const TERRAIN_ANGLE = "A leg with a Terrain end follows the ground, so its climb angle can't be set or locked";
@@ -570,15 +612,18 @@ export function reverseItems(kind: MissionKind = active()) {
 }
 
 /** Swap the two selected items. */
+/** Swap the two selected rows (a survey's block is one row). */
 export function swapItems(kind: MissionKind = active()) {
-  const sel = selectedUids(docs[kind].store.get());
-  if (sel.length !== 2) return;
-  applyStructural(kind, (s) => {
-    const i = s.items.findIndex((x) => x.uid === sel[0]);
-    const j = s.items.findIndex((x) => x.uid === sel[1]);
-    const items = [...s.items];
-    [items[i], items[j]] = [items[j], items[i]];
-    return { items };
+  const s = docs[kind].store.get();
+  const sel = new Set(selectedUids(s));
+  const rows = listRows(s.items);
+  const picked = rows.flatMap((r, k) => (sel.has(r[0].uid) ? [k] : []));
+  if (picked.length !== 2) return;
+  const [i, j] = picked;
+  applyStructural(kind, () => {
+    const out = [...rows];
+    [out[i], out[j]] = [out[j], out[i]];
+    return { items: out.flat() };
   });
 }
 

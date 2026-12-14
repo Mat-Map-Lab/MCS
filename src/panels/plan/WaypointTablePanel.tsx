@@ -66,6 +66,7 @@ import {
   historyEpoch,
   hasAltitude,
   isVertex,
+  legTouchesSurvey,
   listRows,
   locksOf,
   moveItem,
@@ -560,7 +561,6 @@ function ListTable() {
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
   const selection = useMemo(() => new Set(selectedUids(plan)), [plan]);
-  const selCount = selection.size;
   /** Selected rows as the table shows them (a survey's block is one). */
   const selRows = useMemo(() => listRows(plan.items).filter((r) => selection.has(r[0].uid)).length, [plan.items, selection]);
   /** Item `i` is a survey row after the first of its block (shown in that one row). */
@@ -965,6 +965,9 @@ function ListTable() {
    *  between the two rows as a nav log does (see .leg in styles.css). Editable, lockable. */
   const legCells = (i: number | "home", key: RowKey, locks: readonly LockAttr[]) => {
     const it = i === "home" ? null : plan.items[i];
+    // A leg into or out of a survey is made from its settings: no padlock (planStore.legTouchesSurvey).
+    const canLock = i === "home" || !legTouchesSurvey(plan.items, i);
+    const lockable = (input: React.ReactNode, attr: LockAttr, what: string) => (canLock ? locked(input, key, attr, locks, what) : input);
     const dist = i === "home" ? null : legs[i];
     const leg = i === "home" ? null : arriving[i];
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
@@ -986,36 +989,36 @@ function ListTable() {
         {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
         {show("dist") && (
           <td {...cell("dist", cls)}>
-            {dist !== null && at(locked(
+            {dist !== null && at(lockable(
               <NumCell value={convert("dist", dist, units)} decimals={decimalsFor("dist", 2, units)}
                 wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
                 format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
                 title="Distance from the previous waypoint"
                 onCommit={(v, continuing) => editLeg(key, "dist", toSI("dist", v, units), !continuing)} />,
-              key, "dist", locks, "the distance from the previous waypoint",
+              "dist", "the distance from the previous waypoint",
             ))}
           </td>
         )}
         {show("bearing") && (
           <td {...cell("bearing", cls)}>
-            {leg && at(locked(
+            {leg && at(lockable(
               <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
                 wheelStep={1} wrap={360}
                 title="Bearing from the previous waypoint (° true)"
                 onCommit={typeLeg(key, "bearing")} />,
-              key, "bearing", locks, "the bearing from the previous waypoint",
+              "bearing", "the bearing from the previous waypoint",
             ))}
           </td>
         )}
         {show("aoc") && (
           <td {...cell("aoc", cls)} title={leg && leg.aoc === null && !leg.terrain ? "Can't compare these altitude frames" : undefined}>
-            {!leg ? "" : ter ? at(ter.node, ter.level) : at(leg.aoc === null ? "–" : locked(
+            {!leg ? "" : ter ? at(ter.node, ter.level) : at(leg.aoc === null ? "–" : lockable(
               <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
                 wheelStep={0.1}
                 validate={(v) => Math.abs(v) < 89}
                 title={marks.length ? marks.map((m) => m.text).join(" ") : "Climb angle from the previous waypoint (negative = descending)"}
                 onCommit={typeLeg(key, "aoc")} />,
-              key, "aoc", locks, "the climb angle from the previous waypoint",
+              "aoc", "the climb angle from the previous waypoint",
             ), marksLevel(marks))}
           </td>
         )}
@@ -1046,7 +1049,6 @@ function ListTable() {
    *  map. Moved, selected and deleted as one; its settings are edited in Survey mode (Edit), or it
    *  is turned into plain rows (Convert). */
   const surveyRow = (it: PlanItem, i: number) => {
-    const NO_LOCKS: readonly LockAttr[] = [];
     let last = i;
     while (last + 1 < plan.items.length && plan.items[last + 1].survey === it.survey) last++;
     const v = plan.surveys?.find((x) => x.id === it.survey);
@@ -1058,6 +1060,11 @@ function ListTable() {
     const span = 1 + (raw ? SLOTS.length : visibleFields.length) + (grid ? 1 : 2);
     const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && last === plan.items.length - 1 ? "drop-after" : "";
     const pattern = st ? { lines: "Lines", crosshatch: "Crosshatch", concentric: "Concentric rings" }[st.pattern] : "";
+    /** Its legs against the ground (as each waypoint row's Alt shows them): the worst, on its Alt. */
+    const ground = Array.from({ length: last - i + 1 }, (_, k) => (groundMarkMap.get(i + k) ?? []).map((g) => ({ ...g, text: `Item ${i + k + 1}: ${g.text}` }))).flat();
+    const groundLevel = marksLevel(ground);
+    const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
+    const groundText = ground.length ? [...ground.slice(0, 6).map((g) => g.text), ...(ground.length > 6 ? [`…and ${ground.length - 6} more`] : [])].join("\n") : null;
     return (
       <tr
         key={it.uid}
@@ -1090,9 +1097,9 @@ function ListTable() {
         </td>
         {/* The survey's altitude and frame: typed here, they change the survey (every one of its waypoints). */}
         {altCols && (
-          <td {...cell("alt")}>
+          <td {...cell("alt", groundCls)}>
             {v && st ? (
-              <NumCell value={st.alt * altFactor} decimals={1} {...altWheel(st.frame)} title="Altitude of every survey waypoint"
+              <NumCell value={st.alt * altFactor} decimals={1} {...altWheel(st.frame)} title={groundText ?? "Altitude of every survey waypoint"}
                 onCommit={(a, continuing) => updateSurvey(v.id, { settings: { alt: a / altFactor } }, { record: !continuing })} />
             ) : "–"}
           </td>
@@ -1116,7 +1123,7 @@ function ListTable() {
           </div>
         </td>
         {legGap(i, last)}
-        {legCells(i, it.uid, NO_LOCKS)}
+        {legCells(i, it.uid, [])}
       </tr>
     );
   };
@@ -1143,6 +1150,7 @@ function ListTable() {
     plan.items.filter((it, i) => {
       // A survey's waypoints are made from its settings: no locks.
       if (it.survey !== undefined) return false;
+      if (attr !== "pos" && attr !== "alt" && legTouchesSurvey(plan.items, i)) return false;
       const def = commandDef(it.command);
       const hasLoc = def?.hasLocation ?? true;
       if (attr === "pos") return hasLoc;
@@ -1221,7 +1229,7 @@ function ListTable() {
           title="Reverse the order of the selected rows">
           Reverse
         </button>
-        <button disabled={selCount !== 2} onClick={() => swapItems()} title="Swap the two selected rows">Swap</button>
+        <button disabled={selRows !== 2} onClick={() => swapItems()} title="Swap the two selected rows">Swap</button>
         {isMission && (
           <button disabled={!routeRun(plan)} onClick={() => shortestRoute()}
             title="Shortest path through the selected waypoints">

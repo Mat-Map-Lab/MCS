@@ -204,6 +204,60 @@ describe("a survey in the mission", () => {
     expect(ss.getSurveys()).toHaveLength(1);
   });
 
+  it("without a path, keeps its last waypoints with the altitude and camera it has now", () => {
+    const id = addSurvey(1);
+    ss.removeCorner(id, 3);
+    ss.removeCorner(id, 2); // two corners: no path
+    const n = items().length;
+    ss.updateSurvey(id, { settings: { alt: 40, camDist: 10 } });
+    const rows = ss.surveyRows(id).rows;
+    expect(rows.filter((r) => r.command === 16).every((r) => r.z === 40)).toBe(true);
+    expect(rows.filter((r) => r.command === 206)).toHaveLength(2);
+    expect(items()).toHaveLength(n + 2);
+  });
+
+  it("isn't added before the command list is in (the camera distance goes through it)", async () => {
+    const { catalogStore } = await import("./catalog");
+    const cat = catalogStore.get();
+    catalogStore.set(null);
+    const id = ss.newSurvey(SQUARE);
+    ss.addSurveyToMission(id);
+    expect(ss.inMission(id)).toBe(false);
+    catalogStore.set(cat);
+    ss.addSurveyToMission(id);
+    expect(ss.inMission(id)).toBe(true);
+  });
+
+  it("takes no locks on its legs, nor on the legs into and out of it", () => {
+    const id = addSurvey(1);
+    const after = items()[11]; // row 2, after the survey
+    ps.setLock([after.uid], "aoc", true);
+    ps.setLock([after.uid], "pos", true);
+    ss.updateSurvey(id, { settings: { alt: 70 } });
+    expect(items().find((i) => i.uid === after.uid)!.locks).toEqual(["pos"]);
+    expect(ps.legTouchesSurvey(items(), 11)).toBe(true);
+    expect(ps.legTouchesSurvey(items(), 12)).toBe(false);
+  });
+
+  it("swaps with another row as one row", () => {
+    const id = addSurvey(1);
+    ps.selectMany([items()[0].uid, ss.surveyRows(id).rows[0].uid], false, "mission");
+    ps.swapItems("mission");
+    expect(alts()).toEqual([...Array(10).fill(60), 1, 2, 3]);
+  });
+
+  it("starts nearest a home the vehicle reports later", () => {
+    ps.loadMission({ home: null, items: [] }, false, "mission");
+    const id = ss.newSurvey(SQUARE);
+    ss.updateSurvey(id, { settings: { spacing: 50 } });
+    ss.addSurveyToMission(id);
+    const far = pt(250, 250);
+    ps.adoptVehicleHome(far[0], far[1], 180);
+    const start = ss.surveyRows(id).rows[0];
+    expect(Math.hypot(start.x - SQUARE[2][0], start.y - SQUARE[2][1])).toBeLessThan(30 / M);
+    expect(ps.planStore.get().dirty).toBe(true); // from the add; adopting home isn't an edit
+  });
+
   it("follows Frame for every item", () => {
     const id = addSurvey(1);
     ps.setAllFrames(0, "mission");

@@ -9,7 +9,7 @@
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import type { KmlShape } from "../core/types";
-import { isPositional } from "./catalog";
+import { catalogStore, isPositional } from "./catalog";
 import { fenceShapes } from "./fence";
 import { type PlanItem, type PlanState, currentFamily, editMission, newPlanItems, newWaypoint, planStore } from "./planStore";
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings, surveyPath } from "./survey";
@@ -28,7 +28,7 @@ const isPair = (p: unknown): p is LatLonPair =>
 function savedSurvey(v: unknown): Survey | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Partial<Survey>;
-  if (typeof o.id !== "number" || !Number.isInteger(o.id) || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
+  if (typeof o.id !== "number" || !Number.isSafeInteger(o.id) || o.id < 1 || o.id > 1e9 || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
   const st = o.settings && typeof o.settings === "object" ? o.settings : {};
   const base = defaultSettings(100, 3);
   // Only known settings, each of its default's type.
@@ -146,7 +146,8 @@ export function updateSurvey(id: number, patch: { name?: string; area?: LatLonPa
 export function addSurveyToMission(id: number) {
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
-    if (!v || inMission(id, s.items)) return {};
+    // Not before the command list is in: the camera commands' distance goes through it.
+    if (!v || inMission(id, s.items) || catalogStore.get() === null) return {};
     const at = insertAt(s);
     const made = newPlanItems(surveyRowItems(v, pointBefore(s, at), rowMaker())).map((r) => ({ ...r, survey: id }));
     if (!made.length) return {};

@@ -18,7 +18,7 @@ import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalog";
 import { fenceShapes } from "../../mission/fence";
 import { missionPath, nextLegs } from "../../mission/geo";
-import { greatCirclePath, wrapLon } from "../../mission/greatCircle";
+import { greatCirclePath, unwrapLon, wrapLon } from "../../mission/greatCircle";
 import {
   CMD,
   type LockAttr,
@@ -39,6 +39,7 @@ import {
   isCircle,
   isInclusion,
   isVertex,
+  legTouchesSurvey,
   locksOf,
   newPolygonId,
   newRallyPoint,
@@ -556,7 +557,8 @@ export function PlanMapPanel() {
     const add = (lon: number, lat: number) => b.extend([lon, lat]);
     const addKind = (k: PlanMode) => {
       if (k === "survey") {
-        getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(lon, lat)));
+        // Each area's longitudes continuous with its first corner's (one across 180° stays small).
+        getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(unwrapLon(v.area[0][1], lon), lat)));
         return;
       }
       if (k === "overlay") {
@@ -612,8 +614,8 @@ export function PlanMapPanel() {
   const menuLeg = (() => {
     if (menu?.kind !== "mission" || menu.leg === undefined) return null;
     const s = planStore.get();
-    // A survey's legs are made from its settings: nothing to lock.
-    if (s.items[menu.leg]?.survey !== undefined) return null;
+    // A survey's legs, and those into and out of it, are made from its settings: nothing to lock.
+    if (legTouchesSurvey(s.items, menu.leg)) return null;
     const path = missionPath(s.home, s.items);
     const k = path.findIndex((p) => p.index === menu.leg);
     if (k < 1) return null;

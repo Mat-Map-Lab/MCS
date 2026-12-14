@@ -8,7 +8,7 @@
 // (ardupilot.org/planner/docs/common-planning-a-mission-with-waypoints-and-events.html).
 import type { MissionItem } from "../core/types";
 import { type Family, setField } from "./catalog";
-import { wrapLon } from "./greatCircle";
+import { unwrapLon, wrapLon } from "./greatCircle";
 
 /** [lat, lon] in degrees, as KML shapes keep them. */
 export type LatLonPair = [number, number];
@@ -72,7 +72,7 @@ function frameAt(area: LatLonPair[]): Frame {
   // Longitudes continuous with the first corner's, so an area across the antimeridian (179.99
   // and -179.99) is centered on it, not on 0.
   const ref = area[0]?.[1] ?? 0;
-  const unwrap = (lon: number) => ref + ((((lon - ref + 180) % 360) + 360) % 360) - 180;
+  const unwrap = (lon: number) => unwrapLon(ref, lon);
   const lat0 = area.reduce((a, p) => a + p[0], 0) / area.length;
   const lon0 = area.reduce((a, p) => a + unwrap(p[1]), 0) / area.length;
   const kx = M_PER_DEG * Math.cos((lat0 * Math.PI) / 180);
@@ -228,7 +228,7 @@ export function insetPolygon(poly: XY[], d: number): XY[] | null {
     // An edge whose ends crossed over has shrunk past nothing: drop it and join its neighbors.
     const flipped = lines.findIndex((l, i) => dot(sub(verts[(i + 1) % verts.length], verts[i]), l.u) <= 1e-9);
     if (flipped < 0) {
-      if (signedArea2(verts) <= 1e-6 || selfIntersects(verts)) return null;
+      if (signedArea2(verts) <= 1e-6 || selfIntersects(verts) || !insideBy(poly, verts, d)) return null;
       return verts;
     }
     lines = lines.filter((_, i) => i !== flipped);
@@ -252,6 +252,25 @@ function segmentsCross(a: XY, b: XY, c: XY, d: XY): boolean {
   const o4 = side(c, d, b);
   if (o1 !== o2 && o3 !== o4) return true;
   return (o1 === 0 && within(a, b, c)) || (o2 === 0 && within(a, b, d)) || (o3 === 0 && within(c, d, a)) || (o4 === 0 && within(c, d, b));
+}
+
+/** Every corner of `ring` is inside `poly` and at least `d` from each of its edges (to a
+ *  millimeter): an inset whose dropped edges left it reaching outside the area fails. */
+function insideBy(poly: XY[], ring: XY[], d: number): boolean {
+  const toSegment = (p: XY, a: XY, b: XY) => {
+    const ab = sub(b, a);
+    const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / Math.max(1e-12, dot(ab, ab))));
+    return dist(p, add(a, mul(ab, t)));
+  };
+  const inside = (p: XY) => {
+    let inPoly = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [a, b] = [poly[i], poly[j]];
+      if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) inPoly = !inPoly;
+    }
+    return inPoly;
+  };
+  return ring.every((p) => inside(p) && poly.every((a, i) => toSegment(p, a, poly[(i + 1) % poly.length]) >= d - 1e-3));
 }
 
 function selfIntersects(poly: XY[]): boolean {
