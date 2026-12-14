@@ -29,8 +29,8 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
-    "dockview-react": "^8.11.0",
-    "maplibre-gl": "^6.20.0",
+    "dockview-react": "^8.11.1",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
@@ -43,11 +43,11 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^6.0.2",
+    "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
     "typescript": "~7.0.2",
-    "vite": "^8.0.16",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }
 }
