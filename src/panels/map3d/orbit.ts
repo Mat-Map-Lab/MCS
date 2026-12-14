@@ -1,0 +1,137 @@
+// The 3D Flight Map's Orbit camera: it turns around a real point in 3D (the vehicle, followed as it
+// flies, or a ground point the user double-clicks), not around MapLibre's center at sea level,
+// which with terrain lies far below what is seen. Input sets a goal; the camera eases toward it,
+// and a drag released while moving keeps turning for a moment (inertia).
+
+/** lon, lat (degrees), and height in the scene (m, already × the terrain's exaggeration). */
+export type Pivot = [number, number, number];
+
+const D2R = Math.PI / 180;
+const M_PER_DEG = 111_320;
+export const PITCH_MIN = 5;
+export const PITCH_MAX = 88;
+export const DIST_MIN = 40;
+export const DIST_MAX = 60_000;
+/** How fast the camera eases toward its goal (1/s). */
+const EASE = 14;
+/** Inertia: turning speed decays by this factor per second. */
+const SPIN_DECAY = 0.02;
+/** Moving the pivot to a new point takes this long, ms. */
+const GLIDE_MS = 700;
+/** Degrees of turn per pixel dragged. */
+const DEG_PER_PX = 0.3;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const wrap180 = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+/** Where the camera is for a pivot, a bearing (the direction it looks, degrees from north), a
+ *  pitch (0 straight down, 90 level) and a distance (m). */
+export function orbitCamera(pivot: Pivot, bearing: number, pitch: number, dist: number): Pivot {
+  const [b, p] = [bearing * D2R, pitch * D2R];
+  const back = dist * Math.sin(p);
+  const north = -back * Math.cos(b), east = -back * Math.sin(b);
+  return [pivot[0] + east / (M_PER_DEG * Math.cos(pivot[1] * D2R)), pivot[1] + north / M_PER_DEG, pivot[2] + dist * Math.cos(p)];
+}
+
+/** Ground point → a pivot offset (m) north and east, turned to the camera's bearing: a drag of
+ *  (right, forward) meters on screen. */
+export function panOffset(pivot: Pivot, bearing: number, right: number, forward: number): Pivot {
+  const b = bearing * D2R;
+  const north = forward * Math.cos(b) - right * Math.sin(b);
+  const east = forward * Math.sin(b) + right * Math.cos(b);
+  return [pivot[0] + east / (M_PER_DEG * Math.cos(pivot[1] * D2R)), pivot[1] + north / M_PER_DEG, pivot[2]];
+}
+
+export class Orbit {
+  bearing = 0;
+  pitch = 60;
+  dist = 1500;
+  /** null: follow the vehicle. */
+  fixed: Pivot | null = null;
+  private goal = { bearing: 0, pitch: 60, dist: 1500 };
+  private spin = { bearing: 0, pitch: 0 };
+  private glide: { from: Pivot; start: number } | null = null;
+  private last: Pivot | null = null;
+  private started = false;
+
+  get following() {
+    return this.fixed === null;
+  }
+
+  /** The first time there is something to look at: behind the vehicle, along its heading. */
+  start(yaw: number) {
+    if (this.started) return;
+    this.started = true;
+    this.bearing = this.goal.bearing = yaw;
+  }
+
+  /** A drag of (dx, dy) pixels turns the view. */
+  rotate(dx: number, dy: number, dtMs: number) {
+    const db = dx * DEG_PER_PX, dp = -dy * DEG_PER_PX;
+    this.goal.bearing += db;
+    this.goal.pitch = clamp(this.goal.pitch + dp, PITCH_MIN, PITCH_MAX);
+    // Turning speed for the inertia, smoothed over the last moves.
+    const s = 1000 / Math.max(dtMs, 8);
+    this.spin.bearing = this.spin.bearing * 0.5 + db * s * 0.5;
+    this.spin.pitch = this.spin.pitch * 0.5 + dp * s * 0.5;
+  }
+
+  /** The button went down: no inertia from an earlier drag. */
+  grab() {
+    this.spin = { bearing: 0, pitch: 0 };
+  }
+
+  /** The button came up after `idleMs` without moving: then it was a stop, not a flick. */
+  release(idleMs: number) {
+    if (idleMs > 80) this.grab();
+  }
+
+  /** Wheel: `steps` > 0 moves away. */
+  zoom(steps: number) {
+    this.goal.dist = clamp(this.goal.dist * Math.exp(steps), DIST_MIN, DIST_MAX);
+  }
+
+  /** A drag of (dx, dy) pixels with the right button (or Shift) moves the pivot along the ground. */
+  pan(dx: number, dy: number, viewHeightPx: number, current: Pivot) {
+    const mPerPx = (this.dist * 1.2) / Math.max(viewHeightPx, 1);
+    this.fixed = panOffset(this.fixed ?? current, this.bearing, -dx * mPerPx, dy * mPerPx);
+    this.glide = null;
+  }
+
+  /** Orbit this point (null: the vehicle again), gliding there from where the pivot is now. */
+  moveTo(p: Pivot | null, now: number) {
+    if (this.last) this.glide = { from: this.last, start: now };
+    this.fixed = p;
+  }
+
+  /** The pivot and camera for this frame. `vehicle`: where the vehicle is (scene heights). */
+  step(dtMs: number, now: number, vehicle: Pivot | null): { pivot: Pivot; camera: Pivot } | null {
+    const dt = Math.min(dtMs, 100) / 1000;
+    // Inertia, then ease toward the goal.
+    if (Math.abs(this.spin.bearing) + Math.abs(this.spin.pitch) > 0.5) {
+      this.goal.bearing += this.spin.bearing * dt;
+      this.goal.pitch = clamp(this.goal.pitch + this.spin.pitch * dt, PITCH_MIN, PITCH_MAX);
+      const decay = SPIN_DECAY ** dt;
+      this.spin.bearing *= decay;
+      this.spin.pitch *= decay;
+    }
+    const k = 1 - Math.exp(-EASE * dt);
+    this.bearing += wrap180(this.goal.bearing - this.bearing) * k;
+    this.pitch += (this.goal.pitch - this.pitch) * k;
+    this.dist *= Math.exp(Math.log(this.goal.dist / this.dist) * k);
+
+    let pivot = this.fixed ?? vehicle;
+    if (!pivot) return null;
+    if (this.glide) {
+      const t = (now - this.glide.start) / GLIDE_MS;
+      if (t >= 1) this.glide = null;
+      else {
+        const e = easeInOut(Math.max(t, 0)), f = this.glide.from;
+        pivot = [f[0] + (pivot[0] - f[0]) * e, f[1] + (pivot[1] - f[1]) * e, f[2] + (pivot[2] - f[2]) * e];
+      }
+    }
+    this.last = pivot;
+    return { pivot, camera: orbitCamera(pivot, this.bearing, this.pitch, this.dist) };
+  }
+}

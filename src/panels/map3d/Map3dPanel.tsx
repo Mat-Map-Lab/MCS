@@ -1,7 +1,8 @@
 // 3D Flight Map (issue #154): the terrain within 30 km of the vehicle (Rust's Terrain3d tiles),
 // colored on a hypsometric scale from the lowest to the highest ground in that circle, with the
 // vehicle, its trail and the mission path at their altitudes (scene3d.ts). Cameras: Orbit (the
-// user's), Chase (behind and above the vehicle) and Cockpit. Telemetry is smoothed (motion.ts).
+// user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
+// and Cockpit. Telemetry is smoothed (motion.ts).
 import { useEffect, useRef, useState } from "react";
 import { LngLat, Map as MlMap, type RasterDEMTileSource } from "maplibre-gl";
 import "../map/maplibreSetup";
@@ -13,6 +14,7 @@ import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { usePanelSetting } from "../instances";
 import { Motion, type Pose } from "./motion";
+import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
@@ -32,6 +34,9 @@ const REFOCUS_M = 3000;
 const RANGE_POLL_MS = 2000;
 const CHASE_BACK_M = 150;
 const CHASE_UP_M = 45;
+/** The Orbit camera keeps at least this high above the ground under it (scene meters). */
+const ORBIT_CLEAR_M = 25;
+const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
 const TRAIL_MAX = 3000;
 /** Hypsometric colors (as AntennaLOS): low green → tan → brown → white. Map data colors. */
@@ -83,6 +88,9 @@ export function Map3dPanel() {
   const [fog, setFog] = usePanelSetting<boolean>("map3d.fog", false);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
+  /** Orbit turns around the vehicle (not a point the user picked). */
+  const [following, setFollowing] = useState(true);
+  const orbitRef = useRef<Orbit | null>(null);
   /** The style has loaded: settings can be applied to the map. */
   const [ready, setReady] = useState(false);
   const mapRef = useRef<MlMap | null>(null);
@@ -111,11 +119,15 @@ export function Map3dPanel() {
       },
     });
     map.setCenterClampedToGround(false);
+    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom]) h.disable();
     map.once("load", () => setReady(true));
     mapRef.current = map;
     const scene = new Scene3d();
     sceneRef.current = scene;
     const motion = new Motion();
+    const orbit = new Orbit();
+    orbitRef.current = orbit;
+    const syncFollowing = () => setFollowing(orbit.following);
     let focus: [number, number] | null = null;
     let generation = 0;
     let rangeTimer = 0;
@@ -167,13 +179,93 @@ export function Map3dPanel() {
     const unsub = vehicleStore.subscribe(onVehicle);
     onVehicle();
 
+    // Orbit's own input: MapLibre's handlers turn around its center at sea level, far below the
+    // terrain, so they stay off in every camera.
+    const el = map.getCanvasContainer();
+    const orbiting = () => cameraRef.current === "orbit";
+    let drag: { x: number; y: number; t: number; pan: boolean } | null = null;
+    const onDown = (e: PointerEvent) => {
+      if (!orbiting() || (e.button !== 0 && e.button !== 2)) return;
+      el.focus({ preventScroll: true });
+      el.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), pan: e.button === 2 || e.shiftKey };
+      orbit.grab();
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!drag) return;
+      const now = performance.now();
+      const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
+      if (drag.pan) {
+        const cur = orbitPivot();
+        if (cur) orbit.pan(dx, dy, el.clientHeight, cur);
+        syncFollowing();
+      } else orbit.rotate(dx, dy, now - drag.t);
+      drag = { ...drag, x: e.clientX, y: e.clientY, t: now };
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!drag) return;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      if (!drag.pan) orbit.release(performance.now() - drag.t);
+      drag = null;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (!orbiting()) return;
+      e.preventDefault();
+      orbit.zoom(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015));
+    };
+    const onDbl = (e: MouseEvent) => {
+      if (!orbiting()) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const at = map.unproject([e.clientX - r.left, e.clientY - r.top]);
+      const ground = map.queryTerrainElevation(at);
+      // Off the terrain (the sky, beyond 30 km): back to the vehicle.
+      orbit.moveTo(ground === null ? null : [at.lng, at.lat, ground], performance.now());
+      syncFollowing();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!orbiting()) return;
+      const turn: Record<string, [number, number]> = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] };
+      if (turn[e.key]) orbit.rotate(...turn[e.key], 1000);
+      else if (e.key === "+" || e.key === "=") orbit.zoom(-0.25);
+      else if (e.key === "-") orbit.zoom(0.25);
+      else if (e.key === "Home") {
+        orbit.moveTo(null, performance.now());
+        syncFollowing();
+      } else return;
+      e.preventDefault();
+      orbit.grab();
+    };
+    const noMenu = (e: Event) => orbiting() && e.preventDefault();
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("dblclick", onDbl);
+    el.addEventListener("keydown", onKey);
+    el.addEventListener("contextmenu", noMenu);
+    el.tabIndex = 0;
+
+    let lastPose: Pose | null = null;
+    /** Where the vehicle is, in scene heights (× exaggeration), as Orbit's pivot. */
+    const vehiclePivot = (): Pivot | null => {
+      const ex = map.getTerrain()?.exaggeration ?? 1;
+      return lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt * ex] : null;
+    };
+    const orbitPivot = () => orbit.fixed ?? vehiclePivot();
+
     let raf = 0;
-    let first = true;
+    let lastFrame = performance.now();
     const frame = () => {
       raf = requestAnimationFrame(frame);
+      const now = performance.now();
+      const dt = now - lastFrame;
+      lastFrame = now;
       if (!map.isStyleLoaded()) return;
-      const pose: Pose | null = motion.at(performance.now());
+      const pose: Pose | null = motion.at(now);
       scene.pose = pose;
+      lastPose = pose;
       if (!pose) return;
       setHasPose(true);
       if (!focus || distM([pose.lat, pose.lon], focus) > REFOCUS_M) refocus(pose.lat, pose.lon);
@@ -187,10 +279,16 @@ export function Map3dPanel() {
         map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex));
       } else if (mode === "cockpit") {
         map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([pose.lon, pose.lat], pose.alt * ex, pose.yaw, 90 + pose.pitch, pose.roll));
-      } else if (first) {
-        map.jumpTo({ center: [pose.lon, pose.lat], zoom: 12, pitch: 60, bearing: pose.yaw });
+      } else {
+        orbit.start(pose.yaw);
+        const o = orbit.step(dt, now, vehiclePivot());
+        if (o) {
+          const { pivot, camera: cam } = o;
+          const ground = map.queryTerrainElevation([cam[0], cam[1]]);
+          const camAlt = ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2];
+          map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), camAlt, new LngLat(pivot[0], pivot[1]), pivot[2]));
+        }
       }
-      first = false;
       map.triggerRepaint();
     };
     raf = requestAnimationFrame(frame);
@@ -203,6 +301,15 @@ export function Map3dPanel() {
       window.clearTimeout(rangeTimer);
       unsub();
       ro.disconnect();
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("dblclick", onDbl);
+      el.removeEventListener("keydown", onKey);
+      el.removeEventListener("contextmenu", noMenu);
+      orbitRef.current = null;
       map.remove();
       mapRef.current = null;
       sceneRef.current = null;
@@ -218,16 +325,6 @@ export function Map3dPanel() {
   useEffect(() => {
     if (ready) mapRef.current?.setSky(skyFor(fog));
   }, [fog, ready]);
-  useEffect(() => {
-    // The user moves the map only in Orbit.
-    const map = mapRef.current;
-    if (!map || !ready) return;
-    const on = camera === "orbit";
-    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.keyboard, map.doubleClickZoom]) {
-      if (on) h.enable();
-      else h.disable();
-    }
-  }, [camera, ready]);
   useEffect(() => {
     let stale = false;
     void missionPoints(mission?.home ?? null, mission?.items ?? []).then((pts) => {
@@ -250,10 +347,22 @@ export function Map3dPanel() {
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div className="panel-toolbar">
         {CAMERAS.map((c) => (
-          <button key={c.id} className={camera === c.id ? "active" : ""} onClick={() => setCamera(c.id)}>
+          <button key={c.id} className={camera === c.id ? "active" : ""} onClick={() => setCamera(c.id)} title={c.id === "orbit" ? ORBIT_HELP : undefined}>
             {c.label}
           </button>
         ))}
+        {camera === "orbit" && (
+          <button
+            disabled={following}
+            title="Orbit the vehicle again (Home)"
+            onClick={() => {
+              orbitRef.current?.moveTo(null, performance.now());
+              setFollowing(true);
+            }}
+          >
+            ⌖ Vehicle
+          </button>
+        )}
         <span className="toolbar-sep" />
         <label>
           Exaggeration{" "}
