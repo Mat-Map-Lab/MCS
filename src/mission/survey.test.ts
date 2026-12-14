@@ -178,3 +178,23 @@ describe("mission items", () => {
     expect(getField(items[5], "distance", PLANE)).toBe(0);
   });
 });
+
+describe("edge cases", () => {
+  it("surveys an area across the antimeridian as the small area it is", () => {
+    const k = M * Math.cos((60 * Math.PI) / 180);
+    const area: LatLonPair[] = [[60, 179.999], [60, -179.999], [60 + 200 / M, -179.999], [60 + 200 / M, 179.999]];
+    const p = surveyPath(area, settings({ spacing: 20 }));
+    expect(p.problem).toBeNull();
+    // About 111 m wide at 60° N: 6 lines, every point in -180..180 and within the area.
+    expect(p.passes).toBe(Math.floor((2 * 0.001 * k) / 20) + 1);
+    for (const [, lon] of p.points) expect(Math.abs(lon)).toBeGreaterThan(179.998);
+  });
+
+  it("stops the rings where an inset only touches itself (the area would split)", () => {
+    // 300 × 100 with a 20 m wide notch from the top down to 20 m above the bottom: inset by 10 m,
+    // the notch's floor lies on the bottom edge's inset.
+    const notch: [number, number][] = [[0, 0], [300, 0], [300, 100], [160, 100], [160, 20], [140, 20], [140, 100], [0, 100]];
+    expect(insetPolygon(notch, 5)).not.toBeNull();
+    expect(insetPolygon(notch, 10)).toBeNull();
+  });
+});

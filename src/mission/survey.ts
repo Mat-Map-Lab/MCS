@@ -8,6 +8,7 @@
 // (ardupilot.org/planner/docs/common-planning-a-mission-with-waypoints-and-events.html).
 import type { MissionItem } from "../core/types";
 import { type Family, setField } from "./catalog";
+import { wrapLon } from "./greatCircle";
 
 /** [lat, lon] in degrees, as KML shapes keep them. */
 export type LatLonPair = [number, number];
@@ -68,12 +69,16 @@ interface Frame {
   toLatLon: (p: XY) => LatLonPair;
 }
 function frameAt(area: LatLonPair[]): Frame {
+  // Longitudes continuous with the first corner's, so an area across the antimeridian (179.99
+  // and -179.99) is centered on it, not on 0.
+  const ref = area[0]?.[1] ?? 0;
+  const unwrap = (lon: number) => ref + ((((lon - ref + 180) % 360) + 360) % 360) - 180;
   const lat0 = area.reduce((a, p) => a + p[0], 0) / area.length;
-  const lon0 = area.reduce((a, p) => a + p[1], 0) / area.length;
+  const lon0 = area.reduce((a, p) => a + unwrap(p[1]), 0) / area.length;
   const kx = M_PER_DEG * Math.cos((lat0 * Math.PI) / 180);
   return {
-    toXY: ([lat, lon]) => [(lon - lon0) * kx, (lat - lat0) * M_PER_DEG],
-    toLatLon: ([x, y]) => [lat0 + y / M_PER_DEG, lon0 + x / kx],
+    toXY: ([lat, lon]) => [(unwrap(lon) - lon0) * kx, (lat - lat0) * M_PER_DEG],
+    toLatLon: ([x, y]) => [lat0 + y / M_PER_DEG, wrapLon(lon0 + x / kx)],
   };
 }
 
@@ -231,12 +236,22 @@ export function insetPolygon(poly: XY[], d: number): XY[] | null {
   return null;
 }
 
+/** Segments ab and cd meet: cross, touch (an end on the other) or overlap along a line. Parallel
+ *  segments apart don't. (Meters: anything within a millimeter counts as on the line.) */
 function segmentsCross(a: XY, b: XY, c: XY, d: XY): boolean {
-  const d1 = cross(sub(b, a), sub(c, a));
-  const d2 = cross(sub(b, a), sub(d, a));
-  const d3 = cross(sub(d, c), sub(a, c));
-  const d4 = cross(sub(d, c), sub(b, c));
-  return d1 * d2 < 0 && d3 * d4 < 0;
+  const side = (p: XY, q: XY, r: XY) => {
+    const v = cross(sub(q, p), sub(r, p));
+    return Math.abs(v) <= 1e-3 * Math.max(1, dist(p, q)) ? 0 : Math.sign(v);
+  };
+  const within = (p: XY, q: XY, r: XY) =>
+    Math.min(p[0], q[0]) - 1e-3 <= r[0] && r[0] <= Math.max(p[0], q[0]) + 1e-3 &&
+    Math.min(p[1], q[1]) - 1e-3 <= r[1] && r[1] <= Math.max(p[1], q[1]) + 1e-3;
+  const o1 = side(a, b, c);
+  const o2 = side(a, b, d);
+  const o3 = side(c, d, a);
+  const o4 = side(c, d, b);
+  if (o1 !== o2 && o3 !== o4) return true;
+  return (o1 === 0 && within(a, b, c)) || (o2 === 0 && within(a, b, d)) || (o3 === 0 && within(c, d, a)) || (o4 === 0 && within(c, d, b));
 }
 
 function selfIntersects(poly: XY[]): boolean {

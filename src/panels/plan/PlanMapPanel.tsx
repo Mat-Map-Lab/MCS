@@ -148,7 +148,6 @@ export function PlanMapPanel() {
 
   /** The survey new clicks add corners to (Survey mode; shared with the Survey editor's "Add corners"). */
   const surveyDrawing = useStore(surveyDrawingStore);
-  const surveyDrawingCorners = useStore(planStore).surveys?.find((v) => v.id === surveyDrawing)?.area.length ?? 0;
   // A polygon being drawn ends when the tool or mode changes, or it disappears (undo, delete).
   useEffect(() => setDrawing(null), [fenceTool, mode]);
   useEffect(() => {
@@ -162,6 +161,8 @@ export function PlanMapPanel() {
   // The mission against the ground (as the mission table marks it): a "!" at each leg's or loiter
   // circle's lowest point too close to the ground or into it; click selects the waypoint.
   const missionPlan = useThrottledStore(planStore, 100);
+  /** Corners of the survey area being drawn (from the throttled snapshot, like the rest of this panel). */
+  const surveyDrawingCorners = missionPlan.surveys?.find((v) => v.id === surveyDrawing)?.area.length ?? 0;
   const { family } = usePlanFamily();
   const rallyPlan = useThrottledStore(rallyStore, 100);
   const { marks: groundMarks } = useGroundCheck(missionPlan.home, missionPlan.items, family, firstSeq(), true, rallyPlan.items);
