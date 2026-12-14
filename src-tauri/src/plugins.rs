@@ -1,7 +1,7 @@
 //! Plugins (`mcs-plugin`): the list (SYSTEM > Plugins), running them, serving their pages.
 //!
 //! A run: MCS clears the plugin's run folder, writes what its manifest asks for (the PLAN mission
-//! as `mission.waypoints`, terrain fetched by MCS's own downloader so the maps' Online box decides;
+//! as `mission.waypoints`, terrain fetched by MCS's own downloader so the network state decides;
 //! the plugin never downloads), `job.json`, fills in its arguments and runs it through the
 //! `Supervisor`. Its lines come to the UI as `plugin-progress` events; its page is served by
 //! `mcsplugin://` into a sandboxed iframe (Plugin panel).
@@ -418,7 +418,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
     }
     if !offline.is_empty() {
         return Err(format!(
-            "Terrain {} is not on this PC and the maps are offline: turn the maps' Online box on, or copy the tiles into {}.",
+            "Terrain {} is not on this PC and it can't be downloaded now (MCS is offline, or ArduPilot terrain is off in SYSTEM > Online services): go online, or copy the tiles into {}.",
             offline.join(", "),
             srtm.dir().display()
         ));

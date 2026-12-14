@@ -16,6 +16,7 @@ const base: ReportInput = {
   vehicle: "not connected",
   log: [line(1, "tile 12/1/2 failed")],
   crashLog: "thread 'x' panicked at y",
+  network: "network: Online\n  OpenStreetMap: 12 sent, 0 failed, 0 held back",
 };
 
 describe("reportText", () => {
@@ -26,11 +27,12 @@ describe("reportText", () => {
     expect(t).toContain("Platform: windows x86_64");
     expect(t).toContain("WARN  mcs_map::tiles: tile 12/1/2 failed");
     expect(t).toContain("thread 'x' panicked at y");
+    expect(t).toContain("### Network\n```\nnetwork: Online\n  OpenStreetMap: 12 sent");
     expect(t).not.toContain("Steps to reproduce"); // left empty
   });
 
   it("can't be broken out of its code blocks by a log line", () => {
-    const t = reportText({ ...base, log: [line(1, "```\n# not a heading")], crashLog: null });
+    const t = reportText({ ...base, network: undefined, log: [line(1, "```\n# not a heading")], crashLog: null });
     expect(t.match(/```/g)).toHaveLength(2);
   });
 });

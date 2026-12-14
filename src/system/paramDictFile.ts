@@ -1,4 +1,4 @@
-// Parameter dictionary files (SYSTEM > Settings > Parameter dictionary, Export… / Import…): every
+// Parameter dictionary files (SYSTEM > Online services > Parameter dictionaries, Export… / Import…): every
 // dictionary on a PC in one JSON document, for another PC used offline. The same entries travel in
 // a UI profile's "Parameter dictionary" part (profiles/profile.ts), so Import… takes either file.
 // Each entry is one ArduPilot apm.pdef.xml, gzip + base64 (mcs_vehicle::param_meta::export); Rust

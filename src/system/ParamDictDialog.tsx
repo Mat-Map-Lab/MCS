@@ -1,4 +1,4 @@
-// SYSTEM > Settings > Parameter dictionary, Export… / Import…: choose which dictionaries go into the
+// SYSTEM > Online services > Parameter dictionaries, Export… / Import…: choose which dictionaries go into the
 // file, or come in from it, per vehicle type and version (like the UI profile window). An import
 // lists what is already on this PC (bringing it in would change nothing) without a tick.
 import { useEffect, useMemo, useRef, useState } from "react";

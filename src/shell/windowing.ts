@@ -9,6 +9,7 @@ import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
 import { type PanelDef, panelDefIn } from "../panels/registry";
 import { WEB } from "../core/platform";
+import { installLinkGuard } from "../core/externalLinks";
 import { installEditMenu } from "./editMenu";
 import { trackToastWindow } from "./toast";
 
@@ -122,6 +123,7 @@ export async function popOutGroup(api: DockviewApi, item: DockviewGroupPanel | I
       themeWindow(win); // the color theme, kept up to date while the window is open
       trackToastWindow(win); // toasts show in the window the user is working in
       refuseFileDrops(win);
+      installLinkGuard(win); // outside links: not opened while offline
       if (!WEB) installEditMenu(win); // Cut / Copy / Paste on text fields (no WebView2 menu)
       popoutHooks.get(api)?.(win);
     },

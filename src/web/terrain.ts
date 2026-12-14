@@ -4,7 +4,6 @@
 // PNGs, which allow it: SRTM and other national elevation models, ~38 m per pixel at the level
 // used here). Its attribution is on every web map (TERRAIN_ATTRIBUTION, baseMap.tsx).
 import type { TerrainAt } from "../core/generated";
-import { getSetting } from "../core/settings";
 
 const URL_OF = (z: number, x: number, y: number) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 /** Tile level looked up: 256 px tiles of ~38 m pixels at the equator (SRTM1 is ~30 m). */
@@ -25,11 +24,10 @@ const loading = new Map<string, Promise<Float32Array | null>>();
 /** Tiles that failed (key → when), not asked for again for a minute. */
 const failed = new Map<string, number>();
 
-/** Whether missing tiles are downloaded: the maps' Online box, as the desktop app's SRTM
- *  downloads follow it (set_map_online). Until a map says, the saved box (baseMap.tsx
- *  MAP_ONLINE_KEY; not imported, it would load MapLibre), so a lookup made before the map is up
- *  doesn't fetch while it is off. Offline, a lookup answers from tiles already here. */
-let online = getSetting("map.online", true);
+/** Whether missing tiles are downloaded. The web planner has no switch (its map tiles always come
+ *  from their sources too): always on, unless `set_map_online` says otherwise. Off, a lookup
+ *  answers from tiles already here. */
+let online = true;
 
 export function setTerrainOnline(on: boolean): void {
   online = on;

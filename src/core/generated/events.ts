@@ -6,6 +6,8 @@ import type { GcsMessage } from "./GcsMessage";
 import type { JoystickEvent } from "./JoystickEvent";
 import type { LinkStatus } from "./LinkStatus";
 import type { LogicEvent } from "./LogicEvent";
+import type { NetAsk } from "./NetAsk";
+import type { NetStatus } from "./NetStatus";
 import type { ParamProgress } from "./ParamProgress";
 import type { PluginMapChange } from "./PluginMapChange";
 import type { PluginPageMessage } from "./PluginPageMessage";
@@ -38,4 +40,6 @@ export interface Events {
   "plugin-page": PluginPageMessage;
   "tlog": TlogState;
   "joystick": JoystickEvent;
+  "net-status": NetStatus;
+  "net-ask": NetAsk;
 }

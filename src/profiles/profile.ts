@@ -126,7 +126,7 @@ export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every 
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Settings), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -160,6 +160,8 @@ export const NOT_IN_PROFILES = [
   "layout.item", "system.page", "vehicle.page", "dronecan.tab", "logReview.mission", "logReview.messages", "logReview.levels", "logReview.lastDir", "logReview.recent", "logReview.view", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
+  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
 ];

@@ -5,13 +5,11 @@
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
 //  - The data folder that map tiles and terrain come from (core/dataDir.ts).
-//  - Google / Bing downloads and the user's own tile servers (MapSourceSettings).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
 //  - Spoken alerts and the voice (SpokenAlertsSetting).
 //  - Recording telemetry logs, and where (TlogSetting).
-//  - The parameter dictionary for offline use (ParamDocsSettings).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { WEB } from "../core/platform";
@@ -21,14 +19,12 @@ import type { DataDirInfo } from "../core/types";
 import { type Quantity, UNIT_CHOICES, formatQ, resetUnits, setUnit, useUnits } from "../core/units";
 import { COORD_FORMATS, type CoordFormat, formatPosition, setCoordFormat, useCoordFormat } from "../core/coords";
 import { ThemeSection } from "./ThemeSettings";
-import { MapSourceSettings } from "./MapSourceSettings";
 import { AutoReconnectSetting } from "./AutoReconnectSetting";
 import { GcsSysidSetting } from "./GcsSysidSetting";
 import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
-import { ParamDocsSettings } from "./ParamDocsSettings";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 import "./system.css";
 
@@ -84,7 +80,8 @@ export function SystemSettings() {
         </div>
       </section>
       <MissionPlanningSetting />
-      {/* The web planner: no PC to keep awake, no data folder, no Google / Bing, no vehicle. */}
+      {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
+          and parameter dictionaries: SYSTEM > Online services. */}
       {!WEB && (
         <>
           <AutoReconnectSetting />
@@ -93,8 +90,6 @@ export function SystemSettings() {
           <SpokenAlertsSetting />
           <TlogSetting />
           <DataFolderSection />
-          <MapSourceSettings />
-          <ParamDocsSettings />
         </>
       )}
       <ThemeSection />

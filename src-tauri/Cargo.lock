@@ -2106,6 +2106,7 @@ dependencies = [
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
+ "mcs-net",
  "mcs-plugin",
  "mcs-util",
  "mcs-vehicle",
@@ -2117,6 +2118,7 @@ dependencies = [
  "tauri-plugin-opener",
  "ts-rs",
  "webview2-com",
+ "windows-core",
  "windows-sys 0.101.0",
 ]
 
@@ -2155,11 +2157,11 @@ version = "0.1.0"
 dependencies = [
  "flate2",
  "log",
+ "mcs-net",
  "mcs-util",
  "serde",
  "serde_json",
  "ts-rs",
- "ureq",
  "windows-sys 0.101.0",
 ]
 
@@ -2171,6 +2173,18 @@ dependencies = [
  "roxmltree",
  "serde",
  "ts-rs",
+]
+
+[[package]]
+name = "mcs-net"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+ "ts-rs",
+ "ureq",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -2204,6 +2218,7 @@ dependencies = [
  "log",
  "mavlink",
  "mcs-mission",
+ "mcs-net",
  "mcs-util",
  "num-traits",
  "roxmltree",
@@ -2212,7 +2227,6 @@ dependencies = [
  "serialport",
  "socket2",
  "ts-rs",
- "ureq",
 ]
 
 [[package]]
