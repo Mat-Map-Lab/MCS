@@ -362,10 +362,44 @@ impl Core {
     }
 }
 
-/// The joystick, on its own thread.
-pub struct Joystick {
+/// A way to work the joystick from elsewhere (the Hub's link-closing hook): it doesn't keep the
+/// thread running, and events still go out in order.
+#[derive(Clone)]
+pub struct JoystickHandle {
     core: Arc<Mutex<Core>>,
     emit: Arc<dyn Fn(JoystickEvent) + Send + Sync>,
+    /// Held from a change to the core until its events are out (taken before `core`): events
+    /// reach the UI in the order the changes happened, from the thread or a command.
+    order: Arc<Mutex<()>>,
+}
+
+impl JoystickHandle {
+    fn with<T>(&self, f: impl FnOnce(&mut Core, Instant) -> (T, Vec<JoystickEvent>)) -> T {
+        let _order = self.order.lock().unwrap_or_else(|p| p.into_inner());
+        let (out, events) = {
+            let mut core = self.core.lock().unwrap_or_else(|p| p.into_inner());
+            f(&mut core, Instant::now())
+        };
+        for ev in events {
+            (self.emit)(ev);
+        }
+        out
+    }
+
+    /// Turn it off and send the whole release now, before returning (MCS closing, the link about
+    /// to close).
+    pub fn stop_and_release(&self, reason: StopReason, detail: &str) {
+        self.with(|core, now| {
+            let events = core.stop(reason, detail.into(), now);
+            core.flush_release();
+            ((), events)
+        });
+    }
+}
+
+/// The joystick, on its own thread.
+pub struct Joystick {
+    h: JoystickHandle,
     quit: Arc<AtomicBool>,
 }
 
@@ -375,41 +409,37 @@ impl Joystick {
         let core = Arc::new(Mutex::new(Core::new(pads, sender)));
         let emit: Arc<dyn Fn(JoystickEvent) + Send + Sync> = Arc::new(emit);
         let quit = Arc::new(AtomicBool::new(false));
-        let (c, e, q) = (core.clone(), emit.clone(), quit.clone());
+        let h = JoystickHandle { core, emit, order: Arc::default() };
+        let (hh, q) = (h.clone(), quit.clone());
         std::thread::Builder::new()
             .name("joystick".into())
             .spawn(move || {
                 while !q.load(Ordering::Relaxed) {
                     let started = Instant::now();
-                    let events = {
-                        let mut core = c.lock().unwrap_or_else(|p| p.into_inner());
-                        match catch_unwind(AssertUnwindSafe(|| core.tick(started))) {
+                    hh.with(|core, _| {
+                        let events = match catch_unwind(AssertUnwindSafe(|| core.tick(started))) {
                             Ok(events) => events,
                             Err(_) => {
                                 // The panic hook logged it; never keep sending after one.
                                 core.stop(StopReason::Fault, "MCS's joystick loop failed (see the system log)".into(), started)
                             }
-                        }
-                    };
-                    for ev in events {
-                        e(ev);
-                    }
+                        };
+                        ((), events)
+                    });
                     std::thread::sleep(POLL_PERIOD.saturating_sub(started.elapsed()));
                 }
             })
             .expect("spawn joystick thread");
-        Joystick { core, emit, quit }
+        Joystick { h, quit }
     }
 
     fn with<T>(&self, f: impl FnOnce(&mut Core, Instant) -> (T, Vec<JoystickEvent>)) -> T {
-        let (out, events) = {
-            let mut core = self.core.lock().unwrap_or_else(|p| p.into_inner());
-            f(&mut core, Instant::now())
-        };
-        for ev in events {
-            (self.emit)(ev);
-        }
-        out
+        self.h.with(f)
+    }
+
+    /// A handle for the Hub's link-closing hook.
+    pub fn handle(&self) -> JoystickHandle {
+        self.h.clone()
     }
 
     pub fn set_config(&self, config: Option<JoystickConfig>) -> Result<(), String> {
@@ -446,23 +476,19 @@ impl Joystick {
     /// Turn it off and send the whole release now, before returning (MCS closing, the user
     /// disconnecting: the link is about to go).
     pub fn stop_and_release(&self, reason: StopReason, detail: &str) {
-        self.with(|core, now| {
-            let events = core.stop(reason, detail.into(), now);
-            core.flush_release();
-            ((), events)
-        });
+        self.h.stop_and_release(reason, detail);
     }
 
     pub fn snapshot(&self) -> JoystickSnapshot {
-        self.core.lock().unwrap_or_else(|p| p.into_inner()).snapshot()
+        self.h.core.lock().unwrap_or_else(|p| p.into_inner()).snapshot()
     }
 
     pub fn devices(&self) -> Vec<PadInfo> {
-        self.core.lock().unwrap_or_else(|p| p.into_inner()).devices().to_vec()
+        self.h.core.lock().unwrap_or_else(|p| p.into_inner()).devices().to_vec()
     }
 
     pub fn is_on(&self) -> bool {
-        self.core.lock().unwrap_or_else(|p| p.into_inner()).is_on()
+        self.h.core.lock().unwrap_or_else(|p| p.into_inner()).is_on()
     }
 }
 

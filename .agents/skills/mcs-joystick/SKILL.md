@@ -34,10 +34,16 @@ the code.
 - Off by itself when any device it uses, the link or the vehicle goes, the setup changes, a "Joystick off"
   button is pressed, or the loop panics. Then it sends the release (RC: 0 on chan1-8; Sub:
   neutral) a few times, never the last sticks: ArduPilot keeps an override for RC_OVERRIDE_TIME.
-  Disconnect, a new link and MCS closing send the whole release first (`release_now`), while
-  the link still works; a release needs the same link, not a fresh heartbeat.
+  Whatever closes the link sends the whole release first, while it still works: the Hub's
+  `on_link_closing` hook (disconnect, a new link, SITL stopped); DroneCAN's SLCAN takeover and MCS
+  closing call `release_now` / `release_on_exit` (bounded: a stuck link never holds up exit). A
+  release needs the same link, not a fresh heartbeat, and the Hub sends only a real release
+  (zeros; Sub neutral) without one.
 - `joystick_start` carries the setup the UI checked, for the vehicle the user confirmed for: Rust
-  sets and starts it under one lock, never a setup pushed meanwhile.
+  sets and starts it under one lock and `Hub::with_steady_link` (no start during a link change).
+  An edit made meanwhile is pushed after the start, which turns it off. Starting needs the mode
+  channel parameter read (unread is refused, not assumed clear).
+- Events go out in the order the changes happened (`JoystickHandle`'s order lock).
 - Turning off never asks; turning on asks (`joystickOn`). The UI refuses on `checks.ts` errors
   (overrides off, another GCS id, the mode channel on a stick).
 - RC ranges come from RCn_MIN / TRIM / MAX read by name (never the full list: `mcs-params`);

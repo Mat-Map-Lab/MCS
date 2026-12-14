@@ -200,12 +200,19 @@ export async function startJoystick(sysid: number): Promise<void> {
   const now = vehicleStore.get();
   if (now?.sysid !== sysid || !now.connected) throw new Error("the vehicle changed while MCS read its parameters");
   if (JSON.stringify(setupFor(p)) !== JSON.stringify(c)) throw new Error("the setup changed while MCS read the parameters: try again");
+  // A mode channel MCS couldn't read can't be checked against the sticks (an unanswered read
+  // looks like a missing parameter): refused, not assumed clear.
+  const modeParam = MODE_CHANNEL_PARAM[p];
+  if (modeParam && autopilotParamValue(modeParam) === undefined) throw new Error(`the vehicle didn't send ${modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again`);
   const { problems } = await import("./checks").then((m) => m.vehicleChecks(p, c, autopilotParamValue));
   const blocking = problems.find((x) => x.level === "error");
   if (blocking) throw new Error(blocking.text);
   const config = withRanges(c);
   await api.joystickStart(sysid, config);
+  // Rust now has the started setup. An edit made while the start was on its way may have reached
+  // Rust first and been replaced: send the setup shown now, which turns it off if it differs.
   pushed = JSON.stringify(config);
+  push();
 }
 
 /** Turn it off (never asks: stopping must always work). */

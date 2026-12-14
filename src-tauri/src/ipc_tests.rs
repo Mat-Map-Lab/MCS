@@ -954,4 +954,23 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     assert!(wait_until(Duration::from_secs(2), || events.lock().unwrap().len() >= 2));
     let kinds: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["kind"] != json!("devices")).map(|e| e["kind"].clone()).collect();
     assert_eq!(kinds, vec![json!("started"), json!("stopped")]);
+
+    // A "release" that isn't one is refused: only zeros skip the heartbeat check.
+    assert!(hub.rc_override(hub.link_id(), 1, [1500; 8], true).is_err());
+
+    // Disconnecting while on: the Hub's closing hook sends the whole release on the link first.
+    pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
+    assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    pads.set("xinput:0", PadState::gamepad([0.0, 1.0, 0.0, 0.0], [0.0; 2], &[]));
+    find_override(&|o| o.chan3_raw == 2000).expect("on again");
+    hub.disconnect();
+    let mut releases = 0;
+    while let Some(o) = find_override(&|_| true) {
+        if o.chan3_raw == 0 {
+            releases += 1;
+        }
+    }
+    assert_eq!(releases, mcs_joystick::runner::RELEASE_SENDS as usize, "the whole release before the link closed");
+    let state = invoke(&webview, "joystick_state", json!({})).unwrap();
+    assert_eq!(state["active"], Value::Null);
 }

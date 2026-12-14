@@ -125,10 +125,14 @@ const down = new Map<string, number>();
 /** Confirm windows open, to close when it turns off. */
 const asking = new Set<() => void>();
 let pressCount = 0;
+/** Advanced by every turn off: a press still being worked out from before never runs, even after
+ *  it is turned on again for the same vehicle. */
+let session = 0;
 
 /** The joystick turned off: drop every hold, second press and confirm window (device buttons
  *  work only while it is on). */
 export function cancelPadActions() {
+  session++;
   for (const t of holding.values()) clearTimeout(t);
   holding.clear();
   waiting.clear();
@@ -171,9 +175,11 @@ export async function onPadButton(button: string, name: string, item: string, pr
   }
   const press = ++pressCount;
   down.set(button, press);
+  const epoch = session;
   const a = await padAction(item, v);
-  // Turned off, or another vehicle, while the action was being worked out: nothing is done.
-  if (drivenVehicle()?.sysid !== v.sysid) return;
+  // Turned off (even if on again since), or another vehicle, while the action was being worked
+  // out: nothing is done.
+  if (epoch !== session || drivenVehicle()?.sysid !== v.sysid) return;
   const heldNow = down.get(button) === press;
   if (typeof a === "string") return refuse(`${name}: not done, ${a}`, v);
   const act = () => {

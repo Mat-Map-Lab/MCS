@@ -40,9 +40,10 @@ const PARAMS: Record<string, number> = {
 
 const SNAP: JoystickSnapshot = { devices: [GAMEPAD, VKB], pads: { "xinput:0": { axes: [0, 0, 0, 0, -1, -1], buttons: Array(14).fill(false) } }, active: null, output: null, lastStop: null, blocked: null };
 
-function boot(params: Record<string, number> = PARAMS, snap: Partial<JoystickSnapshot> | (() => Partial<JoystickSnapshot>) = {}) {
+function boot(params: Record<string, number> = PARAMS, snap: Partial<JoystickSnapshot> | (() => Partial<JoystickSnapshot>) = {}, onCmd?: (cmd: string) => void) {
   return startApp({
     reply: (cmd, a) => {
+      onCmd?.(cmd);
       if (cmd === "joystick_preset") return PLANE;
       if (cmd === "joystick_state") return { ...SNAP, ...(typeof snap === "function" ? snap() : snap) };
       if (cmd === "get_modes") return [{ number: 10, name: "Auto" }, { number: 11, name: "RTL" }, { number: 12, name: "Loiter" }];
@@ -101,6 +102,25 @@ describe("joystick setup and On", () => {
     const js = await started(app);
     expect(js.isSaved("plane")).toBe(false);
     expect(js.setupFor("plane")).toEqual(PLANE);
+  });
+
+  it("refuses when the vehicle's mode channel couldn't be read", async () => {
+    const { FLTMODE_CH: _, ...noModeChannel } = PARAMS;
+    const app = await boot(noModeChannel);
+    const js = await started(app);
+    await expect(js.startJoystick(1)).rejects.toThrow("FLTMODE_CH");
+    expect(app.commands().some((c) => c.cmd === "joystick_start")).toBe(false);
+  });
+
+  it("a setup edited while the start was on its way is sent after it (which turns it off in Rust)", async () => {
+    let edit = () => {};
+    const app = await boot(PARAMS, {}, (cmd) => cmd === "joystick_start" && edit());
+    const js = await started(app);
+    edit = () => js.saveSetup("plane", { ...PLANE, axes: PLANE.axes.slice(0, 3) });
+    await js.startJoystick(1);
+    const after = app.commands().slice(app.commands().findIndex((c) => c.cmd === "joystick_start"));
+    const pushedAfter = after.filter((c) => c.cmd === "joystick_set_config").at(-1)?.args.config as JoystickConfig | undefined;
+    expect(pushedAfter?.axes.length).toBe(3);
   });
 
   it("refuses before asking Rust when the vehicle ignores overrides", async () => {
@@ -196,16 +216,18 @@ describe("device buttons press Actions tab buttons with their confirmation", () 
     expect(app.commands().filter((c) => c.cmd === "rtl")).toEqual([{ cmd: "rtl", args: { sysid: 1 } }]);
   });
 
-  it("turning it off drops a hold in progress", async () => {
+  it("turning it off drops a hold in progress, even when it is on again before the hold ends", async () => {
     localStorage.setItem("mcs.confirm.styles.v1", JSON.stringify({ rtl: { mode: "hold", holdMs: 1000 } }));
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const app = await boot();
     await started(app);
     await turnedOn(app);
-    const { onPadButton } = await import("./padActions");
-    await onPadButton("xinput:0|1", "B", "mode:quick:2", true);
+    // Through Rust's button event, as on the vehicle.
+    await app.emit("joystick", { kind: "button", device: "xinput:0", button: 1, name: "B", pressed: true, item: "mode:quick:2" });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Keep holding B"));
     await act(() => vi.advanceTimersByTimeAsync(300));
     await app.emit("joystick", { kind: "stopped", sysid: 1, reason: "user", detail: "turned off in MCS" });
+    await turnedOn(app);
     await act(() => vi.advanceTimersByTimeAsync(1500));
     expect(app.commands().some((c) => c.cmd === "rtl")).toBe(false);
   });

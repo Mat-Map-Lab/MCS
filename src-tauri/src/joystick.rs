@@ -24,7 +24,12 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, hub: Arc<Hub>, pads: Box<dyn
         Output::Manual { x, y, z, r, buttons } => h.manual_control(t.link, t.sysid, [x, y, z, r], buttons, release),
     });
     let handle = app.clone();
-    JoystickApp(Joystick::start(pads, sender, move |e| crate::emit_ui(&handle, e)), hub)
+    let js = Joystick::start(pads, sender, move |e| crate::emit_ui(&handle, e));
+    // Whatever closes the link (disconnect, a new link, SITL stopped) releases the sticks first,
+    // while the link still works.
+    let h = js.handle();
+    hub.on_link_closing(move || h.stop_and_release(StopReason::User, "the link it was on was closed in MCS"));
+    JoystickApp(js, hub)
 }
 
 /// The message a firmware takes the sticks in (None: MCS can't drive it yet).
@@ -74,7 +79,8 @@ pub async fn joystick_start(js: State<'_, JoystickApp>, sysid: u8, config: Joyst
     }
     let (_, firmware) = hub.vehicle_target(sysid)?;
     let output = output_for(firmware).ok_or_else(|| format!("MCS can't drive {firmware:?} with a joystick yet"))?;
-    js.0.start_with(Target { link: hub.link_id(), sysid }, output, config)
+    // No link change in between: a start can't land on a link after its closing release went out.
+    hub.with_steady_link(|link| js.0.start_with(Target { link, sysid }, output, config))
 }
 
 /// Turn the joystick off (hands the channels back to the RC radio).
@@ -84,11 +90,28 @@ pub async fn joystick_stop(js: State<'_, JoystickApp>) -> Result<(), String> {
     Ok(())
 }
 
-/// Turn it off and send the whole release before the link closes (the user disconnecting, MCS
-/// closing): once the link is gone, a release can't reach the vehicle.
+/// Turn it off and send the whole release now, before the link is taken away by something the
+/// Hub doesn't close itself (DroneCAN's SLCAN switching the autopilot's port).
 pub(crate) fn release_now<R: Runtime>(app: &AppHandle<R>, detail: &str) {
     use tauri::Manager;
     if let Some(js) = app.try_state::<JoystickApp>() {
         js.0.stop_and_release(StopReason::User, detail);
+    }
+}
+
+/// How long MCS closing waits for the release (a link that stopped taking writes must not hold
+/// the exit up).
+const EXIT_RELEASE_WAIT: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// MCS is closing: the release, on its own thread, waited for at most [`EXIT_RELEASE_WAIT`].
+pub(crate) fn release_on_exit<R: Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    let (done, wait) = std::sync::mpsc::channel();
+    let spawned = std::thread::Builder::new().name("joystick-exit".into()).spawn(move || {
+        release_now(&app, "MCS is closing");
+        let _ = done.send(());
+    });
+    if spawned.is_ok() && wait.recv_timeout(EXIT_RELEASE_WAIT).is_err() {
+        log::warn!("joystick: the release on exit didn't finish within {EXIT_RELEASE_WAIT:?}");
     }
 }
