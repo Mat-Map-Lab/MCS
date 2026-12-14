@@ -216,6 +216,11 @@ pub struct VehicleState {
     pub roll: f32,
     pub pitch: f32,
     pub yaw: f32,
+    /// Body rotation rates (ATTITUDE rollspeed / pitchspeed / yawspeed), °/s: the 3D views
+    /// carry the attitude on between messages with them.
+    pub roll_rate: f32,
+    pub pitch_rate: f32,
+    pub yaw_rate: f32,
 
     // --- position / speed ---
     pub lat: f64,
@@ -225,6 +230,9 @@ pub struct VehicleState {
     pub alt_rel: f32,
     pub heading: f32,
     pub groundspeed: f32,
+    /// Ground velocity north / east / down as of the last GLOBAL_POSITION_INT, m/s; null until
+    /// one arrives. Synthetic airspeed uses it, and the 3D views carry the position on with it.
+    pub velocity_ned: Option<[f32; 3]>,
     pub airspeed: f32,
     /// What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
     /// arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.
@@ -360,9 +368,6 @@ pub struct VehicleState {
     /// The flight path as of the last GLOBAL_POSITION_INT (shown by `show_flight_path`).
     #[serde(skip)]
     path_sample: Option<FlightPath>,
-    /// The ground velocity as of the last GLOBAL_POSITION_INT, NED m/s (synthetic airspeed).
-    #[serde(skip)]
-    velocity_ned: Option<[f32; 3]>,
     /// SYS_STATUS: the airspeed sensor is present and healthy, in use or not. ArduPlane's VFR_HUD
     /// then shows its reading (GCS_MAVLINK_Plane::vfr_hud_airspeed checks only that), even when
     /// TECS doesn't use it.
@@ -418,6 +423,9 @@ impl VehicleState {
             roll: 0.0,
             pitch: 0.0,
             yaw: 0.0,
+            roll_rate: 0.0,
+            pitch_rate: 0.0,
+            yaw_rate: 0.0,
             lat: 0.0,
             lon: 0.0,
             has_position: false,
@@ -708,6 +716,9 @@ impl VehicleState {
                 self.roll = a.roll.to_degrees();
                 self.pitch = a.pitch.to_degrees();
                 self.yaw = a.yaw.to_degrees();
+                self.roll_rate = a.rollspeed.to_degrees();
+                self.pitch_rate = a.pitchspeed.to_degrees();
+                self.yaw_rate = a.yawspeed.to_degrees();
             }
             MavMessage::GLOBAL_POSITION_INT(p) => {
                 self.lat = p.lat as f64 / 1e7;
@@ -1198,6 +1209,17 @@ mod tests {
         p.update(&h, &hb(MavType::MAV_TYPE_FIXED_WING, MavAutopilot::MAV_AUTOPILOT_PX4, true));
         p.update(&h, &status(aspd, aspd, aspd));
         assert_eq!(p.airspeed_source, None);
+    }
+
+    #[test]
+    fn body_rates_and_ground_velocity() {
+        let h = MavHeader::default();
+        let mut v = VehicleState::new(1, 1);
+        assert_eq!(v.velocity_ned, None);
+        v.update(&h, &MavMessage::ATTITUDE(apm::ATTITUDE_DATA { rollspeed: 0.5, pitchspeed: -0.25, yawspeed: 0.1, ..Default::default() }));
+        assert!((v.roll_rate - 28.6479).abs() < 1e-3 && (v.pitch_rate + 14.3239).abs() < 1e-3 && (v.yaw_rate - 5.7296).abs() < 1e-3);
+        v.update(&h, &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vx: 1200, vy: -300, vz: 150, ..Default::default() }));
+        assert_eq!(v.velocity_ned, Some([12.0, -3.0, 1.5]));
     }
 
     #[test]

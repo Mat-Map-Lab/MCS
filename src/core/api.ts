@@ -199,6 +199,8 @@ export const api = {
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
     call("terrain_range", { west, south, east, north, level }),
+  /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
+  terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
 

@@ -198,6 +198,15 @@ pub async fn terrain_range(
     tauri::async_runtime::spawn_blocking(move || heatmap.range(west, south, east, north, level)).await.map_err(|e| e.to_string())
 }
 
+/// The lowest and highest ground within 30 km of a point (the vehicle): the 3D views' color
+/// scale, and how much of that circle has terrain (`known`). Squares within it start
+/// downloading (while the maps are Online). `level`: the tile level the view shows.
+#[tauri::command]
+pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, level: u32) -> Result<TerrainRange, String> {
+    let heatmap = state.heatmap.clone();
+    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, level)).await.map_err(|e| e.to_string())
+}
+
 /// Ground elevation at one point (the map's cursor readout). `fetch`: download the tile if it is
 /// missing (the maps ask only when zoomed in, as Mission Planner).
 #[tauri::command]
