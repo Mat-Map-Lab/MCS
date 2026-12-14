@@ -258,6 +258,23 @@ describe("a survey in the mission", () => {
     expect(ps.planStore.get().dirty).toBe(true); // from the add; adopting home isn't an edit
   });
 
+  it("is one stop in the shortest order, flown from the corner that makes it shortest", () => {
+    // Rows: 1 (just south of the square's SW corner), the survey, then 2 and 3 far east: best is
+    // 1, survey, 2, 3 with the survey ending on its east side.
+    ps.loadMission({ home: null, items: [
+      { ...wp(1), ...latLon(pt(0, -20)) }, { ...wp(3), ...latLon(pt(900, -20)) }, { ...wp(2), ...latLon(pt(500, -20)) },
+    ] }, false, "mission");
+    const id = addSurvey(2); // 1, 3, survey, 2
+    ps.selectMany([items()[0].uid, items()[1].uid, ss.surveyRows(id).rows[0].uid, items()[items().length - 1].uid], false, "mission");
+    expect(ps.routeRun(ps.planStore.get())?.rows).toHaveLength(4);
+    ps.shortestRoute("mission");
+    expect(alts()).toEqual([1, ...Array(10).fill(60), 2, 3]);
+    const rows = ss.surveyRows(id).rows;
+    expect(rows[rows.length - 1].y).toBeGreaterThan(pt(150, 0)[1]); // leaves on the east side
+    ps.undo("mission");
+    expect(alts()).toEqual([1, 3, ...Array(10).fill(60), 2]);
+  });
+
   it("follows Frame for every item", () => {
     const id = addSurvey(1);
     ps.setAllFrames(0, "mission");

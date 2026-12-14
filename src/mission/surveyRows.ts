@@ -9,7 +9,8 @@
 import type { MissionItem } from "../core/types";
 import { type Family, catalogStore, isPositional } from "./catalog";
 import type { PlanItem } from "./planStore";
-import { type LatLonPair, type Survey, surveyItems, surveyPath } from "./survey";
+import { distanceM } from "../core/fields";
+import { type LatLonPair, type Survey, type SurveyStart, surveyItems, surveyPath } from "./survey";
 
 /** What the rows of one survey are made with: a waypoint with the plan's creation defaults, and
  *  a new row (normalized, with a new uid) for an item. */
@@ -99,4 +100,49 @@ export function withWholeBlocks(items: readonly PlanItem[], uids: readonly numbe
   if (!groups.size) return [...uids];
   for (const it of items) if (it.survey !== undefined && groups.has(it.survey)) pick.add(it.uid);
   return items.filter((it) => pick.has(it.uid)).map((it) => it.uid);
+}
+
+/** One way to fly survey `v` for the shortest route (mission/route.ts): where it is entered and
+ *  left, the length flown inside it, and the start corner that flies it that way (null: rings,
+ *  which join where they are nearest the point before). */
+export interface SurveyWay {
+  entry: { lat: number; lon: number };
+  exit: { lat: number; lon: number };
+  length: number;
+  start: SurveyStart | null;
+}
+
+/** Most ways tried for rings (entries spread around the outer ring). */
+const RING_WAYS = 8;
+const ways = new WeakMap<Survey, SurveyWay[]>();
+
+/** The ways survey `v` can be flown: lines and crosshatch from each start corner (only the one
+ *  set, when one is), rings entered at up to RING_WAYS corners of the first ring. Empty: no path. */
+export function surveyWays(v: Survey): SurveyWay[] {
+  const hit = ways.get(v);
+  if (hit) return hit;
+  const way = (points: LatLonPair[], start: SurveyStart | null): SurveyWay | null => {
+    if (!points.length) return null;
+    let length = 0;
+    for (let i = 1; i < points.length; i++) length += distanceM(points[i - 1][0], points[i - 1][1], points[i][0], points[i][1]);
+    const [a, b] = [points[0], points[points.length - 1]];
+    return { entry: { lat: a[0], lon: a[1] }, exit: { lat: b[0], lon: b[1] }, length, start };
+  };
+  const s = v.settings;
+  let out: (SurveyWay | null)[];
+  if (s.pattern === "concentric") {
+    const pts = surveyPath(v.area, s).points;
+    // The first ring: up to where it closes.
+    const end = pts.findIndex((p, i) => i > 0 && p[0] === pts[0][0] && p[1] === pts[0][1]);
+    const ring = pts.slice(0, end > 0 ? end : pts.length);
+    const step = Math.max(1, ring.length / RING_WAYS);
+    out = [];
+    for (let k = 0; k < ring.length && out.length < RING_WAYS; k += step) out.push(way(surveyPath(v.area, s, ring[Math.floor(k)]).points, null));
+  } else {
+    const starts: SurveyStart[] = s.start === "auto" ? [0, 1, 2, 3] : [s.start];
+    out = starts.map((c) => way(surveyPath(v.area, { ...s, start: c }).points, c));
+  }
+  const list = out.filter((w): w is SurveyWay => w !== null);
+  ways.set(v, list);
+  return list;
 }

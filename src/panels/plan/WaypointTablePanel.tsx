@@ -1232,7 +1232,7 @@ function ListTable() {
         <button disabled={selRows !== 2} onClick={() => swapItems()} title="Swap the two selected rows">Swap</button>
         {isMission && (
           <button disabled={!routeRun(plan)} onClick={() => shortestRoute()}
-            title="Shortest path through the selected waypoints">
+            title="Shortest path through the selected rows (a survey is one stop, flown from its best corner)">
             Shortest
           </button>
         )}

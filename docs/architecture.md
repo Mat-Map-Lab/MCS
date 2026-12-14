@@ -242,7 +242,7 @@ src/                    web UI (TypeScript/React)
                         rally, each with undo; "plan mode" picks the edited one), fence (shapes),
                         kmlImport, radii, jumps, geo, constraints (locked position / alt /
                         leg dist / bearing / climb angle; minimal-perturbation solver for edits and drags),
-                        route (shortest order through selected waypoints),
+                        route (shortest order through selected waypoints and surveys),
                         survey (lines / crosshatch / concentric rings over an area, and their mission
                         items), surveyStore (surveys in the mission document), surveyRows (a survey's
                         block of rows: kept whole and made from its settings on every edit),

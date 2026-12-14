@@ -8,13 +8,14 @@ import { createStore, useStore } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { Mission, MissionItem, MissionKind } from "../core/types";
+import { distanceM } from "../core/fields";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
 import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffsets, solve } from "./constraints";
 import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
-import { type LatLon, pathLength, shortestOrder } from "./route";
+import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
-import { type RowMaker, normalizeSurveyRows, withWholeBlocks } from "./surveyRows";
+import { type RowMaker, normalizeSurveyRows, surveyWays, withWholeBlocks } from "./surveyRows";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -627,44 +628,77 @@ export function swapItems(kind: MissionKind = active()) {
   });
 }
 
-/** The selected rows as one run of 3 or more waypoints in a row (none without a position), with
- *  the fixed points the vehicle comes from and goes to next; null if the selection isn't one. */
-export function routeRun(s: PlanState): { from: number; uids: number[]; start: LatLon | null; end: LatLon | null } | null {
+/** The selected rows as one run of 3 or more rows in a row, each a waypoint or a survey (none
+ *  without a position), with the fixed points the vehicle comes from and goes to next; null if
+ *  the selection isn't one. `from` / `count`: the run's place in the items. */
+export function routeRun(s: PlanState): { from: number; count: number; rows: PlanItem[][]; start: LatLon | null; end: LatLon | null } | null {
   const sel = new Set(s.selection);
-  const idx = s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []));
-  if (idx.length < 3 || idx[idx.length - 1] - idx[0] !== idx.length - 1) return null;
-  // A survey's rows keep the order it made them in.
-  if (!idx.every((i) => isPositional(s.items[i]) && s.items[i].survey === undefined)) return null;
+  const all = listRows(s.items);
+  const picked = all.flatMap((r, k) => (sel.has(r[0].uid) ? [k] : []));
+  if (picked.length < 3 || picked[picked.length - 1] - picked[0] !== picked.length - 1) return null;
+  const rows = picked.map((k) => all[k]);
+  if (!rows.every((r) => r[0].survey !== undefined || isPositional(r[0]))) return null;
+  const from = all.slice(0, picked[0]).reduce((n, r) => n + r.length, 0);
+  const count = rows.reduce((n, r) => n + r.length, 0);
   const at = (it: MissionItem): LatLon => ({ lat: it.x, lon: it.y });
-  const before = s.items.slice(0, idx[0]).filter(isPositional).pop();
-  const after = s.items.slice(idx[idx.length - 1] + 1).find(isPositional);
+  const before = s.items.slice(0, from).filter(isPositional).pop();
+  const after = s.items.slice(from + count).find(isPositional);
   const home = s.home && (s.home.x !== 0 || s.home.y !== 0) ? s.home : null;
-  return {
-    from: idx[0],
-    uids: idx.map((i) => s.items[i].uid),
-    start: before ? at(before) : home ? at(home) : null,
-    end: after ? at(after) : null,
-  };
+  return { from, count, rows, start: before ? at(before) : home ? at(home) : null, end: after ? at(after) : null };
 }
 
-/** Reorder the selected run of waypoints (see routeRun) into the shortest path from the point
- *  before it to the point after it. One undo step; a note says how much shorter (no units). */
+/** Length (m) of the path through these points (x lat, y lon). */
+function pathM(pts: readonly { x: number; y: number }[]): number {
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) total += distanceM(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y);
+  return total;
+}
+
+/** Length of the mission's path (m): home, then every item with a position. */
+const missionLength = (home: PlanHome | null, items: readonly MissionItem[]) =>
+  pathM([...(home && (home.x !== 0 || home.y !== 0) ? [home] : []), ...items.filter(isPositional)]);
+
+/** Reorder the selected run (see routeRun) into the shortest path from the point before it to the
+ *  point after it. A survey is one stop, flown from whichever start corner is shortest (its Start
+ *  is set to that corner when "nearest" wouldn't pick it); the waypoints inside it aren't
+ *  reordered. One undo step; a note says how much shorter (no units). */
 export function shortestRoute(kind: MissionKind = active()) {
   const s = docs[kind].store.get();
   const run = kind === "mission" ? routeRun(s) : null;
   if (!run) return;
-  const items = s.items.slice(run.from, run.from + run.uids.length);
-  const pts = items.map((it) => ({ lat: it.x, lon: it.y }));
-  const order = shortestOrder(pts, run.start, run.end);
-  const was = pathLength(pts, pts.map((_, i) => i), run.start, run.end);
-  const now = pathLength(pts, order, run.start, run.end);
-  if (now >= was - 0.01) return note("Already the shortest order for these waypoints", "info");
-  applyStructural(kind, (st) => {
-    const next = [...st.items];
-    order.forEach((k, i) => (next[run.from + i] = items[k]));
-    return { items: next };
+  const byId = new Map((s.surveys ?? []).map((v) => [v.id, v]));
+  const surveyOf = (r: PlanItem[]) => (r[0].survey === undefined ? undefined : byId.get(r[0].survey));
+  const stopWays = run.rows.map((r) => {
+    const v = surveyOf(r);
+    return v ? surveyWays(v) : [];
   });
-  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`, "info");
+  const stops: Stop[] = run.rows.map((r, k) => {
+    if (stopWays[k].length) return stopWays[k];
+    // A waypoint, or a survey with no path now (its rows as they are).
+    const pts = r.filter(isPositional);
+    const first = pts[0] ?? r[0];
+    const last = pts[pts.length - 1] ?? r[0];
+    return [{ entry: { lat: first.x, lon: first.y }, exit: { lat: last.x, lon: last.y }, length: 0 }];
+  });
+  const { order, way } = shortestStops(stops, run.start, run.end);
+  const items = [...s.items.slice(0, run.from), ...order.flatMap((k) => run.rows[k]), ...s.items.slice(run.from + run.count)];
+  // Two candidates: surveys left to start nearest the point before, and with the corners chosen.
+  // Lengths are measured on the rows as they'd be made, so the note is true either way.
+  const pinned = s.surveys?.map((v) => {
+    const k = run.rows.findIndex((r) => surveyOf(r) === v);
+    const start = k >= 0 ? stopWays[k][way[k]]?.start : null;
+    return start == null || start === v.settings.start ? v : { ...v, settings: { ...v.settings, start } };
+  });
+  const was = missionLength(s.home, s.items);
+  const options = [{ surveys: s.surveys, items }, ...(pinned?.some((v, i) => v !== s.surveys![i]) ? [{ surveys: pinned, items }] : [])]
+    .map((o) => ({ ...o, length: missionLength(s.home, missionRows(s.home, o.items, o.surveys)) }));
+  const best = options.reduce((a, o) => (o.length < a.length - 0.01 ? o : a));
+  if (best.length >= was - 0.01) return note("Already the shortest order for these rows", "info");
+  // Shorter by a share of the run's own path (start → run → end).
+  const xy = (p: LatLon | null) => (p ? [{ x: p.lat, y: p.lon }] : []);
+  const runWas = pathM([...xy(run.start), ...s.items.slice(run.from, run.from + run.count).filter(isPositional), ...xy(run.end)]);
+  applyStructural(kind, () => ({ items: best.items, ...(best.surveys !== s.surveys ? { surveys: best.surveys } : {}) }));
+  note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - best.length)) / Math.max(runWas, was - best.length)))}% shorter`, "info");
 }
 
 /** Move a row one place up (delta -1) or down (+1). A survey's block is one row: it moves
