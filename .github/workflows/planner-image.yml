@@ -1,6 +1,7 @@
 # The web planner's container image (docker/planner.Dockerfile), published to GitHub's registry
 # as ghcr.io/mat-map-lab/mcs-planner:<version> (and :latest for the latest release) when a
-# release is published (release.yml makes a draft; publishing it by hand fires `release`).
+# release is published (release.yml publishes it with the release app's token, which fires
+# `release`).
 # Nightlies (prereleases) get no image. Run by hand ("planner-image", Run workflow) to build a
 # release's image again. Pull requests that change the image build and test it, unpublished.
 #

@@ -1,6 +1,6 @@
 # Runs the checks of `npm run check` (router and skills, contract, third-party notices, bundle
 # budget, UI and Rust tests) on every pull request and on pushes to main, before every release
-# (release.yml calls it) and before every nightly build (nightly.yml). Contributors and agents
+# (release.yml calls it, unless main's head already passed it) and before every nightly build (nightly.yml). Contributors and agents
 # don't run them before opening a PR: this is where they run.
 #
 # Fast PRs: the checks run as parallel jobs, so the slowest one (a Rust build) sets the time, not

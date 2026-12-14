@@ -8,7 +8,7 @@
 # releases/tag/nightly (fetch-sitl.mjs, AboutDialog.tsx), so the Cygwin source packages are
 # uploaded there too. Only the current nightly is offered, so only its source is kept: the
 # previous night's binaries and source packages are removed together (user decision,
-# 2026-12-07). The tag doesn't match release.yml's `v*`.
+# 2026-12-07). release.yml never touches the `nightly` tag or prerelease.
 name: nightly
 
 on:

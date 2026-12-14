@@ -8,8 +8,8 @@
 #   - the site from main: published on every push to main that changes it;
 #   - the web planner and the web demo from the latest release (not nightlies, not main): the
 #     release's mcs-web-planner-<version>.zip and mcs-web-demo-<version>.zip (build.yml `web`),
-#     unpacked, published again when a release is published (release.yml makes a draft; publishing
-#     it by hand fires `release`). This workflow never checks out or runs a release's code. Until
+#     unpacked, published again when a release is published (release.yml publishes it with the
+#     release app's token, which fires `release`). This workflow never checks out or runs a release's code. Until
 #     a release has a zip, main's build of it is used.
 #     The `github-pages` environment deploys from main only, and a `release` run is on the tag,
 #     so that run only starts this workflow again on main (job `on-main`), which publishes.

@@ -1,5 +1,5 @@
 # The system libraries Tauri (WebKitGTK, GTK) and the serial port crate (libudev) build against
-# on Linux. Used by check.yml and release.yml.
+# on Linux. Used by check.yml and build.yml.
 name: Linux build dependencies
 description: Install the packages MCS's Rust side needs to build on Ubuntu
 runs:

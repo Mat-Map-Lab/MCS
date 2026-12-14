@@ -52,7 +52,7 @@ jobs:
         run: |
           npx tauri build 2>&1 | tee build.log
           if grep -q "Cygwin source packages of these DLLs are not recorded" build.log; then
-            echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, step 3)"
+            echo "::error::The Cygwin source packages of the bundled DLLs are not recorded (RELEASING.md, \"When the workflow fails\")"
             exit 1
           fi
       # The program without the installer: mcs.exe with what the installer puts beside it (the
