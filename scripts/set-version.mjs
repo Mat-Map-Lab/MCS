@@ -5,7 +5,8 @@
 // package.json is the one source: tauri.conf.json reads it ("version": "../package.json"), and
 // with it the About dialog, the installer's name and the release link in sitl\NOTICE.txt.
 // This script writes it there, in package-lock.json, and in the app crate's Cargo.toml and
-// Cargo.lock entry (Cargo can't read package.json). release.yml checks the tag against both.
+// Cargo.lock entry (Cargo can't read package.json). build.yml runs it for a release or nightly,
+// and release.yml commits its result to main as the tagged "Version <version>" commit.
 import fs from "node:fs";
 import path from "node:path";
 

@@ -1,61 +1,161 @@
-# Builds a release when a version tag is pushed (`git tag v<version>`, `git push origin v<version>`;
-# RELEASING.md): build.yml makes the Windows installer with the bundled SITL simulators, the Linux
-# .deb and .rpm, the macOS .dmgs, and the Cygwin source packages the GPL / LGPL requires beside the
-# installer. It creates a *draft* GitHub Release with all of them: read the notes, then publish it
-# by hand.
-# (Nightly builds: nightly.yml, the `nightly` tag, which this trigger doesn't match.)
+# Cuts a release in one step (RELEASING.md): Actions, "release", Run workflow, on main. It works out
+# the version, makes sure main's head passed `check`, builds every package with build.yml (the
+# Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the macOS .dmgs, the
+# web planner and demo, and the Cygwin source packages the GPL / LGPL requires beside the
+# installer), and only when all of them built: commits the version on top of the commit it built,
+# tags it v<version>, merges it into main and publishes the GitHub Release. A failure before that
+# leaves nothing to clean up: fix main and run it again.
+#
+# Pushing to main and publishing use the release GitHub App's token (RELEASING.md, "One-time
+# setup"): the app may bypass main's protection, and a release it publishes fires `release`, which
+# pages.yml and planner-image.yml need (one published with the workflow's own token would not).
+# (Nightly builds: nightly.yml, the `nightly` tag and prerelease, which this never touches.)
 name: release
+run-name: "Release ${{ inputs.version || inputs.bump }}${{ inputs.dry_run && ' (dry run)' || '' }}"
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Next version from package.json's: patch (0.5.0 → 0.5.1), minor (→ 0.6.0), major (→ 1.0.0)"
+        type: choice
+        options: [minor, patch, major]
+        default: minor
+      version:
+        description: "Or exactly this version (e.g. 0.6.0; 0.6.0-rc.1 makes a prerelease). Overrides bump"
+        type: string
+        default: ""
+      highlights:
+        description: "What users should know (Markdown), at the top of the notes. Optional"
+        type: string
+        default: ""
+      dry_run:
+        description: "Dry run: build and write the notes, publish nothing (no commit, tag or release)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+# One release at a time; a second one waits for the first.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  version:
-    name: Tag matches the version
+  preflight:
+    name: Version, and main's checks
     runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      checked: ${{ steps.checked.outputs.checked }}
     steps:
-      - uses: actions/checkout@v7
-      # (npm run set-version writes them; tauri.conf.json reads package.json's.)
-      - name: v<version> in package.json, Cargo.toml and tauri.conf.json
+      # A dry run may build another branch (to try a change to the release itself).
+      - name: On main only
+        if: ${{ !inputs.dry_run && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: |
-          node -e '
-            const fs = require("fs");
-            const tag = process.env.GITHUB_REF_NAME;
-            const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
-            const tauri = json("src-tauri/tauri.conf.json").version;
-            const found = {
-              "package.json": json("package.json").version,
-              "src-tauri/Cargo.toml": fs.readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.+)"/m)[1],
-              "src-tauri/tauri.conf.json": tauri.endsWith("package.json") ? json(`src-tauri/${tauri}`).version : tauri,
-            };
-            const wrong = Object.entries(found).filter(([, v]) => `v${v}` !== tag);
-            for (const [f, v] of wrong) console.log(`::error file=${f}::version ${v} does not match the tag ${tag}`);
-            process.exit(wrong.length ? 1 : 0);
-          '
+          echo "::error::Run the release on ${{ github.event.repository.default_branch }}, not $GITHUB_REF_NAME"
+          exit 1
+      - uses: actions/checkout@v7
+      - name: Version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+          EXACT: ${{ inputs.version }}
+        run: |
+          current=$(node -p 'require("./package.json").version')
+          version=$(CURRENT="$current" node -e '
+            const re = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?$/;
+            const exact = process.env.EXACT.trim().replace(/^v/, "");
+            if (exact) {
+              if (!re.test(exact)) { console.error(`not a version: ${exact} (e.g. 0.6.0, 0.6.0-rc.1)`); process.exit(1); }
+              console.log(exact);
+              process.exit(0);
+            }
+            const [, ...m] = process.env.CURRENT.match(re);
+            let [major, minor, patch] = m.slice(0, 3).map(Number);
+            const bump = process.env.BUMP;
+            if (m[3]) {
+              // After a prerelease (0.6.0-rc.1): its version, unless the bump goes past it.
+              if (bump === "major" && (minor || patch)) [major, minor, patch] = [major + 1, 0, 0];
+              else if (bump === "minor" && patch) [minor, patch] = [minor + 1, 0];
+            } else if (bump === "major") [major, minor, patch] = [major + 1, 0, 0];
+            else if (bump === "minor") [minor, patch] = [minor + 1, 0];
+            else patch++;
+            console.log(`${major}.${minor}.${patch}`);
+          ')
+          # Never backward (prerelease suffixes aside).
+          lowest=$(printf '%s\n' "${current%%-*}" "${version%%-*}" | sort -V | head -1)
+          if [ "$lowest" != "${current%%-*}" ]; then
+            echo "::error::$version is older than main's version, $current"
+            exit 1
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            echo "::error::v$version is already tagged: choose another version"
+            exit 1
+          fi
+          prerelease=false
+          case "$version" in *-*) prerelease=true ;; esac
+          echo "main is at $current; releasing $version (prerelease: $prerelease) from ${GITHUB_SHA::8}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+      # Every push to main runs check.yml, so main's head has usually passed it already: then it
+      # isn't run again. Still running (a merge just before): wait for it.
+      - name: Has main's head passed `check`?
+        id: checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for _ in $(seq 45); do
+            runs=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs?check_name=check" \
+              --jq '[.check_runs[] | .conclusion // .status] | join(" ")')
+            case " $runs " in
+              *" success "*) echo "passed: not run again"; echo "checked=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+              *" queued "* | *" in_progress "* | *" waiting "* | *" pending "*) echo "still running; waiting"; sleep 60 ;;
+              *) echo "not passed (${runs:-never run}): running it"; echo "checked=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            esac
+          done
+          echo "still running after 45 minutes: running it"
+          echo "checked=false" >> "$GITHUB_OUTPUT"
 
   check:
+    needs: [preflight]
+    if: ${{ needs.preflight.outputs.checked != 'true' }}
     uses: ./.github/workflows/check.yml
 
   build:
-    needs: [version, check]
+    needs: [preflight, check]
+    # `check` skipped: main's head had already passed it.
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.check.result) }}
     uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.preflight.outputs.version }}
 
   publish:
-    name: Draft the GitHub Release
-    needs: [build]
+    name: ${{ inputs.dry_run && 'Release notes (dry run)' || 'Commit the version, tag, publish' }}
+    needs: [preflight, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       # attest-build-provenance: its signing certificate, and storing the attestation.
       id-token: write
       attestations: write
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      TAG: v${{ needs.preflight.outputs.version }}
+      PRERELEASE: ${{ needs.preflight.outputs.prerelease }}
+      MAIN: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -79,16 +179,21 @@ jobs:
         with:
           name: sitl-version
       - name: Release notes
+        env:
+          HIGHLIGHTS: ${{ inputs.highlights }}
         run: |
           # VERSION.txt: one line per simulator, "ArduPlane V4.7.3 (7881f752)".
           tr -d '\r' < VERSION.txt > sitl.txt
           {
+            if [ -n "$HIGHLIGHTS" ]; then
+              printf '%s\n\n' "$HIGHLIGHTS"
+            fi
             echo "## Downloads"
-            echo "- **Windows** (10, 11): \`MCS_${GITHUB_REF_NAME#v}_x64-setup.exe\` (installer), or \`MCS_${GITHUB_REF_NAME#v}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
+            echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
-            echo "- **macOS**: \`MCS_${GITHUB_REF_NAME#v}_aarch64.dmg\` (Apple Silicon: M1 and newer) or \`MCS_${GITHUB_REF_NAME#v}_x64.dmg\` (Intel). Not signed by Apple yet: the first time, open it from System Settings > Privacy & Security (**Open Anyway**). Untested, no simulators yet."
-            echo "- **Web planner**: \`mcs-web-planner-${GITHUB_REF_NAME#v}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
-            echo "- **Web demo**: \`mcs-web-demo-${GITHUB_REF_NAME#v}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
+            echo "- **macOS**: \`MCS_${VERSION}_aarch64.dmg\` (Apple Silicon: M1 and newer) or \`MCS_${VERSION}_x64.dmg\` (Intel). Not signed by Apple yet: the first time, open it from System Settings > Privacy & Security (**Open Anyway**). Untested, no simulators yet."
+            echo "- **Web planner**: \`mcs-web-planner-${VERSION}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
+            echo "- **Web demo**: \`mcs-web-demo-${VERSION}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
             echo
             echo "Check a download: its SHA-256 is listed with it below; \`gh attestation verify <file> --repo ${GITHUB_REPOSITORY}\` shows the commit and workflow that built it."
             echo
@@ -99,10 +204,15 @@ jobs:
             echo
           } > notes.md
           cat notes.md
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "::notice::Dry run: v$VERSION built (the run's artifacts); nothing committed, tagged or published"
+          fi
+
       # Build provenance: a signed record that each package was built by this workflow from this
       # commit (`gh attestation verify <file> --repo <owner>/MCS`; the website's Download page).
       # MCS's own packages only: the Cygwin source packages are downloaded, not built here.
       - name: Attest the packages
+        if: ${{ !inputs.dry_run }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
@@ -112,13 +222,115 @@ jobs:
             assets/rpm/*.rpm
             assets/dmg/*.dmg
             assets/web/*.zip
-      - name: Draft release
+
+      - name: The release app's token
+        if: ${{ !inputs.dry_run }}
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - if: ${{ !inputs.dry_run }}
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+          path: repo
+      - if: ${{ !inputs.dry_run }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+
+      # The commit "Version <version>" (npm run set-version, as build.yml built it) on top of the
+      # commit built, so the tag's source is exactly what the packages were built from. A re-run of
+      # this job (a later step failed) finds its tag and goes on from there.
+      - name: Commit the version and tag it
+        if: ${{ !inputs.dry_run }}
+        id: tag
+        working-directory: repo
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+        run: |
+          id=$(gh api "/users/${APP}%5Bbot%5D" --jq .id)
+          git config user.name "${APP}[bot]"
+          git config user.email "${id}+${APP}[bot]@users.noreply.github.com"
+          remote=$(git ls-remote --tags origin "refs/tags/$TAG" | cut -f1)
+          if [ -n "$remote" ]; then
+            git fetch -q origin "refs/tags/$TAG:refs/tags/$TAG"
+            if [ "$remote" != "$GITHUB_SHA" ] && [ "$(git rev-parse "$remote^")" != "$GITHUB_SHA" ]; then
+              echo "::error::$TAG already exists and isn't this run's (${remote::8}, built: ${GITHUB_SHA::8})"
+              exit 1
+            fi
+            echo "$TAG is already this run's: going on"
+            release=$remote
+          else
+            git checkout -q --detach "$GITHUB_SHA"
+            npm run set-version -- "$VERSION"
+            if git diff --quiet; then
+              # main already had this version (set by hand in a pull request).
+              release=$GITHUB_SHA
+            else
+              git commit -qam "Version $VERSION"
+              release=$(git rev-parse HEAD)
+            fi
+            git push origin "$release:refs/tags/$TAG"
+          fi
+          echo "$TAG: ${release::8}"
+          echo "sha=$release" >> "$GITHUB_OUTPUT"
+
+      # Fast-forward when main hasn't moved since the build started; otherwise a merge (only the
+      # version files differ). Retried if someone merges at the same moment.
+      - name: Merge the version into main
+        if: ${{ !inputs.dry_run }}
+        working-directory: repo
+        env:
+          RELEASE: ${{ steps.tag.outputs.sha }}
+        run: |
+          for attempt in 1 2 3; do
+            git fetch -q origin "$MAIN"
+            main=$(git rev-parse FETCH_HEAD)
+            if git merge-base --is-ancestor "$RELEASE" "$main"; then
+              echo "$MAIN already has $TAG"
+              exit 0
+            fi
+            git checkout -q --detach "$main"
+            if [ "$main" != "$GITHUB_SHA" ] && ! git merge -q --no-ff -m "Merge release $TAG" "$RELEASE"; then
+              git merge --abort
+              echo "::error::$TAG is tagged, but its version doesn't merge into $MAIN: run npm run set-version -- $VERSION on $MAIN in a pull request, then re-run this job"
+              exit 1
+            fi
+            [ "$main" = "$GITHUB_SHA" ] && git checkout -q --detach "$RELEASE"
+            if git push origin "HEAD:refs/heads/$MAIN"; then
+              exit 0
+            fi
+            echo "$MAIN moved while pushing (attempt $attempt): again"
+          done
+          exit 1
+
+      # Published with the app's token, so `release: published` starts pages.yml (the website's
+      # planner and demo) and planner-image.yml (the ghcr.io image).
+      - name: Publish the GitHub Release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
         # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, dmg/, web/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "MCS ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes \
-            "${files[@]}"
+          if [ "$PRERELEASE" = "true" ]; then
+            kind=(--prerelease --latest=false)
+          else
+            kind=(--latest)
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # A re-run after a failed upload.
+            gh release upload "$TAG" --clobber "${files[@]}"
+            gh release edit "$TAG" --draft=false "${kind[@]}"
+          else
+            gh release create "$TAG" --verify-tag "${kind[@]}" \
+              --title "MCS $VERSION" --notes-file notes.md --generate-notes \
+              "${files[@]}"
+          fi
+          echo "::notice::Published https://github.com/$GH_REPO/releases/tag/$TAG"

@@ -50,7 +50,7 @@ a user's own build (`SitlOptions.custom_binary`) and extra arguments (`extra_arg
 **SITL must die with MCS:** it runs in a kill-on-close Windows job object.
 
 ## Releases
-`RELEASING.md`: a tag `v<version>` runs `release.yml` (a draft GitHub Release). The Cygwin
+`RELEASING.md`: `release.yml` (one Run workflow) builds and publishes. The Cygwin
 source packages are assets of the release the notice links to, never deleted; ArduPilot's
 source: its commit, not archived (user decision, 2026-12-04). Nightlies: `nightly.yml`, one
 rolling `nightly` prerelease with only the current build and its source packages
