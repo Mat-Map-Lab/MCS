@@ -17,6 +17,7 @@ import { SPLINE_STOP_NOTE, SPLINE_WAYPOINT, type Pt, curveLonLat, curvesKey, jum
 import { missionTangents } from "../../mission/tangents";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
+import { revealNearMouse } from "./insertReveal";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
 const ACCEPT_COLOR = "#7fd0ff";
@@ -105,6 +106,8 @@ export class MissionOverlay {
   private walkKey = "";
   private walkParams: string[] = [];
   private onZoom = () => this.updateInsertVisibility();
+  /** Stops showing the ⊕s near the mouse (editable maps only). */
+  private unreveal: (() => void) | null = null;
   /** Redraw the radius circles when parameters (WP_RADIUS, WP_LOITER_RAD) arrive or change. */
   private unsubParams = paramStore.subscribe(() => this.updateExtras(this.lastHome, this.lastItems));
   /** ...also when read one by one (a vehicle whose full list wasn't read). */
@@ -121,7 +124,10 @@ export class MissionOverlay {
   private lastLit: Parameters<MissionOverlay["lightLegs"]> = [[], []];
 
   constructor(private map: MlMap, private opts: MissionOverlayOptions) {
-    if (opts.onInsert) map.on("zoom", this.onZoom);
+    if (opts.onInsert) {
+      map.on("zoom", this.onZoom);
+      this.unreveal = revealNearMouse(map, () => this.inserts.map((s) => s.el));
+    }
     const init = () => {
       // Radius circles (dashed), under the path line.
       const radii = `${opts.id}-radii`;
@@ -654,6 +660,7 @@ export class MissionOverlay {
     this.inserts.forEach((s) => s.marker.remove());
     this.inserts = [];
     this.map.off("zoom", this.onZoom);
+    this.unreveal?.();
     this.unsubParams();
     this.unsubSingles();
     this.unsubFamily();
