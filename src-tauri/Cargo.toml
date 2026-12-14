@@ -44,7 +44,7 @@ tauri = { version = "2", features = ["test"] }
 # Same version as tauri/wry use (its types cross the API; see create_popout_window).
 webview2-com = "0.39"
 # `Interface::cast` to a newer WebView2 settings interface (no_smartscreen); webview2-com's own.
-windows-core = "0.62"
+windows-core = "0.101"
 # keep_awake.rs: the power request while a vehicle is connected.
 windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading"] }
 
