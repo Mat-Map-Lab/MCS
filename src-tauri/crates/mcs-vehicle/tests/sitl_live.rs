@@ -474,3 +474,76 @@ fn real_arduplane_airspeed_source() {
     sitl.stop();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// Joystick: real ArduRover takes MCS's RC_CHANNELS_OVERRIDE (RC_CHANNELS shows channel 3 at the
+/// sent PWM), and the release (0 on chan1-8, what the joystick sends when it stops) hands the
+/// channel back to the radio at once, well before RC_OVERRIDE_TIME (3 s) would. Instance 3 (TCP
+/// 5790) at Meigs Field from a fresh folder, reusing the downloaded or bundled ArduRover.
+#[test]
+#[ignore]
+fn real_ardurover_takes_rc_overrides_and_their_release() {
+    let root = std::env::temp_dir().join(format!("mcs-sitl-joystick-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let sitl = Sitl::new(root.clone()).with_bundled(Sitl::default_root().join("RoverStable"));
+    let opts = SitlOptions {
+        vehicle: SitlVehicle::Rover,
+        frame: None,
+        channel: SitlChannel::Stable,
+        home_lat: 41.85943,
+        home_lon: -87.608687,
+        home_alt: Some(180.0),
+        heading: 0.0,
+        speedup: 1,
+        wipe: true,
+        update: false,
+        custom_binary: None,
+        extra_args: "-I3".into(),
+    };
+    sitl.start(&opts, &|_, _| None, &|e| println!("sitl: {e:?}")).expect("start sitl");
+    let hub = Hub::new(|_| {});
+    let cfg = LinkConfig::TcpOut { host: "127.0.0.1".into(), port: SITL_TCP_PORT + 30 };
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while hub.connect(cfg.clone()).is_err() {
+        assert!(sitl.is_running(), "SITL exited:\n{}", sitl.log_tail(&opts, 20));
+        assert!(Instant::now() < deadline, "SITL never listened on 5790");
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let ch3 = || hub.vehicle_snapshot(1).and_then(|v| v.rc_channels.get(2).copied()).unwrap_or(0);
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while ch3() == 0 {
+        assert!(Instant::now() < deadline, "no RC_CHANNELS from the vehicle");
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let radio = ch3();
+    let link = hub.link_id();
+    let pwm = if radio > 1700 { 1300 } else { 1800 };
+    let mut sent = [0u16; 8];
+    sent[2] = pwm;
+
+    // Sticks at 25 Hz until the vehicle reports them.
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while ch3() != pwm {
+        hub.rc_override(link, 1, sent, false).expect("send override");
+        assert!(Instant::now() < deadline, "channel 3 stayed {} (radio {radio}), never {pwm}", ch3());
+        std::thread::sleep(Duration::from_millis(40));
+    }
+    println!("override taken: channel 3 {radio} -> {pwm}");
+
+    // The release: channel 3 is the radio's again well inside RC_OVERRIDE_TIME.
+    let released = Instant::now();
+    for _ in 0..3 {
+        hub.rc_override(link, 1, [0; 8], true).expect("send release");
+        std::thread::sleep(Duration::from_millis(40));
+    }
+    while ch3() == pwm {
+        assert!(released.elapsed() < Duration::from_millis(1500), "still {pwm} {:?} after the release", released.elapsed());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    println!("released after {:?}: channel 3 {}", released.elapsed(), ch3());
+    // A send on another link (a reconnect) is refused, so the joystick stops.
+    assert_eq!(hub.rc_override(link + 1, 1, sent, false), Err("the link changed".into()));
+
+    hub.disconnect();
+    sitl.stop();
+    let _ = std::fs::remove_dir_all(&root);
+}

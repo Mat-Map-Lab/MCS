@@ -25,7 +25,7 @@ describe("terrain note", () => {
     const note = terrainNote(v);
     expect(note).toHaveLength(3);
     expect(note[0]).toContain("N41W088");
-    expect(note[0]).toContain("Online");
+    expect(note[0]).toContain("MCS is offline");
     expect(note[1]).toContain("Downloading terrain for N42W088");
     expect(note[2]).toBe("The vehicle lacks 54 terrain blocks and holds 2; MCS has sent 2.");
   });

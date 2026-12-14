@@ -15,6 +15,8 @@ export interface ReportInput {
   /** Recent log lines to attach (already chosen by the caller). */
   log: LogLine[];
   crashLog: string | null;
+  /** Online mode and the requests per outside service since start (Rust's, no addresses). */
+  network?: string;
 }
 
 const fence = (text: string) => "```\n" + text.replace(/```/g, "'''") + "\n```";
@@ -32,6 +34,7 @@ export function reportText(r: ReportInput, opts: { withLogs?: boolean } = {}): s
     `- Vehicle: ${r.vehicle}`,
     "",
   );
+  if (r.network?.trim()) out.push("### Network", fence(r.network.trim()), "");
   if (withLogs && r.log.length) out.push(`### System log (last ${r.log.length} lines)`, fence(r.log.map(lineText).join("\n")), "");
   if (withLogs && r.crashLog) out.push("### crash.log (end)", fence(r.crashLog.trim()), "");
   return out.join("\n").trimEnd() + "\n";

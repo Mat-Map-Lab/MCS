@@ -66,6 +66,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Do Action", confirmLabel: "Confirm?" },
   },
   {
+    id: "joystickOn", label: "Turn the joystick on (Actions tab, Joystick panel)", where: "Actions tab",
+    hint: "The joystick or gamepad starts driving the vehicle. Turning it off never asks.", def: DOUBLE,
+    sample: { label: "Turn joystick on", confirmLabel: "Drive with the joystick?", className: "primary" },
+  },
+  {
     id: "flyToHere", label: "Fly To Here (map right-click)", where: "Flight map",
     hint: "Switches to Guided and flies to the clicked point at the current altitude", def: DOUBLE,
     sample: { label: "Fly To Here", confirmLabel: "Fly here? Click again" },

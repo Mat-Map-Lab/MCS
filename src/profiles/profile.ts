@@ -108,6 +108,7 @@ export const CATEGORIES: SettingsCategory[] = [
     id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)", group: "Settings", defaultOn: true,
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1", "dronecan.options.v1", "dronecan.checkUpdates"],
   },
+  { id: "joystick", label: "Joystick", hint: "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle", group: "Settings", keys: ["joystick.setups.v3"], defaultOn: true },
   { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by; the PLAN survey areas and their settings", group: "Settings", keys: ["plan.clearance", "plan.surveys.v1"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
@@ -125,7 +126,7 @@ export const LOGIC_PART = { id: "logic", label: "Logic functions", hint: "Every 
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Settings), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -159,6 +160,8 @@ export const NOT_IN_PROFILES = [
   "layout.item", "system.page", "vehicle.page", "dronecan.tab", "logReview.mission", "logReview.messages", "logReview.levels", "logReview.lastDir", "logReview.recent", "logReview.view", "logic.selected", "controls.selected", "plan.mode", "logic.rules.v1", "logic.controls.v1", "units", PRESETS_KEY,
   "plan.defaultAlt", "plan.defaultFrame", "plan.defaultWpRadius", "plan.defaultFenceRadius", "plan.family",
   "map.commercialTiles",
+  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
 ];

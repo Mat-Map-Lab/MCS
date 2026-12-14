@@ -921,9 +921,10 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
       let retry = false;
       const before = ground.size;
       try {
-        // Not before the saved Online box is in force: nothing downloads while it is off. If it
-        // couldn't be sent with the box off: nothing asked (treated as no data for a while).
-        if (!(await mayLookUp())) throw new Error("the saved Online box isn't in force");
+        // Not before the saved online setting is in force (the web planner's Terrain box; the
+        // desktop's old Online box, handed to Rust once): nothing downloads while it is off. If it
+        // couldn't be sent while off: nothing asked (treated as no data for a while).
+        if (!(await mayLookUp())) throw new Error("the saved online setting isn't in force");
         const heights = await api.terrainElevations(asked);
         const unknown = new Map<string, [number, number]>();
         asked.forEach(([lat, lon], k) => {

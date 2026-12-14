@@ -10,6 +10,7 @@ import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysi
 import { useSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { linkStore } from "../core/telemetry";
+import { joystickStore } from "../joystick/joystick";
 import { GcsSysidSetting } from "../system/GcsSysidSetting";
 import { BatteryFailsafe, useCells } from "./BatteryMonitor";
 import { type Monitor, monitors, reading } from "./battery";
@@ -142,7 +143,8 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
   const reports = useStore(gcsFailsafeStore);
   const link = useStore(linkStore).link;
   const report = st.vehicle ? gcsFailsafeReport(st.vehicle.sysid, reports, link) : undefined;
-  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, report };
+  const joystick = useStore(joystickStore).active;
+  const gcs = { gcsId: validGcsSysid(savedGcsId) ?? GCS_SYSID_DEFAULT, report, joystick };
   const [t, setT] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
   const rehearsing = t !== null;

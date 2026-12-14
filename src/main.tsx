@@ -11,11 +11,14 @@ import { startGcsFailsafeReports } from "./vehicle/gcsFailsafeReports";
 import { startFallbackReads } from "./mission/fallbacks";
 import { startTerrainOffWatch } from "./mission/terrainOff";
 import { savedOnlineApplied } from "./core/mapOnline";
+import { startNetwork } from "./core/network";
+import { installLinkGuard } from "./core/externalLinks";
 import { applyDataDir } from "./core/dataDir";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
 import { startSpokenAlerts } from "./core/spokenAlerts";
+import { startJoystickEvents } from "./joystick/joystick";
 import { startPluginServices } from "./plugins/pluginServices";
 import { applyAutoReconnect } from "./core/autoReconnect";
 import { applyGcsSysid } from "./core/gcsSysid";
@@ -25,6 +28,7 @@ import { applyLogicPause, applyTlogRecording, startTlog } from "./core/tlog";
 import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
+import { api } from "./core/api";
 import { PHONE, PLANNER, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
 import { installEditMenu } from "./shell/editMenu";
@@ -64,8 +68,13 @@ startupMark("ui:modules-loaded");
 startTheme();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
-// The maps' saved Online box, before anything looks terrain up (the backend starts online).
-if (!WEB) void savedOnlineApplied();
+// Online mode (RFC #148): the status and questions from Rust; the old UI settings handed over once
+// (before the maps ask for a tile: mapsReady below); outside links not opened while offline.
+if (!WEB) {
+  startNetwork();
+  void savedOnlineApplied();
+  installLinkGuard(window);
+}
 // The web planner (src/core/platform.ts) has no vehicle, simulator, logic engine or plugins; the
 // web demo has a pretend vehicle, which its SIMULATION screen runs (src/demo/), but nothing else
 // that runs on the PC.
@@ -84,6 +93,8 @@ if (!WEB) {
   // WebView2's own right-click menu is off (lib.rs): text fields get MCS's Cut / Copy / Paste.
   installEditMenu(window);
   startLogic();
+  // The Joystick panel: Rust reads the gamepad; the UI gives it the setup and hears when it stops.
+  startJoystickEvents().catch((e) => void api.systemLogWrite("error", `Joystick: listening to the joystick failed (its on / off state may not show): ${e}`).catch(() => {}));
   // SYSTEM > Settings > Spoken alerts: armed, mode, battery, failsafes, messages, callouts. After
   // the link status is read, so a log being played back (after a reload) is never read out.
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));
@@ -118,7 +129,8 @@ if (WEB) {
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
 
-// The data folder (map tiles + terrain, SYSTEM > Settings), the user's tile servers and whether
+// The data folder (map tiles + terrain, SYSTEM > Settings), the user's tile servers (SYSTEM >
+// Online services) and whether
 // Google / Bing tiles download are set before any map asks for a tile (a tile refused because
 // Rust didn't know yet would not be asked for again). Quick calls; the timeout only guards
 // against a folder on a drive that doesn't answer.

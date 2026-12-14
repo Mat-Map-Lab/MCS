@@ -15,4 +15,8 @@ crashLogTail: string | null,
 /**
  * e.g. "windows x86_64".
  */
-platform: string, };
+platform: string, 
+/**
+ * Online mode and the requests per outside service since start (no addresses).
+ */
+network: string, };
