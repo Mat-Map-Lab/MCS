@@ -287,8 +287,9 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
 }
 
 /** Things the user saved by name, which "MCS defaults" leaves alone: theme / HUD / Actions
- *  presets, tile servers, parameter groups and favorites. (HUD user items stay too: mergeItems.) */
-const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
+ *  presets, tile servers, parameter groups and favorites, PLAN surveys. (HUD user items stay too:
+ *  mergeItems.) */
+const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites", "plan.surveys.v1"]);
 
 /** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
  *  layout and every setting category except "This computer" ones back to its default. It carries
