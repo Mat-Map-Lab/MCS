@@ -144,10 +144,11 @@ export const EXACT_STOPS = 12;
 /** The order (indices into `stops`) and each stop's way (index into it, by stop) with the
  *  shortest path start → each stop's entry, inside it, exit → … → end. Exact up to EXACT_STOPS
  *  stops; past it nearest neighbor, then moves of runs and reversals, with the ways picked best
- *  for each order tried (exact for that order). Stops of one way each: same as shortestOrder. */
+ *  for each order tried (exact for that order). Waypoints only: same as shortestOrder. */
 export function shortestStops(stops: Stop[], start: LatLon | null, end: LatLon | null): { order: number[]; way: number[] } {
   const n = stops.length;
-  if (stops.every((s) => s.length === 1)) {
+  // Waypoints only (one way each, left where entered): plain points.
+  if (stops.every((s) => s.length === 1 && s[0].entry.lat === s[0].exit.lat && s[0].entry.lon === s[0].exit.lon && s[0].length === 0)) {
     return { order: shortestOrder(stops.map((s) => s[0].entry), start, end), way: stops.map(() => 0) };
   }
   if (n <= EXACT_STOPS) return heldKarpWays(stops, start, end);

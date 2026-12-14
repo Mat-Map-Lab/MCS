@@ -73,6 +73,16 @@ describe("shortestStops", () => {
     expect(got.way).toEqual(pts.map(() => 0));
   });
 
+  it("a stop of one way left somewhere else than entered isn't taken as a point", () => {
+    // Along one line (steps of 0.001°): start 0, end 10, a survey flown 1 → 10, waypoints 2 and 3.
+    // Taken as a point at 1 it would go first (legs 1 + 8 + 1 + 7); best is last (legs 2 + 1 + 2).
+    const at = (k: number) => ({ lat: 0, lon: k * 0.001 });
+    const st: Stop[] = [[{ entry: at(1), exit: at(10), length: 0 }], [{ entry: at(2), exit: at(2), length: 0 }], [{ entry: at(3), exit: at(3), length: 0 }]];
+    const got = shortestStops(st, at(0), at(10));
+    const step = stopsLength([[{ entry: at(0), exit: at(0), length: 0 }]], [0], [0], at(0), at(1));
+    expect(stopsLength(st, got.order, got.way, at(0), at(10)) / step).toBeCloseTo(5, 3);
+  });
+
   it("matches brute force over orders and ways", () => {
     for (let seed = 1; seed <= 6; seed++) {
       const [s, e] = points(2, seed + 100);

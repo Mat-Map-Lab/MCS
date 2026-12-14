@@ -1057,6 +1057,8 @@ function ListTable() {
     const cams = block.length - wps;
     const st = v?.settings;
     const frame = ALT_FRAMES.find((f) => f.id === st?.frame);
+    // Terrain frame while the vehicle's terrain system is off: marked as on a waypoint row.
+    const frameOff = !!terrainOff && st?.frame === FRAME_TERRAIN;
     const span = 1 + (raw ? SLOTS.length : visibleFields.length) + (grid ? 1 : 2);
     const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && last === plan.items.length - 1 ? "drop-after" : "";
     const pattern = st ? { lines: "Lines", crosshatch: "Crosshatch", concentric: "Concentric rings" }[st.pattern] : "";
@@ -1107,9 +1109,10 @@ function ListTable() {
           </td>
         )}
         {altCols && (
-          <td {...cell("frame")}>
+          <td {...cell("frame", frameOff ? "ignored-value" : "")}>
             {v && st ? (
-              <select className="frame" value={st.frame} title="Altitude frame of every survey waypoint"
+              <select className="frame" value={st.frame}
+                title={[frameOff ? terrainOff!.text : "", "Altitude frame of every survey waypoint"].filter(Boolean).join(" ")}
                 onChange={(e) => updateSurvey(v.id, { settings: { frame: Number(e.target.value) } })}>
                 {!frame && <option value={st.frame}>Frame {st.frame}</option>}
                 {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
