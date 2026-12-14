@@ -1025,7 +1025,16 @@ function setLocks(keys: RowKey[], fn: (locks: readonly LockAttr[]) => readonly L
     return { ...it, locks: after.length ? [...after] : undefined };
   };
   const home = pick.has("home") && s.home ? change(s.home) : s.home;
-  const items = s.items.map((it) => (pick.has(it.uid) ? change(it) : it));
+  // A survey's rows take no locks, nor the legs into and out of it (Dist, Bearing, Angle): rows
+  // selected with others keep only the locks that can hold.
+  const items = s.items.map((it, i) => {
+    if (!pick.has(it.uid) || it.survey !== undefined) return it;
+    if (!legTouchesSurvey(s.items, i)) return change(it);
+    const keep = (locks: readonly LockAttr[]) => locks.filter((a) => !LEG_LOCKS.includes(a));
+    const was = locksOf(it);
+    const after = keep(fn(was));
+    return after.length === was.length && after.every((a) => was.includes(a)) ? it : { ...it, locks: after.length ? [...after] : undefined };
+  });
   if (home === s.home && items.every((it, i) => it === s.items[i])) return;
   checkpoint("mission");
   store.set({ ...s, home, items });

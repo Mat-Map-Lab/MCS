@@ -1064,6 +1064,8 @@ function ListTable() {
     const ground = Array.from({ length: last - i + 1 }, (_, k) => (groundMarkMap.get(i + k) ?? []).map((g) => ({ ...g, text: `Item ${i + k + 1}: ${g.text}` }))).flat();
     const groundLevel = marksLevel(ground);
     const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
+    // The worst first, so a danger mark is never among the ones cut off.
+    ground.sort((a, b) => Number(b.level === "danger") - Number(a.level === "danger"));
     const groundText = ground.length ? [...ground.slice(0, 6).map((g) => g.text), ...(ground.length > 6 ? [`…and ${ground.length - 6} more`] : [])].join("\n") : null;
     return (
       <tr

@@ -24,11 +24,14 @@ export const getSurvey = (id: number | null) => (id === null ? undefined : surve
 // ---------------------------------------------------------------- saved
 const isPair = (p: unknown): p is LatLonPair =>
   Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === "number" && Number.isFinite(x)) && Math.abs(p[0]) <= 90;
+/** Highest survey id kept (saved ids past it are dropped on restore; new ones stay under it). */
+const MAX_ID = 1e9;
+
 /** A saved survey as it can be used (a profile may carry anything): null if it can't. */
 function savedSurvey(v: unknown): Survey | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Partial<Survey>;
-  if (typeof o.id !== "number" || !Number.isSafeInteger(o.id) || o.id < 1 || o.id > 1e9 || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
+  if (typeof o.id !== "number" || !Number.isSafeInteger(o.id) || o.id < 1 || o.id > MAX_ID || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
   const st = o.settings && typeof o.settings === "object" ? o.settings : {};
   const base = defaultSettings(100, 3);
   // Only known settings, each of its default's type.
@@ -112,7 +115,15 @@ const rowMaker = () => ({ family: currentFamily(), waypoint: newWaypoint });
 
 // ---------------------------------------------------------------- edits (each one undo step)
 let nextName = 1;
-const newId = () => Math.max(0, ...surveysOf().map((v) => v.id)) + 1;
+/** The next id, within what a restart restores (1..MAX_ID): past the highest, else the lowest free. */
+const newId = () => {
+  const ids = new Set(surveysOf().map((v) => v.id));
+  const next = Math.max(0, ...ids) + 1;
+  if (next <= MAX_ID) return next;
+  let id = 1;
+  while (ids.has(id)) id++;
+  return id;
+};
 
 /** A new survey with this area (may be empty: drawn next) and the plan's altitude defaults. */
 export function newSurvey(area: LatLonPair[] = [], name?: string): number {

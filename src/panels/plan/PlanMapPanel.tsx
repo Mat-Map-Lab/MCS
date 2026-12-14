@@ -557,8 +557,9 @@ export function PlanMapPanel() {
     const add = (lon: number, lat: number) => b.extend([lon, lat]);
     const addKind = (k: PlanMode) => {
       if (k === "survey") {
-        // Each area's longitudes continuous with its first corner's (one across 180° stays small).
-        getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(unwrapLon(v.area[0][1], lon), lat)));
+        // Every area's longitudes continuous with the first corner's (areas across 180° stay small).
+        const ref = getSurveys().find((v) => v.area.length)?.area[0][1] ?? 0;
+        getSurveys().forEach((v) => v.area.forEach(([lat, lon]) => add(unwrapLon(ref, lon), lat)));
         return;
       }
       if (k === "overlay") {

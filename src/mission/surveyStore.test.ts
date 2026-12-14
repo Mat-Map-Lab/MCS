@@ -239,6 +239,27 @@ describe("a survey in the mission", () => {
     expect(ps.legTouchesSurvey(items(), 12)).toBe(false);
   });
 
+  it("a lock set on several rows skips the leg out of a survey (and the survey's rows)", () => {
+    const id = addSurvey(1);
+    const [after, next] = [items()[11], items()[12]]; // rows 2 and 3, after the survey
+    ps.setLock([after.uid, next.uid, ss.surveyRows(id).rows[0].uid], "dist", true);
+    ps.setLock([after.uid, next.uid], "pos", true);
+    const byUid = (u: number) => items().find((i) => i.uid === u)!;
+    expect(byUid(after.uid).locks).toEqual(["pos"]);
+    expect(byUid(next.uid).locks).toEqual(["dist", "pos"]);
+    expect(ss.surveyRows(id).rows.every((r) => !r.locks)).toBe(true);
+  });
+
+  it("new ids stay within what a restart restores", () => {
+    const id = ss.newSurvey(SQUARE);
+    const st = ps.planStore.get();
+    ps.planStore.set({ ...st, surveys: st.surveys!.map((v) => (v.id === id ? { ...v, id: 1e9 } : v)) });
+    const next = ss.newSurvey(SQUARE);
+    expect(next).toBeGreaterThanOrEqual(1);
+    expect(next).toBeLessThanOrEqual(1e9);
+    expect(ss.getSurvey(next)).toBeDefined();
+  });
+
   it("swaps with another row as one row", () => {
     const id = addSurvey(1);
     ps.selectMany([items()[0].uid, ss.surveyRows(id).rows[0].uid], false, "mission");
