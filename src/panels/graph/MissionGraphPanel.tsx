@@ -124,7 +124,8 @@ export function MissionGraphPanel() {
         <span className="graph-status muted">{status}</span>
       </div>
       {empty ? <div className="graph-empty muted">{empty}</div> : (
-        <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} marks={marks} />
+        <Plot graph={graph} profile={profile} units={units} selected={selectedUids(plan)} itemUids={plan.items.map((it) => it.uid)} marks={marks}
+          itemSurveys={plan.items.map((it) => it.survey)} surveyNames={new Map((plan.surveys ?? []).map((v) => [v.id, v.name]))} />
       )}
       {assumption && <div className={assumption.warn ? "graph-assumption warn" : "graph-assumption muted"}>{assumption.text}</div>}
       <div className="graph-note muted" title={graph.note}>{graph.note}</div>
@@ -140,7 +141,13 @@ interface PlotProps {
   itemUids: number[];
   /** The ground check's marks on the route (graphs with `markSeries`). */
   marks: RouteMark[];
+  /** The survey each item belongs to (mission/surveyRows.ts): a survey is drawn as one band. */
+  itemSurveys?: (number | undefined)[];
+  surveyNames?: ReadonlyMap<number, string>;
 }
+
+/** Rough width of a waypoint label (11 px tabular figures), for keeping labels apart. */
+const labelW = (text: string) => text.length * 6.6 + 6;
 
 /** The element's size, kept up to date. */
 function useSize(box: React.RefObject<HTMLDivElement | null>) {
@@ -194,7 +201,7 @@ function useGraphCursor(p: { lat: number; lon: number } | null) {
 }
 
 /** Series along the route, over its distance. */
-function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProps) {
+function LinePlot({ graph, profile, units, selected, itemUids, marks, itemSurveys = [], surveyNames }: PlotProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useSize(box);
   const [hover, setHover] = useState<number | null>(null);
@@ -263,14 +270,37 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
   const jumpY = PAD.top + 14;
 
   const selectedIdx = new Set(selected.map((uid) => itemUids.indexOf(uid)));
-  /** Waypoint labels, skipping those that would overlap the one before. */
-  let lastLabel = -Infinity;
-  const wps = profile.waypoints.map((wp) => {
-    const px = sx(wp.s);
-    const show = px - lastLabel >= 18;
-    if (show) lastLabel = px;
-    return { wp, px, show, label: wp.index < 0 ? "H" : String(wp.index + 1), sel: selectedIdx.has(wp.index) };
-  });
+  /** Every waypoint along the route (a click picks the nearest). */
+  const allWps = profile.waypoints.map((wp) => ({ wp, px: sx(wp.s) }));
+  /** A survey's waypoints, flown one after another: one band, labeled with its name, instead of a
+   *  line and a number each. */
+  const surveys: { id: number; x0: number; x1: number; first: number; last: number; sel: boolean; label: string }[] = [];
+  for (const { wp, px } of allWps) {
+    const id = wp.index >= 0 ? itemSurveys[wp.index] : undefined;
+    if (id === undefined) continue;
+    const cur = surveys[surveys.length - 1];
+    // The next waypoint of the same block (the rows between are its camera commands); a jump
+    // back into it starts a new band.
+    if (cur && cur.id === id && wp.index > cur.last && itemSurveys.slice(cur.last + 1, wp.index).every((g) => g === id)) {
+      cur.x1 = px;
+      cur.last = wp.index;
+    } else surveys.push({ id, x0: px, x1: px, first: wp.index, last: wp.index, sel: selectedIdx.has(wp.index), label: surveyNames?.get(id) ?? "Survey" });
+  }
+  /** Labels, placed so none overlap: the selected first, then surveys, then the rest in order. */
+  const placed: [number, number][] = [];
+  const place = (px: number, text: string) => {
+    const half = labelW(text) / 2;
+    if (placed.some(([a, b]) => px + half > a && px - half < b)) return false;
+    placed.push([px - half, px + half]);
+    return true;
+  };
+  const wps = allWps
+    .filter(({ wp }) => wp.index < 0 || itemSurveys[wp.index] === undefined)
+    .map(({ wp, px }) => ({ wp, px, show: false, label: wp.index < 0 ? "H" : String(wp.index + 1), sel: selectedIdx.has(wp.index) }));
+  const surveyLabels = surveys.map((v) => ({ v, show: false }));
+  for (const w of wps) if (w.sel) w.show = place(w.px, w.label);
+  for (const l of surveyLabels) l.show = place((l.v.x0 + l.v.x1) / 2, l.v.label);
+  for (const w of wps) if (!w.sel) w.show = place(w.px, w.label);
 
   /** The profile point nearest the mouse (binary search on s). */
   const pointAt = (clientX: number) => {
@@ -289,8 +319,8 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
   const onClick = (e: React.MouseEvent) => {
     const r = box.current!.getBoundingClientRect();
     const px = e.clientX - r.left;
-    let best: (typeof wps)[number] | null = null;
-    for (const w of wps) if (w.wp.index >= 0 && (!best || Math.abs(w.px - px) < Math.abs(best.px - px))) best = w;
+    let best: (typeof allWps)[number] | null = null;
+    for (const w of allWps) if (w.wp.index >= 0 && (!best || Math.abs(w.px - px) < Math.abs(best.px - px))) best = w;
     if (best) select(itemUids[best.wp.index], "mission");
   };
 
@@ -337,11 +367,22 @@ function LinePlot({ graph, profile, units, selected, itemUids, marks }: PlotProp
             );
           })}
 
-          {/* Waypoints: a faint line each, labeled; the selected ones in the accent color. */}
+          {/* Surveys: a band from their first waypoint to their last, named (selected: brighter). */}
+          {surveyLabels.map(({ v, show }, k) => (
+            <g key={`s${k}`}>
+              <title>{`${v.label}: items ${v.first + 1}–${v.last + 1}`}</title>
+              <rect className={v.sel ? "graph-survey-band graph-survey-sel" : "graph-survey-band"} x={v.x0} y={PAD.top} width={Math.max(1, v.x1 - v.x0)} height={bottom - PAD.top} />
+              <line className="graph-survey-edge" x1={v.x0} x2={v.x0} y1={PAD.top} y2={bottom} />
+              <line className="graph-survey-edge" x1={v.x1} x2={v.x1} y1={PAD.top} y2={bottom} />
+              {show && <text className="graph-survey-label" x={(v.x0 + v.x1) / 2} y={PAD.top - 5} textAnchor="middle">{v.label}</text>}
+            </g>
+          ))}
+
+          {/* Waypoints: a faint line each, labeled where there is room; the selected ones in the accent color. */}
           {wps.map(({ px, show, label, sel }, k) => (
             <g key={`w${k}`}>
               <line className={sel ? "graph-wp graph-wp-sel" : "graph-wp"} x1={px} x2={px} y1={PAD.top} y2={bottom} />
-              {(show || sel) && <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={px} y={PAD.top - 5} textAnchor="middle">{label}</text>}
+              {show && <text className={sel ? "graph-wp-label graph-wp-sel-label" : "graph-wp-label"} x={px} y={PAD.top - 5} textAnchor="middle">{label}</text>}
             </g>
           ))}
 

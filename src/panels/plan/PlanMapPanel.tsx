@@ -81,7 +81,7 @@ import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import type { LatLonPair } from "../../mission/survey";
 import {
-  addCorner, getSurvey, getSurveys, linkedRows, moveCorner, newSurvey, pathOf, regenerateSurvey, removeCorner, selectSurvey,
+  addCorner, getSurvey, getSurveys, inMission, moveCorner, newSurvey, pathOf, removeCorner, selectSurvey,
   surveyDrawingStore, surveySelStore,
 } from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
@@ -312,22 +312,13 @@ export function PlanMapPanel() {
       },
     });
 
-    // ---- surveys: a corner drag is one undo step; the survey's waypoints are made again when it ends.
-    /** The survey whose corner is being dragged: its path is previewed until its waypoints follow. */
-    let draggingSurvey: number | null = null;
+    // ---- surveys: a corner drag is one undo step; a survey in the mission has its rows made again as it moves.
     const surveyOverlay = new SurveyOverlay(m, {
       id: "plan",
       editable: planModeStore.get() === "survey",
       onDrag: (id, i, lat, lon, phase) => {
-        if (phase === "start") {
-          draggingSurvey = id;
-          return checkpoint("mission");
-        }
-        moveCorner(id, i, lat, wrapLon(lon), { record: false, regen: false });
-        if (phase === "end") {
-          draggingSurvey = null;
-          regenerateSurvey(id, false);
-        }
+        if (phase === "start") return checkpoint("mission");
+        moveCorner(id, i, lat, wrapLon(lon), { record: false });
       },
       onInsert: (id, after, lat, lon) => {
         setMenu(null);
@@ -341,11 +332,9 @@ export function PlanMapPanel() {
     const redrawSurveys = () => {
       const s = planStore.get();
       const surveys = s.surveys ?? [];
-      // Previews: surveys not in the mission, and one being reshaped.
+      // Previews: surveys not in the mission (one in it is drawn as the mission's path).
       const paths = new Map<number, LatLonPair[]>();
-      for (const v of surveys) {
-        if (v.id === draggingSurvey || !linkedRows(v, s.items).rows.length) paths.set(v.id, pathOf(v, s).points);
-      }
+      for (const v of surveys) if (!inMission(v.id, s.items)) paths.set(v.id, pathOf(v, s).points);
       surveyOverlay.update(surveys, surveySelStore.get(), paths);
     };
 
@@ -622,6 +611,8 @@ export function PlanMapPanel() {
   const menuLeg = (() => {
     if (menu?.kind !== "mission" || menu.leg === undefined) return null;
     const s = planStore.get();
+    // A survey's legs are made from its settings: nothing to lock.
+    if (s.items[menu.leg]?.survey !== undefined) return null;
     const path = missionPath(s.home, s.items);
     const k = path.findIndex((p) => p.index === menu.leg);
     if (k < 1) return null;

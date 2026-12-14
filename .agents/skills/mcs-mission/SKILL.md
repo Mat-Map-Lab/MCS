@@ -38,9 +38,8 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   under everything on both maps, never clickable, never sent to the vehicle. "Overlay" is a
   fourth plan mode, not a vehicle list (`editingKind()` null, list actions off). "Load KML"
   (`mission/kmlImport.ts`) asks inclusion / exclusion / overlay in a plain-DOM dialog.
-- **Surveys** (`mission/survey.ts`, `surveyStore.ts`): Survey mode edits the mission; in
-  `PlanState.surveys`, so undo takes a survey and its rows together; `uids` = rows it made, each
-  edit replaces them in place (`editMission`).
+- **Surveys** (`survey*.ts`): a block of rows tagged `survey`, one table row, no map
+  markers; `apply` keeps blocks whole, made from `PlanState.surveys` (`normalizeSurveyRows`).
 - **Web planner:** model, catalog, `.waypoints`, KML are `mcs-mission` (no I/O), also run in
   the browser (Pages `/MCS/plan/`, `npm run dev:web`, `src/web/`, `crates/mcs-web`). PLAN
   changes show there: vehicle-only UI on `PLANNER`, PC-only on `WEB` (platform.ts).

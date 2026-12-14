@@ -1,5 +1,6 @@
-// Surveys in the mission: their waypoints go in as a block, follow every change to the survey in
-// place, come back with it on undo, and are left alone once detached.
+// Surveys in the mission: one block of rows (one row in the table), made from the survey's
+// settings wherever the block is; rows go before and after it, never inside; it moves, is
+// selected and deleted whole, comes back with the survey on undo, and converts to plain rows.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MissionItem } from "../core/types";
 import { startApp } from "../test/harness";
@@ -16,6 +17,7 @@ const M = 111319.49;
 const pt = (e: number, n: number): LatLonPair => [LAT0 + n / M, LON0 + e / (M * Math.cos((LAT0 * Math.PI) / 180))];
 /** A 200 m square. */
 const SQUARE = [pt(0, 0), pt(200, 0), pt(200, 200), pt(0, 200)];
+const latLon = ([x, y]: LatLonPair) => ({ x, y });
 const wp = (n: number): MissionItem => ({ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0 + n / 1000, z: n, autocontinue: true });
 
 const items = () => ps.planStore.get().items;
@@ -52,15 +54,22 @@ function addSurvey(afterRow: number) {
 }
 
 describe("a survey in the mission", () => {
-  it("goes in after the selected row, and is tied to the rows it made", () => {
+  it("goes in after the selected row as one block, selected", () => {
     const id = addSurvey(1);
     // 5 lines × 2 waypoints between rows 1 and 2.
     expect(alts()).toEqual([1, ...Array(10).fill(60), 2, 3]);
-    expect(ss.linkedRows(survey(id)).rows).toHaveLength(10);
+    expect(ss.surveyRows(id).rows).toHaveLength(10);
+    expect(items().filter((i) => i.survey === id)).toHaveLength(10);
+    expect(ps.selectedUids(ps.planStore.get())).toHaveLength(10);
     expect(ps.planStore.get().dirty).toBe(true);
   });
 
-  it("replaces its rows where they are when a setting changes; undo takes both back", () => {
+  it("is never uploaded with its survey id", () => {
+    addSurvey(1);
+    expect(ps.toMission("mission").items.every((i) => !("survey" in i) && !("uid" in i))).toBe(true);
+  });
+
+  it("makes its rows again where it is when a setting changes; undo takes both back", () => {
     const id = addSurvey(1);
     ss.updateSurvey(id, { settings: { spacing: 100, camDist: 10 } });
     // 3 lines, the camera on after the first waypoint and off at the end.
@@ -70,13 +79,12 @@ describe("a survey in the mission", () => {
     ps.undo("mission");
     expect(alts()).toEqual([1, ...Array(10).fill(60), 2, 3]);
     expect(survey(id).settings.spacing).toBe(50);
-    expect(ss.linkedRows(survey(id)).rows).toHaveLength(10);
     ps.redo("mission");
     expect(survey(id).settings.spacing).toBe(100);
     expect(items()).toHaveLength(11);
   });
 
-  it("keeps a DO_JUMP after it pointing at the same row", async () => {
+  it("keeps a DO_JUMP after it pointing at the same row, and one to its start", async () => {
     const { getField, PLANE } = await import("./catalog");
     // Row 4 jumps back to row 3 (alt 3).
     ps.loadMission({ home: null, items: [wp(1), wp(2), wp(3), { ...wp(0), command: 177, param1: 3, x: 0, y: 0, z: 0 }] }, false, "mission");
@@ -85,30 +93,94 @@ describe("a survey in the mission", () => {
     expect(target()).toBe(13); // rows 2-11 the survey; alt 3 is row 13
     ss.updateSurvey(id, { settings: { spacing: 100 } });
     expect(target()).toBe(9);
+    // A jump to the survey's first row still goes there after a change.
+    const jump = items().find((i) => i.command === 177)!;
+    ps.updateItem(jump.uid, (it) => ({ ...it, param1: 2 }), true, "mission");
+    ss.updateSurvey(id, { settings: { spacing: 50 } });
+    expect(target()).toBe(2);
   });
 
-  it("moves its rows with a corner drag: one undo step, waypoints made at the end", () => {
+  it("takes rows before and after it, never inside it", () => {
+    const id = addSurvey(1);
+    // Selected: the survey. A new waypoint goes after the whole block.
+    ps.addItem(wp(9), false, "mission");
+    expect(alts()).toEqual([1, ...Array(10).fill(60), 9, 2, 3]);
+    // One put inside the block (as a drop could) ends up after it.
+    ps.insertItem(wp(8), 4, "mission");
+    expect(alts()).toEqual([1, ...Array(10).fill(60), 8, 9, 2, 3]);
+    // Before it: after row 1.
+    ps.select(items()[0].uid, "mission");
+    ps.addItem(wp(7), false, "mission");
+    expect(alts().slice(0, 3)).toEqual([1, 7, 60]);
+    expect(ss.surveyRows(id).rows).toHaveLength(10);
+  });
+
+  it("moves as one row, and the rows round it move past it whole", () => {
+    const id = addSurvey(1);
+    const first = () => ss.surveyRows(id).rows[0].uid;
+    ps.moveItem(first(), 1, "mission"); // down past row 2
+    expect(alts()).toEqual([1, 2, ...Array(10).fill(60), 3]);
+    ps.moveItem(first(), -1, "mission");
+    ps.moveItem(first(), -1, "mission"); // up past row 1
+    expect(alts()).toEqual([...Array(10).fill(60), 1, 2, 3]);
+    ps.moveItem(items()[10].uid, -1, "mission"); // row 1 up past the survey
+    expect(alts()).toEqual([1, ...Array(10).fill(60), 2, 3]);
+    // Dragged by one of its rows: the whole block goes.
+    ps.moveItems([first()], items().length, "mission");
+    expect(alts()).toEqual([1, 2, 3, ...Array(10).fill(60)]);
+  });
+
+  it("is deleted, reversed and selected whole", () => {
+    const id = addSurvey(1);
+    const rows = ss.surveyRows(id).rows;
+    ps.select(rows[3].uid, "mission");
+    expect(ps.selectedUids(ps.planStore.get())).toHaveLength(10);
+    ps.selectMany([items()[0].uid, rows[0].uid, items()[11].uid], false, "mission");
+    ps.reverseItems("mission");
+    expect(alts()).toEqual([2, ...Array(10).fill(60), 1, 3]);
+    // Deleting one of its rows takes the survey out of the mission; it stays a survey.
+    ps.removeItems([rows[5].uid], "mission");
+    expect(alts()).toEqual([2, 1, 3]);
+    expect(ss.inMission(id)).toBe(false);
+    expect(ss.getSurvey(id)).toBeDefined();
+  });
+
+  it("starts nearest the waypoint before it, wherever it is moved", () => {
+    ps.loadMission({ home: null, items: [{ ...wp(1), ...latLon(pt(-50, -50)) }, { ...wp(2), ...latLon(pt(250, 250)) }] }, false, "mission");
+    const id = addSurvey(1);
+    const start = () => ss.surveyRows(id).rows[0];
+    const near = (p: LatLonPair) => Math.hypot(start().x - p[0], start().y - p[1]) < 30 / M;
+    expect(near(pt(0, 0))).toBe(true);
+    ps.moveItem(start().uid, 1, "mission"); // now after the waypoint at the far corner
+    expect(near(pt(200, 200))).toBe(true);
+  });
+
+  it("moves its rows with a corner drag: one undo step", () => {
     const id = addSurvey(3);
     const before = items().length;
     ps.checkpoint("mission");
-    ss.moveCorner(id, 2, ...pt(400, 200), { record: false, regen: false });
-    expect(items()).toHaveLength(before); // not yet
-    ss.moveCorner(id, 2, ...pt(400, 400), { record: false, regen: false });
-    ss.regenerateSurvey(id, false);
+    ss.moveCorner(id, 2, ...pt(400, 200), { record: false });
+    ss.moveCorner(id, 2, ...pt(400, 400), { record: false });
     expect(items().length).toBeGreaterThan(before);
     ps.undo("mission");
     expect(items()).toHaveLength(before);
     expect(survey(id).area[2]).toEqual(SQUARE[2]);
   });
 
-  it("detached, its rows stay as they are when it changes", () => {
+  it("converted to waypoints, its rows are plain and stay; the survey is gone", () => {
     const id = addSurvey(1);
-    ss.detachSurvey(id);
-    ss.updateSurvey(id, { settings: { spacing: 100 } });
+    ss.convertSurvey(id);
+    expect(ss.getSurvey(id)).toBeUndefined();
     expect(items()).toHaveLength(13);
-    // And it can go in again, as a second block.
-    ss.addSurveyToMission(id);
-    expect(items()).toHaveLength(19);
+    expect(items().some((i) => i.survey !== undefined)).toBe(false);
+    // Plain rows: one can be edited, deleted, and a row put between them.
+    ps.removeItem(items()[3].uid, "mission");
+    ps.insertItem(wp(9), 3, "mission");
+    expect(alts().slice(0, 5)).toEqual([1, 60, 60, 9, 60]);
+    ps.undo("mission");
+    ps.undo("mission");
+    ps.undo("mission");
+    expect(ss.surveyRows(id).rows).toHaveLength(10);
   });
 
   it("deleting it takes its rows away; undo brings both back", () => {
@@ -118,18 +190,25 @@ describe("a survey in the mission", () => {
     expect(ss.getSurvey(id)).toBeUndefined();
     ps.undo("mission");
     expect(items()).toHaveLength(13);
-    expect(ss.linkedRows(survey(id)).rows).toHaveLength(10);
+    expect(ss.surveyRows(id).rows).toHaveLength(10);
   });
 
-  it("keeps its rows while it has no path, and isn't tied to rows of a mission loaded since", () => {
+  it("keeps its rows while it has no path, and isn't in a mission loaded since", () => {
     const id = addSurvey(1);
     ss.removeCorner(id, 3); // a triangle: still a path
     const n = items().length;
     ss.removeCorner(id, 2); // two corners: no path, rows kept
     expect(items()).toHaveLength(n);
     ps.loadMission({ home: null, items: [wp(1)] }, false, "mission");
-    expect(survey(id).uids).toEqual([]);
+    expect(ss.inMission(id)).toBe(false);
     expect(ss.getSurveys()).toHaveLength(1);
+  });
+
+  it("follows Frame for every item", () => {
+    const id = addSurvey(1);
+    ps.setAllFrames(0, "mission");
+    expect(survey(id).settings.frame).toBe(0);
+    expect(items().every((i) => i.frame === 0)).toBe(true);
   });
 
   it("edits not in the mission yet don't mark it unsaved", () => {

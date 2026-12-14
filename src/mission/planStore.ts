@@ -14,6 +14,7 @@ import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
 import { type LatLon, pathLength, shortestOrder } from "./route";
 import type { Survey } from "./survey";
+import { type RowMaker, normalizeSurveyRows, withWholeBlocks } from "./surveyRows";
 
 export interface PlanItem extends MissionItem {
   /** Stable id for the UI (not sent anywhere). */
@@ -24,6 +25,9 @@ export interface PlanItem extends MissionItem {
   /** Mission: what is locked on this row (UI only, like `poly`: not sent or saved). See
    *  mission/constraints.ts for what each means. */
   locks?: LockAttr[];
+  /** Mission: the survey this row belongs to (UI only, like `poly`): its block of rows is made
+   *  from the survey's settings and shown as one row (mission/surveyRows.ts). */
+  survey?: number;
 }
 
 /** Home, with the locks of its row (its bearing and climb angle to the first waypoint). */
@@ -40,8 +44,9 @@ export interface PlanState {
   selection: number[];
   /** Changed since last load/save/upload. */
   dirty: boolean;
-  /** Mission only: the survey areas and the rows each made (mission/surveyStore.ts). Kept with
-   *  the items so undo / redo takes a survey and its waypoints back together. */
+  /** Mission only: the survey areas and their settings (mission/surveyStore.ts); the rows a
+   *  survey made carry its id. Kept with the items so undo / redo takes a survey and its
+   *  waypoints back together. */
   surveys?: Survey[];
 }
 
@@ -156,14 +161,23 @@ export function checkpoint(kind: MissionKind = active()) {
   syncHistory();
 }
 
-/** Every change goes through here: fence polygons are kept consistent (vertex counts). */
+/** How survey rows are made: the plan's waypoint defaults, the vehicle family as it is now. */
+const rowMaker = (): RowMaker => ({ family: currentFamily(), waypoint: newWaypoint, row: (it, uid) => ({ ...normalize(it), uid: uid ?? nextUid++ }) });
+
+/** Every change goes through here: fence polygons are kept consistent (vertex counts), and each
+ *  survey's block of mission rows whole and as its survey makes it (mission/surveyRows.ts). */
 function apply(kind: MissionKind, change: (s: PlanState) => Partial<PlanState>, record = true) {
   if (record) checkpoint(kind);
   const store = docs[kind].store;
   const s = store.get();
   const next = { ...s, ...change(s), dirty: true };
   if (kind === "fence" && next.items !== s.items) next.items = normalizeFence(next.items);
-  if (kind === "mission" && (next.items !== s.items || next.home !== s.home)) next.items = dropTerrainAngleLocks(next.home, next.items);
+  if (kind === "mission" && (next.items !== s.items || next.home !== s.home || next.surveys !== s.surveys)) {
+    const rows = normalizeSurveyRows(next.home, next.items, next.surveys, rowMaker());
+    // A block made again or put back together moves the rows after it: DO_JUMPs follow them.
+    if (rows !== next.items) next.items = keepJumpTargets(next.items, rows);
+    next.items = dropTerrainAngleLocks(next.home, next.items);
+  }
   store.set(next);
 }
 
@@ -278,14 +292,13 @@ export function loadMission(m: Mission, dirty = false, kind: MissionKind = activ
   epoch++;
   const items = m.items.map(withUid);
   const store = docs[kind].store;
-  const surveys = store.get().surveys;
+  // The surveys stay (not in the mission: the rows they made are gone).
   store.set({
+    ...store.get(),
     home: kind === "mission" ? m.home && normalize(m.home) : null,
     items: kind === "fence" ? normalizeFence(assignPolygons(items)) : items,
     ...one(null),
     dirty,
-    // The surveys stay, no longer tied to rows: the mission they made is gone.
-    ...(surveys ? { surveys: surveys.map((v) => (v.uids.length ? { ...v, uids: [] } : v)) } : {}),
   });
 }
 
@@ -298,7 +311,7 @@ export function toMission(kind: MissionKind = active()): Mission {
   const home = docs.mission.store.get().home;
   return {
     home: home && (({ locks: _locks, ...h }) => h)(home),
-    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, ...it }) => it),
+    items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, ...it }) => it),
   };
 }
 
@@ -333,7 +346,7 @@ export function keepJumpTargets(before: PlanItem[], after: PlanItem[], family = 
     for (let k = oldIdx - 1; k >= 0 && ni === undefined; k--) ni = newIndex.get(before[k].uid);
     if (ni === undefined || ni + off === target) return it;
     changed = true;
-    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly, locks: it.locks };
+    return { ...setField(it, "jumpTo", ni + off, family), uid: it.uid, poly: it.poly, locks: it.locks, survey: it.survey };
   });
   return changed ? out : after;
 }
@@ -509,7 +522,7 @@ export function insertItem(item: MissionItem, index: number, kind: MissionKind =
 }
 
 export function updateItem(uid: number, fn: (it: MissionItem) => MissionItem, record = true, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks } : it)) }), record);
+  apply(kind, (s) => ({ items: s.items.map((it) => (it.uid === uid ? { ...normalize(fn(it)), uid, poly: it.poly, locks: it.locks, survey: it.survey } : it)) }), record);
 }
 
 export function removeItem(uid: number, kind: MissionKind = active()) {
@@ -518,7 +531,7 @@ export function removeItem(uid: number, kind: MissionKind = active()) {
 
 /** Delete several items (one undo step). */
 export function removeItems(uids: number[], kind: MissionKind = active()) {
-  const gone = new Set(uids);
+  const gone = new Set(wholeBlocks(kind, uids));
   if (!docs[kind].store.get().items.some((i) => gone.has(i.uid))) return;
   applyStructural(kind, (s) => ({
     items: s.items.filter((i) => !gone.has(i.uid)),
@@ -530,7 +543,7 @@ export function removeItems(uids: number[], kind: MissionKind = active()) {
 /** Move `uids` (kept in their list order, together) so they sit before the item that is at list
  *  position `to` now (`to` = items.length: to the end). One undo step. */
 export function moveItems(uids: number[], to: number, kind: MissionKind = active()) {
-  const moving = new Set(uids);
+  const moving = new Set(wholeBlocks(kind, uids));
   const items = docs[kind].store.get().items;
   const moved = items.filter((i) => moving.has(i.uid));
   if (!moved.length) return;
@@ -547,11 +560,13 @@ export function moveItems(uids: number[], to: number, kind: MissionKind = active
 export function reverseItems(kind: MissionKind = active()) {
   const s = docs[kind].store.get();
   const sel = new Set(selectedUids(s));
-  if (sel.size < 2) return;
-  const pick = (it: PlanItem) => sel.has(it.uid);
-  const reversed = s.items.filter(pick).reverse();
+  // A survey's block is one row: reversed as a whole (its rows keep their order).
+  const rows = listRows(s.items);
+  const picked = rows.filter((r) => sel.has(r[0].uid));
+  if (picked.length < 2) return;
+  const reversed = [...picked].reverse();
   let k = 0;
-  applyStructural(kind, (st) => ({ items: st.items.map((it) => (pick(it) ? reversed[k++] : it)) }));
+  applyStructural(kind, () => ({ items: rows.flatMap((r) => (sel.has(r[0].uid) ? reversed[k++] : r)) }));
 }
 
 /** Swap the two selected items. */
@@ -573,7 +588,8 @@ export function routeRun(s: PlanState): { from: number; uids: number[]; start: L
   const sel = new Set(s.selection);
   const idx = s.items.flatMap((it, i) => (sel.has(it.uid) ? [i] : []));
   if (idx.length < 3 || idx[idx.length - 1] - idx[0] !== idx.length - 1) return null;
-  if (!idx.every((i) => isPositional(s.items[i]))) return null;
+  // A survey's rows keep the order it made them in.
+  if (!idx.every((i) => isPositional(s.items[i]) && s.items[i].survey === undefined)) return null;
   const at = (it: MissionItem): LatLon => ({ lat: it.x, lon: it.y });
   const before = s.items.slice(0, idx[0]).filter(isPositional).pop();
   const after = s.items.slice(idx[idx.length - 1] + 1).find(isPositional);
@@ -606,16 +622,32 @@ export function shortestRoute(kind: MissionKind = active()) {
   note(`Shortest order: the path is ${Math.max(1, Math.round((100 * (was - now)) / was))}% shorter`, "info");
 }
 
+/** Move a row one place up (delta -1) or down (+1). A survey's block is one row: it moves
+ *  whole, and a row moves past a whole block. */
 export function moveItem(uid: number, delta: number, kind: MissionKind = active()) {
   applyStructural(kind, (s) => {
-    const items = [...s.items];
-    const i = items.findIndex((x) => x.uid === uid);
+    const rows = listRows(s.items);
+    const i = rows.findIndex((r) => r.some((x) => x.uid === uid));
     const j = i + delta;
-    if (i < 0 || j < 0 || j >= items.length) return {};
-    [items[i], items[j]] = [items[j], items[i]];
-    return { items };
+    if (i < 0 || j < 0 || j >= rows.length) return {};
+    [rows[i], rows[j]] = [rows[j], rows[i]];
+    return { items: rows.flat() };
   });
 }
+
+/** The list as the table shows it: one row per item, a survey's block as one. */
+export function listRows<T extends PlanItem>(items: readonly T[]): T[][] {
+  const rows: T[][] = [];
+  for (const it of items) {
+    const last = rows[rows.length - 1];
+    if (it.survey !== undefined && last?.[0].survey === it.survey) last.push(it);
+    else rows.push([it]);
+  }
+  return rows;
+}
+
+/** Mission: `uids` with the whole block of every survey they touch (a survey is one row). */
+const wholeBlocks = (kind: MissionKind, uids: number[]) => (kind === "mission" ? withWholeBlocks(docs.mission.store.get().items, uids) : uids);
 
 /** Items that carry an altitude, and so an altitude frame (not DO_JUMP, fence points etc.). */
 export const hasAltitude = (it: MissionItem) => commandDef(it.command)?.hasAlt ?? true;
@@ -623,7 +655,13 @@ export const hasAltitude = (it: MissionItem) => commandDef(it.command)?.hasAlt ?
 /** Give every altitude-carrying item the same frame (one undo step). The altitude numbers are
  *  kept as they are: only how they are interpreted (Rel / Abs / Ter) changes. */
 export function setAllFrames(frame: number, kind: MissionKind = active()) {
-  apply(kind, (s) => ({ items: s.items.map((it) => (hasAltitude(it) && it.frame !== frame ? { ...it, frame } : it)) }));
+  apply(kind, (s) => ({
+    items: s.items.map((it) => (hasAltitude(it) && it.frame !== frame ? { ...it, frame } : it)),
+    // Surveys in the mission too: their rows are made with their own frame.
+    ...(s.surveys?.length ? {
+      surveys: s.surveys.map((v) => (v.settings.frame === frame || !s.items.some((it) => it.survey === v.id) ? v : { ...v, settings: { ...v.settings, frame } })),
+    } : {}),
+  }));
 }
 
 export function clearMission(kind: MissionKind = active()) {
@@ -696,9 +734,12 @@ export function selectedUids(s: PlanState): number[] {
   return s.items.filter((i) => sel.has(i.uid)).map((i) => i.uid);
 }
 
+/** A survey's block is selected whole (it is one row in the table and one path on the map). */
 const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "selection">) => {
   const store = docs[kind].store;
-  store.set({ ...store.get(), ...sel });
+  const s = store.get();
+  const selection = kind === "mission" ? withWholeBlocks(s.items, sel.selection) : sel.selection;
+  store.set({ ...s, ...sel, selection });
 };
 
 /** Select just `uid` (null: nothing). */
@@ -711,7 +752,8 @@ export function toggleSelect(uid: number, kind: MissionKind = active()) {
   const s = docs[kind].store.get();
   const sel = selectedUids(s);
   if (!sel.includes(uid)) return setSelection(kind, { selected: uid, selection: [...sel, uid] });
-  const left = sel.filter((u) => u !== uid);
+  const gone = new Set(wholeBlocks(kind, [uid]));
+  const left = sel.filter((u) => !gone.has(u));
   setSelection(kind, { selected: s.selected === uid ? left[left.length - 1] ?? null : s.selected, selection: left });
 }
 
@@ -774,7 +816,8 @@ function solverPoints(s: PlanState) {
   }
   for (const it of s.items) {
     if (!isPositional(it)) continue;
-    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks });
+    // A survey's waypoints are made from its settings: the solver doesn't move them.
+    points.push({ lat: it.x, lon: it.y, alt: it.z, frame: it.frame, locks: it.locks, ...(it.survey !== undefined ? { fixed: true } : {}) });
     keys.push(it.uid);
   }
   return { points, keys, homeAlt: homeOnMap(s.home) ? s.home.z : null };

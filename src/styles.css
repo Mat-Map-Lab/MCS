@@ -593,10 +593,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* Survey area corners (PLAN, Survey mode). Map markers set their own background and border. */
 .survey-corner {
   width: 12px; height: 12px; box-sizing: border-box; border-radius: 2px; cursor: move;
-  border: 2px solid #ff9f43; background: #2a1a08; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
+  border: 2px solid var(--survey); background: #2a1a08; box-shadow: 0 1px 3px rgba(0,0,0,0.7);
 }
-.survey-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: #ff9f43; border-color: #ff9f43; }
-.survey-insert:hover { background: #ff9f43; color: #000; }
+.survey-insert { width: 16px; height: 16px; font-size: 12px; line-height: 12px; color: var(--survey); border-color: var(--survey); }
+.survey-insert:hover { background: var(--survey); color: #000; }
 .fence-return {
   min-width: 20px; height: 20px; border-radius: 3px; text-align: center; cursor: move;
   font: 700 11px/16px var(--font); color: #fff; background: #b45309; border: 2px solid #fbbf24;
@@ -1084,7 +1084,7 @@ button.fav.on { color: #ffd040; }
 
 /* ---------- Overlay mode ---------- */
 .mode-switch button.mode-overlay.active { background: #00e5ff; }
-.mode-switch button.mode-survey.active { background: #ff9f43; }
+.mode-switch button.mode-survey.active { background: var(--survey); }
 /* Survey mode of the Mission panel: the list of surveys beside the editor of the selected one. */
 .survey-panel .panel-toolbar { flex-wrap: wrap; }
 .survey-panel .panel-toolbar button { white-space: nowrap; }
@@ -1105,6 +1105,10 @@ button.fav.on { color: #ffd040; }
 .survey-pattern { justify-self: start; }
 .survey-pattern button.active { background: var(--survey); }
 .survey-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px; font-size: 12px; }
+/* A survey in the Mission table: one row for its whole block of items. */
+.wp-table tr.survey-row td.survey-cell { white-space: nowrap; border-left: 3px solid var(--survey); }
+.survey-tag { font-size: 10px; font-weight: 700; color: var(--survey); border: 1px solid var(--survey); border-radius: 3px; padding: 0 4px; margin-right: 6px; }
+.survey-row-actions { margin-left: 10px; display: inline-flex; gap: 4px; }
 .mode-switch .count {
   margin-left: 4px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700;
   background: rgba(0,229,255,0.25);

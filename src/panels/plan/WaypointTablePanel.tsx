@@ -15,7 +15,8 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { SurveyPanel } from "./SurveyPanel";
+import { ConvertButton, SurveyPanel } from "./SurveyPanel";
+import { selectSurvey, updateSurvey } from "../../mission/surveyStore";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
@@ -54,6 +55,7 @@ import { paramStore } from "../../vehicle/paramStore";
 import {
   type LegAttr,
   type LockAttr,
+  type PlanItem,
   type RowKey,
   activePlanStore,
   clearLocks,
@@ -64,6 +66,7 @@ import {
   historyEpoch,
   hasAltitude,
   isVertex,
+  listRows,
   locksOf,
   moveItem,
   moveItems,
@@ -78,6 +81,7 @@ import {
   setAllFrames,
   setLock,
   setFenceType,
+  setPlanMode,
   setHome,
   swapItems,
   toggleSelect,
@@ -557,6 +561,13 @@ function ListTable() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const selection = useMemo(() => new Set(selectedUids(plan)), [plan]);
   const selCount = selection.size;
+  /** Selected rows as the table shows them (a survey's block is one). */
+  const selRows = useMemo(() => listRows(plan.items).filter((r) => selection.has(r[0].uid)).length, [plan.items, selection]);
+  /** Item `i` is a survey row after the first of its block (shown in that one row). */
+  const inBlock = (i: number) => {
+    const g = plan.items[i]?.survey;
+    return g !== undefined && i > 0 && plan.items[i - 1].survey === g;
+  };
   /** Rows being dragged by their number, and the list position they would drop before. */
   const [drag, setDrag] = useState<{ uids: Set<number>; to: number } | null>(null);
   const dragStart = useRef<{ y: number; uid: number; uids: number[]; moved: boolean } | null>(null);
@@ -633,7 +644,12 @@ function ListTable() {
 
   // Scroll the selected row into view (e.g. after clicking a marker on the map).
   useEffect(() => {
-    if (plan.selected !== null) rowRefs.current.get(plan.selected)?.scrollIntoView({ block: "nearest" });
+    if (plan.selected === null) return;
+    // A survey's row is under its first item's uid.
+    const it = plan.items.find((x) => x.uid === plan.selected);
+    const first = it?.survey === undefined ? it : plan.items.find((x) => x.survey === it.survey);
+    if (first) rowRefs.current.get(first.uid)?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan.selected]);
 
   // Only the columns this list's commands use (the fence has Vertices, the mission has Turns…).
@@ -740,6 +756,8 @@ function ListTable() {
   const gapLines = new Map<number, { d: string; lit: boolean }[]>();
   const addGap = (r: number, d: string, lit: boolean) => gapLines.set(r, [...(gapLines.get(r) ?? []), { d, lit }]);
   const drawLeg = (t: number, lit: boolean, anchor: RowKey | null) => {
+    // A survey's own legs are inside its one row: no connector.
+    if (inBlock(t)) return;
     const from = legFrom[t];
     const f = from === "home" ? -1 : from == null ? -2 : plan.items.findIndex((it) => it.uid === from);
     if (f < -1 || f >= t) return;
@@ -757,8 +775,9 @@ function ListTable() {
   const hovAnchor = legHover === null ? rowHover : null;
   for (const l of hovLines) drawLeg(l, false, hovAnchor);
   for (const l of selLegs) drawLeg(l, true, selAnchor); // on top of the gray ones
-  const legGap = (r: number) => {
-    const lines = gapLines.get(r);
+  /** `last`: a survey's row draws the connectors of all its items (r..last) in one cell. */
+  const legGap = (r: number, last = r) => {
+    const lines = last === r ? gapLines.get(r) : Array.from({ length: last - r + 1 }, (_, k) => gapLines.get(r + k) ?? []).flat();
     return (
       <td className="leg-gap">
         {lines && (
@@ -1023,6 +1042,85 @@ function ListTable() {
   const shortUnit = unit("short", units).label;
   const shortFactor = convert("short", 1, units);
 
+  /** A survey in the mission: one row for its whole block (items i..last), its path drawn on the
+   *  map. Moved, selected and deleted as one; its settings are edited in Survey mode (Edit), or it
+   *  is turned into plain rows (Convert). */
+  const surveyRow = (it: PlanItem, i: number) => {
+    const NO_LOCKS: readonly LockAttr[] = [];
+    let last = i;
+    while (last + 1 < plan.items.length && plan.items[last + 1].survey === it.survey) last++;
+    const v = plan.surveys?.find((x) => x.id === it.survey);
+    const block = plan.items.slice(i, last + 1);
+    const wps = block.filter(isPositional).length;
+    const cams = block.length - wps;
+    const st = v?.settings;
+    const frame = ALT_FRAMES.find((f) => f.id === st?.frame);
+    const span = 1 + (raw ? SLOTS.length : visibleFields.length) + (grid ? 1 : 2);
+    const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && last === plan.items.length - 1 ? "drop-after" : "";
+    const pattern = st ? { lines: "Lines", crosshatch: "Crosshatch", concentric: "Concentric rings" }[st.pattern] : "";
+    return (
+      <tr
+        key={it.uid}
+        ref={(el) => {
+          if (el) rowRefs.current.set(it.uid, el);
+          else rowRefs.current.delete(it.uid);
+        }}
+        className={`survey-row ${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
+        onMouseDown={(e) => rowMouseDown(e, it.uid)}
+        {...rowHoverProps(it.uid)}
+      >
+        {show("idx") && (
+          <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)} title={`Items ${i + 1}–${last + 1} (as sent to the vehicle). Drag to move the survey.`}>
+            {i + 1}–{last + 1}
+          </td>
+        )}
+        <td colSpan={span} className="survey-cell">
+          <span className="survey-tag">SURVEY</span>
+          <b>{v?.name ?? "Survey"}</b>
+          <span className="muted">
+            {" "}{pattern}, {wps} waypoints{cams ? ` + ${cams} camera commands` : ""}
+          </span>
+          {v && (
+            <span className="survey-row-actions">
+              <button onClick={() => { selectSurvey(v.id); setPlanMode("survey"); }}
+                title="Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)">Edit</button>
+              <ConvertButton id={v.id} compact />
+            </span>
+          )}
+        </td>
+        {/* The survey's altitude and frame: typed here, they change the survey (every one of its waypoints). */}
+        {altCols && (
+          <td {...cell("alt")}>
+            {v && st ? (
+              <NumCell value={st.alt * altFactor} decimals={1} {...altWheel(st.frame)} title="Altitude of every survey waypoint"
+                onCommit={(a, continuing) => updateSurvey(v.id, { settings: { alt: a / altFactor } }, { record: !continuing })} />
+            ) : "–"}
+          </td>
+        )}
+        {altCols && (
+          <td {...cell("frame")}>
+            {v && st ? (
+              <select className="frame" value={st.frame} title="Altitude frame of every survey waypoint"
+                onChange={(e) => updateSurvey(v.id, { settings: { frame: Number(e.target.value) } })}>
+                {!frame && <option value={st.frame}>Frame {st.frame}</option>}
+                {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
+              </select>
+            ) : "–"}
+          </td>
+        )}
+        <td>
+          <div className="row-actions">
+            <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
+            <button title="Move down" disabled={last === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
+            <button title="Remove the survey from the mission (it stays in Survey mode)" onClick={() => removeItem(it.uid)}>✕</button>
+          </div>
+        </td>
+        {legGap(i, last)}
+        {legCells(i, it.uid, NO_LOCKS)}
+      </tr>
+    );
+  };
+
   if (!catalog) return <div className="panel-empty">Loading command list…</div>;
 
   /** A column's name in its menu. */
@@ -1043,6 +1141,8 @@ function ListTable() {
   /** The rows that have a padlock in this column (as the table draws them): home has none. */
   const lockableRows = (attr: LockAttr): typeof plan.items =>
     plan.items.filter((it, i) => {
+      // A survey's waypoints are made from its settings: no locks.
+      if (it.survey !== undefined) return false;
       const def = commandDef(it.command);
       const hasLoc = def?.hasLocation ?? true;
       if (attr === "pos") return hasLoc;
@@ -1117,7 +1217,7 @@ function ListTable() {
         </label>
         </div>
         <div className="tb-group tb-extra">
-        <button disabled={selCount < 2} onClick={() => reverseItems()}
+        <button disabled={selRows < 2} onClick={() => reverseItems()}
           title="Reverse the order of the selected rows">
           Reverse
         </button>
@@ -1128,7 +1228,7 @@ function ListTable() {
             Shortest
           </button>
         )}
-        <span className="muted sel-count">{selCount > 1 ? `${selCount} selected` : ""}</span>
+        <span className="muted sel-count">{selRows > 1 ? `${selRows} selected` : ""}</span>
         {isMission && (
           <button disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
             onClick={() => clearLocks([...selection])}
@@ -1229,6 +1329,7 @@ function ListTable() {
               {legCells("home", "home", locksOf(plan.home))}
             </tr>}
             {plan.items.map((it, i) => {
+              if (isMission && it.survey !== undefined) return inBlock(i) ? null : surveyRow(it, i);
               const def = commandDef(it.command);
               const hasLoc = def?.hasLocation ?? true;
               const hasAlt = def?.hasAlt ?? true;

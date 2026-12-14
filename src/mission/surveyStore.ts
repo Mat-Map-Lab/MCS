@@ -1,16 +1,19 @@
-// The PLAN screen's surveys: areas covered by a pattern of waypoints (mission/survey.ts). A survey
-// stays editable after its waypoints are in the mission: it remembers the rows it made (uids), and
-// changing its area or settings replaces those rows where they are, as one undo step. Detach
-// leaves the rows as plain waypoints. Surveys live in the mission document (PlanState.surveys),
-// so undo / redo takes a survey back with its waypoints; areas and settings are also kept in
-// settings, so they survive a restart (no longer tied to rows: the mission isn't kept).
+// The PLAN screen's surveys: areas covered by a pattern of waypoints (mission/survey.ts). In the
+// mission a survey is one block of rows, shown as one row in the table and as its path on the map
+// (no marker per waypoint); its rows are made from its area and settings, so a change here makes
+// them again where the block is, and rows can go before and after it but not inside it
+// (mission/surveyRows.ts). "Convert to waypoints" leaves its rows as plain, editable ones.
+// Surveys live in the mission document (PlanState.surveys), so undo / redo takes a survey back
+// with its rows; areas and settings are also kept in settings, so they survive a restart (not in
+// the mission then: the mission isn't kept).
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import type { KmlShape } from "../core/types";
 import { isPositional } from "./catalog";
 import { fenceShapes } from "./fence";
 import { type PlanItem, type PlanState, currentFamily, editMission, newPlanItems, newWaypoint, planStore } from "./planStore";
-import { type LatLonPair, type Survey, type SurveySettings, defaultSettings, surveyItems, surveyPath } from "./survey";
+import { type LatLonPair, type Survey, type SurveySettings, defaultSettings, surveyPath } from "./survey";
+import { surveyRowItems } from "./surveyRows";
 
 const KEY = "plan.surveys.v1";
 
@@ -19,20 +22,38 @@ export const getSurveys = () => surveysOf();
 export const getSurvey = (id: number | null) => (id === null ? undefined : surveysOf().find((v) => v.id === id));
 
 // ---------------------------------------------------------------- saved
-/** Kept in settings without their rows (the mission isn't kept across a restart). */
-const saved = getSetting<Omit<Survey, "uids">[]>(KEY, []);
+const isPair = (p: unknown): p is LatLonPair =>
+  Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === "number" && Number.isFinite(x)) && Math.abs(p[0]) <= 90;
+/** A saved survey as it can be used (a profile may carry anything): null if it can't. */
+function savedSurvey(v: unknown): Survey | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Partial<Survey>;
+  if (typeof o.id !== "number" || !Number.isInteger(o.id) || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
+  const st = o.settings && typeof o.settings === "object" ? o.settings : {};
+  const base = defaultSettings(100, 3);
+  // Only known settings, each of its default's type.
+  const settings = Object.fromEntries(
+    Object.entries(base).map(([k, d]) => {
+      const x = (st as Record<string, unknown>)[k];
+      return [k, typeof x === typeof d || (k === "start" && (x === "auto" || [0, 1, 2, 3].includes(x as number))) ? x : d];
+    }),
+  ) as unknown as SurveySettings;
+  return { id: o.id, name: typeof o.name === "string" ? o.name : `Survey ${o.id}`, area: o.area, settings };
+}
+/** Kept in settings (the mission isn't kept across a restart, so they come back not in it). */
+const saved = getSetting<unknown>(KEY, []);
 if (Array.isArray(saved) && saved.length && !planStore.get().surveys) {
-  planStore.set({
-    ...planStore.get(),
-    surveys: saved.map((v) => ({ ...v, settings: { ...defaultSettings(v.settings?.alt ?? 100, v.settings?.frame ?? 3), ...v.settings }, uids: [] })),
-  });
+  const ok = saved.map(savedSurvey).filter((v): v is Survey => v !== null);
+  const ids = new Set<number>();
+  const unique = ok.filter((v) => !ids.has(v.id) && !!ids.add(v.id));
+  if (unique.length) planStore.set({ ...planStore.get(), surveys: unique });
 }
 let lastSaved = planStore.get().surveys;
 planStore.subscribe(() => {
   const now = planStore.get().surveys;
   if (now === lastSaved) return;
   lastSaved = now;
-  setSetting(KEY, (now ?? []).map(({ uids: _uids, ...v }) => v));
+  setSetting(KEY, now ?? []);
 });
 
 // ---------------------------------------------------------------- selection / drawing
@@ -40,7 +61,11 @@ planStore.subscribe(() => {
 export const surveySelStore = createStore<number | null>(surveysOf()[0]?.id ?? null);
 /** The survey new map clicks add corners to (null = the next click starts a new survey). */
 export const surveyDrawingStore = createStore<number | null>(null);
-export const selectSurvey = (id: number | null) => surveySelStore.set(id);
+/** Select a survey; one whose area was being drawn stops being drawn. */
+export const selectSurvey = (id: number | null) => {
+  if (surveyDrawingStore.get() !== id) surveyDrawingStore.set(null);
+  surveySelStore.set(id);
+};
 // A survey taken away (delete, undo of its creation) stops being selected / drawn.
 planStore.subscribe(() => {
   const ids = new Set(surveysOf().map((v) => v.id));
@@ -48,61 +73,42 @@ planStore.subscribe(() => {
   if (surveyDrawingStore.get() !== null && !ids.has(surveyDrawingStore.get()!)) surveyDrawingStore.set(null);
 });
 
-// ---------------------------------------------------------------- the rows a survey made
-/** The survey's rows still in the mission, in list order, and where the first one is. */
-export function linkedRows(v: Survey, items: PlanItem[] = planStore.get().items): { at: number; rows: PlanItem[] } {
-  if (!v.uids.length) return { at: -1, rows: [] };
-  const mine = new Set(v.uids);
-  const at = items.findIndex((i) => mine.has(i.uid));
-  return { at, rows: items.filter((i) => mine.has(i.uid)) };
+// ---------------------------------------------------------------- its rows in the mission
+/** The survey's block of rows in the mission, and where it starts (-1: not in the mission). */
+export function surveyRows(id: number, items: readonly PlanItem[] = planStore.get().items): { at: number; rows: PlanItem[] } {
+  const at = items.findIndex((i) => i.survey === id);
+  return { at, rows: at < 0 ? [] : items.filter((i) => i.survey === id) };
 }
+export const inMission = (id: number, items: readonly PlanItem[] = planStore.get().items) => items.some((i) => i.survey === id);
 
-/** The point flown from just before position `at` of the mission (skipping rows in `skip`):
- *  the waypoint before it, or home. */
-function pointBefore(s: PlanState, at: number, skip: Set<number>): LatLonPair | null {
+/** The point flown from just before position `at` of the mission: the waypoint before it, or home. */
+function pointBefore(s: PlanState, at: number): LatLonPair | null {
   for (let i = Math.min(at, s.items.length) - 1; i >= 0; i--) {
     const it = s.items[i];
-    if (!skip.has(it.uid) && isPositional(it)) return [it.x, it.y];
+    if (isPositional(it)) return [it.x, it.y];
   }
   return s.home && (s.home.x !== 0 || s.home.y !== 0) ? [s.home.x, s.home.y] : null;
 }
 
-/** Where a survey not in the mission would go: after the selected row, else at the end. */
+/** Where a survey not in the mission would go: after the selected row (after its block, for a
+ *  survey's row), else at the end. */
 function insertAt(s: PlanState): number {
   const sel = s.items.findIndex((i) => i.uid === s.selected);
-  return sel < 0 ? s.items.length : sel + 1;
+  if (sel < 0) return s.items.length;
+  const g = s.items[sel].survey;
+  let at = sel + 1;
+  while (g !== undefined && at < s.items.length && s.items[at].survey === g) at++;
+  return at;
 }
 
-/** The survey's path as it would be flown where it is (in the mission) or would go. */
+/** The survey's path as it is flown where it is (in the mission) or would go. */
 export function pathOf(v: Survey, s: PlanState = planStore.get()) {
-  const { at } = linkedRows(v, s.items);
-  return surveyPath(v.area, v.settings, pointBefore(s, at >= 0 ? at : insertAt(s), new Set(v.uids)));
-}
-
-const itemsFor = (v: Survey, s: PlanState) => surveyItems(pathOf(v, s).points, v.settings, currentFamily(), newWaypoint);
-
-/** The mission with survey `v`'s rows replaced by what it makes now (where its first row is).
- *  A survey whose rows are all gone (deleted by hand) is no longer tied to any. */
-function regenerate(s: PlanState, v: Survey): Pick<PlanState, "items" | "surveys" | "selected" | "selection"> {
-  const { at, rows } = linkedRows(v, s.items);
-  if (!rows.length) return { items: s.items, surveys: replace(s, { ...v, uids: [] }), selected: s.selected, selection: s.selection };
-  const mine = new Set(v.uids);
-  const before = s.items.slice(0, at).filter((i) => !mine.has(i.uid));
-  const after = s.items.slice(at).filter((i) => !mine.has(i.uid));
-  const made = newPlanItems(itemsFor(v, s));
-  // No path now (a corner taken away leaving two, a spacing too fine): the rows stay as they
-  // were until it has one again; the editor says why.
-  if (!made.length) return { items: s.items, surveys: replace(s, v), selected: s.selected, selection: s.selection };
-  return {
-    items: [...before, ...made, ...after],
-    surveys: replace(s, { ...v, uids: made.map((i) => i.uid) }),
-    // Rows that were replaced can't stay selected.
-    selected: s.selected !== null && mine.has(s.selected) ? null : s.selected,
-    selection: s.selection.filter((u) => !mine.has(u)),
-  };
+  const { at } = surveyRows(v.id, s.items);
+  return surveyPath(v.area, v.settings, pointBefore(s, at >= 0 ? at : insertAt(s)));
 }
 
 const replace = (s: PlanState, v: Survey): Survey[] => surveysOf(s).map((x) => (x.id === v.id ? v : x));
+const rowMaker = () => ({ family: currentFamily(), waypoint: newWaypoint });
 
 // ---------------------------------------------------------------- edits (each one undo step)
 let nextName = 1;
@@ -118,7 +124,6 @@ export function newSurvey(area: LatLonPair[] = [], name?: string): number {
     name: name ?? `Survey ${nextName}`,
     area,
     settings: defaultSettings(getSetting("plan.defaultAlt", 100), getSetting("plan.defaultFrame", 3)),
-    uids: [],
   };
   editMission((s) => ({ surveys: [...surveysOf(s), v] }));
   selectSurvey(id);
@@ -126,63 +131,56 @@ export function newSurvey(area: LatLonPair[] = [], name?: string): number {
 }
 
 /**
- * Change a survey's name, area or settings. Its waypoints in the mission follow (`regen`; a drag
- * passes false until it ends). `record` false adds to the last undo step (a drag's later moves).
+ * Change a survey's name, area or settings. Its rows in the mission follow (made again where its
+ * block is). `record` false adds to the last undo step (a drag's later moves, wheel ticks).
  */
-export function updateSurvey(id: number, patch: { name?: string; area?: LatLonPair[]; settings?: Partial<SurveySettings> }, opts: { record?: boolean; regen?: boolean } = {}) {
+export function updateSurvey(id: number, patch: { name?: string; area?: LatLonPair[]; settings?: Partial<SurveySettings> }, opts: { record?: boolean } = {}) {
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
     if (!v) return {};
-    const next: Survey = { ...v, ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.area ? { area: patch.area } : {}), settings: { ...v.settings, ...patch.settings } };
-    return opts.regen === false ? { surveys: replace(s, next) } : regenerate(s, next);
+    return { surveys: replace(s, { ...v, ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.area ? { area: patch.area } : {}), settings: { ...v.settings, ...patch.settings } }) };
   }, opts.record ?? true);
 }
 
-/** Make the survey's waypoints again from what it is now (the end of a drag). */
-export function regenerateSurvey(id: number, record = true) {
-  editMission((s) => {
-    const v = surveysOf(s).find((x) => x.id === id);
-    return v ? regenerate(s, v) : {};
-  }, record);
-}
-
-/** Put a survey's waypoints in the mission: after the selected row, or at the end. */
+/** Put a survey in the mission, as one block: after the selected row, or at the end. Selects it. */
 export function addSurveyToMission(id: number) {
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
-    if (!v || linkedRows(v, s.items).rows.length) return {};
-    const made = newPlanItems(itemsFor(v, s));
-    if (!made.length) return {};
+    if (!v || inMission(id, s.items)) return {};
     const at = insertAt(s);
+    const made = newPlanItems(surveyRowItems(v, pointBefore(s, at), rowMaker())).map((r) => ({ ...r, survey: id }));
+    if (!made.length) return {};
     return {
       items: [...s.items.slice(0, at), ...made, ...s.items.slice(at)],
-      surveys: replace(s, { ...v, uids: made.map((i) => i.uid) }),
-      selected: made[made.length - 1].uid,
+      selected: made[0].uid,
       selection: made.map((i) => i.uid),
     };
   });
 }
 
-/** Leave the survey's waypoints in the mission as plain rows: changing the survey no longer touches them. */
-export function detachSurvey(id: number) {
+/** Turn the survey into plain waypoints and commands, edited one by one like any other rows. The
+ *  survey is done with (one undo step brings it back). */
+export function convertSurvey(id: number) {
   editMission((s) => {
-    const v = surveysOf(s).find((x) => x.id === id);
-    return v && v.uids.length ? { surveys: replace(s, { ...v, uids: [] }) } : {};
+    if (!surveysOf(s).some((x) => x.id === id)) return {};
+    return {
+      surveys: surveysOf(s).filter((x) => x.id !== id),
+      items: s.items.map((it) => (it.survey === id ? (({ survey: _s, ...rest }) => rest)(it) : it)),
+    };
   });
 }
 
-/** Delete a survey and the waypoints it made (one undo step). */
+/** Delete a survey and its rows in the mission (one undo step). */
 export function removeSurvey(id: number) {
   editMission((s) => {
-    const v = surveysOf(s).find((x) => x.id === id);
-    if (!v) return {};
-    const mine = new Set(v.uids);
+    if (!surveysOf(s).some((x) => x.id === id)) return {};
+    const gone = new Set(s.items.filter((i) => i.survey === id).map((i) => i.uid));
     return {
       surveys: surveysOf(s).filter((x) => x.id !== id),
-      ...(mine.size ? {
-        items: s.items.filter((i) => !mine.has(i.uid)),
-        selected: s.selected !== null && mine.has(s.selected) ? null : s.selected,
-        selection: s.selection.filter((u) => !mine.has(u)),
+      ...(gone.size ? {
+        items: s.items.filter((i) => !gone.has(i.uid)),
+        selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
+        selection: s.selection.filter((u) => !gone.has(u)),
       } : {}),
     };
   });
@@ -198,8 +196,8 @@ export function addCorner(id: number, lat: number, lon: number, after?: number) 
   updateSurvey(id, { area: a });
 }
 
-/** Move corner `i`; a drag records once (`record` on its first move) and makes the waypoints at its end (`regen`). */
-export function moveCorner(id: number, i: number, lat: number, lon: number, opts: { record?: boolean; regen?: boolean } = {}) {
+/** Move corner `i`; a drag records once (`record` on its first move, false after). */
+export function moveCorner(id: number, i: number, lat: number, lon: number, opts: { record?: boolean } = {}) {
   const a = [...areaOf(id)];
   if (!a[i]) return;
   a[i] = [lat, lon];

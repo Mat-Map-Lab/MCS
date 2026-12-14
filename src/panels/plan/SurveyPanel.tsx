@@ -1,8 +1,10 @@
 // Survey mode of the Mission panel (PLAN and the DATA screen): the survey areas, and the one editor
 // for a survey's settings. Each survey covers its area with lines, a crosshatch or concentric
-// rings of waypoints (mission/survey.ts); once added to the mission, every change here replaces its
-// waypoints where they are (mission/surveyStore.ts). The area is drawn and edited on the PLAN map.
-import { useMemo } from "react";
+// rings of waypoints (mission/survey.ts). In the mission it is one block of rows, one row in the
+// Mission table: every change here makes its rows again where the block is, and "Convert to
+// waypoints" leaves them as plain rows (mission/surveyStore.ts). The area is drawn and edited on
+// the PLAN map.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { distanceM } from "../../core/fields";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, toSI, useUnits } from "../../core/units";
@@ -13,8 +15,8 @@ import {
   type SurveyPattern, type SurveySettings, type Survey, MIN_SPACING, areaM2, longestEdgeAngle, startCornerNames,
 } from "../../mission/survey";
 import {
-  addSurveyToMission, detachSurvey, fenceAreas, linkedRows, newSurvey, overlayAreas, pathOf, removeSurvey, selectSurvey,
-  surveyDrawingStore, surveySelStore, updateSurvey,
+  addSurveyToMission, convertSurvey, fenceAreas, inMission, newSurvey, overlayAreas, pathOf, removeSurvey, selectSurvey,
+  surveyDrawingStore, surveyRows, surveySelStore, updateSurvey,
 } from "../../mission/surveyStore";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { formatTotal } from "./MissionStatus";
@@ -67,18 +69,19 @@ export function SurveyPanel() {
         {surveys.length > 0 && (
           <div className="survey-list" role="listbox" aria-label="Surveys">
             {surveys.map((v) => {
-              const inMission = linkedRows(v, plan.items).rows.length > 0;
+              const added = inMission(v.id, plan.items);
               return (
                 <button key={v.id} role="option" aria-selected={v.id === selId} className={v.id === selId ? "active" : ""} onClick={() => selectSurvey(v.id)}
-                  title={inMission ? "Its waypoints are in the mission" : "Not in the mission yet (shown dashed on the map)"}>
-                  <span className={`survey-dot ${inMission ? "in" : ""}`} />
+                  title={added ? "In the mission" : "Not in the mission yet (shown dashed on the map)"}>
+                  <span className={`survey-dot ${added ? "in" : ""}`} />
                   {v.name}
                 </button>
               );
             })}
           </div>
         )}
-        {sel ? <SurveyEditor survey={sel} /> : (
+        {/* Keyed: a Delete asked for one survey isn't confirmed on the next. */}
+        {sel ? <SurveyEditor key={sel.id} survey={sel} /> : (
           <div className="panel-empty">
             No surveys. <b>+ New survey</b> and click the map for each corner of the area, or start from a fence or KML polygon. Then pick
             a pattern (lines, crosshatch or rings), spacing and altitude, and <b>Add to mission</b>.
@@ -108,8 +111,8 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const lines = s.pattern !== "concentric";
   const path = useMemo(() => pathOf(v, plan), [v, plan]);
   const corners = useMemo(() => startCornerNames(v.area, s), [v.area, s]);
-  const { rows } = linkedRows(v, plan.items);
-  const firstRow = rows.length ? plan.items.indexOf(rows[0]) + 1 : 0;
+  const { at, rows } = surveyRows(v.id, plan.items);
+  const firstRow = at + 1;
   const length = path.points.reduce((a, p, i) => (i ? a + distanceM(path.points[i - 1][0], path.points[i - 1][1], p[0], p[1]) : 0), 0);
   const area = areaM2(v.area);
   const shortUnit = units.short === "ft" ? "ft" : "m";
@@ -121,14 +124,17 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
     <div className="survey-editor">
       <div className="survey-form">
         <label>Name</label>
-        <input type="text" className="survey-name" value={v.name} onChange={(e) => updateSurvey(v.id, { name: e.target.value }, { regen: false })} />
+        <NameField value={v.name} onChange={(name) => updateSurvey(v.id, { name })} />
 
         <label>Area</label>
         <span>
           {v.area.length} corner{v.area.length === 1 ? "" : "s"}{v.area.length >= 3 && <span className="muted"> · {areaText}</span>}{" "}
           <button className={drawing === v.id ? "active" : ""} onClick={() => surveyDrawingStore.set(drawing === v.id ? null : v.id)}
             title={drawing === v.id ? "Stop adding corners (Esc)" : "Click the map to add corners at the end of this area (drag a corner to move it; ⊕ on an edge inserts one; right-click a corner to delete it)"}>
-            {drawing === v.id ? "Finish corners" : "Add corners"}
+            <span className="size-stack">
+              <span>{drawing === v.id ? "Finish corners" : "Add corners"}</span>
+              <span className="size-hidden" aria-hidden>Finish corners</span>
+            </span>
           </button>
         </span>
 
@@ -211,24 +217,52 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
             <span>Length <b>{formatTotal(length, units)}</b></span>
           </>
         )}
-        {rows.length > 0 && <span>In the mission: rows <b>{firstRow}–{firstRow + rows.length - 1}</b></span>}
+        {rows.length > 0 && <span>In the mission: one row, items <b>{firstRow}–{firstRow + rows.length - 1}</b></span>}
       </div>
 
       <div className="survey-actions">
         {rows.length ? (
-          <button onClick={() => detachSurvey(v.id)}
-            title="Keep the waypoints as plain mission rows (edit them by hand); changing this survey no longer touches them">Detach waypoints</button>
+          <ConvertButton id={v.id} />
         ) : (
           <button className="primary" disabled={!!path.problem} onClick={() => addSurveyToMission(v.id)}
-            title="Put the survey's waypoints in the mission after the selected row (or at the end). Changing the survey afterwards replaces them where they are">
+            title="Put the survey in the mission after the selected row (or at the end), as one row. Waypoints and commands can go before and after it; changing the survey afterwards makes its waypoints again where it is">
             Add to mission
           </button>
         )}
         <ConfirmButton confirmId="delete" label="Delete survey" confirmLabel="Delete it?"
           title={rows.length ? `Delete this survey and its ${rows.length} rows in the mission (Undo brings them back)` : "Delete this survey (Undo brings it back)"}
           onConfirm={() => removeSurvey(v.id)} />
-        {rows.length > 0 && <span className="muted">Editing a survey row by hand: Detach first, or the next change here replaces it.</span>}
+        {rows.length > 0 && <span className="muted">To edit its waypoints one by one, convert it to waypoints.</span>}
       </div>
     </div>
+  );
+}
+
+/** "Convert to waypoints": the survey's rows become plain mission rows and the survey is done
+ *  with (Undo brings it back). Also on the survey's row in the Mission table. */
+export function ConvertButton({ id, compact }: { id: number; compact?: boolean }) {
+  return (
+    <button onClick={() => convertSurvey(id)}
+      title="Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)">
+      {compact ? "Convert" : "Convert to waypoints"}
+    </button>
+  );
+}
+
+/** The survey's name: typed into a field of its own, so a keystroke isn't undone by the
+ *  throttled snapshot the editor reads (a name changed elsewhere, or by Undo, shows when the
+ *  field isn't being typed in). */
+function NameField({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const [text, setText] = useState(value);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current?.ownerDocument.activeElement !== ref.current) setText(value);
+  }, [value]);
+  return (
+    <input ref={ref} type="text" className="survey-name" value={text} onBlur={() => setText(value)}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value);
+      }} />
   );
 }

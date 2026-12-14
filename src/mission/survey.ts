@@ -47,9 +47,6 @@ export interface Survey {
   /** The area's corners, in order (not closed: the last joins the first). */
   area: LatLonPair[];
   settings: SurveySettings;
-  /** Mission rows (uids) this survey made, in order. Empty: not in the mission (only previewed).
-   *  Editor state: not saved, cleared when the mission is replaced. */
-  uids: number[];
 }
 
 /** Settings of a new survey (altitude and frame come from the plan's defaults). */

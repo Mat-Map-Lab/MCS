@@ -6,8 +6,8 @@ import { type GeoJSONSource, type Map as MlMap, type PointLike, Marker, Mercator
 import type { LatLonPair, Survey } from "../../mission/survey";
 import { onStyleReady } from "./styleReady";
 
-/** Map layers take a color, not a CSS variable (like the fence's green / red). */
-const COLOR = "#ff9f43";
+/** Map layers take a color, not a CSS variable: the theme's --survey, read when the layers are made. */
+const surveyColor = () => getComputedStyle(document.documentElement).getPropertyValue("--survey").trim() || "#ff9f43";
 /** ⊕ markers are hidden on edges shorter than this on screen. */
 const MIN_EDGE_PX = 40;
 
@@ -38,6 +38,7 @@ export class SurveyOverlay {
     map.on("zoom", this.onZoom);
     onStyleReady(map, () => {
       if (!map.getSource(this.src)) {
+        const COLOR = surveyColor();
         map.addSource(this.src, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         map.addLayer({
           id: `${this.src}-fill`, type: "fill", source: this.src, filter: ["==", ["get", "kind"], "area"],
