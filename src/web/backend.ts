@@ -35,7 +35,9 @@ const handlers: Handlers = {
   tile_policy: () => NO_COMMERCIAL,
   set_commercial_tiles: () => NO_COMMERCIAL,
   set_custom_tile_servers: ({ servers }) => (servers.length ? Promise.reject(desktopOnly("Your own tile servers")) : undefined),
-  set_data_dir: () => ({ dir: "", defaultDir: "", exists: false, mapLayers: [], terrainTiles: null }),
+  set_data_dir: () => ({ dir: "", defaultDir: "", exists: false, mapLayers: [], terrainTiles: null, terrariumTiles: null }),
+  // The web planner always reads the Terrain Tiles (terrain.ts): the desktop app's choice is ignored.
+  set_terrain_settings: () => undefined,
   move_cursor_by: () => undefined,
 
   // The app around PLAN.

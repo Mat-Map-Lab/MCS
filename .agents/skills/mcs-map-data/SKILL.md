@@ -1,6 +1,6 @@
 ---
 name: mcs-map-data
-description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads in tiles.rs, the FAA VFR sectional chart and its editions, the overlay menu, the IEM / NOAA weather radar and loop overlays (memory-only frames), a user's overlay server, or SRTM terrain (Ground readout, SITL home altitude, Terrain overlay)."
+description: "Use when changing the map and terrain data folder, the tile cache layout, tile downloads in tiles.rs, the FAA VFR sectional chart and its editions, the overlay menu, the IEM / NOAA weather radar and loop overlays (memory-only frames), a user's overlay server, or terrain (SRTM or AWS Terrain Tiles: Ground readout, mission checks, SITL home, Terrain overlay)."
 ---
 
 # Map and terrain data
@@ -48,15 +48,12 @@ dropped once older than the loop. NOAA frames are pinned by raster id, never `ti
 reach the newest raster); 512 px. Radar loops preload only while playing. Refused (429, radar 403): the
 gate (`mcs_net::backoff`).
 
-## Terrain (SRTM)
+## Terrain
 
-`src-tauri/crates/mcs-map/src/srtm.rs`: elevation from the `.hgt` cache (folder switchable:
-`set_dir`). `lookup(lat, lon, fetch)` downloads missing 1° squares as Mission Planner does
-(terrain.ardupilot.org SRTM1 then SRTM3, one at a time ≥ 1 s apart, listings cached a week in
-MP's format, ocean = on no list; none while offline: `set_online`, the gate). Never blocks:
-answers `Downloading`, ask again. The cursor readout (`CursorReadout`, both
-maps) does one lookup at a time and downloads a missing square only at tile level ≥ 9 (user
-choice; MP uses 7), re-asking every 1 s meanwhile. Zoom levels shown to the user
-are tile levels (`tileZoom` in baseMap = MapLibre zoom + 1).
-
-Terrain overlay: `terrain_heatmap.rs`.
+One setting (SYSTEM > Settings > Map and terrain data, `src/core/terrainSource.ts`) picks SRTM
+(`srtm.rs`, the default; downloads as Mission Planner does, see its header) or the AWS Terrain
+Tiles (`terrain_tiles.rs`, `<data>\terrarium`), in `src-tauri/crates/mcs-map/src/`. Every lookup
+names its use and goes through `terrain_source.rs`, where the other may fill gaps per use (off
+by default). Plugins always get the SRTM folder. Never blocks: answers `Downloading`, ask again.
+`CursorReadout` downloads only at tile level ≥ 9 (user choice; MP uses 7), one lookup at a
+time. Levels shown are tile levels (`tileZoom` = MapLibre zoom + 1). Overlay: `terrain_heatmap.rs`.

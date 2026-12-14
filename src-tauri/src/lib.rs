@@ -38,7 +38,7 @@ use mcs_vehicle::link::{self, LinkConfig, PortInfo};
 use mcs_vehicle::modes::{self, ModeInfo};
 use mcs_vehicle::relay::{RelayConfig, RelayStatus};
 use mcs_vehicle::sitl::Sitl;
-use mcs_map::srtm::Srtm;
+use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
 use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
 use mcs_map::tiles::TileStore;
 use tauri::http::Response;
@@ -55,8 +55,9 @@ const TRAFFIC_PERIOD: Duration = Duration::from_millis(500);
 pub(crate) struct AppState {
     pub hub: Arc<Hub>,
     pub tiles: Arc<TileStore>,
-    pub srtm: Arc<Srtm>,
-    /// The maps' "Terrain" overlay (tiles from `srtm`'s folder).
+    /// Ground heights: SRTM or the AWS Terrain Tiles, as the user chose (SYSTEM > Settings).
+    pub terrain: Arc<TerrainSources>,
+    /// The maps' "Terrain" overlay (from `terrain`).
     pub heatmap: Arc<TerrainHeatmap>,
     pub sitl: Arc<Sitl>,
     /// Only one mission transfer at a time.
@@ -343,6 +344,8 @@ struct DataDirInfo {
     map_layers: Option<Vec<String>>,
     /// Terrain `.hgt` tiles; `null` = no `srtm` folder there.
     terrain_tiles: Option<usize>,
+    /// AWS Terrain Tiles (`terrarium\<z>\<x>\<y>.png`); `null` = no `terrarium` folder there.
+    terrarium_tiles: Option<usize>,
 }
 
 /// Choose the data folder map tiles and terrain are read from (and downloaded tiles written
@@ -350,7 +353,7 @@ struct DataDirInfo {
 /// the folder holds, so the UI can show whether it is the right one.
 #[tauri::command]
 async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result<DataDirInfo, String> {
-    let (tiles, srtm) = (state.tiles.clone(), state.srtm.clone());
+    let (tiles, terrain) = (state.tiles.clone(), state.terrain.clone());
     tauri::async_runtime::spawn_blocking(move || {
         let default_dir = mcs_map::tiles::default_data_dir();
         let dir = match dir.as_deref().map(str::trim) {
@@ -358,18 +361,26 @@ async fn set_data_dir(state: State<'_, AppState>, dir: Option<String>) -> Result
             _ => default_dir.clone(),
         };
         tiles.set_root(mcs_map::tiles::cache_dir_in(&dir));
-        let srtm_dir = mcs_map::srtm::dir_in(&dir);
-        srtm.set_dir(srtm_dir.clone());
+        terrain.set_data_dir(&dir);
         DataDirInfo {
             exists: dir.is_dir(),
             map_layers: tiles.layers_present(),
-            terrain_tiles: mcs_map::srtm::count_tiles(&srtm_dir),
+            terrain_tiles: mcs_map::srtm::count_tiles(&mcs_map::srtm::dir_in(&dir)),
+            terrarium_tiles: mcs_map::terrain_tiles::count_tiles(&mcs_map::terrain_tiles::dir_in(&dir)),
             dir: dir.display().to_string(),
             default_dir: default_dir.display().to_string(),
         }
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+/// Which terrain answers ground heights, and where the other may fill its gaps (SYSTEM >
+/// Settings > Map and terrain data; the UI sends the saved choice as it starts).
+#[tauri::command]
+async fn set_terrain_settings(state: State<'_, AppState>, settings: TerrainSettings) -> Result<(), String> {
+    state.terrain.set_settings(settings);
+    Ok(())
 }
 
 // ------------------------------------------------------------------ events to the UI
@@ -426,14 +437,14 @@ pub(crate) struct VehicleFound(u8);
 #[serde(transparent)]
 pub(crate) struct GcsMessage(mcs_vehicle::hub::StatusText);
 
-/// Ground heights for the vehicles' terrain requests: the SRTM folder, downloading missing
-/// squares as the Ground readout does (unless MCS is offline).
-fn terrain_source(srtm: Arc<Srtm>) -> mcs_vehicle::terrain::TerrainSource {
+/// Ground heights for the vehicles' terrain requests: the terrain the user chose (use
+/// "Vehicle"), downloading what is missing as the Ground readout does (unless MCS is offline).
+fn terrain_source(terrain: Arc<TerrainSources>) -> mcs_vehicle::terrain::TerrainSource {
     use mcs_map::srtm::{Terrain, tile_name};
     use mcs_vehicle::terrain::{GroundHeight, TerrainGap};
     Arc::new(move |lat, lon| {
         let gap = |gap| GroundHeight::Unavailable { area: tile_name(lat.floor() as i32, lon.floor() as i32), gap };
-        match srtm.lookup(lat, lon, true) {
+        match terrain.lookup(TerrainUse::Vehicle, lat, lon, true).terrain {
             Terrain::Height(h) => GroundHeight::Height(h),
             Terrain::Ocean => GroundHeight::Height(0.0),
             Terrain::Downloading => gap(TerrainGap::Downloading),
@@ -821,8 +832,8 @@ pub fn run() {
     net::init();
 
     let tiles = Arc::new(TileStore::at_default_dir());
-    let srtm = Arc::new(Srtm::at_default_dir());
-    let heatmap = Arc::new(TerrainHeatmap::new(srtm.clone()));
+    let terrain = Arc::new(TerrainSources::at_default_dir());
+    let heatmap = Arc::new(TerrainHeatmap::new(terrain.clone()));
     let (tiles_for_protocol, heatmap_for_protocol) = (tiles.clone(), heatmap.clone());
 
     tauri::Builder::default()
@@ -849,7 +860,7 @@ pub fn run() {
             startup::mark("rust:window-created");
             let handle = app.handle().clone();
             let hub = Arc::new(Hub::new(move |e| forward_event(&handle, e)));
-            hub.set_terrain_source(Some(terrain_source(srtm.clone())));
+            hub.set_terrain_source(Some(terrain_source(terrain.clone())));
             // Telemetry logs are recorded by default (Mission Planner does too); the UI sends the
             // user's choice (SYSTEM > Settings) as it starts.
             hub.set_log_dir(Some(tlog::default_dir(app.handle())));
@@ -883,7 +894,7 @@ pub fn run() {
             app.manage(AppState {
                 hub,
                 tiles,
-                srtm,
+                terrain,
                 heatmap,
                 // Simulators shipped with the installer ($INSTDIR\sitl; tauri.conf.json resources).
                 sitl: Arc::new(match app.path().resource_dir() {
@@ -999,6 +1010,7 @@ pub fn run() {
             plan::change_altitude,
             plan::fly_to,
             set_data_dir,
+            set_terrain_settings,
             sim::sitl_start,
             sim::sitl_stop,
             sim::sitl_status,

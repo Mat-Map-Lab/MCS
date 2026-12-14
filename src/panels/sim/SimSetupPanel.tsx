@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { terrainStore } from "../../core/terrainSource";
 import { useStore } from "../../core/store";
 import { logMessage } from "../../core/telemetry";
 import type { SitlChannel, SitlFrame, SitlFrameInfo } from "../../core/types";
@@ -52,18 +53,19 @@ export function SimSetupPanel() {
   const [ground, setGround] = useState<number | null | undefined>(undefined);
   const sitl = useStore(sitlStore);
 
-  // The terrain height at home (again if the data folder changes).
+  // The terrain height at home (again if the data folder or the terrain source changes).
   const dataDir = useStore(dataDirStore).info?.dir;
+  const terrain = useStore(terrainStore);
   useEffect(() => {
     let canceled = false;
     api
-      .terrainElevations([[opts.homeLat, opts.homeLon]])
+      .terrainElevations([[opts.homeLat, opts.homeLon]], "sitl")
       .then(([h]) => !canceled && setGround(h))
       .catch(() => !canceled && setGround(null));
     return () => {
       canceled = true;
     };
-  }, [opts.homeLat, opts.homeLon, dataDir]);
+  }, [opts.homeLat, opts.homeLon, dataDir, terrain]);
 
   const start = async () => {
     sitlStore.update((s) => ({ ...s, starting: true, log: [] }));

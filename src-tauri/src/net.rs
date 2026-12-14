@@ -53,7 +53,7 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>) {
 pub(crate) fn apply_state(state: &AppState, s: NetworkState) {
     let online = s != NetworkState::Off;
     state.tiles.set_online(online);
-    state.srtm.set_online(online);
+    state.terrain.set_online(online);
 }
 
 #[tauri::command]

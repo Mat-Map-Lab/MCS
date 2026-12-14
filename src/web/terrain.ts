@@ -16,8 +16,10 @@ const KEEP = 48;
  *  coastal water above it reads as small negative heights. */
 const SEA_BELOW = -500;
 
-export const TERRAIN_ATTRIBUTION =
-  'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen; <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">sources</a>)';
+/** Their credit (the desktop app's Terrain overlay uses it too, core/terrainSource.ts). */
+export const TERRAIN_TILES_CREDIT =
+  '<a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (Mapzen; <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">sources</a>)';
+export const TERRAIN_ATTRIBUTION = `Terrain: ${TERRAIN_TILES_CREDIT}`;
 
 const tiles = new Map<string, Float32Array>();
 const loading = new Map<string, Promise<Float32Array | null>>();
@@ -76,7 +78,7 @@ function tile(x: number, y: number, fetchIt: boolean): Float32Array | Promise<Fl
 /** Ground elevation (m AMSL) at a point, bilinear between pixels; `fetch`: download its tile if
  *  it isn't here yet (else "missing"). */
 export async function terrainAt(lat: number, lon: number, fetchIt: boolean): Promise<TerrainAt> {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return { elevation: null, status: "missing" };
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return { elevation: null, status: "missing", dataset: "terrainTiles" };
   const n = 2 ** LEVEL;
   const wx = (((lon + 180) / 360) % 1 + 1) % 1 * n * SIZE;
   const s = Math.sin((lat * Math.PI) / 180);
@@ -94,8 +96,10 @@ export async function terrainAt(lat: number, lon: number, fetchIt: boolean): Pro
     return h ? h[(cy % SIZE) * SIZE + (wrapped % SIZE)] : null;
   };
   const v = await Promise.all([at(x0, y0), at(x0 + 1, y0), at(x0, y0 + 1), at(x0 + 1, y0 + 1)]);
-  if (v.some((x) => x === null)) return { elevation: null, status: fetchIt ? "offline" : "missing" };
+  if (v.some((x) => x === null)) return { elevation: null, status: fetchIt ? "offline" : "missing", dataset: "terrainTiles" };
   const [a, b, c, d] = v as number[];
   const h = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-  return h < SEA_BELOW ? { elevation: 0, status: "ocean" } : { elevation: Math.round(h * 10) / 10, status: "ok" };
+  return h < SEA_BELOW
+    ? { elevation: 0, status: "ocean", dataset: "terrainTiles" }
+    : { elevation: Math.round(h * 10) / 10, status: "ok", dataset: "terrainTiles" };
 }

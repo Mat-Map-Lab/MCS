@@ -28,6 +28,7 @@ import { type JumpLine, missionJumps } from "./jumps";
 import { type RadiusCircle, destination } from "./radii";
 import { type Pt, SPLINE_WAYPOINT, type SplineEnd, flownThrough, splineCurve } from "./spline";
 import { missionTangents } from "./tangents";
+import { terrainStore } from "../core/terrainSource";
 
 /** One end of a leg, as the mission stores it. */
 export interface LegEnd {
@@ -131,7 +132,7 @@ export function legSlopes(samples: readonly Sample[], z: readonly number[]): Ter
 /** Closer to the ground than this is marked (yellow; below it, red) by default. ArduPilot has no
  *  parameter for it: ~100 ft. The user's own: SYSTEM > Settings > Mission planning (`useClearance`). */
 export const CLEARANCE_M = 30;
-/** The caution distance (m above the SRTM surface), setting key. */
+/** The caution distance (m above the terrain surface), setting key. */
 export const CLEARANCE_KEY = "plan.clearance";
 /** The largest caution distance taken (m): more would mark every leg of a normal mission. */
 export const CLEARANCE_MAX_M = 1000;
@@ -832,6 +833,16 @@ const NO_DATA_MS = 30_000;
 // Back online: what was missing may download now (subscribed before any hook, so it is
 // forgotten before they look again).
 mapsOnlineAgainStore.subscribe(() => noData.clear());
+/** Bumped when the terrain source changes: answers to lookups asked before it are dropped. */
+let terrainEpoch = 0;
+// Another terrain source (SYSTEM > Settings > Map and terrain data): every height looked up came
+// from the old one. Forgotten, and every view looks again.
+terrainStore.subscribe(() => {
+  terrainEpoch++;
+  ground.clear();
+  noData.clear();
+  for (const l of cacheListeners) l();
+});
 /** While a square downloads, ask again this often (as the Ground readout). */
 const RETRY_MS = 1500;
 /** Every mounted useGroundLookup: told when an answer lands in the cache, so a view whose own
@@ -872,8 +883,8 @@ export function groundNear(lat: number, lon: number): number | null {
   return best;
 }
 
-/** Looks the ground up under `points` (on the sample grid: `legSamples`), downloading SRTM squares
- *  when the maps are online; one request at a time, asking again while a square downloads. Read
+/** Looks the ground up under `points` (on the sample grid: `legSamples`) in the terrain chosen for
+ *  mission checks (core/terrainSource.ts), downloading what is missing when the maps are online; one request at a time, asking again while a square downloads. Read
  *  the answers with `groundAt`; the number returned changes whenever one arrives. Shared by every
  *  user (the mission table, the Mission Graph): one cache for the session. */
 export function useGroundLookup(points: readonly { lat: number; lon: number }[]): number {
@@ -916,7 +927,9 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
     // An answer asked for before the maps went back online may say "offline": not kept as no
     // data (it would hide the square again after the clear), and the points are looked at again.
     const askedOnline = mapsOnlineAgainStore.get();
-    const markNoData = (sq: string) => mapsOnlineAgainStore.get() === askedOnline && noData.set(sq, Date.now() + NO_DATA_MS);
+    const epoch = terrainEpoch;
+    const markNoData = (sq: string) => epoch === terrainEpoch && mapsOnlineAgainStore.get() === askedOnline && noData.set(sq, Date.now() + NO_DATA_MS);
+    const keep = (lat: number, lon: number, h: number) => epoch === terrainEpoch && ground.set(keyOf(lat, lon), h);
     (async () => {
       let retry = false;
       const before = ground.size;
@@ -925,19 +938,19 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
         // desktop's old Online box, handed to Rust once): nothing downloads while it is off. If it
         // couldn't be sent while off: nothing asked (treated as no data for a while).
         if (!(await mayLookUp())) throw new Error("the saved online setting isn't in force");
-        const heights = await api.terrainElevations(asked);
+        const heights = await api.terrainElevations(asked, "mission");
         const unknown = new Map<string, [number, number]>();
         asked.forEach(([lat, lon], k) => {
           const h = heights[k];
-          if (h !== null && h !== undefined) ground.set(keyOf(lat, lon), h);
+          if (h !== null && h !== undefined) keep(lat, lon, h);
           else unknown.set(squareOf(lat, lon), [lat, lon]);
         });
         // Why a square has no answer: still downloading (ask again soon) or no data at all.
         for (const [sq, [lat, lon]] of unknown) {
-          const t = await api.terrainAt(lat, lon, true);
+          const t = await api.terrainAt(lat, lon, true, "mission");
           if (t.status === "downloading") retry = true;
           else if (t.elevation === null) markNoData(sq);
-          else ground.set(keyOf(lat, lon), t.elevation);
+          else keep(lat, lon, t.elevation);
         }
       } catch {
         // Not running in the app (tests) or the lookup failed: treat as no data for a while.
