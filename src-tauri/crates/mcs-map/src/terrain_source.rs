@@ -133,6 +133,9 @@ impl TerrainSources {
         if *cur != s {
             *cur = s;
             self.revision.fetch_add(1, Ordering::Relaxed);
+            // A waiting tile doesn't say which use asked for it: none goes out unless a use the
+            // new setting still lets read Terrain Tiles asks for it again.
+            self.tiles.cancel_waiting();
         }
     }
 
@@ -256,6 +259,21 @@ mod tests {
         // Only where the setting allows it.
         s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
         assert_eq!(s.elevation(TerrainUse::Sitl, 41.5, -87.5), None);
+        let _ = std::fs::remove_dir_all(data);
+    }
+
+    #[test]
+    fn a_setting_change_drops_the_tiles_waiting_their_turn() {
+        let (s, data) = sources("waiting");
+        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } });
+        let key = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, -33.9, 151.2).unwrap().key;
+        s.tiles().pretend_waiting(key);
+        // The same setting again: nothing changes.
+        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } });
+        assert_eq!(s.tiles().waiting(), 1);
+        // Vehicle gap filling off, Maps on: the waiting tile may have been the vehicle's.
+        s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        assert_eq!(s.tiles().waiting(), 0);
         let _ = std::fs::remove_dir_all(data);
     }
 

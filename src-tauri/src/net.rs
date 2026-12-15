@@ -86,11 +86,13 @@ pub(crate) async fn net_set_group(group: ServiceGroup, setting: GroupSetting) ->
 /// old address didn't have are asked for again.
 #[tauri::command]
 pub(crate) async fn net_set_mirror(state: State<'_, AppState>, service: Service, base: Option<String>) -> Result<(), String> {
-    mcs_net::config::set_mirror(service, base)?;
-    if service == Service::TerrainTiles {
+    let before = mcs_net::config::mirror(service);
+    let result = mcs_net::config::set_mirror(service, base);
+    // In force even when it couldn't be saved.
+    if service == Service::TerrainTiles && mcs_net::config::mirror(service) != before {
         state.terrain.tiles().forget_misses();
     }
-    Ok(())
+    result
 }
 
 /// The user's answer to a `net-ask` question.

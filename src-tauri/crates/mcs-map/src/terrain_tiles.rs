@@ -100,6 +100,9 @@ struct FetchState {
     failed: HashMap<TileKey, Instant>,
     enabled: bool,
     workers: usize,
+    /// Goes up when the folder or the server's address changes: what a download started before
+    /// found no longer counts.
+    generation: u64,
 }
 
 impl TerrainTiles {
@@ -119,6 +122,7 @@ impl TerrainTiles {
                     failed: HashMap::new(),
                     enabled: true,
                     workers: 0,
+                    generation: 0,
                 }),
                 wake: Condvar::new(),
                 base: base.trim_end_matches('/').to_string(),
@@ -149,6 +153,7 @@ impl TerrainTiles {
             f.dir = dir;
             f.queue.clear();
             f.failed.clear();
+            f.generation += 1;
         }
     }
 
@@ -171,12 +176,31 @@ impl TerrainTiles {
         let mut f = self.fetch.state.lock().unwrap();
         f.absent.clear();
         f.failed.clear();
+        f.generation += 1;
+    }
+
+    /// Drop the downloads waiting their turn (the terrain setting changed: the use that asked
+    /// for one may no longer allow Terrain Tiles; a use that still does asks again).
+    pub fn cancel_waiting(&self) {
+        self.fetch.state.lock().unwrap().queue.clear();
     }
 
     /// Tests: tile `key` reads as being downloaded, with no network.
     #[cfg(test)]
     pub(crate) fn pretend_downloading(&self, key: TileKey) {
         self.fetch.state.lock().unwrap().active.insert(key);
+    }
+
+    /// Tests: tile `key` waits its turn to be downloaded (no worker takes it).
+    #[cfg(test)]
+    pub(crate) fn pretend_waiting(&self, key: TileKey) {
+        self.fetch.state.lock().unwrap().queue.push_back(key);
+    }
+
+    /// Tests: downloads waiting their turn.
+    #[cfg(test)]
+    pub(crate) fn waiting(&self) -> usize {
+        self.fetch.state.lock().unwrap().queue.len()
     }
 
     /// Goes up each time a downloaded tile has arrived.
@@ -289,22 +313,22 @@ impl Fetcher {
     /// A download thread: the newest request first (the view the user looks at now).
     fn run(&self) {
         loop {
-            let (key, dir) = {
+            let (key, dir, generation) = {
                 let mut f = self.state.lock().unwrap();
                 while f.queue.is_empty() {
                     f = self.wake.wait(f).unwrap();
                 }
                 let key = f.queue.pop_back().expect("not empty");
                 f.active.insert(key);
-                (key, f.dir.clone())
+                (key, f.dir.clone(), f.generation)
             };
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, &dir)))
                 .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
             let mut f = self.state.lock().unwrap();
             f.active.remove(&key);
-            // The folder changed while downloading: what failed belongs to the old one, and the
-            // queue now holds the new one's work.
-            let stale = f.dir != dir;
+            // The folder or the server's address changed while downloading: what failed belongs to
+            // the old one, and the queue now holds the new one's work.
+            let stale = f.generation != generation;
             match result {
                 Ok(()) => {}
                 Err(_) if stale => {}
@@ -587,6 +611,47 @@ pub(crate) mod tests {
         // Downloads off: missing tiles say so instead of queueing.
         t.set_online(false);
         assert_eq!(t.lookup(-33.9, 151.2, true), Terrain::Offline);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_miss_from_before_a_mirror_change_does_not_count() {
+        // A server that answers 404, each answer held until the test lets it go.
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}/terrarium", listener.local_addr().unwrap());
+        let (go, wait) = std::sync::mpsc::channel::<()>();
+        let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let asked2 = asked.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let mut buf = [0u8; 1024];
+                let _ = stream.read(&mut buf);
+                asked2.fetch_add(1, Ordering::SeqCst);
+                if wait.recv().is_err() {
+                    return;
+                }
+                let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            }
+        });
+        let dir = scratch("mirror");
+        let t = TerrainTiles::with_server(dir.clone(), &base);
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
+        let t0 = Instant::now();
+        while asked.load(Ordering::SeqCst) == 0 && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // The mirror changes while the old address is still answering.
+        t.forget_misses();
+        go.send(()).unwrap();
+        while t.lookup(47.6, -122.3, false) == Terrain::Downloading && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        // Its 404 is not remembered: the tile is asked for again.
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
+        go.send(()).unwrap();
+        assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Missing);
+        assert_eq!(asked.load(Ordering::SeqCst), 2);
         let _ = std::fs::remove_dir_all(dir);
     }
 
