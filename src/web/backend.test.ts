@@ -78,6 +78,15 @@ describe("web planner backend", () => {
     expect(canWriteBack(path)).toBe(false);
   });
 
+  it("forgets a save target it couldn't write to", async () => {
+    const { canWriteBack } = await import("./files");
+    const handle = { name: "denied.waypoints", createWritable: () => Promise.reject("not allowed") } as unknown as FileSystemFileHandle;
+    const path = addSaveTarget("denied.waypoints", handle);
+    answer = () => Promise.resolve("QGC WPL 110\r\n");
+    await expect(call("mission_save_file", { path, mission: EMPTY })).rejects.toBe("not allowed");
+    expect(canWriteBack(path)).toBe(false);
+  });
+
   it("keeps the plan in the browser's storage and restores it with mcs-web", async () => {
     localStorage.clear();
     expect(await call("plan_restore", {})).toEqual({ plan: null, problem: null });

@@ -41,9 +41,15 @@ export async function writeFile(path: string, contents: string | Uint8Array): Pr
   files.set(path, bytes);
   const handle = targets.get(path);
   if (handle) {
-    const w = await handle.createWritable();
-    await w.write(new Blob([bytes as BlobPart]));
-    await w.close();
+    try {
+      const w = await handle.createWritable();
+      await w.write(new Blob([bytes as BlobPart]));
+      await w.close();
+    } catch (e) {
+      // Not written: this name no longer stands for that file (a later Save asks again).
+      if (targets.get(path) === handle) targets.delete(path);
+      throw e;
+    }
     return;
   }
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" }));

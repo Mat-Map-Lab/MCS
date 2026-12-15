@@ -191,15 +191,16 @@ pub fn waypoints_losses(p: &PlanFile, kinds: &[MissionKind]) -> Vec<String> {
     if !p.overlays.is_empty() {
         warn.push("Map overlays aren't in .waypoints files.".into());
     }
+    // Every .waypoints file carries home (list_as_waypoints), so its locks are lost with any list.
     let locked = |k: MissionKind| {
-        let rows: Vec<&crate::missionfile::PlanRow> = match k {
-            MissionKind::Mission => p.home.iter().chain(&p.mission).collect(),
-            MissionKind::Fence => p.fence.iter().collect(),
-            MissionKind::Rally => p.rally.iter().collect(),
+        let rows = match k {
+            MissionKind::Mission => &p.mission,
+            MissionKind::Fence => &p.fence,
+            MissionKind::Rally => &p.rally,
         };
         rows.iter().any(|r| !r.locks.is_empty())
     };
-    if kinds.iter().any(|&k| locked(k)) {
+    if p.home.as_ref().is_some_and(|h| !h.locks.is_empty()) || kinds.iter().any(|&k| locked(k)) {
         warn.push("Locks aren't in .waypoints files.".into());
     }
     warn
@@ -281,8 +282,15 @@ mod tests {
         let (text, warn) = write(&p, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
         assert_eq!(read_text(&text).unwrap().0.fence.len(), 3);
         assert_eq!(warn.len(), 2, "{warn:?}"); // mission and rally aren't in it
-        let (_, warn) = write(&keep_only(p, &[MissionKind::Fence]), Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
+        let only = keep_only(p, &[MissionKind::Fence]);
+        let (_, warn) = write(&only, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
         assert!(warn.is_empty(), "{warn:?}");
+        // Every .waypoints file carries home: its locks are lost with a fence file too.
+        let mut locked = only;
+        locked.home.get_or_insert_with(|| crate::missionfile::PlanRow::plain(crate::MissionItem::home(1.0, 2.0, 3.0))).locks =
+            vec![crate::missionfile::LockAttr::Bearing];
+        let (_, warn) = write(&locked, Format::Waypoints(MissionKind::Fence), "x", PLANE, "test");
+        assert_eq!(warn, vec!["Locks aren't in .waypoints files.".to_string()]);
     }
 
     #[test]

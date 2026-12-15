@@ -29,6 +29,16 @@ function toRow({ uid: _uid, poly: _poly, locks, survey, ...it }: MissionItem & {
   return { ...it, ...(locks?.length ? { locks: [...locks] } : {}), ...(survey !== undefined ? { survey } : {}) };
 }
 
+/** Writes of the plan's files, one at a time in the order asked: an older plan's write never lands
+ *  over a newer one (Save clicked twice). Each takes the plan as it was when asked (a plan opened
+ *  while it waits isn't written to the other plan's file). */
+let writes: Promise<unknown> = Promise.resolve();
+function inOrder<T>(write: () => Promise<T>): Promise<T> {
+  const run = writes.then(write);
+  writes = run.catch(() => undefined);
+  return run;
+}
+
 /** Bumped each time a plan file replaces the plan: a save that finishes after that is about a
  *  plan no longer in the editor. */
 let generation = 0;
@@ -80,15 +90,17 @@ export async function savePlan(path: string) {
   const p = toPlanFile();
   const at = KINDS.map((k) => savePoint(k.id));
   const g = generation;
-  await api.planSaveFile(path, p);
-  // Another plan was opened while this was written: it isn't this file's, nor saved.
-  if (g !== generation) {
-    logMessage(`Saved the plan to ${path}: ${count(p)} (another plan has been opened since)`);
-    return;
-  }
-  KINDS.forEach((k, i) => markSavedAt(k.id, at[i]));
-  planFileStore.set(path);
-  logMessage(`Saved the plan to ${path}: ${count(p)}`);
+  return inOrder(async () => {
+    await api.planSaveFile(path, p);
+    // Another plan was opened while this was written: it isn't this file's, nor saved.
+    if (g !== generation) {
+      logMessage(`Saved the plan to ${path}: ${count(p)} (another plan has been opened since)`);
+      return;
+    }
+    KINDS.forEach((k, i) => markSavedAt(k.id, at[i]));
+    planFileStore.set(path);
+    logMessage(`Saved the plan to ${path}: ${count(p)}`);
+  });
 }
 
 /** A QGroundControl .plan file the user opened: it replaces the whole plan like a .mission file,
@@ -113,10 +125,14 @@ function qgcVehicle() {
 /** Export the plan as a QGroundControl .plan or a Google Earth .kml file (the lists stay
  *  unsaved: these files can't be opened as the same plan). Returns what the format couldn't hold. */
 export async function exportPlan(format: ExportFormat, path: string): Promise<string[]> {
-  const warnings = await api.planExport(path, toPlanFile(), format, qgcVehicle());
-  logMessage(`Exported the plan to ${path}`);
-  for (const w of warnings) logMessage(`${fileName(path)}: ${w}`, 4);
-  return warnings;
+  const p = toPlanFile();
+  const vehicle = qgcVehicle();
+  return inOrder(async () => {
+    const warnings = await api.planExport(path, p, format, vehicle);
+    logMessage(`Exported the plan to ${path}`);
+    for (const w of warnings) logMessage(`${fileName(path)}: ${w}`, 4);
+    return warnings;
+  });
 }
 /** Extensions of the Mission Planner set: each list in its own QGC WPL 110 file (with home). The
  *  ArduPilot / Mission Planner docs name none for fence and rally files; these are the ones in
@@ -136,15 +152,20 @@ export async function exportMissionPlannerSet(path: string) {
   const paths = setPaths(path);
   // Each list as it is now: one written while another is being written still matches its file.
   const lists = KINDS.map((k) => ({ kind: k.id, at: savePoint(k.id), mission: toMission(k.id) }));
-  for (const l of lists) await api.missionSaveFile(paths[l.kind], l.mission);
-  for (const l of lists) markSavedAt(l.kind, l.at);
-  logMessage(`Exported for Mission Planner: ${KINDS.map((k) => paths[k.id]).join(", ")}`);
+  return inOrder(async () => {
+    for (const l of lists) await api.missionSaveFile(paths[l.kind], l.mission);
+    for (const l of lists) markSavedAt(l.kind, l.at);
+    logMessage(`Exported for Mission Planner: ${KINDS.map((k) => paths[k.id]).join(", ")}`);
+  });
 }
 
 /** Export one list as a .waypoints file (Mission Planner's format). */
 export async function exportList(kind: MissionKind, path: string) {
   const at = savePoint(kind);
-  await api.missionSaveFile(path, toMission(kind));
-  markSavedAt(kind, at);
-  logMessage(`Exported the ${KINDS.find((k) => k.id === kind)!.noun} to ${path}`);
+  const mission = toMission(kind);
+  return inOrder(async () => {
+    await api.missionSaveFile(path, mission);
+    markSavedAt(kind, at);
+    logMessage(`Exported the ${KINDS.find((k) => k.id === kind)!.noun} to ${path}`);
+  });
 }

@@ -101,8 +101,10 @@ export function MissionButtons(props: {
     });
   const linked = useStore(planFileStore);
   // In a browser a file opened (or a name kept from an earlier visit) can't be written back:
-  // Save asks, as Save as does, unless the save picker gave this page that very file.
-  const planFile = linked && (!WEB || canWriteBack(linked)) ? linked : null;
+  // Save asks, as Save as does, unless the save picker gave this page that very file. Asked
+  // again when Save runs (opening a file of that name since drops it without a re-render).
+  const writable = (path: string | null) => (path && (!WEB || canWriteBack(path)) ? path : null);
+  const planFile = writable(linked);
   const loadFile = (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
     return runMissionAction("Load file", async () => {
@@ -122,7 +124,10 @@ export function MissionButtons(props: {
     if (path) await savePlan(path);
   };
   const saveFile = (e: React.MouseEvent) =>
-    runMissionAction("Save", () => (planFile ? savePlan(planFile) : saveAs()), e.currentTarget.ownerDocument);
+    runMissionAction("Save", () => {
+      const to = writable(planFileStore.get());
+      return to ? savePlan(to) : saveAs();
+    }, e.currentTarget.ownerDocument);
   const saveFileAs = (e: React.MouseEvent) => runMissionAction("Save as", saveAs, e.currentTarget.ownerDocument);
   if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;

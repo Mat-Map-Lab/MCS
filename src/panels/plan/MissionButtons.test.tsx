@@ -193,6 +193,22 @@ describe("Save while another plan opens", () => {
     await saving;
     expect([ps.planStore.get().dirty, ps.rallyStore.get().dirty]).toEqual([false, true]);
   });
+
+  it("writes one save at a time, in order, each with the plan as it was when asked", async () => {
+    let finish!: () => void;
+    saveGate = new Promise<null>((done) => (finish = () => done(null)));
+    ps.addItem(wp(5100, 1), true, "rally");
+    const first = pf.savePlan("C:\\plans\\a.mission");
+    ps.addItem(wp(5100, 2), true, "rally");
+    const second = pf.savePlan("C:\\plans\\a.mission");
+    pf.openPlan(FILE, "C:\\plans\\b.mission"); // while the second waits: not written to a.mission
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent("plan_save_file")).toHaveLength(1); // the second waits for the first
+    saveGate = null;
+    finish();
+    await Promise.all([first, second]);
+    expect(sent("plan_save_file").map((a) => (a.plan as PlanFile).rally.length)).toEqual([1, 2]);
+  });
 });
 
 describe("opening a plan file", () => {

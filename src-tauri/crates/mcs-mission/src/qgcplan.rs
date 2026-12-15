@@ -115,13 +115,13 @@ fn simple_item(v: &Value) -> Result<MissionItem, String> {
 
 use crate::DO_JUMP;
 
-/// An item's QGroundControl altitude mode for its MAVLink frame: MAV_FRAME_GLOBAL (0) absolute
-/// (2), MAV_FRAME_GLOBAL_TERRAIN_ALT (10) terrain (4), anything else relative (1), as
-/// QGroundControl itself maps a frame it reads from a vehicle.
+/// An item's QGroundControl altitude mode for its MAVLink frame: MAV_FRAME_GLOBAL (0, or its
+/// `_INT` twin 5) absolute (2), MAV_FRAME_GLOBAL_TERRAIN_ALT (10, or 11) terrain (4), anything
+/// else relative (1), as QGroundControl itself maps a frame it reads from a vehicle.
 fn altitude_mode(frame: u8) -> u8 {
     match frame {
-        FRAME_GLOBAL => 2,
-        FRAME_TERRAIN => 4,
+        FRAME_GLOBAL | 5 => 2,
+        FRAME_TERRAIN | 11 => 4,
         _ => 1,
     }
 }
@@ -358,7 +358,7 @@ mod tests {
         assert_eq!(v["mission"]["vehicleType"], 1);
         // Each item's altitude mode follows its frame (relative here), never 0 ("mixed").
         assert_eq!(v["mission"]["items"][1]["AltitudeMode"], 1);
-        assert_eq!([0, 3, 10, 2].map(altitude_mode), [2, 1, 4, 1]);
+        assert_eq!([0, 5, 3, 6, 10, 11, 2].map(altitude_mode), [2, 2, 1, 1, 4, 4, 1]);
         assert_eq!(v["mission"]["plannedHomePosition"], json!([47.39, 8.54, 488.0]));
         assert_eq!(v["geoFence"]["polygons"][0]["polygon"].as_array().unwrap().len(), 3);
         assert_eq!(v["geoFence"]["circles"][0]["inclusion"], false);

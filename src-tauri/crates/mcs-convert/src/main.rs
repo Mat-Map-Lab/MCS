@@ -164,8 +164,18 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
     convert::read_text(&String::from_utf8_lossy(&bytes)).map_err(at)
 }
 
+/// Write a file whole: a new file beside it, renamed over it, so a write that fails (--force over
+/// an existing plan, disk full) leaves the old file as it was.
 fn write_file(path: &Path, text: &str) -> Result<(), Fail> {
-    std::fs::write(path, text).map_err(|e| Fail(format!("{}: {e}", path.display()), 1))
+    let fail = |e: std::io::Error| Fail(format!("{}: {e}", path.display()), 1);
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(".{}.new", std::process::id()));
+    let tmp = PathBuf::from(tmp);
+    let written = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        std::fs::remove_file(&tmp).ok();
+    }
+    written.map_err(fail)
 }
 
 fn run(args: &[String]) -> Result<(), Fail> {
