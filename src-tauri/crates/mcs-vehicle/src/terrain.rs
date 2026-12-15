@@ -107,20 +107,28 @@ pub struct TerrainReport {
     pub pending: u16,
     /// 4×4 blocks it holds in memory.
     pub loaded: u16,
+    /// No TERRAIN_REPORT for [`crate::vehicle::TERRAIN_REPORT_STALE`]: these numbers are the last
+    /// ones it sent, maybe no longer true where it is now (set at snapshot time; in log time while
+    /// a log plays).
+    pub stale: bool,
 }
+
+/// A reported height this far from 0 (m) is no height a vehicle could have: taken as unknown.
+const MAX_HEIGHT_M: f32 = 100_000.0;
 
 impl TerrainReport {
     pub fn from_mavlink(r: &apm::TERRAIN_REPORT_DATA) -> Self {
         // Spacing 0 = no data at this point (the heights are then 0, or an extrapolated guess).
         // 0, 0 = the vehicle has no position yet (ArduPilot then reports for 0, 0).
         let placed = r.lat != 0 || r.lon != 0;
-        let known = |x: f32| (placed && r.spacing != 0 && x.is_finite()).then_some(x);
+        let known = |x: f32| (placed && r.spacing != 0 && x.is_finite() && x.abs() < MAX_HEIGHT_M).then_some(x);
         TerrainReport {
             terrain_height: known(r.terrain_height),
             current_height: known(r.current_height),
             spacing: r.spacing,
             pending: r.pending,
             loaded: r.loaded,
+            stale: false,
         }
     }
 }
@@ -399,6 +407,14 @@ fn notice_for(sysid: u8, area: &TerrainArea) -> TerrainNotice {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn an_impossible_height_is_unknown() {
+        let r = |current_height| apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height, ..Default::default() };
+        assert_eq!(TerrainReport::from_mavlink(&r(42.0)).current_height, Some(42.0));
+        assert_eq!(TerrainReport::from_mavlink(&r(3e38)).current_height, None);
+        assert_eq!(TerrainReport::from_mavlink(&r(-3e38)).current_height, None);
+    }
 
     #[test]
     fn grid_points_on_the_equator() {

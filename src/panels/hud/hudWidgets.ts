@@ -6,7 +6,8 @@ import { getSetting, setSetting } from "../../core/settings";
 import { type AoaZones, DEFAULT_AOA_ZONES, aoaFraction } from "./aoaZones";
 import type { HorizonStyle } from "./horizonStyle";
 import {
-  BAND_COLOR, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type SpeedTapeSource, type TargetStyle, type TargetStyles, bandSegments, speedTapeValue,
+  ALT_SOURCE_TAG, type AltTapeSource, BAND_COLOR, DEFAULT_ALT_SOURCE, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type LimitSpeeds, type SpeedBands, type SpeedTapeSource, type TargetStyle, type TargetStyles,
+  altTapeValue, bandSegments, speedTapeValue,
 } from "./tapeStyle";
 import { type UserItem, getUserItems, itemLabel, itemText, typicalText } from "./userItems";
 import type { AirspeedSource, VehicleState } from "../../core/types";
@@ -45,6 +46,8 @@ export interface HudData {
   targets?: TargetStyles;
   /** Which airspeed the speed tape shows (LAYOUT > Speed tape). */
   speedSource?: SpeedTapeSource;
+  /** Which altitude the altitude tape shows (LAYOUT > Altitude tape). */
+  altSource?: AltTapeSource;
   /** `v` is the layout editor's sample vehicle: user items show sample values. */
   sample?: boolean;
   /** Layout editor: draw conditional widgets (e.g. "Not Ready to Arm") even when not active. */
@@ -87,6 +90,8 @@ const RED = "#c8221a";
 const GRAY = "#5d6168";
 /** A value shown but not used by the autopilot. */
 const DIMMED = "#8a9099";
+/** A value no longer updated (the last one received). */
+const STALE = "#f0c000";
 /** Speed / altitude target on the tapes. */
 const TARGET = "#30e060";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
@@ -267,7 +272,7 @@ function tape(id: "speed" | "alt"): WidgetDef {
     label: left ? "Speed tape" : "Altitude tape",
     hint: left
       ? "Airspeed (planes) or ground speed. Which airspeed (the autopilot's, as reported, or synthetic), the airspeed colors on the inside edge and the target marker on the outside edge are set under \"Speed tape\". A dimmed number is one the autopilot isn't flying on"
-      : "Altitude above home; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
+      : "Altitude above home, above sea level (MSL) or above terrain (AGL), as chosen under \"Altitude tape\"; green bar on the outside edge = the altitude the autopilot is flying to (style under \"Altitude tape\")",
     defaults: { x: left ? 0.055 : 0.945, y: 0.5, scale: 1, visible: true },
     size: (_W, H, k, scale) => ({ w: 62 * k, h: H * 0.62 * scale }),
     draw(ctx, w, h, k, d) {
@@ -275,7 +280,12 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const speedIsAir = v ? ["plane", "vtol"].includes(v.vehicleClass) : true;
       // The airspeed shown (LAYOUT > Speed tape), and whether the autopilot flies on it.
       const air = left && speedIsAir && v ? speedTapeValue(v, d.speedSource ?? DEFAULT_SPEED_SOURCE) : null;
-      const raw = left ? (v ? (speedIsAir ? (air?.value ?? v.airspeed) : v.groundspeed) : 0) : (v?.altRel ?? 0);
+      // The altitude shown (LAYOUT > Altitude tape) and its target in the same reference; null
+      // above terrain when the vehicle reports no terrain height ("---").
+      const altSource = d.altSource ?? DEFAULT_ALT_SOURCE;
+      const alt = left ? null : altTapeValue(v, altSource);
+      const unknown = left ? air?.value === null : alt?.value === null;
+      const raw = left ? (v ? (speedIsAir ? (air?.value ?? v.airspeed) : v.groundspeed) : 0) : (alt?.value ?? 0);
       const value = convert(left ? "speed" : "alt", raw, d.units);
       const major = left ? 5 : 20;
       const minorDiv = left ? 1 : 2;
@@ -306,7 +316,11 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const edge = left ? w - bandW : 0;
       const dir = left ? -1 : 1;
       ctx.textAlign = left ? "right" : "left";
-      for (let t = start; t <= value + range / 2; t += step) {
+      // Counted, not stepped: at a huge value adding the step no longer changes it.
+      const ticks = Math.ceil(range / step) + 1;
+      for (let i = 0; i <= ticks; i++) {
+        const t = start + i * step;
+        if (t > value + range / 2) break;
         const ty = cy - (t - value) * ppu;
         const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
         ctx.beginPath();
@@ -318,7 +332,7 @@ function tape(id: "speed" | "alt"): WidgetDef {
       // What the autopilot is flying to (Mission Planner's green bars): a bar along the outside
       // edge from the current value to the target. A target off the tape runs the bar to the
       // end, so it still shows which way.
-      const target = left ? (speedIsAir ? v?.targetAirspeed : null) : v?.targetAltRel;
+      const target = left ? (speedIsAir ? v?.targetAirspeed : null) : alt?.target;
       const targetY = target === null || target === undefined ? null : cy - (convert(left ? "speed" : "alt", target, d.units) - value) * ppu;
       const style = (d.targets ?? DEFAULT_TARGETS)[id];
       if (targetY !== null && style.showBar) {
@@ -342,12 +356,15 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      // Dimmed when the autopilot isn't flying on the number; "---" when it isn't known (no
-      // synthetic airspeed before a wind estimate).
-      ctx.fillStyle = air?.dim ? DIMMED : "#fff";
-      ctx.fillText(air && air.value === null ? "---" : String(shown === 0 ? 0 : shown), w / 2, cy + 1);
-      // Always say which unit the tape is in (ft vs m matters), just under the value box.
-      const u = unit(left ? "speed" : "alt", d.units).label;
+      // Dimmed when the autopilot isn't flying on the number; yellow when it is an old one (the
+      // vehicle's terrain reports paused); "---" when it isn't known (no synthetic airspeed before
+      // a wind estimate, no height above terrain without a terrain report or a vehicle).
+      ctx.fillStyle = air?.dim ? DIMMED : alt?.stale ? STALE : "#fff";
+      ctx.fillText(unknown ? "---" : String(shown === 0 ? 0 : shown), w / 2, cy + 1);
+      // Always say which unit the tape is in (ft vs m matters), just under the value box, and
+      // which altitude when it isn't the usual one above home.
+      const tag = left ? "" : ALT_SOURCE_TAG[altSource];
+      const u = unit(left ? "speed" : "alt", d.units).label + (tag ? ` ${tag}` : "");
       ctx.font = font(k, 10, 700);
       const uw = ctx.measureText(u).width + 8 * k;
       const uy = cy + bh / 2;

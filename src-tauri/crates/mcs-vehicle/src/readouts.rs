@@ -175,9 +175,10 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "packetsLost" => n(v.packets_lost as f64),
         "sysid" => n(v.sysid as f64),
         // The vehicle's terrain database (TERRAIN_REPORT): ground under it (m AMSL), its height
-        // above that, and 4x4 blocks missing / held.
-        "terrainHeight" => v.terrain.and_then(|t| t.terrain_height).and_then(|x| n(f(x))),
-        "heightAboveTerrain" => v.terrain.and_then(|t| t.current_height).and_then(|x| n(f(x))),
+        // above that (none once reports pause: a readout can't show it is old), and 4x4 blocks
+        // missing / held.
+        "terrainHeight" => v.terrain.filter(|t| !t.stale).and_then(|t| t.terrain_height).and_then(|x| n(f(x))),
+        "heightAboveTerrain" => v.terrain.filter(|t| !t.stale).and_then(|t| t.current_height).and_then(|x| n(f(x))),
         "terrainPending" => v.terrain.and_then(|t| n(t.pending as f64)),
         "terrainLoaded" => v.terrain.and_then(|t| n(t.loaded as f64)),
         _ => None,
@@ -217,7 +218,7 @@ mod tests {
         v.ssa = Some(1.0);
         v.battery_current = 1.0;
         v.battery_remaining = 50;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56 });
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56, stale: false });
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         v.synthetic_airspeed = Some(21.0);
         let mut ids = std::collections::HashSet::new();
@@ -338,7 +339,7 @@ mod samples {
         v.gps_sats = 17;
         v.gps_hdop = 0.7;
         v.link_quality = 99.1;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44 });
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44, stale: false });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -350,7 +351,7 @@ mod samples {
         u.aoa = None;
         u.yaw = 359.9;
         // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
-        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0 });
+        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0, stale: false });
         out.push(u);
         let mut w = v;
         w.sysid = 7;
@@ -361,14 +362,23 @@ mod samples {
         w.terrain = None;
         out.push(w);
         // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
-        out.into_iter()
+        let mut out: Vec<VehicleState> = out
+            .into_iter()
             .map(|v| {
                 let mut s = v.snapshot();
                 s.ms_since_heartbeat = 0;
                 s.connected = true;
+                s.mark_terrain(true);
+                s.readouts = super::all(&s);
                 s
             })
-            .collect()
+            .collect();
+        // Terrain reports paused: no terrain readouts.
+        let mut stale = out[0].clone();
+        stale.mark_terrain(false);
+        stale.readouts = super::all(&stale);
+        out.push(stale);
+        out
     }
 
     #[test]

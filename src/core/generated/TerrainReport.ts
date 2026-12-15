@@ -24,4 +24,10 @@ pending: number,
 /**
  * 4×4 blocks it holds in memory.
  */
-loaded: number, };
+loaded: number, 
+/**
+ * No TERRAIN_REPORT for [`crate::vehicle::TERRAIN_REPORT_STALE`]: these numbers are the last
+ * ones it sent, maybe no longer true where it is now (set at snapshot time; in log time while
+ * a log plays).
+ */
+stale: boolean, };
