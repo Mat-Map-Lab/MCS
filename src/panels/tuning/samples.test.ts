@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { axisFromPrimary, checkAt, checkDifferences, checkLimit, compare, differences, primaryOf } from "./imu";
 import { axisRange, timeLabel } from "./LivePlot";
-import { Feed, meanBefore, valueAt } from "./samples";
+import { type Buffer, Feed, meanBefore, valueAt } from "./samples";
 import { DEFAULT_LINES, MAX_LINES, addLine, cleanLines } from "./series";
 
 const steady = (v: number, from = 0, to = 10_000, every = 100) => {
@@ -68,7 +68,7 @@ describe("comparing sensors", () => {
 
 describe("ArduPilot's pre-arm check", () => {
   /** `[axis][imu]` of three IMUs reading `x`, `y`, `z` each. */
-  const imus = (...v: [number, number, number][]) => [0, 1, 2].map((a) => v.map((xyz) => steady(xyz[a])));
+  const imus = (...v: [number, number, number][]): (Buffer | undefined)[][] => [0, 1, 2].map((a) => v.map((xyz) => steady(xyz[a])));
 
   it("limits: gyros 5 °/s, accelerometers ARMING_ACCTHRESH and three times it for IMU 3", () => {
     expect([0, 1, 2].map((i) => checkLimit("Gyro", i, 0.75))).toEqual([5, 5, 5]);
@@ -95,7 +95,7 @@ describe("ArduPilot's pre-arm check", () => {
 
   it("one sample over the limit fails it until every sample has agreed for 10 s", () => {
     const axes = imus([0, 0, 0], [0, 0, 0], [0, 0, 0]);
-    const spiky = { t: [...axes[0][1].t], v: [...axes[0][1].v] };
+    const spiky = steady(0);
     spiky.v[spiky.t.indexOf(3000)] = 6; // one gyro sample, 6 °/s off
     axes[0][1] = spiky;
     const diffs = checkDifferences(axes, "Gyro", 0);
