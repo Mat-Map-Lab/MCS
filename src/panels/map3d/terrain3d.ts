@@ -33,6 +33,27 @@ export function retryDelay(tries: number): number {
   return Math.min(3000 * 2 ** tries, 60_000);
 }
 
+/** Runs `task` now, and again after retryDelay for as long as it answers true (something is
+ *  still unknown) or fails. `live()`: false once stopped (a reply then changes nothing). Returns
+ *  the stop. */
+export function retryWhile(task: (live: () => boolean) => Promise<boolean>): () => void {
+  let stopped = false;
+  let timer = 0;
+  let tries = 0;
+  const live = () => !stopped;
+  const run = () =>
+    void task(live)
+      .catch(() => true)
+      .then((again) => {
+        if (again && !stopped) timer = window.setTimeout(run, retryDelay(tries++));
+      });
+  run();
+  return () => {
+    stopped = true;
+    window.clearTimeout(timer);
+  };
+}
+
 /** Hypsometric colors (as AntennaLOS): low green → tan → brown → white. Map data colors. */
 const HYPSO = ["rgb(94,140,74)", "rgb(160,186,102)", "rgb(226,214,145)", "rgb(196,150,94)", "rgb(150,104,72)", "rgb(245,243,240)"];
 const D2R = Math.PI / 180;

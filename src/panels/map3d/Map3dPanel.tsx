@@ -30,7 +30,8 @@ import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
-import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryDelay } from "./terrain3d";
+import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
+import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
@@ -121,13 +122,16 @@ function applyGround(map: MlMap, ground: Ground) {
 }
 
 /** The terrain point under a screen point (m AMSL, as Orbit's pivot), or null where the view
- *  shows none (the sky). MapLibre's unproject falls back to sea level where its ray misses the
- *  terrain; such a point projects back elsewhere on screen, while one on the terrain (sea-level
- *  ground too) projects back to the point clicked. */
+ *  shows none (the sky, or where no terrain tile has loaded). MapLibre's unproject falls back to
+ *  sea level where its ray misses the terrain; such a point projects back elsewhere on screen,
+ *  while one on the terrain (sea-level ground too) projects back to the point clicked. */
 function pickGround(map: MlMap, x: number, y: number): Pivot | null {
   const ex = map.getTerrain()?.exaggeration;
   if (!ex) return null; // no terrain yet
   const at = map.unproject([x, y]);
+  // No terrain tile with its heights under the point (none loaded there yet): MapLibre's
+  // fallback, a plane at sea level, isn't ground the view shows.
+  if (map.terrain?.coverage.sample(at) === undefined) return null;
   const ground = map.queryTerrainElevation(at);
   if (ground === null) return null;
   const back = map.project(at);
@@ -240,26 +244,21 @@ export function Map3dPanel() {
     });
 
     let lastTrail: Point3 | null = null;
-    /** Which vehicle the motion and trail are of (link and system id). */
-    let vehicleId: string | null = null;
+    /** Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a new
+     *  one only once its own position comes, its trail on its own. */
+    const reset = () => {
+      motion = new Motion();
+      lastTrail = null;
+      scene.trail = [];
+      scene.pose = null;
+      setHasPose(false);
+      // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
+      // vehicle and trail) stays on the canvas.
+      map.triggerRepaint();
+    };
+    const feed = new VehicleFeed();
     const onVehicle = () => {
-      const v = vehicleStore.get();
-      const id = v ? `${linkStore.get().link}/${v.sysid}` : null;
-      if (id !== vehicleId) {
-        // Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a
-        // new one only once its own position comes, its trail on its own.
-        if (vehicleId !== null) {
-          motion = new Motion();
-          lastTrail = null;
-          scene.trail = [];
-          scene.pose = null;
-          setHasPose(false);
-          // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
-          // vehicle and trail) stays on the canvas.
-          map.triggerRepaint();
-        }
-        vehicleId = id;
-      }
+      const v = feed.next(vehicleStore.get(), linkStore.get().link, reset);
       if (!v) return;
       const now = performance.now();
       motion.update(v, now);
@@ -471,24 +470,18 @@ export function Map3dPanel() {
   // range's generation), and while ground under terrain-frame points is unknown (retryDelay).
   const tileKey = useStore(dataDirStore).tileKey;
   const generation = range?.generation;
-  useEffect(() => {
-    let stale = false;
-    let timer = 0;
-    let tries = 0;
-    const load = () =>
-      void missionPoints(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt).then(({ marks, path, unknown }) => {
-        if (stale || !sceneRef.current) return;
+  useEffect(
+    () =>
+      retryWhile(async (live) => {
+        const { marks, path, unknown } = await missionPoints(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt);
+        if (!live() || !sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
         sceneRef.current.missionPath = path;
         marksRef.current?.set(marks);
-        if (unknown) timer = window.setTimeout(load, retryDelay(tries++));
-      });
-    load();
-    return () => {
-      stale = true;
-      window.clearTimeout(timer);
-    };
-  }, [mission, tileKey, vehicleHomeAlt, generation]);
+        return unknown;
+      }),
+    [mission, tileKey, vehicleHomeAlt, generation],
+  );
 
   const note = !hasPose
     ? "Waiting for the vehicle's position"
