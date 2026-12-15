@@ -96,7 +96,7 @@ struct FetchState {
     /// The server has no such tile (404): not asked for again this session.
     absent: HashSet<TileKey>,
     /// The server answered with an error, or the tile could not be used or saved: not asked for
-    /// again until then.
+    /// again until then (or until the folder changes).
     failed: HashMap<TileKey, Instant>,
     enabled: bool,
     workers: usize,
@@ -136,8 +136,9 @@ impl TerrainTiles {
         self.inner.lock().unwrap().dir.clone()
     }
 
-    /// Read tiles from `dir` from now on (tiles loaded from the old one are dropped, and
-    /// downloads still waiting for it are canceled).
+    /// Read tiles from `dir` from now on (tiles loaded from the old one are dropped, downloads
+    /// still waiting for it are canceled, and tiles that could not be saved there may be tried
+    /// again at once).
     pub fn set_dir(&self, dir: PathBuf) {
         let mut inner = self.inner.lock().unwrap();
         if inner.dir != dir {
@@ -147,6 +148,7 @@ impl TerrainTiles {
             let mut f = self.fetch.state.lock().unwrap();
             f.dir = dir;
             f.queue.clear();
+            f.failed.clear();
         }
     }
 
@@ -286,8 +288,12 @@ impl Fetcher {
                 .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
             let mut f = self.state.lock().unwrap();
             f.active.remove(&key);
+            // The folder changed while downloading: what failed belongs to the old one, and the
+            // queue now holds the new one's work.
+            let stale = f.dir != dir;
             match result {
                 Ok(()) => {}
+                Err(_) if stale => {}
                 // The server has no such tile.
                 Err(DownloadError::Net(mcs_net::NetError::Status(404 | 403))) => {
                     f.absent.insert(key);
@@ -610,6 +616,28 @@ pub(crate) mod tests {
         t.set_dir(b.clone());
         assert_eq!(t.lookup(41.86, -87.61, false), Terrain::Height(250.0));
         assert_eq!(t.dir(), b);
+        let _ = std::fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn a_tile_not_saved_in_one_folder_is_downloaded_into_the_next() {
+        let here = pixel_of(LOOKUP_LEVEL, 47.6, -122.3).unwrap().key;
+        let (base_url, log) = serve(HashMap::from([(here, flat_png(56.25))]));
+        let base = scratch("unsaved");
+        std::fs::create_dir_all(&base).unwrap();
+        // A folder that can't be made: its parent is a file.
+        std::fs::write(base.join("file"), b"").unwrap();
+        let (a, b) = (base.join("file").join("terrarium"), base.join("b"));
+        let t = TerrainTiles::with_server(a, &base_url);
+        assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Missing);
+        // Not asked for again at once while that folder stays.
+        let asked = log.lock().unwrap().len();
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Missing);
+        assert_eq!(log.lock().unwrap().len(), asked);
+        // Another folder: downloaded and saved there.
+        t.set_dir(b.clone());
+        assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Height(56.25));
+        assert!(tile_path(&b, here).is_file());
         let _ = std::fs::remove_dir_all(base);
     }
 
