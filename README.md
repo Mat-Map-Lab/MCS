@@ -204,6 +204,12 @@ Administrators can set or lock all of this for a PC in `HKLM\Software\MCS` (`Net
 one that starts offline). The fields are described in
 `src-tauri/crates/mcs-net/src/policy.rs`.
 
+Server certificates are checked by the operating system, as in a browser, so a root your
+organization installs (antivirus HTTPS scanning, a company proxy) is trusted. While checking a
+server MCS connects to, Windows and macOS may contact the certificate's authority (revocation) or
+Microsoft / Apple (a missing root) on their own; MCS's policy doesn't cover those lookups, the
+system's certificate settings do. Nothing is checked while MCS is offline or a request is held back.
+
 ## Building an installer
 
 ```
