@@ -175,9 +175,10 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "packetsLost" => n(v.packets_lost as f64),
         "sysid" => n(v.sysid as f64),
         // The vehicle's terrain database (TERRAIN_REPORT): ground under it (m AMSL), its height
-        // above that, and 4x4 blocks missing / held.
-        "terrainHeight" => v.terrain.and_then(|t| t.terrain_height).and_then(|x| n(f(x))),
-        "heightAboveTerrain" => v.terrain.and_then(|t| t.current_height).and_then(|x| n(f(x))),
+        // above that (none once reports pause: a readout can't show it is old), and 4x4 blocks
+        // missing / held.
+        "terrainHeight" => v.terrain.filter(|t| !t.stale).and_then(|t| t.terrain_height).and_then(|x| n(f(x))),
+        "heightAboveTerrain" => v.terrain.filter(|t| !t.stale).and_then(|t| t.current_height).and_then(|x| n(f(x))),
         "terrainPending" => v.terrain.and_then(|t| n(t.pending as f64)),
         "terrainLoaded" => v.terrain.and_then(|t| n(t.loaded as f64)),
         _ => None,
@@ -361,14 +362,23 @@ mod samples {
         w.terrain = None;
         out.push(w);
         // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
-        out.into_iter()
+        let mut out: Vec<VehicleState> = out
+            .into_iter()
             .map(|v| {
                 let mut s = v.snapshot();
                 s.ms_since_heartbeat = 0;
                 s.connected = true;
+                s.mark_terrain(true);
+                s.readouts = super::all(&s);
                 s
             })
-            .collect()
+            .collect();
+        // Terrain reports paused: no terrain readouts.
+        let mut stale = out[0].clone();
+        stale.mark_terrain(false);
+        stale.readouts = super::all(&stale);
+        out.push(stale);
+        out
     }
 
     #[test]

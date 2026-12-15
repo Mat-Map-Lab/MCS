@@ -1038,10 +1038,10 @@ impl Vehicle<'_> {
         Some([x * nose.cos() - y * nose.sin(), x * nose.sin() + y * nose.cos(), z])
     }
     /// Where the gimbal's line of sight meets the ground (lat, lon), taken as level at the height
-    /// under the vehicle: from its terrain database, else home's.
+    /// under the vehicle: from its terrain database while it reports, else home's.
     fn gimbal_point(&self) -> Option<(f64, f64)> {
         let [north, east, down] = self.gimbal_direction()?;
-        let height = f(self.v.terrain.and_then(|t| t.current_height).unwrap_or(self.v.alt_rel));
+        let height = f(self.v.terrain.filter(|t| !t.stale).and_then(|t| t.current_height).unwrap_or(self.v.alt_rel));
         if !self.v.has_position || height <= 0.0 || down < MIN_DEPRESSION_DEG.to_radians().sin() {
             return None;
         }

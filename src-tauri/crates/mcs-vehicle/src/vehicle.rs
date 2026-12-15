@@ -592,7 +592,7 @@ impl VehicleState {
 
     /// Mark the terrain report stale unless `fresh` (the last TERRAIN_REPORT is younger than
     /// [`TERRAIN_REPORT_STALE`]; in log time while a log plays). Its numbers stay: the HUD shows
-    /// them in yellow.
+    /// them in yellow (its readouts and the gimbal's ground point stop using them).
     pub fn mark_terrain(&mut self, fresh: bool) {
         if let Some(t) = self.terrain.as_mut() {
             t.stale = !fresh;
@@ -1044,11 +1044,12 @@ mod tests {
         let report = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height: 42.0, ..Default::default() });
         v.update(&MavHeader::default(), &report);
         assert_eq!(v.snapshot().terrain.map(|t| (t.current_height, t.stale)), Some((Some(42.0), false)));
-        // Reports paused: the last numbers stay, marked stale (readout too).
+        // Reports paused: the last numbers stay, marked stale; the readouts have none.
         v.last_terrain_report = Some(Instant::now() - TERRAIN_REPORT_STALE - Duration::from_millis(1));
         let s = v.snapshot();
         assert_eq!(s.terrain.map(|t| (t.current_height, t.stale)), Some((Some(42.0), true)));
-        assert_eq!(s.readouts.get("heightAboveTerrain"), Some(&crate::readouts::ReadoutValue::Number(42.0)));
+        assert_eq!(s.readouts.get("heightAboveTerrain"), None);
+        assert_eq!(s.readouts.get("terrainHeight"), None);
         // A new report: fresh again.
         v.update(&MavHeader::default(), &report);
         assert_eq!(v.snapshot().terrain.map(|t| t.stale), Some(false));

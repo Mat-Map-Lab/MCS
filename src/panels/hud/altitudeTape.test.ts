@@ -81,6 +81,9 @@ describe("altitude tape", () => {
     expect(draw(flying({ terrain: report({ stale: true }) }), "terrain").colorOf("105")).toBe("#f0c000");
     expect(draw(flying({ terrain: report({ stale: true }) }), "msl").colorOf("301")).toBe("#fff");
   });
+  it("an absurd terrain height still draws (the scale's ticks are counted)", () => {
+    expect(draw(flying({ terrain: report({ currentHeight: 3e38 }) }), "terrain").texts).toContain("m AGL");
+  });
   it("the target bar is as long in every reference", () => {
     // The bar is the fill from the value box's middle (y = 150) toward the target.
     const bar = (src: HudData["altSource"]) => draw(flying(), src).rects.find((r) => r.y < 150 && r.y + r.h === 150 && r.h < 150);

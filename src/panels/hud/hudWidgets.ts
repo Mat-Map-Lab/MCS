@@ -311,7 +311,11 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const edge = left ? w - bandW : 0;
       const dir = left ? -1 : 1;
       ctx.textAlign = left ? "right" : "left";
-      for (let t = start; t <= value + range / 2; t += step) {
+      // Counted, not stepped: at a huge value adding the step no longer changes it.
+      const ticks = Math.ceil(range / step) + 1;
+      for (let i = 0; i <= ticks; i++) {
+        const t = start + i * step;
+        if (t > value + range / 2) break;
         const ty = cy - (t - value) * ppu;
         const isMajor = Math.abs(t / major - Math.round(t / major)) < 1e-6;
         ctx.beginPath();

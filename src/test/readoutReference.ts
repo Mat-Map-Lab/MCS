@@ -12,8 +12,8 @@ type Formula = (v: VehicleState) => number | string | null;
 export const REFERENCE: Record<string, Formula> = {
   altRel: (v) => v.altRel,
   altMsl: (v) => v.altMsl,
-  terrainHeight: (v) => v.terrain?.terrainHeight ?? null,
-  heightAboveTerrain: (v) => v.terrain?.currentHeight ?? null,
+  terrainHeight: (v) => (v.terrain?.stale ? null : (v.terrain?.terrainHeight ?? null)),
+  heightAboveTerrain: (v) => (v.terrain?.stale ? null : (v.terrain?.currentHeight ?? null)),
   groundspeed: (v) => v.groundspeed,
   airspeed: (v) => v.airspeed,
   syntheticAirspeed: (v) => v.syntheticAirspeed,
