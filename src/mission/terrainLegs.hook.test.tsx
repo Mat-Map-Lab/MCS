@@ -115,6 +115,69 @@ describe("useTerrainLegs", () => {
     expect(result.current.get(1)!.follow!.aoc).toBeCloseTo(0, 6);
   });
 
+  it("a tile with no data doesn't stop another in the same 1° square from being asked again", async () => {
+    // Terrain Tiles: the leg crosses from tile column 1063 into 1064 (west of / at -86.484375).
+    // The western tile is downloading, the eastern has none; both are in the square 40, -87.
+    let downloading = true;
+    const west = (lon: number) => lon < -86.484375;
+    await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") return (a.points as [number, number][]).map(([, lon]) => (west(lon) && !downloading ? 150 : null));
+        if (cmd === "terrain_at") {
+          if (!west(a.lon as number)) return { elevation: null, status: "missing" };
+          return downloading ? { elevation: null, status: "downloading" } : { elevation: 150, status: "ok" };
+        }
+        return undefined;
+      },
+    });
+    const { useTerrainLegs, groundAt } = await import("./terrainLegs");
+    const items = [wp(-86.5, 3), wp(-86.4, 10)];
+    vi.useFakeTimers();
+    renderHook(() => useTerrainLegs(home, items, true));
+    await reactAct(() => vi.advanceTimersByTimeAsync(0));
+    downloading = false;
+    await reactAct(() => vi.advanceTimersByTimeAsync(2000)); // asked again: the western tile came in
+    expect(groundAt(40, -86.5)).toBe(150);
+    expect(groundAt(40, -86.4)).toBe("missing");
+  });
+
+  it("asks the new terrain source when it changes during a lookup", async () => {
+    let answer: ((h: number[]) => void) | null = null;
+    const app = await startApp({
+      connected: false,
+      reply: (cmd, a) => {
+        if (cmd === "terrain_elevations") {
+          const pts = a.points as unknown[];
+          if (!answer) return new Promise((r) => (answer = () => r(pts.map(() => 999)))); // the old source, late
+          return pts.map(() => 200);
+        }
+        return undefined;
+      },
+    });
+    const { useTerrainLegs } = await import("./terrainLegs");
+    const { terrainStore } = await import("../core/terrainSource");
+    // Some ground already known, so the dropped answer leaves the cache no smaller than before.
+    const first = renderHook(() => useTerrainLegs(home, [wp(-86.5, 3), wp(-86.4, 10)], true));
+    await settle();
+    answer!(); // the first lookup: answered at once
+    await settle();
+    await settle();
+    first.unmount();
+    answer = null;
+    const items = [wp(-87, 3), wp(-86.99, 10)];
+    const { result } = renderHook(() => useTerrainLegs(home, items, true));
+    await settle();
+    expect(answer).not.toBeNull();
+    await reactAct(async () => terrainStore.set({ ...terrainStore.get(), dataset: "terrainTiles" }));
+    await reactAct(async () => answer!([]));
+    await settle();
+    await settle();
+    expect(app.commands().filter((c) => c.cmd === "terrain_elevations").length).toBeGreaterThanOrEqual(3);
+    expect(result.current.get(1)?.status).toBe("ok");
+    expect(result.current.get(1)!.follow!.aoc).toBeCloseTo(0, 6);
+  });
+
   it("no data (offline): missing, but the above-home slope is still known", async () => {
     await startApp({
       connected: false,

@@ -37,7 +37,13 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
     let _ = std::fs::remove_dir_all(plugin_home(port));
-    let terrain = Arc::new(TerrainSources::new(Arc::new(Srtm::new(scratch.join("srtm"))), Arc::new(TerrainTiles::new(scratch.join("terrarium")))));
+    // Terrain folders of their own: tests running in parallel write the same fixture files.
+    let terrain_dir = scratch.join(format!("terrain-{port}"));
+    let _ = std::fs::remove_dir_all(&terrain_dir);
+    let terrain = Arc::new(TerrainSources::new(
+        Arc::new(Srtm::new(terrain_dir.join("srtm"))),
+        Arc::new(TerrainTiles::new(terrain_dir.join("terrarium"))),
+    ));
     let app = mock_builder()
         .manage(AppState {
             hub: hub.clone(),

@@ -34,7 +34,8 @@ pub const SEA_BELOW: f32 = -500.0;
 const KEEP: usize = 128;
 /// Downloads at once.
 const WORKERS: usize = 4;
-/// A tile the server answered with an error (not a missing file) is not asked for again this long.
+/// A tile the server answered with an error (not a missing file), or one that came back as no
+/// Terrarium PNG or could not be saved, is not asked for again this long.
 const RETRY_AFTER: Duration = Duration::from_secs(60);
 /// A Terrarium PNG is ~100 KB; anything this big is not one.
 const MAX_BYTES: u64 = 4 << 20;
@@ -94,7 +95,8 @@ struct FetchState {
     active: HashSet<TileKey>,
     /// The server has no such tile (404): not asked for again this session.
     absent: HashSet<TileKey>,
-    /// The server answered with an error: not asked for again until then.
+    /// The server answered with an error, or the tile could not be used or saved: not asked for
+    /// again until then.
     failed: HashMap<TileKey, Instant>,
     enabled: bool,
     workers: usize,
@@ -281,21 +283,23 @@ impl Fetcher {
                 (key, f.dir.clone())
             };
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, &dir)))
-                .unwrap_or_else(|_| Err(mcs_net::NetError::Network("panic while downloading".into())));
+                .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
             let mut f = self.state.lock().unwrap();
             f.active.remove(&key);
             match result {
                 Ok(()) => {}
                 // The server has no such tile.
-                Err(mcs_net::NetError::Status(404 | 403)) => {
+                Err(DownloadError::Net(mcs_net::NetError::Status(404 | 403))) => {
                     f.absent.insert(key);
                 }
                 // Everything else waiting would fail the same way: drop it; lookups ask again
                 // once the gate's pause is over.
-                Err(e) if e.is_network() || matches!(e, mcs_net::NetError::Refused(_)) => {
+                Err(DownloadError::Net(e)) if e.is_network() || matches!(e, mcs_net::NetError::Refused(_)) => {
                     log::warn!("terrain tiles: download failed, pausing downloads: {e}");
                     f.queue.clear();
                 }
+                // A server error, or a tile that came back as no PNG or could not be saved (the
+                // network worked, so the gate does not pause): not asked for again for a while.
                 Err(e) => {
                     log::warn!("terrain tile {}/{}/{}: {e}", key.0, key.1, key.2);
                     f.failed.insert(key, Instant::now());
@@ -306,18 +310,35 @@ impl Fetcher {
         }
     }
 
-    fn download(&self, key: TileKey, dir: &Path) -> Result<(), mcs_net::NetError> {
+    fn download(&self, key: TileKey, dir: &Path) -> Result<(), DownloadError> {
         let path = tile_path(dir, key);
         if path.is_file() {
             return Ok(()); // arrived meanwhile
         }
-        let bytes = mcs_net::get(mcs_net::Service::TerrainTiles, self.url(key)).limit(MAX_BYTES).bytes()?;
+        let bytes =
+            mcs_net::get(mcs_net::Service::TerrainTiles, self.url(key)).limit(MAX_BYTES).bytes().map_err(DownloadError::Net)?;
         if decode(&bytes).is_none() {
-            return Err(mcs_net::NetError::Network("not a Terrarium PNG".into()));
+            return Err(DownloadError::Local("not a Terrarium PNG".into()));
         }
-        let bad = |e: std::io::Error| mcs_net::NetError::Network(format!("{}: {e}", path.display()));
+        let bad = |e: std::io::Error| DownloadError::Local(format!("{}: {e}", path.display()));
         std::fs::create_dir_all(path.parent().expect("a tile path has a folder")).map_err(bad)?;
         write_atomic(&path, &bytes).map_err(bad)
+    }
+}
+
+/// Why a download failed: the request, or what MCS did with the answer.
+enum DownloadError {
+    Net(mcs_net::NetError),
+    /// The server answered, but the tile is no Terrarium PNG or could not be saved.
+    Local(String),
+}
+
+impl std::fmt::Display for DownloadError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DownloadError::Net(e) => e.fmt(f),
+            DownloadError::Local(e) => f.write_str(e),
+        }
     }
 }
 
@@ -346,6 +367,11 @@ pub fn pixel_of(z: u32, lat: f64, lon: f64) -> Option<TilePixel> {
 /// A Terrarium PNG's heights; `None` if it is not a 256 px 8-bit RGB(A) PNG.
 fn decode(bytes: &[u8]) -> Option<Heights> {
     let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
+    // Check the size before allocating: a small file can claim a huge image.
+    let header = reader.info();
+    if header.width as usize != TILE_PX || header.height as usize != TILE_PX {
+        return None;
+    }
     let mut buf = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut buf).ok()?;
     let channels = match (info.color_type, info.bit_depth) {
@@ -538,6 +564,35 @@ pub(crate) mod tests {
         t.set_online(false);
         assert_eq!(t.lookup(-33.9, 151.2, true), Terrain::Offline);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_tile_that_is_no_png_is_not_asked_for_again_at_once() {
+        let here = pixel_of(LOOKUP_LEVEL, 47.6, -122.3).unwrap().key;
+        let (base, log) = serve(HashMap::from([(here, b"not a png".to_vec())]));
+        let dir = scratch("junk");
+        let t = TerrainTiles::with_server(dir.clone(), &base);
+        assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Missing);
+        let asked = log.lock().unwrap().len();
+        assert_eq!(asked, 1);
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Missing);
+        assert_eq!(log.lock().unwrap().len(), asked);
+        assert_eq!(count_tiles(&dir), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_png_claiming_a_huge_image_is_refused_before_decoding() {
+        let mut out = Vec::new();
+        {
+            let mut enc = png::Encoder::new(&mut out, 16_000, 16_000);
+            enc.set_color(png::ColorType::Rgb);
+            enc.set_depth(png::BitDepth::Eight);
+            // Only the header: the rest of the file never comes.
+            drop(enc.write_header().unwrap());
+        }
+        assert!(decode(&out).is_none());
+        assert!(decode(&flat_png(10.0)).is_some());
     }
 
     #[test]

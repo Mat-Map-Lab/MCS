@@ -2,7 +2,7 @@
 // AWS Terrain Tiles, core/terrainSource.ts), and for each use whether the other may fill the gaps
 // of the chosen one. The only place it is edited; the Ground readout, the Terrain overlay and the
 // mission checks say which one they show.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useStore } from "../core/store";
 import { DATASET_LABEL, TERRAIN_USES, otherDataset, setTerrainSettings, terrainStore } from "../core/terrainSource";
 import type { TerrainDataset, TerrainSettings, TerrainUse } from "../core/types";
@@ -23,11 +23,27 @@ const USE_LABEL: Record<TerrainUse, { label: string; hint: string }> = {
 };
 
 export function TerrainSourceSetting() {
-  const s = useStore(terrainStore);
+  const saved = useStore(terrainStore);
+  /** The newest choice Rust hasn't acknowledged yet (terrainStore changes only then): shown, and
+   *  the next change is made to it, so a quick second click doesn't undo the first. */
+  const [pending, setPending] = useState<TerrainSettings | null>(null);
+  const newest = useRef<TerrainSettings | null>(null);
+  const s = pending ?? saved;
   const [error, setError] = useState<string | null>(null);
-  const change = (next: TerrainSettings) => {
+  const change = (edit: (cur: TerrainSettings) => TerrainSettings) => {
+    const next = edit(newest.current ?? terrainStore.get());
+    newest.current = next;
+    setPending(next);
     setError(null);
-    setTerrainSettings(next).catch((e) => setError(String(e)));
+    const settled = () => {
+      if (newest.current !== next) return; // a newer choice is on its way
+      newest.current = null;
+      setPending(null);
+    };
+    setTerrainSettings(next).then(settled, (e) => {
+      settled();
+      setError(String(e));
+    });
   };
   const other = otherDataset(s.dataset);
   return (
@@ -40,7 +56,7 @@ export function TerrainSourceSetting() {
       <div className="system-choices">
         {(["srtm", "terrainTiles"] as const).map((d) => (
           <label key={d} className="system-choice">
-            <input type="radio" name="terrain-dataset" checked={s.dataset === d} onChange={() => change({ ...s, dataset: d })} />
+            <input type="radio" name="terrain-dataset" checked={s.dataset === d} onChange={() => change((cur) => ({ ...cur, dataset: d }))} />
             <span className="system-choice-text">
               <b>{DATASET_LABEL[d]}</b>
               <span className="muted small">{DATASET_HINT[d]}</span>
@@ -55,7 +71,10 @@ export function TerrainSourceSetting() {
             <input
               type="checkbox"
               checked={s.fillGaps[u]}
-              onChange={(e) => change({ ...s, fillGaps: { ...s.fillGaps, [u]: e.target.checked } })}
+              onChange={(e) => {
+                const on = e.target.checked;
+                change((cur) => ({ ...cur, fillGaps: { ...cur.fillGaps, [u]: on } }));
+              }}
             />
             <span className="system-choice-text">
               <b>{USE_LABEL[u].label}</b>
