@@ -112,12 +112,22 @@ fn hub_answers_terrain_requests() {
     assert!(hub.vehicle_snapshot(3).is_none());
 }
 
+/// A folder of the test's own, removed when it ends (after the hubs, declared after it).
+struct Scratch(std::path::PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// A telemetry log played back: the recorded vehicle's terrain requests are not answered, and
 /// nothing is looked up (or downloaded) for them.
 #[test]
 fn a_log_played_back_asks_for_no_terrain() {
-    let dir = std::env::temp_dir().join(format!("mcs-terrain-playback-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let scratch = Scratch(std::env::temp_dir().join(format!("mcs-terrain-playback-{}", std::process::id())));
+    let _ = std::fs::remove_dir_all(&scratch.0);
+    let dir = scratch.0.clone();
     let hub = Hub::new(|_| {});
     hub.set_log_dir(Some(dir.clone()));
     let port = listen(&hub);
@@ -171,5 +181,4 @@ fn a_log_played_back_asks_for_no_terrain() {
     assert_eq!(*asked.lock().unwrap(), 0);
     assert!(player.vehicle_snapshot(3).is_some_and(|v| v.terrain_supply.is_none()));
     player.disconnect();
-    let _ = std::fs::remove_dir_all(&dir);
 }

@@ -165,6 +165,14 @@ impl TerrainTiles {
         }
     }
 
+    /// Ask the server again for tiles it didn't have or wouldn't give (its address changed: a
+    /// mirror was set or removed).
+    pub fn forget_misses(&self) {
+        let mut f = self.fetch.state.lock().unwrap();
+        f.absent.clear();
+        f.failed.clear();
+    }
+
     /// Tests: tile `key` reads as being downloaded, with no network.
     #[cfg(test)]
     pub(crate) fn pretend_downloading(&self, key: TileKey) {
@@ -570,6 +578,10 @@ pub(crate) mod tests {
         let asked = log.lock().unwrap().len();
         assert_eq!(t.lookup(10.5, 10.5, true), Terrain::Missing);
         assert_eq!(log.lock().unwrap().len(), asked);
+        // Until the server's address changes (a mirror).
+        t.forget_misses();
+        assert_eq!(wait_for(&t, 10.5, 10.5), Terrain::Missing);
+        assert_eq!(log.lock().unwrap().len(), asked + 1);
         // No .part left behind.
         assert_eq!(count_tiles(&dir), Some(1));
         // Downloads off: missing tiles say so instead of queueing.

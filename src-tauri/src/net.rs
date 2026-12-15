@@ -82,10 +82,15 @@ pub(crate) async fn net_set_group(group: ServiceGroup, setting: GroupSetting) ->
     mcs_net::config::set_group(group, setting).map(drop)
 }
 
-/// A mirror's base address for a service, or none (its own address again).
+/// A mirror's base address for a service, or none (its own address again). Terrain Tiles the
+/// old address didn't have are asked for again.
 #[tauri::command]
-pub(crate) async fn net_set_mirror(service: Service, base: Option<String>) -> Result<(), String> {
-    mcs_net::config::set_mirror(service, base)
+pub(crate) async fn net_set_mirror(state: State<'_, AppState>, service: Service, base: Option<String>) -> Result<(), String> {
+    mcs_net::config::set_mirror(service, base)?;
+    if service == Service::TerrainTiles {
+        state.terrain.tiles().forget_misses();
+    }
+    Ok(())
 }
 
 /// The user's answer to a `net-ask` question.
