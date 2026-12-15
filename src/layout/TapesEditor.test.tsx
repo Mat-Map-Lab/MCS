@@ -59,6 +59,23 @@ describe("LAYOUT > Speed tape > Airspeed shown", () => {
   });
 });
 
+describe("LAYOUT > Altitude tape > Altitude shown", () => {
+  it("picks the altitude tape's altitude; relative by default; a bad saved value falls back", async () => {
+    const { editor, style } = await open();
+    render(<editor.AltitudeTapeEditor />);
+    const group = screen.getByRole("radiogroup", { name: "Altitude shown" });
+    expect(style.getAltTapeSource()).toBe("relative");
+    expect(group.querySelector("input:checked")!.closest("label")).toHaveTextContent("Relative (above home) (default)");
+    fireEvent.click(screen.getByLabelText(/Above terrain \(AGL\)/));
+    expect(style.getAltTapeSource()).toBe("terrain");
+    fireEvent.click(screen.getByLabelText(/Absolute \(MSL\)/));
+    expect(style.getAltTapeSource()).toBe("msl");
+    const settings = await import("../core/settings");
+    settings.setSetting(style.ALT_SOURCE_KEY, "nonsense");
+    expect(style.getAltTapeSource()).toBe("relative");
+  });
+});
+
 describe("speed tape value", () => {
   const v = (over: Partial<import("../panels/hud/tapeStyle").AirspeedFields>) => ({ airspeed: 30, airspeedSource: null, syntheticAirspeed: 25, tecsAirspeed: null, ...over });
   it("autopilot: what TECS flies on; the reported one dimmed when it flies on none; unknown source = reported", async () => {

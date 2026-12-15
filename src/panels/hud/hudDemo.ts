@@ -69,7 +69,8 @@ export const DEMO_VEHICLE: VehicleState = {
   fenceBreached: null,
   lastWpReached: null,
   landedState: null,
-  terrain: null,
+  // Flat ground at home's height, as the readouts below say (the altitude tape above terrain).
+  terrain: { terrainHeight: 181, currentHeight: 120, spacing: 100, pending: 0, loaded: 56 },
   terrainSupply: null,
   batteries: [],
   magField: [],

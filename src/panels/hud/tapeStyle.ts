@@ -189,3 +189,43 @@ export function speedTapeValue(v: AirspeedFields, mode: SpeedTapeSource): { valu
     }
   }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Which altitude the altitude tape shows
+// ---------------------------------------------------------------------------------------------
+
+/** relative: above home (GLOBAL_POSITION_INT.relative_alt); msl: above mean sea level
+ *  (GLOBAL_POSITION_INT.alt); terrain: above the ground under the vehicle, from the vehicle's
+ *  terrain database (TERRAIN_REPORT.current_height, MAVLink common.xml). */
+export type AltTapeSource = "relative" | "msl" | "terrain";
+export const ALT_SOURCES: AltTapeSource[] = ["relative", "msl", "terrain"];
+export const ALT_SOURCE_KEY = "hud.altSource.v1";
+export const DEFAULT_ALT_SOURCE: AltTapeSource = "relative";
+/** The tag after the altitude tape's unit; none above home, the usual HUD altitude, so the
+ *  default tape looks as it always has. */
+export const ALT_SOURCE_TAG: Record<AltTapeSource, string> = { relative: "", msl: "MSL", terrain: "AGL" };
+
+export function getAltTapeSource(): AltTapeSource {
+  const s = getSetting<unknown>(ALT_SOURCE_KEY, DEFAULT_ALT_SOURCE);
+  return ALT_SOURCES.includes(s as AltTapeSource) ? (s as AltTapeSource) : DEFAULT_ALT_SOURCE;
+}
+export const setAltTapeSource = (s: AltTapeSource) => setSetting(ALT_SOURCE_KEY, s);
+
+/** What a vehicle's altitude fields are (VehicleState, m). */
+export interface AltitudeFields {
+  altRel: number;
+  altMsl: number;
+  targetAltRel: number | null;
+  terrain: { currentHeight: number | null } | null;
+}
+
+/** The altitude tape's number in this mode, m (null: not known now, shown as "---"), and its
+ *  target in the same reference. The target (sent above home) keeps its distance from the
+ *  vehicle's altitude in every mode: the climb or descent still to go is the same whatever the
+ *  reference. Above terrain that is the height over the ground under the vehicle now, not under
+ *  the target. */
+export function altTapeValue(v: AltitudeFields, mode: AltTapeSource): { value: number | null; target: number | null } {
+  const value = mode === "relative" ? v.altRel : mode === "msl" ? v.altMsl : (v.terrain?.currentHeight ?? null);
+  const target = value === null || v.targetAltRel === null ? null : value + (v.targetAltRel - v.altRel);
+  return { value, target };
+}

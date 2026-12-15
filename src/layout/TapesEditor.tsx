@@ -1,6 +1,7 @@
 // LAYOUT > AHRS / HUD > "Speed tape" and "Altitude tape": which airspeed the speed tape shows,
-// its color bands (where each limit comes from, which bands show, how wide), and each tape's
-// target marker. Saved as they change; the HUD preview next to them follows.
+// its color bands (where each limit comes from, which bands show, how wide), which altitude the
+// altitude tape shows, and each tape's target marker. Saved as they change; the HUD preview next
+// to them follows.
 import type { ReactNode } from "react";
 import { useSetting } from "../core/settings";
 import { useStore, useThrottledStore } from "../core/store";
@@ -8,9 +9,9 @@ import { vehicleStore } from "../core/telemetry";
 import { unit, useUnits } from "../core/units";
 import { currentName, isKnownAirspeed, limitSpeeds, speedParam } from "../panels/hud/speedParams";
 import {
-  BAND_COLOR, type Band, DEFAULT_SPEED_BANDS, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type Limit, type LimitSource, MAX_MARKER, MAX_WIDTH, MIN_MARKER, MIN_WIDTH,
+  ALT_SOURCES, ALT_SOURCE_KEY, type AltTapeSource, BAND_COLOR, type Band, DEFAULT_ALT_SOURCE, DEFAULT_SPEED_BANDS, DEFAULT_SPEED_SOURCE, DEFAULT_TARGETS, type Limit, type LimitSource, MAX_MARKER, MAX_WIDTH, MIN_MARKER, MIN_WIDTH,
   SPEED_BANDS_KEY, SPEED_SOURCES, SPEED_SOURCE_KEY, type SpeedTapeSource, TARGETS_KEY, type Tape, type TargetShape, getSpeedBands, getSpeedTapeSource, getTargetStyles,
-  resetSpeedBands, setSpeedBands, setSpeedTapeSource, setTargetStyle,
+  getAltTapeSource, resetSpeedBands, setAltTapeSource, setSpeedBands, setSpeedTapeSource, setTargetStyle,
 } from "../panels/hud/tapeStyle";
 import { UnitInput } from "../shell/UnitInput";
 import { metaFor, metaStore, paramStore, singleParamStore } from "../vehicle/paramStore";
@@ -91,6 +92,41 @@ export function SpeedSourceFields() {
           <span>
             <span className="speed-source-label">{SPEED_SOURCE_TEXT[s].label}{s === DEFAULT_SPEED_SOURCE ? " (default)" : ""}</span>
             <span className="muted small">{SPEED_SOURCE_TEXT[s].hint}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+/** The altitude tape's references, as the editor offers them. */
+export const ALT_SOURCE_TEXT: Record<AltTapeSource, { label: string; hint: string }> = {
+  relative: {
+    label: "Relative (above home)",
+    hint: "Height above the home position, as the autopilot reports it. Shown with its unit alone, as before.",
+  },
+  msl: {
+    label: "Absolute (MSL)",
+    hint: "Height above mean sea level, as the autopilot reports it. \"MSL\" shows after the unit.",
+  },
+  terrain: {
+    label: "Above terrain (AGL)",
+    hint: "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there. The target bar keeps the climb or descent still to go.",
+  },
+};
+
+/** Which altitude the altitude tape shows. */
+export function AltSourceFields() {
+  useSetting(ALT_SOURCE_KEY, DEFAULT_ALT_SOURCE); // re-render on change
+  const mode = getAltTapeSource();
+  return (
+    <div className="speed-source" role="radiogroup" aria-label="Altitude shown">
+      {ALT_SOURCES.map((s) => (
+        <label key={s} className={`speed-source-option ${mode === s ? "on" : ""}`} title={ALT_SOURCE_TEXT[s].hint}>
+          <input type="radio" name="hud-alt-source" checked={mode === s} onChange={() => setAltTapeSource(s)} />
+          <span>
+            <span className="speed-source-label">{ALT_SOURCE_TEXT[s].label}{s === DEFAULT_ALT_SOURCE ? " (default)" : ""}</span>
+            <span className="muted small">{ALT_SOURCE_TEXT[s].hint}</span>
           </span>
         </label>
       ))}
@@ -227,6 +263,7 @@ export function AltitudeTapeEditor() {
     <details className="horizon-section" open>
       <summary>Altitude tape</summary>
       <div className="horizon-body">
+        <Part title="Altitude shown"><AltSourceFields /></Part>
         <Part title="Target marker"><TargetMarkerFields tape="alt" /></Part>
       </div>
     </details>

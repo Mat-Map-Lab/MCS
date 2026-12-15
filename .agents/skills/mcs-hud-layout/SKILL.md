@@ -13,8 +13,8 @@ The HUD is a canvas of movable widgets; LAYOUT edits it and other arrangements.
   Clickable widgets open a popup in `HudPanel`. The AOA gauge (Mission Planner's, from ArduPilot
   AOA_SSA) takes its zone angles from LAYOUT (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
-  The tapes' airspeed bands and target markers: `tapeStyle.ts`; the bands' parameters, with the
-  names older ArduPlane and PX4 use: `speedParams.ts`. `ownWidth` = separate width and height.
+  Tapes' bands, targets, sources (airspeed; alt rel / MSL / AGL): `tapeStyle.ts`; band
+  params, as older ArduPlane and PX4 name them: `speedParams.ts`. `ownWidth` = separate width and height.
 - **User items** (own text + a live value, `userItems.ts`, setting `hud.userItems.v1`) are widgets too:
   list them with `hudWidgets()` / `widgetById()`, not `HUD_WIDGETS`. Their sources: the readouts, and
   Rust's `sources.rs` (a row in `build()`; only the watched ones are sent).
