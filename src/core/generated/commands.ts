@@ -32,6 +32,7 @@ import type { InspectorSnapshot } from "./InspectorSnapshot";
 import type { JoystickConfig } from "./JoystickConfig";
 import type { JoystickSnapshot } from "./JoystickSnapshot";
 import type { LinkConfig } from "./LinkConfig";
+import type { LinkStatsSnapshot } from "./LinkStatsSnapshot";
 import type { LinkStatus } from "./LinkStatus";
 import type { LoadedFile } from "./LoadedFile";
 import type { LogDocs } from "./LogDocs";
@@ -131,6 +132,8 @@ export interface Commands {
   joystick_state: { args: { }; result: JoystickSnapshot };
   joystick_stop: { args: { }; result: void };
   kml_load_file: { args: { path: string }; result: Array<Shape> };
+  link_stats: { args: { }; result: LinkStatsSnapshot };
+  link_stats_reset: { args: { }; result: void };
   link_status: { args: { }; result: LinkStatus };
   list_ports: { args: { }; result: Array<PortInfo> };
   logic_answer: { args: { id: number; send: boolean }; result: void };
