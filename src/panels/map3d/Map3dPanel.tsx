@@ -254,6 +254,9 @@ export function Map3dPanel() {
           scene.trail = [];
           scene.pose = null;
           setHasPose(false);
+          // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
+          // vehicle and trail) stays on the canvas.
+          map.triggerRepaint();
         }
         vehicleId = id;
       }

@@ -105,14 +105,22 @@ describe("KmlLayers", () => {
 
   it("drops a hidden overlay at once, while ground for the rest is pending", async () => {
     ground = (n) => Array(n).fill(1000);
-    overlayStore.set([overlay([line("absolute")])]);
+    const a = { ...overlay([line("absolute")]), id: 1 };
+    const b = { ...overlay([line("relativeToGround")]), id: 2 };
+    overlayStore.set([a, b]);
     const scene = { extra: [] } as unknown as Scene3d;
     const k = new KmlLayers(fakeMap(), scene);
     k.add();
-    await vi.waitFor(() => expect(scene.extra).toHaveLength(1));
-    ground = () => new Promise(() => {}) as never; // never answers
-    overlayStore.set([overlay([line("absolute")], false)]);
-    expect(scene.extra).toHaveLength(0);
+    await vi.waitFor(() => expect(scene.extra).toHaveLength(2));
+    let asked = 0;
+    ground = () => {
+      asked++;
+      return new Promise(() => {}) as never; // never answers
+    };
+    overlayStore.set([{ ...a, visible: false }, b]);
+    // B's ground is asked for again and pending; A has left already, B is still drawn.
+    expect(asked).toBe(1);
+    expect(scene.extra.map((x) => (x as unknown as { id: number }).id)).toEqual([2]);
     k.dispose();
   });
 });
