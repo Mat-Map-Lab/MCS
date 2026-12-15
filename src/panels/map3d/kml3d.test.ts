@@ -35,7 +35,7 @@ describe("airLines", () => {
   });
   it("a polygon: its ring closed", () => {
     const poly: KmlShape = { type: "polygon", name: "a", outer: [[36, -112], [36, -112.01], [36.01, -112]], holes: [], outerAlts: [500, 510, 520], altitudeMode: "absolute" };
-    const [ring] = airLines(poly, () => 0);
+    const [ring] = airLines(poly, () => 0)!;
     expect(ring).toHaveLength(4);
     expect(ring[3]).toEqual(ring[0]);
   });
