@@ -11,8 +11,7 @@ description: "Use when changing the installer, the Linux / macOS packages, the b
   files (gnu.org; GCC's COPYING.RUNTIME and libquadmath COPYING.LIB); `CONTRIBUTING.md` quotes the
   (optional) DCO from developercertificate.org. Fetch a new text from its official source.
 - `THIRD-PARTY-NOTICES.txt` is generated from the dependencies' own license files by
-  `scripts/third-party-notices.mjs` (every platform's crates); `npm run check:notices` fails when a dependency changed:
-  run the script. A package published without a license file gets one from
+  `scripts/third-party-notices.mjs` (every platform's crates); `npm run check:notices` fails when a dependency changed. A package published without a license file gets one from
   `licenses/third-party/` (text from its exact source commit, recorded in `sources.json` with the
   versions it covers; a new version is reported missing until rechecked).
 - Every dependency's license must be compatible with GPL-3.0-or-later.
@@ -22,15 +21,16 @@ NSIS (`bundle.windows.nsis` in `src-tauri/tauri.conf.json`): install mode `both`
 %LOCALAPPDATA%\MCS, all users → Program Files). `src-tauri/installer-hooks.nsh` adds the "Map
 and terrain data" folder page (after the files are installed: hooks can only add a page at
 `NSIS_HOOK_PREFINISHPAGE`) and records it in SHCTX `Software\MCS` `DataFolder`; written against
-tauri-cli 2.13's installer.nsi, recheck on upgrade. It ships `LICENSE.txt` and
-`THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`). **No map tiles or terrain** (user
-decision; providers' terms). **WebView2 is NOT included** (`webviewInstallMode:
-embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). An offline installer (`offlineInstaller`, +130 MB, air-gapped PCs): user decided against it
+tauri-cli 2.13's installer.nsi. It ships `LICENSE.txt` and
+`THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`), and `convert\mcs-convert.exe`
+(`scripts/build-convert.mjs`, in `beforeBuildCommand`; every OS). **No map tiles or terrain** (user
+decision). **WebView2 is NOT included** (`webviewInstallMode:
+embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). Offline installer (`offlineInstaller`, +130 MB): user decided against it
 for now.
 
 ## Linux and macOS
 `.deb` / `.rpm` (Ubuntu 22.04; no AppImage: it bundles LGPL GTK, we'd owe the source), a
-`.dmg` per CPU (ad hoc signed, unnotarized): `tauri.<os>.conf.json`. **No simulators**, so
+`.dmg` per CPU (ad hoc signed): `tauri.<os>.conf.json`. **No simulators**, so
 no source packages.
 
 ## Bundled SITL
