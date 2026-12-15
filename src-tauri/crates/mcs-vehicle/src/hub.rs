@@ -7,7 +7,7 @@
 //! Multiple vehicles on one link are tracked by system id.
 
 use std::collections::{BTreeMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, mpsc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -24,7 +24,7 @@ use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
 use crate::params;
-use crate::playback::Player;
+use crate::playback::{LogFile, Player};
 use crate::reconnect::{self, Lost, Reconnect};
 use crate::relay::Relay;
 use crate::sources::Sources;
@@ -269,6 +269,9 @@ pub struct Hub {
     /// Held through a connect or disconnect: one at a time, so the targets a link reports are
     /// only ever seen with that link installed (or none, where `send_on` fails).
     switching: Mutex<()>,
+    /// Counts connect / disconnect requests: a log read before `switching` is taken opens only
+    /// if no newer request came meanwhile.
+    requests: AtomicU64,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
     /// Where telemetry logs are recorded (None: not recorded).
@@ -326,6 +329,7 @@ impl Hub {
             }),
             link,
             switching: Mutex::new(()),
+            requests: AtomicU64::new(0),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
@@ -434,13 +438,28 @@ impl Hub {
 
     /// Open a link, replacing any existing one.
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
+        let request = self.requests.fetch_add(1, Ordering::SeqCst) + 1;
+        // A log is read (a .bin converted) before the link changes, not while other connects
+        // and disconnects wait: the open link stays open until the log is ready.
+        let log = match &config {
+            LinkConfig::Tlog { path } => Some(LogFile::read(Path::new(path)).map_err(|e| {
+                log::warn!("could not open {}: {e}", config.describe());
+                format!("{}: {e}", config.describe())
+            })?),
+            _ => None,
+        };
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        if self.requests.load(Ordering::SeqCst) != request {
+            // A newer connect or disconnect came while the log was read: it stands.
+            log::info!("{}: not opened, a newer connect or disconnect came first", config.describe());
+            return Ok(());
+        }
         self.disconnect_now();
-        self.open(config)
+        self.open(config, log)
     }
 
-    /// Open a link (`switching` held, no link open).
-    fn open(&self, config: LinkConfig) -> Result<(), String> {
+    /// Open a link (`switching` held, no link open); a log to play already read, or read here.
+    fn open(&self, config: LinkConfig, log: Option<LogFile>) -> Result<(), String> {
         let description = config.describe();
         let shared = self.shared.clone();
         let slot = self.link.clone();
@@ -474,6 +493,7 @@ impl Hub {
 
         let link = Link::open(
             config,
+            log,
             move |ev| match ev {
                 LinkEvent::Message(h, m) => {
                     if let Some(r) = &rec_in {
@@ -550,6 +570,7 @@ impl Hub {
     }
 
     pub fn disconnect(&self) {
+        self.requests.fetch_add(1, Ordering::SeqCst);
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
         self.disconnect_now();
     }
@@ -674,7 +695,7 @@ impl Hub {
             self.reconnect.reopening();
             clear_state(&self.shared);
             log::info!("{description} is back: reconnecting");
-            if self.open(lost.config.clone()).is_ok() {
+            if self.open(lost.config.clone(), None).is_ok() {
                 return;
             }
             // Not ready yet, or another program took it.

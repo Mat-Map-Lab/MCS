@@ -189,13 +189,17 @@ impl Link {
     /// Open the transport and start the reader + heartbeat threads. `on_event` runs on the
     /// reader thread, so it must be quick (update state, don't do I/O). `on_sent` sees every
     /// message sent (the MAVLink Inspector's GCS traffic). A [`LinkConfig::Tlog`] reads the log
-    /// and plays it instead (`on_event` on the player's thread; nothing is sent).
-    pub fn open<F>(config: LinkConfig, on_event: F, on_sent: SentHook) -> io::Result<Link>
+    /// and plays it instead (`on_event` on the player's thread; nothing is sent): `log` if it was
+    /// read already.
+    pub fn open<F>(config: LinkConfig, log: Option<LogFile>, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
         if let LinkConfig::Tlog { path } = &config {
-            let log = LogFile::read(std::path::Path::new(path))?;
+            let log = match log {
+                Some(log) => log,
+                None => LogFile::read(std::path::Path::new(path))?,
+            };
             let player = Player::start(log, on_event)?;
             return Ok(Link { transport: Transport::Playback(player), config });
         }

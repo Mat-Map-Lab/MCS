@@ -513,3 +513,25 @@ fn graphs_raise_a_message_rate_and_put_it_back() {
     hub.disconnect();
     assert_eq!(intervals(), [(27, 0.0)], "its own rate again");
 }
+
+/// A log is read before the link changes: one that can't be read leaves the open link open.
+#[test]
+fn a_log_that_cannot_be_read_leaves_the_link_open() {
+    let hub = Hub::new(|_| {});
+    let port = listen(&hub);
+    let conn = fake_vehicle(port);
+    let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    let heartbeat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        ..Default::default()
+    });
+    let _ = conn.send(&h, &heartbeat);
+    assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(1).is_ok()));
+    let missing = std::env::temp_dir().join(format!("mcs-no-such-log-{}.bin", std::process::id()));
+    let err = hub.connect(mcs_vehicle::link::LinkConfig::Tlog { path: missing.display().to_string() }).unwrap_err();
+    assert!(err.contains("mcs-no-such-log"), "{err}");
+    let status = hub.link_status();
+    assert!(status.connected && !status.playback, "{status:?}");
+    hub.disconnect();
+}
