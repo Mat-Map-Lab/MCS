@@ -197,6 +197,10 @@ fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
         return Err(Fail(format!("{}: flight logs are read, not written", output.display()), 1));
     }
     let to = o.to.or_else(|| Format::of(output)).ok_or_else(|| Fail(format!("{}: unknown output format (use --to)", output.display()), 1))?;
+    // KML is written as plain text; a .kmz (zipped KML) is only read.
+    if to == Format::Kml && output.extension().is_some_and(|e| e.eq_ignore_ascii_case("kmz")) {
+        return Err(Fail(format!("{}: .kmz files are read, not written: write a .kml", output.display()), 1));
+    }
     let (mut plan, mut warn) = read(input, o.from, o.kml_as)?;
     if let Some(lists) = &o.only {
         plan = convert::keep_only(plan, lists);

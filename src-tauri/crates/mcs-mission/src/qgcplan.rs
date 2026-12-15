@@ -12,7 +12,9 @@
 //! - A complex item (survey, corridor scan) is read as the items it made
 //!   (`TransectStyleComplexItem.Items`); its settings are QGC's, not ours. One without them is
 //!   skipped, with a warning.
-//! - A DO_JUMP's target is kept as written.
+//! - A DO_JUMP's target (param 1) is a `doJumpId` in the file: it is turned into the target row's
+//!   number as the plan's firmware counts it (ArduPilot: home is 0, so the first row is 1; PX4: no
+//!   home, the first row is 0), and back on export.
 //!
 //! Lossy on write (warned): MCS surveys become their rows, locks and overlays aren't kept, and a
 //! fence return point (5000) has no place in the format.
@@ -106,6 +108,14 @@ fn simple_item(v: &Value) -> Result<MissionItem, String> {
     })
 }
 
+/// MAV_CMD_DO_JUMP: param 1 is the target.
+const DO_JUMP: u16 = 177;
+
+/// The sequence number of the first mission row: ArduPilot counts home as 0, PX4 has no home.
+fn first_row(px4: bool) -> u64 {
+    if px4 { 0 } else { 1 }
+}
+
 fn row(item: MissionItem) -> PlanRow {
     PlanRow::plain(item)
 }
@@ -129,18 +139,23 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
     {
         plan.home = Some(row(MissionItem::home(lat, lon, h.get(2).and_then(Value::as_f64).unwrap_or(0.0))));
     }
-    let mut complex = false;
+    // Each row's doJumpId, for the DO_JUMP targets.
+    let mut jump_ids: Vec<Option<u64>> = Vec::new();
+    let jump_id = |v: &Value| v.get("doJumpId").and_then(Value::as_u64);
     for (i, it) in mission.get("items").and_then(Value::as_array).into_iter().flatten().enumerate() {
         match it.get("type").and_then(Value::as_str) {
-            Some("SimpleItem") => plan.mission.push(row(simple_item(it).map_err(|e| format!("mission item {}: {e}", i + 1))?)),
+            Some("SimpleItem") => {
+                plan.mission.push(row(simple_item(it).map_err(|e| format!("mission item {}: {e}", i + 1))?));
+                jump_ids.push(jump_id(it));
+            }
             Some("ComplexItem") => {
-                complex = true;
                 let kind = it.get("complexItemType").and_then(Value::as_str).unwrap_or("?");
                 let made = it.get("TransectStyleComplexItem").and_then(|t| t.get("Items")).and_then(Value::as_array);
                 match made {
                     Some(items) if !items.is_empty() => {
                         for m in items {
                             plan.mission.push(row(simple_item(m).map_err(|e| format!("{kind} (item {}): {e}", i + 1))?));
+                            jump_ids.push(jump_id(m));
                         }
                         warn.push(format!("The {kind} (item {}) came in as the {} waypoints and commands QGroundControl made for it.", i + 1, items.len()));
                     }
@@ -150,8 +165,13 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             other => warn.push(format!("Mission item {} ({}) was skipped: not a kind MCS knows.", i + 1, other.unwrap_or("no type"))),
         }
     }
-    if complex && plan.mission.iter().any(|r| r.item.command == 177) {
-        warn.push("DO_JUMP targets were kept as written: check them, since complex items became several rows.".into());
+    let first = first_row(mission.get("firmwareType").and_then(Value::as_u64) == Some(12));
+    for r in plan.mission.iter_mut().filter(|r| r.item.command == DO_JUMP) {
+        let id = r.item.param1;
+        match jump_ids.iter().position(|j| j.is_some_and(|j| j as f64 == id)) {
+            Some(k) => r.item.param1 = (k as u64 + first) as f64,
+            None => warn.push(format!("A DO_JUMP to item {id}, which isn't in the file, was kept as written: check it.")),
+        }
     }
 
     let fence = v.get("geoFence").cloned().unwrap_or(Value::Null);
@@ -226,6 +246,9 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
         .enumerate()
         .map(|(i, r)| {
             let it = &r.item;
+            // A jump's target row, as the doJumpId written for it (row k: k + 1).
+            let first = first_row(vehicle.px4) as f64;
+            let p1 = if it.command == DO_JUMP && it.param1 >= first { it.param1 - first + 1.0 } else { it.param1 };
             json!({
                 "AMSLAltAboveTerrain": null,
                 "Altitude": it.z,
@@ -234,7 +257,7 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
                 "command": it.command,
                 "doJumpId": i + 1,
                 "frame": it.frame,
-                "params": [it.param1, it.param2, it.param3, it.param4, it.x, it.y, it.z],
+                "params": [p1, it.param2, it.param3, it.param4, it.x, it.y, it.z],
                 "type": "SimpleItem",
             })
         })
@@ -377,6 +400,35 @@ mod tests {
         p.overlays = vec![crate::missionfile::MapOverlay { id: 1, name: "o".into(), file: String::new(), color: String::new(), visible: true, shapes: vec![] }];
         let (_, warn) = write(&p, QgcVehicle { family: QgcFamily::Copter, px4: true });
         assert_eq!(warn.len(), 3, "{warn:?}");
+    }
+
+    #[test]
+    fn jump_targets_follow_the_rows() {
+        // Rows: takeoff, waypoint, jump to the waypoint. ArduPilot stores the waypoint as 2
+        // (home 0), PX4 as 1 (no home); the file names it by its doJumpId, 2, either way.
+        for (px4, stored) in [(false, 2.0), (true, 1.0)] {
+            let mut p = sample();
+            p.mission.push(row(wp(DO_JUMP, 2, stored, 0.0, 0.0, 0.0)));
+            let v = QgcVehicle { family: QgcFamily::Copter, px4 };
+            let (text, _) = write(&p, v);
+            let json: Value = serde_json::from_str(&text).unwrap();
+            assert_eq!(json["mission"]["items"][2]["params"][0], 2.0, "px4 {px4}");
+            let (back, warn) = parse(&text).unwrap();
+            assert!(warn.is_empty(), "{warn:?}");
+            assert_eq!(back.mission[2].item.param1, stored, "px4 {px4}");
+        }
+        // A survey's rows shift the target: the doJumpId still finds it.
+        let text = r#"{ "fileType": "Plan", "version": 1, "mission": { "version": 2, "firmwareType": 3, "items": [
+            { "type": "ComplexItem", "complexItemType": "survey", "TransectStyleComplexItem": { "Items": [
+              { "command": 16, "doJumpId": 1, "params": [0,0,0,0,1,1,50], "type": "SimpleItem" },
+              { "command": 16, "doJumpId": 2, "params": [0,0,0,0,1,2,50], "type": "SimpleItem" } ] } },
+            { "command": 16, "doJumpId": 3, "params": [0,0,0,0,2,2,50], "type": "SimpleItem" },
+            { "command": 177, "doJumpId": 4, "params": [3,1,0,0,0,0,0], "type": "SimpleItem" },
+            { "command": 177, "doJumpId": 5, "params": [9,1,0,0,0,0,0], "type": "SimpleItem" } ] } }"#;
+        let (p, warn) = parse(text).unwrap();
+        assert_eq!(p.mission[3].item.param1, 3.0); // the third row; ArduPilot: home is 0
+        assert_eq!(p.mission[4].item.param1, 9.0); // not in the file: kept, and said
+        assert_eq!(warn.len(), 2, "{warn:?}");
     }
 
     #[test]

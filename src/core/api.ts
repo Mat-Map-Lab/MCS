@@ -118,6 +118,8 @@ export const api = {
   planSaveFile: (path: string, plan: PlanFile) => call("plan_save_file", { path, plan }),
   /** Export the plan as a QGroundControl .plan or a Google Earth .kml file: what it couldn't hold. */
   planExport: (path: string, plan: PlanFile, format: ExportFormat, vehicle: QgcVehicle) => call("plan_export", { path, plan, format, vehicle }),
+  /** Which of these files exist. */
+  planFilesExisting: (paths: string[]) => call("plan_files_existing", { paths }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
   /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
   planRestore: () => call("plan_restore"),

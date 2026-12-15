@@ -58,7 +58,8 @@ const isOverlay = (o: unknown): o is MapOverlay => {
   return !!v && typeof v.id === "number" && v.id >= 0 && Number.isSafeInteger(v.id) && typeof v.name === "string" && Array.isArray(v.shapes);
 };
 
-/** The plan from settings of an older MCS, if there is one; the settings are removed. */
+/** The plan from settings of an older MCS, if there is one (removed by `forgetOldSettings` once
+ *  it is kept). */
 export function planFromOldSettings(): PlanFile | null {
   if (!isSettingSaved(OLD_SURVEYS) && !isSettingSaved(OLD_OVERLAYS)) return null;
   const s = getSetting<unknown>(OLD_SURVEYS, []);
@@ -73,15 +74,17 @@ export function planFromOldSettings(): PlanFile | null {
     visible: v.visible !== false,
     shapes: v.shapes,
   }));
-  removeSettings((k) => k === OLD_SURVEYS || k === OLD_OVERLAYS);
   return { name: "", notes: "", home: null, mission: [], fence: [], rally: [], surveys, overlays };
+}
+
+/** The older settings, once the plan holding them is kept. */
+function forgetOldSettings() {
+  removeSettings((k) => k === OLD_SURVEYS || k === OLD_OVERLAYS);
 }
 
 // ---------------------------------------------------------------- start
 let started = false;
 
-/** Restore the kept plan, then keep it after every change. Called once at startup; the UI
- *  doesn't wait for it. */
 /** Open the .mission file MCS was started with, if any; whether one was opened. */
 async function openStartupFile(): Promise<boolean> {
   let path: string | null = null;
@@ -99,42 +102,72 @@ async function openStartupFile(): Promise<boolean> {
   }
 }
 
+/** Restore the kept plan, then keep it after every change. Called once at startup; the UI
+ *  doesn't wait for it. */
 export async function startPlanAutosave() {
   if (started) return;
   started = true;
+  // The UI works while this waits: an edit made meanwhile is kept like any other.
+  const before = JSON.stringify(toPlanFile());
   let r: PlanRestore;
   try {
     r = await api.planRestore();
   } catch (e) {
     r = { plan: null, problem: `The plan from the last run couldn't be read: ${e}` };
   }
-  const old = r.plan || r.problem ? null : planFromOldSettings();
+  const editedMeanwhile = JSON.stringify(toPlanFile()) !== before;
+  // Settings of an older MCS are removed only once the plan holding them is kept.
+  let old = r.plan || r.problem ? null : planFromOldSettings();
   if (r.plan ?? old) restorePlan((r.plan ?? old)!);
   if (r.problem) toast(r.problem, { severity: "warn", ms: 15000 });
   // Started with a .mission file (double-clicked, Open with): it replaces the restored plan (undo
   // brings that back), on the PLAN screen.
   const opened = !WEB && (await openStartupFile());
 
-  // The settings just moved into the plan, or a file opened, are kept at once; otherwise only
-  // after a change.
-  let last = old || opened ? "" : JSON.stringify(toPlanFile());
+  // The settings just moved into the plan, a file opened or an edit made while restoring are
+  // kept at once; otherwise only after a change.
+  const now = old !== null || opened || editedMeanwhile;
+  let last = now ? "" : JSON.stringify(toPlanFile());
   let timer: ReturnType<typeof setTimeout> | null = null;
   let failed = false;
+  // One save at a time: a change made while one runs is saved when it is done, so an older
+  // plan never lands after a newer one.
+  let saving = false;
+  let again = false;
   const save = () => {
     timer = null;
+    if (saving) {
+      again = true;
+      return;
+    }
     const plan = toPlanFile();
     const text = JSON.stringify(plan);
     if (text === last) return;
-    last = text;
-    api.planAutosave(plan).then(
-      () => (failed = false),
-      (e) => {
-        last = ""; // try again on the next change
-        if (failed) return; // said once until it works again
-        failed = true;
-        toast(`The plan couldn't be kept for the next run: ${e}`, { severity: "warn" });
-      },
-    );
+    saving = true;
+    api
+      .planAutosave(plan)
+      .then(
+        () => {
+          last = text;
+          failed = false;
+          if (old) {
+            forgetOldSettings();
+            old = null;
+          }
+        },
+        (e) => {
+          if (failed) return; // said once until it works again (the next change tries again)
+          failed = true;
+          toast(`The plan couldn't be kept for the next run: ${e}`, { severity: "warn" });
+        },
+      )
+      .finally(() => {
+        saving = false;
+        if (again) {
+          again = false;
+          save();
+        }
+      });
   };
   const later = () => {
     timer ??= setTimeout(save, SAVE_DELAY_MS);
@@ -146,5 +179,5 @@ export async function startPlanAutosave() {
     if (timer) clearTimeout(timer);
     save();
   });
-  if (old || opened) save();
+  if (now) save();
 }

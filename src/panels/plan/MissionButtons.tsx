@@ -3,7 +3,7 @@
 // Save / Save as (.mission, mission/planFile.ts), Export (Mission Planner's .waypoints files),
 // Load KML. Used by the Mission panel's toolbar (so they also work from the DATA screen).
 import { useEffect, useRef, useState } from "react";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
 import { PLANNER } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
@@ -11,7 +11,7 @@ import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { ExportFormat, Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
-import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan } from "../../mission/planFile";
+import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan, setPaths } from "../../mission/planFile";
 import { docStore, kindNoun, loadMission, markSaved, requestPlanFit, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
@@ -221,7 +221,12 @@ export function ExportMenu({ kind }: { kind: MissionKind }) {
   const exportSet = async () => {
     const plan = planFileStore.get();
     const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
-    if (path) await exportMissionPlannerSet(path);
+    if (!path) return;
+    // The save dialog asked about the file picked; the set's other files are written too.
+    const others = Object.values(setPaths(path)).filter((p) => p !== path);
+    const there = await api.planFilesExisting(others);
+    if (there.length && !(await ask(`${there.map(fileName).join(" and ")} already ${there.length === 1 ? "exists" : "exist"}. Replace ${there.length === 1 ? "it" : "them"}?`, { title: "Export", kind: "warning" }))) return;
+    await exportMissionPlannerSet(path);
   };
   return (
     <div className="file-export" ref={ref}>

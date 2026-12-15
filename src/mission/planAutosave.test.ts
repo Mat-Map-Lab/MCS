@@ -28,13 +28,14 @@ const KEPT: PlanFile = {
 };
 
 /** Start the UI with `plan_restore` answering `restore`; `saves` collects what is autosaved. */
-async function boot(restore: PlanRestore | (() => PlanRestore), saveFails = false, startedWith: { path: string; file: unknown } | null = null) {
+async function boot(restore: PlanRestore | (() => PlanRestore | Promise<PlanRestore>), saveFails: boolean | (() => unknown) = false, startedWith: { path: string; file: unknown } | null = null) {
   app = await startApp({
     connected: false,
     reply: (cmd) => {
       if (cmd === "plan_restore") return typeof restore === "function" ? restore() : restore;
       if (cmd === "plan_startup_file") return startedWith?.path ?? null;
       if (cmd === "plan_load_file") return startedWith?.file;
+      if (cmd === "plan_autosave" && typeof saveFails === "function") return saveFails();
       if (cmd === "plan_autosave" && saveFails) throw "disk full";
       return undefined;
     },
@@ -131,6 +132,31 @@ describe("autosave", () => {
     expect(saves()).toHaveLength(3);
     expect(toasts().filter((t) => t?.includes("couldn't be kept"))).toHaveLength(1);
   });
+
+  it("saves one at a time: a change made during a save is saved after it", async () => {
+    const pending: (() => void)[] = [];
+    await boot({ plan: null, problem: null }, () => new Promise<null>((done) => pending.push(() => done(null))));
+    await pa.startPlanAutosave();
+    ps.addItem(item(16, 1, 0), true, "mission");
+    await vi.advanceTimersByTimeAsync(pa.SAVE_DELAY_MS);
+    ps.addItem(item(16, 2, 0), true, "mission");
+    await vi.advanceTimersByTimeAsync(pa.SAVE_DELAY_MS * 3);
+    expect(saves()).toHaveLength(1); // the first is still being written
+    pending.shift()!();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saves().map((p) => p.mission.length)).toEqual([1, 2]);
+  });
+
+  it("keeps an edit made while the kept plan was being read", async () => {
+    let answer!: (r: PlanRestore) => void;
+    await boot(() => new Promise<PlanRestore>((done) => (answer = done)));
+    const started = pa.startPlanAutosave();
+    await vi.advanceTimersByTimeAsync(0);
+    ps.addItem(item(16, 5, 0), true, "rally");
+    answer({ plan: null, problem: null });
+    await started;
+    expect(saves().map((p) => p.rally.length)).toEqual([1]);
+  });
 });
 
 describe("settings of an older MCS", () => {
@@ -143,8 +169,18 @@ describe("settings of an older MCS", () => {
     expect(ov.overlayStore.get()).toEqual(KEPT.overlays);
     expect(saves()).toHaveLength(1);
     expect(saves()[0]).toMatchObject({ surveys: [SURVEY], overlays: KEPT.overlays });
+    await vi.advanceTimersByTimeAsync(0);
     expect(localStorage.getItem("mcs.plan.surveys.v1")).toBeNull();
     expect(localStorage.getItem("mcs.map.overlays")).toBeNull();
+  });
+
+  it("stay until the plan holding them is kept", async () => {
+    localStorage.setItem("mcs.map.overlays", JSON.stringify(KEPT.overlays));
+    await boot({ plan: null, problem: null }, true);
+    await pa.startPlanAutosave();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(saves()).toHaveLength(1);
+    expect(localStorage.getItem("mcs.map.overlays")).not.toBeNull();
   });
 
   it("are not read when a kept plan is there", async () => {

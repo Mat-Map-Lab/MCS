@@ -109,6 +109,8 @@ fn refuses_to_overwrite_and_explains_bad_input() {
     assert!(run(&d, &["all.waypoints", "a.mission", "--force"]).status.success());
     let o = run(&d, &["all.waypoints", "a.json"]);
     assert!(text(&o.stderr).contains("unknown output format"));
+    let o = run(&d, &["all.waypoints", "a.kmz"]);
+    assert!(text(&o.stderr).contains("write a .kml") && !d.join("a.kmz").exists());
     let o = run(&d, &["all.waypoints", "a.mission", "--only", "boats"]);
     assert!(text(&o.stderr).contains("unknown list"));
     std::fs::write(d.join("bad.txt"), "hello").unwrap();

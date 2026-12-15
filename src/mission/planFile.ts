@@ -11,7 +11,7 @@ import { logMessage } from "../core/telemetry";
 import type { ExportFormat, LockAttr, MissionItem, MissionKind, PlanFile, PlanRow, QgcFamily } from "../core/types";
 import { COPTER, PLANE, ROVER } from "./catalog";
 import { overlayStore } from "./overlays";
-import { KINDS, currentFamily, docStore, markSaved, requestPlanFit, restoreDoc, toMission } from "./planStore";
+import { KINDS, currentFamily, docStore, markSaved, planMetaStore, requestPlanFit, restoreDoc, toMission } from "./planStore";
 
 // ---------------------------------------------------------------- the linked file
 const FILE_KEY = "plan.file";
@@ -29,14 +29,15 @@ function toRow({ uid: _uid, poly: _poly, locks, survey, ...it }: MissionItem & {
   return { ...it, ...(locks?.length ? { locks: [...locks] } : {}), ...(survey !== undefined ? { survey } : {}) };
 }
 
-/** Name and notes of the plan (nothing edits them yet): written back as they came. */
-let meta = { name: "", notes: "" };
+/** Bumped each time a plan file replaces the plan: a save that finishes after that is about a
+ *  plan no longer in the editor. */
+let generation = 0;
 
 /** The plan as it is now, as a .mission file holds it. */
 export function toPlanFile(): PlanFile {
   const m = docStore("mission").get();
   return {
-    ...meta,
+    ...planMetaStore.get(),
     home: m.home && toRow(m.home),
     mission: m.items.map(toRow),
     fence: docStore("fence").get().items.map(toRow),
@@ -51,11 +52,12 @@ export function toPlanFile(): PlanFile {
  *  `only` picks which lists to replace (all by default); the overlays are replaced with the
  *  mission's. */
 export function applyPlanFile(p: PlanFile, history: "clear" | "keep", only: (k: MissionKind) => boolean = () => true) {
-  meta = { name: p.name, notes: p.notes };
+  generation++;
   if (only("mission")) {
     restoreDoc("mission", p.home, p.mission, p.surveys, history);
     overlayStore.set(p.overlays);
   }
+  planMetaStore.set({ name: p.name, notes: p.notes });
   if (only("fence")) restoreDoc("fence", null, p.fence, undefined, history);
   if (only("rally")) restoreDoc("rally", null, p.rally, undefined, history);
 }
@@ -76,7 +78,13 @@ export function openPlan(p: PlanFile, path: string) {
 /** Save the whole plan to a .mission file, which becomes the plan's file; every list is saved. */
 export async function savePlan(path: string) {
   const p = toPlanFile();
+  const g = generation;
   await api.planSaveFile(path, p);
+  // Another plan was opened while this was written: it isn't this file's, nor saved.
+  if (g !== generation) {
+    logMessage(`Saved the plan to ${path}: ${count(p)} (another plan has been opened since)`);
+    return;
+  }
   for (const k of KINDS) markSaved(k.id);
   planFileStore.set(path);
   logMessage(`Saved the plan to ${path}: ${count(p)}`);

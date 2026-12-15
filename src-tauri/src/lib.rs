@@ -1008,6 +1008,7 @@ pub fn run() {
             plan::mission_save_file,
             plan::plan_restore,
             plan::plan_startup_file,
+            plan::plan_files_existing,
             plan::plan_autosave,
             plan::terrain_elevations,
             plan::terrain_at,

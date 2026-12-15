@@ -792,12 +792,15 @@ impl Log {
                 autocontinue: true,
             };
             let seq = seq as u32;
+            let total = fin("CTot").unwrap_or(0.0);
+            // A list goes on only with the next item of the same list: a later list whose start
+            // was lost never completes an earlier one.
             match runs.last_mut() {
-                Some((run, _)) if run.last().is_some_and(|(l, _)| seq > *l) => run.push((seq, item)),
-                _ => runs.push((vec![(seq, item)], fin("CTot").unwrap_or(0.0))),
+                Some((run, t)) if *t == total && run.last().is_some_and(|(l, _)| seq == l + 1) => run.push((seq, item)),
+                _ => runs.push((vec![(seq, item)], total)),
             }
         }
-        let complete = runs.iter().rposition(|(run, total)| run.len() as f64 >= *total);
+        let complete = runs.iter().rposition(|(run, total)| run.first().is_some_and(|(s, _)| *s == 0) && run.len() as f64 >= *total);
         let mut m = mcs_mission::Mission::default();
         let Some(i) = complete else {
             return (m, vec!["The log holds no complete mission (CMD messages).".into()]);
@@ -1145,6 +1148,15 @@ mod tests {
         let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
         assert_eq!((m.home.unwrap().frame, m.items[0].frame), (0, 3));
         assert_eq!(warn.len(), 1);
+        // A complete list (A0, A1 of 2), then a later one whose first items were lost (B3 of 4):
+        // the later one is not added to it.
+        let mut w = Writer::new();
+        let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
+        for (tot, n, lat) in [(2u16, 0u16, 1), (2, 1, 2), (4, 3, 3)] {
+            w.msg(cmd, &[W::Q(1_000_000), W::H(tot), W::H(n), W::H(16), W::L(lat * 10_000_000), W::L(0), W::F(50.0)]);
+        }
+        let (m, _) = Log::parse(w.finish()).unwrap().mission_items();
+        assert_eq!(m.items.iter().map(|i| i.x).collect::<Vec<_>>(), [2.0]);
         // No complete list: none, said so.
         let mut w = Writer::new();
         let mode = w.format("MODE", "QMB", "TimeUS,Mode,ModeNum", None);

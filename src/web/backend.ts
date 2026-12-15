@@ -8,7 +8,7 @@ import { desktopOnly } from "../core/platform";
 import type { Catalog, LoadedFile, PlanFile, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
 import { setTerrainOnline, terrainAt } from "./terrain";
-import { wasmCall } from "./wasm";
+import { load as loadWasm, wasmCall } from "./wasm";
 
 type Cmd = keyof Commands;
 type Handlers = { [K in Cmd]?: (args: Commands[K]["args"]) => Promise<Commands[K]["result"]> | Commands[K]["result"] };
@@ -33,7 +33,11 @@ const handlers: Handlers = {
   mission_save_file: async ({ path, mission }) => writeFile(path, await wasmCall<string>("wpfile_write", JSON.stringify(mission))),
   // The plan kept across visits (mission/planAutosave.ts): a .mission file in the browser's storage.
   plan_restore: () => restorePlan(),
-  plan_autosave: async ({ plan }) => keep(PLAN_STORAGE, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
+  plan_autosave: async ({ plan }) => {
+    if (keepOff) throw "the kept plan couldn't be read, so it isn't replaced: reload the page";
+    keep(PLAN_STORAGE, await wasmCall<string>("missionfile_write", JSON.stringify(plan)));
+  },
+  plan_files_existing: () => [],
   kml_load_file: ({ path }) => wasmCall<Shape[]>("kml_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   text_file_read: ({ path }) => readText(path),
   text_file_write: ({ path, text }) => writeFile(path, text),
@@ -78,6 +82,10 @@ function keep(key: string, text: string | null) {
   }
 }
 
+/** Set when the kept plan couldn't be read at all (the module didn't load): autosave leaves it
+ *  alone, as plan.rs `KEEP_OFF`. */
+let keepOff = false;
+
 /** As plan.rs `restore_from`: a kept plan that can't be read is moved aside, not lost. */
 async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string | null }> {
   let text: string | null = null;
@@ -87,6 +95,13 @@ async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string |
     /* storage turned off: nothing kept */
   }
   if (text === null) return { plan: null, problem: null };
+  // The module not loading says nothing about the plan: it stays, and isn't replaced.
+  try {
+    await loadWasm();
+  } catch (e) {
+    keepOff = true;
+    return { plan: null, problem: `The plan from the last visit couldn't be read (${e}); it is kept as it is: reload the page to open it` };
+  }
   try {
     return { plan: await wasmCall<PlanFile>("missionfile_parse", text), problem: null };
   } catch (e) {

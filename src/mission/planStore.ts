@@ -7,12 +7,13 @@ import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
-import type { Mission, MissionItem, MissionKind } from "../core/types";
+import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
 import { distanceM } from "../core/fields";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
 import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffsets, solve } from "./constraints";
 import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
+import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
 import { type RowMaker, normalizeSurveyRows, surveyWays, withWholeBlocks } from "./surveyRows";
@@ -78,10 +79,24 @@ function normalize<T extends MissionItem>(it: T): T {
 // ---------------------------------------------------------------- documents
 /** Selection of just `uid` (or nothing). */
 const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => ({ selected: uid, selection: uid === null ? [] : [uid] });
+/** Name and notes of the plan (a .mission file's; nothing edits them yet). */
+export const planMetaStore = createStore({ name: "", notes: "" });
+/** What a whole plan holds beside its lists: kept with the mission's undo step when a plan file
+ *  replaces it all, so undo brings back the plan as it was. */
+interface WholePlan {
+  overlays: MapOverlay[];
+  meta: { name: string; notes: string };
+}
+const wholePlan = (): WholePlan => ({ overlays: overlayStore.get(), meta: planMetaStore.get() });
+const putWholePlan = (w: WholePlan) => {
+  overlayStore.set(w.overlays);
+  planMetaStore.set(w.meta);
+};
 interface Snapshot {
   home: PlanHome | null;
   items: PlanItem[];
   surveys?: Survey[];
+  whole?: WholePlan;
 }
 const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
 interface Doc {
@@ -152,11 +167,12 @@ const syncHistory = () => {
   historyStore.set({ canUndo: d.past.length > 0, canRedo: d.future.length > 0 });
 };
 
-/** Save the current state for undo (call before a change; drags call it once at drag start). */
-export function checkpoint(kind: MissionKind = active()) {
+/** Save the current state for undo (call before a change; drags call it once at drag start).
+ *  `whole`: the overlays, name and notes too (a plan file replacing them). */
+export function checkpoint(kind: MissionKind = active(), whole = false) {
   const d = docs[kind];
   const s = d.store.get();
-  d.past.push(snapshot(s));
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
   if (d.past.length > HISTORY) d.past.shift();
   d.future.length = 0;
   syncHistory();
@@ -257,8 +273,10 @@ export function undo(kind: MissionKind = active()) {
   if (!prev) return;
   epoch++;
   const s = d.store.get();
-  d.future.push(snapshot(s));
-  d.store.set({ ...s, ...prev, dirty: true });
+  const { whole, ...lists } = prev;
+  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.store.set({ ...s, ...lists, dirty: true });
+  if (whole) putWholePlan(whole);
   syncHistory();
 }
 
@@ -268,8 +286,10 @@ export function redo(kind: MissionKind = active()) {
   if (!next) return;
   epoch++;
   const s = d.store.get();
-  d.past.push(snapshot(s));
-  d.store.set({ ...s, ...next, dirty: true });
+  const { whole, ...lists } = next;
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.store.set({ ...s, ...lists, dirty: true });
+  if (whole) putWholePlan(whole);
   syncHistory();
 }
 
@@ -365,7 +385,8 @@ export function toMission(kind: MissionKind = active()): Mission {
  *  the mission does that). */
 export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[], history: "clear" | "keep" = "clear") {
   const d = docs[kind];
-  if (history === "keep") checkpoint(kind);
+  // The mission's step holds the overlays, name and notes too (applyPlanFile replaces them).
+  if (history === "keep") checkpoint(kind, kind === "mission");
   else {
     d.past.length = 0;
     d.future.length = 0;

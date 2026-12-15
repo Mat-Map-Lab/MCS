@@ -169,6 +169,12 @@ pub async fn plan_save_file(path: String, plan: PlanFile) -> Result<(), String> 
     .map_err(|e| e.to_string())?
 }
 
+/// Which of these files exist (Export asks before replacing the other files of a set).
+#[tauri::command]
+pub fn plan_files_existing(paths: Vec<String>) -> Vec<String> {
+    paths.into_iter().filter(|p| Path::new(p).exists()).collect()
+}
+
 #[tauri::command]
 pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), String> {
     std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}"))
@@ -177,14 +183,28 @@ pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), Str
 /// What wrote a `.mission` file ("MCS 0.5.0").
 const GENERATOR: &str = concat!("MCS ", env!("CARGO_PKG_VERSION"));
 
-/// Where the plan is kept between runs: `%LOCALAPPDATA%\MCS\plan.mission`, or `MCS_PLAN_FILE`
-/// (driving MCS from a script, so the user's own plan is never touched).
+/// Where the plan is kept between runs: `%LOCALAPPDATA%\MCS\plan.mission` (macOS:
+/// `~/Library/Application Support/MCS`, Linux: `$XDG_DATA_HOME/MCS` or `~/.local/share/MCS`), or
+/// `MCS_PLAN_FILE` (driving MCS from a script, so the user's own plan is never touched).
 pub(crate) fn autosave_path() -> Option<PathBuf> {
     if let Some(f) = std::env::var_os("MCS_PLAN_FILE") {
         return Some(PathBuf::from(f));
     }
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MCS").join("plan.mission"))
+    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let dir = var("LOCALAPPDATA").or_else(|| {
+        let home = var("HOME");
+        if cfg!(target_os = "macos") {
+            home.map(|h| h.join("Library").join("Application Support"))
+        } else {
+            var("XDG_DATA_HOME").or_else(|| home.map(|h| h.join(".local").join("share")))
+        }
+    })?;
+    Some(dir.join("MCS").join("plan.mission"))
 }
+
+/// Set when a kept plan that couldn't be read couldn't be moved aside either: autosave then
+/// leaves the file alone (it is the only copy) until MCS starts again.
+static KEEP_OFF: AtomicBool = AtomicBool::new(false);
 
 /// What `plan_restore` found.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -195,24 +215,37 @@ pub(crate) struct PlanRestore {
     plan: Option<PlanFile>,
     /// Why a kept plan couldn't be read, and where it was moved (for the user); null if it could.
     problem: Option<String>,
+    /// The unreadable file is still in the kept plan's place: autosave must not replace it.
+    #[serde(skip)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    keep_off: bool,
 }
 
-/// Read the kept plan. One that can't be read (another version, damaged) is moved aside to
-/// `plan.unreadable.mission` (replacing an older one), never overwritten by the next autosave.
+/// Read the kept plan. One that can't be read (another version, damaged, not text) is moved
+/// aside to `plan.unreadable.mission` (replacing an older one), never overwritten by the next
+/// autosave; if it can't be read or moved, autosave leaves it alone (`keep_off`).
 pub(crate) fn restore_from(path: &Path) -> PlanRestore {
-    let text = match std::fs::read_to_string(path) {
-        Ok(t) => t,
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return PlanRestore::default(),
-        Err(e) => return PlanRestore { plan: None, problem: Some(format!("{}: {e}", path.display())) },
+        Err(e) => {
+            let problem = format!("The plan from the last run couldn't be read ({}: {e}); it is left as it is, and changes aren't kept until MCS starts again", path.display());
+            log::warn!("{problem}");
+            return PlanRestore { plan: None, problem: Some(problem), keep_off: true };
+        }
     };
-    match missionfile::parse(&text) {
-        Ok(plan) => PlanRestore { plan: Some(plan), problem: None },
+    let parsed = String::from_utf8(bytes).map_err(|_| "not a text file".to_string()).and_then(|t| missionfile::parse(&t));
+    match parsed {
+        Ok(plan) => PlanRestore { plan: Some(plan), problem: None, keep_off: false },
         Err(e) => {
             let aside = path.with_extension("unreadable.mission");
-            let moved = std::fs::rename(path, &aside).map(|_| format!("; it was moved to {}", aside.display()));
-            let problem = format!("The plan from the last run couldn't be opened: {e}{}", moved.unwrap_or_default());
+            let (moved, keep_off) = match std::fs::rename(path, &aside) {
+                Ok(()) => (format!("; it was moved to {}", aside.display()), false),
+                Err(m) => (format!("; it couldn't be moved aside ({m}), so it is left as it is and changes aren't kept until MCS starts again"), true),
+            };
+            let problem = format!("The plan from the last run couldn't be opened: {e}{moved}");
             log::warn!("{problem}");
-            PlanRestore { plan: None, problem: Some(problem) }
+            PlanRestore { plan: None, problem: Some(problem), keep_off }
         }
     }
 }
@@ -223,16 +256,23 @@ pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(err)?;
     }
-    let tmp = path.with_extension("mission.new");
-    std::fs::write(&tmp, missionfile::write(plan, GENERATOR)).map_err(err)?;
-    std::fs::rename(&tmp, path).map_err(err)
+    // A file of this write's own (another MCS may be saving too), renamed over the kept one.
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let tmp = path.with_extension(format!("mission.{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let written = std::fs::write(&tmp, missionfile::write(plan, GENERATOR)).and_then(|_| std::fs::rename(&tmp, path));
+    if written.is_err() {
+        std::fs::remove_file(&tmp).ok();
+    }
+    written.map_err(err)
 }
 
 /// The plan as it was when MCS last ran (startup).
 #[tauri::command]
 pub async fn plan_restore() -> Result<PlanRestore, String> {
     let Some(path) = autosave_path() else { return Ok(PlanRestore::default()) };
-    tauri::async_runtime::spawn_blocking(move || restore_from(&path)).await.map_err(|e| e.to_string())
+    let r = tauri::async_runtime::spawn_blocking(move || restore_from(&path)).await.map_err(|e| e.to_string())?;
+    KEEP_OFF.store(r.keep_off, Ordering::SeqCst);
+    Ok(r)
 }
 
 /// A .mission file MCS was started with (double-clicked: `bundle.fileAssociations`; "Open with";
@@ -256,7 +296,10 @@ fn startup_file(args: impl Iterator<Item = PathBuf>) -> Option<String> {
 /// Keep the plan for the next run (the UI sends it a moment after each change).
 #[tauri::command]
 pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
-    let Some(path) = autosave_path() else { return Ok(()) };
+    let Some(path) = autosave_path() else { return Err("no folder to keep the plan in".into()) };
+    if KEEP_OFF.load(Ordering::SeqCst) {
+        return Err(format!("{} couldn't be read or moved aside, so it isn't replaced", path.display()));
+    }
     tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan)).await.map_err(|e| e.to_string())?
 }
 
@@ -396,8 +439,9 @@ mod tests {
         let plan = PlanFile { name: "kept".into(), ..Default::default() };
         autosave_to(&path, &plan).unwrap();
         autosave_to(&path, &plan).unwrap(); // over an existing one
-        assert_eq!(restore_from(&path), PlanRestore { plan: Some(plan), problem: None });
-        assert!(!path.with_extension("mission.new").exists());
+        assert_eq!(restore_from(&path), PlanRestore { plan: Some(plan), problem: None, keep_off: false });
+        // No write's own file is left behind.
+        assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -414,6 +458,22 @@ mod tests {
         assert!(problem.contains("version 99") && problem.contains("plan.unreadable.mission"), "{problem}");
         assert!(!path.exists());
         assert_eq!(std::fs::read_to_string(dir.join("plan.unreadable.mission")).unwrap(), future);
+        assert!(!r.keep_off);
+        // Not text at all: moved aside too.
+        std::fs::write(&path, [0xff, 0xfe, 0x00, 0x7b]).unwrap();
+        let r = restore_from(&path);
+        assert!(r.problem.unwrap().contains("not a text file") && !path.exists() && !r.keep_off);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_plan_that_cannot_be_moved_aside_is_left_alone() {
+        // A folder in the kept plan's place can't be read as a file, nor replaced by one.
+        let dir = scratch("stuck");
+        let path = dir.join("plan.mission");
+        std::fs::create_dir_all(&path).unwrap();
+        let r = restore_from(&path);
+        assert!(r.keep_off && r.plan.is_none(), "{r:?}");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

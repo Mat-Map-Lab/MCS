@@ -15,6 +15,11 @@ let ov: typeof import("../../mission/overlays");
 let picked: string | null = null;
 /** What plan_load_file answers. */
 let loaded: unknown = null;
+/** Files that exist (plan_files_existing), and the answer to a Yes / No question. */
+let existing: string[] = [];
+let answer = "No";
+/** plan_save_file waits for this when set. */
+let saveGate: Promise<null> | null = null;
 
 const wp = (command: number, x: number, z = 100): MissionItem => ({ command, frame: 3, param1: command === 5001 ? 3 : 0, param2: 0, param3: 0, param4: 0, x, y: -87, z, autocontinue: true });
 const FILE: PlanFile = {
@@ -32,12 +37,18 @@ beforeEach(async () => {
   localStorage.clear();
   picked = null;
   loaded = null;
+  existing = [];
+  answer = "No";
+  saveGate = null;
   app = await startApp({
     connected: false,
     reply: (cmd) => {
       if (cmd === "plugin:dialog|open" || cmd === "plugin:dialog|save") return picked;
       if (cmd === "plan_load_file") return loaded;
       if (cmd === "plan_export") return [];
+      if (cmd === "plan_files_existing") return existing;
+      if (cmd === "plugin:dialog|message") return answer;
+      if (cmd === "plan_save_file" && saveGate) return saveGate;
       return undefined;
     },
   });
@@ -156,6 +167,38 @@ describe("Save", () => {
   });
 });
 
+describe("Save while another plan opens", () => {
+  it("leaves the newly opened plan linked to its own file", async () => {
+    let finish!: () => void;
+    saveGate = new Promise<null>((done) => (finish = () => done(null)));
+    ps.addItem(wp(5100, 1), true, "rally");
+    const saving = pf.savePlan("C:\\plans\\a.mission");
+    pf.openPlan(FILE, "C:\\plans\\b.mission");
+    ps.addItem(wp(5100, 2), true, "rally");
+    finish();
+    await saving;
+    expect(pf.planFileStore.get()).toBe("C:\\plans\\b.mission");
+    expect(ps.rallyStore.get().dirty).toBe(true);
+  });
+});
+
+describe("opening a plan file", () => {
+  it("is one undo step for the lists, the overlays and the name", async () => {
+    ov.overlayStore.set([]);
+    ps.addItem(wp(16, 1), true, "mission");
+    pf.openPlan(FILE, "C:\\plans\\b.mission");
+    expect(ov.overlayStore.get()).toEqual(FILE.overlays);
+    expect(pf.toPlanFile().name).toBe("Field");
+    ps.undo("mission");
+    expect(ps.planStore.get().items.map((i) => i.x)).toEqual([1]);
+    expect(ov.overlayStore.get()).toEqual([]);
+    expect(pf.toPlanFile().name).toBe("");
+    ps.redo("mission");
+    expect(ov.overlayStore.get()).toEqual(FILE.overlays);
+    expect(pf.toPlanFile().name).toBe("Field");
+  });
+});
+
 describe("Export", () => {
   it("writes the Mission Planner set: three files with one name", async () => {
     ps.addItem(wp(16, 1), true, "mission");
@@ -165,6 +208,21 @@ describe("Export", () => {
     await waitFor(() => expect(sent("mission_save_file")).toHaveLength(3));
     expect(sent("mission_save_file").map((a) => a.path)).toEqual(["C:\\plans\\field.waypoints", "C:\\plans\\field.fence", "C:\\plans\\field.rally"]);
     expect(screen.queryByText(/Mission Planner set/)).toBeNull(); // the menu closed
+  });
+
+  it("asks before replacing the set's other files, and stops on No", async () => {
+    picked = "C:\\plans\\field.waypoints";
+    existing = ["C:\\plans\\field.fence"];
+    await click("Export ▾");
+    await click(/Mission Planner set/);
+    await waitFor(() => expect(dialogs()).toContain("plugin:dialog|message"));
+    expect(sent("plan_files_existing")[0].paths).toEqual(["C:\\plans\\field.fence", "C:\\plans\\field.rally"]);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(sent("mission_save_file")).toEqual([]);
+    answer = "Yes";
+    await click("Export ▾");
+    await click(/Mission Planner set/);
+    await waitFor(() => expect(sent("mission_save_file")).toHaveLength(3));
   });
 
   it("writes one list as a .waypoints file", async () => {

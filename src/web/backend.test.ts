@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // rejected one as unhandled even when the caller handles it.
 let calls: unknown[][] = [];
 let answer: () => Promise<unknown> = () => Promise.resolve(null);
+let loads: () => Promise<unknown> = () => Promise.resolve();
 vi.mock("./wasm", () => ({
+  load: () => loads(),
   wasmCall: (...a: unknown[]) => {
     calls.push(a);
     return answer();
@@ -126,5 +128,18 @@ describe("web planner backend", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  // Last: the backend then refuses autosave for the rest of the page's life.
+  it("keeps a kept plan when the module doesn't load, and doesn't replace it", async () => {
+    localStorage.clear();
+    localStorage.setItem("mcs-web.plan.mission", "{\"format\":\"mcs-mission\"}");
+    loads = () => Promise.reject("offline");
+    const r = (await call("plan_restore", {})) as { plan: unknown; problem: string };
+    expect(r.plan).toBeNull();
+    expect(r.problem).toContain("reload the page");
+    expect(localStorage.getItem("mcs-web.plan.mission.unreadable")).toBeNull();
+    await expect(call("plan_autosave", { plan: {} })).rejects.toContain("isn't replaced");
+    expect(localStorage.getItem("mcs-web.plan.mission")).toBe("{\"format\":\"mcs-mission\"}");
   });
 });
