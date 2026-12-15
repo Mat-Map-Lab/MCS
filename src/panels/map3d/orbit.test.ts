@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Orbit, PITCH_MAX, PITCH_MIN, orbitCamera, panOffset, type Pivot } from "./orbit";
+import { Orbit, PITCH_MAX, PITCH_MIN, orbitCamera, panMeters, panOffset, type Pivot } from "./orbit";
 
 const P: Pivot = [-112.1, 36.08, 6000];
 const metersBetween = (a: Pivot, b: Pivot) => {
@@ -90,5 +90,22 @@ describe("Orbit", () => {
     o.moveTo(null, 1000);
     expect(o.following).toBe(true);
     expect(o.step(16, 2000, P)!.pivot).toEqual(P);
+  });
+});
+
+describe("panMeters", () => {
+  it("moves the ground under the pointer at the pivot, not kilometers", () => {
+    // Looking straight down from 1000 m with a 36.87° view 900 px tall: 900 px span ~667 m.
+    const [right, forward] = panMeters(90, 0, 1000, 0, 900, 36.87);
+    expect(right).toBeCloseTo(-66.7, 0);
+    expect(forward).toBe(0);
+  });
+  it("covers more ground forward as the view tilts, within a limit", () => {
+    const down = panMeters(0, 10, 1000, 0, 900, 36.87)[1];
+    expect(panMeters(0, 10, 1000, 60, 900, 36.87)[1]).toBeCloseTo(down * 2, 6);
+    expect(panMeters(0, 10, 1000, 88, 900, 36.87)[1]).toBeCloseTo(down * 5, 6);
+  });
+  it("never divides by a view with no height", () => {
+    expect(Number.isFinite(panMeters(10, 10, 1000, 60, 0, 36.87)[0])).toBe(true);
   });
 });

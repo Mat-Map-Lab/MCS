@@ -82,6 +82,8 @@ export class Scene3d implements CustomLayerInterface {
   showVehicle = true;
   trail: Point3[] = [];
   mission: Point3[] = [];
+  /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
+  extra: { lines: Point3[][]; color: number[] }[] = [];
   private map: MlMap | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private meshProg: WebGLProgram | null = null;
@@ -161,6 +163,7 @@ export class Scene3d implements CustomLayerInterface {
     const lines: [number[], number[], number][] = [
       [segments([this.mission.map((p) => rel(...p))]), MISSION, LINE_PX],
       [segments([this.trail.map((p) => rel(...p))]), TRAIL, LINE_PX],
+      ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
     ];
     if (this.pose) {
       const v = this.pose;

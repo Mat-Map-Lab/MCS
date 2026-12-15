@@ -10,6 +10,7 @@ export type { AdsbAircraft } from "./AdsbAircraft";
 export type { AdsbAltitudeKind } from "./AdsbAltitudeKind";
 export type { AdsbCategory } from "./AdsbCategory";
 export type { AirspeedSource } from "./AirspeedSource";
+export type { AltitudeMode } from "./AltitudeMode";
 export type { Ask } from "./Ask";
 export type { AskAnswer } from "./AskAnswer";
 export type { AskFrom } from "./AskFrom";

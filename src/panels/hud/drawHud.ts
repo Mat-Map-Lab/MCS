@@ -16,7 +16,7 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   const roll = d.v?.roll ?? 0;
   const pitch = d.v?.pitch ?? 0;
 
-  drawHorizon(ctx, W, H, roll, pitch, u, d.horizon ?? DEFAULT_HORIZON, d.horizonImage ?? null);
+  drawHorizon(ctx, W, H, roll, pitch, u, d.horizon ?? DEFAULT_HORIZON, d.horizonImage ?? null, d.overlay ?? false);
   drawAircraftSymbol(ctx, W / 2, H / 2, u);
 
   const drawn: WidgetBox[] = [];
@@ -59,6 +59,7 @@ function drawHorizon(
   u: number,
   style: HorizonStyle,
   image: HTMLImageElement | null,
+  overlay: boolean,
 ) {
   const ppd = pixelsPerDegree(H);
   const big = Math.hypot(W, H) * 2;
@@ -67,21 +68,24 @@ function drawHorizon(
   ctx.rotate(-roll * deg);
   ctx.translate(0, pitch * ppd);
 
-  // Sky / ground colors (also what shows beyond the edges of a background image).
-  const sky = ctx.createLinearGradient(0, -H, 0, 0);
-  sky.addColorStop(0, style.skyTop);
-  sky.addColorStop(1, style.skyBottom);
-  ctx.fillStyle = sky;
-  ctx.fillRect(-big, -big, big * 2, big);
-  const ground = ctx.createLinearGradient(0, 0, 0, H);
-  ground.addColorStop(0, style.groundTop);
-  ground.addColorStop(1, style.groundBottom);
-  ctx.fillStyle = ground;
-  ctx.fillRect(-big, 0, big * 2, big);
+  // Sky / ground colors (also what shows beyond the edges of a background image); none over a
+  // scene that already shows them.
+  if (!overlay) {
+    const sky = ctx.createLinearGradient(0, -H, 0, 0);
+    sky.addColorStop(0, style.skyTop);
+    sky.addColorStop(1, style.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(-big, -big, big * 2, big);
+    const ground = ctx.createLinearGradient(0, 0, 0, H);
+    ground.addColorStop(0, style.groundTop);
+    ground.addColorStop(1, style.groundBottom);
+    ctx.fillStyle = ground;
+    ctx.fillRect(-big, 0, big * 2, big);
+  }
 
   // Background image: centered on the horizon, wide enough to cover the HUD at any bank angle;
   // it rolls and pitches with the horizon like the colors do.
-  if (image && image.naturalWidth > 0) {
+  if (!overlay && image && image.naturalWidth > 0) {
     const w = Math.hypot(W, H) * 1.05;
     const h = w * (image.naturalHeight / image.naturalWidth);
     ctx.drawImage(image, -w / 2, -h / 2, w, h);

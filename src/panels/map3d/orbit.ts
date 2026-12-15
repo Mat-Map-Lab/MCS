@@ -43,6 +43,14 @@ export function panOffset(pivot: Pivot, bearing: number, right: number, forward:
   return [pivot[0] + east / (M_PER_DEG * Math.cos(pivot[1] * D2R)), pivot[1] + north / M_PER_DEG, pivot[2]];
 }
 
+/** A drag of (dx, dy) pixels as meters (right, forward) on the ground at the pivot, seen from
+ *  `dist` m at `pitch` (0 down, 90 level) in a view `heightPx` tall and `fovDeg` high. Forward
+ *  covers more ground as the view tilts (up to 5× the sideways, near level). */
+export function panMeters(dx: number, dy: number, dist: number, pitch: number, heightPx: number, fovDeg: number): [number, number] {
+  const mPerPx = (2 * dist * Math.tan((fovDeg * D2R) / 2)) / Math.max(heightPx, 1);
+  return [-dx * mPerPx, (dy * mPerPx) / Math.max(Math.cos(pitch * D2R), 0.2)];
+}
+
 export class Orbit {
   bearing = 0;
   pitch = 60;
@@ -92,10 +100,11 @@ export class Orbit {
     this.goal.dist = clamp(this.goal.dist * Math.exp(steps), DIST_MIN, DIST_MAX);
   }
 
-  /** A drag of (dx, dy) pixels with the right button (or Shift) moves the pivot along the ground. */
-  pan(dx: number, dy: number, viewHeightPx: number, current: Pivot) {
-    const mPerPx = (this.dist * 1.2) / Math.max(viewHeightPx, 1);
-    this.fixed = panOffset(this.fixed ?? current, this.bearing, -dx * mPerPx, dy * mPerPx);
+  /** A drag of (dx, dy) pixels with the right button (or Shift) moves the pivot along the ground,
+   *  which follows the pointer at the pivot: the view is `viewHeightPx` tall and `fovDeg` high. */
+  pan(dx: number, dy: number, viewHeightPx: number, fovDeg: number, current: Pivot) {
+    const [right, forward] = panMeters(dx, dy, this.dist, this.pitch, viewHeightPx, fovDeg);
+    this.fixed = panOffset(this.fixed ?? current, this.bearing, right, forward);
     this.glide = null;
   }
 

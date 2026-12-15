@@ -136,7 +136,7 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   const saved = getSetting<View | null>(viewKey, null);
   const start = opts.startViewKey ? getSetting<View | null>(opts.startViewKey, null) : null;
   const view = isValidView(saved) ? saved : isValidView(start) ? start : defaultView();
-  let tileKey = dataDirStore.get().tileKey;
+  const tileKey = dataDirStore.get().tileKey;
   ensureMaplibreCss(container.ownerDocument);
   const map = new MlMap({
     container,
@@ -175,6 +175,20 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
   // step; redraw() draws now, before the browser paints.
   const ro = new ResizeObserver(() => map.resize().redraw());
   ro.observe(container);
+  const stopTiles = followTileChanges(map);
+  map.on("remove", () => {
+    ro.disconnect();
+    stopDragWrap();
+    stopTiles();
+  });
+  return map;
+}
+
+/** Keep a map's tile layers (the ones `buildStyle` made) pointed at the right tiles: another data
+ *  folder, Google / Bing downloads turned on, tile servers added or removed, back online. Returns
+ *  the unsubscribe. */
+export function followTileChanges(map: MlMap): () => void {
+  let tileKey = dataDirStore.get().tileKey;
   // Another data folder (SYSTEM > Settings): reload every tile layer from it.
   const unsubDataDir = dataDirStore.subscribe(() => {
     const key = dataDirStore.get().tileKey;
@@ -201,15 +215,12 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
     if (src instanceof RasterTileSource) src.setTiles([tileUrl(SECTIONAL_LAYER, tileKey, chartReloadStore.get())]);
     reloadTerrainOverlay(map); // missing terrain can download now
   });
-  map.on("remove", () => {
-    ro.disconnect();
-    stopDragWrap();
+  return () => {
     unsubDataDir();
     unsubChart();
     unsubCommercial();
     unsubCustom();
-  });
-  return map;
+  };
 }
 
 /** The `r=` a layer's tile URL carries now (see tileUrl). */

@@ -1,21 +1,34 @@
-// 3D Flight Map (issue #154): the terrain within 30 km of the vehicle (Rust's Terrain3d tiles),
-// colored on a hypsometric scale from the lowest to the highest ground in that circle, with the
-// vehicle, its trail and the mission path at their altitudes (scene3d.ts). Cameras: Orbit (the
+// 3D Flight Map (issue #154): the terrain within 30 km of the vehicle, easing into a flat plane
+// at its edge (Rust's Terrain3d tiles, terrain3d.ts), colored on a hypsometric scale from the lowest to the highest ground in that
+// circle or covered with the map type chosen as on the 2D maps, with the vehicle, its trail, the
+// mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
-// and Cockpit. Telemetry is smoothed (motion.ts).
+// and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
+// (motion.ts).
 import { useEffect, useRef, useState } from "react";
-import { LngLat, Map as MlMap, type RasterDEMTileSource } from "maplibre-gl";
-import "../map/maplibreSetup";
-import { TILE_BASE, api } from "../../core/api";
+import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
+import { ensureMaplibreCss } from "../map/maplibreSetup";
+import { api } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
+import { getSetting } from "../../core/settings";
+import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
 import { selectedSysidStore, vehicleStore } from "../../core/telemetry";
 import type { MissionItem, TerrainRange } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
-import { usePanelSetting } from "../instances";
+import { HudCanvas } from "../hud/HudCanvas";
+import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
+import { usePanelKey, usePanelSetting } from "../instances";
+import { MAP_TYPE_KEY, MapTypeControls, followTileChanges, useMapTypeSync } from "../map/baseMap";
+import { CursorWrap } from "../map/dragWrap";
+import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
+import { trackStyleReady } from "../map/styleReady";
+import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
+import { LAYER_3D, TerrainFollower, distM, reliefRamp } from "./terrain3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string }[] = [
@@ -25,39 +38,23 @@ const CAMERAS: { id: CameraMode; label: string }[] = [
 ];
 export const EXAGGERATIONS = [1, 1.5, 2, 3, 5];
 
-/** Rust's terrain_heatmap::LAYER_3D, MIN_LEVEL_3D, MAX_LEVEL and NO_DATA. */
-const LAYER_3D = "Terrain3d";
-const NO_DATA = -12000;
-/** A new terrain center once the vehicle is this far from the last (tiles reach 30 km). */
-const REFOCUS_M = 3000;
-/** Ask for the color range this often while terrain downloads, else on each new center. */
-const RANGE_POLL_MS = 2000;
+/** The deepest imagery level the 3D map loads (see where it is used). */
+const IMAGERY_MAX_ZOOM = 15;
+/** What covers the terrain: elevation colors, or the map type chosen as on the 2D maps. */
+export type Ground = "elevation" | "map";
 const CHASE_BACK_M = 150;
 const CHASE_UP_M = 45;
+/** Cockpit: how far ahead the camera aims (see where it is used); its near plane is then ~1 m out. */
+const COCKPIT_LOOK_M = 50;
 /** The Orbit camera keeps at least this high above the ground under it (scene meters). */
 const ORBIT_CLEAR_M = 25;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
 const TRAIL_MAX = 3000;
-/** Hypsometric colors (as AntennaLOS): low green → tan → brown → white. Map data colors. */
-const HYPSO = ["rgb(94,140,74)", "rgb(160,186,102)", "rgb(226,214,145)", "rgb(196,150,94)", "rgb(150,104,72)", "rgb(245,243,240)"];
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
 const D2R = Math.PI / 180;
-const distM = (a: [number, number], b: [number, number]) =>
-  Math.hypot((a[0] - b[0]) * 111_320, (a[1] - b[1]) * 111_320 * Math.cos(a[0] * D2R));
-
-export function reliefRamp(min: number, max: number): unknown[] {
-  const hi = Math.max(max, min + 1);
-  const ramp: unknown[] = ["interpolate", ["linear"], ["elevation"], NO_DATA + 1, "rgba(0,0,0,0)", min - 0.5, "rgba(0,0,0,0)"];
-  HYPSO.forEach((c, i) => ramp.push(min + ((hi - min) * i) / (HYPSO.length - 1), c));
-  return ramp;
-}
-
-function demUrl(focus: [number, number], generation: number): string {
-  return `${TILE_BASE}/${LAYER_3D}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/{z}/{x}/{y}?g=${generation}`;
-}
 
 function skyFor(fog: boolean) {
   return { ...SKY, "fog-ground-blend": fog ? 0.6 : 1, "horizon-fog-blend": fog ? 0.8 : 0 };
@@ -81,11 +78,27 @@ async function missionPoints(home: MissionItem | null, items: MissionItem[]): Pr
   return pts;
 }
 
+/** Elevation colors: the relief on, every map layer off. A map: the relief off (useMapTypeSync shows
+ *  the chosen type's layers), lighter shading over the imagery. */
+function applyGround(map: MlMap, ground: Ground) {
+  if (map.getLayer("relief")) map.setLayoutProperty("relief", "visibility", ground === "elevation" ? "visible" : "none");
+  if (map.getLayer("shade")) map.setPaintProperty("shade", "hillshade-exaggeration", ground === "elevation" ? 0.4 : 0.15);
+  if (ground === "elevation") {
+    for (const name of allLayers()) if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", "none");
+  }
+}
+
 export function Map3dPanel() {
   const box = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
   const [exag, setExag] = usePanelSetting<number>("map3d.exaggeration", 3);
   const [fog, setFog] = usePanelSetting<boolean>("map3d.fog", false);
+  /** Cockpit: the HUD drawn over the view. */
+  const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
+  const [ground, setGround] = usePanelSetting<Ground>("map3d.ground", "elevation");
+  /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
+  const typeKey = usePanelKey("map3d.type");
+  const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
   /** Orbit turns around the vehicle (not a point the user picked). */
@@ -96,6 +109,8 @@ export function Map3dPanel() {
   const mapRef = useRef<MlMap | null>(null);
   const sceneRef = useRef<Scene3d | null>(null);
   const cameraRef = useRef(camera);
+  /** The smoothed pose the camera was last placed at (the Cockpit HUD draws at it). */
+  const poseRef = useRef<Pose | null>(null);
   cameraRef.current = camera;
 
   const vm = useStore(vehicleMissionStore);
@@ -105,61 +120,59 @@ export function Map3dPanel() {
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
     if (!box.current) return;
+    ensureMaplibreCss(box.current.ownerDocument);
+    // Every map type's tile layers (hidden until chosen, as on the 2D maps), then the terrain's
+    // relief and shading, KML draped on the ground, and the 3D scene on top.
+    const style = buildStyle(getSetting(typeKey, getSetting(MAP_TYPE_KEY, MAP_TYPES[0].id)), dataDirStore.get().tileKey);
+    for (const l of style.layers) if (l.type === "raster") l.layout = { ...l.layout, visibility: "none" };
+    // Imagery past IMAGERY_MAX_ZOOM adds nothing: each terrain tile is drawn into a 512 px texture,
+    // which level-15 tiles already fill; deeper levels only cost downloads and draws.
+    for (const src of Object.values(style.sources)) if (src.type === "raster") src.maxzoom = Math.min(src.maxzoom ?? 21, IMAGERY_MAX_ZOOM);
+    style.layers[0] = { id: "background", type: "background", paint: { "background-color": GROUND_BEYOND } };
+    style.sky = skyFor(false);
     const map = new MlMap({
       container: box.current,
       maxPitch: 180,
-      attributionControl: { compact: true },
+      maxZoom: 24, // Cockpit aims 50 m ahead: zoom ~22-23 on a tall panel
+      attributionControl: false, // added below, bottom-left as on the 2D maps
       center: [-87.6, 41.86],
       zoom: 12,
-      style: {
-        version: 8,
-        sources: {},
-        layers: [{ id: "bg", type: "background", paint: { "background-color": GROUND_BEYOND } }],
-        sky: skyFor(false),
-      },
+      style,
     });
+    map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+    trackStyleReady(map);
+    const stopTiles = followTileChanges(map);
     map.setCenterClampedToGround(false);
     for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom]) h.disable();
-    map.once("load", () => setReady(true));
+    // Not map.isStyleLoaded() in the frame loop: it is also false while tiles download, which froze
+    // the camera (zooming crawled with map imagery on) until they had all come.
+    let styleLoaded = false;
+    map.once("load", () => {
+      styleLoaded = true;
+      setReady(true);
+    });
     mapRef.current = map;
+    setMapInstance(map);
     const scene = new Scene3d();
     sceneRef.current = scene;
     const motion = new Motion();
+    // Cockpit uses the HUD's field of view so its pitch ladder sits on the terrain's horizon.
+    const defaultFov = map.getVerticalFieldOfView();
+    let fovMode: CameraMode | null = null;
     const orbit = new Orbit();
     orbitRef.current = orbit;
     const syncFollowing = () => setFollowing(orbit.following);
-    let focus: [number, number] | null = null;
-    let generation = 0;
-    let rangeTimer = 0;
-    let disposed = false;
-
-    const askRange = async () => {
-      window.clearTimeout(rangeTimer);
-      if (!focus || disposed) return;
-      const r = await api.terrainRangeAround(focus[0], focus[1], 12).catch(() => null);
-      if (!r || disposed) return;
-      setRange(r);
-      if (r.min !== null && r.max !== null && map.getLayer("relief")) map.setPaintProperty("relief", "color-relief-color", reliefRamp(r.min, r.max) as never);
-      if (r.generation !== generation) {
-        generation = r.generation;
-        (map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([demUrl(focus, generation)]);
-      }
-      if (r.downloading) rangeTimer = window.setTimeout(askRange, RANGE_POLL_MS);
-    };
-
-    const refocus = (lat: number, lon: number) => {
-      focus = [lat, lon];
-      const src = map.getSource(LAYER_3D) as RasterDEMTileSource | undefined;
-      if (src) src.setTiles([demUrl(focus, generation)]);
-      else {
-        map.addSource(LAYER_3D, { type: "raster-dem", tiles: [demUrl(focus, generation)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: "Terrain: NASA SRTM" });
-        map.addLayer({ id: "relief", type: "color-relief", source: LAYER_3D, paint: { "color-relief-color": reliefRamp(0, 1000) as never } });
-        map.addLayer({ id: "shade", type: "hillshade", source: LAYER_3D, paint: { "hillshade-exaggeration": 0.4, "hillshade-accent-color": "rgba(0,0,0,0)" } });
-        map.setTerrain({ source: LAYER_3D, exaggeration: exagRef.current });
+    const kml = new KmlLayers(map, scene);
+    const terrain = new TerrainFollower(map, {
+      exaggeration: exagRef.current,
+      ramp: (r) => (r.min !== null && r.max !== null ? reliefRamp(r.min, r.max) : null),
+      onRange: setRange,
+      onAdded: () => {
+        applyGround(map, groundRef.current);
+        kml.add();
         map.addLayer(scene);
-      }
-      void askRange();
-    };
+      },
+    });
 
     let lastTrail: Point3 | null = null;
     const onVehicle = () => {
@@ -184,20 +197,29 @@ export function Map3dPanel() {
     const el = map.getCanvasContainer();
     const orbiting = () => cameraRef.current === "orbit";
     let drag: { x: number; y: number; t: number; pan: boolean } | null = null;
+    // At the map's edge the cursor jumps to the opposite edge, as on the 2D maps, so a drag never
+    // runs out of room.
+    const cursorWrap = WEB ? null : new CursorWrap(el.ownerDocument.defaultView ?? window);
     const onDown = (e: PointerEvent) => {
       if (!orbiting() || (e.button !== 0 && e.button !== 2)) return;
       el.focus({ preventScroll: true });
       el.setPointerCapture(e.pointerId);
       drag = { x: e.clientX, y: e.clientY, t: performance.now(), pan: e.button === 2 || e.shiftKey };
+      cursorWrap?.reset();
       orbit.grab();
     };
     const onMove = (e: PointerEvent) => {
       if (!drag) return;
       const now = performance.now();
+      // The map's container: the canvas container has no size of its own.
+      const r = map.getContainer().getBoundingClientRect();
+      const jump = cursorWrap?.move(e.clientX - r.left, e.clientY - r.top, r.width, r.height, { x: drag.x - r.left, y: drag.y - r.top });
+      if (jump) drag = { ...drag, x: drag.x + jump.dx, y: drag.y + jump.dy };
       const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
       if (drag.pan) {
         const cur = orbitPivot();
-        if (cur) orbit.pan(dx, dy, el.clientHeight, cur);
+        // The map's container: the canvas container has no height of its own.
+        if (cur) orbit.pan(dx, dy, map.getContainer().clientHeight, map.getVerticalFieldOfView(), cur);
         syncFollowing();
       } else orbit.rotate(dx, dy, now - drag.t);
       drag = { ...drag, x: e.clientX, y: e.clientY, t: now };
@@ -207,6 +229,7 @@ export function Map3dPanel() {
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
       if (!drag.pan) orbit.release(performance.now() - drag.t);
       drag = null;
+      cursorWrap?.reset();
     };
     const onWheel = (e: WheelEvent) => {
       if (!orbiting()) return;
@@ -262,15 +285,20 @@ export function Map3dPanel() {
       const now = performance.now();
       const dt = now - lastFrame;
       lastFrame = now;
-      if (!map.isStyleLoaded()) return;
+      if (!styleLoaded) return;
       const pose: Pose | null = motion.at(now);
       scene.pose = pose;
       lastPose = pose;
+      poseRef.current = pose;
       if (!pose) return;
       setHasPose(true);
-      if (!focus || distM([pose.lat, pose.lon], focus) > REFOCUS_M) refocus(pose.lat, pose.lon);
+      terrain.follow(pose.lat, pose.lon);
       const ex = map.getTerrain()?.exaggeration ?? 1;
       const mode = cameraRef.current;
+      if (mode !== fovMode && (mode === "cockpit" || fovMode === "cockpit" || fovMode === null)) {
+        map.setVerticalFieldOfView(mode === "cockpit" ? HUD_FIELD_OF_VIEW : defaultFov);
+      }
+      fovMode = mode;
       scene.showVehicle = mode !== "cockpit";
       scene.vehicleClass = vehicleStore.get()?.vehicleClass ?? "plane";
       if (mode === "chase") {
@@ -278,7 +306,14 @@ export function Map3dPanel() {
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
         map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex));
       } else if (mode === "cockpit") {
-        map.jumpTo(map.calculateCameraOptionsFromCameraLngLatAltRotation([pose.lon, pose.lat], pose.alt * ex, pose.yaw, 90 + pose.pitch, pose.roll));
+        // Aimed at a point just ahead, not at the ground or the horizon: MapLibre's near clipping
+        // plane is a fixed fraction of the distance to that point, and it raises the camera until
+        // the plane clears the terrain (a point 10 km out, as when looking level, lifted it ~70 m).
+        const th = pose.pitch * D2R;
+        const ahead = (COCKPIT_LOOK_M * Math.cos(th)) / 111_320;
+        const to = new LngLat(pose.lon + (ahead * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat + ahead * Math.cos(pose.yaw * D2R));
+        const opts = map.calculateCameraOptionsFromTo(new LngLat(pose.lon, pose.lat), pose.alt * ex, to, pose.alt * ex + COCKPIT_LOOK_M * Math.sin(th));
+        map.jumpTo({ ...opts, roll: pose.roll });
       } else {
         orbit.start(pose.yaw);
         const o = orbit.step(dt, now, vehiclePivot());
@@ -296,9 +331,10 @@ export function Map3dPanel() {
     ro.observe(box.current);
 
     return () => {
-      disposed = true;
       cancelAnimationFrame(raf);
-      window.clearTimeout(rangeTimer);
+      terrain.dispose();
+      kml.dispose();
+      stopTiles();
       unsub();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
@@ -313,11 +349,19 @@ export function Map3dPanel() {
       map.remove();
       mapRef.current = null;
       sceneRef.current = null;
+      setMapInstance(null);
     };
   }, []);
 
   const exagRef = useRef(exag);
   exagRef.current = exag;
+  const groundRef = useRef(ground);
+  groundRef.current = ground;
+  // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
+  useMapTypeSync(ground === "map" ? mapInstance : null, typeKey);
+  useEffect(() => {
+    if (ready && mapRef.current) applyGround(mapRef.current, ground);
+  }, [ground, ready]);
   useEffect(() => {
     const map = mapRef.current;
     if (ready && map?.getSource(LAYER_3D)) map.setTerrain({ source: LAYER_3D, exaggeration: exag });
@@ -363,6 +407,11 @@ export function Map3dPanel() {
             ⌖ Vehicle
           </button>
         )}
+        {camera === "cockpit" && (
+          <label title="Draw the HUD over the cockpit view">
+            <input type="checkbox" checked={showHud} onChange={(e) => setShowHud(e.target.checked)} /> HUD
+          </label>
+        )}
         <span className="toolbar-sep" />
         <label>
           Exaggeration{" "}
@@ -377,9 +426,19 @@ export function Map3dPanel() {
         <label>
           <input type="checkbox" checked={fog} onChange={(e) => setFog(e.target.checked)} /> Fog
         </label>
+        <span className="toolbar-sep" />
+        <label>
+          Ground{" "}
+          <select value={ground} onChange={(e) => setGround(e.target.value as Ground)} title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)">
+            <option value="elevation">Elevation colors</option>
+            <option value="map">Map</option>
+          </select>
+        </label>
+        {ground === "map" && <MapTypeControls typeKey={typeKey} />}
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
         <div ref={box} style={{ position: "absolute", inset: 0 }} />
+        {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
         {note && (
           <div style={{ position: "absolute", left: 8, top: 8, padding: "3px 8px", background: "var(--bg-panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4 }}>
             {note}

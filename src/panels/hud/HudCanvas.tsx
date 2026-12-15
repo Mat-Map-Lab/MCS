@@ -37,16 +37,22 @@ export interface HudCanvasProps {
   /** Extra pixel density, for a preview that is drawn at the real HUD's size and then zoomed
    *  with CSS (keeps it sharp). */
   resolution?: number;
+  /** Drawn over a scene (the 3D Flight Map's Cockpit camera): no sky or ground, see-through, and
+   *  not the DATA screen's HUD (the LAYOUT editor keeps that one's size). */
+  overlay?: boolean;
+  /** The attitude the scene under the overlay is drawn at (degrees), read every frame, so the
+   *  pitch ladder stays on its horizon; telemetry's otherwise. */
+  attitude?: () => { roll: number; pitch: number } | null;
 }
 
-export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1 }: HudCanvasProps) {
+export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1, overlay = false, attitude }: HudCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<WidgetBox[]>([]);
   const markDirtyRef = useRef<() => void>(() => {});
   // Latest callbacks / resolution without re-running the drawing effect.
-  const cb = useRef({ onWidgetClick, onLayout, resolution });
-  cb.current = { onWidgetClick, onLayout, resolution };
+  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude });
+  cb.current = { onWidgetClick, onLayout, resolution, attitude };
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -75,7 +81,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       canvas.style.height = `${size.h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const last = dataHudSizeStore.get();
-      if (source === "live" && !editing && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
+      if (source === "live" && !editing && !overlay && size.w > 0 && size.h > 0 && (last?.w !== size.w || last?.h !== size.h)) {
         dataHudSizeStore.set(size);
       }
       paint();
@@ -126,6 +132,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
         lastArmedBanner = armedBanner; // "ARMED" goes away 5 s after arming, not at the next second tick
         dirty = true;
       }
+      if (cb.current.attitude) dirty = true; // follows the scene's camera, which moves every frame
       if (dirty) paint();
     };
     // Draws now. Setting canvas.width clears the canvas, so resize() paints straight away: waiting
@@ -136,12 +143,14 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       const demo = source === "demo";
       const now = new Date();
       const armedBanner = !demo && armedBannerVisible(now.getTime());
-      const v = demo ? DEMO_VEHICLE : vehicleStore.get();
+      const live = demo ? DEMO_VEHICLE : vehicleStore.get();
+      const att = live && cb.current.attitude?.();
+      const v = live && att ? { ...live, roll: att.roll, pitch: att.pitch } : live;
       const latest = demo ? null : messagesStore.get().find((m) => m.source === "vehicle");
       const message = latest && Date.now() - latest.time < MESSAGE_SHOW_MS ? { text: latest.text, severity: latest.severity } : null;
       // The image decodes asynchronously; redraw once it is ready.
       const horizonImg = horizonImage(horizon.image, markDirty);
-      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), speedSource: getSpeedTapeSource(), sample: demo, editing, horizon, horizonImage: horizonImg }, widgets);
+      boxesRef.current = drawHud(ctx, size.w, size.h, layout, { v, units: getUnits(), message, now, armedBanner, logicTexts: demo ? [] : hudTextStore.get(), aoaZones: getAoaZones(), speedBands: { style: getSpeedBands(), speeds: limitSpeeds(demo) }, targets: getTargetStyles(), speedSource: getSpeedTapeSource(), sample: demo, editing, horizon, horizonImage: horizonImg, overlay }, widgets);
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
     }
     const ro = new ResizeObserver(resize);
@@ -154,7 +163,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       ro.disconnect();
       unsubs.forEach((u) => u());
     };
-  }, [source, editing]);
+  }, [source, editing, overlay]);
 
   useEffect(() => {
     markDirtyRef.current();
@@ -171,7 +180,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
   };
 
   return (
-    <div ref={wrapRef} className="hud-panel">
+    <div ref={wrapRef} className={overlay ? "hud-panel hud-overlay" : "hud-panel"}>
       <canvas
         ref={canvasRef}
         onClick={(e) => {
