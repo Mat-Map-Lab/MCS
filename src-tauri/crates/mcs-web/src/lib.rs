@@ -7,6 +7,7 @@
 //! its input into memory from [`mcs_alloc`], calls [`mcs_call`], copies the JSON answer
 //! (`{"ok": …}` or `{"err": "…"}`) from [`mcs_answer`] and frees its inputs with [`mcs_free`].
 
+use mcs_mission::missionfile::{self, PlanFile};
 use mcs_mission::{Mission, kml, mission_commands, wpfile};
 use serde::Serialize;
 
@@ -22,6 +23,12 @@ pub fn call(command: &str, input: &[u8]) -> String {
         "wpfile_write" => serde_json::from_slice::<Mission>(input)
             .map_err(|e| format!("not a mission: {e}"))
             .and_then(|m| json(&wpfile::write(&m))),
+        // input: a .mission file. ok: PlanFile.
+        "missionfile_parse" => missionfile::parse(&String::from_utf8_lossy(input)).and_then(|p| json(&p)),
+        // input: PlanFile (JSON). ok: the .mission file's text.
+        "missionfile_write" => serde_json::from_slice::<PlanFile>(input)
+            .map_err(|e| format!("not a plan: {e}"))
+            .and_then(|p| json(&missionfile::write(&p, "MCS web planner"))),
         // input: a .kml or .kmz file. ok: Shape[].
         "kml_parse" => kml::parse_bytes(input).and_then(|s| json(&s)),
         _ => Err(format!("unknown command {command}")),
@@ -103,6 +110,11 @@ mod tests {
         let mission = ok("wpfile_parse", text.as_bytes());
         assert_eq!(mission["items"].as_array().unwrap().len(), 1);
         assert_eq!(ok("wpfile_write", mission.to_string().as_bytes()), text);
+
+        let plan = serde_json::json!({ "name": "web", "notes": "", "home": null, "mission": [], "fence": [], "rally": [], "surveys": [], "overlays": [] });
+        let file = ok("missionfile_write", plan.to_string().as_bytes());
+        assert!(file.as_str().unwrap().contains("\"generator\": \"MCS web planner\""));
+        assert_eq!(ok("missionfile_parse", file.as_str().unwrap().as_bytes()), plan);
     }
 
     #[test]

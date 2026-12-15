@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -114,6 +114,10 @@ export const api = {
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
   missionLoadFile: (path: string) => call("mission_load_file", { path }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
+  /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
+  planRestore: () => call("plan_restore"),
+  /** Keep the plan for the next run (`%LOCALAPPDATA%\MCS\plan.mission`). */
+  planAutosave: (plan: PlanFile) => call("plan_autosave", { plan }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),

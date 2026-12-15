@@ -993,6 +993,8 @@ pub fn run() {
             plan::kml_load_file,
             plan::mission_load_file,
             plan::mission_save_file,
+            plan::plan_restore,
+            plan::plan_autosave,
             plan::terrain_elevations,
             plan::terrain_at,
             plan::terrain_range,

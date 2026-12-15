@@ -52,6 +52,29 @@ describe("web planner backend", () => {
     expect(written).toBe("QGC WPL 110\r\n");
   });
 
+  it("keeps the plan in the browser's storage and restores it with mcs-web", async () => {
+    localStorage.clear();
+    expect(await call("plan_restore", {})).toEqual({ plan: null, problem: null });
+    const plan = { name: "", notes: "", home: null, mission: [], fence: [], rally: [], surveys: [], overlays: [] };
+    answer = () => Promise.resolve("{\"format\":\"mcs-mission\"}");
+    await call("plan_autosave", { plan });
+    expect(calls[0]).toEqual(["missionfile_write", JSON.stringify(plan)]);
+    answer = () => Promise.resolve(plan);
+    expect(await call("plan_restore", {})).toEqual({ plan, problem: null });
+    expect(calls[1]).toEqual(["missionfile_parse", "{\"format\":\"mcs-mission\"}"]);
+  });
+
+  it("moves a kept plan it can't read aside, and says so", async () => {
+    localStorage.clear();
+    localStorage.setItem("mcs-web.plan.mission", "garbage");
+    answer = () => Promise.reject("not a .mission file");
+    const r = (await call("plan_restore", {})) as { plan: unknown; problem: string };
+    expect(r.plan).toBeNull();
+    expect(r.problem).toContain("not a .mission file");
+    expect(localStorage.getItem("mcs-web.plan.mission")).toBeNull();
+    expect(localStorage.getItem("mcs-web.plan.mission.unreadable")).toBe("garbage");
+  });
+
   it("refuses what needs a vehicle or the PC, pointing to the desktop app", async () => {
     await expect(call("mission_download", { sysid: 1, kind: "mission" })).rejects.toMatch(/^Mission download needs the MCS desktop app/);
     await expect(call("set_custom_tile_servers", { servers: [{}] })).rejects.toMatch(/desktop app/);

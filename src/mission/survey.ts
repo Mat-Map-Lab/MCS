@@ -6,49 +6,19 @@
 // area a vehicle surveys. Lines cut a concave area where it is crossed and are flown end to end
 // across any gap, like Mission Planner's Survey (Grid), which "does not do island detection"
 // (ardupilot.org/planner/docs/common-planning-a-mission-with-waypoints-and-events.html).
-import type { MissionItem } from "../core/types";
+import type { MissionItem, RingOrder, RingTurn, Survey, SurveyPattern, SurveySettings } from "../core/types";
 import { type Family, setField } from "./catalog";
 import { unwrapLon, wrapLon } from "./greatCircle";
 
 /** [lat, lon] in degrees, as KML shapes keep them. */
 export type LatLonPair = [number, number];
 
-export type SurveyPattern = "lines" | "crosshatch" | "concentric";
-/** Concentric rings: flown from the boundary in, or from the middle out. */
-export type RingOrder = "inward" | "outward";
-/** Direction around each ring, as seen on the map. */
-export type RingTurn = "cw" | "ccw";
+// A survey and its settings are kept in .mission files: their types come from Rust
+// (crates/mcs-mission/src/missionfile.rs).
+export type { RingOrder, RingTurn, Survey, SurveyPattern, SurveySettings };
 /** Where lines start: next to the waypoint before the survey, or one of the four corners of the
  *  grid (0-3, see `lineCorners`). */
-export type SurveyStart = "auto" | 0 | 1 | 2 | 3;
-
-export interface SurveySettings {
-  pattern: SurveyPattern;
-  /** Distance between lines / rings (m). */
-  spacing: number;
-  /** Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90. */
-  angle: number;
-  /** Lines go on past the area's edge by this much at each end (m), to turn outside it. */
-  overshoot: number;
-  /** The first line / ring is this far inside the boundary (m); 0 = on it. */
-  margin: number;
-  start: SurveyStart;
-  rings: RingOrder;
-  turn: RingTurn;
-  /** Waypoint altitude (m) in `frame` (MAV_FRAME: 3 relative, 0 absolute, 10 terrain). */
-  alt: number;
-  frame: number;
-  /** DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands. */
-  camDist: number;
-}
-
-export interface Survey {
-  id: number;
-  name: string;
-  /** The area's corners, in order (not closed: the last joins the first). */
-  area: LatLonPair[];
-  settings: SurveySettings;
-}
+export type SurveyStart = SurveySettings["start"];
 
 /** Settings of a new survey (altitude and frame come from the plan's defaults). */
 export function defaultSettings(alt: number, frame: number): SurveySettings {

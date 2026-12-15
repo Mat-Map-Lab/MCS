@@ -1,0 +1,154 @@
+// The plan kept across restarts: restored at startup (lists already filled left alone), kept a
+// moment after a change (once, not for a selection), surveys and overlays moved out of the
+// settings of an older MCS, problems shown and never lost.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { MissionItem, PlanFile, PlanRestore, PlanRow } from "../core/types";
+import { type App, startApp } from "../test/harness";
+
+type PS = typeof import("./planStore");
+type PA = typeof import("./planAutosave");
+type OV = typeof import("./overlays");
+let ps: PS;
+let pa: PA;
+let ov: OV;
+let app: App;
+
+const item = (command: number, x: number, y: number, z = 100, p1 = 0): MissionItem => ({ command, frame: command >= 5000 && command < 5100 ? 0 : 3, param1: p1, param2: 0, param3: 0, param4: 0, x, y, z, autocontinue: true });
+const row = (it: MissionItem, extra: Partial<PlanRow> = {}): PlanRow => ({ ...it, ...extra });
+const SURVEY = { id: 3, name: "Field", area: [[40, -87], [40, -86.99], [40.01, -86.99]] as [number, number][], settings: { pattern: "lines", spacing: 30, angle: 0, overshoot: 0, margin: 0, start: "auto", rings: "inward", turn: "cw", alt: 60, frame: 3, camDist: 0 } } as const;
+const KEPT: PlanFile = {
+  name: "Field 3",
+  notes: "windy",
+  home: row(item(16, 40, -87, 200), { locks: ["bearing"] }),
+  mission: [row(item(16, 40.001, -87, 100), { locks: ["alt"] }), row(item(16, 40.002, -87, 60), { survey: 3 })],
+  fence: [0, 1, 2].map((i) => row(item(5001, 40 + i / 1000, -87, 0, 3))),
+  rally: [row(item(5100, 40.005, -87.005, 80))],
+  surveys: [{ ...SURVEY, settings: { ...SURVEY.settings } }],
+  overlays: [{ id: 1, name: "Edge", file: "edge.kml", color: "#ffffff", visible: true, shapes: [{ type: "line", name: "e", points: [[40, -87], [41, -87]] }] }],
+};
+
+/** Start the UI with `plan_restore` answering `restore`; `saves` collects what is autosaved. */
+async function boot(restore: PlanRestore | (() => PlanRestore), saveFails = false) {
+  app = await startApp({
+    connected: false,
+    reply: (cmd) => {
+      if (cmd === "plan_restore") return typeof restore === "function" ? restore() : restore;
+      if (cmd === "plan_autosave" && saveFails) throw "disk full";
+      return undefined;
+    },
+  });
+  ps = await import("./planStore");
+  pa = await import("./planAutosave");
+  ov = await import("./overlays");
+}
+const saves = () => app.commands().filter((c) => c.cmd === "plan_autosave").map((c) => c.args.plan as PlanFile);
+const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  document.body.innerHTML = "";
+});
+afterEach(() => vi.useRealTimers());
+
+describe("restore", () => {
+  it("puts back every list, the surveys and the overlays, as kept: not an edit", async () => {
+    await boot({ plan: KEPT, problem: null });
+    await pa.startPlanAutosave();
+    const m = ps.planStore.get();
+    expect(m.home).toMatchObject({ x: 40, locks: ["bearing"] });
+    expect(m.items.map((i) => [i.locks, i.survey])).toEqual([[["alt"], undefined], [undefined, 3]]);
+    expect(m.surveys).toEqual(KEPT.surveys);
+    expect(m.dirty).toBe(false);
+    expect(ps.historyStore.get().canUndo).toBe(false);
+    const fence = ps.fenceStore.get().items;
+    expect(fence).toHaveLength(3);
+    expect(new Set(fence.map((f) => f.poly)).size).toBe(1); // one polygon, from its vertex counts
+    expect(ps.rallyStore.get().items[0]).toMatchObject({ command: 5100, z: 80 });
+    expect(ov.overlayStore.get()).toEqual(KEPT.overlays);
+    // Nothing changed: nothing written.
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saves()).toEqual([]);
+    // As it came: the file written back is the file read.
+    expect(pa.toPlanFile()).toEqual(KEPT);
+  });
+
+  it("leaves a list that already has the vehicle's in it", async () => {
+    await boot({ plan: KEPT, problem: null });
+    ps.loadMission({ home: null, items: [item(16, 1, 2)] }, false, "rally");
+    await pa.startPlanAutosave();
+    expect(ps.rallyStore.get().items.map((i) => i.x)).toEqual([1]);
+    expect(ps.planStore.get().items).toHaveLength(2);
+  });
+
+  it("says why a kept plan couldn't be opened, and leaves the old settings alone", async () => {
+    localStorage.setItem("mcs.plan.surveys.v1", JSON.stringify([SURVEY]));
+    await boot({ plan: null, problem: "The plan from the last run couldn't be opened: version 9; it was moved to plan.unreadable.mission" });
+    await pa.startPlanAutosave();
+    expect(toasts().join()).toContain("moved to plan.unreadable.mission");
+    expect(ps.planStore.get().surveys).toBeUndefined();
+    expect(localStorage.getItem("mcs.plan.surveys.v1")).not.toBeNull();
+  });
+});
+
+describe("autosave", () => {
+  it("keeps the plan a moment after a change, once for many changes", async () => {
+    await boot({ plan: null, problem: null });
+    await pa.startPlanAutosave();
+    ps.addItem(item(16, 40, -87), true, "mission");
+    ps.addItem(item(16, 40.1, -87), true, "mission");
+    await vi.advanceTimersByTimeAsync(pa.SAVE_DELAY_MS - 1);
+    expect(saves()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(saves()).toHaveLength(1);
+    const kept = saves()[0];
+    expect(kept.mission.map((r) => r.x)).toEqual([40, 40.1]);
+    expect(Object.keys(kept.mission[0])).not.toContain("uid");
+    // Still "unsaved": the kept plan isn't the user's file.
+    expect(ps.planStore.get().dirty).toBe(true);
+  });
+
+  it("isn't written again for a selection, and is for an overlay", async () => {
+    await boot({ plan: KEPT, problem: null });
+    await pa.startPlanAutosave();
+    ps.select(ps.planStore.get().items[0].uid, "mission");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saves()).toEqual([]);
+    ov.updateOverlay(1, { visible: false });
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(saves().map((p) => p.overlays[0].visible)).toEqual([false]);
+  });
+
+  it("says once that it couldn't keep the plan, and tries again on the next change", async () => {
+    await boot({ plan: null, problem: null }, true);
+    await pa.startPlanAutosave();
+    for (const x of [1, 2, 3]) {
+      ps.addItem(item(16, x, 0), true, "rally");
+      await vi.advanceTimersByTimeAsync(pa.SAVE_DELAY_MS); // the toast stays longer than all three
+    }
+    expect(saves()).toHaveLength(3);
+    expect(toasts().filter((t) => t?.includes("couldn't be kept"))).toHaveLength(1);
+  });
+});
+
+describe("settings of an older MCS", () => {
+  it("moves the surveys and overlays into the plan, keeps it at once, and removes the settings", async () => {
+    localStorage.setItem("mcs.plan.surveys.v1", JSON.stringify([SURVEY, { id: "bad" }, SURVEY]));
+    localStorage.setItem("mcs.map.overlays", JSON.stringify(KEPT.overlays));
+    await boot({ plan: null, problem: null });
+    await pa.startPlanAutosave();
+    expect(ps.planStore.get().surveys).toEqual([SURVEY]);
+    expect(ov.overlayStore.get()).toEqual(KEPT.overlays);
+    expect(saves()).toHaveLength(1);
+    expect(saves()[0]).toMatchObject({ surveys: [SURVEY], overlays: KEPT.overlays });
+    expect(localStorage.getItem("mcs.plan.surveys.v1")).toBeNull();
+    expect(localStorage.getItem("mcs.map.overlays")).toBeNull();
+  });
+
+  it("are not read when a kept plan is there", async () => {
+    localStorage.setItem("mcs.map.overlays", JSON.stringify([{ ...KEPT.overlays[0], name: "old" }]));
+    await boot({ plan: KEPT, problem: null });
+    await pa.startPlanAutosave();
+    expect(ov.overlayStore.get()[0].name).toBe("Edge");
+  });
+});

@@ -1,6 +1,8 @@
 //! PLAN screen commands: mission catalog, vehicle transfer (mission / fence / rally), files,
-//! KML import, terrain (lookups, the maps' terrain overlay range).
+//! the plan kept across restarts (`.mission`), KML import, terrain (lookups, the maps' terrain
+//! overlay range).
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 use mcs_vehicle::kml;
@@ -8,6 +10,7 @@ use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
+use mcs_vehicle::missionfile::{self, PlanFile};
 use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -131,6 +134,71 @@ pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), Str
     std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}"))
 }
 
+/// Where the plan is kept between runs: `%LOCALAPPDATA%\MCS\plan.mission`, or `MCS_PLAN_FILE`
+/// (driving MCS from a script, so the user's own plan is never touched).
+pub(crate) fn autosave_path() -> Option<PathBuf> {
+    if let Some(f) = std::env::var_os("MCS_PLAN_FILE") {
+        return Some(PathBuf::from(f));
+    }
+    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MCS").join("plan.mission"))
+}
+
+/// What `plan_restore` found.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PlanRestore {
+    /// The plan as it was left; null when none was kept (first run) or it couldn't be read.
+    plan: Option<PlanFile>,
+    /// Why a kept plan couldn't be read, and where it was moved (for the user); null if it could.
+    problem: Option<String>,
+}
+
+/// Read the kept plan. One that can't be read (another version, damaged) is moved aside to
+/// `plan.unreadable.mission` (replacing an older one), never overwritten by the next autosave.
+pub(crate) fn restore_from(path: &Path) -> PlanRestore {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return PlanRestore::default(),
+        Err(e) => return PlanRestore { plan: None, problem: Some(format!("{}: {e}", path.display())) },
+    };
+    match missionfile::parse(&text) {
+        Ok(plan) => PlanRestore { plan: Some(plan), problem: None },
+        Err(e) => {
+            let aside = path.with_extension("unreadable.mission");
+            let moved = std::fs::rename(path, &aside).map(|_| format!("; it was moved to {}", aside.display()));
+            let problem = format!("The plan from the last run couldn't be opened: {e}{}", moved.unwrap_or_default());
+            log::warn!("{problem}");
+            PlanRestore { plan: None, problem: Some(problem) }
+        }
+    }
+}
+
+/// Write the kept plan whole (a new file renamed over the old one: never half written).
+pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
+    let err = |e: std::io::Error| format!("{}: {e}", path.display());
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(err)?;
+    }
+    let tmp = path.with_extension("mission.new");
+    std::fs::write(&tmp, missionfile::write(plan, concat!("MCS ", env!("CARGO_PKG_VERSION")))).map_err(err)?;
+    std::fs::rename(&tmp, path).map_err(err)
+}
+
+/// The plan as it was when MCS last ran (startup).
+#[tauri::command]
+pub async fn plan_restore() -> Result<PlanRestore, String> {
+    let Some(path) = autosave_path() else { return Ok(PlanRestore::default()) };
+    tauri::async_runtime::spawn_blocking(move || restore_from(&path)).await.map_err(|e| e.to_string())
+}
+
+/// Keep the plan for the next run (the UI sends it a moment after each change).
+#[tauri::command]
+pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
+    let Some(path) = autosave_path() else { return Ok(()) };
+    tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan)).await.map_err(|e| e.to_string())?
+}
+
 /// Polygons, lines and points from a Google Earth `.kml` / `.kmz` file.
 #[tauri::command]
 pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
@@ -211,4 +279,49 @@ pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: b
         Terrain::Missing => TerrainAt { elevation: None, status: TerrainStatus::Missing },
         Terrain::Offline => TerrainAt { elevation: None, status: TerrainStatus::Offline },
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A fresh folder for one test (the plan file's folder is made by `autosave_to`).
+    fn scratch(name: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("mcs-plan-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn nothing_kept_is_no_plan_and_no_problem() {
+        assert_eq!(restore_from(&scratch("none").join("plan.mission")), PlanRestore::default());
+    }
+
+    #[test]
+    fn a_kept_plan_comes_back() {
+        let dir = scratch("back");
+        let path = dir.join("sub").join("plan.mission");
+        let plan = PlanFile { name: "kept".into(), ..Default::default() };
+        autosave_to(&path, &plan).unwrap();
+        autosave_to(&path, &plan).unwrap(); // over an existing one
+        assert_eq!(restore_from(&path), PlanRestore { plan: Some(plan), problem: None });
+        assert!(!path.with_extension("mission.new").exists());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn an_unreadable_plan_is_moved_aside_not_lost() {
+        let dir = scratch("aside");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("plan.mission");
+        let future = "{\"format\":\"mcs-mission\",\"version\":99,\"generator\":\"MCS 9.0.0\"}";
+        std::fs::write(&path, future).unwrap();
+        let r = restore_from(&path);
+        assert_eq!(r.plan, None);
+        let problem = r.problem.unwrap();
+        assert!(problem.contains("version 99") && problem.contains("plan.unreadable.mission"), "{problem}");
+        assert!(!path.exists());
+        assert_eq!(std::fs::read_to_string(dir.join("plan.unreadable.mission")).unwrap(), future);
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

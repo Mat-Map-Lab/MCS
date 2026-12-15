@@ -1,12 +1,12 @@
 //! Shapes from Google Earth `.kml` / `.kmz` files, for importing geofences (polygons) and
 //! points. A `.kmz` is a zip holding a `.kml` (usually `doc.kml`).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// A position as (latitude, longitude) in degrees.
 pub type LatLon = [f64; 2];
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Shape {

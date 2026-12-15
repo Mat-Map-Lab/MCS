@@ -35,4 +35,4 @@ pub mod vehicle;
 pub use mavlink;
 /// The mission data model, catalog and files live in mcs-mission (no I/O, also built for the
 /// web planner); re-exported here under their old paths.
-pub use mcs_mission::{kml, mission_commands, wpfile};
+pub use mcs_mission::{kml, mission_commands, missionfile, wpfile};

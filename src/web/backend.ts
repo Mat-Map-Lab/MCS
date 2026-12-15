@@ -5,7 +5,7 @@
 // way the desktop app refuses one that can't run, and the UI shows that as it would there.
 import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
-import type { Catalog, Mission, Shape, TilePolicy } from "../core/generated";
+import type { Catalog, Mission, PlanFile, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
 import { setTerrainOnline, terrainAt } from "./terrain";
 import { wasmCall } from "./wasm";
@@ -21,6 +21,9 @@ const handlers: Handlers = {
   mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
   mission_load_file: ({ path }) => wasmCall<Mission>("wpfile_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   mission_save_file: async ({ path, mission }) => writeFile(path, await wasmCall<string>("wpfile_write", JSON.stringify(mission))),
+  // The plan kept across visits (mission/planAutosave.ts): a .mission file in the browser's storage.
+  plan_restore: () => restorePlan(),
+  plan_autosave: async ({ plan }) => keep(PLAN_STORAGE, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
   kml_load_file: ({ path }) => wasmCall<Shape[]>("kml_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   text_file_read: ({ path }) => readText(path),
   text_file_write: ({ path, text }) => writeFile(path, text),
@@ -49,6 +52,37 @@ const handlers: Handlers = {
     (level === "error" ? console.error : level === "warn" ? console.warn : console.log)(text);
   },
 };
+
+/** Where the web planner keeps its plan (the desktop app: %LOCALAPPDATA%\MCS\plan.mission): a
+ *  browser storage entry of its own, outside the settings ("mcs." keys, core/settings.ts). */
+export const PLAN_STORAGE = "mcs-web.plan.mission";
+
+function keep(key: string, text: string | null) {
+  try {
+    if (text === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, text);
+  } catch {
+    if (text !== null) throw "the browser's storage is full or turned off";
+  }
+}
+
+/** As plan.rs `restore_from`: a kept plan that can't be read is moved aside, not lost. */
+async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string | null }> {
+  let text: string | null = null;
+  try {
+    text = localStorage.getItem(PLAN_STORAGE);
+  } catch {
+    /* storage turned off: nothing kept */
+  }
+  if (text === null) return { plan: null, problem: null };
+  try {
+    return { plan: await wasmCall<PlanFile>("missionfile_parse", text), problem: null };
+  } catch (e) {
+    keep(`${PLAN_STORAGE}.unreadable`, text);
+    keep(PLAN_STORAGE, null);
+    return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}` };
+  }
+}
 
 /** Answer a command as the Rust side would (`args` as the UI sends them). */
 export async function call(cmd: string, args: Record<string, unknown>): Promise<unknown> {

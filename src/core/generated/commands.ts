@@ -49,6 +49,8 @@ import type { NetOverview } from "./NetOverview";
 import type { NetStatus } from "./NetStatus";
 import type { NetworkState } from "./NetworkState";
 import type { ParamSet } from "./ParamSet";
+import type { PlanFile } from "./PlanFile";
+import type { PlanRestore } from "./PlanRestore";
 import type { PluginCommand } from "./PluginCommand";
 import type { PluginCommandResult } from "./PluginCommandResult";
 import type { PluginInfo } from "./PluginInfo";
@@ -166,6 +168,8 @@ export interface Commands {
   params_download: { args: { sysid: number; compid?: number | null }; result: ParamSet };
   params_load_file: { args: { path: string }; result: Array<[string, number]> };
   params_save_file: { args: { path: string; params: Array<[string, number]> }; result: void };
+  plan_autosave: { args: { plan: PlanFile }; result: void };
+  plan_restore: { args: { }; result: PlanRestore };
   plugin_add: { args: { dir: string }; result: PluginInfo };
   plugin_cancel: { args: { id: string }; result: void };
   plugin_marker_moved: { args: { id: string; marker: string; lat: number; lon: number }; result: void };

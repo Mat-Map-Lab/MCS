@@ -23,11 +23,11 @@ export interface PlanItem extends MissionItem {
   /** Fence polygons: the polygon this vertex belongs to (UI only; on the vehicle a polygon is
    *  a run of vertices whose P1 is the vertex count, which `normalizeFence` keeps right). */
   poly?: number;
-  /** Mission: what is locked on this row (UI only, like `poly`: not sent or saved). See
-   *  mission/constraints.ts for what each means. */
+  /** Mission: what is locked on this row (editor state: kept in .mission files, never sent or
+   *  in .waypoints files). See mission/constraints.ts for what each means. */
   locks?: LockAttr[];
-  /** Mission: the survey this row belongs to (UI only, like `poly`): its block of rows is made
-   *  from the survey's settings and shown as one row (mission/surveyRows.ts). */
+  /** Mission: the survey this row belongs to (kept in .mission files, never sent): its block of
+   *  rows is made from the survey's settings and shown as one row (mission/surveyRows.ts). */
   survey?: number;
 }
 
@@ -356,6 +356,26 @@ export function toMission(kind: MissionKind = active()): Mission {
     home: home && (({ locks: _locks, ...h }) => h)(home),
     items: items.map(({ uid: _uid, poly: _poly, locks: _locks, survey: _survey, ...it }) => it),
   };
+}
+
+/** Put a list back as it was kept (mission/planAutosave.ts, at startup): not an edit, so no
+ *  undo step and not marked changed, and its history starts empty. The rows keep their locks and
+ *  survey tags; a survey's rows are not made again (the next edit of the mission does that). */
+export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[]) {
+  const d = docs[kind];
+  d.past.length = 0;
+  d.future.length = 0;
+  epoch++;
+  const rows = items.map(withUid);
+  d.store.set({
+    ...d.store.get(),
+    home: kind === "mission" ? home && normalize(home) : null,
+    items: kind === "fence" ? normalizeFence(assignPolygons(rows)) : rows,
+    ...(kind === "mission" ? { surveys: surveys?.length ? surveys : undefined } : {}),
+    ...one(null),
+    dirty: false,
+  });
+  syncHistory();
 }
 
 export function markSaved(kind: MissionKind = active()) {
@@ -865,7 +885,7 @@ export function appendItems(items: (MissionItem & { poly?: number })[], kind: Mi
 // Lock a waypoint's lat / lon / alt or a leg's distance / bearing / climb angle (the table's
 // lock buttons); typed values and map drags are then solved (mission/constraints.ts) so every
 // lock still holds and the rest moves as little as it can. Home is never moved by the solver,
-// only by the user. Locks are editor state: not uploaded, not in .waypoints files.
+// only by the user. Locks are editor state: not uploaded, not in .waypoints files (kept in .mission).
 export type { LegAttr, LockAttr } from "./constraints";
 /** A row of the mission table: an item (uid) or home. */
 export type RowKey = number | "home";

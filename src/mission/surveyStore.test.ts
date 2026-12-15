@@ -250,7 +250,7 @@ describe("a survey in the mission", () => {
     expect(ss.surveyRows(id).rows.every((r) => !r.locks)).toBe(true);
   });
 
-  it("new ids stay within what a restart restores", () => {
+  it("new ids stay within what a .mission file keeps", () => {
     const id = ss.newSurvey(SQUARE);
     const st = ps.planStore.get();
     ps.planStore.set({ ...st, surveys: st.surveys!.map((v) => (v.id === id ? { ...v, id: 1e9 } : v)) });

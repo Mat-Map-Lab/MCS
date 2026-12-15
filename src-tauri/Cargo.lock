@@ -2215,6 +2215,7 @@ dependencies = [
  "mcs-util",
  "roxmltree",
  "serde",
+ "serde_json",
  "ts-rs",
 ]
 

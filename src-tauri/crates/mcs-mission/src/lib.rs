@@ -1,5 +1,5 @@
 //! MCS mission: the mission data model and what is done with it without a vehicle: the command
-//! catalog of the waypoint table, `.waypoints` files, KML / KMZ shapes.
+//! catalog of the waypoint table, `.mission` and `.waypoints` files, KML / KMZ shapes.
 //!
 //! No I/O (no files, no network, no link): bytes and text in, values out. That is what lets the
 //! web planner (`crates/mcs-web`, the GitHub Pages site) run this same code as WebAssembly. The
@@ -8,6 +8,7 @@
 
 pub mod kml;
 pub mod mission_commands;
+pub mod missionfile;
 pub mod wpfile;
 
 use serde::{Deserialize, Serialize};
