@@ -190,6 +190,21 @@ mod tests {
         assert!(!hub.link_status().reconnecting);
     }
 
+    /// A log that can't be read changes nothing: the wait for a link that dropped goes on.
+    #[test]
+    fn a_log_that_cant_be_read_leaves_the_wait_alone() {
+        let (hub, rx) = setup(WAIT);
+        let (port, board, _) = plug_in(&hub);
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        drop(board);
+        assert!(rx.recv_timeout(WAIT).unwrap().reconnecting);
+        let missing = std::env::temp_dir().join("mcs-no-such-log.tlog");
+        assert!(hub.connect(LinkConfig::Tlog { path: missing.to_string_lossy().into() }).is_err());
+        assert!(hub.link_status().reconnecting);
+        let _board = port.accept().unwrap().0;
+        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+    }
+
     #[test]
     fn stopping_the_wait_leaves_a_link_that_is_back_alone() {
         let (hub, rx) = setup(WAIT);
