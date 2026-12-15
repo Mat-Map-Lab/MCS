@@ -617,26 +617,31 @@ impl Player {
 
     /// How long ago, in log time, system `sysid`'s last heartbeat was.
     pub fn heartbeat_age_ms(&self, sysid: u8) -> Option<u64> {
-        let hb = *self.heartbeats.lock().unwrap().get(&sysid)?;
-        Some(self.ctl.lock().unwrap().now_us.saturating_sub(hb) / 1000)
+        Some(self.age_us(&self.heartbeats, &sysid)? / 1000)
     }
 
     /// How long ago, in log time, system `sysid`'s last NAV_CONTROLLER_OUTPUT was.
     pub fn nav_output_age(&self, sysid: u8) -> Option<Duration> {
-        let t = *self.nav_outputs.lock().unwrap().get(&sysid)?;
-        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+        self.age_us(&self.nav_outputs, &sysid).map(Duration::from_micros)
     }
 
     /// How old, in log time, the last GLOBAL_POSITION_INT of `sysid` fed is.
     pub fn position_age(&self, sysid: u8) -> Option<Duration> {
-        let t = *self.positions.lock().unwrap().get(&sysid)?;
-        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+        self.age_us(&self.positions, &sysid).map(Duration::from_micros)
     }
 
     /// How old, in log time, the last TERRAIN_REPORT of (`sysid`, `compid`) fed is.
     pub fn terrain_report_age(&self, sysid: u8, compid: u8) -> Option<Duration> {
-        let t = *self.terrain_reports.lock().unwrap().get(&(sysid, compid))?;
-        Some(Duration::from_micros(self.now_us().saturating_sub(t)))
+        self.age_us(&self.terrain_reports, &(sysid, compid)).map(Duration::from_micros)
+    }
+
+    /// How old, in log time (µs), the message `times` holds for `key` is. The clock's lock is
+    /// taken first and held: a seek clears the times and moves the clock under it, so a time and
+    /// the clock are always of the same moment (never a later message against an earlier clock).
+    fn age_us<K: Ord>(&self, times: &Mutex<BTreeMap<K, u64>>, key: &K) -> Option<u64> {
+        let c = self.ctl.lock().unwrap();
+        let t = *times.lock().unwrap().get(key)?;
+        Some(c.now_us.saturating_sub(t))
     }
 
     /// The log time shown, ms after its start.
@@ -701,7 +706,8 @@ impl Player {
         while !self.stop.load(Ordering::Relaxed) {
             let mut c = self.ctl.lock().unwrap();
             if let Some(t) = c.seek.take() {
-                // Before the new moment shows: a message from after it isn't 0 s old at it.
+                // With the clock's lock held, before the new moment shows: a message from after it
+                // isn't 0 s old at it (see age_us).
                 self.heartbeats.lock().unwrap().clear();
                 self.nav_outputs.lock().unwrap().clear();
                 self.positions.lock().unwrap().clear();
