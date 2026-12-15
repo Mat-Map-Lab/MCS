@@ -1,5 +1,6 @@
 //! MCS mission: the mission data model and what is done with it without a vehicle: the command
-//! catalog of the waypoint table, `.mission` and `.waypoints` files, KML / KMZ shapes.
+//! catalog of the waypoint table, `.mission`, `.waypoints` and QGroundControl `.plan` files,
+//! KML / KMZ shapes.
 //!
 //! No I/O (no files, no network, no link): bytes and text in, values out. That is what lets the
 //! web planner (`crates/mcs-web`, the GitHub Pages site) run this same code as WebAssembly. The
@@ -9,6 +10,7 @@
 pub mod kml;
 pub mod mission_commands;
 pub mod missionfile;
+pub mod qgcplan;
 pub mod wpfile;
 
 use serde::{Deserialize, Serialize};
@@ -37,20 +39,34 @@ impl MissionKind {
 
 /// One mission item as the UI sees it. `x`/`y` are latitude/longitude in degrees for global
 /// frames, or the raw param5/param6 for non-positional commands. `z` is altitude (m) / param7.
+/// A parameter may be NaN (MAVLink's "not set": a vehicle or a QGroundControl plan can send
+/// one); JSON has no NaN, so it travels as `null` and is read back as NaN.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct MissionItem {
     pub command: u16,
     pub frame: u8,
+    #[serde(deserialize_with = "nan_if_null")]
     pub param1: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub param2: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub param3: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub param4: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub x: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub y: f64,
+    #[serde(deserialize_with = "nan_if_null")]
     pub z: f64,
     pub autocontinue: bool,
+}
+
+/// A number, or `null` for NaN (how JSON carries a NaN written by serde_json or QGroundControl).
+pub fn nan_if_null<'de, D: serde::Deserializer<'de>>(d: D) -> Result<f64, D::Error> {
+    Ok(Option::<f64>::deserialize(d)?.unwrap_or(f64::NAN))
 }
 
 /// MAV_CMD_NAV_WAYPOINT.

@@ -993,6 +993,7 @@ pub fn run() {
             plan::kml_load_file,
             plan::plan_load_file,
             plan::plan_save_file,
+            plan::plan_export,
             plan::mission_save_file,
             plan::plan_restore,
             plan::plan_autosave,

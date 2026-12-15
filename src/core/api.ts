@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -116,6 +116,8 @@ export const api = {
   planLoadFile: (path: string) => call("plan_load_file", { path }),
   /** Save the whole plan as a .mission file. */
   planSaveFile: (path: string, plan: PlanFile) => call("plan_save_file", { path, plan }),
+  /** Export the plan as a QGroundControl .plan or a Google Earth .kml file: what it couldn't hold. */
+  planExport: (path: string, plan: PlanFile, format: ExportFormat, vehicle: QgcVehicle) => call("plan_export", { path, plan, format, vehicle }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
   /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
   planRestore: () => call("plan_restore"),

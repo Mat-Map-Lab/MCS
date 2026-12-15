@@ -3,5 +3,7 @@
 /**
  * One mission item as the UI sees it. `x`/`y` are latitude/longitude in degrees for global
  * frames, or the raw param5/param6 for non-positional commands. `z` is altitude (m) / param7.
+ * A parameter may be NaN (MAVLink's "not set": a vehicle or a QGroundControl plan can send
+ * one); JSON has no NaN, so it travels as `null` and is read back as NaN.
  */
 export type MissionItem = { command: number, frame: number, param1: number, param2: number, param3: number, param4: number, x: number, y: number, z: number, autocontinue: boolean, };

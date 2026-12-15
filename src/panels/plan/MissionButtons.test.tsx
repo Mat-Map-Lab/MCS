@@ -37,6 +37,7 @@ beforeEach(async () => {
     reply: (cmd) => {
       if (cmd === "plugin:dialog|open" || cmd === "plugin:dialog|save") return picked;
       if (cmd === "plan_load_file") return loaded;
+      if (cmd === "plan_export") return [];
       return undefined;
     },
   });
@@ -82,6 +83,35 @@ describe("Load", () => {
     await click("Load");
     await waitFor(() => expect(ps.fenceStore.get().items).toHaveLength(3));
     expect(pf.planFileStore.get()).toBe("C:\\plans\\field.mission");
+  });
+});
+
+describe("QGroundControl", () => {
+  it("a .plan file replaces the plan, says what didn't come over, and Save asks for a .mission file", async () => {
+    pf.planFileStore.set("C:\\plans\\old.mission");
+    picked = "C:\\plans\\qgc.plan";
+    loaded = { kind: "qgc", plan: FILE, warnings: ["The survey (item 2) came in as the 12 waypoints and commands QGroundControl made for it."] };
+    await click("Load");
+    await waitFor(() => expect(ps.rallyStore.get().items).toHaveLength(1));
+    expect(pf.planFileStore.get()).toBeNull();
+    expect(document.querySelector(".toast")?.textContent).toContain("survey (item 2)");
+  });
+
+  it("exports a .plan file for the planning family, and shows what it couldn't hold", async () => {
+    ps.addItem(wp(16, 1), true, "mission");
+    picked = "C:\\plans\\out.plan";
+    await click("Export ▾");
+    await click(/QGroundControl plan/);
+    await waitFor(() => expect(sent("plan_export")).toHaveLength(1));
+    expect(sent("plan_export")[0]).toMatchObject({ path: "C:\\plans\\out.plan", format: "qgc", vehicle: { family: "plane", px4: false } });
+  });
+
+  it("exports a .kml file", async () => {
+    picked = "C:\\plans\\out.kml";
+    await click("Export ▾");
+    await click(/Google Earth/);
+    await waitFor(() => expect(sent("plan_export")).toHaveLength(1));
+    expect(sent("plan_export")[0].format).toBe("kml");
   });
 });
 

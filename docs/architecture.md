@@ -33,7 +33,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 |---|---|---|
 | `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
 | `mcs-net` | the one gate for requests to outside services: the service table, the HTTP client (RFC #148) | nothing of ours |
-| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints` and KML files | `mcs-util` |
+| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files | `mcs-util` |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission` |
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
@@ -103,12 +103,15 @@ src-tauri/crates/mcs-net/    the one gate for outside requests (RFC #148); vehic
   tests/one_gate.rs     fails if another crate depends on an HTTP client or names one
 src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
-  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip)
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
+                        the plan written as .kml (export)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
   src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, locks;
-                        tests/fixtures/ holds a file per version
+                        tests/fixtures/ holds a file per version; parse_any tells opened files apart,
+                        export writes the formats below
+  src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
 src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one

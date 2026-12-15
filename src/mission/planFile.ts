@@ -4,12 +4,14 @@
 // last saved to: Save writes there). The buttons are panels/plan/MissionButtons.tsx; the copy
 // kept across restarts is mission/planAutosave.ts.
 import { api } from "../core/api";
+import { vehicleStore } from "../core/telemetry";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
-import type { LockAttr, MissionItem, MissionKind, PlanFile, PlanRow } from "../core/types";
+import type { ExportFormat, LockAttr, MissionItem, MissionKind, PlanFile, PlanRow, QgcFamily } from "../core/types";
+import { COPTER, PLANE, ROVER } from "./catalog";
 import { overlayStore } from "./overlays";
-import { KINDS, docStore, markSaved, requestPlanFit, restoreDoc, toMission } from "./planStore";
+import { KINDS, currentFamily, docStore, markSaved, requestPlanFit, restoreDoc, toMission } from "./planStore";
 
 // ---------------------------------------------------------------- the linked file
 const FILE_KEY = "plan.file";
@@ -80,7 +82,33 @@ export async function savePlan(path: string) {
   logMessage(`Saved the plan to ${path}: ${count(p)}`);
 }
 
+/** A QGroundControl .plan file the user opened: it replaces the whole plan like a .mission file,
+ *  but isn't the plan's file (Save asks for a .mission file). Returns what didn't come over. */
+export function importQgcPlan(p: PlanFile, warnings: string[], path: string): string[] {
+  applyPlanFile(p, "keep");
+  planFileStore.set(null);
+  requestPlanFit();
+  logMessage(`Imported ${path}: ${count(p)}`);
+  for (const w of warnings) logMessage(`${fileName(path)}: ${w}`, 4);
+  return warnings;
+}
+
 // ---------------------------------------------------------------- export
+/** What a .plan file is written for: the planning family, and PX4 when the vehicle is one. */
+function qgcVehicle() {
+  const fam = currentFamily();
+  const family: QgcFamily = fam === PLANE ? "plane" : fam === COPTER ? "copter" : fam === ROVER ? "rover" : "sub";
+  return { family, px4: vehicleStore.get()?.firmware === "Px4" };
+}
+
+/** Export the plan as a QGroundControl .plan or a Google Earth .kml file (the lists stay
+ *  unsaved: these files can't be opened as the same plan). Returns what the format couldn't hold. */
+export async function exportPlan(format: ExportFormat, path: string): Promise<string[]> {
+  const warnings = await api.planExport(path, toPlanFile(), format, qgcVehicle());
+  logMessage(`Exported the plan to ${path}`);
+  for (const w of warnings) logMessage(`${fileName(path)}: ${w}`, 4);
+  return warnings;
+}
 /** Extensions of the Mission Planner set: each list in its own QGC WPL 110 file (with home). The
  *  ArduPilot / Mission Planner docs name none for fence and rally files; these are the ones in
  *  common use. */

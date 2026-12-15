@@ -82,6 +82,14 @@ describe("web planner backend", () => {
     expect(localStorage.getItem("mcs-web.plan.mission.unreadable")).toBe("garbage");
   });
 
+  it("exports with mcs-web, naming the plan after the file, and passes on what was lost", async () => {
+    answer = () => Promise.resolve({ text: "<kml/>", warnings: ["lost"] });
+    const plan = { name: "", notes: "", home: null, mission: [], fence: [], rally: [], surveys: [], overlays: [] };
+    const vehicle = { family: "plane", px4: false } as const;
+    expect(await call("plan_export", { path: "field3.kml", plan, format: "kml", vehicle })).toEqual(["lost"]);
+    expect(calls[0]).toEqual(["plan_export", JSON.stringify({ plan, format: "kml", name: "field3", vehicle })]);
+  });
+
   it("refuses what needs a vehicle or the PC, pointing to the desktop app", async () => {
     await expect(call("mission_download", { sysid: 1, kind: "mission" })).rejects.toMatch(/^Mission download needs the MCS desktop app/);
     await expect(call("set_custom_tile_servers", { servers: [{}] })).rejects.toMatch(/desktop app/);

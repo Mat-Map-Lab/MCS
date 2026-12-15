@@ -10,7 +10,8 @@ use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
-use mcs_vehicle::missionfile::{self, LoadedFile, PlanFile};
+use mcs_vehicle::missionfile::{self, ExportFormat, LoadedFile, PlanFile};
+use mcs_vehicle::qgcplan::QgcVehicle;
 use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -215,6 +216,20 @@ pub async fn plan_restore() -> Result<PlanRestore, String> {
 pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
     let Some(path) = autosave_path() else { return Ok(()) };
     tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan)).await.map_err(|e| e.to_string())?
+}
+
+/// Export the plan to another program's format (QGroundControl `.plan`, Google Earth `.kml`);
+/// returns what that format couldn't hold, for the user.
+#[tauri::command]
+pub async fn plan_export(path: String, plan: PlanFile, format: ExportFormat, vehicle: QgcVehicle) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let name = Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let (text, warnings) = missionfile::export(&plan, format, &name, vehicle);
+        std::fs::write(&path, text).map_err(|e| format!("{path}: {e}"))?;
+        Ok(warnings)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Polygons, lines and points from a Google Earth `.kml` / `.kmz` file.

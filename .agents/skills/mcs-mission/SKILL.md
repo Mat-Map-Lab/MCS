@@ -1,6 +1,6 @@
 ---
 name: mcs-mission
-description: "Use when changing PLAN, the waypoint table, mission commands and their columns, fence or rally points, surveys, KML import, map overlays, .mission / .waypoints files (the kept plan), or the MAVLink mission protocol."
+description: "Use when changing PLAN, the waypoint table, mission commands and their columns, fence or rally points, surveys, KML import, map overlays, .mission / .waypoints / .plan / KML export, or the MAVLink mission protocol."
 ---
 
 # Missions, fences, rally points

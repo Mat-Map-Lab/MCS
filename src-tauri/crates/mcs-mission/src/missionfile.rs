@@ -276,13 +276,44 @@ pub enum LoadedFile {
     /// A `.waypoints` (QGC WPL 110) file, whatever its extension (Mission Planner saves missions,
     /// fences and rally points alike in it): one or more of the lists.
     Waypoints { mission: crate::Mission },
+    /// A QGroundControl `.plan` file: the whole plan, and what couldn't be brought over.
+    Qgc { plan: PlanFile, warnings: Vec<String> },
 }
 
-/// A file opened as a plan, told apart by its contents (not its name): a `.mission` file is
-/// JSON, anything else is read as a `.waypoints` file.
+/// A file format the plan can be exported to (besides `.waypoints`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    /// QGroundControl `.plan`.
+    Qgc,
+    /// Google Earth `.kml`.
+    Kml,
+}
+
+/// The plan as a file of `format`, and what that format couldn't hold. `name` is the plan's
+/// title in formats that have one; `vehicle` says what a `.plan` file is for.
+pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate::qgcplan::QgcVehicle) -> (String, Vec<String>) {
+    match format {
+        ExportFormat::Qgc => crate::qgcplan::write(plan, vehicle),
+        ExportFormat::Kml => {
+            let mut warn = Vec::new();
+            if !plan.overlays.is_empty() {
+                warn.push("Map overlays aren't in the .kml file: they came from KML files already.".into());
+            }
+            (crate::kml::write(plan, name), warn)
+        }
+    }
+}
+
+/// A file opened as a plan, told apart by its contents (not its name): JSON is a `.mission` or a
+/// QGroundControl `.plan` file (`"fileType": "Plan"`), anything else is read as `.waypoints`.
 pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     if text.trim_start().starts_with('{') {
+        if serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| crate::qgcplan::is_qgc_plan(&v)) {
+            return crate::qgcplan::parse(text).map(|(plan, warnings)| LoadedFile::Qgc { plan, warnings });
+        }
         parse(text).map(|plan| LoadedFile::Plan { plan })
     } else {
         crate::wpfile::parse(text).map(|mission| LoadedFile::Waypoints { mission })
@@ -402,8 +433,18 @@ mod tests {
         assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), LoadedFile::Plan { plan: sample() });
         let wpl = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t1.0\t2.0\t3.0\t1\n";
         assert!(matches!(parse_any(wpl).unwrap(), LoadedFile::Waypoints { mission } if mission.home.is_some()));
-        assert!(parse_any("{\"fileType\":\"Plan\"}").unwrap_err().contains("not a .mission file"));
+        assert!(matches!(parse_any("{\"fileType\":\"Plan\"}").unwrap(), LoadedFile::Qgc { plan, .. } if plan == PlanFile::default()));
+        assert!(parse_any("{\"fileType\":\"Other\"}").unwrap_err().contains("not a .mission file"));
         assert!(parse_any("hello").unwrap_err().contains(".waypoints"));
+    }
+
+    #[test]
+    fn an_unset_parameter_survives_as_nan() {
+        let mut it = wp(22, 3, 15.0, 0.0, 0.0, 50.0);
+        it.param4 = f64::NAN;
+        let text = write(&PlanFile { mission: vec![PlanRow::plain(it)], ..Default::default() }, "MCS test");
+        assert!(text.contains("\"param4\": null"), "{text}");
+        assert!(parse(&text).unwrap().mission[0].item.param4.is_nan());
     }
 
     #[test]

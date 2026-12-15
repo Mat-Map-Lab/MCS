@@ -21,6 +21,12 @@ const handlers: Handlers = {
   mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
   plan_load_file: ({ path }) => wasmCall<LoadedFile>("plan_load", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   plan_save_file: async ({ path, plan }) => writeFile(path, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
+  plan_export: async ({ path, plan, format, vehicle }) => {
+    const name = (path.split(/[\\/]/).pop() ?? path).replace(/\.[^.]*$/, "");
+    const out = await wasmCall<{ text: string; warnings: string[] }>("plan_export", JSON.stringify({ plan, format, name, vehicle }));
+    await writeFile(path, out.text);
+    return out.warnings;
+  },
   mission_save_file: async ({ path, mission }) => writeFile(path, await wasmCall<string>("wpfile_write", JSON.stringify(mission))),
   // The plan kept across visits (mission/planAutosave.ts): a .mission file in the browser's storage.
   plan_restore: () => restorePlan(),
