@@ -72,6 +72,34 @@ fn warns_about_losses_and_strict_stops() {
 }
 
 #[test]
+fn a_telemetry_log_gives_its_transfers() {
+    use mcs_vehicle::mission::MissionItem;
+    // A log as MCS records one: a ground station uploading home + 1 waypoint.
+    let d = scratch("tlog");
+    let h = mcs_vehicle::mavlink::MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+    let mut log = Vec::new();
+    let mission = mcs_vehicle::mission::Mission {
+        home: Some(MissionItem::home(-35.0, 149.0, 500.0)),
+        items: vec![MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: -35.1, y: 149.1, z: 80.0, autocontinue: true }],
+    };
+    for (t, msg) in mcs_vehicle::mission::transfer_messages(&mission, mcs_vehicle::mission::MissionKind::Mission)
+        .unwrap()
+        .into_iter()
+    .enumerate()
+    {
+        log.extend(mcs_vehicle::tlog::encode(t as u64 * 1000, &h, &msg));
+    }
+    std::fs::write(d.join("flight.tlog"), log).unwrap();
+    let o = run(&d, &["flight.tlog", "flight.waypoints"]);
+    assert!(o.status.success(), "{}", text(&o.stderr));
+    let wpl = std::fs::read_to_string(d.join("flight.waypoints")).unwrap();
+    assert_eq!(wpl.lines().count(), 3, "{wpl}"); // header, home, the waypoint
+    let o = run(&d, &["flight.waypoints", "out.tlog"]);
+    assert!(text(&o.stderr).contains("read, not written"));
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
 fn refuses_to_overwrite_and_explains_bad_input() {
     let d = scratch("errors");
     assert!(run(&d, &["all.waypoints", "a.mission"]).status.success());

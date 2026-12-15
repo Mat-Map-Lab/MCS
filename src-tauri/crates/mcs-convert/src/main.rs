@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use mcs_mission::MissionKind;
-use mcs_mission::convert::{self, Format, KmlAs};
+use mcs_mission::convert::{self, Format, KmlAs, LogKind};
 use mcs_mission::missionfile;
 use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
 
@@ -25,6 +25,8 @@ Formats (by extension; --from / --to override):
   fence      .fence     QGC WPL 110, the geofence
   rally      .rally     QGC WPL 110, the rally points
   kml        .kml .kmz  Google Earth (input: see --kml-as)
+  (input only) .bin .log  DataFlash log: the mission as the vehicle stored it
+  (input only) .tlog      telemetry log: the last complete mission / fence / rally transfer
 
 Options:
   --only <lists>     keep only these lists: mission,fence,rally
@@ -132,6 +134,26 @@ fn parse_args(args: &[String]) -> Result<(Vec<String>, Opts), String> {
 
 /// Read any supported file as a plan, with what didn't come over.
 fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile::PlanFile, Vec<String>), Fail> {
+    if from.is_none()
+        && let Some(kind) = convert::log_kind(path)
+    {
+        let at = |e: String| Fail(format!("{}: {e}", path.display()), 1);
+        let (mission, mut warn) = match kind {
+            LogKind::DataFlash => mcs_dataflash::Log::open(path).map_err(at)?.mission_items(),
+            LogKind::Telemetry => {
+                let data = std::fs::read(path).map_err(|e| at(e.to_string()))?;
+                let t = mcs_vehicle::mission::from_tlog(&data);
+                let none = t.mission.is_none() && t.fence.is_none() && t.rally.is_none();
+                let warn = if none { vec!["The log holds no complete mission, fence or rally point transfer.".to_string()] } else { Vec::new() };
+                (convert::join_lists([t.mission, t.fence, t.rally]), warn)
+            }
+        };
+        let plan = convert::plan_from_waypoints(mission);
+        if plan.home.is_none() && plan.mission.is_empty() && plan.fence.is_empty() && plan.rally.is_empty() {
+            warn.push("Nothing to convert.".into());
+        }
+        return Ok((plan, warn));
+    }
     let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let at = |e: String| Fail(format!("{}: {e}", path.display()), 1);
     let looks_kml = bytes.starts_with(b"PK\x03\x04") || String::from_utf8_lossy(&bytes[..bytes.len().min(64)]).trim_start().starts_with('<');
@@ -171,6 +193,9 @@ fn run(args: &[String]) -> Result<(), Fail> {
 }
 
 fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
+    if convert::log_kind(output).is_some() && o.to.is_none() {
+        return Err(Fail(format!("{}: flight logs are read, not written", output.display()), 1));
+    }
     let to = o.to.or_else(|| Format::of(output)).ok_or_else(|| Fail(format!("{}: unknown output format (use --to)", output.display()), 1))?;
     let (mut plan, mut warn) = read(input, o.from, o.kml_as)?;
     if let Some(lists) = &o.only {

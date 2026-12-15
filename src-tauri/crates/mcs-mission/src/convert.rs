@@ -82,6 +82,35 @@ pub fn plan_from_waypoints(m: Mission) -> PlanFile {
     p
 }
 
+/// A flight log, by its file name (its contents are binary, read by other crates).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogKind {
+    /// ArduPilot DataFlash (`.bin`, `.log`): the mission as stored (CMD).
+    DataFlash,
+    /// Telemetry log (`.tlog`): the lists transferred while it was recorded.
+    Telemetry,
+}
+
+/// The flight log a file name says, if it is one.
+pub fn log_kind(path: &Path) -> Option<LogKind> {
+    match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "bin" | "log" => Some(LogKind::DataFlash),
+        "tlog" => Some(LogKind::Telemetry),
+        _ => None,
+    }
+}
+
+/// Lists found in a flight log joined into one, as a combined `.waypoints` file holds them
+/// (home first; [`plan_from_waypoints`] sorts them back out).
+pub fn join_lists(lists: [Option<Mission>; 3]) -> Mission {
+    let mut out = Mission::default();
+    for m in lists.into_iter().flatten() {
+        out.home = out.home.or(m.home);
+        out.items.extend(m.items);
+    }
+    out
+}
+
 /// A file's text read as a plan, by its contents (`.mission`, `.plan` or `.waypoints`), with what
 /// didn't come over.
 pub fn read_text(text: &str) -> Result<(PlanFile, Vec<String>), String> {
@@ -89,6 +118,7 @@ pub fn read_text(text: &str) -> Result<(PlanFile, Vec<String>), String> {
         LoadedFile::Plan { plan } => (plan, Vec::new()),
         LoadedFile::Qgc { plan, warnings } => (plan, warnings),
         LoadedFile::Waypoints { mission } => (plan_from_waypoints(mission), Vec::new()),
+        LoadedFile::Log { mission, warnings } => (plan_from_waypoints(mission), warnings),
     })
 }
 

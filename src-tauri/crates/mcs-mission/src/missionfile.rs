@@ -278,6 +278,9 @@ pub enum LoadedFile {
     Waypoints { mission: crate::Mission },
     /// A QGroundControl `.plan` file: the whole plan, and what couldn't be brought over.
     Qgc { plan: PlanFile, warnings: Vec<String> },
+    /// A flight log (DataFlash `.bin`, telemetry `.tlog`): the lists it holds, in one (each item
+    /// goes to its list by command, as a `.waypoints` file's), and what to know about them.
+    Log { mission: crate::Mission, warnings: Vec<String> },
 }
 
 /// A file format the plan can be exported to (besides `.waypoints`).

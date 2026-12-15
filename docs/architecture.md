@@ -38,11 +38,11 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
-| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits | nothing of ours |
+| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows | `mcs-mission` |
 | `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
-| `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here) | `mcs-mission` |
+| `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle` |
 | `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
@@ -114,7 +114,7 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
                         export writes the formats below
   src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
-src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); tests/cli.rs
+src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
 src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
@@ -223,7 +223,7 @@ src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public AP
 src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
-                        first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), paths (GPS, POS), the
+                        first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), the mission (CMD), paths (GPS, POS), the
                         mission as stored (CMD) and its items as they started (MISE, else "Mission: n" texts)
   src/codes.rs          ArduPilot's names for logged errors (ERR subsystems, codes) and events (EV), and how
                         serious each is (log.rs: `events()`)

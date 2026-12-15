@@ -2169,13 +2169,16 @@ dependencies = [
 name = "mcs-convert"
 version = "0.1.0"
 dependencies = [
+ "mcs-dataflash",
  "mcs-mission",
+ "mcs-vehicle",
 ]
 
 [[package]]
 name = "mcs-dataflash"
 version = "0.1.0"
 dependencies = [
+ "mcs-mission",
  "serde",
  "ts-rs",
 ]

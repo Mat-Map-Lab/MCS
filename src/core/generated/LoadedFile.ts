@@ -5,4 +5,4 @@ import type { PlanFile } from "./PlanFile";
 /**
  * What a plan file the user opened turned out to be (`parse_any`).
  */
-export type LoadedFile = { "kind": "plan", plan: PlanFile, } | { "kind": "waypoints", mission: Mission, } | { "kind": "qgc", plan: PlanFile, warnings: Array<string>, };
+export type LoadedFile = { "kind": "plan", plan: PlanFile, } | { "kind": "waypoints", mission: Mission, } | { "kind": "qgc", plan: PlanFile, warnings: Array<string>, } | { "kind": "log", mission: Mission, warnings: Array<string>, };

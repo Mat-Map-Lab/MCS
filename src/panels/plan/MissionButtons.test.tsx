@@ -115,6 +115,17 @@ describe("QGroundControl", () => {
   });
 });
 
+describe("flight logs", () => {
+  it("load the lists in them, and say what to know", async () => {
+    picked = "C:\\logs\\00000012.BIN";
+    loaded = { kind: "log", mission: { home: FILE.home, items: FILE.mission }, warnings: ["This log's CMD messages have no frame or parameters (older firmware)."] };
+    await click("Load");
+    await waitFor(() => expect(ps.planStore.get().items).toHaveLength(1));
+    expect(document.querySelector(".toast")?.textContent).toContain("older firmware");
+    expect(pf.planFileStore.get()).toBeNull();
+  });
+});
+
 describe("Save", () => {
   it("asks for a file the first time, then writes there without asking; every list is saved", async () => {
     ps.addItem(wp(16, 1), true, "mission");

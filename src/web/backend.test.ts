@@ -90,6 +90,11 @@ describe("web planner backend", () => {
     expect(calls[0]).toEqual(["plan_export", JSON.stringify({ plan, format: "kml", name: "field3", vehicle })]);
   });
 
+  it("leaves flight logs to the desktop app", async () => {
+    await expect(call("plan_load_file", { path: "00000012.BIN" })).rejects.toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
   it("refuses what needs a vehicle or the PC, pointing to the desktop app", async () => {
     await expect(call("mission_download", { sysid: 1, kind: "mission" })).rejects.toMatch(/^Mission download needs the MCS desktop app/);
     await expect(call("set_custom_tile_servers", { servers: [{}] })).rejects.toMatch(/desktop app/);

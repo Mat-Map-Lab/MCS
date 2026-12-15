@@ -19,7 +19,10 @@ const NO_COMMERCIAL: TilePolicy = { commercialDownloads: false, lockedOff: true 
 const handlers: Handlers = {
   // PLAN: the catalog, .mission, .waypoints and KML files (crates/mcs-web, as src-tauri/src/plan.rs does).
   mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
-  plan_load_file: ({ path }) => wasmCall<LoadedFile>("plan_load", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
+  plan_load_file: ({ path }) =>
+    /\.(bin|log|tlog)$/i.test(path)
+      ? Promise.reject(desktopOnly("Reading a flight log"))
+      : wasmCall<LoadedFile>("plan_load", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
   plan_save_file: async ({ path, plan }) => writeFile(path, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
   plan_export: async ({ path, plan, format, vehicle }) => {
     const name = (path.split(/[\\/]/).pop() ?? path).replace(/\.[^.]*$/, "");

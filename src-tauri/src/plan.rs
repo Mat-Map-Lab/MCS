@@ -11,6 +11,7 @@ use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_vehicle::missionfile::{self, ExportFormat, LoadedFile, PlanFile};
+use mcs_vehicle::convert::LogKind;
 use mcs_vehicle::qgcplan::QgcVehicle;
 use mcs_vehicle::wpfile;
 use serde::Serialize;
@@ -125,14 +126,36 @@ pub async fn fly_to(state: State<'_, AppState>, sysid: u8, lat: f64, lon: f64, a
 /// A plan file the user opened: a `.mission` file (the whole plan) or a `.waypoints` file
 /// (missions, fences and rally points alike, as Mission Planner writes them, home line first),
 /// told apart by its contents.
+/// Flight logs (by extension: their contents are binary): the lists they hold.
 #[tauri::command]
 pub async fn plan_load_file(path: String) -> Result<LoadedFile, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        if let Some(f) = load_log(Path::new(&path)) {
+            return f.map_err(|e| format!("{path}: {e}"));
+        }
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
         missionfile::parse_any(&text).map_err(|e| format!("{path}: {e}"))
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// A DataFlash (`.bin`, `.log`) or telemetry (`.tlog`) log's lists; None: not a log by its name.
+pub(crate) fn load_log(path: &Path) -> Option<Result<LoadedFile, String>> {
+    Some(match mcs_vehicle::convert::log_kind(path)? {
+        LogKind::DataFlash => mcs_dataflash::log::Log::open(path).map(|log| {
+            let (mission, warnings) = log.mission_items();
+            LoadedFile::Log { mission, warnings }
+        }),
+        LogKind::Telemetry => std::fs::read(path).map_err(|e| e.to_string()).map(|data| {
+            let t = mission::from_tlog(&data);
+            let mut warnings = Vec::new();
+            if t.mission.is_none() && t.fence.is_none() && t.rally.is_none() {
+                warnings.push("The log holds no complete mission, fence or rally point transfer.".into());
+            }
+            LoadedFile::Log { mission: mcs_vehicle::convert::join_lists([t.mission, t.fence, t.rally]), warnings }
+        }),
+    })
 }
 
 /// Save the whole plan as a `.mission` file.

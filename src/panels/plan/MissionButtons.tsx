@@ -17,11 +17,15 @@ import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/ve
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
 
+const PLAN_EXTENSIONS = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
+/** Flight logs: their mission (DataFlash), or the lists transferred (telemetry). PC only. */
+const LOG_EXTENSIONS = ["bin", "log", "tlog"];
 const OPEN_FILTERS = [
-  { name: "Plans and waypoint files", extensions: ["mission", "plan", "waypoints", "txt", "fence", "rally"] },
+  { name: "Plans and waypoint files", extensions: PLANNER ? PLAN_EXTENSIONS : [...PLAN_EXTENSIONS, ...LOG_EXTENSIONS] },
   { name: "MCS plan", extensions: ["mission"] },
   { name: "QGroundControl plan", extensions: ["plan"] },
   { name: "Waypoint files (Mission Planner)", extensions: ["waypoints", "txt", "fence", "rally"] },
+  ...(PLANNER ? [] : [{ name: "Flight logs (the mission in them)", extensions: LOG_EXTENSIONS }]),
 ];
 const PLAN_FILTERS = [{ name: "MCS plan", extensions: ["mission"] }];
 const WAYPOINT_FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
@@ -102,7 +106,10 @@ export function MissionButtons(props: {
       const f = await api.planLoadFile(path);
       if (f.kind === "plan") openPlan(f.plan, path);
       else if (f.kind === "qgc") showLosses(importQgcPlan(f.plan, f.warnings, path), doc);
-      else loadWaypointsFile(f.mission, mode, path);
+      else {
+        loadWaypointsFile(f.mission, mode, path);
+        if (f.kind === "log") showLosses(f.warnings, doc);
+      }
     }, doc);
   };
   const saveAs = async () => {
@@ -149,7 +156,7 @@ export function MissionButtons(props: {
       )}
       {show !== "vehicle" && (
         <>
-          <button onClick={loadFile} title="Open a .mission file (the whole plan), a QGroundControl .plan file, or a .waypoints file (mission, fence or rally points: each goes to its own list)">
+          <button onClick={loadFile} title={`Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)${PLANNER ? "" : ", or a flight log (.bin, .tlog: the mission in it)"}`}>
             {c ? "Load" : "Load file…"}
           </button>
           <button
