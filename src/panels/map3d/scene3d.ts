@@ -85,7 +85,10 @@ export class Scene3d implements CustomLayerInterface {
   /** Off in the cockpit view (the camera is inside it). */
   showVehicle = true;
   trail: Point3[] = [];
+  /** The mission's points (markers and their stalks). */
   mission: Point3[] = [];
+  /** The mission's line: polylines, with a gap where a point's height isn't known. */
+  missionPath: Point3[][] = [];
   /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
    * its place on screen every frame. */
   showMarks = false;
@@ -171,7 +174,7 @@ export class Scene3d implements CustomLayerInterface {
     });
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
     const lines: [number[], number[], number][] = [
-      [segments([this.mission.map((p) => rel(...p))]), MISSION, LINE_PX],
+      [segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX],
       [segments([this.showVehicle || !this.pose ? this.trail.map((p) => rel(...p)) : behindCamera(this.trail.map((p) => rel(...p)), this.pose, this.pose.alt * ex * unit)]), TRAIL, LINE_PX],
       ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
     ];

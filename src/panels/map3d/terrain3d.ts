@@ -18,9 +18,20 @@ export const LAYER_3D = "Terrain3d";
 const NO_DATA = -12000;
 /** A new terrain center once the vehicle is this far from the last (tiles reach 30 km). */
 const REFOCUS_M = 3000;
-/** Ask for the color range this often while terrain downloads, else on each new center. */
+/** Ask for the color range this often while terrain downloads, */
 const RANGE_POLL_MS = 2000;
+/** and this often otherwise: tiles MapLibre asks for later (the camera turned toward a square not
+ *  sampled yet) start downloads of their own, whose arrival (Rust's generation) replaces the plane
+ *  drawn meanwhile. */
+const RANGE_IDLE_MS = 10_000;
 export const TERRAIN_ATTRIBUTION = "Terrain: NASA SRTM";
+
+/** Ground heights still unknown (downloading, or none there): how long to wait before asking
+ *  again after `tries` earlier tries, 3 s doubling up to a minute, for as long as any is unknown.
+ *  Terrain arriving around the vehicle asks again at once (the range's generation). */
+export function retryDelay(tries: number): number {
+  return Math.min(3000 * 2 ** tries, 60_000);
+}
 
 /** Hypsometric colors (as AntennaLOS): low green → tan → brown → white. Map data colors. */
 const HYPSO = ["rgb(94,140,74)", "rgb(160,186,102)", "rgb(226,214,145)", "rgb(196,150,94)", "rgb(150,104,72)", "rgb(245,243,240)"];
@@ -153,6 +164,7 @@ export class TerrainFollower {
       this.generation = r.generation;
       this.repoint();
     }
-    if (r.downloading) this.timer = window.setTimeout(() => void this.askRange(), RANGE_POLL_MS);
+    // The browser's tiles come straight from their source: nothing to wait for between centers.
+    if (r.downloading || !WEB) this.timer = window.setTimeout(() => void this.askRange(), r.downloading ? RANGE_POLL_MS : RANGE_IDLE_MS);
   }
 }

@@ -198,9 +198,10 @@ impl TerrainHeatmap {
     }
 
     /// The height of the 3D views' plane around `focus`: the ground there (read at one detail,
-    /// so every tile agrees), else 0 until it is known.
+    /// so every tile agrees; water SRTM leaves out as the 3D tiles read it), else 0 until it is
+    /// known.
     pub fn plane_3d(&self, focus: (f64, f64)) -> f64 {
-        self.height_in(&mut self.seen(detail(MIN_LEVEL_3D), MIN_LEVEL_3D), focus.0, focus.1).unwrap_or(0.0).round()
+        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap_lon(focus.1)).unwrap_or(0.0).round()
     }
 
     /// `focus`: the 3D views' point and plane height (see [`Self::tile_3d`]).
@@ -865,6 +866,10 @@ mod tests {
         let plane = h.plane_3d(focus);
         let rgb = unpng(&h.tile_3d(focus, 8, 255, 127).expect("a tile"));
         assert!(rgb.as_chunks::<3>().0.iter().any(|p| unterrarium(p) > plane + 50.0));
+        // A focus past ±180 (a view panned around the world) is the same place.
+        std::fs::write(dir.join("N00W180.hgt"), ramp_tile()).unwrap();
+        assert_eq!(h.plane_3d((0.5, 180.1)), h.plane_3d((0.5, -179.9)));
+        assert!(h.plane_3d((0.5, 180.1)) > 0.0);
         let _ = std::fs::remove_dir_all(dir);
     }
 

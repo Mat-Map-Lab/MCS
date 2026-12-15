@@ -3,7 +3,8 @@
 // which with terrain lies far below what is seen. Input sets a goal; the camera eases toward it,
 // and a drag released while moving keeps turning for a moment (inertia).
 
-/** lon, lat (degrees), and height in the scene (m, already × the terrain's exaggeration). */
+/** lon, lat (degrees), and height, m AMSL (not × the terrain's exaggeration: `step` applies the
+ *  current one, so a pivot stays on its point when the exaggeration changes). */
 export type Pivot = [number, number, number];
 
 const D2R = Math.PI / 180;
@@ -110,10 +111,13 @@ export class Orbit {
   }
 
   /** A drag of (dx, dy) pixels with the right button (or Shift) moves the pivot along the ground,
-   *  which follows the pointer at the pivot: the view is `viewHeightPx` tall and `fovDeg` high. */
+   *  which follows the pointer at the pivot: the view is `viewHeightPx` tall and `fovDeg` high.
+   *  `current`: the vehicle's pivot, when following it. During a glide, from where the pivot is
+   *  shown (the glide stops there). */
   pan(dx: number, dy: number, viewHeightPx: number, fovDeg: number, current: Pivot) {
     const [right, forward] = panMeters(dx, dy, this.dist, this.pitch, viewHeightPx, fovDeg);
-    this.fixed = panOffset(this.fixed ?? current, this.bearing, right, forward);
+    const from = this.glide && this.last ? this.last : (this.fixed ?? current);
+    this.fixed = panOffset(from, this.bearing, right, forward);
     this.glide = null;
   }
 
@@ -123,8 +127,9 @@ export class Orbit {
     this.fixed = p;
   }
 
-  /** The pivot and camera for this frame. `vehicle`: where the vehicle is (scene heights). */
-  step(dtMs: number, now: number, vehicle: Pivot | null): { pivot: Pivot; camera: Pivot } | null {
+  /** The pivot and camera for this frame, in scene heights (× `exaggeration`, as the terrain).
+   *  `vehicle`: where the vehicle is. */
+  step(dtMs: number, now: number, vehicle: Pivot | null, exaggeration = 1): { pivot: Pivot; camera: Pivot } | null {
     const dt = Math.min(dtMs, 100) / 1000;
     // Inertia, then ease toward the goal.
     if (!this.held && Math.abs(this.spin.bearing) + Math.abs(this.spin.pitch) > 0.5) {
@@ -146,10 +151,13 @@ export class Orbit {
       if (t >= 1) this.glide = null;
       else {
         const e = easeInOut(Math.max(t, 0)), f = this.glide.from;
-        pivot = [f[0] + (pivot[0] - f[0]) * e, f[1] + (pivot[1] - f[1]) * e, f[2] + (pivot[2] - f[2]) * e];
+        // The short way round across the antimeridian.
+        const lon = f[0] + wrap180(pivot[0] - f[0]) * e;
+        pivot = [wrap180(lon), f[1] + (pivot[1] - f[1]) * e, f[2] + (pivot[2] - f[2]) * e];
       }
     }
     this.last = pivot;
-    return { pivot, camera: orbitCamera(pivot, this.bearing, this.pitch, this.dist) };
+    const shown: Pivot = [pivot[0], pivot[1], pivot[2] * exaggeration];
+    return { pivot: shown, camera: orbitCamera(shown, this.bearing, this.pitch, this.dist) };
   }
 }

@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { KmlShape } from "../../core/types";
-import type { MapOverlay } from "../../mission/overlays";
-import { airLines, groundPoints, rgba, splitOverlays } from "./kml3d";
+import { type MapOverlay, overlayStore } from "../../mission/overlays";
+import { KmlLayers, airLines, drawable, groundPoints, rgba, splitOverlays } from "./kml3d";
+import type { Scene3d } from "./scene3d";
+
+/** terrain_elevations: what the next calls answer (null: unknown). */
+let ground: (n: number) => (number | null)[] = (n) => Array(n).fill(null);
+vi.mock("../../core/api", () => ({ api: { terrainElevations: (pts: unknown[]) => Promise.resolve(ground(pts.length)) } }));
 
 const overlay = (shapes: KmlShape[], visible = true): MapOverlay => ({ id: 1, name: "t", file: "t.kml", color: "#ff0000", visible, shapes });
 const line = (mode: "clampToGround" | "relativeToGround" | "absolute"): KmlShape => ({
@@ -57,4 +62,57 @@ describe("airLines", () => {
 
 describe("rgba", () => {
   it("reads #rrggbb", () => expect(rgba("#ff8000", 1)).toEqual([1, 128 / 255, 0, 1]));
+});
+
+describe("drawable", () => {
+  it("leaves out positions that can't be drawn, with their altitudes", () => {
+    const l = { type: "line", name: "l", points: [[36, -112], [Number.NaN, 0], [95, 0], [36.01, -112.01]], alts: [1, 2, 3, 4], altitudeMode: "absolute" } as KmlShape;
+    expect(drawable(l)).toMatchObject({ points: [[36, -112], [36.01, -112.01]], alts: [1, 4] });
+  });
+  it("drops a shape with too little left, and holes that are empty or too small", () => {
+    expect(drawable({ type: "line", name: "l", points: [[36, -112], [36, 200]] } as KmlShape)).toBeNull();
+    expect(drawable({ type: "point", name: "p", lat: 36, lon: Number.POSITIVE_INFINITY, alt: 0 } as KmlShape)).toBeNull();
+    expect(drawable({ type: "polygon", name: "a", outer: [[36, -112], [36, -112.01]], holes: [] } as KmlShape)).toBeNull();
+    const poly = { type: "polygon", name: "a", outer: [[36, -112], [36, -112.01], [36.01, -112]], holes: [[], [[36, -112]]] } as KmlShape;
+    expect(drawable(poly)).toMatchObject({ holes: [] });
+  });
+  it("keeps such shapes off the map", () => {
+    const bad = { type: "polygon", name: "a", outer: [], holes: [[]] } as unknown as KmlShape;
+    expect(splitOverlays([overlay([bad])]).draped.features).toHaveLength(0);
+  });
+});
+
+describe("KmlLayers", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    overlayStore.set([]);
+  });
+  const fakeMap = () => ({ addSource() {}, addLayer() {}, getSource: () => undefined, getLayer: () => undefined, setLayoutProperty() {} }) as never;
+
+  it("keeps asking for unknown ground, less often, and draws the shape once it comes", async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    ground = (n) => (++calls > 25 ? Array(n).fill(1000) : Array(n).fill(null));
+    overlayStore.set([overlay([line("relativeToGround")])]);
+    const scene = { extra: [] } as unknown as Scene3d;
+    const k = new KmlLayers(fakeMap(), scene);
+    k.add();
+    for (let i = 0; i < 30 && !scene.extra.length; i++) await vi.advanceTimersByTimeAsync(60_000);
+    expect(calls).toBeGreaterThan(25);
+    expect(scene.extra[0].lines).toEqual([[[-112, 36, 1100], [-112.01, 36.01, 1200]]]);
+    k.dispose();
+  });
+
+  it("drops a hidden overlay at once, while ground for the rest is pending", async () => {
+    ground = (n) => Array(n).fill(1000);
+    overlayStore.set([overlay([line("absolute")])]);
+    const scene = { extra: [] } as unknown as Scene3d;
+    const k = new KmlLayers(fakeMap(), scene);
+    k.add();
+    await vi.waitFor(() => expect(scene.extra).toHaveLength(1));
+    ground = () => new Promise(() => {}) as never; // never answers
+    overlayStore.set([overlay([line("absolute")], false)]);
+    expect(scene.extra).toHaveLength(0);
+    k.dispose();
+  });
 });

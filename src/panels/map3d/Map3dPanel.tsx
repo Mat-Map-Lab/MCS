@@ -30,7 +30,7 @@ import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
-import { LAYER_3D, TerrainFollower, distM, reliefRamp } from "./terrain3d";
+import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryDelay } from "./terrain3d";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
@@ -51,11 +51,11 @@ const CHASE_UP_M = 45;
 const COCKPIT_LOOK_M = 50;
 /** The Orbit camera keeps at least this high above the ground under it (scene meters). */
 const ORBIT_CLEAR_M = 25;
+/** A double-click is on the terrain when the point found under it projects back this close. */
+const PICK_PX = 3;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
-/** Ground under terrain-frame waypoints still unknown: ask again this often, this many times. */
-const MISSION_RETRY_MS = 3000;
-const MISSION_RETRIES = 20;
+
 const TRAIL_MAX = 3000;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
@@ -67,32 +67,44 @@ function skyFor(fog: boolean) {
 }
 
 /** Mission points with their altitudes, m AMSL (terrain frames from the terrain the maps use), and
- *  their markers' labels: H for home, else the item number as in the table. A terrain-frame point
- *  whose ground isn't known yet (downloading) is left out, not drawn at a guessed height:
- *  `unknown` says ask again. */
-export async function missionPoints(home: MissionItem | null, items: MissionItem[]): Promise<{ marks: Mark[]; unknown: boolean }> {
-  const homeAlt = home?.z ?? 0;
+ *  their markers' labels: H for home, else the item number as in the table; `path`: the mission's
+ *  line. A point whose height isn't known yet is left out, not drawn at a guessed height, and the
+ *  line has a gap there (it doesn't join its neighbors directly): a terrain-frame point whose
+ *  ground is unknown (`unknown`: ask again), or one above home while no home is known (the
+ *  mission's, else the vehicle's: `vehicleHomeAlt`, m AMSL). */
+export async function missionPoints(
+  home: MissionItem | null,
+  items: MissionItem[],
+  vehicleHomeAlt: number | null = null,
+): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean }> {
+  const homeAlt = home ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
   const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]), "maps") : [];
   const marks: Mark[] = [];
+  const path: Point3[][] = [[]];
+  const add = (m: Mark) => {
+    marks.push(m);
+    path[path.length - 1].push(m.p);
+  };
+  const gap = () => {
+    if (path[path.length - 1].length) path.push([]);
+  };
   let unknown = false;
-  if (home && (home.x !== 0 || home.y !== 0)) marks.push({ p: [home.y, home.x, homeAlt], label: "H", index: -1 });
+  if (home && (home.x !== 0 || home.y !== 0)) add({ p: [home.y, home.x, home.z], label: "H", index: -1 });
   pos.forEach(({ it, index }, i) => {
-    let alt = it.z;
-    if (it.frame === 3 || it.frame === 6) alt = homeAlt + it.z;
+    let alt: number | null = it.z;
+    if (it.frame === 3 || it.frame === 6) alt = homeAlt === null ? null : homeAlt + it.z;
     const t = terrainIdx.indexOf(i);
     if (t >= 0) {
-      const g = ground[t];
-      if (g === null || g === undefined) {
-        unknown = true;
-        return;
-      }
-      alt = g + it.z;
+      const g = ground[t] ?? null;
+      if (g === null) unknown = true;
+      alt = g === null ? null : g + it.z;
     }
-    marks.push({ p: [it.y, it.x, alt], label: String(index + 1), index });
+    if (alt === null) gap();
+    else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
-  return { marks, unknown };
+  return { marks, path: path.filter((l) => l.length), unknown };
 }
 
 /** Elevation colors: the relief on, every map layer and overlay (Terrain, a radar loop) off. A map:
@@ -106,6 +118,21 @@ function applyGround(map: MlMap, ground: Ground) {
     syncTerrainOverlay(map, null);
     syncLoopLayers(map, null, [], undefined);
   }
+}
+
+/** The terrain point under a screen point (m AMSL, as Orbit's pivot), or null where the view
+ *  shows none (the sky). MapLibre's unproject falls back to sea level where its ray misses the
+ *  terrain; such a point projects back elsewhere on screen, while one on the terrain (sea-level
+ *  ground too) projects back to the point clicked. */
+function pickGround(map: MlMap, x: number, y: number): Pivot | null {
+  const ex = map.getTerrain()?.exaggeration;
+  if (!ex) return null; // no terrain yet
+  const at = map.unproject([x, y]);
+  const ground = map.queryTerrainElevation(at);
+  if (ground === null) return null;
+  const back = map.project(at);
+  if (Math.hypot(back.x - x, back.y - y) > PICK_PX) return null;
+  return [at.lng, at.lat, ground / ex];
 }
 
 export function Map3dPanel() {
@@ -195,10 +222,16 @@ export function Map3dPanel() {
     orbitRef.current = orbit;
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
+    let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
       ramp: (r) => (r.min !== null && r.max !== null ? reliefRamp(r.min, r.max) : null),
-      onRange: setRange,
+      onRange: (r) => {
+        setRange(r);
+        // Terrain arrived: KML ground heights that were missing may be there now.
+        if (lastGeneration !== null && r.generation !== lastGeneration) kml.refresh();
+        lastGeneration = r.generation;
+      },
       onAdded: () => {
         applyGround(map, groundRef.current);
         kml.add();
@@ -211,10 +244,10 @@ export function Map3dPanel() {
     let vehicleId: string | null = null;
     const onVehicle = () => {
       const v = vehicleStore.get();
-      if (!v) return;
-      const id = `${linkStore.get().link}/${v.sysid}`;
+      const id = v ? `${linkStore.get().link}/${v.sysid}` : null;
       if (id !== vehicleId) {
-        // Another vehicle (or link): not drawn until its own position comes, its trail on its own.
+        // Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a
+        // new one only once its own position comes, its trail on its own.
         if (vehicleId !== null) {
           motion = new Motion();
           lastTrail = null;
@@ -224,6 +257,7 @@ export function Map3dPanel() {
         }
         vehicleId = id;
       }
+      if (!v) return;
       const now = performance.now();
       motion.update(v, now);
       if (v.hasPosition) {
@@ -236,6 +270,7 @@ export function Map3dPanel() {
       }
     };
     const unsub = vehicleStore.subscribe(onVehicle);
+    const unsubLink = linkStore.subscribe(onVehicle);
     onVehicle();
 
     // Orbit's own input: MapLibre's handlers turn around its center at sea level, far below the
@@ -286,10 +321,9 @@ export function Map3dPanel() {
       if (!orbiting()) return;
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      const at = map.unproject([e.clientX - r.left, e.clientY - r.top]);
-      const ground = map.queryTerrainElevation(at);
-      // Off the terrain (the sky, beyond 30 km): back to the vehicle.
-      orbit.moveTo(ground === null ? null : [at.lng, at.lat, ground], performance.now());
+      const ground = pickGround(map, e.clientX - r.left, e.clientY - r.top);
+      // Off the terrain (the sky): back to the vehicle.
+      orbit.moveTo(ground, performance.now());
       syncFollowing();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -317,11 +351,8 @@ export function Map3dPanel() {
     el.tabIndex = 0;
 
     let lastPose: Pose | null = null;
-    /** Where the vehicle is, in scene heights (× exaggeration), as Orbit's pivot. */
-    const vehiclePivot = (): Pivot | null => {
-      const ex = map.getTerrain()?.exaggeration ?? 1;
-      return lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt * ex] : null;
-    };
+    /** Where the vehicle is, as Orbit's pivot (m AMSL: Orbit applies the exaggeration). */
+    const vehiclePivot = (): Pivot | null => (lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt] : null);
     const orbitPivot = () => orbit.fixed ?? vehiclePivot();
 
     let raf = 0;
@@ -363,7 +394,7 @@ export function Map3dPanel() {
         map.jumpTo({ ...opts, roll: pose.roll });
       } else {
         orbit.start(pose.yaw);
-        const o = orbit.step(dt, now, vehiclePivot());
+        const o = orbit.step(dt, now, vehiclePivot(), ex);
         if (o) {
           const { pivot, camera: cam } = o;
           const ground = map.queryTerrainElevation([cam[0], cam[1]]);
@@ -387,6 +418,7 @@ export function Map3dPanel() {
       marksRef.current = null;
       stopTiles();
       unsub();
+      unsubLink();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
@@ -425,26 +457,35 @@ export function Map3dPanel() {
   useEffect(() => {
     if (ready) mapRef.current?.setSky(skyFor(fog));
   }, [fog, ready]);
-  // The mission's points, again for another data folder and while ground under terrain-frame
-  // points is still downloading.
+  // The vehicle's home: the height of points above home when the mission has none.
+  const [vehicleHomeAlt, setVehicleHomeAlt] = useState<number | null>(null);
+  useEffect(() => {
+    const read = () => setVehicleHomeAlt(vehicleStore.get()?.home?.alt ?? null);
+    read();
+    return vehicleStore.subscribe(read);
+  }, []);
+  // The mission's points: again for another data folder, a home, terrain that arrived (the
+  // range's generation), and while ground under terrain-frame points is unknown (retryDelay).
   const tileKey = useStore(dataDirStore).tileKey;
+  const generation = range?.generation;
   useEffect(() => {
     let stale = false;
     let timer = 0;
     let tries = 0;
     const load = () =>
-      void missionPoints(mission?.home ?? null, mission?.items ?? []).then(({ marks, unknown }) => {
+      void missionPoints(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt).then(({ marks, path, unknown }) => {
         if (stale || !sceneRef.current) return;
         sceneRef.current.mission = marks.map((m) => m.p);
+        sceneRef.current.missionPath = path;
         marksRef.current?.set(marks);
-        if (unknown && tries++ < MISSION_RETRIES) timer = window.setTimeout(load, MISSION_RETRY_MS);
+        if (unknown) timer = window.setTimeout(load, retryDelay(tries++));
       });
     load();
     return () => {
       stale = true;
       window.clearTimeout(timer);
     };
-  }, [mission, tileKey]);
+  }, [mission, tileKey, vehicleHomeAlt, generation]);
 
   const note = !hasPose
     ? "Waiting for the vehicle's position"

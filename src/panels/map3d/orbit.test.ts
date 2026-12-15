@@ -88,6 +88,35 @@ describe("Orbit", () => {
     expect(o.bearing).toBeCloseTo(6, 1);
   });
 
+  it("keeps a picked point's height as given and shows it at the current exaggeration", () => {
+    const o = new Orbit();
+    o.start(0);
+    const spot: Pivot = [P[0], P[1], 1000];
+    o.moveTo(spot, 0);
+    expect(o.step(16, 5000, P, 3)!.pivot).toEqual([P[0], P[1], 3000]);
+    expect(o.step(16, 5016, P, 1)!.pivot).toEqual(spot);
+  });
+
+  it("a pan during a glide starts from where the pivot is shown, and ends the glide", () => {
+    const o = new Orbit();
+    o.start(0);
+    run(o, 100);
+    o.moveTo([P[0] + 0.02, P[1], P[2]], 0);
+    const shown = o.step(16, 350, P)!.pivot;
+    o.pan(0, 0, 800, 60, P); // no movement: the pivot stays where it was shown
+    expect(o.fixed).toEqual(shown);
+    expect(o.step(16, 400, P)!.pivot).toEqual(shown);
+  });
+
+  it("glides across the antimeridian the short way", () => {
+    const o = new Orbit();
+    o.start(0);
+    run(o, 100, [179.99, 0, 0]);
+    o.moveTo([-179.99, 0, 0], 0);
+    const mid = o.step(16, 350, null)!.pivot[0];
+    expect(Math.abs(mid)).toBeGreaterThan(179.98);
+  });
+
   it("glides to a picked point, then back to the vehicle", () => {
     const o = new Orbit();
     o.start(0);

@@ -58,6 +58,22 @@ describe("Motion", () => {
     expect((m.at(400)!.lat - before) * 111_320).toBeCloseTo(0, 6);
   });
 
+  it("fades across the antimeridian the short way, without a jump", () => {
+    const m = new Motion();
+    m.update(state({ lon: 179.9999, velocityNed: [0, 0, 0] }), 0);
+    m.update(state({ lon: -179.9999, velocityNed: [0, 0, 0] }), 250);
+    // ~18 m apart, not a world: faded in from where it was drawn.
+    expect(m.at(250)!.lon).toBeCloseTo(179.9999, 6);
+    expect(Math.abs(m.at(600)!.lon)).toBeCloseTo(179.9999, 6);
+  });
+
+  it("keeps the angles near straight up instead of carrying them on", () => {
+    const m = new Motion();
+    m.update(state({ pitch: 89, rollRate: 30, yawRate: 30 }), 0);
+    const p = m.at(500)!;
+    expect([p.roll, p.pitch, p.yaw]).toEqual([0, 89, 0]);
+  });
+
   it("jumps to a far position (a new vehicle, a reposition)", () => {
     const m = new Motion();
     m.update(state({}), 0);

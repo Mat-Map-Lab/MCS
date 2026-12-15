@@ -21,6 +21,8 @@ const BLEND_MS = 300;
 /** Carry on no further than this past a message (a stalled link stops the vehicle). */
 const MAX_AHEAD_MS = 1000;
 const M_PER_DEG = 111_320;
+/** Attitude is carried on only within this pitch, degrees (see carryAtt). */
+const MAX_CARRY_PITCH = 80;
 const D2R = Math.PI / 180;
 
 interface PosSample { t: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
@@ -46,7 +48,8 @@ export class Motion {
         // From where the vehicle is drawn, a correction still fading included.
         const was = this.shownPos(now);
         const cos = Math.cos(next.lat * D2R);
-        this.posErr = { t: now, n: (was.lat - next.lat) * M_PER_DEG, e: (was.lon - next.lon) * M_PER_DEG * cos, u: was.alt - next.alt };
+        // East the short way round: across the antimeridian the longitudes are ~360° apart.
+        this.posErr = { t: now, n: (was.lat - next.lat) * M_PER_DEG, e: wrap180(was.lon - next.lon) * M_PER_DEG * cos, u: was.alt - next.alt };
         // A jump (a new vehicle, a reposition): no fading.
         if (Math.hypot(this.posErr.n, this.posErr.e, this.posErr.u) > 500) this.posErr = { t: 0, n: 0, e: 0, u: 0 };
       }
@@ -75,7 +78,7 @@ export class Motion {
     const p = this.carryPos(now);
     const k = fade(now - this.posErr.t);
     const cos = Math.cos(p.lat * D2R);
-    return { lat: p.lat + (this.posErr.n * k) / M_PER_DEG, lon: p.lon + (this.posErr.e * k) / (M_PER_DEG * cos), alt: p.alt + this.posErr.u * k };
+    return { lat: p.lat + (this.posErr.n * k) / M_PER_DEG, lon: wrap180(p.lon + (this.posErr.e * k) / (M_PER_DEG * cos)), alt: p.alt + this.posErr.u * k };
   }
 
   private shownAtt(now: number) {
@@ -91,12 +94,15 @@ export class Motion {
     return { lat: s.lat + (s.vn * dt) / M_PER_DEG, lon: s.lon + (s.ve * dt) / (M_PER_DEG * cos), alt: s.alt - s.vd * dt };
   }
 
-  /** Euler angles carried on with the body rates (p, q, r) turned into Euler rates. */
+  /** Euler angles carried on with the body rates (p, q, r) turned into Euler rates. Not near
+   *  straight up or down (beyond MAX_CARRY_PITCH): there roll and yaw rates grow without bound
+   *  (the Euler angles' singularity), so the last message's angles are kept. */
   private carryAtt(now: number) {
     const s = this.att!;
+    if (Math.abs(s.pitch) > MAX_CARRY_PITCH) return { roll: s.roll, pitch: s.pitch, yaw: s.yaw };
     const dt = Math.min(Math.max(now - s.t, 0), MAX_AHEAD_MS) / 1000;
     const phi = s.roll * D2R, theta = s.pitch * D2R;
-    const cosT = Math.max(Math.cos(theta), 0.1);
+    const cosT = Math.cos(theta);
     const qs = s.q * Math.sin(phi) + s.r * Math.cos(phi);
     return {
       roll: s.roll + (s.p + qs * Math.tan(theta)) * dt,
