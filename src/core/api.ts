@@ -127,6 +127,7 @@ export const api = {
   planStartupFile: () => call("plan_startup_file"),
   /** Keep the plan for the next run (`%LOCALAPPDATA%\MCS\plan.mission`). */
   planAutosave: (plan: PlanFile) => call("plan_autosave", { plan }),
+  planKeepAside: (plan: PlanFile) => call("plan_keep_aside", { plan }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),

@@ -375,6 +375,10 @@ impl Scan {
         } else {
             None
         };
+        // A plan numbers DO_JUMP targets as ArduPilot does, on every vehicle.
+        if kind == MissionKind::Mission && self.firmware(vehicle) == Firmware::Px4 {
+            mcs_mission::jumps_from_px4(&mut items);
+        }
         self.lists.push(LoggedList { time_us: t, sysid: vehicle, kind, mission: Mission { home, items } });
         self.changes.push(t);
     }

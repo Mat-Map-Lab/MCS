@@ -100,3 +100,43 @@ pub struct Mission {
     pub home: Option<MissionItem>,
     pub items: Vec<MissionItem>,
 }
+
+/// MAV_CMD_DO_JUMP: param 1 is the mission sequence number it jumps to.
+pub const DO_JUMP: u16 = 177;
+
+/// How a vehicle numbers its mission items, which a DO_JUMP's target is given in.
+///
+/// A plan always numbers them as ArduPilot does (home is item 0, the first row is 1, the row
+/// number the waypoint table shows), whatever vehicle is connected, so a plan, a file and the
+/// table mean the same row on every vehicle. PX4 has no home item (its first row is 0): its
+/// targets are renumbered only where they move to or from a PX4 vehicle or its log.
+pub fn jumps_from_px4(items: &mut [MissionItem]) {
+    shift_jumps(items, 1.0);
+}
+
+/// The reverse of [`jumps_from_px4`]: a plan's DO_JUMP targets as PX4 numbers them.
+pub fn jumps_to_px4(items: &mut [MissionItem]) {
+    shift_jumps(items, -1.0);
+}
+
+fn shift_jumps(items: &mut [MissionItem], by: f64) {
+    for it in items.iter_mut().filter(|it| it.command == DO_JUMP) {
+        it.param1 += by;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn px4_jump_targets_are_renumbered_both_ways() {
+        let jump = |p1: f64| MissionItem { command: DO_JUMP, param1: p1, ..MissionItem::home(0.0, 0.0, 0.0) };
+        let mut items = vec![MissionItem::home(1.0, 2.0, 3.0), jump(0.0)];
+        jumps_from_px4(&mut items);
+        assert_eq!(items[0].param1, 0.0, "only DO_JUMP's param 1 moves");
+        assert_eq!(items[1].param1, 1.0, "PX4's first item (0) is the plan's first row (1)");
+        jumps_to_px4(&mut items);
+        assert_eq!(items[1].param1, 0.0);
+    }
+}

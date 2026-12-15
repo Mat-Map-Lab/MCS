@@ -69,7 +69,7 @@ export function MissionGraphPanel() {
   );
   const slopeMin = family === PLANE ? fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT : null;
 
-  // firstSeq follows the vehicle, which usePlanFamily re-renders on.
+  // The number DO_JUMP targets give the first row (the same on every vehicle).
   const seq0 = firstSeq();
   // Loiter circles as the maps draw them (the parameter's radius where the firmware flies it),
   // each flown once round; left on the exit tangent where set. Which column is a radius comes from

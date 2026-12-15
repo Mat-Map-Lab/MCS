@@ -410,10 +410,11 @@ export function markSaved(kind: MissionKind = active()) {
 }
 
 // ---------------------------------------------------------------- jump targets
-/** Mission sequence number of items[0]: ArduPilot counts home as item 0, PX4 has no home item.
- *  (On ArduPilot this makes a jump target equal the row number shown in the table.) */
+/** The number a DO_JUMP target gives items[0]: always 1, the row number the table shows, as
+ *  ArduPilot counts (home is item 0) on every vehicle. Rust renumbers for PX4, which has no home
+ *  item, only where a mission moves to or from a PX4 vehicle or its log (mcs_mission::jumps_from_px4). */
 export function firstSeq(): number {
-  return vehicleStore.get()?.firmware === "Px4" ? 0 : 1;
+  return 1;
 }
 
 /**

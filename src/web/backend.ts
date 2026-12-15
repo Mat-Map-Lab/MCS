@@ -105,7 +105,13 @@ async function restorePlan(): Promise<{ plan: PlanFile | null; problem: string |
   try {
     return { plan: await wasmCall<PlanFile>("missionfile_parse", text), problem: null };
   } catch (e) {
-    keep(`${PLAN_STORAGE}.unreadable`, text);
+    // Not moved aside (storage full or off): it stays where it is, and autosave leaves it alone.
+    try {
+      keep(`${PLAN_STORAGE}.unreadable`, text);
+    } catch (m) {
+      keepOff = true;
+      return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}; it couldn't be moved aside (${m}), so it is kept as it is and changes aren't kept until the page is reloaded` };
+    }
     keep(PLAN_STORAGE, null);
     return { plan: null, problem: `The plan from the last visit couldn't be opened: ${e}` };
   }

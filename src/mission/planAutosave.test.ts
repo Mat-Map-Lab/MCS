@@ -27,11 +27,15 @@ const KEPT: PlanFile = {
   overlays: [{ id: 1, name: "Edge", file: "edge.kml", color: "#ffffff", visible: true, shapes: [{ type: "line", name: "e", points: [[40, -87], [41, -87]] }] }],
 };
 
+/** Answers for other commands, by name (reset for each test). */
+let replies: Record<string, () => unknown> = {};
+
 /** Start the UI with `plan_restore` answering `restore`; `saves` collects what is autosaved. */
 async function boot(restore: PlanRestore | (() => PlanRestore | Promise<PlanRestore>), saveFails: boolean | (() => unknown) = false, startedWith: { path: string; file: unknown } | null = null) {
   app = await startApp({
     connected: false,
     reply: (cmd) => {
+      if (replies[cmd]) return replies[cmd]();
       if (cmd === "plan_restore") return typeof restore === "function" ? restore() : restore;
       if (cmd === "plan_startup_file") return startedWith?.path ?? null;
       if (cmd === "plan_load_file") return startedWith?.file;
@@ -48,6 +52,7 @@ const saves = () => app.commands().filter((c) => c.cmd === "plan_autosave").map(
 const toasts = () => [...document.querySelectorAll(".toast")].map((t) => t.textContent);
 
 beforeEach(() => {
+  replies = {};
   vi.useFakeTimers();
   localStorage.clear();
   document.body.innerHTML = "";
@@ -157,6 +162,18 @@ describe("autosave", () => {
     await started;
     expect(saves().map((p) => p.rally.length)).toEqual([1]);
   });
+
+  it("keeps an edit made while it asks for a startup file that there isn't", async () => {
+    let answer!: (path: string | null) => void;
+    replies.plan_startup_file = () => new Promise<string | null>((done) => (answer = done));
+    await boot({ plan: KEPT, problem: null });
+    const started = pa.startPlanAutosave();
+    await vi.advanceTimersByTimeAsync(0);
+    ps.addItem(item(5100, 5, 0), true, "rally");
+    answer(null);
+    await started;
+    expect(saves().map((p) => p.rally.length)).toEqual([2]);
+  });
 });
 
 describe("settings of an older MCS", () => {
@@ -183,11 +200,57 @@ describe("settings of an older MCS", () => {
     expect(localStorage.getItem("mcs.map.overlays")).not.toBeNull();
   });
 
-  it("are not read when a kept plan is there", async () => {
-    localStorage.setItem("mcs.map.overlays", JSON.stringify([{ ...KEPT.overlays[0], name: "old" }]));
+  it("go to a file of their own when a kept plan is there", async () => {
+    const older = [{ ...KEPT.overlays[0], id: 7, name: "old" }];
+    localStorage.setItem("mcs.map.overlays", JSON.stringify(older));
+    replies.plan_keep_aside = () => "C:\\MCS\\plan.older.mission";
     await boot({ plan: KEPT, problem: null });
     await pa.startPlanAutosave();
     expect(ov.overlayStore.get()[0].name).toBe("Edge");
+    const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => (c.args.plan as PlanFile).overlays);
+    expect(aside).toEqual([older]);
+    expect(localStorage.getItem("mcs.map.overlays")).toBeNull();
+    expect(toasts().join()).toContain("plan.older.mission");
+    expect(saves()).toEqual([]); // the kept plan didn't change
+  });
+
+  it("go to a file of their own when MCS starts with a .mission file, and stay if it can't be written", async () => {
+    const OPENED: PlanFile = { ...KEPT, name: "Opened", surveys: [], overlays: [], mission: [row(item(16, 41, -88, 50))] };
+    const started = { path: "C:\\plans\\field.mission", file: { kind: "plan", plan: OPENED } };
+    for (const fails of [false, true]) {
+      localStorage.setItem("mcs.plan.surveys.v1", JSON.stringify([SURVEY]));
+      replies.plan_keep_aside = () => {
+        if (fails) throw "disk full";
+        return "C:\\MCS\\plan.older.mission";
+      };
+      document.body.innerHTML = "";
+      await boot({ plan: null, problem: null }, false, started);
+      await pa.startPlanAutosave();
+      await vi.advanceTimersByTimeAsync(0);
+      const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => (c.args.plan as PlanFile).surveys);
+      expect(aside, `fails ${fails}`).toEqual([[SURVEY]]);
+      // The opened file is kept for the next run, either way.
+      expect(saves().map((p) => p.name)).toEqual(["Opened"]);
+      expect(localStorage.getItem("mcs.plan.surveys.v1") === null, `fails ${fails}`).toBe(!fails);
+      expect(toasts().join()).toContain(fails ? "stay in the settings" : "plan.older.mission");
+    }
+  });
+
+  it("stay when an edit takes them out of the plan before it is kept", async () => {
+    let fail = true;
+    localStorage.setItem("mcs.map.overlays", JSON.stringify(KEPT.overlays));
+    await boot({ plan: null, problem: null }, () => {
+      if (fail) throw "disk full";
+      return null;
+    });
+    await pa.startPlanAutosave();
+    await vi.advanceTimersByTimeAsync(0);
+    // The save holding them failed; the overlay is removed, and that plan is kept.
+    fail = false;
+    ov.overlayStore.set([]);
+    await vi.advanceTimersByTimeAsync(pa.SAVE_DELAY_MS);
+    expect(saves().map((p) => p.overlays.length)).toEqual([1, 0]);
+    expect(localStorage.getItem("mcs.map.overlays")).not.toBeNull();
   });
 });
 

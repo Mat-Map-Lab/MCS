@@ -130,7 +130,29 @@ describe("web planner backend", () => {
     }
   });
 
-  // Last: the backend then refuses autosave for the rest of the page's life.
+  // Last two: the backend then refuses autosave for the rest of the page's life.
+  it("leaves an unreadable plan it can't move aside where it is, and doesn't replace it", async () => {
+    localStorage.clear();
+    localStorage.setItem("mcs-web.plan.mission", "garbage");
+    answer = () => Promise.reject("not a .mission file");
+    const setItem = Storage.prototype.setItem;
+    // Full: no room for a second copy (a smaller plan could still fit in the first's place).
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.endsWith(".unreadable")) throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, k, v);
+    });
+    try {
+      const r = (await call("plan_restore", {})) as { plan: unknown; problem: string };
+      expect(r.plan).toBeNull();
+      expect(r.problem).toContain("couldn't be moved aside");
+      answer = () => Promise.resolve("{}");
+      await expect(call("plan_autosave", { plan: {} })).rejects.toContain("isn't replaced");
+      expect(localStorage.getItem("mcs-web.plan.mission")).toBe("garbage");
+    } finally {
+      full.mockRestore();
+    }
+  });
+
   it("keeps a kept plan when the module doesn't load, and doesn't replace it", async () => {
     localStorage.clear();
     localStorage.setItem("mcs-web.plan.mission", "{\"format\":\"mcs-mission\"}");

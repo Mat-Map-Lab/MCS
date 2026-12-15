@@ -175,6 +175,7 @@ export interface Commands {
   plan_autosave: { args: { plan: PlanFile }; result: void };
   plan_export: { args: { path: string; plan: PlanFile; format: ExportFormat; vehicle: QgcVehicle }; result: Array<string> };
   plan_files_existing: { args: { paths: Array<string> }; result: Array<string> };
+  plan_keep_aside: { args: { plan: PlanFile }; result: string };
   plan_load_file: { args: { path: string }; result: LoadedFile };
   plan_restore: { args: { }; result: PlanRestore };
   plan_save_file: { args: { path: string; plan: PlanFile }; result: void };

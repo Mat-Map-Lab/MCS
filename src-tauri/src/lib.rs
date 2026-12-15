@@ -1010,6 +1010,7 @@ pub fn run() {
             plan::plan_startup_file,
             plan::plan_files_existing,
             plan::plan_autosave,
+            plan::plan_keep_aside,
             plan::terrain_elevations,
             plan::terrain_at,
             plan::terrain_range,

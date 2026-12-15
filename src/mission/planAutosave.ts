@@ -77,9 +77,31 @@ export function planFromOldSettings(): PlanFile | null {
   return { name: "", notes: "", home: null, mission: [], fence: [], rally: [], surveys, overlays };
 }
 
-/** The older settings, once the plan holding them is kept. */
+/** The older settings, once a plan holding them is kept. */
 function forgetOldSettings() {
   removeSettings((k) => k === OLD_SURVEYS || k === OLD_OVERLAYS);
+}
+
+/** Whether `p` holds every survey area and overlay of `old` (the same id and shape). */
+export function holdsOld(p: PlanFile, old: PlanFile): boolean {
+  const area = (s: Survey) => `${s.id} ${JSON.stringify(s.area)}`;
+  const lines = (o: MapOverlay) => `${o.id} ${JSON.stringify(o.shapes)}`;
+  const has = new Set([...p.surveys.map(area), ...p.overlays.map(lines)]);
+  return old.surveys.every((s) => has.has(area(s))) && old.overlays.every((o) => has.has(lines(o)));
+}
+
+/** The older settings when the plan kept now won't hold them (a kept plan was there already, or
+ *  MCS was started with a file): a .mission file of their own beside the kept plan, then removed.
+ *  If that can't be written they stay, for the next run. */
+async function keepOldAside(old: PlanFile) {
+  const what = "The survey areas and map overlays an older MCS kept in its settings";
+  try {
+    const where = await api.planKeepAside(old);
+    forgetOldSettings();
+    toast(`${what} were saved to ${where}: open it to use them.`, { severity: "info", ms: 20000 });
+  } catch (e) {
+    toast(`${what} couldn't be saved to a file of their own (${e}); they stay in the settings for the next run.`, { severity: "warn", ms: 15000 });
+  }
 }
 
 // ---------------------------------------------------------------- start
@@ -116,18 +138,26 @@ export async function startPlanAutosave() {
     r = { plan: null, problem: `The plan from the last run couldn't be read: ${e}` };
   }
   const editedMeanwhile = JSON.stringify(toPlanFile()) !== before;
-  // Settings of an older MCS are removed only once the plan holding them is kept.
-  let old = r.plan || r.problem ? null : planFromOldSettings();
+  // Settings of an older MCS: moved into the plan when none was kept, and removed only once a
+  // plan holding them is kept.
+  let old = r.problem ? null : planFromOldSettings();
   if (r.plan ?? old) restorePlan((r.plan ?? old)!);
   if (r.problem) toast(r.problem, { severity: "warn", ms: 15000 });
+  // The plan as it is kept now, as the editor shows it ("": not kept as shown): every save is
+  // compared with it, so whatever differs when saving starts (the old settings moved in, an
+  // edit made at any point of the start, a file opened) is kept at once.
+  let last = editedMeanwhile || (old && !r.plan) ? "" : JSON.stringify(toPlanFile());
   // Started with a .mission file (double-clicked, Open with): it replaces the restored plan (undo
   // brings that back), on the PLAN screen.
-  const opened = !WEB && (await openStartupFile());
+  if (!WEB) await openStartupFile();
+  // Old settings the editor doesn't hold now (a kept plan came first, or the file opened
+  // replaced them) aren't lost with the next save: they get a file of their own. (The web
+  // planner has no such file to open: they stay in its settings.)
+  if (old && !holdsOld(toPlanFile(), old)) {
+    if (!WEB) await keepOldAside(old);
+    old = null;
+  }
 
-  // The settings just moved into the plan, a file opened or an edit made while restoring are
-  // kept at once; otherwise only after a change.
-  const now = old !== null || opened || editedMeanwhile;
-  let last = now ? "" : JSON.stringify(toPlanFile());
   let timer: ReturnType<typeof setTimeout> | null = null;
   let failed = false;
   // One save at a time: a change made while one runs is saved when it is done, so an older
@@ -150,7 +180,8 @@ export async function startPlanAutosave() {
         () => {
           last = text;
           failed = false;
-          if (old) {
+          // Removed only when what was kept holds them (an edit could have taken them out).
+          if (old && holdsOld(plan, old)) {
             forgetOldSettings();
             old = null;
           }
@@ -179,5 +210,5 @@ export async function startPlanAutosave() {
     if (timer) clearTimeout(timer);
     save();
   });
-  if (now) save();
+  save();
 }

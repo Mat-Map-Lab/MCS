@@ -325,6 +325,10 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     } else {
         None
     };
+    // A plan numbers DO_JUMP targets as ArduPilot does, on every vehicle.
+    if kind == MissionKind::Mission && fw == Firmware::Px4 {
+        mcs_mission::jumps_from_px4(&mut items);
+    }
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
     }
@@ -369,6 +373,10 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
         }
         it
     }));
+    // A plan numbers DO_JUMP targets as ArduPilot does (first row 1); PX4 has no home item.
+    if kind == MissionKind::Mission && fw == Firmware::Px4 {
+        mcs_mission::jumps_to_px4(&mut list);
+    }
     let count = u16::try_from(list.len()).map_err(|_| format!("{} too long", kind.noun()))?;
     // Validate everything before touching the vehicle's list.
     for (i, item) in list.iter().enumerate() {
@@ -485,8 +493,9 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
         items: Vec<Option<MissionItem>>,
     }
     let mut open: [Option<Transfer>; 3] = [None, None, None];
-    // Each complete list, with the system id of the vehicle it belongs to.
-    let mut done: [Option<(Vec<MissionItem>, u8)>; 3] = [None, None, None];
+    // Each complete list, with the systems at both ends of its transfer: which one is the
+    // vehicle is decided after the whole log is read (its HEARTBEAT can come later).
+    let mut done: [Option<(Vec<MissionItem>, u8, u8)>; 3] = [None, None, None];
     let at = |k: MissionKind| match k {
         MissionKind::Mission => 0,
         MissionKind::Fence => 1,
@@ -494,9 +503,6 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
     };
     // Each vehicle's autopilot, from its HEARTBEAT (ground stations say INVALID).
     let mut autopilot: std::collections::HashMap<u8, apm::MavAutopilot> = std::collections::HashMap::new();
-    let vehicle_of = |tr: &Transfer, autopilot: &std::collections::HashMap<u8, apm::MavAutopilot>| {
-        if autopilot.contains_key(&tr.from.0) { tr.from.0 } else { tr.to.0 }
-    };
     for f in crate::tlog::frames(data) {
         let from = (f.header.system_id as u8, f.header.component_id);
         let (t, seq, to, item) = match f.msg {
@@ -511,7 +517,7 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
                     let tr = Transfer { from, to: (c.target_system, c.target_component), items: vec![None; c.count as usize] };
                     if c.count == 0 {
                         open[at(k)] = None;
-                        done[at(k)] = Some((Vec::new(), vehicle_of(&tr, &autopilot)));
+                        done[at(k)] = Some((Vec::new(), tr.from.0, tr.to.0));
                     } else {
                         open[at(k)] = Some(tr);
                     }
@@ -529,14 +535,18 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
         }
         if tr.items.iter().all(Option::is_some) {
             let tr = open[at(k)].take().unwrap();
-            let vehicle = vehicle_of(&tr, &autopilot);
-            done[at(k)] = Some((tr.items.into_iter().flatten().collect(), vehicle));
+            done[at(k)] = Some((tr.items.into_iter().flatten().collect(), tr.from.0, tr.to.0));
         }
     }
-    let list = |got: Option<(Vec<MissionItem>, u8)>, kind: MissionKind| {
-        got.map(|(mut items, vehicle)| {
+    let list = |got: Option<(Vec<MissionItem>, u8, u8)>, kind: MissionKind| {
+        got.map(|(mut items, from, to)| {
+            // The vehicle: the end that sent a vehicle's HEARTBEAT anywhere in the log.
+            let vehicle = if autopilot.contains_key(&from) { from } else { to };
             let px4 = autopilot.get(&vehicle) == Some(&apm::MavAutopilot::MAV_AUTOPILOT_PX4);
             let home = (kind == MissionKind::Mission && !px4 && !items.is_empty()).then(|| items.remove(0));
+            if kind == MissionKind::Mission && px4 {
+                mcs_mission::jumps_from_px4(&mut items);
+            }
             Mission { home, items }
         })
     };
@@ -613,6 +623,32 @@ mod tests {
         assert!((m.home.unwrap().x + 35.0).abs() < 1e-6);
         assert_eq!(m.items.len(), 1);
         assert!((m.items[0].x + 35.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_px4_vehicle_is_known_by_a_heartbeat_after_its_transfer() {
+        // A download from a PX4 vehicle (no home item) logged before its first HEARTBEAT: a
+        // waypoint, then a jump to it (PX4's item 0).
+        let gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+        let vehicle = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let wp = MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: -35.0, y: 149.0, z: 50.0, autocontinue: true };
+        let jump = MissionItem { command: mcs_mission::DO_JUMP, frame: 2, param1: 0.0, param2: 1.0, x: 0.0, y: 0.0, z: 0.0, ..wp.clone() };
+        let mut log = Vec::new();
+        let mut t = 0;
+        let mut rec = |h: &MavHeader, m: MavMessage| {
+            t += 1000;
+            log.extend(crate::tlog::encode(t, h, &m));
+        };
+        rec(&gcs, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID, ..Default::default() }));
+        let mt = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        rec(&vehicle, MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: 2, target_system: 255, target_component: 190, mission_type: mt, opaque_id: 0 }));
+        rec(&vehicle, to_int_msg(&wp, 0, 255, 190, MissionKind::Mission).unwrap());
+        rec(&vehicle, to_int_msg(&jump, 1, 255, 190, MissionKind::Mission).unwrap());
+        rec(&vehicle, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4, ..Default::default() }));
+        let m = from_tlog(&log).mission.unwrap();
+        assert_eq!(m.home, None, "PX4's first item is a waypoint, not home");
+        assert_eq!(m.items.len(), 2);
+        assert_eq!(m.items[1].param1, 1.0, "the jump names the plan's first row");
     }
 
     #[test]

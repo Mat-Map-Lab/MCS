@@ -169,15 +169,20 @@ pub async fn plan_save_file(path: String, plan: PlanFile) -> Result<(), String> 
     .map_err(|e| e.to_string())?
 }
 
-/// Which of these files exist (Export asks before replacing the other files of a set).
+/// Which of these files exist (Export asks before replacing the other files of a set). Off the
+/// UI thread: a network share can take a while to answer.
 #[tauri::command]
-pub fn plan_files_existing(paths: Vec<String>) -> Vec<String> {
-    paths.into_iter().filter(|p| Path::new(p).exists()).collect()
+pub async fn plan_files_existing(paths: Vec<String>) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || paths.into_iter().filter(|p| Path::new(p).exists()).collect())
+        .await
+        .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), String> {
-    std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}"))
+    tauri::async_runtime::spawn_blocking(move || std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}")))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// What wrote a `.mission` file ("MCS 0.5.0").
@@ -244,7 +249,12 @@ pub(crate) fn restore_from(path: &Path) -> PlanRestore {
                 Err(m) => (format!("; it couldn't be moved aside ({m}), so it is left as it is and changes aren't kept until MCS starts again"), true),
             };
             let problem = format!("The plan from the last run couldn't be opened: {e}{moved}");
-            log::warn!("{problem}");
+            // The reason can quote the file (its generator, say): only the user is told it.
+            if keep_off {
+                log::warn!("The plan from the last run couldn't be opened or moved aside; autosave is off until MCS starts again");
+            } else {
+                log::warn!("The plan from the last run couldn't be opened; it was moved to plan.unreadable.mission");
+            }
             PlanRestore { plan: None, problem: Some(problem), keep_off }
         }
     }
@@ -301,6 +311,27 @@ pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
         return Err(format!("{} couldn't be read or moved aside, so it isn't replaced", path.display()));
     }
     tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan)).await.map_err(|e| e.to_string())?
+}
+
+/// Keep a plan beside the kept one, in a file of its own that nothing replaces
+/// (`plan.older.mission`, then `plan.older-2.mission`, …): what an older MCS kept in its settings,
+/// when the plan kept now doesn't hold it. Returns the file's path, for the user.
+#[tauri::command]
+pub async fn plan_keep_aside(plan: PlanFile) -> Result<String, String> {
+    let Some(path) = autosave_path() else { return Err("no folder to keep the plan in".into()) };
+    tauri::async_runtime::spawn_blocking(move || keep_aside(&path, &plan).map(|p| p.display().to_string()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// [`plan_keep_aside`] beside the kept plan at `kept`.
+pub(crate) fn keep_aside(kept: &Path, plan: &PlanFile) -> Result<PathBuf, String> {
+    let free = (1..1000)
+        .map(|n| kept.with_file_name(if n == 1 { "plan.older.mission".to_string() } else { format!("plan.older-{n}.mission") }))
+        .find(|p| !p.exists())
+        .ok_or("too many plans kept aside already")?;
+    autosave_to(&free, plan)?;
+    Ok(free)
 }
 
 /// Export the plan to another program's format (QGroundControl `.plan`, Google Earth `.kml`);
@@ -442,6 +473,22 @@ mod tests {
         assert_eq!(restore_from(&path), PlanRestore { plan: Some(plan), problem: None, keep_off: false });
         // No write's own file is left behind.
         assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_plan_kept_aside_never_replaces_another() {
+        let dir = scratch("older");
+        let kept = dir.join("plan.mission");
+        let a = PlanFile { name: "a".into(), ..Default::default() };
+        let b = PlanFile { name: "b".into(), ..Default::default() };
+        let first = keep_aside(&kept, &a).unwrap();
+        let second = keep_aside(&kept, &b).unwrap();
+        assert_eq!(first, dir.join("plan.older.mission"));
+        assert_eq!(second, dir.join("plan.older-2.mission"));
+        assert_eq!(restore_from(&first).plan, Some(a));
+        assert_eq!(restore_from(&second).plan, Some(b));
+        assert!(!kept.exists(), "the kept plan isn't touched");
         let _ = std::fs::remove_dir_all(dir);
     }
 

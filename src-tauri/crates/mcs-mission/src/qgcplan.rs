@@ -13,8 +13,9 @@
 //!   (`TransectStyleComplexItem.Items`); its settings are QGC's, not ours. One without them is
 //!   skipped, with a warning.
 //! - A DO_JUMP's target (param 1) is a `doJumpId` in the file: it is turned into the target row's
-//!   number as the plan's firmware counts it (ArduPilot: home is 0, so the first row is 1; PX4: no
-//!   home, the first row is 0), and back on export.
+//!   number as a plan counts it (the first row is 1, on every firmware: [`crate::jumps_from_px4`]),
+//!   whatever the file's `firmwareType`. Export writes each row's doJumpId as its row number, so
+//!   the target is written as it is.
 //!
 //! Lossy on write (warned): MCS surveys become their rows, locks and overlays aren't kept, and a
 //! fence return point (5000) has no place in the format.
@@ -108,13 +109,7 @@ fn simple_item(v: &Value) -> Result<MissionItem, String> {
     })
 }
 
-/// MAV_CMD_DO_JUMP: param 1 is the target.
-const DO_JUMP: u16 = 177;
-
-/// The sequence number of the first mission row: ArduPilot counts home as 0, PX4 has no home.
-fn first_row(px4: bool) -> u64 {
-    if px4 { 0 } else { 1 }
-}
+use crate::DO_JUMP;
 
 fn row(item: MissionItem) -> PlanRow {
     PlanRow::plain(item)
@@ -165,11 +160,10 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             other => warn.push(format!("Mission item {} ({}) was skipped: not a kind MCS knows.", i + 1, other.unwrap_or("no type"))),
         }
     }
-    let first = first_row(mission.get("firmwareType").and_then(Value::as_u64) == Some(12));
     for r in plan.mission.iter_mut().filter(|r| r.item.command == DO_JUMP) {
         let id = r.item.param1;
         match jump_ids.iter().position(|j| j.is_some_and(|j| j as f64 == id)) {
-            Some(k) => r.item.param1 = (k as u64 + first) as f64,
+            Some(k) => r.item.param1 = (k + 1) as f64,
             None => warn.push(format!("A DO_JUMP to item {id}, which isn't in the file, was kept as written: check it.")),
         }
     }
@@ -246,18 +240,16 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
         .enumerate()
         .map(|(i, r)| {
             let it = &r.item;
-            // A jump's target row, as the doJumpId written for it (row k: k + 1).
-            let first = first_row(vehicle.px4) as f64;
-            let p1 = if it.command == DO_JUMP && it.param1 >= first { it.param1 - first + 1.0 } else { it.param1 };
             json!({
                 "AMSLAltAboveTerrain": null,
                 "Altitude": it.z,
                 "AltitudeMode": 0,
                 "autoContinue": it.autocontinue,
                 "command": it.command,
+                // Row k (from 1) is doJumpId k, so a DO_JUMP's target is written as it is.
                 "doJumpId": i + 1,
                 "frame": it.frame,
-                "params": [p1, it.param2, it.param3, it.param4, it.x, it.y, it.z],
+                "params": [it.param1, it.param2, it.param3, it.param4, it.x, it.y, it.z],
                 "type": "SimpleItem",
             })
         })
@@ -404,19 +396,28 @@ mod tests {
 
     #[test]
     fn jump_targets_follow_the_rows() {
-        // Rows: takeoff, waypoint, jump to the waypoint. ArduPilot stores the waypoint as 2
-        // (home 0), PX4 as 1 (no home); the file names it by its doJumpId, 2, either way.
-        for (px4, stored) in [(false, 2.0), (true, 1.0)] {
+        // Rows: takeoff, waypoint, jump to the waypoint (row 2). The file names it by its
+        // doJumpId, 2, for either firmware, and it comes back as row 2 whichever firmware wrote
+        // it: a plan numbers rows the same on every vehicle.
+        for px4 in [false, true] {
             let mut p = sample();
-            p.mission.push(row(wp(DO_JUMP, 2, stored, 0.0, 0.0, 0.0)));
+            p.mission.push(row(wp(DO_JUMP, 2, 2.0, 0.0, 0.0, 0.0)));
             let v = QgcVehicle { family: QgcFamily::Copter, px4 };
             let (text, _) = write(&p, v);
             let json: Value = serde_json::from_str(&text).unwrap();
             assert_eq!(json["mission"]["items"][2]["params"][0], 2.0, "px4 {px4}");
             let (back, warn) = parse(&text).unwrap();
             assert!(warn.is_empty(), "{warn:?}");
-            assert_eq!(back.mission[2].item.param1, stored, "px4 {px4}");
+            assert_eq!(back.mission[2].item.param1, 2.0, "px4 {px4}");
+            // Written for the other firmware, it still names the same row.
+            let (other, _) = write(&back, QgcVehicle { family: QgcFamily::Copter, px4: !px4 });
+            assert_eq!(parse(&other).unwrap().0.mission[2].item.param1, 2.0, "px4 {px4}");
         }
+        // A PX4 file's jump to its first item (doJumpId 1) is the plan's first row.
+        let text = r#"{ "fileType": "Plan", "version": 1, "mission": { "version": 2, "firmwareType": 12, "items": [
+            { "command": 16, "doJumpId": 1, "params": [0,0,0,0,1,1,50], "type": "SimpleItem" },
+            { "command": 177, "doJumpId": 2, "params": [1,1,0,0,0,0,0], "type": "SimpleItem" } ] } }"#;
+        assert_eq!(parse(text).unwrap().0.mission[1].item.param1, 1.0);
         // A survey's rows shift the target: the doJumpId still finds it.
         let text = r#"{ "fileType": "Plan", "version": 1, "mission": { "version": 2, "firmwareType": 3, "items": [
             { "type": "ComplexItem", "complexItemType": "survey", "TransectStyleComplexItem": { "Items": [
