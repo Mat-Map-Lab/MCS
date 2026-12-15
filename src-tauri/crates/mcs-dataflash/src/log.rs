@@ -257,6 +257,44 @@ pub struct Values {
     pub value: Vec<f64>,
 }
 
+/// One message of the log, as [`Log::records`] gives them: its type, time and fields (values as
+/// [`Log::values`] gives them, scaled only as the format letter says).
+#[derive(Clone, Copy)]
+pub struct Record<'a> {
+    log: &'a Log,
+    offset: usize,
+    format: &'a Format,
+    instance: Option<i64>,
+    time_us: i64,
+}
+
+impl<'a> Record<'a> {
+    /// The message type ("GPS").
+    pub fn kind(&self) -> &'a str {
+        &self.format.name
+    }
+
+    /// Which GPS, battery… (FMTU's instance column), for types that have one.
+    pub fn instance(&self) -> Option<i64> {
+        self.instance
+    }
+
+    /// µs since boot (a message without a time: the time last seen before it).
+    pub fn time_us(&self) -> i64 {
+        self.time_us
+    }
+
+    /// A number field; None when the type has no such field or the value isn't a number.
+    pub fn number(&self, field: &str) -> Option<f64> {
+        self.log.number_of(self.offset, self.format, field).filter(|v| v.is_finite())
+    }
+
+    /// A text field, up to its first NUL.
+    pub fn text(&self, field: &str) -> Option<String> {
+        self.log.text_of(self.offset, self.format, field)
+    }
+}
+
 /// A DataFlash log read into memory and indexed.
 pub struct Log {
     bytes: Vec<u8>,
@@ -511,6 +549,27 @@ impl Log {
 
     fn seconds(&self, us: i64) -> f64 {
         (us - self.start_us) as f64 / 1e6
+    }
+
+    /// µs since boot of the first timed message (the log's time 0 in seconds-from-start values).
+    pub fn start_us(&self) -> i64 {
+        self.start_us
+    }
+
+    /// The messages of the types named (all of them when `kinds` is empty; FMT never), in time
+    /// order, equal times in file order: what playing the log back goes through.
+    pub fn records(&self, kinds: &[&str]) -> Vec<Record<'_>> {
+        let mut out: Vec<Record<'_>> = self
+            .groups
+            .iter()
+            .filter(|g| kinds.is_empty() || kinds.contains(&self.formats[&g.msg].name.as_str()))
+            .flat_map(|g| {
+                let format = &self.formats[&g.msg];
+                g.offsets.iter().zip(&g.times).map(move |(&offset, &time_us)| Record { log: self, offset, format, instance: g.instance, time_us })
+            })
+            .collect();
+        out.sort_by_key(|r| (r.time_us, r.offset));
+        out
     }
 
     /// Every message type (instances apart) with its number fields, by name.

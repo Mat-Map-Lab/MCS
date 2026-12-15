@@ -1,6 +1,8 @@
 //! Playing back a telemetry log (`.tlog`, see [`crate::tlog`]): its messages go to the Hub as if
 //! they came from a link, at the pace they were recorded (or faster / slower), so every panel
-//! shows the flight as it looked live. Nothing is ever sent while a log plays.
+//! shows the flight as it looked live. Nothing is ever sent while a log plays. An ArduPilot
+//! DataFlash log (`.bin`) plays the same way, turned into telemetry first
+//! ([`crate::dataflash_playback`]).
 //!
 //! [`LogFile::read`] goes through the log once: an index of its messages, plus what the ground
 //! station read from or wrote to the vehicle during the session (mission, fence and rally lists
@@ -24,6 +26,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionType};
 use serde::Serialize;
 
+use crate::dataflash_playback;
 use crate::ftp;
 use crate::link::LinkEvent;
 use crate::mission::{self, Mission, MissionItem, MissionKind};
@@ -144,11 +147,21 @@ pub struct LogFile {
 }
 
 impl LogFile {
+    /// Read a telemetry log, or an ArduPilot DataFlash log (`.bin`), played as the telemetry its
+    /// vehicle would have sent ([`crate::dataflash_playback`]).
     pub fn read(path: &Path) -> io::Result<LogFile> {
-        let data = std::fs::read(path)?;
+        let mut data = std::fs::read(path)?;
+        if dataflash_playback::is_dataflash(path, &data) {
+            data = dataflash_playback::read_as_tlog(path, data).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+            let log = LogFile::from_bytes(path, data);
+            if log.entries.is_empty() {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "nothing to play in this DataFlash log (no flight data)"));
+            }
+            return Ok(log);
+        }
         let log = LogFile::from_bytes(path, data);
         if log.entries.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog?)"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog or a DataFlash .bin?)"));
         }
         Ok(log)
     }

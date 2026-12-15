@@ -34,7 +34,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
 | `mcs-net` | the one gate for requests to outside services: the service table, the HTTP client (RFC #148) | nothing of ours |
 | `mcs-mission` | mission data with no I/O: the model, the command catalog, `.waypoints` and KML files | `mcs-util` |
-| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission` |
+| `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission`, `mcs-dataflash` (a .bin played back) |
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
@@ -168,11 +168,14 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
                         MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
                         <vehicle type>\<sysid>\ on close), the frame reader (skips damaged bytes)
-  src/playback.rs       playing a .tlog as a link (`LinkConfig::Tlog`, nothing sent): the log indexed
+  src/playback.rs       playing a .tlog (or a .bin, below) as a link (`LinkConfig::Tlog`, nothing sent): the log indexed
                         once (mission / fence / rally transfers and parameters, PARAM_VALUE and FTP
                         param.pck, found in it answer the usual reads), the Player thread (pace,
                         speed, seek: Restart + the latest state before the new moment; messages that add up,
                         such as a text, come as `LinkEvent::History`)
+  src/dataflash_playback.rs  a DataFlash .bin played back: its messages (mcs-dataflash) turned into the
+                        MAVLink the vehicle would have sent, streams at most 10 Hz, as a .tlog's bytes
+                        (heartbeats from MODE / EV, PARM as a parameter list, CMD as a mission download)
   src/tlog_review.rs    a .tlog for LOG REVIEW (from playback's index): the vehicle's messages as
                         fields, values, texts with severity, modes, parameters, GPS / EKF paths, the
                         mission sent and items reached
@@ -223,7 +226,8 @@ src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
                         first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), paths (GPS, POS), the
-                        mission as stored (CMD) and its items as they started (MISE, else "Mission: n" texts)
+                        mission as stored (CMD) and its items as they started (MISE, else "Mission: n" texts);
+                        every record in time order with its fields (`records`, for playback)
   src/codes.rs          ArduPilot's names for logged errors (ERR subsystems, codes) and events (EV), and how
                         serious each is (log.rs: `events()`)
   src/series.rs         a field thinned for a graph (each pixel column's first, lowest, highest, last sample),

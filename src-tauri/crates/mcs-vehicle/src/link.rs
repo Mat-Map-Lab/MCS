@@ -73,8 +73,8 @@ pub enum LinkConfig {
     UdpOut { host: String, port: u16 },
     /// Connect to a TCP server (e.g. SITL on 5760).
     TcpOut { host: String, port: u16 },
-    /// Play back a telemetry log (`.tlog`): its messages instead of a vehicle's, nothing sent
-    /// (`crate::playback`).
+    /// Play back a telemetry log (`.tlog`) or an ArduPilot DataFlash log (`.bin`): its messages
+    /// instead of a vehicle's, nothing sent (`crate::playback`).
     Tlog { path: String },
 }
 

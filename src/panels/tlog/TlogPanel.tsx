@@ -1,4 +1,5 @@
-// DATA "Telemetry Logs" tab (Mission Planner's tab of the same name): play back a .tlog as if the
+// DATA "Telemetry Logs" tab (Mission Planner's tab of the same name): play back a .tlog, or an
+// ArduPilot DataFlash log (.bin, turned into the telemetry the vehicle would have sent), as if the
 // vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed and a position slider, whether logic functions pause
 // meanwhile; and what is being recorded now. A log is a link
@@ -39,7 +40,12 @@ export function TlogPanel() {
       multiple: false,
       directory: false,
       defaultPath: folder?.dir,
-      filters: [{ name: "Telemetry log", extensions: ["tlog"] }, { name: "All files", extensions: ["*"] }],
+      filters: [
+        { name: "Flight logs (.tlog, .bin)", extensions: ["tlog", "bin"] },
+        { name: "Telemetry log (.tlog)", extensions: ["tlog"] },
+        { name: "DataFlash log (.bin)", extensions: ["bin"] },
+        { name: "All files", extensions: ["*"] },
+      ],
     });
     if (typeof path !== "string") return;
     setLoading(true);
@@ -69,7 +75,7 @@ export function TlogPanel() {
           title={
             live
               ? "Disconnect from the vehicle first: a log is played instead of the vehicle link"
-              : "Play back a telemetry log (.tlog, from MCS or Mission Planner): every panel shows the recorded flight"
+              : "Play back a telemetry log (.tlog, from MCS or Mission Planner) or the vehicle's DataFlash log (.bin): every panel shows the recorded flight"
           }
         >
           <span className="size-stack">

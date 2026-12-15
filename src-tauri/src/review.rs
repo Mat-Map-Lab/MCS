@@ -159,13 +159,7 @@ fn command_name(id: u16) -> String {
 
 /// The vehicle type a banner names.
 fn firmware_of(banner: Option<&str>) -> Firmware {
-    match banner.unwrap_or("") {
-        b if b.starts_with("ArduPlane") => Firmware::ArduPlane,
-        b if b.starts_with("ArduCopter") => Firmware::ArduCopter,
-        b if b.starts_with("ArduRover") || b.starts_with("Rover V") => Firmware::ArduRover,
-        b if b.starts_with("ArduSub") => Firmware::ArduSub,
-        _ => Firmware::Unknown,
-    }
+    Firmware::from_banner(banner.unwrap_or(""))
 }
 
 fn is_tlog(path: &Path) -> bool {
