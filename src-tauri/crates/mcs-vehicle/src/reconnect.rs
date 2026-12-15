@@ -137,6 +137,13 @@ mod tests {
     const WAIT: Duration = Duration::from_secs(10);
 
     fn setup(give_up: Duration) -> (Arc<Hub>, Receiver<LinkStatus>) {
+        let (hub, rx) = setup_without_thread();
+        start(&hub, Timing { poll: Duration::from_millis(20), give_up });
+        (hub, rx)
+    }
+
+    /// Reconnect on, its thread not started: a test calls `reconnect_tick` itself.
+    fn setup_without_thread() -> (Arc<Hub>, Receiver<LinkStatus>) {
         let (tx, rx) = channel();
         let tx = Mutex::new(tx);
         let hub = Arc::new(Hub::new(move |e| {
@@ -144,7 +151,6 @@ mod tests {
                 let _ = tx.lock().unwrap().send(l);
             }
         }));
-        start(&hub, Timing { poll: Duration::from_millis(20), give_up });
         hub.set_auto_reconnect(true);
         (hub, rx)
     }
@@ -193,7 +199,8 @@ mod tests {
     /// A log that can't be read changes nothing: the wait for a link that dropped goes on.
     #[test]
     fn a_log_that_cant_be_read_leaves_the_wait_alone() {
-        let (hub, rx) = setup(WAIT);
+        // No reconnect thread: it could open the port again before the checks below.
+        let (hub, rx) = setup_without_thread();
         let (port, board, _) = plug_in(&hub);
         assert!(rx.recv_timeout(WAIT).unwrap().connected);
         drop(board);
@@ -201,8 +208,11 @@ mod tests {
         let missing = std::env::temp_dir().join("mcs-no-such-log.tlog");
         assert!(hub.connect(LinkConfig::Tlog { path: missing.to_string_lossy().into() }).is_err());
         assert!(hub.link_status().reconnecting);
+        assert!(rx.recv_timeout(Duration::from_millis(100)).is_err(), "nothing reported");
+        hub.reconnect_tick(WAIT, &mut 0);
         let _board = port.accept().unwrap().0;
-        assert!(rx.recv_timeout(WAIT).unwrap().connected);
+        let back = rx.recv_timeout(WAIT).unwrap();
+        assert!(back.connected && !back.reconnecting);
     }
 
     #[test]
