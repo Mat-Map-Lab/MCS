@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -191,16 +191,20 @@ export const api = {
   dronecanPassthroughStart: (kind: CanPassthroughKind, node: number | null, port: number, baud: number) =>
     call("dronecan_passthrough_start", { kind, node, port, baud }),
   dronecanPassthroughStop: () => call("dronecan_passthrough_stop"),
-  /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
-  terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
-  /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
-  terrainAt: (lat: number, lon: number, fetch: boolean) => call("terrain_at", { lat, lon, fetch }),
+  /** Ground elevation (m AMSL) per point, null where unknown, from the terrain chosen for
+   *  `purpose` (core/terrainSource.ts); missing tiles start downloading. */
+  terrainElevations: (points: [number, number][], purpose: TerrainUse) => call("terrain_elevations", { points, purpose }),
+  /** Ground elevation at one point, from the terrain chosen for `purpose`; `fetch` downloads its
+   *  tile if missing (when allowed). */
+  terrainAt: (lat: number, lon: number, fetch: boolean, purpose: TerrainUse) => call("terrain_at", { lat, lon, fetch, purpose }),
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
     call("terrain_range", { west, south, east, north, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
+  /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */
+  setTerrainSettings: (settings: TerrainSettings) => call("set_terrain_settings", { settings }),
 
   // Telemetry logs (src-tauri/src/tlog.rs). A log is played with `connect({ kind: "tlog", path })`
   // and stopped with `disconnect`, like any link.

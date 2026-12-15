@@ -7,6 +7,7 @@ use mcs_vehicle::kml;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
+use mcs_map::terrain_source::{TerrainDataset, TerrainUse};
 use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_vehicle::wpfile;
 use serde::Serialize;
@@ -142,15 +143,16 @@ pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// Ground elevation (m AMSL) from the SRTM cache, for each point; `null` where unknown. Missing
-/// tiles are queued for download (as any terrain lookup in Mission Planner): ask again later.
+/// Ground elevation (m AMSL) for each point, from the terrain the user chose for `purpose`;
+/// `null` where unknown. Missing pieces are queued for download (as any terrain lookup in
+/// Mission Planner): ask again later.
 #[tauri::command]
-pub async fn terrain_elevations(state: State<'_, AppState>, points: Vec<(f64, f64)>) -> Result<Vec<Option<f64>>, String> {
-    let srtm = state.srtm.clone();
+pub async fn terrain_elevations(state: State<'_, AppState>, points: Vec<(f64, f64)>, purpose: TerrainUse) -> Result<Vec<Option<f64>>, String> {
+    let terrain = state.terrain.clone();
     tauri::async_runtime::spawn_blocking(move || {
         points
             .iter()
-            .map(|(lat, lon)| match srtm.lookup(*lat, *lon, true) {
+            .map(|(lat, lon)| match terrain.lookup(purpose, *lat, *lon, true).terrain {
                 Terrain::Height(h) => Some(h),
                 Terrain::Ocean => Some(0.0),
                 _ => None,
@@ -168,6 +170,8 @@ pub struct TerrainAt {
     /// m AMSL (0 over the ocean); `null` when not known (yet).
     elevation: Option<f64>,
     status: TerrainStatus,
+    /// The dataset that answered (or, when none could, the chosen one).
+    dataset: TerrainDataset,
 }
 
 #[derive(Serialize)]
@@ -198,17 +202,19 @@ pub async fn terrain_range(
     tauri::async_runtime::spawn_blocking(move || heatmap.range(west, south, east, north, level)).await.map_err(|e| e.to_string())
 }
 
-/// Ground elevation at one point (the map's cursor readout). `fetch`: download the tile if it is
-/// missing (the maps ask only when zoomed in, as Mission Planner).
+/// Ground elevation at one point (the map's cursor readout, a mission's home), from the terrain
+/// the user chose for `purpose`. `fetch`: download what is missing (the maps ask only when
+/// zoomed in, as Mission Planner).
 #[tauri::command]
-pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: bool) -> Result<TerrainAt, String> {
-    let srtm = state.srtm.clone();
-    let t = tauri::async_runtime::spawn_blocking(move || srtm.lookup(lat, lon, fetch)).await.map_err(|e| e.to_string())?;
-    Ok(match t {
-        Terrain::Height(h) => TerrainAt { elevation: Some(h), status: TerrainStatus::Ok },
-        Terrain::Ocean => TerrainAt { elevation: Some(0.0), status: TerrainStatus::Ocean },
-        Terrain::Downloading => TerrainAt { elevation: None, status: TerrainStatus::Downloading },
-        Terrain::Missing => TerrainAt { elevation: None, status: TerrainStatus::Missing },
-        Terrain::Offline => TerrainAt { elevation: None, status: TerrainStatus::Offline },
-    })
+pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: bool, purpose: TerrainUse) -> Result<TerrainAt, String> {
+    let terrain = state.terrain.clone();
+    let t = tauri::async_runtime::spawn_blocking(move || terrain.lookup(purpose, lat, lon, fetch)).await.map_err(|e| e.to_string())?;
+    let (elevation, status) = match t.terrain {
+        Terrain::Height(h) => (Some(h), TerrainStatus::Ok),
+        Terrain::Ocean => (Some(0.0), TerrainStatus::Ocean),
+        Terrain::Downloading => (None, TerrainStatus::Downloading),
+        Terrain::Missing => (None, TerrainStatus::Missing),
+        Terrain::Offline => (None, TerrainStatus::Offline),
+    };
+    Ok(TerrainAt { elevation, status, dataset: t.dataset })
 }

@@ -74,6 +74,8 @@ import type { StartupMark } from "./StartupMark";
 import type { SwitchState } from "./SwitchState";
 import type { TerrainAt } from "./TerrainAt";
 import type { TerrainRange } from "./TerrainRange";
+import type { TerrainSettings } from "./TerrainSettings";
+import type { TerrainUse } from "./TerrainUse";
 import type { TilePolicy } from "./TilePolicy";
 import type { TlogFolderInfo } from "./TlogFolderInfo";
 import type { TlogMatch } from "./TlogMatch";
@@ -209,6 +211,7 @@ export interface Commands {
   set_map_online: { args: { online: boolean }; result: void };
   set_mission_current: { args: { sysid: number; seq: number }; result: void };
   set_mode: { args: { sysid: number; mode: number }; result: void };
+  set_terrain_settings: { args: { settings: TerrainSettings }; result: void };
   set_tlog_recording: { args: { enabled: boolean; dir?: string | null }; result: TlogFolderInfo };
   setup_command: { args: { sysid: number; command: SetupCommand }; result: string };
   sitl_frames: { args: { }; result: Array<SitlFrameInfo> };
@@ -220,8 +223,8 @@ export interface Commands {
   stop_reconnecting: { args: { }; result: void };
   system_log: { args: { after?: number | null }; result: Array<LogLine> };
   system_log_write: { args: { level: LogLevel; text: string }; result: void };
-  terrain_at: { args: { lat: number; lon: number; fetch: boolean }; result: TerrainAt };
-  terrain_elevations: { args: { points: Array<[number, number]> }; result: Array<number | null> };
+  terrain_at: { args: { lat: number; lon: number; fetch: boolean; purpose: TerrainUse }; result: TerrainAt };
+  terrain_elevations: { args: { points: Array<[number, number]>; purpose: TerrainUse }; result: Array<number | null> };
   terrain_range: { args: { west: number; south: number; east: number; north: number; level: number }; result: TerrainRange };
   text_file_read: { args: { path: string }; result: string };
   text_file_write: { args: { path: string; text: string }; result: void };

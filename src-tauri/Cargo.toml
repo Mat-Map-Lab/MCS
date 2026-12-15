@@ -39,6 +39,8 @@ ts = ["dep:ts-rs", "mcs-vehicle/ts", "mcs-logic/ts", "mcs-map/ts", "mcs-net/ts",
 [dev-dependencies]
 # Tauri's mock runtime (tauri::test): commands and events tested without a window or WebView.
 tauri = { version = "2", features = ["test"] }
+# A Terrain Tile written for the terrain test (as mcs-map decodes them).
+png = "0.18"
 
 [target.'cfg(windows)'.dependencies]
 # Same version as tauri/wry use (its types cross the API; see create_popout_window).

@@ -101,8 +101,8 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "theme", label: "Theme", hint: "Colors in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)", group: "Settings", keys: ["units.v2", "coords.format.v1"], defaultOn: true },
   {
-    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers", group: "Settings", defaultOn: true,
-    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1"],
+    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers, the terrain source (SRTM or Terrain Tiles)", group: "Settings", defaultOn: true,
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1", "terrain.source"],
   },
   {
     id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)", group: "Settings", defaultOn: true,

@@ -789,10 +789,10 @@ export function groundHome() {
         homeGroundAgain = false;
         const h = docs.mission.store.get().home;
         if (!h || (h.x === 0 && h.y === 0)) break;
-        let t = await api.terrainAt(h.x, h.y, true);
+        let t = await api.terrainAt(h.x, h.y, true, "mission");
         for (let n = 1; t.status === "downloading" && n < HOME_GROUND_TRIES && !homeGroundAgain; n++) {
           await new Promise((r) => setTimeout(r, HOME_GROUND_RETRY_MS));
-          t = await api.terrainAt(h.x, h.y, true);
+          t = await api.terrainAt(h.x, h.y, true, "mission");
         }
         const now = docs.mission.store.get().home;
         if (!homeGroundAgain && t.elevation !== null && now && now.x === h.x && now.y === h.y && now.z !== t.elevation)

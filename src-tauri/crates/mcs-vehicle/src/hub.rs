@@ -1226,11 +1226,18 @@ fn now_ms() -> u64 {
 }
 
 /// Answer the queued terrain requests on a thread of their own (lookups can read large files,
-/// and the answers are paced): never on the link's reader thread.
+/// and the answers are paced): never on the link's reader thread. It sends only on the link that
+/// asked: once that one closes, a block it looked up is never sent on the next one (the slot is
+/// reused), and the sender stops.
 fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
     let (shared, slot) = (owner.clone(), slot.clone());
+    let link_id = owner.link_id.load(Ordering::SeqCst);
     let spawned = std::thread::Builder::new().name("terrain-sender".into()).spawn(move || {
-        let send = |m: &MavMessage| slot.lock().unwrap().as_ref().is_some_and(|l| l.send(m).is_ok());
+        let send = |m: &MavMessage| {
+            // The id changes under the slot's lock, so it can't change between check and send.
+            let slot = slot.lock().unwrap();
+            shared.link_id.load(Ordering::SeqCst) == link_id && slot.as_ref().is_some_and(|l| l.send(m).is_ok())
+        };
         let changed = || {
             shared.version.fetch_add(1, Ordering::Relaxed);
         };
@@ -1402,8 +1409,11 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
         }
     }
 
-    // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE).
-    if let MavMessage::TERRAIN_REQUEST(r) = m {
+    // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE). Not a log
+    // played back: no vehicle to answer, and nothing is looked up (or downloaded) for one.
+    if let MavMessage::TERRAIN_REQUEST(r) = m
+        && !playback
+    {
         let autopilot = shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.compid == h.component_id);
         if autopilot && shared.terrain.request(sysid, r) {
             start_terrain_sender(shared, slot);

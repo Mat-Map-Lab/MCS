@@ -72,7 +72,7 @@ describe("web planner backend", () => {
     vi.stubGlobal("createImageBitmap", () => Promise.reject(new Error("not reached")));
     try {
       await call("set_map_online", { online: false });
-      expect(await call("terrain_at", { lat: 47.6, lon: -122.3, fetch: true })).toEqual({ elevation: null, status: "offline" });
+      expect(await call("terrain_at", { lat: 47.6, lon: -122.3, fetch: true })).toEqual({ elevation: null, status: "offline", dataset: "terrainTiles" });
       expect(await call("terrain_elevations", { points: [[47.6, -122.3]] })).toEqual([null]);
       expect(urls).toEqual([]);
 
