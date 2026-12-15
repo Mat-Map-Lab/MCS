@@ -1,6 +1,8 @@
 //! Playing back a telemetry log (`.tlog`, see [`crate::tlog`]): its messages go to the Hub as if
 //! they came from a link, at the pace they were recorded (or faster / slower), so every panel
-//! shows the flight as it looked live. Nothing is ever sent while a log plays.
+//! shows the flight as it looked live. Nothing is ever sent while a log plays. An ArduPilot
+//! DataFlash log (`.bin`) plays the same way, turned into telemetry first
+//! ([`crate::dataflash_playback`]).
 //!
 //! [`LogFile::read`] goes through the log once: an index of its messages, plus what the ground
 //! station read from or wrote to the vehicle during the session (mission, fence and rally lists
@@ -24,6 +26,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionType};
 use serde::Serialize;
 
+use crate::dataflash_playback;
 use crate::ftp;
 use crate::link::LinkEvent;
 use crate::mission::{self, Mission, MissionItem, MissionKind};
@@ -67,7 +70,7 @@ pub const MAX_SPEED: f64 = 100.0;
 /// Messages fed in one go before the thread checks for pause / seek again.
 const MAX_BATCH: usize = 2000;
 /// A silence longer than this (e.g. the GCS was paused, or two sessions in one file) is skipped.
-const MAX_GAP_US: u64 = 10_000_000;
+pub(crate) const MAX_GAP_US: u64 = 10_000_000;
 /// Longest sleep between checks (pause / seek / speed answer within this).
 const MAX_WAIT: Duration = Duration::from_millis(50);
 
@@ -144,11 +147,25 @@ pub struct LogFile {
 }
 
 impl LogFile {
+    /// Read a telemetry log, or an ArduPilot DataFlash log (`.bin`), played as the telemetry its
+    /// vehicle would have sent ([`crate::dataflash_playback`]).
     pub fn read(path: &Path) -> io::Result<LogFile> {
         let data = std::fs::read(path)?;
+        if dataflash_playback::is_dataflash(path, &data) {
+            let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
+                Ok(tlog) => return Ok(LogFile::from_bytes(path, tlog)),
+                Err(e) => e,
+            };
+            // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
+            let log = LogFile::from_bytes(path, data);
+            if log.entries.is_empty() {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, bin_error));
+            }
+            return Ok(log);
+        }
         let log = LogFile::from_bytes(path, data);
         if log.entries.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog?)"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog or a DataFlash .bin?)"));
         }
         Ok(log)
     }
@@ -278,6 +295,10 @@ struct Scan {
 struct Transfer {
     sender: u8,
     items: Vec<Option<MissionItem>>,
+    /// Items in the list (MISSION_COUNT).
+    count: usize,
+    /// Items not received yet (so finishing is checked without rescanning `items`).
+    missing: usize,
 }
 
 struct FtpFile {
@@ -326,7 +347,9 @@ impl Scan {
         match msg {
             MavMessage::MISSION_COUNT(c) => {
                 let v = vehicle(c.target_system);
-                let mut tr = Transfer { sender: sysid, items: vec![None; c.count as usize] };
+                let count = usize::from(c.count);
+                // Slots grow as items come (not sized by the count): a count with no items costs nothing.
+                let mut tr = Transfer { sender: sysid, items: Vec::new(), count, missing: count };
                 if c.count == 0 {
                     self.finish_list(t, v, c.mission_type, &mut tr);
                 } else {
@@ -352,8 +375,8 @@ impl Scan {
                     return;
                 }
                 self.params.entry((sysid, compid)).or_default().push(ParamUpdate { time_us: t, param });
-                // The last of a full list.
-                if p.param_count > 0 && p.param_index == p.param_count - 1 {
+                // The last of a full list, or one changed (sent unsolicited, index 65535).
+                if p.param_index == u16::MAX || (p.param_count > 0 && p.param_index == p.param_count - 1) {
                     self.changes.push(t);
                 }
             }
@@ -368,10 +391,18 @@ impl Scan {
         if tr.sender != sender {
             return;
         }
-        if let Some(slot) = tr.items.get_mut(seq as usize) {
+        let seq = usize::from(seq);
+        if seq < tr.count {
+            if tr.items.len() <= seq {
+                tr.items.resize(seq + 1, None);
+            }
+            let slot = &mut tr.items[seq];
+            if slot.is_none() {
+                tr.missing -= 1;
+            }
             *slot = Some(item);
         }
-        if tr.items.iter().all(Option::is_some) {
+        if tr.missing == 0 {
             let mut tr = self.transfers.remove(&key).unwrap();
             self.finish_list(t, vehicle, mt, &mut tr);
         }
@@ -801,6 +832,18 @@ mod tests {
     fn log(records: &[(u64, MavHeader, MavMessage)]) -> LogFile {
         let bytes: Vec<u8> = records.iter().flat_map(|(t, h, m)| encode(T0 + t * 1000, h, m)).collect();
         LogFile::from_bytes(Path::new("test.tlog"), bytes)
+    }
+
+    #[test]
+    fn a_mission_item_sent_twice_does_not_finish_the_list_early() {
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            (100, VEHICLE, count(3, 255)),
+            (110, VEHICLE, item(0, 255, 41.0)),
+            (120, VEHICLE, item(1, 255, 41.5)),
+            (130, VEHICLE, item(1, 255, 41.5)), // resent
+        ]);
+        assert!(l.mission_at(1, MissionKind::Mission, T0 + 1_000_000).is_none(), "item 2 never came");
     }
 
     #[test]

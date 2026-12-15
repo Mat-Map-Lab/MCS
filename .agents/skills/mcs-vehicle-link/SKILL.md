@@ -46,17 +46,18 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
   Planner's format. Link threads only encode; a writer thread writes. On close the file moves
   to `<vehicle type>\<sysid>\`; no vehicle heard, no file.
 - Playback is a link (`LinkConfig::Tlog`, `MCS_AUTOCONNECT=tlog:<path>`) through the same Hub
-  path, so panels work unchanged. Sends fail (`PLAYBACK_SENDS_NOTHING`); mission / param reads
-  answer from the log at the moment shown. `LinkStatus.playback` tells the UI. Logic functions
-  pause meanwhile unless unticked (`Logic::set_hold_in_playback`).
+  path, so panels work unchanged; a .bin too (`dataflash_playback.rs`). Sends fail
+  (`PLAYBACK_SENDS_NOTHING`); mission / param reads answer from the log at the moment shown.
+  `LinkStatus.playback` tells the UI. Logic functions pause meanwhile unless unticked
+  (`Logic::set_hold_in_playback`).
 - Anything time-based on the Hub side must use the log's time during playback, not `Instant`
   (heartbeat age: `Player::heartbeat_age_ms`; paused, the vehicle stays connected).
 
-## mavlink crate notes (versions that bit us)
+## mavlink crate notes
 - `mavlink` 0.21: dialect path is `mavlink::dialects::ardupilotmega`; `MavHeader.system_id` is
   `u32` (MCS uses u8 ids and ignores > 255). The `mav2-message-extensions` feature is on (needed
   for `mission_type`), so build messages with `..Default::default()`.
-- Serial `recv()` retries timeouts forever: the reader uses `try_recv()` for serial.
+- Serial `recv()` retries timeouts forever: the serial reader uses `try_recv()`.
 
 ## Trying it
 - No vehicle: `cargo run -p mcs-vehicle --example sim_vehicle` (fake ArduPlane, from `src-tauri/`),
