@@ -7,6 +7,7 @@
 //! MAVLink mission protocol that moves these lists to and from a vehicle is in
 //! `mcs_vehicle::mission`.
 
+pub mod convert;
 pub mod kml;
 pub mod mission_commands;
 pub mod missionfile;

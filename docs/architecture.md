@@ -42,6 +42,7 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
+| `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here) | `mcs-mission` |
 | `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
@@ -55,7 +56,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -111,7 +112,9 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
   src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, locks;
                         tests/fixtures/ holds a file per version; parse_any tells opened files apart,
                         export writes the formats below
+  src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
+src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); tests/cli.rs
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
 src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one

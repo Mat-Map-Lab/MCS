@@ -1,0 +1,234 @@
+//! mcs-convert: plan files from one format to another on the command line, with the same code
+//! the app uses (mcs-mission's `convert`). This file only reads arguments and files.
+
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use mcs_mission::MissionKind;
+use mcs_mission::convert::{self, Format, KmlAs};
+use mcs_mission::missionfile;
+use mcs_mission::qgcplan::{QgcFamily, QgcVehicle};
+
+const USAGE: &str = "\
+mcs-convert: convert plan files (mission, fence, rally points, surveys, overlays)
+
+Usage:
+  mcs-convert <input> <output> [options]
+  mcs-convert info <file>
+  mcs-convert validate <file>
+
+Formats (by extension; --from / --to override):
+  mission    .mission   MCS plan: everything, lossless
+  plan       .plan      QGroundControl plan
+  waypoints  .waypoints .txt   QGC WPL 110 (Mission Planner); input: all three lists,
+                        output: the mission (see --split)
+  fence      .fence     QGC WPL 110, the geofence
+  rally      .rally     QGC WPL 110, the rally points
+  kml        .kml .kmz  Google Earth (input: see --kml-as)
+
+Options:
+  --only <lists>     keep only these lists: mission,fence,rally
+  --split            .waypoints output: also write NAME.fence and NAME.rally
+  --kml-as <how>     KML input as: overlay (default), inclusion, exclusion
+  --vehicle <kind>   .plan output: plane (default), copter, rover, sub
+  --px4              .plan output: for PX4 (default ArduPilot)
+  --strict           fail (exit 2) instead of warning when something would be lost
+  --force            overwrite existing output files
+  --from <fmt>, --to <fmt>
+
+Exit: 0 done, 1 error, 2 stopped by --strict.";
+
+struct Opts {
+    only: Option<Vec<MissionKind>>,
+    split: bool,
+    kml_as: KmlAs,
+    vehicle: QgcVehicle,
+    strict: bool,
+    force: bool,
+    from: Option<Format>,
+    to: Option<Format>,
+}
+
+/// An error for the user, and the exit code.
+struct Fail(String, u8);
+
+impl<T: std::fmt::Display> From<T> for Fail {
+    fn from(e: T) -> Self {
+        Fail(e.to_string(), 1)
+    }
+}
+
+fn format_named(s: &str) -> Result<Format, String> {
+    Ok(match s {
+        "mission" => Format::Mission,
+        "plan" | "qgc" => Format::Qgc,
+        "kml" => Format::Kml,
+        "waypoints" => Format::Waypoints(MissionKind::Mission),
+        "fence" => Format::Waypoints(MissionKind::Fence),
+        "rally" => Format::Waypoints(MissionKind::Rally),
+        _ => return Err(format!("unknown format {s:?}: mission, plan, waypoints, fence, rally or kml")),
+    })
+}
+
+fn parse_args(args: &[String]) -> Result<(Vec<String>, Opts), String> {
+    let mut pos = Vec::new();
+    let mut o = Opts {
+        only: None,
+        split: false,
+        kml_as: KmlAs::Overlay,
+        vehicle: QgcVehicle { family: QgcFamily::Plane, px4: false },
+        strict: false,
+        force: false,
+        from: None,
+        to: None,
+    };
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let mut value = |name: &str| it.next().cloned().ok_or(format!("{name} needs a value"));
+        match a.as_str() {
+            "--only" => {
+                let v = value("--only")?;
+                let lists = v
+                    .split(',')
+                    .map(|s| match s.trim() {
+                        "mission" => Ok(MissionKind::Mission),
+                        "fence" => Ok(MissionKind::Fence),
+                        "rally" => Ok(MissionKind::Rally),
+                        x => Err(format!("--only: unknown list {x:?} (mission, fence, rally)")),
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                o.only = Some(lists);
+            }
+            "--split" => o.split = true,
+            "--kml-as" => {
+                o.kml_as = match value("--kml-as")?.as_str() {
+                    "overlay" => KmlAs::Overlay,
+                    "inclusion" => KmlAs::Inclusion,
+                    "exclusion" => KmlAs::Exclusion,
+                    x => return Err(format!("--kml-as: {x:?} is not overlay, inclusion or exclusion")),
+                }
+            }
+            "--vehicle" => {
+                o.vehicle.family = match value("--vehicle")?.as_str() {
+                    "plane" => QgcFamily::Plane,
+                    "copter" => QgcFamily::Copter,
+                    "rover" => QgcFamily::Rover,
+                    "sub" => QgcFamily::Sub,
+                    x => return Err(format!("--vehicle: {x:?} is not plane, copter, rover or sub")),
+                }
+            }
+            "--px4" => o.vehicle.px4 = true,
+            "--strict" => o.strict = true,
+            "--force" => o.force = true,
+            "--from" => o.from = Some(format_named(&value("--from")?)?),
+            "--to" => o.to = Some(format_named(&value("--to")?)?),
+            "-h" | "--help" => return Err(String::new()),
+            s if s.starts_with("--") => return Err(format!("unknown option {s}")),
+            _ => pos.push(a.clone()),
+        }
+    }
+    Ok((pos, o))
+}
+
+/// Read any supported file as a plan, with what didn't come over.
+fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile::PlanFile, Vec<String>), Fail> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let at = |e: String| Fail(format!("{}: {e}", path.display()), 1);
+    let looks_kml = bytes.starts_with(b"PK\x03\x04") || String::from_utf8_lossy(&bytes[..bytes.len().min(64)]).trim_start().starts_with('<');
+    if from == Some(Format::Kml) || (from.is_none() && (Format::of(path) == Some(Format::Kml) || looks_kml)) {
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        return convert::read_kml(&bytes, &name, kml_as).map_err(at);
+    }
+    convert::read_text(&String::from_utf8_lossy(&bytes)).map_err(at)
+}
+
+fn write_file(path: &Path, text: &str) -> Result<(), Fail> {
+    std::fs::write(path, text).map_err(|e| Fail(format!("{}: {e}", path.display()), 1))
+}
+
+fn run(args: &[String]) -> Result<(), Fail> {
+    let (pos, o) = parse_args(args).map_err(|e| Fail(if e.is_empty() { USAGE.into() } else { format!("{e}\n\n{USAGE}") }, if e.is_empty() { 0 } else { 1 }))?;
+    match pos.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["info", file] => {
+            let (p, warn) = read(Path::new(file), o.from, o.kml_as)?;
+            println!("{file}: {}", convert::summary(&p));
+            for w in warn {
+                println!("  note: {w}");
+            }
+            Ok(())
+        }
+        ["validate", file] => {
+            let (p, warn) = read(Path::new(file), o.from, o.kml_as)?;
+            for w in &warn {
+                eprintln!("warning: {w}");
+            }
+            println!("{file}: OK ({})", convert::summary(&p));
+            Ok(())
+        }
+        [input, output] => convert_file(Path::new(input), Path::new(output), &o),
+        _ => Err(Fail(USAGE.into(), 1)),
+    }
+}
+
+fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
+    let to = o.to.or_else(|| Format::of(output)).ok_or_else(|| Fail(format!("{}: unknown output format (use --to)", output.display()), 1))?;
+    let (mut plan, mut warn) = read(input, o.from, o.kml_as)?;
+    if let Some(lists) = &o.only {
+        plan = convert::keep_only(plan, lists);
+    }
+    let name = output.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let generator = concat!("mcs-convert ", env!("CARGO_PKG_VERSION"));
+
+    // What to write: one file, or the Mission Planner set (--split).
+    let mut files: Vec<(PathBuf, String)> = Vec::new();
+    if o.split {
+        let Format::Waypoints(_) = to else {
+            return Err(Fail("--split needs a .waypoints / .fence / .rally output".into(), 1));
+        };
+        for (kind, ext) in [(MissionKind::Mission, "waypoints"), (MissionKind::Fence, "fence"), (MissionKind::Rally, "rally")] {
+            files.push((output.with_extension(ext), convert::list_as_waypoints(&plan, kind)));
+        }
+        if !plan.overlays.is_empty() {
+            warn.push("Map overlays aren't in .waypoints files.".into());
+        }
+        if !plan.surveys.is_empty() {
+            warn.push("Surveys were written as their waypoints.".into());
+        }
+    } else {
+        let (text, w) = convert::write(&plan, to, &name, o.vehicle, generator);
+        warn.extend(w);
+        files.push((output.to_path_buf(), text));
+    }
+
+    for w in &warn {
+        eprintln!("warning: {w}");
+    }
+    if o.strict && !warn.is_empty() {
+        return Err(Fail(format!("stopped (--strict): {} warning(s), nothing written", warn.len()), 2));
+    }
+    if !o.force
+        && let Some((p, _)) = files.iter().find(|(p, _)| p.exists())
+    {
+        return Err(Fail(format!("{} exists (--force to overwrite)", p.display()), 1));
+    }
+    for (path, text) in &files {
+        write_file(path, text)?;
+        println!("wrote {}", path.display());
+    }
+    Ok(())
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(Fail(msg, code)) => {
+            if code == 0 {
+                println!("{msg}");
+            } else {
+                eprintln!("{msg}");
+            }
+            ExitCode::from(code)
+        }
+    }
+}
