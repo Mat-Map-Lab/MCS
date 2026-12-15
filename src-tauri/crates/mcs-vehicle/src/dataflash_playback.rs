@@ -350,6 +350,12 @@ impl Converter {
             pieces.push(&rest[..cut]);
             rest = &rest[cut..];
         }
+        // A piece that fills its message isn't the last (no NUL ends it): after a text that fills
+        // its last piece exactly, an empty piece ends it. (MSG records can be pieces of a longer
+        // text, joined when read, so this happens.)
+        if pieces.len() > 1 && pieces.last().is_some_and(|p| p.len() == 50) {
+            pieces.push("");
+        }
         let id = if pieces.len() > 1 {
             self.text_id = self.text_id.wrapping_add(1).max(1);
             self.text_id
@@ -1050,5 +1056,27 @@ mod tests {
         assert!(texts[0].id != 0 && texts[0].id == texts[1].id);
         assert_eq!((texts[0].chunk_seq, texts[1].chunk_seq), (0, 1));
         assert_eq!(texts[0].text.to_str().unwrap().len() + texts[1].text.to_str().unwrap().trim_end_matches('\0').len(), long.len());
+    }
+
+    #[test]
+    fn a_text_that_fills_its_last_piece_gets_an_empty_one_to_end_it() {
+        // Newer ArduPilot logs a long text as MSG pieces (ID, Seq): 64 + 36 = 100 characters.
+        let mut w = Writer::new();
+        let msg = w.format("MSG", "QBBZ", "TimeUS,ID,Seq,Message", None);
+        w.msg(msg, &[W::Q(1_000_000), W::B(7), W::B(0), W::Z(&"y".repeat(64))]);
+        w.msg(msg, &[W::Q(1_000_000), W::B(7), W::B(1), W::Z(&"y".repeat(36))]);
+        let text = "y".repeat(100);
+        let tlog = to_tlog(&Log::parse(w.finish()).unwrap(), START_UNIX_US);
+        let texts: Vec<_> = messages(&tlog)
+            .into_iter()
+            .filter_map(|(_, _, m)| if let MavMessage::STATUSTEXT(s) = m { Some(s) } else { None })
+            .collect();
+        assert_eq!(texts.iter().map(|s| s.chunk_seq).collect::<Vec<_>>(), vec![0, 1, 2]);
+        assert!(texts.iter().all(|s| s.id == texts[0].id && s.id != 0));
+        assert_eq!(texts[2].text.to_str().unwrap().trim_end_matches('\0'), "", "the end");
+        // And LOG REVIEW joins it back whole.
+        let review = crate::tlog_review::TlogReview::from_bytes(Path::new("t.tlog"), tlog).unwrap();
+        let joined: Vec<String> = review.texts().into_iter().map(|t| t.text).collect();
+        assert_eq!(joined, vec![text]);
     }
 }
