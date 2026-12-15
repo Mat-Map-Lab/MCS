@@ -13,7 +13,7 @@ name: nightly
 
 on:
   schedule:
-    - cron: "0 6 * * *" # 06:00 UTC
+    - cron: "0 8 * * *" # 03:00 EST / 04:00 EDT
   workflow_dispatch:
     inputs:
       force:

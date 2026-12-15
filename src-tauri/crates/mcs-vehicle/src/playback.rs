@@ -168,6 +168,7 @@ impl LogFile {
             entries.push(Entry { time_us, offset: f.offset, sysid, compid, msg_id: f.msg_id, instance: instance(msg), from_gcs });
         }
         scan.changes.sort_unstable();
+        scan.split_missions();
         LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes }
     }
 
@@ -287,6 +288,21 @@ struct FtpFile {
 }
 
 impl Scan {
+    /// Each mission list as a download from the vehicle gives it, by the vehicle's firmware as
+    /// the whole log tells it: ArduPilot's has home as item 0; PX4's has no home item and its
+    /// DO_JUMP targets are renumbered to a plan's rows. A vehicle whose firmware the log never
+    /// says is taken as ArduPilot (MCS's default for an unknown vehicle).
+    fn split_missions(&mut self) {
+        for l in self.lists.iter_mut().filter(|l| l.kind == MissionKind::Mission) {
+            let items = &mut l.mission.items;
+            if self.firmware.get(&l.sysid) == Some(&Firmware::Px4) {
+                mcs_mission::jumps_from_px4(items);
+            } else if !items.is_empty() {
+                l.mission.home = Some(items.remove(0));
+            }
+        }
+    }
+
     /// Remember what a sender is; true for a ground station.
     fn note_sender(&mut self, sysid: u8, compid: u8, msg: &MavMessage) -> bool {
         if let MavMessage::HEARTBEAT(hb) = msg {
@@ -368,13 +384,10 @@ impl Scan {
             MavMissionType::MAV_MISSION_TYPE_RALLY => MissionKind::Rally,
             _ => return,
         };
-        let mut items: Vec<MissionItem> = tr.items.drain(..).flatten().collect();
-        // As a download from the vehicle gives it: ArduPilot's mission has home as item 0.
-        let home = if kind == MissionKind::Mission && self.firmware(vehicle) != Firmware::Px4 && !items.is_empty() {
-            Some(items.remove(0))
-        } else {
-            None
-        };
+        // As the vehicle holds it: home and the jump numbering are sorted out once the whole log
+        // is read (split_missions), as the vehicle's HEARTBEAT can come after the transfer.
+        let items: Vec<MissionItem> = tr.items.drain(..).flatten().collect();
+        let home = None;
         self.lists.push(LoggedList { time_us: t, sysid: vehicle, kind, mission: Mission { home, items } });
         self.changes.push(t);
     }
@@ -814,6 +827,30 @@ mod tests {
         assert_eq!(second.items.iter().map(|i| i.x).collect::<Vec<_>>(), vec![42.1, 42.2]);
         assert!(l.mission_at(1, MissionKind::Fence, T0).is_none());
         assert_eq!(l.changes.len(), 2);
+    }
+
+    #[test]
+    fn a_px4_mission_downloaded_before_its_heartbeat_has_no_home_and_plan_jumps() {
+        // PX4: no home item; a jump to its item 0, the waypoint.
+        let jump = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+            seq: 1,
+            target_system: 255,
+            target_component: 190,
+            command: apm::MavCmd::MAV_CMD_DO_JUMP,
+            param1: 0.0,
+            param2: 1.0,
+            ..Default::default()
+        });
+        let px4 = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4,
+            ..Default::default()
+        });
+        let l = log(&[(100, VEHICLE, count(2, 255)), (110, VEHICLE, item(0, 255, 41.0)), (120, VEHICLE, jump), (500, VEHICLE, px4)]);
+        let m = l.mission_at(1, MissionKind::Mission, T0 + 1_000_000).unwrap();
+        assert_eq!(m.home, None);
+        assert_eq!(m.items.len(), 2);
+        assert_eq!(m.items[1].param1, 1.0, "the jump names the plan's first row");
     }
 
     #[test]

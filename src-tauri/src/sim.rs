@@ -23,8 +23,9 @@ fn emit(app: &AppHandle, ev: SitlEvent) {
 /// Download (if needed) and start SITL, then connect MCS to it over TCP 5760. Blocking.
 pub fn start_and_connect(app: &AppHandle, options: &SitlOptions) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let (sitl, srtm, hub) = (state.sitl.clone(), state.srtm.clone(), state.hub.clone());
-    sitl.start(options, &|lat, lon| srtm.elevation(lat, lon), &|ev| emit(app, ev))?;
+    let (sitl, terrain, hub) = (state.sitl.clone(), state.terrain.clone(), state.hub.clone());
+    let elevation = |lat, lon| terrain.elevation(mcs_map::terrain_source::TerrainUse::Sitl, lat, lon);
+    sitl.start(options, &elevation, &|ev| emit(app, ev))?;
 
     // SITL waits for a GCS on serial0 before it starts simulating. Keep trying to connect
     // until it's listening (first start can take a while while it creates its EEPROM).

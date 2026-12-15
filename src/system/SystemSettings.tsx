@@ -4,7 +4,8 @@
 //    m/s), and parameters are never converted.
 //  - How positions are shown: decimal degrees, UTM or MGRS (core/coords.ts).
 //  - Mission planning: the terrain caution distance (MissionPlanningSetting).
-//  - The data folder that map tiles and terrain come from (core/dataDir.ts).
+//  - The data folder that map tiles and terrain come from (core/dataDir.ts), and which terrain
+//    answers ground heights (TerrainSourceSetting, core/terrainSource.ts).
 //  - Reconnecting by itself after a serial link drops (AutoReconnectSetting).
 //  - The MAVLink system id MCS sends with (GcsSysidSetting).
 //  - Keeping Windows awake while a vehicle is connected (KeepAwakeSetting).
@@ -26,6 +27,7 @@ import { KeepAwakeSetting } from "./KeepAwakeSetting";
 import { SpokenAlertsSetting } from "./SpokenAlertsSetting";
 import { MissionPlanningSetting } from "./MissionPlanningSetting";
 import { TlogSetting } from "./TlogSetting";
+import { TerrainSourceSetting } from "./TerrainSourceSetting";
 import { CUSTOM_PREFIX, customServersStore } from "../panels/map/customTiles";
 import "./system.css";
 
@@ -106,7 +108,7 @@ const DESKTOP_SETTINGS: { title: string; what: string }[] = [
   { title: "Sleep and screen lock", what: "Keep Windows awake while a vehicle is connected" },
   { title: "Spoken alerts", what: "Armed, mode, battery, failsafes and messages, read out" },
   { title: "Telemetry logs", what: "Record every flight, and where" },
-  { title: "Map and terrain data", what: "The folder map tiles and terrain are kept in, for flying offline" },
+  { title: "Map and terrain data", what: "The folder map tiles and terrain are kept in, for flying offline, and SRTM or Terrain Tiles for ground heights" },
 ];
 
 function NotInDemoSettings() {
@@ -183,7 +185,8 @@ function DataFolderSection() {
       <p className="muted small">
         Where map tiles and terrain heights are read from, and where map tiles downloaded while Online are saved. A
         custom folder must be laid out like Mission Planner's, as MPDataFetcher packages it:{" "}
-        <code>gmapcache\TileDBv3\…</code> for map tiles and <code>srtm\*.hgt</code> for terrain.
+        <code>gmapcache\TileDBv3\…</code> for map tiles and <code>srtm\*.hgt</code> for terrain (MCS keeps the AWS
+        Terrain Tiles in <code>terrarium\</code> beside them).
       </p>
       <div className="system-choices">
         <label className="system-choice">
@@ -222,6 +225,7 @@ function DataFolderSection() {
         </div>
       </div>
       <DataFolderStatus info={info} setting={setting} busy={busy} error={error} />
+      <TerrainSourceSetting />
     </section>
   );
 }
@@ -256,6 +260,9 @@ function DataFolderStatus(props: { info: DataDirInfo | null; setting: DataDirSet
           ? { ok: false, text: "No terrain tiles (.hgt) in the srtm folder." }
           : { ok: true, text: `Terrain: ${t} tile${t === 1 ? "" : "s"} (.hgt)` },
     );
+    // The AWS Terrain Tiles: only once there are some (MCS makes the folder when it downloads one).
+    const a = info.terrariumTiles;
+    if (a) lines.push({ ok: true, text: `Terrain Tiles (AWS): ${a} tile${a === 1 ? "" : "s"}` });
     // A common slip: picking the gmapcache / srtm folder itself instead of the one holding both.
     if (layers === null && t === null && /[\\/](gmapcache|TileDBv3|srtm)[\\/]?$/i.test(info.dir)) {
       lines.push({ ok: false, text: "Pick the folder that contains gmapcache and srtm, not one of them." });

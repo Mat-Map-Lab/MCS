@@ -13,8 +13,14 @@ export const pathOf = (name: string) => name;
 
 export function addPickedFile(name: string, bytes: Uint8Array): string {
   files.set(name, bytes);
+  // Opened, not chosen to save to: a save picked earlier under this name is another file.
+  targets.delete(name);
   return pathOf(name);
 }
+
+/** Whether a save to `path` writes back to the file the user chose for it (the save picker);
+ *  otherwise it would only download a copy. */
+export const canWriteBack = (path: string) => targets.has(path);
 
 export function addSaveTarget(name: string, handle: FileSystemFileHandle | null): string {
   if (handle) targets.set(name, handle);
@@ -35,9 +41,15 @@ export async function writeFile(path: string, contents: string | Uint8Array): Pr
   files.set(path, bytes);
   const handle = targets.get(path);
   if (handle) {
-    const w = await handle.createWritable();
-    await w.write(new Blob([bytes as BlobPart]));
-    await w.close();
+    try {
+      const w = await handle.createWritable();
+      await w.write(new Blob([bytes as BlobPart]));
+      await w.close();
+    } catch (e) {
+      // Not written: this name no longer stands for that file (a later Save asks again).
+      if (targets.get(path) === handle) targets.delete(path);
+      throw e;
+    }
     return;
   }
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" }));

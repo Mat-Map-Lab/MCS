@@ -13,7 +13,8 @@ interface Exports {
 
 let loading: Promise<Exports> | null = null;
 
-function load(): Promise<Exports> {
+/** Load the module (once; again after a failure). */
+export function load(): Promise<Exports> {
   loading ??= (async () => {
     const res = await fetch(wasmUrl);
     if (!res.ok) throw `the planner's mission module did not load (${res.status})`;

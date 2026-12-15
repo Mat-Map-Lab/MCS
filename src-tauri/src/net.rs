@@ -53,7 +53,7 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>) {
 pub(crate) fn apply_state(state: &AppState, s: NetworkState) {
     let online = s != NetworkState::Off;
     state.tiles.set_online(online);
-    state.srtm.set_online(online);
+    state.terrain.set_online(online);
 }
 
 #[tauri::command]
@@ -82,10 +82,17 @@ pub(crate) async fn net_set_group(group: ServiceGroup, setting: GroupSetting) ->
     mcs_net::config::set_group(group, setting).map(drop)
 }
 
-/// A mirror's base address for a service, or none (its own address again).
+/// A mirror's base address for a service, or none (its own address again). Terrain Tiles the
+/// old address didn't have are asked for again.
 #[tauri::command]
-pub(crate) async fn net_set_mirror(service: Service, base: Option<String>) -> Result<(), String> {
-    mcs_net::config::set_mirror(service, base)
+pub(crate) async fn net_set_mirror(state: State<'_, AppState>, service: Service, base: Option<String>) -> Result<(), String> {
+    let before = mcs_net::config::mirror(service);
+    let result = mcs_net::config::set_mirror(service, base);
+    // In force even when it couldn't be saved.
+    if service == Service::TerrainTiles && mcs_net::config::mirror(service) != before {
+        state.terrain.tiles().forget_misses();
+    }
+    result
 }
 
 /// The user's answer to a `net-ask` question.

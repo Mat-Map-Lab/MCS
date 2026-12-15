@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -112,8 +112,22 @@ export const api = {
   missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
   missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
-  missionLoadFile: (path: string) => call("mission_load_file", { path }),
+  /** A plan file: a .mission (the whole plan) or a .waypoints file, told apart by its contents. */
+  planLoadFile: (path: string) => call("plan_load_file", { path }),
+  /** Save the whole plan as a .mission file. */
+  planSaveFile: (path: string, plan: PlanFile) => call("plan_save_file", { path, plan }),
+  /** Export the plan as a QGroundControl .plan or a Google Earth .kml file: what it couldn't hold. */
+  planExport: (path: string, plan: PlanFile, format: ExportFormat, vehicle: QgcVehicle) => call("plan_export", { path, plan, format, vehicle }),
+  /** Which of these files exist. */
+  planFilesExisting: (paths: string[]) => call("plan_files_existing", { paths }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
+  /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
+  planRestore: () => call("plan_restore"),
+  /** A .mission file MCS was started with (double-clicked, Open with), once; null if none. */
+  planStartupFile: () => call("plan_startup_file"),
+  /** Keep the plan for the next run (`%LOCALAPPDATA%\MCS\plan.mission`). */
+  planAutosave: (plan: PlanFile) => call("plan_autosave", { plan }),
+  planKeepAside: (plan: PlanFile) => call("plan_keep_aside", { plan }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),
@@ -191,10 +205,12 @@ export const api = {
   dronecanPassthroughStart: (kind: CanPassthroughKind, node: number | null, port: number, baud: number) =>
     call("dronecan_passthrough_start", { kind, node, port, baud }),
   dronecanPassthroughStop: () => call("dronecan_passthrough_stop"),
-  /** Ground elevation (m AMSL) per point, null where unknown; missing tiles start downloading. */
-  terrainElevations: (points: [number, number][]) => call("terrain_elevations", { points }),
-  /** Ground elevation at one point; `fetch` downloads its tile if missing (when allowed). */
-  terrainAt: (lat: number, lon: number, fetch: boolean) => call("terrain_at", { lat, lon, fetch }),
+  /** Ground elevation (m AMSL) per point, null where unknown, from the terrain chosen for
+   *  `purpose` (core/terrainSource.ts); missing tiles start downloading. */
+  terrainElevations: (points: [number, number][], purpose: TerrainUse) => call("terrain_elevations", { points, purpose }),
+  /** Ground elevation at one point, from the terrain chosen for `purpose`; `fetch` downloads its
+   *  tile if missing (when allowed). */
+  terrainAt: (lat: number, lon: number, fetch: boolean, purpose: TerrainUse) => call("terrain_at", { lat, lon, fetch, purpose }),
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
@@ -203,6 +219,8 @@ export const api = {
   terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
+  /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */
+  setTerrainSettings: (settings: TerrainSettings) => call("set_terrain_settings", { settings }),
 
   // Telemetry logs (src-tauri/src/tlog.rs). A log is played with `connect({ kind: "tlog", path })`
   // and stopped with `disconnect`, like any link.

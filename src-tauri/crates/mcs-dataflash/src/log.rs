@@ -767,6 +767,58 @@ impl Log {
         complete.map(|i| runs.swap_remove(i).0).unwrap_or_default()
     }
 
+    /// The mission as the vehicle last stored it, as items PLAN can edit: the last complete list
+    /// of CMD messages, item 0 (ArduPilot's home) as home. Logs whose CMD has no Frame / Prm1-4
+    /// (older firmware): frame "relative to home" and parameters 0, said in the warnings.
+    pub fn mission_items(&self) -> (mcs_mission::Mission, Vec<String>) {
+        let mut runs: Vec<(Vec<(u32, mcs_mission::MissionItem)>, f64)> = Vec::new();
+        let mut guessed = false;
+        for (o, _, f) in self.each("CMD") {
+            let num = |name: &str| self.number_of(o, f, name);
+            let fin = |name: &str| num(name).filter(|v| v.is_finite());
+            let (Some(seq), Some(command)) = (fin("CNum"), fin("CId")) else { continue };
+            let frame = fin("Frame");
+            guessed |= frame.is_none();
+            let item = mcs_mission::MissionItem {
+                command: command as u16,
+                frame: frame.map(|v| v as u8).unwrap_or(if seq == 0.0 { 0 } else { 3 }),
+                param1: num("Prm1").unwrap_or(0.0),
+                param2: num("Prm2").unwrap_or(0.0),
+                param3: num("Prm3").unwrap_or(0.0),
+                param4: num("Prm4").unwrap_or(0.0),
+                x: fin("Lat").unwrap_or(0.0),
+                y: fin("Lng").unwrap_or(0.0),
+                z: fin("Alt").unwrap_or(0.0),
+                autocontinue: true,
+            };
+            let seq = seq as u32;
+            let total = fin("CTot").unwrap_or(0.0);
+            // A list goes on only with the next item of the same list: a later list whose start
+            // was lost never completes an earlier one.
+            match runs.last_mut() {
+                Some((run, t)) if *t == total && run.last().is_some_and(|(l, _)| seq == l + 1) => run.push((seq, item)),
+                _ => runs.push((vec![(seq, item)], total)),
+            }
+        }
+        let complete = runs.iter().rposition(|(run, total)| run.first().is_some_and(|(s, _)| *s == 0) && run.len() as f64 >= *total);
+        let mut m = mcs_mission::Mission::default();
+        let Some(i) = complete else {
+            return (m, vec!["The log holds no complete mission (CMD messages).".into()]);
+        };
+        for (seq, item) in runs.swap_remove(i).0 {
+            if seq == 0 {
+                m.home = Some(item);
+            } else {
+                m.items.push(item);
+            }
+        }
+        let mut warn = Vec::new();
+        if guessed {
+            warn.push("This log's CMD messages have no frame or parameters (older firmware): altitudes taken as relative to home, parameters as 0.".into());
+        }
+        (m, warn)
+    }
+
     /// Mission items as they started (MISE), each with where the vehicle was; logs without MISE:
     /// from the "Mission: 3 WP" texts.
     pub fn mission_events(&self) -> Vec<ReviewMissionEvent> {
@@ -1072,6 +1124,45 @@ mod tests {
         let e = log.mission_events();
         assert_eq!(e.iter().map(|e| (e.time, e.seq, e.command)).collect::<Vec<_>>(), [(0.5, 1, Some(22)), (1.5, 2, Some(16))]);
         assert!((e[1].lat.unwrap() - 38.5015).abs() < 1e-9, "where the vehicle was then: {:?}", e[1].lat);
+    }
+
+    #[test]
+    fn mission_items_for_plan() {
+        let mut w = Writer::new();
+        let cmd = w.format("CMD", "QHHHffffLLfB", "TimeUS,CTot,CNum,CId,Prm1,Prm2,Prm3,Prm4,Lat,Lng,Alt,Frame", None);
+        for (n, id, p1, lat, frame) in [(0u16, 16u16, 0.0, 385_000_000, 0u8), (1, 22, 15.0, 0, 3), (2, 16, 0.0, 385_100_000, 10)] {
+            w.msg(cmd, &[W::Q(1_000_000), W::H(3), W::H(n), W::H(id), W::F(p1), W::F(0.0), W::F(0.0), W::F(0.0), W::L(lat), W::L(if lat == 0 { 0 } else { -770_000_000 }), W::F(100.0), W::B(frame)]);
+        }
+        let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
+        assert!(warn.is_empty(), "{warn:?}");
+        assert_eq!(m.home.as_ref().map(|h| (h.x, h.frame)), Some((38.5, 0)));
+        assert_eq!(m.items.iter().map(|i| (i.command, i.param1, i.frame)).collect::<Vec<_>>(), [(22, 15.0, 3), (16, 0.0, 10)]);
+        assert!((m.items[1].x - 38.51).abs() < 1e-9 && (m.items[1].y + 77.0).abs() < 1e-9);
+
+        // Older firmware: no Frame, no Prm: said so.
+        let mut w = Writer::new();
+        let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
+        for n in 0..2u16 {
+            w.msg(cmd, &[W::Q(1_000_000), W::H(2), W::H(n), W::H(16), W::L(385_000_000), W::L(-770_000_000), W::F(50.0)]);
+        }
+        let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
+        assert_eq!((m.home.unwrap().frame, m.items[0].frame), (0, 3));
+        assert_eq!(warn.len(), 1);
+        // A complete list (A0, A1 of 2), then a later one whose first items were lost (B3 of 4):
+        // the later one is not added to it.
+        let mut w = Writer::new();
+        let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
+        for (tot, n, lat) in [(2u16, 0u16, 1), (2, 1, 2), (4, 3, 3)] {
+            w.msg(cmd, &[W::Q(1_000_000), W::H(tot), W::H(n), W::H(16), W::L(lat * 10_000_000), W::L(0), W::F(50.0)]);
+        }
+        let (m, _) = Log::parse(w.finish()).unwrap().mission_items();
+        assert_eq!(m.items.iter().map(|i| i.x).collect::<Vec<_>>(), [2.0]);
+        // No complete list: none, said so.
+        let mut w = Writer::new();
+        let mode = w.format("MODE", "QMB", "TimeUS,Mode,ModeNum", None);
+        w.msg(mode, &[W::Q(1), W::B(1), W::B(1)]);
+        let (m, warn) = Log::parse(w.finish()).unwrap().mission_items();
+        assert!(m.items.is_empty() && warn.len() == 1);
     }
 
     #[test]

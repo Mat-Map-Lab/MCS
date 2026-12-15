@@ -67,7 +67,7 @@ export async function missionPoints(home: MissionItem | null, items: MissionItem
   const homeAlt = home?.z ?? 0;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
-  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y])) : [];
+  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]), "maps") : [];
   const marks: Mark[] = [];
   if (home && (home.x !== 0 || home.y !== 0)) marks.push({ p: [home.y, home.x, homeAlt], label: "H", index: -1 });
   pos.forEach(({ it, index }, i) => {

@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "mcs"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "log",
  "mcs-dataflash",
@@ -2153,6 +2153,7 @@ dependencies = [
  "mcs-plugin",
  "mcs-util",
  "mcs-vehicle",
+ "png",
  "serde",
  "serde_json",
  "tauri",
@@ -2166,9 +2167,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcs-convert"
+version = "0.1.0"
+dependencies = [
+ "mcs-dataflash",
+ "mcs-mission",
+ "mcs-vehicle",
+]
+
+[[package]]
 name = "mcs-dataflash"
 version = "0.1.0"
 dependencies = [
+ "mcs-mission",
  "serde",
  "ts-rs",
 ]
@@ -2202,6 +2213,7 @@ dependencies = [
  "log",
  "mcs-net",
  "mcs-util",
+ "png",
  "serde",
  "serde_json",
  "ts-rs",
@@ -2215,6 +2227,7 @@ dependencies = [
  "mcs-util",
  "roxmltree",
  "serde",
+ "serde_json",
  "ts-rs",
 ]
 

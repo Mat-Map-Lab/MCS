@@ -5,6 +5,7 @@ import { App } from "./shell/App";
 import { startTelemetry } from "./core/telemetry";
 import { loadCatalog } from "./mission/catalog";
 import { startVehicleMission } from "./mission/vehicleMission";
+import { startPlanAutosave } from "./mission/planAutosave";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./vehicle/paramStore";
 import { startGcsFailsafeReports } from "./vehicle/gcsFailsafeReports";
@@ -14,6 +15,7 @@ import { savedOnlineApplied } from "./core/mapOnline";
 import { startNetwork } from "./core/network";
 import { installLinkGuard } from "./core/externalLinks";
 import { applyDataDir } from "./core/dataDir";
+import { applyTerrainSettings } from "./core/terrainSource";
 import { applyCustomServers } from "./panels/map/customTiles";
 import { applyCommercialTiles } from "./panels/map/tilePolicy";
 import { startLogic } from "./logic/engine";
@@ -68,6 +70,8 @@ startupMark("ui:modules-loaded");
 startTheme();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
+// The plan as it was left (mission, fence, rally, surveys, overlays), then kept after each change.
+void startPlanAutosave();
 // Online mode (RFC #148): the status and questions from Rust; the old UI settings handed over once
 // (before the maps ask for a tile: mapsReady below); outside links not opened while offline.
 if (!WEB) {
@@ -129,13 +133,15 @@ if (WEB) {
 window.addEventListener("error", (e) => console.error("Unhandled error", e.error ?? e.message));
 window.addEventListener("unhandledrejection", (e) => console.error("Unhandled promise rejection", e.reason));
 
-// The data folder (map tiles + terrain, SYSTEM > Settings), the user's tile servers (SYSTEM >
+// The data folder (map tiles + terrain, SYSTEM > Settings), which terrain answers ground heights
+// (the same page), the user's tile servers (SYSTEM >
 // Online services) and whether
 // Google / Bing tiles download are set before any map asks for a tile (a tile refused because
 // Rust didn't know yet would not be asked for again). Quick calls; the timeout only guards
 // against a folder on a drive that doesn't answer.
 const mapsReady = Promise.all([
   applyDataDir().catch((e) => console.error("data folder setting failed", e)),
+  applyTerrainSettings().catch((e) => console.error("terrain setting failed", e)),
   applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
   applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
 ]);

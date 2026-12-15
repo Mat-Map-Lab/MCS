@@ -33,15 +33,16 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 |---|---|---|
 | `mcs-util` | helpers that know nothing about vehicles, maps or the UI (zip reader, log throttle) | nothing of ours |
 | `mcs-net` | the one gate for requests to outside services: the service table, the HTTP client (RFC #148) | nothing of ours |
-| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.waypoints` and KML files | `mcs-util` |
+| `mcs-mission` | mission data with no I/O: the model, the command catalog, `.mission`, `.waypoints`, `.plan` and KML files | `mcs-util` |
 | `mcs-vehicle` | talking to vehicles: link, Hub, telemetry, the mission protocol, params, SITL | `mcs-util`, `mcs-net`, `mcs-mission` |
 | `mcs-map` | what the map draws and the data folder keeps: tiles, overlays, terrain | `mcs-util`, `mcs-net` |
 | `mcs-logic` | logic functions, beside the link | `mcs-vehicle` |
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
-| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits | nothing of ours |
+| `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows | `mcs-mission` |
 | `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
+| `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle` |
 | `mcs-serve` | the web planner image's web server: static files over HTTP, std only | nothing |
 
 `mcs-vehicle` and `mcs-map` never depend on each other (SITL gets terrain as a function).
@@ -55,7 +56,7 @@ site/                   the website (VitePress, own package.json; GitHub Pages v
                         the web planner and web demo zips of the latest release (build.yml `web`) are
                         unpacked at /MCS/plan/ and /MCS/demo/
 src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capabilities/, icons/, build.rs
-  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
+  Cargo.toml            the `mcs` app package + [workspace] (members: crates/mcs-util, crates/mcs-net, crates/mcs-mission, crates/mcs-web, crates/mcs-convert, crates/mcs-serve, crates/mcs-vehicle, crates/mcs-map, crates/mcs-logic, crates/mcs-plugin, crates/mcs-dataflash, crates/mcs-joystick) + release profile
   src/lib.rs            Tauri commands, 30 Hz telemetry pump, mcstile:// protocol, panic log
   src/net.rs            online mode (mcs-net): its settings file, the machine policy, the "net-status" /
                         "net-ask" events, its commands; the maps and terrain follow the state
@@ -65,7 +66,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
-  src/plan.rs, sim.rs   PLAN and SIMULATION commands
+  src/plan.rs, sim.rs   PLAN and SIMULATION commands; plan.rs: the kept plan, plan files, the .mission file
+                        MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
   src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
@@ -103,10 +105,17 @@ src-tauri/crates/mcs-net/    the one gate for outside requests (RFC #148); vehic
   tests/one_gate.rs     fails if another crate depends on an HTTP client or names one
 src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAssembly in the web planner)
   src/lib.rs            the model: Mission (home kept apart), MissionItem, MissionKind (mission / fence / rally)
-  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip)
+  src/kml.rs            Google Earth .kml / .kmz shapes (fence import) from the file's bytes (KMZ via mcs-util zip);
+                        the plan written as .kml (export)
   src/mission_commands.rs  command catalog: FIXED columns → P1-P4 slot per vehicle (tested; that every id is a
                         MAVLink command is tested in mcs-vehicle, which has the dialect)
   src/wpfile.rs         .waypoints (QGC WPL 110) read/write, byte-identical to Mission Planner
+  src/missionfile.rs    .mission (MCS's plan file, JSON, versioned): every list, surveys, overlays, locks;
+                        tests/fixtures/ holds a file per version; parse_any tells opened files apart,
+                        export writes the formats below
+  src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
+  src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
+src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
 src-tauri/crates/mcs-serve/  the web planner's container web server (docker/planner.Dockerfile, FROM scratch): one
@@ -202,10 +211,17 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
                         ocean = on no list; none while offline: `set_online`, the gate). Never blocks:
                         answers `Downloading`, ask again
-  src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) read
-                        from the SRTM folder through its own memory-capped cache of thinned grids
-                        (not Srtm's), missing squares via `Srtm::lookup`; `range` = lowest / highest
-                        ground in a view for the color scale, `generation` when terrain arrived
+  src/terrain_tiles.rs  the AWS Terrain Tiles (Mapzen Terrarium PNGs) in `<data>\terrarium\z\x\y.png`:
+                        `lookup` (level 12), `tile` (any level); downloads on demand, a few at once,
+                        through the gate (service TerrainTiles)
+  src/terrain_source.rs  which dataset answers (`TerrainSettings`, SYSTEM > Settings): every lookup
+                        names its `TerrainUse` (maps, mission, vehicle, sitl); the other dataset
+                        fills gaps per use when allowed. Plugins always get the SRTM folder
+  src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) from
+                        the chosen dataset: SRTM through its own memory-capped cache of thinned grids
+                        (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
+                        for pixel; `range` = lowest / highest ground in a view for the color scale,
+                        `generation` when terrain arrived or the setting changed
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
@@ -215,7 +231,7 @@ src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public AP
 src-tauri/crates/mcs-dataflash/  ArduPilot DataFlash logs, no vehicle, map or UI knowledge
   src/log.rs            one pass over the file: where each message is and its time (damaged bytes skipped), FMT /
                         FMTU / UNIT / MULT (units; instances split: GPS[0], GPS[1]); a field's values decoded when
-                        first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), paths (GPS, POS), the
+                        first asked for and kept; parameters (PARM), texts (MSG), modes (MODE), the mission (CMD), paths (GPS, POS), the
                         mission as stored (CMD) and its items as they started (MISE, else "Mission: n" texts)
   src/codes.rs          ArduPilot's names for logged errors (ERR subsystems, codes) and events (EV), and how
                         serious each is (log.rs: `events()`)
@@ -279,7 +295,9 @@ src/                    web UI (TypeScript/React)
                         block of rows: kept whole and made from its settings on every edit),
                         profile (the route sampled over the ground for the Mission Graph; ground lookups
                         shared with the table: terrainLegs `useGroundLookup` / `groundAt`),
-                        vehicleMission (mission on the vehicle, auto-read on connect)
+                        vehicleMission (mission on the vehicle, auto-read on connect),
+                        planFile (the plan as a .mission file: Load / Save / Export, the linked file),
+                        planAutosave (the plan kept across restarts as a .mission file)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's
                         postMessage channel: MCS theme, data kept for it in setting plugin.data.<id>,

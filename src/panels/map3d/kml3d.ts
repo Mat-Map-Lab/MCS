@@ -110,7 +110,7 @@ export class KmlLayers {
     // Ground heights for the shapes that need them, in one request.
     const asks = air.map(({ s }) => groundPoints(s));
     const flat = asks.flat();
-    const ground = flat.length ? await api.terrainElevations(flat).catch(() => flat.map(() => null)) : [];
+    const ground = flat.length ? await api.terrainElevations(flat, "maps").catch(() => flat.map(() => null)) : [];
     if (seq !== this.seq) return;
     let k = 0;
     this.scene.extra = air.map(({ o, s }, j) => {

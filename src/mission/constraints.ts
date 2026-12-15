@@ -17,7 +17,8 @@ import { bearingDeg, FRAME_ABS, FRAME_REL, FRAME_TERRAIN } from "./geo";
 /** What can be locked. `pos` (the position: latitude and longitude together, however it is shown)
  *  and `alt` belong to the waypoint; `dist`, `bearing` and `aoc` to the leg *to* this waypoint
  *  from the previous one (the table shows them between the two rows, as a nav log does). */
-export type LockAttr = "pos" | "alt" | "dist" | "bearing" | "aoc";
+import type { LockAttr } from "../core/types";
+export type { LockAttr };
 export type LegAttr = "dist" | "bearing" | "aoc";
 export const LOCK_ATTRS: readonly LockAttr[] = ["pos", "alt", "dist", "bearing", "aoc"];
 

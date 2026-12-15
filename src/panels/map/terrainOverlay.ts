@@ -1,7 +1,9 @@
 // The "Terrain" overlay (overlay menu, overlaySetting.ts): the ground colored from the lowest to
 // the highest point in view, with hill shading, over any map type (as Mission Planner's terrain
-// heatmap). Rust draws elevation tiles from the SRTM terrain folder (mcs_map::terrain_heatmap,
-// Terrarium PNG); MapLibre colors (`color-relief`) and shades (`hillshade`) them on the GPU.
+// heatmap). Rust draws elevation tiles from the terrain chosen for the maps (SRTM or the AWS
+// Terrain Tiles, core/terrainSource.ts; mcs_map::terrain_heatmap, Terrarium PNG); MapLibre colors
+// (`color-relief`) and shades (`hillshade`) them on the GPU. Its credit names every dataset it
+// may draw (mapsTerrainAttribution), and changes with the setting.
 //
 // The color scale is the color-relief layer's ramp. Once the map stops moving, the view's
 // range is asked of Rust (a grid of samples, `terrain_range`) and the ramp replaced, which only
@@ -13,6 +15,7 @@ import type { ExpressionSpecification, IControl, Map as MlMap, RasterDEMSourceSp
 import { RasterTileSource } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { mapsTerrainAttribution, terrainStore } from "../../core/terrainSource";
 import { formatQ, subscribeUnits } from "../../core/units";
 import { RADAR_BEFORE, tileUrl } from "./mapTypes";
 
@@ -21,7 +24,6 @@ export const TERRAIN_LAYER = "TerrainHeatmap";
 export const TERRAIN_MIN_LEVEL = 9;
 export const TERRAIN_MAX_LEVEL = 14;
 const NO_DATA = -12000;
-export const TERRAIN_ATTRIBUTION = "Terrain: NASA SRTM";
 
 const RELIEF = "terrain-relief";
 const SHADE = "terrain-shade";
@@ -132,6 +134,8 @@ class TerrainOverlay {
   private poll: number | undefined;
   private readonly legend = new TerrainLegend();
   private readonly unsubDataDir: () => void;
+  private readonly unsubTerrain: () => void;
+  private attribution = mapsTerrainAttribution(terrainStore.get());
 
   constructor(private readonly map: MlMap) {
     // Another data folder (SYSTEM > Settings): its terrain, and its range.
@@ -141,10 +145,30 @@ class TerrainOverlay {
       this.tileKey = key;
       this.reloadTiles();
     });
+    // Another terrain source (the same page): its tiles, its range and its credit.
+    this.unsubTerrain = terrainStore.subscribe(() => this.terrainChanged());
     map.on("remove", () => {
       this.unsubDataDir();
+      this.unsubTerrain();
       this.stop();
     });
+  }
+
+  private terrainChanged() {
+    const attribution = mapsTerrainAttribution(terrainStore.get());
+    if (attribution === this.attribution || !this.map.getSource(TERRAIN_LAYER)) {
+      this.attribution = attribution;
+      this.reloadTiles();
+      return;
+    }
+    // A source's credit is fixed when it is added: add it again with the new one.
+    this.attribution = attribution;
+    this.reload++;
+    const shown = this.shown;
+    if (shown) this.set(null);
+    for (const id of [RELIEF, SHADE]) if (this.map.getLayer(id)) this.map.removeLayer(id);
+    this.map.removeSource(TERRAIN_LAYER);
+    if (shown) this.set(this.opacity);
   }
 
   /** Show the overlay at `opacity` (0.1 … 1), or hide it (null). */
@@ -187,7 +211,7 @@ class TerrainOverlay {
       encoding: "terrarium",
       minzoom: TERRAIN_MIN_LEVEL,
       maxzoom: TERRAIN_MAX_LEVEL,
-      attribution: TERRAIN_ATTRIBUTION,
+      attribution: this.attribution,
     };
     this.map.addSource(TERRAIN_LAYER, source);
     // Over the imagery and the chart, under Google's hybrid labels, radar and MCS's own drawing.

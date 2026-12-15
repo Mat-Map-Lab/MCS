@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "node scripts/fetch-sitl.mjs && npm run build",
+    "beforeBuildCommand": "node scripts/fetch-sitl.mjs && node scripts/build-convert.mjs && npm run build",
     "frontendDist": "../dist"
   },
   "app": {
@@ -64,8 +64,20 @@
         "installerHooks": "./installer-hooks.nsh"
       }
     },
+    "fileAssociations": [
+      {
+        "ext": ["mission"],
+        "name": "MCS plan",
+        "description": "MCS plan",
+        "mimeType": "application/x-mcs-mission",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": { "identifier": "com.mcs.app.mission", "conformsTo": ["public.json"] }
+      }
+    ],
     "resources": {
       "sitl-bundle/": "sitl/",
+      "convert-bundle/": "convert/",
       "../LICENSE": "LICENSE.txt",
       "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
     }

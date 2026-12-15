@@ -23,6 +23,9 @@ pub enum Service {
     IemRadar,
     NoaaRadar,
     SrtmTerrain,
+    /// The AWS Open Data "Terrain Tiles" (Mapzen's Terrarium elevation PNGs): the other terrain
+    /// source (SYSTEM > Settings > Map and terrain data).
+    TerrainTiles,
     /// ArduPilot's parameter and log message docs.
     ParamDocs,
     /// Simulator downloads and their default parameters.
@@ -50,6 +53,8 @@ pub enum ServiceGroup {
     Iem,
     Noaa,
     ArduPilotTerrain,
+    /// The AWS Open Data Terrain Tiles (run by Mapzen / the Linux Foundation, hosted by AWS).
+    AwsTerrain,
     ArduPilotDownloads,
     CubePilot,
 }
@@ -202,6 +207,22 @@ pub static SERVICES: &[ServiceInfo] = &[
         large_download: false,
         refuses_with_403: false,
     },
+    // Terms (#100): the AWS registry entry (registry.opendata.aws/terrain-tiles) gives no terms
+    // beyond its sources' attribution (tilezen/joerd docs/attribution.md: public-domain USGS /
+    // NOAA data and open national models), shown on every map that uses it; no account, no
+    // requester-pays. Tiles are fetched on demand and cached on the user's own disk only, never
+    // bundled. The bucket's own host (not the shared s3.amazonaws.com) so the gate allows only it.
+    ServiceInfo {
+        service: Service::TerrainTiles,
+        group: ServiceGroup::AwsTerrain,
+        label: "Terrain Tiles (AWS Open Data)",
+        hosts: &["elevation-tiles-prod.s3.amazonaws.com"],
+        timeouts: MAP,
+        reveals_location: true,
+        commercial: false,
+        large_download: false,
+        refuses_with_403: false,
+    },
     ServiceInfo {
         service: Service::ParamDocs,
         group: ServiceGroup::ArduPilotDownloads,
@@ -262,6 +283,7 @@ impl ServiceGroup {
             ServiceGroup::Iem => "IEM weather radar",
             ServiceGroup::Noaa => "NOAA weather radar",
             ServiceGroup::ArduPilotTerrain => "ArduPilot terrain (SRTM)",
+            ServiceGroup::AwsTerrain => "Terrain Tiles (AWS Open Data)",
             ServiceGroup::ArduPilotDownloads => "ArduPilot downloads (docs, simulators, firmware)",
             ServiceGroup::CubePilot => "CubePilot firmware",
         }
@@ -345,5 +367,8 @@ mod tests {
         assert!(!Service::OpenStreetMap.allows("https://tile.openstreetmap.org.evil.example/"));
         assert!(Service::UserTileServers.allows("https://tiles.example.org/{z}/{x}/{y}.png"));
         assert!(Service::SrtmTerrain.allows("http://127.0.0.1:5000/SRTM1/"));
+        assert!(Service::TerrainTiles.allows("https://elevation-tiles-prod.s3.amazonaws.com/terrarium/12/655/1583.png"));
+        // Not another bucket on the shared S3 host.
+        assert!(!Service::TerrainTiles.allows("https://s3.amazonaws.com/other-bucket/x.png"));
     }
 }

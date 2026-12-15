@@ -22,6 +22,7 @@ known: number,
  */
 downloading: boolean, 
 /**
- * Goes up each time downloaded terrain has arrived: the maps load their tiles again.
+ * Goes up each time downloaded terrain has arrived, or the terrain setting changed: the
+ * maps load their tiles again.
  */
 generation: number, };

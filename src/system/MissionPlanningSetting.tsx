@@ -1,5 +1,5 @@
 // SYSTEM > Settings > Mission planning: the terrain caution distance, how close to the ground (the
-// SRTM surface) a leg may come before it is marked. Used by the mission table (a waypoint's Alt, a
+// terrain chosen under Map and terrain data) a leg may come before it is marked. Used by the mission table (a waypoint's Alt, a
 // DO_JUMP's Jump to: yellow) and the Mission Graph's clearance line (mission/terrainLegs.ts
 // useClearance); the only place it is edited.
 import { UnitInput } from "../shell/UnitInput";
@@ -20,7 +20,8 @@ export function MissionPlanningSetting() {
           <span className="system-unit-label">
             Terrain caution distance
             <span className="muted small">
-              A leg that comes closer than this to the terrain (SRTM: the ground, buildings and trees; not towers or
+              A leg that comes closer than this to the terrain (as chosen under Map and terrain data; SRTM includes
+              buildings and trees, the Terrain Tiles are bare ground in places such as the US; never towers or
               wires) is marked yellow in the mission table, one that goes into it red. The Mission Graph draws its
               clearance line here. 0: only legs into the terrain are marked. Up to {formatQ("alt", CLEARANCE_MAX_M, 0, units)}.
             </span>

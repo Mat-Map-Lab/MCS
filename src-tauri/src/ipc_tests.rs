@@ -16,6 +16,8 @@ use mcs_vehicle::mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavMess
 use mcs_vehicle::mavlink::{Connectable, Connection, MavConnection, MavHeader, UdpConfig, UdpMode};
 use mcs_vehicle::sitl::Sitl;
 use mcs_map::srtm::Srtm;
+use mcs_map::terrain_source::TerrainSources;
+use mcs_map::terrain_tiles::TerrainTiles;
 use mcs_map::tiles::TileStore;
 use serde_json::{Value, json};
 use tauri::ipc::{CallbackFn, InvokeBody};
@@ -35,13 +37,19 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .expect("listen on loopback");
     let scratch = std::env::temp_dir().join("mcs-ipc-tests");
     let _ = std::fs::remove_dir_all(plugin_home(port));
-    let srtm = Arc::new(Srtm::new(scratch.join("srtm")));
+    // Terrain folders of their own: tests running in parallel write the same fixture files.
+    let terrain_dir = scratch.join(format!("terrain-{port}"));
+    let _ = std::fs::remove_dir_all(&terrain_dir);
+    let terrain = Arc::new(TerrainSources::new(
+        Arc::new(Srtm::new(terrain_dir.join("srtm"))),
+        Arc::new(TerrainTiles::new(terrain_dir.join("terrarium"))),
+    ));
     let app = mock_builder()
         .manage(AppState {
             hub: hub.clone(),
             tiles: Arc::new(TileStore::new(scratch.join("tiles"), "en")),
-            srtm: srtm.clone(),
-            heatmap: Arc::new(mcs_map::terrain_heatmap::TerrainHeatmap::new(srtm)),
+            terrain: terrain.clone(),
+            heatmap: Arc::new(mcs_map::terrain_heatmap::TerrainHeatmap::new(terrain)),
             sitl: Arc::new(Sitl::new(scratch.join("sitl"))),
             mission_busy: Arc::new(AtomicBool::new(false)),
             param_busy: Arc::new(AtomicBool::new(false)),
@@ -67,6 +75,9 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::set_commercial_tiles,
             super::set_custom_tile_servers,
             super::plan::terrain_range,
+            super::plan::terrain_at,
+            super::plan::terrain_elevations,
+            super::set_terrain_settings,
             super::config::param_read,
             super::ftp::ftp_list,
             super::ftp::ftp_download,
@@ -647,8 +658,8 @@ fn google_bing_downloads_follow_the_user_and_the_pc_policy() {
 #[test]
 fn terrain_overlay_range_comes_from_the_terrain_folder() {
     let (app, webview, _hub, _port) = app();
-    app.state::<AppState>().srtm.set_online(false); // never download in a test
-    let dir = app.state::<AppState>().srtm.dir();
+    app.state::<AppState>().terrain.set_online(false); // never download in a test
+    let dir = app.state::<AppState>().terrain.srtm().dir();
     std::fs::create_dir_all(&dir).unwrap();
     let flat: Vec<u8> = (0..1201 * 1201).flat_map(|_| 250i16.to_be_bytes()).collect();
     std::fs::write(dir.join("S36E149.hgt"), flat).unwrap();
@@ -661,6 +672,46 @@ fn terrain_overlay_range_comes_from_the_terrain_folder() {
     // Nothing known there, or zoomed out further than the overlay draws: no range.
     assert_eq!(invoke(&webview, "terrain_range", view(-20.1, 12)).unwrap()["min"], Value::Null);
     assert_eq!(invoke(&webview, "terrain_range", view(149.1, 8)).unwrap()["min"], Value::Null);
+}
+
+#[test]
+fn terrain_comes_from_the_chosen_dataset() {
+    let (app, webview, _hub, _port) = app();
+    let terrain = app.state::<AppState>().terrain.clone();
+    terrain.set_online(false); // never download in a test
+    // A flat SRTM square (S36E149, 250 m) and a Terrain Tile at 610 m over the same spot.
+    let dir = terrain.srtm().dir();
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("S36E149.hgt"), (0..1201 * 1201).flat_map(|_| 250i16.to_be_bytes()).collect::<Vec<u8>>()).unwrap();
+    let p = mcs_map::terrain_tiles::pixel_of(mcs_map::terrain_tiles::LOOKUP_LEVEL, -35.3, 149.1).unwrap();
+    let tile = terrain.tiles().dir().join(p.key.0.to_string()).join(p.key.1.to_string());
+    std::fs::create_dir_all(&tile).unwrap();
+    let v = 610.0 + 32768.0_f64;
+    let px = [(v / 256.0).floor() as u8, (v as u32 % 256) as u8, 0];
+    let mut png_bytes = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut png_bytes, 256, 256);
+        enc.set_color(png::ColorType::Rgb);
+        enc.set_depth(png::BitDepth::Eight);
+        enc.write_header().unwrap().write_image_data(&(0..256 * 256).flat_map(|_| px).collect::<Vec<u8>>()).unwrap();
+    }
+    std::fs::write(tile.join(format!("{}.png", p.key.2)), png_bytes).unwrap();
+
+    let at = |lat: f64, purpose: &str| invoke(&webview, "terrain_at", json!({ "lat": lat, "lon": 149.1, "fetch": false, "purpose": purpose })).unwrap();
+    // SRTM by default.
+    assert_eq!(at(-35.3, "maps"), json!({ "elevation": 250.0, "status": "ok", "dataset": "srtm" }));
+    // Terrain Tiles chosen: every use reads them.
+    let settings = json!({ "dataset": "terrainTiles", "fillGaps": { "maps": false, "mission": false, "vehicle": false, "sitl": false } });
+    assert_eq!(invoke(&webview, "set_terrain_settings", json!({ "settings": settings })), Ok(Value::Null));
+    assert_eq!(at(-35.3, "mission"), json!({ "elevation": 610.0, "status": "ok", "dataset": "terrainTiles" }));
+    let heights = invoke(&webview, "terrain_elevations", json!({ "points": [[-35.3, 149.1]], "purpose": "sitl" })).unwrap();
+    assert_eq!(heights, json!([610.0]));
+    // Another square of the SRTM file, outside the tile: only where the use may fill the gap.
+    assert_eq!(at(-35.9, "maps")["status"], json!("missing"));
+    let settings = json!({ "dataset": "terrainTiles", "fillGaps": { "maps": true, "mission": false, "vehicle": false, "sitl": false } });
+    invoke(&webview, "set_terrain_settings", json!({ "settings": settings })).unwrap();
+    assert_eq!(at(-35.9, "maps"), json!({ "elevation": 250.0, "status": "ok", "dataset": "srtm" }));
+    assert_eq!(at(-35.9, "mission")["status"], json!("missing"));
 }
 
 #[test]
