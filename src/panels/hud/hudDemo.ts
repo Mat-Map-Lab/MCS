@@ -19,6 +19,10 @@ export const DEMO_VEHICLE: VehicleState = {
   roll: 12,
   pitch: 4,
   yaw: 35,
+  rollRate: 0,
+  pitchRate: 0,
+  yawRate: 0,
+  velocityNed: null,
   // Over the former Meigs Field, Chicago (MCS's default location), 120 m above home.
   lat: 41.85943,
   lon: -87.608687,

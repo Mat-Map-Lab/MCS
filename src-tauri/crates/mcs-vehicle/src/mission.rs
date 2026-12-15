@@ -325,6 +325,10 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     } else {
         None
     };
+    // A plan numbers DO_JUMP targets as ArduPilot does, on every vehicle.
+    if kind == MissionKind::Mission && fw == Firmware::Px4 {
+        mcs_mission::jumps_from_px4(&mut items);
+    }
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
     }
@@ -369,6 +373,10 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
         }
         it
     }));
+    // A plan numbers DO_JUMP targets as ArduPilot does (first row 1); PX4 has no home item.
+    if kind == MissionKind::Mission && fw == Firmware::Px4 {
+        mcs_mission::jumps_to_px4(&mut list);
+    }
     let count = u16::try_from(list.len()).map_err(|_| format!("{} too long", kind.noun()))?;
     // Validate everything before touching the vehicle's list.
     for (i, item) in list.iter().enumerate() {
@@ -437,9 +445,211 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
     }
 }
 
+// ---------------------------------------------------------------- from a telemetry log
+/// The lists a telemetry log (.tlog) saw move between the vehicle and a ground station: for each,
+/// the last complete transfer (MISSION_COUNT, then every item). None: no complete one.
+#[derive(Debug, Default, PartialEq)]
+pub struct TlogMissions {
+    pub mission: Option<Mission>,
+    pub fence: Option<Mission>,
+    pub rally: Option<Mission>,
+}
+
+fn kind_of_type(t: MavMissionType) -> Option<MissionKind> {
+    match t {
+        MavMissionType::MAV_MISSION_TYPE_MISSION => Some(MissionKind::Mission),
+        MavMissionType::MAV_MISSION_TYPE_FENCE => Some(MissionKind::Fence),
+        MavMissionType::MAV_MISSION_TYPE_RALLY => Some(MissionKind::Rally),
+        _ => None,
+    }
+}
+
+/// The messages a transfer of `m` as `kind` carries (MISSION_COUNT, then each MISSION_ITEM_INT;
+/// ArduPilot's home first as item 0), to vehicle 1: for tests and for logs made to order.
+pub fn transfer_messages(m: &Mission, kind: MissionKind) -> Result<Vec<MavMessage>, String> {
+    let items: Vec<&MissionItem> = m.home.iter().filter(|_| kind == MissionKind::Mission).chain(&m.items).collect();
+    let mut out = vec![MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
+        count: items.len() as u16,
+        target_system: 1,
+        target_component: 1,
+        mission_type: mav_type(kind),
+        opaque_id: 0,
+    })];
+    for (seq, it) in items.into_iter().enumerate() {
+        out.push(to_int_msg(it, seq as u16, 1, 1, kind)?);
+    }
+    Ok(out)
+}
+
+/// The lists transferred in a telemetry log's bytes ([`crate::tlog`]'s format). A transfer is
+/// one conversation: its items come from the system and component that sent MISSION_COUNT, to
+/// the one it named (a log can hold several vehicles and ground stations). ArduPilot's mission
+/// item 0 is home; a mission whose vehicle says it is PX4 (its HEARTBEAT) has no home item.
+pub fn from_tlog(data: &[u8]) -> TlogMissions {
+    struct Transfer {
+        /// Sender and target (system, component) of the MISSION_COUNT.
+        from: (u8, u8),
+        to: (u8, u8),
+        items: Vec<Option<MissionItem>>,
+    }
+    let mut open: [Option<Transfer>; 3] = [None, None, None];
+    // Each complete list, with the systems at both ends of its transfer: which one is the
+    // vehicle is decided after the whole log is read (its HEARTBEAT can come later).
+    let mut done: [Option<(Vec<MissionItem>, u8, u8)>; 3] = [None, None, None];
+    let at = |k: MissionKind| match k {
+        MissionKind::Mission => 0,
+        MissionKind::Fence => 1,
+        MissionKind::Rally => 2,
+    };
+    // Each vehicle's autopilot, from its HEARTBEAT (ground stations say INVALID).
+    let mut autopilot: std::collections::HashMap<u8, apm::MavAutopilot> = std::collections::HashMap::new();
+    for f in crate::tlog::frames(data) {
+        let from = (f.header.system_id as u8, f.header.component_id);
+        let (t, seq, to, item) = match f.msg {
+            Some(MavMessage::HEARTBEAT(h)) => {
+                if h.autopilot != apm::MavAutopilot::MAV_AUTOPILOT_INVALID {
+                    autopilot.insert(from.0, h.autopilot);
+                }
+                continue;
+            }
+            Some(MavMessage::MISSION_COUNT(c)) => {
+                if let Some(k) = kind_of_type(c.mission_type) {
+                    let tr = Transfer { from, to: (c.target_system, c.target_component), items: vec![None; c.count as usize] };
+                    if c.count == 0 {
+                        open[at(k)] = None;
+                        done[at(k)] = Some((Vec::new(), tr.from.0, tr.to.0));
+                    } else {
+                        open[at(k)] = Some(tr);
+                    }
+                }
+                continue;
+            }
+            Some(MavMessage::MISSION_ITEM_INT(m)) => (m.mission_type, m.seq, (m.target_system, m.target_component), item_from_int(&m)),
+            Some(MavMessage::MISSION_ITEM(m)) => (m.mission_type, m.seq, (m.target_system, m.target_component), item_from_float(&m)),
+            _ => continue,
+        };
+        let Some(k) = kind_of_type(t) else { continue };
+        let Some(tr) = open[at(k)].as_mut().filter(|tr| tr.from == from && tr.to == to) else { continue };
+        if let Some(slot) = tr.items.get_mut(seq as usize) {
+            *slot = Some(item);
+        }
+        if tr.items.iter().all(Option::is_some) {
+            let tr = open[at(k)].take().unwrap();
+            done[at(k)] = Some((tr.items.into_iter().flatten().collect(), tr.from.0, tr.to.0));
+        }
+    }
+    let list = |got: Option<(Vec<MissionItem>, u8, u8)>, kind: MissionKind| {
+        got.map(|(mut items, from, to)| {
+            // The vehicle: the end that sent a vehicle's HEARTBEAT anywhere in the log.
+            let vehicle = if autopilot.contains_key(&from) { from } else { to };
+            let px4 = autopilot.get(&vehicle) == Some(&apm::MavAutopilot::MAV_AUTOPILOT_PX4);
+            let home = (kind == MissionKind::Mission && !px4 && !items.is_empty()).then(|| items.remove(0));
+            if kind == MissionKind::Mission && px4 {
+                mcs_mission::jumps_from_px4(&mut items);
+            }
+            Mission { home, items }
+        })
+    };
+    let [m, fe, r] = done;
+    TlogMissions { mission: list(m, MissionKind::Mission), fence: list(fe, MissionKind::Fence), rally: list(r, MissionKind::Rally) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missions_come_back_from_a_telemetry_log() {
+        let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let item = |seq: u16, t: MavMissionType, command: u16, lat: f64| {
+            to_int_msg(&MissionItem { command, frame: if command >= 5000 { 0 } else { 3 }, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: 149.0, z: 50.0, autocontinue: true }, seq, 1, 1, kind_of_type(t).unwrap())
+                .map(|m| if let MavMessage::MISSION_ITEM_INT(mut d) = m { d.mission_type = t; MavMessage::MISSION_ITEM_INT(d) } else { m })
+                .unwrap()
+        };
+        let count = |n: u16, t: MavMissionType| MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: n, target_system: 1, target_component: 1, mission_type: t, opaque_id: 0 });
+        let mt = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        let ft = MavMissionType::MAV_MISSION_TYPE_FENCE;
+        let mut log = Vec::new();
+        let mut t = 0;
+        let mut rec = |m: MavMessage| {
+            t += 1000;
+            log.extend(crate::tlog::encode(t, &h, &m));
+        };
+        // A mission of home + 2, then a second transfer cut short: the first is the last complete.
+        rec(count(3, mt));
+        for (s, lat) in [(0, -35.0), (1, -35.1), (2, -35.2)] {
+            rec(item(s, mt, 16, lat));
+        }
+        rec(count(3, mt));
+        rec(item(0, mt, 16, -36.0));
+        // A fence of three vertices, items arriving out of order (a resent request).
+        rec(count(3, ft));
+        for s in [0, 2, 1] {
+            rec(item(s, ft, 5001, -35.0 - s as f64 / 100.0));
+        }
+        let got = from_tlog(&log);
+        let m = got.mission.unwrap();
+        assert!((m.home.unwrap().x + 35.0).abs() < 1e-6);
+        assert_eq!(m.items.len(), 2);
+        assert_eq!(got.fence.unwrap().items.len(), 3);
+        assert_eq!(got.rally, None);
+    }
+
+    #[test]
+    fn a_telemetry_log_keeps_each_conversation_apart() {
+        let item = |seq: u16, lat: f64| to_int_msg(&MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: 149.0, z: 50.0, autocontinue: true }, seq, 1, 1, MissionKind::Mission).unwrap();
+        let count = |n: u16| MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: n, target_system: 1, target_component: 1, mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION, opaque_id: 0 });
+        let heartbeat = |autopilot| MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot, ..Default::default() });
+        let gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+        let other = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
+        let vehicle = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let mut log = Vec::new();
+        let mut t = 0;
+        let mut rec = |h: &MavHeader, m: MavMessage| {
+            t += 1000;
+            log.extend(crate::tlog::encode(t, h, &m));
+        };
+        rec(&vehicle, heartbeat(apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA));
+        rec(&gcs, heartbeat(apm::MavAutopilot::MAV_AUTOPILOT_INVALID));
+        // An upload from the ground station: home + 1. Another system's item 1 in between is
+        // not part of it.
+        rec(&gcs, count(2));
+        rec(&gcs, item(0, -35.0));
+        rec(&other, item(1, -40.0));
+        rec(&gcs, item(1, -35.1));
+        // Another system says it is PX4: the ArduPilot vehicle's home stays home.
+        rec(&other, heartbeat(apm::MavAutopilot::MAV_AUTOPILOT_PX4));
+        let m = from_tlog(&log).mission.unwrap();
+        assert!((m.home.unwrap().x + 35.0).abs() < 1e-6);
+        assert_eq!(m.items.len(), 1);
+        assert!((m.items[0].x + 35.1).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_px4_vehicle_is_known_by_a_heartbeat_after_its_transfer() {
+        // A download from a PX4 vehicle (no home item) logged before its first HEARTBEAT: a
+        // waypoint, then a jump to it (PX4's item 0).
+        let gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+        let vehicle = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let wp = MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: -35.0, y: 149.0, z: 50.0, autocontinue: true };
+        let jump = MissionItem { command: mcs_mission::DO_JUMP, frame: 2, param1: 0.0, param2: 1.0, x: 0.0, y: 0.0, z: 0.0, ..wp.clone() };
+        let mut log = Vec::new();
+        let mut t = 0;
+        let mut rec = |h: &MavHeader, m: MavMessage| {
+            t += 1000;
+            log.extend(crate::tlog::encode(t, h, &m));
+        };
+        rec(&gcs, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID, ..Default::default() }));
+        let mt = MavMissionType::MAV_MISSION_TYPE_MISSION;
+        rec(&vehicle, MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: 2, target_system: 255, target_component: 190, mission_type: mt, opaque_id: 0 }));
+        rec(&vehicle, to_int_msg(&wp, 0, 255, 190, MissionKind::Mission).unwrap());
+        rec(&vehicle, to_int_msg(&jump, 1, 255, 190, MissionKind::Mission).unwrap());
+        rec(&vehicle, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4, ..Default::default() }));
+        let m = from_tlog(&log).mission.unwrap();
+        assert_eq!(m.home, None, "PX4's first item is a waypoint, not home");
+        assert_eq!(m.items.len(), 2);
+        assert_eq!(m.items[1].param1, 1.0, "the jump names the plan's first row");
+    }
 
     #[test]
     fn int_conversion_round_trips_positions_and_params() {

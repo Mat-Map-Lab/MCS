@@ -101,15 +101,15 @@ export const CATEGORIES: SettingsCategory[] = [
   { id: "theme", label: "Theme", hint: "Colors in use and your saved themes", group: "Layout and look", keys: ["theme.current.v1", "theme.presets.v1"], defaultOn: true },
   { id: "units", label: "Units", hint: "Metric / imperial choice per quantity; position format (degrees, UTM, MGRS)", group: "Settings", keys: ["units.v2", "coords.format.v1"], defaultOn: true },
   {
-    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), KML overlays, your tile servers, the terrain source (SRTM or Terrain Tiles)", group: "Settings", defaultOn: true,
-    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.overlays", "map.customServers.v1", "terrain.source"],
+    id: "maps", label: "Map settings", hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the terrain source (SRTM or Terrain Tiles)", group: "Settings", defaultOn: true,
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.customServers.v1", "terrain.source"],
   },
   {
     id: "params", label: "Parameter groups and favorites", hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)", group: "Settings", defaultOn: true,
     keys: ["params.groups", "params.favourites", "params.groupTab", "params.treeWidth", "setup.servoSteps.v1", "setup.servoStepIdx", "setup.radio.stickMode", "setup.compass.autosave", "setup.accel.autoContinue", "setup.battery.cells.v1", "dronecan.options.v1", "dronecan.checkUpdates"],
   },
   { id: "joystick", label: "Joystick", hint: "The joystick / gamepad setups (axes on any device, reverse, expo, deadzone, buttons) for each kind of vehicle", group: "Settings", keys: ["joystick.setups.v3"], defaultOn: true },
-  { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by; the PLAN survey areas and their settings", group: "Settings", keys: ["plan.clearance", "plan.surveys.v1"], defaultOn: true },
+  { id: "missionPlanning", label: "Mission planning", hint: "The terrain caution distance the mission table and Mission Graph mark legs by", group: "Settings", keys: ["plan.clearance"], defaultOn: true },
   { id: "sim", label: "Simulator options", hint: "SIMULATION: vehicle, start position, speed-up, custom build, extra arguments", group: "Settings", keys: ["sim.options"], defaultOn: true },
   { id: "system", label: "Other system settings", hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback", group: "Settings", keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"], defaultOn: true },
   { id: "connection", label: "Connection fields", hint: "Port, baud rate, host and UDP / TCP ports last used, the DroneCAN SLCAN port and multicast interface (COM ports differ per PC); this GCS's MAVLink system id (each ground station has its own)", group: "This computer", keys: ["conn.port", "conn.baud", "conn.host", "conn.udpPort", "conn.tcpPort", "dronecan.port", "conn.gcsSysid"], defaultOn: false },
@@ -145,6 +145,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
   plugin: ["plugin.panel.id"],
+  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 
@@ -164,6 +165,8 @@ export const NOT_IN_PROFILES = [
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
+  // The .mission file the plan is linked to: a path on this PC.
+  "plan.file",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];
@@ -287,9 +290,9 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
 }
 
 /** Things the user saved by name, which "MCS defaults" leaves alone: theme / HUD / Actions
- *  presets, tile servers, parameter groups and favorites, PLAN surveys. (HUD user items stay too:
+ *  presets, tile servers, parameter groups and favorites. (HUD user items stay too:
  *  mergeItems.) */
-const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites", "plan.surveys.v1"]);
+const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
 
 /** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
  *  layout and every setting category except "This computer" ones back to its default. It carries

@@ -53,6 +53,8 @@ Environment variables for development:
 - `MCS_LOGIC_FILE=<path>`: a logic functions file instead of `%LOCALAPPDATA%\MCS\logic.json`
   (use it with a throwaway WebView2 profile when driving MCS from a script, so your own functions
   are never touched).
+- `MCS_PLAN_FILE=<path>`: the kept plan (mission, fence, rally, surveys, overlays) instead of
+  `%LOCALAPPDATA%\MCS\plan.mission` (same reason).
 
 Mission Planner often holds UDP 14550: use another port (e.g. 14560) when it is open. Windows
 Firewall asks once for every new program that listens on a non-loopback port, so tests and the

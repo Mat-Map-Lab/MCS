@@ -1,6 +1,8 @@
 //! Playing back a telemetry log (`.tlog`, see [`crate::tlog`]): its messages go to the Hub as if
 //! they came from a link, at the pace they were recorded (or faster / slower), so every panel
-//! shows the flight as it looked live. Nothing is ever sent while a log plays.
+//! shows the flight as it looked live. Nothing is ever sent while a log plays. An ArduPilot
+//! DataFlash log (`.bin`) plays the same way, turned into telemetry first
+//! ([`crate::dataflash_playback`]).
 //!
 //! [`LogFile::read`] goes through the log once: an index of its messages, plus what the ground
 //! station read from or wrote to the vehicle during the session (mission, fence and rally lists
@@ -24,6 +26,7 @@ use mavlink::MavHeader;
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage, MavMissionType};
 use serde::Serialize;
 
+use crate::dataflash_playback;
 use crate::ftp;
 use crate::link::LinkEvent;
 use crate::mission::{self, Mission, MissionItem, MissionKind};
@@ -67,7 +70,7 @@ pub const MAX_SPEED: f64 = 100.0;
 /// Messages fed in one go before the thread checks for pause / seek again.
 const MAX_BATCH: usize = 2000;
 /// A silence longer than this (e.g. the GCS was paused, or two sessions in one file) is skipped.
-const MAX_GAP_US: u64 = 10_000_000;
+pub(crate) const MAX_GAP_US: u64 = 10_000_000;
 /// Longest sleep between checks (pause / seek / speed answer within this).
 const MAX_WAIT: Duration = Duration::from_millis(50);
 
@@ -144,11 +147,25 @@ pub struct LogFile {
 }
 
 impl LogFile {
+    /// Read a telemetry log, or an ArduPilot DataFlash log (`.bin`), played as the telemetry its
+    /// vehicle would have sent ([`crate::dataflash_playback`]).
     pub fn read(path: &Path) -> io::Result<LogFile> {
         let data = std::fs::read(path)?;
+        if dataflash_playback::is_dataflash(path, &data) {
+            let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
+                Ok(tlog) => return Ok(LogFile::from_bytes(path, tlog)),
+                Err(e) => e,
+            };
+            // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
+            let log = LogFile::from_bytes(path, data);
+            if log.entries.is_empty() {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, bin_error));
+            }
+            return Ok(log);
+        }
         let log = LogFile::from_bytes(path, data);
         if log.entries.is_empty() {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog?)"));
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "no MAVLink messages in this file (is it a .tlog or a DataFlash .bin?)"));
         }
         Ok(log)
     }
@@ -168,6 +185,7 @@ impl LogFile {
             entries.push(Entry { time_us, offset: f.offset, sysid, compid, msg_id: f.msg_id, instance: instance(msg), from_gcs });
         }
         scan.changes.sort_unstable();
+        scan.split_missions();
         LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes }
     }
 
@@ -277,6 +295,10 @@ struct Scan {
 struct Transfer {
     sender: u8,
     items: Vec<Option<MissionItem>>,
+    /// Items in the list (MISSION_COUNT).
+    count: usize,
+    /// Items not received yet (so finishing is checked without rescanning `items`).
+    missing: usize,
 }
 
 struct FtpFile {
@@ -287,6 +309,21 @@ struct FtpFile {
 }
 
 impl Scan {
+    /// Each mission list as a download from the vehicle gives it, by the vehicle's firmware as
+    /// the whole log tells it: ArduPilot's has home as item 0; PX4's has no home item and its
+    /// DO_JUMP targets are renumbered to a plan's rows. A vehicle whose firmware the log never
+    /// says is taken as ArduPilot (MCS's default for an unknown vehicle).
+    fn split_missions(&mut self) {
+        for l in self.lists.iter_mut().filter(|l| l.kind == MissionKind::Mission) {
+            let items = &mut l.mission.items;
+            if self.firmware.get(&l.sysid) == Some(&Firmware::Px4) {
+                mcs_mission::jumps_from_px4(items);
+            } else if !items.is_empty() {
+                l.mission.home = Some(items.remove(0));
+            }
+        }
+    }
+
     /// Remember what a sender is; true for a ground station.
     fn note_sender(&mut self, sysid: u8, compid: u8, msg: &MavMessage) -> bool {
         if let MavMessage::HEARTBEAT(hb) = msg {
@@ -310,7 +347,9 @@ impl Scan {
         match msg {
             MavMessage::MISSION_COUNT(c) => {
                 let v = vehicle(c.target_system);
-                let mut tr = Transfer { sender: sysid, items: vec![None; c.count as usize] };
+                let count = usize::from(c.count);
+                // Slots grow as items come (not sized by the count): a count with no items costs nothing.
+                let mut tr = Transfer { sender: sysid, items: Vec::new(), count, missing: count };
                 if c.count == 0 {
                     self.finish_list(t, v, c.mission_type, &mut tr);
                 } else {
@@ -336,8 +375,8 @@ impl Scan {
                     return;
                 }
                 self.params.entry((sysid, compid)).or_default().push(ParamUpdate { time_us: t, param });
-                // The last of a full list.
-                if p.param_count > 0 && p.param_index == p.param_count - 1 {
+                // The last of a full list, or one changed (sent unsolicited, index 65535).
+                if p.param_index == u16::MAX || (p.param_count > 0 && p.param_index == p.param_count - 1) {
                     self.changes.push(t);
                 }
             }
@@ -352,10 +391,18 @@ impl Scan {
         if tr.sender != sender {
             return;
         }
-        if let Some(slot) = tr.items.get_mut(seq as usize) {
+        let seq = usize::from(seq);
+        if seq < tr.count {
+            if tr.items.len() <= seq {
+                tr.items.resize(seq + 1, None);
+            }
+            let slot = &mut tr.items[seq];
+            if slot.is_none() {
+                tr.missing -= 1;
+            }
             *slot = Some(item);
         }
-        if tr.items.iter().all(Option::is_some) {
+        if tr.missing == 0 {
             let mut tr = self.transfers.remove(&key).unwrap();
             self.finish_list(t, vehicle, mt, &mut tr);
         }
@@ -368,13 +415,10 @@ impl Scan {
             MavMissionType::MAV_MISSION_TYPE_RALLY => MissionKind::Rally,
             _ => return,
         };
-        let mut items: Vec<MissionItem> = tr.items.drain(..).flatten().collect();
-        // As a download from the vehicle gives it: ArduPilot's mission has home as item 0.
-        let home = if kind == MissionKind::Mission && self.firmware(vehicle) != Firmware::Px4 && !items.is_empty() {
-            Some(items.remove(0))
-        } else {
-            None
-        };
+        // As the vehicle holds it: home and the jump numbering are sorted out once the whole log
+        // is read (split_missions), as the vehicle's HEARTBEAT can come after the transfer.
+        let items: Vec<MissionItem> = tr.items.drain(..).flatten().collect();
+        let home = None;
         self.lists.push(LoggedList { time_us: t, sysid: vehicle, kind, mission: Mission { home, items } });
         self.changes.push(t);
     }
@@ -806,6 +850,18 @@ mod tests {
     }
 
     #[test]
+    fn a_mission_item_sent_twice_does_not_finish_the_list_early() {
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            (100, VEHICLE, count(3, 255)),
+            (110, VEHICLE, item(0, 255, 41.0)),
+            (120, VEHICLE, item(1, 255, 41.5)),
+            (130, VEHICLE, item(1, 255, 41.5)), // resent
+        ]);
+        assert!(l.mission_at(1, MissionKind::Mission, T0 + 1_000_000).is_none(), "item 2 never came");
+    }
+
+    #[test]
     fn missions_downloaded_and_uploaded_in_the_log_are_found() {
         let l = log(&[
             (0, VEHICLE, hb(0)),
@@ -829,6 +885,30 @@ mod tests {
         assert_eq!(second.items.iter().map(|i| i.x).collect::<Vec<_>>(), vec![42.1, 42.2]);
         assert!(l.mission_at(1, MissionKind::Fence, T0).is_none());
         assert_eq!(l.changes.len(), 2);
+    }
+
+    #[test]
+    fn a_px4_mission_downloaded_before_its_heartbeat_has_no_home_and_plan_jumps() {
+        // PX4: no home item; a jump to its item 0, the waypoint.
+        let jump = MavMessage::MISSION_ITEM_INT(apm::MISSION_ITEM_INT_DATA {
+            seq: 1,
+            target_system: 255,
+            target_component: 190,
+            command: apm::MavCmd::MAV_CMD_DO_JUMP,
+            param1: 0.0,
+            param2: 1.0,
+            ..Default::default()
+        });
+        let px4 = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4,
+            ..Default::default()
+        });
+        let l = log(&[(100, VEHICLE, count(2, 255)), (110, VEHICLE, item(0, 255, 41.0)), (120, VEHICLE, jump), (500, VEHICLE, px4)]);
+        let m = l.mission_at(1, MissionKind::Mission, T0 + 1_000_000).unwrap();
+        assert_eq!(m.home, None);
+        assert_eq!(m.items.len(), 2);
+        assert_eq!(m.items[1].param1, 1.0, "the jump names the plan's first row");
     }
 
     #[test]

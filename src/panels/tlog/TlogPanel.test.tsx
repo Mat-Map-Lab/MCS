@@ -59,10 +59,10 @@ describe("Telemetry Logs tab", () => {
     await start({ pick: "C:\\logs\\flight.tlog" });
     fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
     await waitFor(() => expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\flight.tlog" } }]));
-    // The file dialog opened in the logs folder, for .tlog files.
+    // The file dialog opened in the logs folder, for .tlog and DataFlash .bin files.
     const asked = app.calls.find((c) => c.cmd === "plugin:dialog|open")?.args as { options: { defaultPath: string; filters: { extensions: string[] }[] } };
     expect(asked.options.defaultPath).toBe("C:\\Users\\pilot\\Documents\\MCS\\logs");
-    expect(asked.options.filters[0].extensions).toEqual(["tlog"]);
+    expect(asked.options.filters[0].extensions).toEqual(["tlog", "bin"]);
   });
 
   it("never replaces a live vehicle link with a log", async () => {

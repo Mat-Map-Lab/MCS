@@ -36,6 +36,19 @@ pub const MAX_LEVEL: u32 = 14;
 /// The elevation written where nothing is known (a square still downloading, a void): far
 /// below any ground, so the UI's color ramp makes it transparent.
 pub const NO_DATA: f64 = -12000.0;
+/// The 3D views' terrain (3D map, synthetic vision): the same tiles, around one point only
+/// (`mcstile://localhost/Terrain3d/<lat>,<lon>/z/x/y`, [`TerrainHeatmap::tile_3d`]).
+pub const LAYER_3D: &str = "Terrain3d";
+/// A view at the horizon asks for coarser tiles than a map does: one level more than the
+/// maps' covers [`RADIUS_3D_M`] (a level-8 tile is ~127 km wide at 36° N).
+pub const MIN_LEVEL_3D: u32 = 8;
+/// The 3D views show terrain this far from their point (the vehicle) and no further: beyond
+/// it is a flat plane, and its squares are the only ones read or downloaded.
+pub const RADIUS_3D_M: f64 = 30_000.0;
+/// Over this last stretch of [`RADIUS_3D_M`] the 3D terrain eases into the plane, so its edge
+/// is a gentle slope and never a wall.
+pub const FADE_3D_M: f64 = 5_000.0;
+const EARTH_RADIUS_M: f64 = 6_371_000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
 const TILE_PX: usize = 256;
@@ -54,6 +67,9 @@ pub struct TerrainRange {
     pub min: Option<f64>,
     /// Highest ground sampled, m AMSL; `null` when no terrain in the view is known.
     pub max: Option<f64>,
+    /// Share of the samples (0–1) where terrain is known: below 1, part of the area has none
+    /// (missing, a void, or still downloading).
+    pub known: f64,
     /// Terrain squares the maps showed are still downloading: ask again shortly.
     pub downloading: bool,
     /// Goes up each time downloaded terrain has arrived, or the terrain setting changed: the
@@ -98,6 +114,9 @@ struct Seen {
     z: u32,
     fetch: bool,
     order: (TerrainDataset, Option<TerrainDataset>),
+    /// The height of a square SRTM leaves out as all water: sea level on the maps; `None` (not
+    /// known) in the 3D views, where a lake may be far above the sea.
+    ocean: Option<f64>,
 }
 
 struct Cached {
@@ -146,31 +165,83 @@ impl TerrainHeatmap {
     }
 
     fn seen(&self, k: u32, z: u32) -> Seen {
-        Seen { covers: Vec::new(), tiles: Vec::new(), k, z, fetch: true, order: self.sources.settings().order(TerrainUse::Maps) }
+        let order = self.sources.settings().order(TerrainUse::Maps);
+        Seen { covers: Vec::new(), tiles: Vec::new(), k, z, fetch: true, order, ocean: Some(0.0) }
+    }
+
+    /// As [`Self::seen`], for the 3D views: water SRTM leaves out is not known.
+    fn seen_3d(&self, z: u32) -> Seen {
+        Seen { ocean: None, ..self.seen(detail(z), z) }
     }
 
     /// Tile `z/x/y` (256 px, Web Mercator) as a Terrarium PNG; `None` outside
     /// [`MIN_LEVEL`]..=[`MAX_LEVEL`] or when no terrain under it is known (yet). Missing squares
     /// are downloaded (as every terrain lookup does).
     pub fn tile(&self, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
-        if !(MIN_LEVEL..=MAX_LEVEL).contains(&z) || x >= 1 << z || y >= 1 << z {
+        if z < MIN_LEVEL {
             return None;
         }
+        self.draw(z, x, y, None)
+    }
+
+    /// A tile of the 3D views' terrain ([`LAYER_3D`]) around `focus` (lat, lon), from level
+    /// [`MIN_LEVEL_3D`]: the ground within [`RADIUS_3D_M`], easing over its last [`FADE_3D_M`]
+    /// into a flat plane at the ground's height at the focus ([`Self::plane_3d`]), which is all
+    /// there is beyond (never read or downloaded). Where nothing is known (downloading, a void,
+    /// a square SRTM leaves out as all water: a lake may be far above the sea) it is the plane
+    /// too: no holes or steps. Every tile is drawn, even one wholly beyond.
+    pub fn tile_3d(&self, focus: (f64, f64), z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
+        if z < MIN_LEVEL_3D || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
+            return None;
+        }
+        self.draw(z, x, y, Some((focus, self.plane_3d(focus))))
+    }
+
+    /// The height of the 3D views' plane around `focus`: the ground there (read at one detail,
+    /// so every tile agrees; water SRTM leaves out as the 3D tiles read it), else 0 until it is
+    /// known.
+    pub fn plane_3d(&self, focus: (f64, f64)) -> f64 {
+        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap_lon(focus.1)).unwrap_or(0.0).round()
+    }
+
+    /// `focus`: the 3D views' point and plane height (see [`Self::tile_3d`]).
+    fn draw(&self, z: u32, x: u32, y: u32, focus: Option<((f64, f64), f64)>) -> Option<Vec<u8>> {
+        if z > MAX_LEVEL || x >= 1 << z || y >= 1 << z {
+            return None;
+        }
+        let n = f64::from(1u32 << z);
+        if let Some((f, plane)) = focus {
+            // The tile's nearest point to the focus (close enough at these distances).
+            let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
+            let (west, east) = (f64::from(x) / n * 360.0 - 180.0, f64::from(x + 1) / n * 360.0 - 180.0);
+            // The tile's copy nearest the focus: across the antimeridian it is a world away.
+            let shift = ((f.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
+            let (west, east) = (west + shift, east + shift);
+            if distance_m(f, (f.0.clamp(south, north), f.1.clamp(west, east))) > RADIUS_3D_M {
+                return Some(png_rgb(TILE_PX, TILE_PX, &terrarium(plane).repeat(TILE_PX * TILE_PX)));
+            }
+        }
         let k = detail(z);
-        let world = (TILE_PX as f64) * f64::from(1u32 << z);
+        let world = (TILE_PX as f64) * n;
         let lons: Vec<f64> = (0..TILE_PX).map(|c| ((x as usize * TILE_PX + c) as f64 + 0.5) / world * 360.0 - 180.0).collect();
         let lats: Vec<f64> = (0..TILE_PX).map(|r| mercator_lat(((y as usize * TILE_PX + r) as f64 + 0.5) / world)).collect();
-        let mut seen = self.seen(k, z);
+        let mut seen = if focus.is_some() { self.seen_3d(z) } else { self.seen(k, z) };
         let mut rgb = Vec::with_capacity(TILE_PX * TILE_PX * 3);
         let mut known = false;
         for &lat in &lats {
             for &lon in &lons {
-                let h = self.height_in(&mut seen, lat, lon);
-                known |= h.is_some();
-                rgb.extend_from_slice(&terrarium(h.unwrap_or(NO_DATA)));
+                let Some((f, plane)) = focus else {
+                    let h = self.height_in(&mut seen, lat, lon);
+                    known |= h.is_some();
+                    rgb.extend_from_slice(&terrarium(h.unwrap_or(NO_DATA)));
+                    continue;
+                };
+                let d = distance_m(f, (lat, lon));
+                let h = if d >= RADIUS_3D_M { plane } else { faded(self.height_in(&mut seen, lat, lon).unwrap_or(plane), plane, d) };
+                rgb.extend_from_slice(&terrarium(h));
             }
         }
-        known.then(|| png_rgb(TILE_PX, TILE_PX, &rgb))
+        (known || focus.is_some()).then(|| png_rgb(TILE_PX, TILE_PX, &rgb))
     }
 
     /// The lowest and highest ground in a view (degrees; `west` may be below -180 or `east`
@@ -180,7 +251,7 @@ impl TerrainHeatmap {
     /// this); `downloading` says the view waits for some: ask again shortly.
     pub fn range(&self, west: f64, south: f64, east: f64, north: f64, level: u32) -> TerrainRange {
         let generation = self.settle_pending();
-        let mut out = TerrainRange { min: None, max: None, downloading: false, generation };
+        let mut out = TerrainRange { min: None, max: None, known: 0.0, downloading: false, generation };
         let finite = [west, south, east, north].iter().all(|v| v.is_finite());
         // Further out than the tiles are drawn the view covers too many squares to read (a
         // level-9 view on a large screen is a few degrees across).
@@ -192,18 +263,48 @@ impl TerrainHeatmap {
         let k = detail(level.min(MAX_LEVEL));
         let (south, north) = (south.max(-85.0), north.min(85.0));
         let mut seen = self.seen(k, level.min(MAX_LEVEL));
+        self.sample_range(&mut out, &mut seen, (south, north), (west, east), None);
+        out.downloading = self.waiting();
+        out
+    }
+
+    /// The lowest and highest ground within [`RADIUS_3D_M`] of (`lat`, `lon`): the 3D views' color
+    /// scale, which follows the vehicle. Sampled as [`Self::range`] at the detail of tile `level`
+    /// (from [`MIN_LEVEL_3D`]); squares within the circle start downloading. Water SRTM leaves
+    /// out is not known here, as in [`Self::tile_3d`].
+    pub fn range_around(&self, lat: f64, lon: f64, level: u32) -> TerrainRange {
+        let generation = self.settle_pending();
+        let mut out = TerrainRange { min: None, max: None, known: 0.0, downloading: false, generation };
+        if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
+            let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
+            let dlat = (RADIUS_3D_M / EARTH_RADIUS_M).to_degrees();
+            let dlon = dlat / lat.to_radians().cos();
+            self.sample_range(&mut out, &mut seen, (lat - dlat, lat + dlat), (lon - dlon, lon + dlon), Some((lat, lon)));
+        }
+        out.downloading = self.waiting();
+        out
+    }
+
+    /// Lowest, highest and the share known on a [`RANGE_SAMPLES`]² grid over the box, only the
+    /// points within [`RADIUS_3D_M`] of `circle` when given.
+    fn sample_range(&self, out: &mut TerrainRange, seen: &mut Seen, (south, north): (f64, f64), (west, east): (f64, f64), circle: Option<(f64, f64)>) {
+        let (mut asked, mut found) = (0u32, 0u32);
         for i in 0..RANGE_SAMPLES {
             let lat = south + (north - south) * (i as f64 + 0.5) / RANGE_SAMPLES as f64;
             for j in 0..RANGE_SAMPLES {
-                let lon = wrap_lon(west + (east - west) * (j as f64 + 0.5) / RANGE_SAMPLES as f64);
-                if let Some(h) = self.height_in(&mut seen, lat, lon) {
+                let lon = west + (east - west) * (j as f64 + 0.5) / RANGE_SAMPLES as f64;
+                if circle.is_some_and(|c| distance_m(c, (lat, lon)) > RADIUS_3D_M) {
+                    continue;
+                }
+                asked += 1;
+                if let Some(h) = self.height_in(seen, lat, wrap_lon(lon)) {
+                    found += 1;
                     out.min = Some(out.min.map_or(h, |m| m.min(h)));
                     out.max = Some(out.max.map_or(h, |m| m.max(h)));
                 }
             }
         }
-        out.downloading = self.waiting();
-        out
+        out.known = if asked > 0 { f64::from(found) / f64::from(asked) } else { 0.0 };
     }
 
     /// Ground height at a point: the chosen dataset, else the other where the setting allows.
@@ -239,7 +340,7 @@ impl TerrainHeatmap {
         };
         match cover {
             Cover::Grid(g) => g.sample(lat - f64::from(sq.0), lon - f64::from(sq.1)).map_or(Px::Gap, Px::Height),
-            Cover::Ocean => Px::Height(0.0),
+            Cover::Ocean => seen.ocean.map_or(Px::Gap, Px::Height),
             Cover::Pending => Px::Pending,
             Cover::Unknown => Px::Gap,
         }
@@ -525,6 +626,21 @@ fn wrap_lon(lon: f64) -> f64 {
     (lon + 180.0).rem_euclid(360.0) - 180.0
 }
 
+/// Ground `h` at `d` m from the 3D views' point, eased into the `plane` over the last
+/// [`FADE_3D_M`] of [`RADIUS_3D_M`] (smoothstep: no kink where the easing starts or ends).
+fn faded(h: f64, plane: f64, d: f64) -> f64 {
+    let t = ((d - (RADIUS_3D_M - FADE_3D_M)) / FADE_3D_M).clamp(0.0, 1.0);
+    h + (plane - h) * t * t * (3.0 - 2.0 * t)
+}
+
+/// Great-circle distance between two (lat, lon) points, m.
+fn distance_m(a: (f64, f64), b: (f64, f64)) -> f64 {
+    let (la1, la2) = (a.0.to_radians(), b.0.to_radians());
+    let (dla, dlo) = (la2 - la1, (b.1 - a.1).to_radians());
+    let h = (dla / 2.0).sin().powi(2) + la1.cos() * la2.cos() * (dlo / 2.0).sin().powi(2);
+    2.0 * EARTH_RADIUS_M * h.sqrt().min(1.0).asin()
+}
+
 /// Mapzen Terrarium: height + 32768 = R·256 + G + B/256.
 fn terrarium(h: f64) -> [u8; 3] {
     let v = (h + 32768.0).clamp(0.0, 65535.0 + 255.0 / 256.0);
@@ -685,6 +801,107 @@ mod tests {
         assert_eq!(h.range(10.0, 41.5, 10.5, 41.6, 11).min, None);
         // Too far out to read: no range.
         assert_eq!(h.range(-87.75, 41.5, -87.25, 41.6, 8).min, None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn fades_3d_terrain_into_the_plane() {
+        let edge = RADIUS_3D_M - FADE_3D_M;
+        assert_eq!(faded(500.0, 100.0, 0.0), 500.0);
+        assert_eq!(faded(500.0, 100.0, edge), 500.0);
+        assert!((faded(500.0, 100.0, edge + FADE_3D_M / 2.0) - 300.0).abs() < 1e-9);
+        assert_eq!(faded(500.0, 100.0, RADIUS_3D_M), 100.0);
+        // Steady: never past either end.
+        let mut last = 500.0;
+        for i in 0..=100 {
+            let h = faded(500.0, 100.0, edge + FADE_3D_M * f64::from(i) / 100.0);
+            assert!(h <= last && h >= 100.0);
+            last = h;
+        }
+    }
+
+    #[test]
+    fn reads_3d_terrain_only_within_the_radius() {
+        let (h, dir) = heatmap("3d");
+        std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
+        std::fs::write(dir.join("N41W089.hgt"), ramp_tile()).unwrap();
+        let focus = (41.5, -87.5);
+        let plane = h.plane_3d(focus);
+        assert!((plane - (100.0 + 0.5 * 1200.0)).abs() < 20.0, "{plane}");
+        // Level 12 tile 1050/1522 (lat 41.84…41.90) is ~38 km from the focus: all plane, though
+        // the maps' layer has the ground there; around a focus inside it, it is the ground.
+        assert!(h.tile(12, 1050, 1522).is_some());
+        let far = unpng(&h.tile_3d(focus, 12, 1050, 1522).expect("a tile beyond"));
+        assert!(far.as_chunks::<3>().0.iter().all(|p| unterrarium(p) == plane));
+        let near = unpng(&h.tile_3d((41.87, -87.66), 12, 1050, 1522).unwrap());
+        assert!(near.as_chunks::<3>().0.iter().any(|p| unterrarium(p) != plane));
+        // Level 8 (one below the maps'): tile 65/95 (lon -88.59…-87.19) holds the focus.
+        assert!(h.tile(8, 65, 95).is_none());
+        let rgb = unpng(&h.tile_3d(focus, 8, 65, 95).expect("a level-8 tile"));
+        let world = 256.0 * 256.0;
+        let col = ((focus.1 + 180.0) / 360.0 * world - 65.0 * 256.0) as usize;
+        let row = (0..TILE_PX)
+            .min_by(|&a, &b| {
+                let lat = |r: usize| (mercator_lat((95.0 * 256.0 + r as f64 + 0.5) / world) - focus.0).abs();
+                lat(a).total_cmp(&lat(b))
+            })
+            .unwrap();
+        let at = |r: usize, c: usize| unterrarium(&rgb[(r * TILE_PX + c) * 3..(r * TILE_PX + c) * 3 + 3]);
+        assert!((at(row, col) - (100.0 + 0.5 * 1200.0)).abs() < 20.0, "{}", at(row, col));
+        // The west edge (in N41W089, ~75 km away) is the plane although the file is there.
+        assert_eq!(at(row, 0), plane);
+        // Bad focus or out of levels: nothing.
+        assert!(h.tile_3d((f64::NAN, 0.0), 8, 65, 95).is_none());
+        assert!(h.tile_3d(focus, 7, 32, 47).is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn reads_3d_terrain_across_the_antimeridian() {
+        let (h, dir) = heatmap("3d-wrap");
+        std::fs::write(dir.join("N00E179.hgt"), ramp_tile()).unwrap();
+        // ~11 km west of the antimeridian's far side: level 8 tile 255/127 (lon 178.59…180,
+        // lat 0…1.4) is next to it, not a world away.
+        let focus = (0.5, -179.9);
+        let plane = h.plane_3d(focus);
+        let rgb = unpng(&h.tile_3d(focus, 8, 255, 127).expect("a tile"));
+        assert!(rgb.as_chunks::<3>().0.iter().any(|p| unterrarium(p) > plane + 50.0));
+        // A focus past ±180 (a view panned around the world) is the same place.
+        std::fs::write(dir.join("N00W180.hgt"), ramp_tile()).unwrap();
+        assert_eq!(h.plane_3d((0.5, 180.1)), h.plane_3d((0.5, -179.9)));
+        assert!(h.plane_3d((0.5, 180.1)) > 0.0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn water_srtm_leaves_out_is_sea_level_on_the_maps_only() {
+        let (h, dir) = heatmap("ocean");
+        // A lake may be far above the sea: the 3D views leave it to the plane (and the range).
+        let ocean = |mut seen: Seen| {
+            seen.covers.push(((0, 0), Cover::Ocean));
+            h.height_in(&mut seen, 0.5, 0.5)
+        };
+        assert_eq!(ocean(h.seen(0, 12)), Some(0.0));
+        assert_eq!(ocean(h.seen_3d(12)), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn finds_the_range_within_the_radius() {
+        let (h, dir) = heatmap("around");
+        std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
+        // 30 km at 41.5° N is ±0.36° of longitude: 100 m + 1 m per 3" east of -88°.
+        let r = h.range_around(41.5, -87.5, 12);
+        let (min, max) = (r.min.unwrap(), r.max.unwrap());
+        assert!((min - (100.0 + 0.14 * 1200.0)).abs() < 30.0, "{min}");
+        assert!((max - (100.0 + 0.86 * 1200.0)).abs() < 30.0, "{max}");
+        assert_eq!(r.known, 1.0);
+        // Half the circle over a square that isn't there: half known.
+        let half = h.range_around(41.5, -87.0, 12);
+        assert!((half.known - 0.5).abs() < 0.1, "{}", half.known);
+        assert_eq!(h.range_around(f64::NAN, 0.0, 12).known, 0.0);
+        // The maps' range says how much of the view is known too.
+        assert_eq!(h.range(-87.75, 41.5, -87.25, 41.6, 11).known, 1.0);
         let _ = std::fs::remove_dir_all(dir);
     }
 

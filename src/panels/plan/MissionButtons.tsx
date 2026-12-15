@@ -1,20 +1,35 @@
-// Read / Write (vehicle) and Load / Save (.waypoints file) for whichever list is being edited
-// (mission, fence or rally points), plus KML import. Used by the Mission panel's toolbar (so
-// they also work from the DATA screen).
-import { open, save } from "@tauri-apps/plugin-dialog";
+// Read / Write (vehicle) for whichever list is being edited (mission, fence or rally points), and
+// the plan's files: Load (a .mission file: the whole plan; a .waypoints file: the lists in it),
+// Save / Save as (.mission, mission/planFile.ts), Export (Mission Planner's .waypoints files),
+// Load KML. Used by the Mission panel's toolbar (so they also work from the DATA screen).
+import { useEffect, useRef, useState } from "react";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
-import { PLANNER } from "../../core/platform";
+import { PLANNER, WEB } from "../../core/platform";
+import { canWriteBack } from "../../web/files";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
-import type { Mission, MissionKind } from "../../core/types";
+import type { ExportFormat, Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
-import { docStore, kindNoun, loadMission, markSaved, requestPlanFit, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
+import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan, setPaths } from "../../mission/planFile";
+import { docStore, kindNoun, loadMission, markSavedAt, requestPlanFit, savePoint, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
 
-const FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
+const PLAN_EXTENSIONS = ["mission", "plan", "waypoints", "txt", "fence", "rally"];
+/** Flight logs: their mission (DataFlash), or the lists transferred (telemetry). PC only. */
+const LOG_EXTENSIONS = ["bin", "log", "tlog"];
+const OPEN_FILTERS = [
+  { name: "Plans and waypoint files", extensions: PLANNER ? PLAN_EXTENSIONS : [...PLAN_EXTENSIONS, ...LOG_EXTENSIONS] },
+  { name: "MCS plan", extensions: ["mission"] },
+  { name: "QGroundControl plan", extensions: ["plan"] },
+  { name: "Waypoint files (Mission Planner)", extensions: ["waypoints", "txt", "fence", "rally"] },
+  ...(PLANNER ? [] : [{ name: "Flight logs (the mission in them)", extensions: LOG_EXTENSIONS }]),
+];
+const PLAN_FILTERS = [{ name: "MCS plan", extensions: ["mission"] }];
+const WAYPOINT_FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
 const DEFAULT_NAME: Record<MissionKind, string> = { mission: "mission.waypoints", fence: "fence.waypoints", rally: "rally.waypoints" };
 
 /** Run an action; on failure log it and show a toast (in the window the click came from). */
@@ -80,23 +95,40 @@ export function MissionButtons(props: {
     runMissionAction(`Read ${noun}`, async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode), e.currentTarget.ownerDocument);
   const write = () =>
     runMissionAction(`Write ${noun}`, async () => {
+      const at = savePoint(mode);
       await writeToVehicle(vehicle!.sysid, toMission(mode), mode);
-      markSaved(mode);
+      markSavedAt(mode, at);
     });
-  const loadFile = (e: React.MouseEvent) =>
-    runMissionAction("Load file", async () => {
-      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+  const linked = useStore(planFileStore);
+  // In a browser a file opened (or a name kept from an earlier visit) can't be written back:
+  // Save asks, as Save as does, unless the save picker gave this page that very file. Asked
+  // again when Save runs (opening a file of that name since drops it without a re-render).
+  const writable = (path: string | null) => (path && (!WEB || canWriteBack(path)) ? path : null);
+  const planFile = writable(linked);
+  const loadFile = (e: React.MouseEvent) => {
+    const doc = e.currentTarget.ownerDocument;
+    return runMissionAction("Load file", async () => {
+      const path = await open({ filters: OPEN_FILTERS, multiple: false, directory: false });
       if (typeof path !== "string") return;
-      loadWaypointsFile(await api.missionLoadFile(path), mode, path);
-    }, e.currentTarget.ownerDocument);
+      const f = await api.planLoadFile(path);
+      if (f.kind === "plan") openPlan(f.plan, path);
+      else if (f.kind === "qgc") showLosses(importQgcPlan(f.plan, f.warnings, path), doc);
+      else {
+        loadWaypointsFile(f.mission, mode, path);
+        if (f.kind === "log") showLosses(f.warnings, doc);
+      }
+    }, doc);
+  };
+  const saveAs = async () => {
+    const path = await save({ filters: PLAN_FILTERS, defaultPath: linked ? fileName(linked) : "plan.mission" });
+    if (path) await savePlan(path);
+  };
   const saveFile = (e: React.MouseEvent) =>
-    runMissionAction("Save file", async () => {
-      const path = await save({ filters: FILTERS, defaultPath: DEFAULT_NAME[mode] });
-      if (!path) return;
-      await api.missionSaveFile(path, toMission(mode));
-      markSaved(mode);
-      logMessage(`Saved ${noun} to ${path}`);
+    runMissionAction("Save", () => {
+      const to = writable(planFileStore.get());
+      return to ? savePlan(to) : saveAs();
     }, e.currentTarget.ownerDocument);
+  const saveFileAs = (e: React.MouseEvent) => runMissionAction("Save as", saveAs, e.currentTarget.ownerDocument);
   if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
@@ -134,16 +166,108 @@ export function MissionButtons(props: {
       )}
       {show !== "vehicle" && (
         <>
-          <button onClick={loadFile} title={`Open a .waypoints file (mission, fence or rally points: each goes to its own list)`}>
+          <button onClick={loadFile} title={`Open a .mission file (the whole plan), a QGroundControl .plan file, a .waypoints file (mission, fence or rally points: each goes to its own list)${PLANNER ? "" : ", or a flight log (.bin, .tlog: the mission in it)"}`}>
             {c ? "Load" : "Load file…"}
           </button>
-          <button onClick={saveFile} title={`Save the ${noun} to a .waypoints file (Mission Planner format)`}>
-            {c ? "Save" : "Save file…"}
+          <button
+            onClick={saveFile}
+            title={planFile ? `Save the whole plan (mission, fence, rally points, surveys, overlays) to ${planFile}` : "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"}
+          >
+            Save
           </button>
+          <button onClick={saveFileAs} title="Save the whole plan to another .mission file, which Save then writes to">
+            {c ? "Save as" : "Save as…"}
+          </button>
+          <ExportMenu kind={mode} />
           <LoadKmlButton compact={c} />
         </>
       )}
     </>
+  );
+}
+
+/** What a file format couldn't hold (a .plan file's survey, the overlays…): one toast, also in
+ *  Messages. */
+function showLosses(warnings: string[], doc: Document) {
+  if (warnings.length) toast(warnings.join(" "), { severity: "warn", doc, ms: 12000 });
+}
+
+/** "Export ▾": other programs' files. One list as a .waypoints file, or all three as a set
+ *  (.waypoints, .fence, .rally). The menu opens under the button, or over it near the window's
+ *  bottom edge. */
+export function ExportMenu({ kind }: { kind: MissionKind }) {
+  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!at) return;
+    const doc = ref.current?.ownerDocument ?? document;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setAt(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
+    doc.addEventListener("mousedown", close);
+    doc.addEventListener("keydown", esc);
+    return () => {
+      doc.removeEventListener("mousedown", close);
+      doc.removeEventListener("keydown", esc);
+    };
+  }, [at]);
+  const noun = kindNoun(kind);
+  const run = (e: React.MouseEvent, what: string, fn: () => Promise<unknown>) => {
+    const doc = e.currentTarget.ownerDocument;
+    setAt(null);
+    void runMissionAction(what, fn, doc);
+  };
+  const exportOne = async () => {
+    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: DEFAULT_NAME[kind] });
+    if (path) await exportList(kind, path);
+  };
+  const exportAs = (format: ExportFormat, ext: string, doc: Document) => async () => {
+    const plan = planFileStore.get();
+    const base = plan ? fileName(plan).replace(/\.mission$/i, "") : "plan";
+    const path = await save({ filters: [{ name: format === "qgc" ? "QGroundControl plan" : "Google Earth", extensions: [ext] }], defaultPath: `${base}.${ext}` });
+    if (path) showLosses(await exportPlan(format, path), doc);
+  };
+  const exportSet = async () => {
+    const plan = planFileStore.get();
+    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
+    if (!path) return;
+    // The save dialog asked about the file picked; the set's other files are written too.
+    const others = Object.values(setPaths(path)).filter((p) => p !== path);
+    const there = await api.planFilesExisting(others);
+    if (there.length && !(await ask(`${there.map(fileName).join(" and ")} already ${there.length === 1 ? "exists" : "exist"}. Replace ${there.length === 1 ? "it" : "them"}?`, { title: "Export", kind: "warning" }))) return;
+    await exportMissionPlannerSet(path);
+  };
+  return (
+    <div className="file-export" ref={ref}>
+      <button
+        onClick={(e) => {
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          const win = e.currentTarget.ownerDocument.defaultView ?? window;
+          setAt(r.bottom + 180 > win.innerHeight ? { left: r.left, bottom: win.innerHeight - r.top + 2 } : { left: r.left, top: r.bottom + 2 });
+        }}
+        title="Save Mission Planner .waypoints files (surveys become plain waypoints; locks and overlays aren't in them)"
+      >
+        Export ▾
+      </button>
+      {at && (
+        <div className="settings-menu file-export-menu" style={{ left: at.left, top: at.top ?? "auto", bottom: at.bottom ?? "auto" }}>
+          <button className="settings-item" onClick={(e) => run(e, `Export ${noun}`, exportOne)} title={`The ${noun} only, as one .waypoints file`}>
+            This list ({noun}) as .waypoints…
+          </button>
+          <button className="settings-item" onClick={(e) => run(e, "Export for Mission Planner", exportSet)} title="Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally">
+            Mission Planner set (.waypoints, .fence, .rally)…
+          </button>
+          <button className="settings-item" onClick={(e) => run(e, "Export for QGroundControl", exportAs("qgc", "plan", e.currentTarget.ownerDocument))} title="Mission, fence and rally points in one QGroundControl .plan file">
+            QGroundControl plan (.plan)…
+          </button>
+          <button className="settings-item" onClick={(e) => run(e, "Export to Google Earth", exportAs("kml", "kml", e.currentTarget.ownerDocument))} title="The mission's path, the fence and the rally points, to look at in Google Earth (on the ground: no altitudes)">
+            Google Earth (.kml)…
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

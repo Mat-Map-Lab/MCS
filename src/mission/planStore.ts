@@ -7,12 +7,13 @@ import { getSetting, setSetting, useSetting } from "../core/settings";
 import { createStore, useStore } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
-import type { Mission, MissionItem, MissionKind } from "../core/types";
+import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
 import { distanceM } from "../core/fields";
 import { type Family, PLANE, commandDef, familyOf, getField, isPositional, setField } from "./catalog";
 import { type LegAttr, type LockAttr, type SolveEdit, type SolvePoint, altOffsets, solve } from "./constraints";
 import { FRAME_TERRAIN } from "./geo";
 import { wrapLon } from "./greatCircle";
+import { overlayStore } from "./overlays";
 import { type LatLon, type Stop, shortestStops } from "./route";
 import type { Survey } from "./survey";
 import { type RowMaker, normalizeSurveyRows, surveyWays, withWholeBlocks } from "./surveyRows";
@@ -23,11 +24,11 @@ export interface PlanItem extends MissionItem {
   /** Fence polygons: the polygon this vertex belongs to (UI only; on the vehicle a polygon is
    *  a run of vertices whose P1 is the vertex count, which `normalizeFence` keeps right). */
   poly?: number;
-  /** Mission: what is locked on this row (UI only, like `poly`: not sent or saved). See
-   *  mission/constraints.ts for what each means. */
+  /** Mission: what is locked on this row (editor state: kept in .mission files, never sent or
+   *  in .waypoints files). See mission/constraints.ts for what each means. */
   locks?: LockAttr[];
-  /** Mission: the survey this row belongs to (UI only, like `poly`): its block of rows is made
-   *  from the survey's settings and shown as one row (mission/surveyRows.ts). */
+  /** Mission: the survey this row belongs to (kept in .mission files, never sent): its block of
+   *  rows is made from the survey's settings and shown as one row (mission/surveyRows.ts). */
   survey?: number;
 }
 
@@ -78,10 +79,24 @@ function normalize<T extends MissionItem>(it: T): T {
 // ---------------------------------------------------------------- documents
 /** Selection of just `uid` (or nothing). */
 const one = (uid: number | null): Pick<PlanState, "selected" | "selection"> => ({ selected: uid, selection: uid === null ? [] : [uid] });
+/** Name and notes of the plan (a .mission file's; nothing edits them yet). */
+export const planMetaStore = createStore({ name: "", notes: "" });
+/** What a whole plan holds beside its lists: kept with the mission's undo step when a plan file
+ *  replaces it all, so undo brings back the plan as it was. */
+interface WholePlan {
+  overlays: MapOverlay[];
+  meta: { name: string; notes: string };
+}
+const wholePlan = (): WholePlan => ({ overlays: overlayStore.get(), meta: planMetaStore.get() });
+const putWholePlan = (w: WholePlan) => {
+  overlayStore.set(w.overlays);
+  planMetaStore.set(w.meta);
+};
 interface Snapshot {
   home: PlanHome | null;
   items: PlanItem[];
   surveys?: Survey[];
+  whole?: WholePlan;
 }
 const snapshot = (s: PlanState): Snapshot => ({ home: s.home, items: s.items, surveys: s.surveys });
 interface Doc {
@@ -152,11 +167,12 @@ const syncHistory = () => {
   historyStore.set({ canUndo: d.past.length > 0, canRedo: d.future.length > 0 });
 };
 
-/** Save the current state for undo (call before a change; drags call it once at drag start). */
-export function checkpoint(kind: MissionKind = active()) {
+/** Save the current state for undo (call before a change; drags call it once at drag start).
+ *  `whole`: the overlays, name and notes too (a plan file replacing them). */
+export function checkpoint(kind: MissionKind = active(), whole = false) {
   const d = docs[kind];
   const s = d.store.get();
-  d.past.push(snapshot(s));
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
   if (d.past.length > HISTORY) d.past.shift();
   d.future.length = 0;
   syncHistory();
@@ -257,8 +273,10 @@ export function undo(kind: MissionKind = active()) {
   if (!prev) return;
   epoch++;
   const s = d.store.get();
-  d.future.push(snapshot(s));
-  d.store.set({ ...s, ...prev, dirty: true });
+  const { whole, ...lists } = prev;
+  d.future.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.store.set({ ...s, ...lists, dirty: true });
+  if (whole) putWholePlan(whole);
   syncHistory();
 }
 
@@ -268,8 +286,10 @@ export function redo(kind: MissionKind = active()) {
   if (!next) return;
   epoch++;
   const s = d.store.get();
-  d.past.push(snapshot(s));
-  d.store.set({ ...s, ...next, dirty: true });
+  const { whole, ...lists } = next;
+  d.past.push({ ...snapshot(s), ...(whole ? { whole: wholePlan() } : {}) });
+  d.store.set({ ...s, ...lists, dirty: true });
+  if (whole) putWholePlan(whole);
   syncHistory();
 }
 
@@ -358,16 +378,58 @@ export function toMission(kind: MissionKind = active()): Mission {
   };
 }
 
+/** Replace a list with one from a plan (.mission) file, not marked changed. `history`: "clear"
+ *  for the plan kept from the last run (mission/planAutosave.ts: its history starts empty),
+ *  "keep" for a file the user opened (one undo step takes the list back, as `loadMission`). The
+ *  rows keep their locks and survey tags; a survey's rows are not made again (the next edit of
+ *  the mission does that). */
+export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[], history: "clear" | "keep" = "clear") {
+  const d = docs[kind];
+  // The mission's step holds the overlays, name and notes too (applyPlanFile replaces them).
+  if (history === "keep") checkpoint(kind, kind === "mission");
+  else {
+    d.past.length = 0;
+    d.future.length = 0;
+  }
+  epoch++;
+  const rows = items.map(withUid);
+  d.store.set({
+    ...d.store.get(),
+    home: kind === "mission" ? home && normalize(home) : null,
+    items: kind === "fence" ? normalizeFence(assignPolygons(rows)) : rows,
+    ...(kind === "mission" ? { surveys: surveys?.length ? surveys : undefined } : {}),
+    ...one(null),
+    dirty: false,
+  });
+  syncHistory();
+}
+
 export function markSaved(kind: MissionKind = active()) {
   const store = docs[kind].store;
   store.set({ ...store.get(), dirty: false });
 }
 
+/** What a list holds now (its rows, home and surveys; a selection isn't part of it), to tell
+ *  after a save whether it changed meanwhile. */
+export type SavePoint = { home: unknown; items: unknown; surveys: unknown };
+export function savePoint(kind: MissionKind): SavePoint {
+  const s = docs[kind].store.get();
+  return { home: s.home, items: s.items, surveys: s.surveys };
+}
+
+/** Mark a list saved only if it still holds what it did at `at`: an edit made while its file
+ *  was being written isn't in the file, so the list stays unsaved. */
+export function markSavedAt(kind: MissionKind, at: SavePoint) {
+  const now = savePoint(kind);
+  if (now.home === at.home && now.items === at.items && now.surveys === at.surveys) markSaved(kind);
+}
+
 // ---------------------------------------------------------------- jump targets
-/** Mission sequence number of items[0]: ArduPilot counts home as item 0, PX4 has no home item.
- *  (On ArduPilot this makes a jump target equal the row number shown in the table.) */
+/** The number a DO_JUMP target gives items[0]: always 1, the row number the table shows, as
+ *  ArduPilot counts (home is item 0) on every vehicle. Rust renumbers for PX4, which has no home
+ *  item, only where a mission moves to or from a PX4 vehicle or its log (mcs_mission::jumps_from_px4). */
 export function firstSeq(): number {
-  return vehicleStore.get()?.firmware === "Px4" ? 0 : 1;
+  return 1;
 }
 
 /**
@@ -865,7 +927,7 @@ export function appendItems(items: (MissionItem & { poly?: number })[], kind: Mi
 // Lock a waypoint's lat / lon / alt or a leg's distance / bearing / climb angle (the table's
 // lock buttons); typed values and map drags are then solved (mission/constraints.ts) so every
 // lock still holds and the rest moves as little as it can. Home is never moved by the solver,
-// only by the user. Locks are editor state: not uploaded, not in .waypoints files.
+// only by the user. Locks are editor state: not uploaded, not in .waypoints files (kept in .mission).
 export type { LegAttr, LockAttr } from "./constraints";
 /** A row of the mission table: an item (uid) or home. */
 export type RowKey = number | "home";

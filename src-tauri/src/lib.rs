@@ -528,7 +528,18 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
             (heatmap.tile(z, x, y).map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
         }
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
-        None => (None, ""),
+        // The 3D views' terrain around one point: `Terrain3d/<lat>,<lon>/z/x/y`.
+        None => match parts.as_slice() {
+            [terrain_heatmap::LAYER_3D, focus, z, x, y] => {
+                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
+                let tile = match (focus, z.parse(), x.parse(), y.parse()) {
+                    (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
+                    _ => None,
+                };
+                (tile.map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
+            }
+            _ => (None, ""),
+        },
     };
     let builder = Response::builder().header("Access-Control-Allow-Origin", "*");
     match tile {
@@ -877,6 +888,13 @@ pub fn run() {
                     std::thread::sleep(Duration::from_millis(1500));
                     let (description, playback) = (cfg.describe(), cfg.is_playback());
                     if let Err(e) = hub.connect(cfg) {
+                        // A log that can't be read leaves a link opened meanwhile open, and a
+                        // wait for one that dropped (RECONNECTING, Stop waiting): neither is
+                        // reported as disconnected (the log says why).
+                        if hub.link_config().is_some() || hub.link_status().reconnecting {
+                            log::warn!("auto-connect {description}: {e}");
+                            return;
+                        }
                         forward_event(&handle, HubEvent::Link(LinkStatus {
                             link: hub.link_id(),
                             connected: false,
@@ -1002,11 +1020,19 @@ pub fn run() {
             plan::mission_download,
             plan::mission_upload,
             plan::kml_load_file,
-            plan::mission_load_file,
+            plan::plan_load_file,
+            plan::plan_save_file,
+            plan::plan_export,
             plan::mission_save_file,
+            plan::plan_restore,
+            plan::plan_startup_file,
+            plan::plan_files_existing,
+            plan::plan_autosave,
+            plan::plan_keep_aside,
             plan::terrain_elevations,
             plan::terrain_at,
             plan::terrain_range,
+            plan::terrain_range_around,
             plan::change_altitude,
             plan::fly_to,
             set_data_dir,

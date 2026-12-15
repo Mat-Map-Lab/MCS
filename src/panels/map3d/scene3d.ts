@@ -1,0 +1,296 @@
+// The 3D Flight Map's own drawing (a MapLibre custom layer): the vehicle, its trail and the
+// mission path at their altitudes, which a map's lines can't do (they lie on the ground).
+// Altitudes are multiplied by the terrain's exaggeration, as the terrain is, so the vehicle stays
+// where it is relative to the hills. Coordinates are sent relative to the vehicle (float32 holds
+// world Mercator coordinates only to a few meters: the vehicle would shake up close).
+import { type CustomLayerInterface, type CustomRenderMethodInput, type Map as MlMap, MercatorCoordinate } from "maplibre-gl";
+import type { VehicleClass } from "../../core/types";
+import { vehicleModel } from "./models3d";
+import type { Pose } from "./motion";
+import { project } from "./waypoints3d";
+
+/** lon, lat, m AMSL */
+export type Point3 = [number, number, number];
+
+// The vehicle model: a color per vertex (lighting worked out on the CPU), one alpha for all.
+const MESH_VS = `#version 300 es
+uniform mat4 u_m;
+in vec3 a_pos;
+in vec3 a_col;
+out vec3 v_col;
+void main() { v_col = a_col; gl_Position = u_m * vec4(a_pos, 1.0); }`;
+const MESH_FS = `#version 300 es
+precision mediump float;
+uniform float u_alpha;
+in vec3 v_col;
+out vec4 o;
+void main() { o = vec4(v_col, u_alpha); }`;
+const FS = `#version 300 es
+precision mediump float;
+uniform vec4 u_color;
+out vec4 o;
+void main() { o = u_color; }`;
+// Lines: each vertex carries its segment's two ends and is pushed sideways in screen space, so a
+// line keeps its width in pixels from any angle (a flat ribbon would vanish edge-on).
+const LINE_VS = `#version 300 es
+uniform mat4 u_m;
+uniform vec2 u_vp;     // viewport, pixels
+uniform float u_width; // line width, pixels
+in vec3 a_a;
+in vec3 a_b;
+in float a_end;  // 0: this vertex is at a, 1: at b
+in float a_side; // -1 or 1
+void main() {
+  vec4 a = u_m * vec4(a_a, 1.0);
+  vec4 b = u_m * vec4(a_b, 1.0);
+  // An end behind the camera is moved along the segment to just in front of it.
+  const float NEAR = 1e-6;
+  if (a.w < NEAR && b.w >= NEAR) a = mix(a, b, (NEAR - a.w) / (b.w - a.w));
+  else if (b.w < NEAR && a.w >= NEAR) b = mix(b, a, (NEAR - b.w) / (a.w - b.w));
+  vec4 p = a_end < 0.5 ? a : b;
+  // The segment's direction in pixels, its normal, then back to clip units.
+  vec2 d = (b.xy / b.w - a.xy / a.w) * u_vp;
+  d = dot(d, d) > 0.0 ? normalize(d) : vec2(1.0, 0.0);
+  vec2 off = vec2(-d.y, d.x) * u_width / u_vp; // half the width each side, in NDC (2 per viewport)
+  gl_Position = p + vec4(off * a_side * p.w, 0.0, 0.0);
+}`;
+
+/** Map data colors (not UI chrome): the same in every theme. */
+const TRAIL = [0.85, 0.2, 0.75, 0.9];
+/** The 2D maps' mission path color (#ffe14d, missionOverlay.ts). */
+const MISSION = [1.0, 225 / 255, 77 / 255, 0.9];
+const DROP = [1.0, 0.85, 0.1, 0.6];
+/** Waypoint stalks (down to the ground): the markers' yellow, fainter. */
+const STALK = [1.0, 0.88, 0.3, 0.45];
+/** Line widths, in screen pixels; the vehicle's size, in screen pixels at the vehicle. */
+const LINE_PX = 3;
+const DROP_PX = 1.5;
+const VEHICLE_PX = 44;
+/** Light for the model: from above, a little from the south-west (north, east, down; unit). */
+const LIGHT = (() => {
+  const [n, e, d] = [0.35, 0.3, -1];
+  const l = Math.hypot(n, e, d);
+  return [n / l, e / l, d / l];
+})();
+/** Parts behind the terrain (lines and the model) are still drawn, this much fainter. */
+const HIDDEN_ALPHA = 0.35;
+
+export class Scene3d implements CustomLayerInterface {
+  readonly id = "scene3d";
+  readonly type = "custom" as const;
+  readonly renderingMode = "3d" as const;
+  pose: Pose | null = null;
+  /** Which model the vehicle is drawn with. */
+  vehicleClass: VehicleClass = "plane";
+  /** Off in the cockpit view (the camera is inside it). */
+  showVehicle = true;
+  trail: Point3[] = [];
+  /** The mission's points (markers and their stalks). */
+  mission: Point3[] = [];
+  /** The mission's line: polylines, with a gap where a point's height isn't known. */
+  missionPath: Point3[][] = [];
+  /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
+   * its place on screen every frame. */
+  showMarks = false;
+  /** Each mission point's place on screen, CSS pixels (null: behind the camera). */
+  onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
+  extra: { lines: Point3[][]; color: number[] }[] = [];
+  private map: MlMap | null = null;
+  private gl: WebGL2RenderingContext | null = null;
+  private meshProg: WebGLProgram | null = null;
+  private lineProg: WebGLProgram | null = null;
+  private buf: WebGLBuffer | null = null;
+
+  onAdd(map: MlMap, gl: WebGLRenderingContext | WebGL2RenderingContext) {
+    this.map = map;
+    const g = gl as WebGL2RenderingContext;
+    this.gl = g;
+    const sh = (type: number, src: string) => {
+      const s = g.createShader(type)!;
+      g.shaderSource(s, src);
+      g.compileShader(s);
+      return s;
+    };
+    const link = (vs: string, fs: string) => {
+      const p = g.createProgram()!;
+      g.attachShader(p, sh(g.VERTEX_SHADER, vs));
+      g.attachShader(p, sh(g.FRAGMENT_SHADER, fs));
+      g.linkProgram(p);
+      return p;
+    };
+    this.meshProg = link(MESH_VS, MESH_FS);
+    this.lineProg = link(LINE_VS, FS);
+    this.buf = g.createBuffer();
+  }
+
+  onRemove() {
+    if (this.gl) {
+      this.gl.deleteProgram(this.meshProg);
+      this.gl.deleteProgram(this.lineProg);
+      this.gl.deleteBuffer(this.buf);
+    }
+    this.gl = this.map = null;
+  }
+
+  render(gl: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
+    const g = gl as WebGL2RenderingContext;
+    const map = this.map;
+    const origin = this.pose ?? (this.mission[0] ? { lon: this.mission[0][0], lat: this.mission[0][1], alt: this.mission[0][2] } : null);
+    if (!map || !this.meshProg || !this.lineProg || !origin) return;
+    const ex = map.getTerrain()?.exaggeration ?? 1;
+    const o = MercatorCoordinate.fromLngLat([origin.lon, origin.lat], 0);
+    const unit = o.meterInMercatorCoordinateUnits();
+    // Mercator → relative to the origin; z (altitude) in Mercator units too. x is the copy of the
+    // world nearest the origin (across the antimeridian a point is a world width away).
+    const rel = (lon: number, lat: number, alt: number): [number, number, number] => {
+      const c = MercatorCoordinate.fromLngLat([lon, lat], 0);
+      return [nearestCopy(c.x - o.x), c.y - o.y, alt * ex * unit];
+    };
+    // Meters per screen pixel at the map's center (the vehicle in chase view).
+    const mpp = (156543.03 * Math.cos((origin.lat * Math.PI) / 180)) / 2 ** map.getZoom();
+
+    // Mercator (0..1) coordinates → clip space.
+    const m = args.defaultProjectionData.mainMatrix as ArrayLike<number>;
+    const mo = new Float32Array(16);
+    for (let i = 0; i < 12; i++) mo[i] = m[i];
+    for (let r = 0; r < 4; r++) mo[12 + r] = m[r] * o.x + m[4 + r] * o.y + m[12 + r];
+
+    g.enable(g.BLEND);
+    g.blendFunc(g.SRC_ALPHA, g.ONE_MINUS_SRC_ALPHA);
+    g.bindBuffer(g.ARRAY_BUFFER, this.buf);
+    g.enable(g.DEPTH_TEST);
+
+    // Lines: always seen. The parts in front of the terrain first, then the hidden parts fainter
+    // (they pass only where the terrain is nearer, so nothing is drawn twice).
+    const lp = this.lineProg;
+    g.useProgram(lp);
+    g.uniformMatrix4fv(g.getUniformLocation(lp, "u_m"), false, mo);
+    const attrs = ([["a_a", 3, 0], ["a_b", 3, 3], ["a_end", 1, 6], ["a_side", 1, 7]] as const).map(([name, size, off]) => {
+      const loc = g.getAttribLocation(lp, name);
+      g.enableVertexAttribArray(loc);
+      g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
+      return loc;
+    });
+    g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
+    const lines: [number[], number[], number][] = [
+      [segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX],
+      [segments([this.showVehicle || !this.pose ? this.trail.map((p) => rel(...p)) : behindCamera(this.trail.map((p) => rel(...p)), this.pose, this.pose.alt * ex * unit)]), TRAIL, LINE_PX],
+      ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
+    ];
+    if (this.showMarks) {
+      const stalks: [number, number, number][][] = [];
+      for (const [lon, lat, alt] of this.mission) {
+        const ground = map.queryTerrainElevation([lon, lat]);
+        if (ground !== null) stalks.push([rel(lon, lat, alt), [...rel(lon, lat, 0).slice(0, 2), ground * unit] as [number, number, number]]);
+      }
+      lines.push([segments(stalks), STALK, DROP_PX]);
+      const canvas = map.getCanvas();
+      this.onMarks?.(this.mission.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.pose) {
+      const v = this.pose;
+      const ground = map.queryTerrainElevation([v.lon, v.lat]);
+      if (ground !== null) lines.push([segments([[[0, 0, v.alt * ex * unit], [0, 0, ground * unit]]]), DROP, DROP_PX]);
+    }
+    for (const [hidden, func] of [[false, g.LEQUAL], [true, g.GREATER]] as const) {
+      g.depthFunc(func);
+      g.depthMask(!hidden);
+      for (const [verts, color, px] of lines) {
+        if (!verts.length) continue;
+        g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
+        g.uniform1f(g.getUniformLocation(lp, "u_width"), px * devicePixelRatio);
+        g.uniform4fv(g.getUniformLocation(lp, "u_color"), hidden ? [color[0], color[1], color[2], color[3] * HIDDEN_ALPHA] : color);
+        g.drawArrays(g.TRIANGLES, 0, verts.length / 8);
+      }
+    }
+    g.depthMask(true);
+    for (const loc of attrs) g.disableVertexAttribArray(loc);
+
+    // The vehicle: always seen, as the 2D map's icon (fainter behind the terrain).
+    if (this.pose && this.showVehicle) {
+      const mp = this.meshProg;
+      g.useProgram(mp);
+      g.uniformMatrix4fv(g.getUniformLocation(mp, "u_m"), false, mo);
+      const verts = vehicleMesh(this.vehicleClass, this.pose, VEHICLE_PX * mpp, ex, unit);
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
+      const locs = ([["a_pos", 0], ["a_col", 3]] as const).map(([name, off]) => {
+        const loc = g.getAttribLocation(mp, name);
+        g.enableVertexAttribArray(loc);
+        g.vertexAttribPointer(loc, 3, g.FLOAT, false, 24, off * 4);
+        return loc;
+      });
+      // The faint pass first: against the terrain only (after the full pass the model's own far
+      // side would pass too and show through it).
+      for (const [hidden, func] of [[true, g.GREATER], [false, g.LEQUAL]] as const) {
+        g.depthFunc(func);
+        g.depthMask(!hidden);
+        g.uniform1f(g.getUniformLocation(mp, "u_alpha"), hidden ? HIDDEN_ALPHA : 1);
+        g.drawArrays(g.TRIANGLES, 0, verts.length / 6);
+      }
+      g.depthMask(true);
+      for (const loc of locs) g.disableVertexAttribArray(loc);
+    }
+    g.disable(g.BLEND);
+  }
+}
+
+/** The trail in the cockpit view: its newest points come from telemetry, a little ahead of the
+ * smoothed pose the camera sits at, and were drawn as a stub in front of it. Drops them from the
+ * end while they are ahead of the camera (points across relative to it, heights from sea level:
+ * `camZ` is the camera's, in the same units; older points ahead, as on a loiter, stay). */
+export function behindCamera(pts: [number, number, number][], pose: { yaw: number; pitch: number }, camZ: number): [number, number, number][] {
+  const [y, p] = [(pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180];
+  // Forward: x east, y south (Mercator), z up.
+  const f = [Math.cos(p) * Math.sin(y), -Math.cos(p) * Math.cos(y), Math.sin(p)];
+  let n = pts.length;
+  while (n > 0 && pts[n - 1][0] * f[0] + pts[n - 1][1] * f[1] + (pts[n - 1][2] - camZ) * f[2] > 0) n--;
+  return n === pts.length ? pts : pts.slice(0, n);
+}
+
+/** A Mercator x difference (a world is 1 wide) as the one to the nearest copy of the world. */
+export function nearestCopy(dx: number): number {
+  return dx - Math.round(dx);
+}
+
+/** Two triangles per segment of each polyline, widened on screen by the line shader: per vertex
+ * the segment's ends a and b, which end it sits at, and its side (8 floats). */
+export function segments(polylines: [number, number, number][][]): number[] {
+  const out: number[] = [];
+  for (const pts of polylines) {
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const [a, b] = [pts[i], pts[i + 1]];
+      const v = (end: number, side: number) => out.push(...a, ...b, end, side);
+      v(0, 1); v(0, -1); v(1, 1);
+      v(0, -1); v(1, -1); v(1, 1);
+    }
+  }
+  return out;
+}
+
+/** The vehicle's model `size` m long, turned by the attitude and lit: per vertex x, y, z (relative to
+ * the vehicle, Mercator units) and r, g, b. */
+function vehicleMesh(cls: VehicleClass, v: Pose, size: number, ex: number, unit: number): number[] {
+  const [r, p, y] = [v.roll, v.pitch, v.yaw].map((d) => (d * Math.PI) / 180);
+  const [cr, sr, cp, sp, cy, sy] = [Math.cos(r), Math.sin(r), Math.cos(p), Math.sin(p), Math.cos(y), Math.sin(y)];
+  // Body (x forward, y right, z down) → north, east, down: roll, then pitch, then yaw.
+  const ned = ([bx, by, bz]: [number, number, number]): [number, number, number] => [
+    cp * cy * bx + (sr * sp * cy - cr * sy) * by + (cr * sp * cy + sr * sy) * bz,
+    cp * sy * bx + (sr * sp * sy + cr * cy) * by + (cr * sp * sy - sr * cy) * bz,
+    -sp * bx + sr * cp * by + cr * cp * bz,
+  ];
+  const out: number[] = [];
+  for (const t of vehicleModel(cls)) {
+    const [a, b, c] = t.p.map(ned);
+    // Face normal; either side may face the camera, so the light counts on both.
+    const [u, w] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]];
+    const nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const len = Math.hypot(nrm[0], nrm[1], nrm[2]) || 1;
+    const lit = 0.45 + 0.55 * Math.abs((nrm[0] * LIGHT[0] + nrm[1] * LIGHT[1] + nrm[2] * LIGHT[2]) / len);
+    for (const [n, e, d] of [a, b, c]) {
+      // Mercator y grows southward; altitude is exaggerated as the terrain is.
+      out.push(e * size * unit, -n * size * unit, (v.alt * ex - d * size) * unit, t.c[0] * lit, t.c[1] * lit, t.c[2] * lit);
+    }
+  }
+  return out;
+}

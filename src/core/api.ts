@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -112,8 +112,22 @@ export const api = {
   missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
   missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
-  missionLoadFile: (path: string) => call("mission_load_file", { path }),
+  /** A plan file: a .mission (the whole plan) or a .waypoints file, told apart by its contents. */
+  planLoadFile: (path: string) => call("plan_load_file", { path }),
+  /** Save the whole plan as a .mission file. */
+  planSaveFile: (path: string, plan: PlanFile) => call("plan_save_file", { path, plan }),
+  /** Export the plan as a QGroundControl .plan or a Google Earth .kml file: what it couldn't hold. */
+  planExport: (path: string, plan: PlanFile, format: ExportFormat, vehicle: QgcVehicle) => call("plan_export", { path, plan, format, vehicle }),
+  /** Which of these files exist. */
+  planFilesExisting: (paths: string[]) => call("plan_files_existing", { paths }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
+  /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
+  planRestore: () => call("plan_restore"),
+  /** A .mission file MCS was started with (double-clicked, Open with), once; null if none. */
+  planStartupFile: () => call("plan_startup_file"),
+  /** Keep the plan for the next run (`%LOCALAPPDATA%\MCS\plan.mission`). */
+  planAutosave: (plan: PlanFile) => call("plan_autosave", { plan }),
+  planKeepAside: (plan: PlanFile) => call("plan_keep_aside", { plan }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the
    *  vehicle's acceptance. */
   changeAltitude: (sysid: number, alt: number, frame: number) => call("change_altitude", { sysid, alt, frame }),
@@ -201,6 +215,8 @@ export const api = {
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
     call("terrain_range", { west, south, east, north, level }),
+  /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
+  terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
   setDataDir: (dir: string | null) => call("set_data_dir", { dir }),
   /** Which terrain answers ground heights, and where the other fills gaps (core/terrainSource.ts). */

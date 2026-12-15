@@ -20,6 +20,19 @@ pub enum Firmware {
     Unknown,
 }
 
+impl Firmware {
+    /// The firmware an ArduPilot banner text names ("ArduPlane V4.5.7 (…)", logged in a .bin's MSG).
+    pub fn from_banner(banner: &str) -> Firmware {
+        match banner {
+            b if b.starts_with("ArduPlane") => Firmware::ArduPlane,
+            b if b.starts_with("ArduCopter") => Firmware::ArduCopter,
+            b if b.starts_with("ArduRover") || b.starts_with("Rover V") => Firmware::ArduRover,
+            b if b.starts_with("ArduSub") => Firmware::ArduSub,
+            _ => Firmware::Unknown,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub struct ModeInfo {
