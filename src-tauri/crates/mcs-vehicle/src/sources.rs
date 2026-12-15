@@ -1319,9 +1319,13 @@ impl Sources {
     /// A readout's or source's value now, when it is a known number (crate::graphs). `v` is the
     /// live state, not a snapshot.
     pub fn number(&self, id: &str, v: &VehicleState) -> Option<f64> {
-        // Only a snapshot has the targets and the synthetic airspeed (worked out, with their
-        // freshness, when it is taken).
-        let snapshot = matches!(id, "targetAlt" | "targetAirspeed" | "syntheticAirspeed").then(|| v.snapshot());
+        // Only a snapshot has the targets, the synthetic airspeed and whether the terrain report
+        // is stale (worked out, with their freshness, when it is taken).
+        let fresh_only = matches!(
+            id,
+            "targetAlt" | "targetAirspeed" | "syntheticAirspeed" | "terrainHeight" | "heightAboveTerrain" | "gimbalLat" | "gimbalLon"
+        );
+        let snapshot = fresh_only.then(|| v.snapshot());
         let v = snapshot.as_ref().unwrap_or(v);
         let x = if readouts::READOUTS.iter().any(|r| r.id == id) {
             readouts::value(id, v)
@@ -1391,6 +1395,20 @@ mod tests {
             let mode = if armed { apm::MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { apm::MavModeFlag::empty() };
             self.hear(MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { base_mode: mode, ..Default::default() }));
         }
+    }
+
+    #[test]
+    fn graphs_leave_out_a_stale_terrain_report() {
+        let mut r = Rig::new();
+        let report = apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height: 42.0, ..Default::default() };
+        r.hear(MavMessage::TERRAIN_REPORT(report));
+        assert_eq!(r.s.number("heightAboveTerrain", &r.v), Some(42.0));
+        assert_eq!(r.s.number("terrainHeight", &r.v), Some(180.0));
+        // The same numbers, never reported (so as old as reports that paused): none.
+        let mut old = VehicleState::new(1, 1);
+        old.terrain = r.v.terrain;
+        assert_eq!(r.s.number("heightAboveTerrain", &old), None);
+        assert_eq!(r.s.number("terrainHeight", &old), None);
     }
 
     #[test]
