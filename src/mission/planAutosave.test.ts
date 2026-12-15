@@ -70,7 +70,7 @@ describe("restore", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(saves()).toEqual([]);
     // As it came: the file written back is the file read.
-    expect(pa.toPlanFile()).toEqual(KEPT);
+    expect((await import("./planFile")).toPlanFile()).toEqual(KEPT);
   });
 
   it("leaves a list that already has the vehicle's in it", async () => {

@@ -70,7 +70,7 @@ describe("every setting has a place", () => {
       "map.overlays", "map.sectional", "map.type", "map.view", "net.migrated.v1", "params.favourites", "params.groupTab", "params.groups",
       "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
-      "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
+      "plan.family", "plan.fenceTool", "plan.file", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "relay.config.v1", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "speech.alerts.v1", "speech.voice.v1", "system.keepAwake", "system.page", "theme.current.v1",

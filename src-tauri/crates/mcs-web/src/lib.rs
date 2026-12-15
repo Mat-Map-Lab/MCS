@@ -23,6 +23,8 @@ pub fn call(command: &str, input: &[u8]) -> String {
         "wpfile_write" => serde_json::from_slice::<Mission>(input)
             .map_err(|e| format!("not a mission: {e}"))
             .and_then(|m| json(&wpfile::write(&m))),
+        // input: a .mission or .waypoints file. ok: LoadedFile.
+        "plan_load" => missionfile::parse_any(&String::from_utf8_lossy(input)).and_then(|f| json(&f)),
         // input: a .mission file. ok: PlanFile.
         "missionfile_parse" => missionfile::parse(&String::from_utf8_lossy(input)).and_then(|p| json(&p)),
         // input: PlanFile (JSON). ok: the .mission file's text.
@@ -115,6 +117,8 @@ mod tests {
         let file = ok("missionfile_write", plan.to_string().as_bytes());
         assert!(file.as_str().unwrap().contains("\"generator\": \"MCS web planner\""));
         assert_eq!(ok("missionfile_parse", file.as_str().unwrap().as_bytes()), plan);
+        assert_eq!(ok("plan_load", file.as_str().unwrap().as_bytes()), serde_json::json!({ "kind": "plan", "plan": plan }));
+        assert_eq!(ok("plan_load", text.as_bytes())["kind"], "waypoints");
     }
 
     #[test]

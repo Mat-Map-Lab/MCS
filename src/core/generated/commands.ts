@@ -32,6 +32,7 @@ import type { JoystickConfig } from "./JoystickConfig";
 import type { JoystickSnapshot } from "./JoystickSnapshot";
 import type { LinkConfig } from "./LinkConfig";
 import type { LinkStatus } from "./LinkStatus";
+import type { LoadedFile } from "./LoadedFile";
 import type { LogDocs } from "./LogDocs";
 import type { LogLevel } from "./LogLevel";
 import type { LogLine } from "./LogLine";
@@ -142,7 +143,6 @@ export interface Commands {
   mavlink_inspector: { args: { open: Array<InspectorKey> }; result: InspectorSnapshot };
   mission_catalog: { args: { }; result: Catalog };
   mission_download: { args: { sysid: number; kind: MissionKind }; result: Mission };
-  mission_load_file: { args: { path: string }; result: Mission };
   mission_save_file: { args: { path: string; mission: Mission }; result: void };
   mission_upload: { args: { sysid: number; kind: MissionKind; mission: Mission }; result: void };
   modes_for: { args: { firmware: Firmware }; result: Array<ModeInfo> };
@@ -169,7 +169,9 @@ export interface Commands {
   params_load_file: { args: { path: string }; result: Array<[string, number]> };
   params_save_file: { args: { path: string; params: Array<[string, number]> }; result: void };
   plan_autosave: { args: { plan: PlanFile }; result: void };
+  plan_load_file: { args: { path: string }; result: LoadedFile };
   plan_restore: { args: { }; result: PlanRestore };
+  plan_save_file: { args: { path: string; plan: PlanFile }; result: void };
   plugin_add: { args: { dir: string }; result: PluginInfo };
   plugin_cancel: { args: { id: string }; result: void };
   plugin_marker_moved: { args: { id: string; marker: string; lat: number; lon: number }; result: void };

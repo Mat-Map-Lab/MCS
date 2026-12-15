@@ -95,6 +95,7 @@ export type { JoystickSnapshot } from "./JoystickSnapshot";
 export type { LinkComponent } from "./LinkComponent";
 export type { LinkConfig } from "./LinkConfig";
 export type { LinkStatus } from "./LinkStatus";
+export type { LoadedFile } from "./LoadedFile";
 export type { LockAttr } from "./LockAttr";
 export type { LogDocs } from "./LogDocs";
 export type { LogFormat } from "./LogFormat";

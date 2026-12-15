@@ -5,49 +5,24 @@
 // user's own file: keeping it doesn't mark a list saved.
 import { api } from "../core/api";
 import { getSetting, isSettingSaved, removeSettings } from "../core/settings";
-import type { LockAttr, MapOverlay, MissionItem, PlanFile, PlanRestore, PlanRow } from "../core/types";
+import type { MapOverlay, MissionKind, PlanFile, PlanRestore } from "../core/types";
 import { toast } from "../shell/toast";
 import { overlayStore } from "./overlays";
-import { docStore, restoreDoc } from "./planStore";
+import { applyPlanFile, toPlanFile } from "./planFile";
+import { docStore } from "./planStore";
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings } from "./survey";
 
 /** At most one save this long after a change (a drag sends many changes). */
 export const SAVE_DELAY_MS = 1000;
 
-/** What the editor keeps with a row, without its UI-only ids (uid, poly). */
-function toRow({ uid: _uid, poly: _poly, locks, survey, ...it }: MissionItem & { uid?: number; poly?: number; locks?: readonly LockAttr[]; survey?: number }): PlanRow {
-  return { ...it, ...(locks?.length ? { locks: [...locks] } : {}), ...(survey !== undefined ? { survey } : {}) };
-}
-
-/** Name and notes of the kept plan (nothing edits them yet): written back as they came. */
-let meta = { name: "", notes: "" };
-
-/** The plan as it is now, as a .mission file holds it. */
-export function toPlanFile(): PlanFile {
-  const m = docStore("mission").get();
-  return {
-    ...meta,
-    home: m.home && toRow(m.home),
-    mission: m.items.map(toRow),
-    fence: docStore("fence").get().items.map(toRow),
-    rally: docStore("rally").get().items.map(toRow),
-    surveys: m.surveys ?? [],
-    overlays: overlayStore.get(),
-  };
-}
-
 /** Put the kept plan back. A list that already has something in it (the vehicle's, read on a
  *  connect that came first; vehicleMission.ts) or was changed is left as it is. */
 export function restorePlan(p: PlanFile) {
-  meta = { name: p.name, notes: p.notes };
-  const empty = (k: "mission" | "fence" | "rally") => {
+  const empty = (k: MissionKind) => {
     const s = docStore(k).get();
-    return !s.dirty && s.items.length === 0 && !(s.surveys?.length);
+    return !s.dirty && s.items.length === 0 && !s.surveys?.length && (k !== "mission" || !overlayStore.get().length);
   };
-  if (empty("mission")) restoreDoc("mission", p.home, p.mission, p.surveys);
-  if (empty("fence")) restoreDoc("fence", null, p.fence);
-  if (empty("rally")) restoreDoc("rally", null, p.rally);
-  if (!overlayStore.get().length) overlayStore.set(p.overlays);
+  applyPlanFile(p, "clear", empty);
 }
 
 // ---------------------------------------------------------------- settings of older versions

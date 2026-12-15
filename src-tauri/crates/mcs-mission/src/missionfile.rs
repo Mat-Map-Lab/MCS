@@ -266,6 +266,29 @@ pub fn parse(text: &str) -> Result<PlanFile, String> {
     PlanFile::deserialize(&value).map_err(|e| format!("damaged .mission file: {e}"))
 }
 
+/// What a plan file the user opened turned out to be (`parse_any`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LoadedFile {
+    /// A `.mission` file: the whole plan.
+    Plan { plan: PlanFile },
+    /// A `.waypoints` (QGC WPL 110) file, whatever its extension (Mission Planner saves missions,
+    /// fences and rally points alike in it): one or more of the lists.
+    Waypoints { mission: crate::Mission },
+}
+
+/// A file opened as a plan, told apart by its contents (not its name): a `.mission` file is
+/// JSON, anything else is read as a `.waypoints` file.
+pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if text.trim_start().starts_with('{') {
+        parse(text).map(|plan| LoadedFile::Plan { plan })
+    } else {
+        crate::wpfile::parse(text).map(|mission| LoadedFile::Waypoints { mission })
+    }
+}
+
 /// The text of a `.mission` file for `plan`; `generator` says what wrote it ("MCS 0.5.0").
 pub fn write(plan: &PlanFile, generator: &str) -> String {
     let env = Envelope { format: FORMAT, version: VERSION, generator, plan };
@@ -370,6 +393,17 @@ mod tests {
         assert_eq!(p.rally.len(), 1);
         assert_eq!(p.surveys[0].settings, SurveySettings::default());
         assert!(p.mission.is_empty() && p.home.is_none());
+    }
+
+    #[test]
+    fn opened_files_are_told_apart_by_contents() {
+        let plan = write(&sample(), "MCS test");
+        assert_eq!(parse_any(&plan).unwrap(), LoadedFile::Plan { plan: sample() });
+        assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), LoadedFile::Plan { plan: sample() });
+        let wpl = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t1.0\t2.0\t3.0\t1\n";
+        assert!(matches!(parse_any(wpl).unwrap(), LoadedFile::Waypoints { mission } if mission.home.is_some()));
+        assert!(parse_any("{\"fileType\":\"Plan\"}").unwrap_err().contains("not a .mission file"));
+        assert!(parse_any("hello").unwrap_err().contains(".waypoints"));
     }
 
     #[test]

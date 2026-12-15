@@ -358,13 +358,18 @@ export function toMission(kind: MissionKind = active()): Mission {
   };
 }
 
-/** Put a list back as it was kept (mission/planAutosave.ts, at startup): not an edit, so no
- *  undo step and not marked changed, and its history starts empty. The rows keep their locks and
- *  survey tags; a survey's rows are not made again (the next edit of the mission does that). */
-export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[]) {
+/** Replace a list with one from a plan (.mission) file, not marked changed. `history`: "clear"
+ *  for the plan kept from the last run (mission/planAutosave.ts: its history starts empty),
+ *  "keep" for a file the user opened (one undo step takes the list back, as `loadMission`). The
+ *  rows keep their locks and survey tags; a survey's rows are not made again (the next edit of
+ *  the mission does that). */
+export function restoreDoc(kind: MissionKind, home: PlanHome | null, items: (MissionItem & Pick<PlanItem, "locks" | "survey">)[], surveys?: Survey[], history: "clear" | "keep" = "clear") {
   const d = docs[kind];
-  d.past.length = 0;
-  d.future.length = 0;
+  if (history === "keep") checkpoint(kind);
+  else {
+    d.past.length = 0;
+    d.future.length = 0;
+  }
   epoch++;
   const rows = items.map(withUid);
   d.store.set({

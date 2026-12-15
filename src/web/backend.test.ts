@@ -25,18 +25,25 @@ describe("web planner backend", () => {
     answer = () => Promise.resolve(null);
   });
 
-  it("parses a picked .waypoints file with mcs-web", async () => {
+  it("reads a picked plan file (.mission or .waypoints) with mcs-web", async () => {
     const path = addPickedFile("plan.waypoints", new TextEncoder().encode("QGC WPL 110\n"));
-    answer = () => Promise.resolve(EMPTY);
-    expect(await call("mission_load_file", { path })).toEqual(EMPTY);
+    answer = () => Promise.resolve({ kind: "waypoints", mission: EMPTY });
+    expect(await call("plan_load_file", { path })).toEqual({ kind: "waypoints", mission: EMPTY });
     const [command, bytes] = calls[0];
-    expect([command, new TextDecoder().decode(bytes as Uint8Array)]).toEqual(["wpfile_parse", "QGC WPL 110\n"]);
+    expect([command, new TextDecoder().decode(bytes as Uint8Array)]).toEqual(["plan_load", "QGC WPL 110\n"]);
+  });
+
+  it("saves the plan as a .mission file", async () => {
+    const plan = { name: "", notes: "", home: null, mission: [], fence: [], rally: [], surveys: [], overlays: [] };
+    answer = () => Promise.resolve("{}\n");
+    await call("plan_save_file", { path: "field.mission", plan });
+    expect(calls[0]).toEqual(["missionfile_write", JSON.stringify(plan)]);
   });
 
   it("names the file in a parse error", async () => {
     const path = addPickedFile("bad.waypoints", new TextEncoder().encode("hello"));
     answer = () => Promise.reject("not a .waypoints file");
-    await expect(call("mission_load_file", { path })).rejects.toBe("bad.waypoints: not a .waypoints file");
+    await expect(call("plan_load_file", { path })).rejects.toBe("bad.waypoints: not a .waypoints file");
   });
 
   it("saves through the save picker's file", async () => {

@@ -164,6 +164,8 @@ export const NOT_IN_PROFILES = [
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
+  // The .mission file the plan is linked to: a path on this PC.
+  "plan.file",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

@@ -1,0 +1,146 @@
+// Component test: the Mission panel's file buttons (PLAN and the DATA Mission tab share them).
+// Load takes a .mission file (the whole plan, undoable) or a .waypoints file; Save writes the
+// whole plan to the plan's file, asking for one only the first time; Save as always asks; Export
+// writes Mission Planner's files (one list, or the set of three).
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { MissionItem, PlanFile } from "../../core/types";
+import { type App, startApp } from "../../test/harness";
+
+let app: App;
+let ps: typeof import("../../mission/planStore");
+let pf: typeof import("../../mission/planFile");
+let ov: typeof import("../../mission/overlays");
+/** What the open / save dialogs answer next (a path, or null: cancelled). */
+let picked: string | null = null;
+/** What plan_load_file answers. */
+let loaded: unknown = null;
+
+const wp = (command: number, x: number, z = 100): MissionItem => ({ command, frame: 3, param1: command === 5001 ? 3 : 0, param2: 0, param3: 0, param4: 0, x, y: -87, z, autocontinue: true });
+const FILE: PlanFile = {
+  name: "Field",
+  notes: "",
+  home: { ...wp(16, 40, 200), frame: 0 },
+  mission: [{ ...wp(16, 40.1), locks: ["alt"] }],
+  fence: [0, 1, 2].map((i) => ({ ...wp(5001, 40 + i / 100, 0), frame: 0 })),
+  rally: [wp(5100, 40.2, 80)],
+  surveys: [],
+  overlays: [{ id: 1, name: "Edge", file: "edge.kml", color: "#fff", visible: true, shapes: [] }],
+};
+
+beforeEach(async () => {
+  localStorage.clear();
+  picked = null;
+  loaded = null;
+  app = await startApp({
+    connected: false,
+    reply: (cmd) => {
+      if (cmd === "plugin:dialog|open" || cmd === "plugin:dialog|save") return picked;
+      if (cmd === "plan_load_file") return loaded;
+      return undefined;
+    },
+  });
+  ps = await import("../../mission/planStore");
+  pf = await import("../../mission/planFile");
+  ov = await import("../../mission/overlays");
+  const { catalogStore } = await import("../../mission/catalog");
+  const cmd = (id: number, kind: "mission" | "fence" | "rally") => ({ id, name: `C${id}`, description: "", kind, vehicles: 0xffff, hasLocation: true, hasAlt: true, params: [] });
+  catalogStore.set({ fields: [], commands: [cmd(16, "mission"), cmd(5001, "fence"), cmd(5100, "rally")] });
+  const { MissionButtons } = await import("./MissionButtons");
+  render(<MissionButtons compact show="file" />);
+});
+afterEach(cleanup);
+
+const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const dialogs = () => app.calls.filter((c) => c.cmd.startsWith("plugin:dialog|")).map((c) => c.cmd);
+const click = async (name: string | RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name }));
+  await new Promise((r) => setTimeout(r, 0));
+};
+
+describe("Load", () => {
+  it("a .mission file replaces the whole plan and becomes the plan's file; undo takes a list back", async () => {
+    ps.addItem(wp(16, 1), true, "mission");
+    picked = "C:\\plans\\field.mission";
+    loaded = { kind: "plan", plan: FILE };
+    await click("Load");
+    await waitFor(() => expect(ps.planStore.get().items.map((i) => i.x)).toEqual([40.1]));
+    expect(ps.planStore.get().items[0].locks).toEqual(["alt"]);
+    expect(ps.fenceStore.get().items).toHaveLength(3);
+    expect(ps.rallyStore.get().items).toHaveLength(1);
+    expect(ov.overlayStore.get().map((o) => o.name)).toEqual(["Edge"]);
+    expect(pf.planFileStore.get()).toBe("C:\\plans\\field.mission");
+    expect(ps.planStore.get().dirty).toBe(false);
+    ps.undo("mission");
+    expect(ps.planStore.get().items.map((i) => i.x)).toEqual([1]);
+  });
+
+  it("a .waypoints file loads its lists and leaves the plan's file alone", async () => {
+    pf.planFileStore.set("C:\\plans\\field.mission");
+    picked = "C:\\plans\\fence.waypoints";
+    loaded = { kind: "waypoints", mission: { home: null, items: FILE.fence } };
+    await click("Load");
+    await waitFor(() => expect(ps.fenceStore.get().items).toHaveLength(3));
+    expect(pf.planFileStore.get()).toBe("C:\\plans\\field.mission");
+  });
+});
+
+describe("Save", () => {
+  it("asks for a file the first time, then writes there without asking; every list is saved", async () => {
+    ps.addItem(wp(16, 1), true, "mission");
+    ps.addItem(wp(5100, 2), true, "rally");
+    picked = "C:\\plans\\new.mission";
+    await click("Save");
+    await waitFor(() => expect(sent("plan_save_file")).toHaveLength(1));
+    expect(dialogs()).toEqual(["plugin:dialog|save"]);
+    expect(sent("plan_save_file")[0].path).toBe("C:\\plans\\new.mission");
+    expect((sent("plan_save_file")[0].plan as PlanFile).rally.map((r) => r.x)).toEqual([2]);
+    expect([ps.planStore.get().dirty, ps.rallyStore.get().dirty]).toEqual([false, false]);
+    ps.addItem(wp(16, 3), true, "mission");
+    await click("Save");
+    await waitFor(() => expect(sent("plan_save_file")).toHaveLength(2));
+    expect(dialogs()).toHaveLength(1);
+    expect(sent("plan_save_file")[1].path).toBe("C:\\plans\\new.mission");
+  });
+
+  it("Save as always asks, and the new file is the plan's file; cancelling writes nothing", async () => {
+    pf.planFileStore.set("C:\\plans\\a.mission");
+    await click("Save as");
+    await waitFor(() => expect(dialogs()).toHaveLength(1));
+    expect(sent("plan_save_file")).toEqual([]);
+    picked = "C:\\plans\\b.mission";
+    await click("Save as");
+    await waitFor(() => expect(sent("plan_save_file")).toHaveLength(1));
+    expect(pf.planFileStore.get()).toBe("C:\\plans\\b.mission");
+  });
+});
+
+describe("Export", () => {
+  it("writes the Mission Planner set: three files with one name", async () => {
+    ps.addItem(wp(16, 1), true, "mission");
+    picked = "C:\\plans\\field.waypoints";
+    await click("Export ▾");
+    await click(/Mission Planner set/);
+    await waitFor(() => expect(sent("mission_save_file")).toHaveLength(3));
+    expect(sent("mission_save_file").map((a) => a.path)).toEqual(["C:\\plans\\field.waypoints", "C:\\plans\\field.fence", "C:\\plans\\field.rally"]);
+    expect(screen.queryByText(/Mission Planner set/)).toBeNull(); // the menu closed
+  });
+
+  it("writes one list as a .waypoints file", async () => {
+    ps.addItem(wp(16, 1), true, "mission");
+    picked = "C:\\plans\\only.waypoints";
+    await click("Export ▾");
+    await click(/This list/);
+    await waitFor(() => expect(sent("mission_save_file")).toHaveLength(1));
+    expect(sent("mission_save_file")[0].path).toBe("C:\\plans\\only.waypoints");
+    expect(ps.planStore.get().dirty).toBe(false);
+  });
+});
+
+describe("set names", () => {
+  it("come from any plan or waypoint file name", () => {
+    expect(pf.setPaths("C:\\p\\a.mission")).toEqual({ mission: "C:\\p\\a.waypoints", fence: "C:\\p\\a.fence", rally: "C:\\p\\a.rally" });
+    expect(pf.setPaths("a.TXT").fence).toBe("a.fence");
+    expect(pf.setPaths("a.b").mission).toBe("a.b.waypoints");
+  });
+});

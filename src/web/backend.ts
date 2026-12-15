@@ -5,7 +5,7 @@
 // way the desktop app refuses one that can't run, and the UI shows that as it would there.
 import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
-import type { Catalog, Mission, PlanFile, Shape, TilePolicy } from "../core/generated";
+import type { Catalog, LoadedFile, PlanFile, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
 import { setTerrainOnline, terrainAt } from "./terrain";
 import { wasmCall } from "./wasm";
@@ -17,9 +17,10 @@ type Handlers = { [K in Cmd]?: (args: Commands[K]["args"]) => Promise<Commands[K
 const NO_COMMERCIAL: TilePolicy = { commercialDownloads: false, lockedOff: true };
 
 const handlers: Handlers = {
-  // PLAN: the catalog, .waypoints and KML files (crates/mcs-web, as src-tauri/src/plan.rs does).
+  // PLAN: the catalog, .mission, .waypoints and KML files (crates/mcs-web, as src-tauri/src/plan.rs does).
   mission_catalog: () => wasmCall<Catalog>("mission_catalog"),
-  mission_load_file: ({ path }) => wasmCall<Mission>("wpfile_parse", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
+  plan_load_file: ({ path }) => wasmCall<LoadedFile>("plan_load", readBytes(path)).catch((e) => Promise.reject(`${path}: ${e}`)),
+  plan_save_file: async ({ path, plan }) => writeFile(path, await wasmCall<string>("missionfile_write", JSON.stringify(plan))),
   mission_save_file: async ({ path, mission }) => writeFile(path, await wasmCall<string>("wpfile_write", JSON.stringify(mission))),
   // The plan kept across visits (mission/planAutosave.ts): a .mission file in the browser's storage.
   plan_restore: () => restorePlan(),

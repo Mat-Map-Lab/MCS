@@ -112,7 +112,10 @@ export const api = {
   missionDownload: (sysid: number, kind: MissionKind) => call("mission_download", { sysid, kind }),
   missionUpload: (sysid: number, kind: MissionKind, mission: Mission) => call("mission_upload", { sysid, kind, mission }),
   kmlLoadFile: (path: string) => call("kml_load_file", { path }),
-  missionLoadFile: (path: string) => call("mission_load_file", { path }),
+  /** A plan file: a .mission (the whole plan) or a .waypoints file, told apart by its contents. */
+  planLoadFile: (path: string) => call("plan_load_file", { path }),
+  /** Save the whole plan as a .mission file. */
+  planSaveFile: (path: string, plan: PlanFile) => call("plan_save_file", { path, plan }),
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
   /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
   planRestore: () => call("plan_restore"),

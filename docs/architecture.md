@@ -282,6 +282,7 @@ src/                    web UI (TypeScript/React)
                         profile (the route sampled over the ground for the Mission Graph; ground lookups
                         shared with the table: terrainLegs `useGroundLookup` / `groundAt`),
                         vehicleMission (mission on the vehicle, auto-read on connect),
+                        planFile (the plan as a .mission file: Load / Save / Export, the linked file),
                         planAutosave (the plan kept across restarts as a .mission file)
   sim/                  SITL status store (+ log)
   plugins/              pluginStore (the plugin list, runs, progress events), pageBridge (a plugin page's

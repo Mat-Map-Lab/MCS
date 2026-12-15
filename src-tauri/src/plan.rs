@@ -10,7 +10,7 @@ use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalog};
 use mcs_map::srtm::Terrain;
 use mcs_map::terrain_heatmap::TerrainRange;
-use mcs_vehicle::missionfile::{self, PlanFile};
+use mcs_vehicle::missionfile::{self, LoadedFile, PlanFile};
 use mcs_vehicle::wpfile;
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -121,18 +121,36 @@ pub async fn fly_to(state: State<'_, AppState>, sysid: u8, lat: f64, lon: f64, a
     result?
 }
 
-/// `.waypoints` files hold missions, fences and rally points alike (as Mission Planner writes
-/// them, with a home line first).
+/// A plan file the user opened: a `.mission` file (the whole plan) or a `.waypoints` file
+/// (missions, fences and rally points alike, as Mission Planner writes them, home line first),
+/// told apart by its contents.
 #[tauri::command]
-pub async fn mission_load_file(path: String) -> Result<Mission, String> {
-    let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
-    wpfile::parse(&text).map_err(|e| format!("{path}: {e}"))
+pub async fn plan_load_file(path: String) -> Result<LoadedFile, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
+        missionfile::parse_any(&text).map_err(|e| format!("{path}: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Save the whole plan as a `.mission` file.
+#[tauri::command]
+pub async fn plan_save_file(path: String, plan: PlanFile) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::write(&path, missionfile::write(&plan, GENERATOR)).map_err(|e| format!("{path}: {e}"))
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
 pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), String> {
     std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}"))
 }
+
+/// What wrote a `.mission` file ("MCS 0.5.0").
+const GENERATOR: &str = concat!("MCS ", env!("CARGO_PKG_VERSION"));
 
 /// Where the plan is kept between runs: `%LOCALAPPDATA%\MCS\plan.mission`, or `MCS_PLAN_FILE`
 /// (driving MCS from a script, so the user's own plan is never touched).
@@ -181,7 +199,7 @@ pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
         std::fs::create_dir_all(dir).map_err(err)?;
     }
     let tmp = path.with_extension("mission.new");
-    std::fs::write(&tmp, missionfile::write(plan, concat!("MCS ", env!("CARGO_PKG_VERSION")))).map_err(err)?;
+    std::fs::write(&tmp, missionfile::write(plan, GENERATOR)).map_err(err)?;
     std::fs::rename(&tmp, path).map_err(err)
 }
 

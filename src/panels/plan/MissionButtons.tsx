@@ -1,6 +1,8 @@
-// Read / Write (vehicle) and Load / Save (.waypoints file) for whichever list is being edited
-// (mission, fence or rally points), plus KML import. Used by the Mission panel's toolbar (so
-// they also work from the DATA screen).
+// Read / Write (vehicle) for whichever list is being edited (mission, fence or rally points), and
+// the plan's files: Load (a .mission file: the whole plan; a .waypoints file: the lists in it),
+// Save / Save as (.mission, mission/planFile.ts), Export (Mission Planner's .waypoints files),
+// Load KML. Used by the Mission panel's toolbar (so they also work from the DATA screen).
+import { useEffect, useRef, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
 import { PLANNER } from "../../core/platform";
@@ -9,12 +11,19 @@ import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
+import { exportList, exportMissionPlannerSet, fileName, openPlan, planFileStore, savePlan } from "../../mission/planFile";
 import { docStore, kindNoun, loadMission, markSaved, requestPlanFit, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
 
-const FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
+const OPEN_FILTERS = [
+  { name: "Plans and waypoint files", extensions: ["mission", "waypoints", "txt", "fence", "rally"] },
+  { name: "MCS plan", extensions: ["mission"] },
+  { name: "Waypoint files (Mission Planner)", extensions: ["waypoints", "txt", "fence", "rally"] },
+];
+const PLAN_FILTERS = [{ name: "MCS plan", extensions: ["mission"] }];
+const WAYPOINT_FILTERS = [{ name: "Waypoint files", extensions: ["waypoints", "txt"] }];
 const DEFAULT_NAME: Record<MissionKind, string> = { mission: "mission.waypoints", fence: "fence.waypoints", rally: "rally.waypoints" };
 
 /** Run an action; on failure log it and show a toast (in the window the click came from). */
@@ -83,20 +92,22 @@ export function MissionButtons(props: {
       await writeToVehicle(vehicle!.sysid, toMission(mode), mode);
       markSaved(mode);
     });
+  const planFile = useStore(planFileStore);
   const loadFile = (e: React.MouseEvent) =>
     runMissionAction("Load file", async () => {
-      const path = await open({ filters: FILTERS, multiple: false, directory: false });
+      const path = await open({ filters: OPEN_FILTERS, multiple: false, directory: false });
       if (typeof path !== "string") return;
-      loadWaypointsFile(await api.missionLoadFile(path), mode, path);
+      const f = await api.planLoadFile(path);
+      if (f.kind === "plan") openPlan(f.plan, path);
+      else loadWaypointsFile(f.mission, mode, path);
     }, e.currentTarget.ownerDocument);
+  const saveAs = async () => {
+    const path = await save({ filters: PLAN_FILTERS, defaultPath: planFile ? fileName(planFile) : "plan.mission" });
+    if (path) await savePlan(path);
+  };
   const saveFile = (e: React.MouseEvent) =>
-    runMissionAction("Save file", async () => {
-      const path = await save({ filters: FILTERS, defaultPath: DEFAULT_NAME[mode] });
-      if (!path) return;
-      await api.missionSaveFile(path, toMission(mode));
-      markSaved(mode);
-      logMessage(`Saved ${noun} to ${path}`);
-    }, e.currentTarget.ownerDocument);
+    runMissionAction("Save", () => (planFile ? savePlan(planFile) : saveAs()), e.currentTarget.ownerDocument);
+  const saveFileAs = (e: React.MouseEvent) => runMissionAction("Save as", saveAs, e.currentTarget.ownerDocument);
   if (show === "none") return null;
   if (overlay) return show === "vehicle" ? null : <LoadKmlButton compact={c} />;
 
@@ -134,16 +145,85 @@ export function MissionButtons(props: {
       )}
       {show !== "vehicle" && (
         <>
-          <button onClick={loadFile} title={`Open a .waypoints file (mission, fence or rally points: each goes to its own list)`}>
+          <button onClick={loadFile} title="Open a .mission file (the whole plan) or a .waypoints file (mission, fence or rally points: each goes to its own list)">
             {c ? "Load" : "Load file…"}
           </button>
-          <button onClick={saveFile} title={`Save the ${noun} to a .waypoints file (Mission Planner format)`}>
-            {c ? "Save" : "Save file…"}
+          <button
+            onClick={saveFile}
+            title={planFile ? `Save the whole plan (mission, fence, rally points, surveys, overlays) to ${planFile}` : "Save the whole plan (mission, fence, rally points, surveys, overlays) to a .mission file"}
+          >
+            Save
           </button>
+          <button onClick={saveFileAs} title="Save the whole plan to another .mission file, which Save then writes to">
+            {c ? "Save as" : "Save as…"}
+          </button>
+          <ExportMenu kind={mode} />
           <LoadKmlButton compact={c} />
         </>
       )}
     </>
+  );
+}
+
+/** "Export ▾": Mission Planner's files. One list as a .waypoints file, or all three as a set
+ *  (.waypoints, .fence, .rally). The menu opens under the button, or over it near the window's
+ *  bottom edge. */
+export function ExportMenu({ kind }: { kind: MissionKind }) {
+  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!at) return;
+    const doc = ref.current?.ownerDocument ?? document;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setAt(null);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAt(null);
+    doc.addEventListener("mousedown", close);
+    doc.addEventListener("keydown", esc);
+    return () => {
+      doc.removeEventListener("mousedown", close);
+      doc.removeEventListener("keydown", esc);
+    };
+  }, [at]);
+  const noun = kindNoun(kind);
+  const run = (e: React.MouseEvent, what: string, fn: () => Promise<unknown>) => {
+    const doc = e.currentTarget.ownerDocument;
+    setAt(null);
+    void runMissionAction(what, fn, doc);
+  };
+  const exportOne = async () => {
+    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: DEFAULT_NAME[kind] });
+    if (path) await exportList(kind, path);
+  };
+  const exportSet = async () => {
+    const plan = planFileStore.get();
+    const path = await save({ filters: WAYPOINT_FILTERS, defaultPath: plan ? fileName(plan).replace(/\.mission$/i, ".waypoints") : "mission.waypoints" });
+    if (path) await exportMissionPlannerSet(path);
+  };
+  return (
+    <div className="file-export" ref={ref}>
+      <button
+        onClick={(e) => {
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          const win = e.currentTarget.ownerDocument.defaultView ?? window;
+          setAt(r.bottom + 120 > win.innerHeight ? { left: r.left, bottom: win.innerHeight - r.top + 2 } : { left: r.left, top: r.bottom + 2 });
+        }}
+        title="Save Mission Planner .waypoints files (surveys become plain waypoints; locks and overlays aren't in them)"
+      >
+        Export ▾
+      </button>
+      {at && (
+        <div className="settings-menu file-export-menu" style={{ left: at.left, top: at.top ?? "auto", bottom: at.bottom ?? "auto" }}>
+          <button className="settings-item" onClick={(e) => run(e, `Export ${noun}`, exportOne)} title={`The ${noun} only, as one .waypoints file`}>
+            This list ({noun}) as .waypoints…
+          </button>
+          <button className="settings-item" onClick={(e) => run(e, "Export for Mission Planner", exportSet)} title="Mission, fence and rally points as three files with one name: .waypoints, .fence, .rally">
+            Mission Planner set (.waypoints, .fence, .rally)…
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
