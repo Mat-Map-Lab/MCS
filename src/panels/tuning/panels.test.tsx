@@ -88,14 +88,32 @@ describe("Gyro / Accel", () => {
   const imu = (n: number, gyroX: number) =>
     Object.fromEntries(["Gyro", "Acc"].flatMap((s) => ["X", "Y", "Z"].map((a) => [`imu${n}${s}${a}`, s === "Gyro" && a === "X" ? gyroX : 0])));
 
-  it("marks the one that disagrees", async () => {
+  it("unticked, marks the one that disagrees", async () => {
     await open({ ...imu(1, 0.1), ...imu(2, -0.1), ...imu(3, 8) });
     const { ImuPanel } = await import("./ImuPanel");
     render(<ImuPanel />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "ArduPilot check" }));
     expect(await screen.findByText("⚠ spread 8.10 (IMU 3)")).toBeTruthy();
     expect(screen.getAllByText("spread 0.00")).toHaveLength(5);
     fireEvent.change(screen.getByLabelText("What is graphed"), { target: { value: "differences" } });
     expect(await screen.findByText("+7.90")).toBeTruthy();
+  });
+
+  it("ArduPilot check, on by default: says what the pre-arm check would; unticking is remembered", async () => {
+    const { settings } = await open({ ...imu(1, 0.1), ...imu(2, -0.1), ...imu(3, 8) });
+    const { ImuPanel } = await import("./ImuPanel");
+    render(<ImuPanel />);
+    const box = screen.getByRole("checkbox", { name: "ArduPilot check" });
+    expect(box).toHaveProperty("checked", true);
+    expect(box.closest("label")?.title).toMatch(/every sample, no averaging/);
+    expect(await screen.findByText("⚠ Gyros inconsistent")).toBeTruthy();
+    expect(screen.getByText("✓ Accels consistent")).toBeTruthy();
+    expect(screen.getByText("3: 7.90 / 5.00")).toBeTruthy();
+    expect(screen.getByText("3: 0.00 / 2.25")).toBeTruthy();
+    expect(screen.queryByText(/spread/)).toBeNull();
+    fireEvent.click(box);
+    expect(await screen.findByText("⚠ spread 8.10 (IMU 3)")).toBeTruthy();
+    expect(settings.getSetting("imu.apCheck", true)).toBe(false);
   });
 
   it("one IMU: nothing to compare", async () => {

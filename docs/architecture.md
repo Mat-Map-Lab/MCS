@@ -345,7 +345,8 @@ src/                    web UI (TypeScript/React)
     tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Tuning": any values, one graph
                         per unit; series.ts: the lines and the sets offered) and ImuPanel ("Gyro / Accel":
                         each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
-                        from the middle one). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
+                        from the middle one, or with "ArduPilot check" ArduPilot's pre-arm rule:
+                        each sample against the primary, as a vector). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
                         canvas outside React, controls.tsx: time shown, rate, pause
     joystick/           JoystickPanel ("Joystick", home System, lazy): each row's device, live axes, axes, buttons, checks, On / Off
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)

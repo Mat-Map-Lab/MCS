@@ -1,6 +1,6 @@
 // The live graphs' samples and what is worked out from them.
 import { describe, expect, it, vi } from "vitest";
-import { compare, differences } from "./imu";
+import { axisFromPrimary, checkAt, checkDifferences, checkLimit, compare, differences, primaryOf } from "./imu";
 import { axisRange, timeLabel } from "./LivePlot";
 import { Feed, meanBefore, valueAt } from "./samples";
 import { DEFAULT_LINES, MAX_LINES, addLine, cleanLines } from "./series";
@@ -63,6 +63,57 @@ describe("comparing sensors", () => {
     expect(a.v.every((v) => Math.abs(v) < 1e-9)).toBe(true);
     expect(c.v.every((v) => Math.abs(v - 3) < 1e-9)).toBe(true);
     expect(differences([steady(1), undefined], 5000)[0].t).toEqual([]);
+  });
+});
+
+describe("ArduPilot's pre-arm check", () => {
+  /** `[axis][imu]` of three IMUs reading `x`, `y`, `z` each. */
+  const imus = (...v: [number, number, number][]) => [0, 1, 2].map((a) => v.map((xyz) => steady(xyz[a])));
+
+  it("limits: gyros 5 °/s, accelerometers ARMING_ACCTHRESH and three times it for IMU 3", () => {
+    expect([0, 1, 2].map((i) => checkLimit("Gyro", i, 0.75))).toEqual([5, 5, 5]);
+    expect([0, 1, 2].map((i) => checkLimit("Acc", i, 0.5))).toEqual([0.5, 0.5, 1.5]);
+  });
+
+  it("compares each IMU with the primary as one vector, the accelerometers' Z halved", () => {
+    const axes = imus([0, 0, -9.8], [0.3, 0.4, -9.8], [0, 0, -8.8]);
+    const [p, two, three] = checkDifferences(axes, "Acc", 5000);
+    expect(p.t).toEqual([]);
+    expect(two.v.every((v) => Math.abs(v - 0.5) < 1e-9)).toBe(true);
+    expect(three.v.every((v) => Math.abs(v - 0.5) < 1e-9)).toBe(true);
+    // Gyros: Z counts whole.
+    expect(checkDifferences(axes, "Gyro", 5000)[2].v[0]).toBeCloseTo(1);
+  });
+
+  it("each axis under the limit can still fail it together", () => {
+    const axes = imus([0, 0, 0], [0.55, 0.55, 0], [0, 0, 0]);
+    expect(compare(axes[0], 10_000).spread).toBeLessThan(0.75);
+    const r = checkAt(checkDifferences(axes, "Acc", 0), "Acc", 0.75, 10_000);
+    expect(r.failing).toBe(true);
+    expect(r.peak[1]).toBeCloseTo(0.778, 3);
+  });
+
+  it("one sample over the limit fails it until every sample has agreed for 10 s", () => {
+    const axes = imus([0, 0, 0], [0, 0, 0], [0, 0, 0]);
+    const spiky = { t: [...axes[0][1].t], v: [...axes[0][1].v] };
+    spiky.v[spiky.t.indexOf(3000)] = 6; // one gyro sample, 6 °/s off
+    axes[0][1] = spiky;
+    const diffs = checkDifferences(axes, "Gyro", 0);
+    expect(compare(axes[0], 5000).spread).toBeLessThan(5); // in an average it is far under the limit
+    expect(checkAt(diffs, "Gyro", 0.75, 9000)).toMatchObject({ failing: true, passesIn: 4000 });
+    expect(checkAt(diffs, "Gyro", 0.75, 10_000).failing).toBe(true);
+    expect(checkAt(diffs, "Gyro", 0.75, 13_001).failing).toBe(false);
+  });
+
+  it("the primary is the first IMU that sends; the one-axis differences are from it", () => {
+    const axes = imus([0, 0, 0], [1, 1, 1], [3, 3, 3]);
+    axes.forEach((a) => (a[0] = undefined));
+    expect(primaryOf(axes)).toBe(1);
+    const [none, own, three] = axisFromPrimary(axes[0], 1, 5000);
+    expect(none.t).toEqual([]);
+    expect(own.v.every((v) => v === 0)).toBe(true);
+    expect(three.v.every((v) => v === 2)).toBe(true);
+    expect(primaryOf(imus())).toBeNull();
   });
 });
 
