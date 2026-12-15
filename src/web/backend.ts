@@ -7,7 +7,7 @@ import type { Commands } from "../core/generated/commands";
 import { desktopOnly } from "../core/platform";
 import type { Catalog, LoadedFile, PlanFile, Shape, TilePolicy } from "../core/generated";
 import { readBytes, readText, writeFile } from "./files";
-import { setTerrainOnline, terrainAt } from "./terrain";
+import { rangeAround, setTerrainOnline, terrainAt } from "./terrain";
 import { load as loadWasm, wasmCall } from "./wasm";
 
 type Cmd = keyof Commands;
@@ -44,6 +44,8 @@ const handlers: Handlers = {
 
   // Terrain (terrain.ts): the cursor readout and lookups.
   terrain_at: ({ lat, lon, fetch }) => terrainAt(lat, lon, fetch),
+  // The 3D Flight Map's color scale (its terrain comes straight from the tiles: terrain3d.ts).
+  terrain_range_around: ({ lat, lon }) => rangeAround(lat, lon),
   terrain_elevations: ({ points }) => Promise.all(points.map(([lat, lon]) => terrainAt(lat, lon, true).then((t) => t.elevation))),
 
   // Maps: tiles come straight from the open sources (mapTypes.ts tileUrl). Terrain downloads

@@ -1,12 +1,16 @@
 // 3D terrain around the vehicle for the 3D Flight Map: Rust's
 // Terrain3d tiles (within 30 km of a point, re-centered as the vehicle flies), colored by a ramp the
 // caller picks, with hill shading. The ground range
-// within the circle comes from `terrain_range_around` and follows the vehicle.
+// within the circle comes from `terrain_range_around` and follows the vehicle. In the browser (web
+// planner, demo) the AWS Terrain Tiles straight from their source instead, uncut, and the range
+// from web/terrain.ts.
 import type { Map as MlMap, RasterDEMTileSource } from "maplibre-gl";
 import { TILE_BASE, api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { WEB } from "../../core/platform";
 import { terrainStore } from "../../core/terrainSource";
 import type { TerrainRange } from "../../core/types";
+import { TERRAIN_ATTRIBUTION as WEB_TERRAIN_ATTRIBUTION, TERRAIN_TILES_TEMPLATE } from "../../web/terrain";
 import { chartReloadStore } from "../map/baseMap";
 
 /** Rust's terrain_heatmap::LAYER_3D and NO_DATA. */
@@ -86,9 +90,16 @@ export class TerrainFollower {
     this.focus = [lat, lon];
     const map = this.map;
     const src = map.getSource(LAYER_3D) as RasterDEMTileSource | undefined;
-    if (src) src.setTiles([this.url(this.focus)]);
+    if (src) this.repoint();
     else {
-      map.addSource(LAYER_3D, { type: "raster-dem", tiles: [this.url(this.focus)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: TERRAIN_ATTRIBUTION });
+      // In the browser there is no Rust to cut the terrain at 30 km: the Terrain Tiles as they are
+      // (all the way to the horizon), which the browser may read (web/terrain.ts).
+      map.addSource(
+        LAYER_3D,
+        WEB
+          ? { type: "raster-dem", tiles: [TERRAIN_TILES_TEMPLATE], tileSize: 256, encoding: "terrarium", maxzoom: 15, attribution: WEB_TERRAIN_ATTRIBUTION }
+          : { type: "raster-dem", tiles: [this.url(this.focus)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: TERRAIN_ATTRIBUTION },
+      );
       map.addLayer({ id: "relief", type: "color-relief", source: LAYER_3D, paint: { "color-relief-color": reliefRamp(0, 1000) as never } }, this.opts.before);
       map.addLayer({ id: "shade", type: "hillshade", source: LAYER_3D, paint: { "hillshade-exaggeration": this.opts.shade ?? 0.4, "hillshade-accent-color": "rgba(0,0,0,0)" } }, this.opts.before);
       map.setTerrain({ source: LAYER_3D, exaggeration: this.opts.exaggeration() });
@@ -114,8 +125,14 @@ export class TerrainFollower {
   private refresh() {
     if (!this.focus || this.disposed) return;
     this.reload++;
-    (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(this.focus)]);
+    this.repoint();
     void this.askRange();
+  }
+
+  /** The terrain source at the current center's tiles (the browser's are the same everywhere). */
+  private repoint() {
+    if (WEB || !this.focus) return;
+    (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(this.focus)]);
   }
 
   private url(focus: [number, number]): string {
@@ -134,7 +151,7 @@ export class TerrainFollower {
     this.recolor();
     if (r.generation !== this.generation) {
       this.generation = r.generation;
-      (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(focus)]);
+      this.repoint();
     }
     if (r.downloading) this.timer = window.setTimeout(() => void this.askRange(), RANGE_POLL_MS);
   }

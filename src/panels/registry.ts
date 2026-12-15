@@ -107,7 +107,7 @@ export const MODULES: PanelDef[] = ([
   // ---- native to DATA
   { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
   { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
-  { id: "map3d", title: "3D Flight Map", component: Map3dPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", notInDemo: true },
+  { id: "map3d", title: "3D Flight Map", component: Map3dPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
   { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },
   { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
