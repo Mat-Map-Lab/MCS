@@ -4,7 +4,7 @@
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
-// (motion.ts).
+// (motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
 import { useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
@@ -29,6 +29,7 @@ import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp } from "./terrain3d";
+import { type Mark, WaypointMarks } from "./waypoints3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
 const CAMERAS: { id: CameraMode; label: string }[] = [
@@ -60,22 +61,23 @@ function skyFor(fog: boolean) {
   return { ...SKY, "fog-ground-blend": fog ? 0.6 : 1, "horizon-fog-blend": fog ? 0.8 : 0 };
 }
 
-/** Mission points with their altitudes, m AMSL (terrain frames from the terrain folder). */
-async function missionPoints(home: MissionItem | null, items: MissionItem[]): Promise<Point3[]> {
+/** Mission points with their altitudes, m AMSL (terrain frames from the terrain folder), and their
+ *  markers' labels: H for home, else the item number as in the table. */
+export async function missionPoints(home: MissionItem | null, items: MissionItem[]): Promise<Mark[]> {
   const homeAlt = home?.z ?? 0;
-  const pos = items.filter(isPositional).filter((it) => it.x !== 0 || it.y !== 0);
-  const terrainIdx = pos.map((it, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
-  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].x, pos[i].y])) : [];
-  const pts: Point3[] = [];
-  if (home && (home.x !== 0 || home.y !== 0)) pts.push([home.y, home.x, homeAlt]);
-  pos.forEach((it, i) => {
+  const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
+  const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
+  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y])) : [];
+  const marks: Mark[] = [];
+  if (home && (home.x !== 0 || home.y !== 0)) marks.push({ p: [home.y, home.x, homeAlt], label: "H", index: -1 });
+  pos.forEach(({ it, index }, i) => {
     let alt = it.z;
     if (it.frame === 3 || it.frame === 6) alt = homeAlt + it.z;
     const t = terrainIdx.indexOf(i);
     if (t >= 0) alt = (ground[t] ?? 0) + it.z;
-    pts.push([it.y, it.x, alt]);
+    marks.push({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
-  return pts;
+  return marks;
 }
 
 /** Elevation colors: the relief on, every map layer off. A map: the relief off (useMapTypeSync shows
@@ -96,6 +98,10 @@ export function Map3dPanel() {
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
   const [ground, setGround] = usePanelSetting<Ground>("map3d.ground", "elevation");
+  /** Numbered markers at the waypoints, each on a stalk to the ground. */
+  const [showMarks, setShowMarks] = usePanelSetting<boolean>("map3d.waypoints", true);
+  const marksBox = useRef<HTMLDivElement>(null);
+  const marksRef = useRef<WaypointMarks | null>(null);
   /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
   const typeKey = usePanelKey("map3d.type");
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
@@ -155,6 +161,14 @@ export function Map3dPanel() {
     setMapInstance(map);
     const scene = new Scene3d();
     sceneRef.current = scene;
+    const marks = new WaypointMarks(marksBox.current!);
+    marksRef.current = marks;
+    scene.showMarks = showMarksRef.current;
+    scene.onMarks = (xy) => {
+      // The item the vehicle is flying to, while armed (as on the 2D maps; PX4 counts from 0, ArduPilot's 0 is home).
+      const v = vehicleStore.get();
+      marks.place(xy, v?.armed ? (v.firmware === "Px4" ? v.currentWp : v.currentWp - 1) : null);
+    };
     const motion = new Motion();
     // Cockpit uses the HUD's field of view so its pitch ladder sits on the terrain's horizon.
     const defaultFov = map.getVerticalFieldOfView();
@@ -336,6 +350,8 @@ export function Map3dPanel() {
       cancelAnimationFrame(raf);
       terrain.dispose();
       kml.dispose();
+      marks.dispose();
+      marksRef.current = null;
       stopTiles();
       unsub();
       ro.disconnect();
@@ -359,6 +375,11 @@ export function Map3dPanel() {
   exagRef.current = exag;
   const groundRef = useRef(ground);
   groundRef.current = ground;
+  const showMarksRef = useRef(showMarks);
+  showMarksRef.current = showMarks;
+  useEffect(() => {
+    if (sceneRef.current) sceneRef.current.showMarks = showMarks;
+  }, [showMarks]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
   useMapTypeSync(ground === "map" ? mapInstance : null, typeKey);
   useEffect(() => {
@@ -373,8 +394,10 @@ export function Map3dPanel() {
   }, [fog, ready]);
   useEffect(() => {
     let stale = false;
-    void missionPoints(mission?.home ?? null, mission?.items ?? []).then((pts) => {
-      if (!stale && sceneRef.current) sceneRef.current.mission = pts;
+    void missionPoints(mission?.home ?? null, mission?.items ?? []).then((marks) => {
+      if (stale || !sceneRef.current) return;
+      sceneRef.current.mission = marks.map((m) => m.p);
+      marksRef.current?.set(marks);
     });
     return () => {
       stale = true;
@@ -428,6 +451,9 @@ export function Map3dPanel() {
         <label>
           <input type="checkbox" checked={fog} onChange={(e) => setFog(e.target.checked)} /> Fog
         </label>
+        <label title="Numbered markers at the waypoints, each on a line down to the ground">
+          <input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} /> Waypoints
+        </label>
         <span className="toolbar-sep" />
         <label>
           Ground{" "}
@@ -440,6 +466,7 @@ export function Map3dPanel() {
       </div>
       <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
         <div ref={box} style={{ position: "absolute", inset: 0 }} />
+        <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
         {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
         {note && (
           <div style={{ position: "absolute", left: 8, top: 8, padding: "3px 8px", background: "var(--bg-panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4 }}>

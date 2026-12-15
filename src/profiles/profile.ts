@@ -145,7 +145,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
   plugin: ["plugin.panel.id"],
-  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type"],
+  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 

@@ -7,6 +7,7 @@ import { type CustomLayerInterface, type CustomRenderMethodInput, type Map as Ml
 import type { VehicleClass } from "../../core/types";
 import { vehicleModel } from "./models3d";
 import type { Pose } from "./motion";
+import { project } from "./waypoints3d";
 
 /** lon, lat, m AMSL */
 export type Point3 = [number, number, number];
@@ -58,6 +59,8 @@ void main() {
 const TRAIL = [0.85, 0.2, 0.75, 0.9];
 const MISSION = [1.0, 1.0, 1.0, 0.9];
 const DROP = [1.0, 0.85, 0.1, 0.6];
+/** Waypoint stalks (down to the ground): the markers' yellow, fainter. */
+const STALK = [1.0, 0.88, 0.3, 0.45];
 /** Line widths, in screen pixels; the vehicle's size, in screen pixels at the vehicle. */
 const LINE_PX = 3;
 const DROP_PX = 1.5;
@@ -82,6 +85,11 @@ export class Scene3d implements CustomLayerInterface {
   showVehicle = true;
   trail: Point3[] = [];
   mission: Point3[] = [];
+  /** The waypoint markers are shown: each mission point gets a stalk to the ground, and onMarks
+   * its place on screen every frame. */
+  showMarks = false;
+  /** Each mission point's place on screen, CSS pixels (null: behind the camera). */
+  onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
   private map: MlMap | null = null;
@@ -165,6 +173,16 @@ export class Scene3d implements CustomLayerInterface {
       [segments([this.showVehicle || !this.pose ? this.trail.map((p) => rel(...p)) : behindCamera(this.trail.map((p) => rel(...p)), this.pose, this.pose.alt * ex * unit)]), TRAIL, LINE_PX],
       ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
     ];
+    if (this.showMarks) {
+      const stalks: [number, number, number][][] = [];
+      for (const [lon, lat, alt] of this.mission) {
+        const ground = map.queryTerrainElevation([lon, lat]);
+        if (ground !== null) stalks.push([rel(lon, lat, alt), [...rel(lon, lat, 0).slice(0, 2), ground * unit] as [number, number, number]]);
+      }
+      lines.push([segments(stalks), STALK, DROP_PX]);
+      const canvas = map.getCanvas();
+      this.onMarks?.(this.mission.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
     if (this.pose) {
       const v = this.pose;
       const ground = map.queryTerrainElevation([v.lon, v.lat]);
