@@ -123,14 +123,14 @@ export function LinkStatsPanel() {
 /** The link's health in a word, with the quality ring, the layout switch (children) and Reset. */
 function HealthBar({ snap, onReset, children }: { snap: LinkStatsSnapshot; onReset: () => void; children: ReactNode }) {
   const h = health(snap);
+  const counted = snap.rxPackets ? `${percentText(snap.qualityTotal)} received over ${durationText(snap.countedMs)}` : "Counting starts with the first packet";
   return (
     <div className={`linkstats-health ${h.level}`}>
       <QualityRing value={h.level === "none" ? null : snap.quality} level={h.level} />
       <div className="linkstats-health-text">
         <div className="linkstats-health-word">{h.text}</div>
-        <div className="muted small">
-          {snap.rxPackets ? `${percentText(snap.qualityTotal)} received over ${durationText(snap.countedMs)}` : "Counting starts with the first packet"}
-        </div>
+        {/* The title: the whole line, when a narrow panel cuts it. */}
+        <div className="muted small" title={counted}>{counted}</div>
       </div>
       {children}
       <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={onReset}>Reset</button>

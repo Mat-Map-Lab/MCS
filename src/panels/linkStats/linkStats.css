@@ -10,7 +10,8 @@
 .linkstats-health.poor { border-left-color: var(--danger); }
 .linkstats-health.none { border-left-color: var(--led-off); }
 .linkstats-health-text { flex: 1; min-width: 0; }
-.linkstats-health-text > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Narrow: the word wraps (never cut), the line under it is cut. */
+.linkstats-health-text > .small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .linkstats-health-word { font-size: 1.15em; font-weight: 600; }
 .linkstats-reset { flex: none; }
 .linkstats-ring { width: 52px; height: 52px; flex: none; }
@@ -45,8 +46,9 @@
 /* Compact: a smaller health row, the numbers two to a row (one in a narrow window). */
 .linkstats.compact { gap: 6px; padding: 4px 6px; }
 .linkstats.compact .linkstats-health { padding: 3px 6px; gap: 8px; }
-.linkstats.compact .linkstats-ring { width: 40px; height: 40px; }
-.linkstats.compact .linkstats-health-word { font-size: 1em; }
+.linkstats.compact .linkstats-ring { width: 36px; height: 36px; }
+.linkstats.compact .linkstats-health-word { font-size: 1em; line-height: 1.2; }
+.linkstats.compact .linkstats-view button { padding: 3px 7px; }
 .linkstats-compact { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); column-gap: 16px; }
 .linkstats-compact h4 { grid-column: 1 / -1; margin: 4px 0 1px; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); border-bottom: 1px solid var(--row-line); }
 .linkstats-compact h4:first-child { margin-top: 0; }
