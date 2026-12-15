@@ -160,7 +160,7 @@ describe("useTerrainLegs", () => {
     // Some ground already known, so the dropped answer leaves the cache no smaller than before.
     const first = renderHook(() => useTerrainLegs(home, [wp(-86.5, 3), wp(-86.4, 10)], true));
     await settle();
-    answer!(); // the first lookup: answered at once
+    answer!([]); // the first lookup: answered at once
     await settle();
     await settle();
     first.unmount();
