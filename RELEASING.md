@@ -76,10 +76,11 @@ Publishing a release (not a nightly) also, by itself:
   organization's Packages, `mcs-planner`, Package settings, Change visibility.
 
 ## Nightly builds
-`.github/workflows/nightly.yml` runs at 06:00 UTC (or by hand: Actions, "nightly", Run workflow;
-"force" builds even when nothing changed). When main has commits since the `nightly` tag, it
-runs every check, builds the same packages as a release (`.github/workflows/build.yml`, which
-`release.yml` uses too) as version `<next patch>-nightly.<YYYYMMDD>` (e.g.
+`.github/workflows/nightly.yml` runs at 08:00 UTC (03:00 Eastern Standard Time / 04:00 Eastern
+Daylight Time), or by hand: Actions, "nightly", Run workflow; "force" builds even when nothing
+changed. When main has commits since the `nightly` tag, it runs every check, builds the same
+packages as a release (`.github/workflows/build.yml`, which `release.yml` uses too) as version
+`<next patch>-nightly.<YYYYMMDD>` (e.g.
 `0.1.2-nightly.20261207`; nothing is committed), moves the `nightly` tag to that commit and
 replaces the files of the **`nightly` prerelease** (one, rolling), attested like a release's. A nightly's `NOTICE.txt`
 and About dialog link to `releases/tag/nightly`, so its Cygwin source packages go there too.
