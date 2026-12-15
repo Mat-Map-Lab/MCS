@@ -57,7 +57,8 @@ void main() {
 
 /** Map data colors (not UI chrome): the same in every theme. */
 const TRAIL = [0.85, 0.2, 0.75, 0.9];
-const MISSION = [1.0, 1.0, 1.0, 0.9];
+/** The 2D maps' mission path color (#ffe14d, missionOverlay.ts). */
+const MISSION = [1.0, 225 / 255, 77 / 255, 0.9];
 const DROP = [1.0, 0.85, 0.1, 0.6];
 /** Waypoint stalks (down to the ground): the markers' yellow, fainter. */
 const STALK = [1.0, 0.88, 0.3, 0.45];
