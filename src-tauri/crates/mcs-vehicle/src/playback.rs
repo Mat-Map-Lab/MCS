@@ -70,7 +70,7 @@ pub const MAX_SPEED: f64 = 100.0;
 /// Messages fed in one go before the thread checks for pause / seek again.
 const MAX_BATCH: usize = 2000;
 /// A silence longer than this (e.g. the GCS was paused, or two sessions in one file) is skipped.
-const MAX_GAP_US: u64 = 10_000_000;
+pub(crate) const MAX_GAP_US: u64 = 10_000_000;
 /// Longest sleep between checks (pause / seek / speed answer within this).
 const MAX_WAIT: Duration = Duration::from_millis(50);
 
@@ -150,12 +150,16 @@ impl LogFile {
     /// Read a telemetry log, or an ArduPilot DataFlash log (`.bin`), played as the telemetry its
     /// vehicle would have sent ([`crate::dataflash_playback`]).
     pub fn read(path: &Path) -> io::Result<LogFile> {
-        let mut data = std::fs::read(path)?;
+        let data = std::fs::read(path)?;
         if dataflash_playback::is_dataflash(path, &data) {
-            data = dataflash_playback::read_as_tlog(path, data).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+            let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
+                Ok(tlog) => return Ok(LogFile::from_bytes(path, tlog)),
+                Err(e) => e,
+            };
+            // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
             let log = LogFile::from_bytes(path, data);
             if log.entries.is_empty() {
-                return Err(io::Error::new(io::ErrorKind::InvalidData, "nothing to play in this DataFlash log (no flight data)"));
+                return Err(io::Error::new(io::ErrorKind::InvalidData, bin_error));
             }
             return Ok(log);
         }
@@ -349,8 +353,8 @@ impl Scan {
                     return;
                 }
                 self.params.entry((sysid, compid)).or_default().push(ParamUpdate { time_us: t, param });
-                // The last of a full list.
-                if p.param_count > 0 && p.param_index == p.param_count - 1 {
+                // The last of a full list, or one changed (sent unsolicited, index 65535).
+                if p.param_index == u16::MAX || (p.param_count > 0 && p.param_index == p.param_count - 1) {
                     self.changes.push(t);
                 }
             }

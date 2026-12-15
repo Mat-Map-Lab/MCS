@@ -48,28 +48,47 @@ pub fn is_dataflash(path: &Path, data: &[u8]) -> bool {
 
 /// Read a DataFlash log's bytes and turn it into a telemetry log's ([`to_tlog`]); when the log has
 /// no GPS time, it is placed so that it ends when the file was last written.
-pub fn read_as_tlog(path: &Path, data: Vec<u8>) -> Result<Vec<u8>, String> {
-    let log = Log::parse(data)?;
+pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
+    let log = Log::parse(data.to_vec())?;
     let modified = std::fs::metadata(path)
         .and_then(|m| m.modified())
         .ok()
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or_else(crate::tlog::now_us, |d| d.as_micros() as u64);
     let fallback = modified.saturating_sub((log.duration() * 1e6) as u64);
-    Ok(to_tlog(&log, fallback))
+    let (bytes, data) = convert(&log, fallback);
+    if data == 0 {
+        return Err("nothing to play in this DataFlash log (no flight data)".into());
+    }
+    Ok(bytes)
 }
 
 /// The log's messages as a telemetry log (MAVLink 2 frames, each after its time), from the vehicle
 /// (its SYSID_THISMAV, else 1). Times: the log's GPS time, else from `fallback_start_unix_us`.
 pub fn to_tlog(log: &Log, fallback_start_unix_us: u64) -> Vec<u8> {
-    let records = log.records(KINDS);
-    let firmware = firmware_of(log, &records);
-    let sysid = records
+    convert(log, fallback_start_unix_us).0
+}
+
+/// The vehicle's system id: its SYSID_THISMAV, else 1; never the ground station's (MCS's own, or
+/// 255), which playback would take for ground station traffic.
+fn vehicle_sysid(records: &[Record]) -> u8 {
+    let gcs = crate::link::gcs_sysid();
+    let usable = |v: u8| (1..=254).contains(&v) && v != gcs;
+    records
         .iter()
         .filter(|r| r.kind() == "PARM" && r.text("Name").as_deref() == Some("SYSID_THISMAV"))
         .find_map(|r| r.number("Value"))
-        .filter(|v| (1.0..=254.0).contains(v) && *v as u8 != crate::link::gcs_sysid())
-        .map_or(1, |v| v as u8);
+        .filter(|v| (1.0..=254.0).contains(v))
+        .map(|v| v as u8)
+        .filter(|&v| usable(v))
+        .unwrap_or(if usable(1) { 1 } else { 2 })
+}
+
+/// [`to_tlog`], and how many of the messages are data (not the heartbeats MCS adds).
+fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
+    let records = log.records(KINDS);
+    let firmware = firmware_of(log, &records);
+    let sysid = vehicle_sysid(&records);
     let start_unix_us = log.start_utc_ms().map_or(fallback_start_unix_us as i64, |ms| (ms * 1000.0) as i64);
     let mut c = Converter {
         out: Vec::new(),
@@ -83,15 +102,18 @@ pub fn to_tlog(log: &Log, fallback_start_unix_us: u64) -> Vec<u8> {
         params_sent: HashSet::new(),
         next_cmd: None,
         next_heartbeat: None,
-        has_pos: records.iter().any(|r| r.kind() == "POS"),
+        pos_seen: false,
         text_id: 0,
+        data: 0,
     };
     // Before its first MODE the vehicle was in the first mode logged; before its first arming
     // record, armed if that one disarms (EV, ARM) or says armed (STAT, a state, not a change).
     c.state.mode = records.iter().find(|r| r.kind() == "MODE").and_then(mode_of).unwrap_or(0);
     c.state.armed = records.iter().find_map(|r| Some((r.kind() == "STAT", arming(r)?))).is_some_and(|(state, armed)| armed == state);
 
-    let texts: Vec<(i64, String)> = log.texts().into_iter().map(|t| (log.start_us() + (t.time * 1e6) as i64, t.text)).collect();
+    // Texts come in file order: put them in time order (equal times stay in file order).
+    let mut texts: Vec<(i64, String)> = log.texts().into_iter().map(|t| (log.start_us() + (t.time * 1e6) as i64, t.text)).collect();
+    texts.sort_by_key(|(t, _)| *t);
     let mut texts = texts.into_iter().peekable();
     for r in &records {
         let t = r.time_us();
@@ -111,7 +133,7 @@ pub fn to_tlog(log: &Log, fallback_start_unix_us: u64) -> Vec<u8> {
         c.text(tt, &text);
         c.state.last_t = tt;
     }
-    c.out
+    (c.out, c.data)
 }
 
 /// The firmware: from its banner, else from parameters only one firmware has.
@@ -246,13 +268,19 @@ struct Converter {
     /// The next CMD of the list being logged (CNum).
     next_cmd: Option<u32>,
     next_heartbeat: Option<i64>,
-    has_pos: bool,
+    /// An EKF position (POS) was sent: the GPS's stops standing in for it.
+    pos_seen: bool,
     text_id: u16,
+    /// Messages sent that came from the log (not the heartbeats added).
+    data: usize,
 }
 
 impl Converter {
     fn put(&mut self, t: i64, msg: MavMessage) {
         let unix = (self.base_us + t).max(0) as u64;
+        if !matches!(msg, MavMessage::HEARTBEAT(_)) {
+            self.data += 1;
+        }
         self.out.extend(encode(unix, &self.header, &msg));
         self.header.sequence = self.header.sequence.wrapping_add(1);
     }
@@ -288,6 +316,9 @@ impl Converter {
     fn heartbeats_until(&mut self, t: i64) {
         match self.next_heartbeat {
             None => self.heartbeat(t),
+            // A silence longer than playback plays through (or a damaged time far ahead): one
+            // heartbeat after it, not one per second of it.
+            Some(next) if t - next > crate::playback::MAX_GAP_US as i64 => self.heartbeat(t),
             Some(mut next) => {
                 while next <= t {
                     self.heartbeat(next);
@@ -372,7 +403,7 @@ impl Converter {
                 }
                 let fix = gps.status >= 3;
                 self.state.gps = Some(gps);
-                if !self.has_pos && fix {
+                if !self.pos_seen && fix {
                     self.state.alt = n("Alt");
                     self.position(t, lat, lon, n("Alt").unwrap_or(0.0), None);
                 }
@@ -380,6 +411,11 @@ impl Converter {
             }
             "POS" => {
                 let (Some(lat), Some(lon), Some(alt)) = (n("Lat"), n("Lng"), n("Alt")) else { return };
+                // Before the EKF has a position it logs 0, 0: the GPS's stays until it has one.
+                if !crate::vehicle::is_real_position(e7(lat), e7(lon)) {
+                    return;
+                }
+                self.pos_seen = true;
                 self.state.alt = Some(alt);
                 self.position(t, lat, lon, alt, n("RelHomeAlt"));
             }
@@ -778,10 +814,14 @@ mod tests {
         assert!((atts[0].roll - 10f32.to_radians()).abs() < 1e-4);
         assert!((atts[0].pitch + 5f32.to_radians()).abs() < 1e-4);
         assert!((atts[0].yaw + 90f32.to_radians()).abs() < 1e-4);
-        // Position from POS: AMSL and above home in mm; ground velocity east at 5 m/s.
-        let pos = msgs.iter().find_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.clone()) } else { None }).unwrap();
+        // Position: the GPS's until the EKF's (POS) first comes (logged just after it here), then
+        // POS only: AMSL and above home in mm; ground velocity east at 5 m/s.
+        let positions: Vec<_> = msgs.iter().filter_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.clone()) } else { None }).collect();
+        assert_eq!(positions[0].alt, 200_000, "the GPS's");
+        let pos = &positions[1];
         assert_eq!((pos.lat, pos.lon, pos.alt, pos.relative_alt), (415_000_000, -876_000_000, 201_000, 10_000));
         assert_eq!((pos.vx, pos.vy), (0, 500));
+        assert!(positions[1..].iter().all(|p| p.alt == 201_000), "POS only once it came");
         let gps = msgs.iter().find_map(|(_, _, m)| if let MavMessage::GPS_RAW_INT(g) = m { Some(g.clone()) } else { None }).unwrap();
         assert_eq!((gps.fix_type, gps.satellites_visible, gps.eph, gps.vel, gps.cog), (apm::GpsFixType::GPS_FIX_TYPE_3D_FIX, 12, 80, 500, 9000));
         // Battery: volts in mV, amps in cA.
@@ -805,8 +845,8 @@ mod tests {
         let rtl = |t: u64| file.param_at(7, 1, "RTL_ALT", t);
         assert_eq!(rtl(start), Some(1500.0));
         assert_eq!(rtl(start + 10_000_000), Some(3000.0));
-        // The full list was passed: the UI reads parameters again then.
-        assert!(!file.changes.is_empty());
+        // The mission, the full parameter list, then the change at 3.5 s: the UI reads again at each.
+        assert_eq!(file.changes.len(), 3);
     }
 
     #[test]
@@ -830,6 +870,54 @@ mod tests {
             .collect();
         // Armed from the start (1 s); the 1 Hz heartbeats at 2 s and 3 s, then the disarming at 3 s.
         assert_eq!(armed, vec![true, true, true, false]);
+    }
+
+    #[test]
+    fn a_long_silence_gets_one_heartbeat_not_one_per_second() {
+        let mut w = Writer::new();
+        let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
+        w.msg(att, &[W::Q(1_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        // A damaged time a day later.
+        w.msg(att, &[W::Q(86_400_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        let log = Log::parse(w.finish()).unwrap();
+        let heartbeats = messages(&to_tlog(&log, START_UNIX_US)).into_iter().filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_))).count();
+        assert_eq!(heartbeats, 2);
+    }
+
+    #[test]
+    fn a_log_with_nothing_but_heartbeats_to_send_is_nothing_to_play() {
+        let mut w = Writer::new();
+        let att = w.format("ATT", "Qff", "TimeUS,Roll,Pitch", None); // no Yaw: not used
+        w.msg(att, &[W::Q(1_000_000), W::F(0.0), W::F(0.0)]);
+        let err = read_as_tlog(Path::new("nothing.bin"), &w.finish()).unwrap_err();
+        assert!(err.contains("nothing to play"), "{err}");
+    }
+
+    #[test]
+    fn texts_play_in_time_order() {
+        let mut w = Writer::new();
+        let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+        w.msg(msg, &[W::Q(20_000_000), W::Z("later")]);
+        w.msg(msg, &[W::Q(10_000_000), W::Z("earlier")]);
+        let log = Log::parse(w.finish()).unwrap();
+        let texts: Vec<(u64, String)> = messages(&to_tlog(&log, START_UNIX_US))
+            .into_iter()
+            .filter_map(|(t, _, m)| if let MavMessage::STATUSTEXT(s) = m { Some((t, s.text.to_str().unwrap_or("").trim_end_matches('\0').to_string())) } else { None })
+            .collect();
+        assert_eq!(texts.iter().map(|t| t.1.as_str()).collect::<Vec<_>>(), vec!["earlier", "later"]);
+        assert_eq!(texts[1].0 - texts[0].0, 10_000_000, "each at its own time");
+    }
+
+    #[test]
+    fn a_telemetry_log_named_bin_still_plays() {
+        let dir = std::env::temp_dir().join(format!("mcs-bin-tlog-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("flight.bin");
+        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, ..Default::default() });
+        std::fs::write(&path, crate::tlog::encode(START_UNIX_US, &MavHeader { system_id: 1, component_id: 1, sequence: 0 }, &hb)).unwrap();
+        let log = LogFile::read(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(log.unwrap().len(), 1);
     }
 
     #[test]
