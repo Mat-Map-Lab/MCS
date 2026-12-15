@@ -112,7 +112,7 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     c.state.armed = records.iter().find_map(|r| Some((r.kind() == "STAT", arming(r)?))).is_some_and(|(state, armed)| armed == state);
 
     // Texts come in file order: put them in time order (equal times stay in file order).
-    let mut texts: Vec<(i64, String)> = log.texts().into_iter().map(|t| (log.start_us() + (t.time * 1e6) as i64, t.text)).collect();
+    let mut texts: Vec<(i64, String)> = log.texts().into_iter().map(|t| (log.start_us().saturating_add((t.time * 1e6) as i64), t.text)).collect();
     texts.sort_by_key(|(t, _)| *t);
     let mut texts = texts.into_iter().peekable();
     for r in &records {
@@ -277,7 +277,8 @@ struct Converter {
 
 impl Converter {
     fn put(&mut self, t: i64, msg: MavMessage) {
-        let unix = (self.base_us + t).max(0) as u64;
+        // Saturating: a damaged time can be anything up to i64::MAX (never a panic).
+        let unix = self.base_us.saturating_add(t).max(0) as u64;
         if !matches!(msg, MavMessage::HEARTBEAT(_)) {
             self.data += 1;
         }
@@ -310,7 +311,7 @@ impl Converter {
             mavlink_version: 3,
         });
         self.put(t, msg);
-        self.next_heartbeat = Some(t + HEARTBEAT_GAP_US);
+        self.next_heartbeat = Some(t.saturating_add(HEARTBEAT_GAP_US));
     }
 
     fn heartbeats_until(&mut self, t: i64) {
@@ -318,11 +319,13 @@ impl Converter {
             None => self.heartbeat(t),
             // A silence longer than playback plays through (or a damaged time far ahead): one
             // heartbeat after it, not one per second of it.
-            Some(next) if t - next > crate::playback::MAX_GAP_US as i64 => self.heartbeat(t),
+            Some(next) if t.saturating_sub(next) > crate::playback::MAX_GAP_US as i64 => self.heartbeat(t),
             Some(mut next) => {
                 while next <= t {
                     self.heartbeat(next);
-                    next += HEARTBEAT_GAP_US;
+                    // At the end of time (a damaged i64::MAX): stop, don't wrap or spin.
+                    let Some(after) = next.checked_add(HEARTBEAT_GAP_US) else { break };
+                    next = after;
                 }
             }
         }
@@ -904,6 +907,24 @@ mod tests {
         let log = Log::parse(w.finish()).unwrap();
         let heartbeats = messages(&to_tlog(&log, START_UNIX_US)).into_iter().filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_))).count();
         assert_eq!(heartbeats, 2);
+    }
+
+    #[test]
+    fn damaged_times_at_the_end_of_the_clock_neither_panic_nor_spin() {
+        let mut w = Writer::new();
+        let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
+        let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+        w.msg(att, &[W::Q(1_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        for _ in 0..3 {
+            w.msg(att, &[W::Q(u64::MAX), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        }
+        w.msg(msg, &[W::Q(u64::MAX), W::Z("at the end")]);
+        let log = Log::parse(w.finish()).unwrap();
+        let msgs = messages(&to_tlog(&log, START_UNIX_US));
+        let heartbeats = msgs.iter().filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_))).count();
+        // At most one per record (5 records), never one per second of the gap.
+        assert!(heartbeats <= 6, "{heartbeats} heartbeats");
+        assert!(msgs.iter().any(|(_, _, m)| matches!(m, MavMessage::STATUSTEXT(_))));
     }
 
     #[test]
