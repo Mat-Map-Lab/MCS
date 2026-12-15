@@ -220,7 +220,7 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
         min: 0,
         max: 100,
         series: [
-          { label: "Lost", color: "var(--danger)", bars: true, unit: "", values: history.map((h) => h.lost), format: (v) => `${v} lost` },
+          { label: "Lost", color: "var(--danger)", bars: true, unit: "", values: history.map((h) => h.lost), format: (v) => `${v}` },
           {
             label: "Received", color: colors[0], unit: "%", format: (v) => `${v.toFixed(1)}%`,
             values: history.map((h) => (h.rxPackets + h.lost ? (100 * h.rxPackets) / (h.rxPackets + h.lost) : null)),
@@ -253,13 +253,22 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
   }
 }
 
-const W = 600;
 const H = 140;
 const PAD = { left: 40, right: 6, top: 6, bottom: 16 };
 
 function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]; span: number }) {
   const colors = useLineColors();
   const [hover, setHover] = useState<number | null>(null);
+  // Drawn at the width it is shown at, so its labels aren't stretched.
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(600);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const { series, min, max, empty } = useMemo(() => trendSeries(kind, history, colors), [kind, history, colors]);
   const plotW = W - PAD.left - PAD.right;
   const plotH = H - PAD.top - PAD.bottom;
@@ -289,7 +298,7 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
   const barW = Math.max(1, plotW / span - 0.5);
 
   return (
-    <div className="linkstats-trend">
+    <div className="linkstats-trend" ref={box}>
       <div className="linkstats-legend small">
         {series.map((s) => {
           const v = at >= 0 ? s.values[at] : null;
@@ -305,7 +314,7 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
       {empty ? (
         <div className="linkstats-empty muted">{empty}</div>
       ) : (
-        <svg className="linkstats-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label={`${kind} trend`}>
+        <svg className="linkstats-chart" viewBox={`0 0 ${W} ${H}`} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label={`${kind} trend`}>
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="linkstats-grid" />
