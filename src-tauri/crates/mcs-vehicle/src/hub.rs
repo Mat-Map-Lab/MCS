@@ -1409,8 +1409,11 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
         }
     }
 
-    // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE).
-    if let MavMessage::TERRAIN_REQUEST(r) = m {
+    // The autopilot asks for terrain blocks it lacks (ArduPilot, TERRAIN_ENABLE). Not a log
+    // played back: no vehicle to answer, and nothing is looked up (or downloaded) for one.
+    if let MavMessage::TERRAIN_REQUEST(r) = m
+        && !playback
+    {
         let autopilot = shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.compid == h.component_id);
         if autopilot && shared.terrain.request(sysid, r) {
             start_terrain_sender(shared, slot);

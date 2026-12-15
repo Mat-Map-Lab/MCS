@@ -111,3 +111,65 @@ fn hub_answers_terrain_requests() {
     hub.disconnect();
     assert!(hub.vehicle_snapshot(3).is_none());
 }
+
+/// A telemetry log played back: the recorded vehicle's terrain requests are not answered, and
+/// nothing is looked up (or downloaded) for them.
+#[test]
+fn a_log_played_back_asks_for_no_terrain() {
+    let dir = std::env::temp_dir().join(format!("mcs-terrain-playback-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let hub = Hub::new(|_| {});
+    hub.set_log_dir(Some(dir.clone()));
+    let port = listen(&hub);
+    let vehicle = fake_vehicle(port);
+    let h = MavHeader { system_id: 3, component_id: 1, sequence: 0 };
+    let heartbeat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+        system_status: apm::MavState::MAV_STATE_STANDBY,
+        mavlink_version: 3,
+        ..Default::default()
+    });
+    assert!(wait_for(Duration::from_secs(3), || {
+        vehicle.send(&h, &heartbeat).unwrap();
+        hub.vehicle_ids().contains(&3)
+    }));
+    let request = MavMessage::TERRAIN_REQUEST(apm::TERRAIN_REQUEST_DATA { mask: 1, lat: 418_000_000, lon: -876_200_000, grid_spacing: 100 });
+    vehicle.send(&h, &request).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    vehicle.send(&h, &heartbeat).unwrap();
+    std::thread::sleep(Duration::from_millis(100));
+    hub.disconnect();
+
+    fn find_log(dir: &std::path::Path) -> Option<std::path::PathBuf> {
+        for e in std::fs::read_dir(dir).ok()?.flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                if let Some(found) = find_log(&p) {
+                    return Some(found);
+                }
+            } else if p.extension().is_some_and(|x| x == "tlog") {
+                return Some(p);
+            }
+        }
+        None
+    }
+    let log = find_log(&dir).expect("the session's log");
+
+    let asked = Arc::new(Mutex::new(0u32));
+    let player = Hub::new(|_| {});
+    let counter = asked.clone();
+    player.set_terrain_source(Some(Arc::new(move |lat, lon| {
+        *counter.lock().unwrap() += 1;
+        ground(lat, lon)
+    })));
+    player.connect(mcs_vehicle::link::LinkConfig::Tlog { path: log.display().to_string() }).unwrap();
+    assert!(wait_for(Duration::from_secs(5), || player.vehicle_ids().contains(&3)), "the recorded vehicle never appeared");
+    // Long enough for the recorded request to have played.
+    std::thread::sleep(Duration::from_millis(1500));
+    assert_eq!(*asked.lock().unwrap(), 0);
+    assert!(player.vehicle_snapshot(3).is_some_and(|v| v.terrain_supply.is_none()));
+    player.disconnect();
+    let _ = std::fs::remove_dir_all(&dir);
+}
