@@ -13,7 +13,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { getSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
-import { linkStore, selectedSysidStore, vehicleStore } from "../../core/telemetry";
+import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { MissionItem, TerrainRange } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
@@ -106,6 +106,21 @@ export async function missionPoints(
     else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
   return { marks, path: path.filter((l) => l.length), unknown };
+}
+
+/** Draws the mission's points with `draw` (false: nowhere to draw, stop), again whenever a
+ *  ground height was unknown, until all are known or the returned stop is called. */
+export function followMission(
+  home: MissionItem | null,
+  items: MissionItem[],
+  vehicleHomeAlt: number | null,
+  draw: (points: { marks: Mark[]; path: Point3[][] }) => boolean,
+): () => void {
+  return retryWhile(async (live) => {
+    const points = await missionPoints(home, items, vehicleHomeAlt);
+    if (!live() || !draw(points)) return false;
+    return points.unknown;
+  });
 }
 
 /** Elevation colors: the relief on, every map layer and overlay (Terrain, a radar loop) off. A map:
@@ -258,7 +273,7 @@ export function Map3dPanel() {
     };
     const feed = new VehicleFeed();
     const onVehicle = () => {
-      const v = feed.next(vehicleStore.get(), linkStore.get().link, reset);
+      const v = feed.next(vehicleStore.get(), linkStore.get().link, snapshotStore.get(), reset);
       if (!v) return;
       const now = performance.now();
       motion.update(v, now);
@@ -472,13 +487,12 @@ export function Map3dPanel() {
   const generation = range?.generation;
   useEffect(
     () =>
-      retryWhile(async (live) => {
-        const { marks, path, unknown } = await missionPoints(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt);
-        if (!live() || !sceneRef.current) return false;
+      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path }) => {
+        if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
         sceneRef.current.missionPath = path;
         marksRef.current?.set(marks);
-        return unknown;
+        return true;
       }),
     [mission, tileKey, vehicleHomeAlt, generation],
   );
