@@ -657,15 +657,16 @@ impl Player {
         while !self.stop.load(Ordering::Relaxed) {
             let mut c = self.ctl.lock().unwrap();
             if let Some(t) = c.seek.take() {
+                // Before the new moment shows: a message from after it isn't 0 s old at it.
+                self.heartbeats.lock().unwrap().clear();
+                self.nav_outputs.lock().unwrap().clear();
+                self.positions.lock().unwrap().clear();
+                self.terrain_reports.lock().unwrap().clear();
                 // Before the restart: what is read from the log after it is of the new moment.
                 c.now_us = t;
                 drop(c);
                 let idx = self.log.index_at(t);
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
-                self.heartbeats.lock().unwrap().clear();
-                self.nav_outputs.lock().unwrap().clear();
-                self.positions.lock().unwrap().clear();
-                self.terrain_reports.lock().unwrap().clear();
                 for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
                     let Some((h, m)) = self.log.message(i) else { continue };
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));

@@ -739,14 +739,7 @@ impl Hub {
     fn finish_snapshot(&self, mut v: VehicleState, player: Option<&Player>) -> VehicleState {
         v.terrain_supply = self.shared.terrain.supply(v.sysid);
         if let Some(p) = player {
-            if let Some(age) = p.heartbeat_age_ms(v.sysid) {
-                v.ms_since_heartbeat = age;
-                v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
-            }
-            v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
-            v.show_flight_path(p.position_age(v.sysid).is_some_and(|a| a < vehicle::POSITION_STALE));
-            v.mark_terrain(p.terrain_report_age(v.sysid, v.compid).is_some_and(|a| a < vehicle::TERRAIN_REPORT_STALE));
-            v.readouts = crate::readouts::all(&v); // again, with the log time's flags
+            in_log_time(&mut v, p);
         }
         self.shared.sources.lock().unwrap().fill(&mut v); // last: it reads the targets
         v
@@ -1259,6 +1252,19 @@ fn start_terrain_sender(owner: &Arc<Shared>, slot: &LinkSlot) {
 }
 
 /// Runs on the link's reader thread for every incoming message.
+/// A snapshot's freshness while a log plays: how old the heartbeat, the HUD targets, the flight
+/// path and the terrain report are in the log's time, and the readouts worked out again with them.
+fn in_log_time(v: &mut VehicleState, p: &Player) {
+    if let Some(age) = p.heartbeat_age_ms(v.sysid) {
+        v.ms_since_heartbeat = age;
+        v.connected = age < vehicle::HEARTBEAT_TIMEOUT_MS;
+    }
+    v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
+    v.show_flight_path(p.position_age(v.sysid).is_some_and(|a| a < vehicle::POSITION_STALE));
+    v.mark_terrain(p.terrain_report_age(v.sysid, v.compid).is_some_and(|a| a < vehicle::TERRAIN_REPORT_STALE));
+    v.readouts = crate::readouts::all(v);
+}
+
 fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &MavHeader, m: &MavMessage) {
     // MCS uses classic 8-bit system ids; ignore the rare MAVLink 2 extended ids.
     let Ok(sysid) = u8::try_from(h.system_id) else { return };
@@ -1318,10 +1324,15 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
     }
 
     // When it arrived; in a played log, when it was recorded (None: the link isn't stored yet).
-    let at = if playback {
-        slot.lock().unwrap().as_ref().and_then(|l| l.player().map(|p| p.message_ms()))
-    } else {
-        Some(shared.live_ms())
+    let player = if playback { slot.lock().unwrap().as_ref().and_then(|l| l.player().cloned()) } else { None };
+    let at = if playback { player.as_ref().map(|p| p.message_ms()) } else { Some(shared.live_ms()) };
+    // What a graph's value worked out from a snapshot sees as fresh: in the log's time while it plays.
+    let snapshot = |v: &VehicleState| {
+        let mut s = v.snapshot();
+        if let Some(p) = &player {
+            in_log_time(&mut s, p);
+        }
+        s
     };
     // A vehicle is created by its autopilot's heartbeat; after that only that component's
     // telemetry updates it (so a gimbal or companion computer can't overwrite the attitude).
@@ -1356,7 +1367,7 @@ fn handle_message(shared: &Arc<Shared>, slot: &LinkSlot, playback: bool, h: &Mav
                 let mut sources = shared.sources.lock().unwrap();
                 sources.record(v, m);
                 if let Some(at) = at {
-                    shared.graphs.record(sysid, m, at, |id| sources.number(id, v));
+                    shared.graphs.record(sysid, m, at, |id| sources.number(id, v, || snapshot(v)));
                 }
                 drop(sources);
                 // The message rates graphs want, one at a time: the next when the last is answered.
