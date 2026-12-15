@@ -268,6 +268,18 @@ pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
     write_whole(path, missionfile::write(plan, GENERATOR).as_bytes())
 }
 
+/// A whole write's temporary file, made new (fails if anything is there, a link too), readable
+/// by its owner only until it has the old file's permissions (Windows has no mode bits: a new
+/// file there takes its folder's ACL).
+fn create_temp(tmp: &Path) -> std::io::Result<std::fs::File> {
+    let mut open = std::fs::OpenOptions::new();
+    open.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+    open.open(tmp)
+}
+
+
 /// Write a file whole: a new file beside it, renamed over it, so a write that fails (disk
 /// full, a share gone) leaves the old file as it was, never half written.
 pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -280,13 +292,7 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
         let mut name = path.as_os_str().to_owned();
         name.push(format!(".{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed) + u64::from(n)));
         let tmp = PathBuf::from(name);
-        let mut open = std::fs::OpenOptions::new();
-        open.write(true).create_new(true);
-        // Readable by its owner only until it has the old file's permissions (Windows has none
-        // of these: a new file there takes its folder's).
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
-        let mut f = match open.open(&tmp) {
+        let mut f = match create_temp(&tmp) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(err(e)),
@@ -540,6 +546,29 @@ mod tests {
         assert_eq!(restore_from(&first).plan, Some(a));
         assert_eq!(restore_from(&second).plan, Some(b));
         assert!(!kept.exists(), "the kept plan isn't touched");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_whole_write_is_private_while_written_and_keeps_the_old_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("mcs-whole-perms-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        // The temporary file, before anything is written to it: its owner's only, whatever the umask.
+        let tmp = dir.join("t.new");
+        drop(create_temp(&tmp).unwrap());
+        assert_eq!(mode(&tmp), 0o600);
+        assert!(create_temp(&tmp).is_err(), "never one that is there");
+        // The file replaced keeps its permissions.
+        let f = dir.join("plan.mission");
+        std::fs::write(&f, "old").unwrap();
+        std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o640)).unwrap();
+        write_whole(&f, b"new").unwrap();
+        assert_eq!(mode(&f), 0o640);
+        assert_eq!(std::fs::read_to_string(&f).unwrap(), "new");
         let _ = std::fs::remove_dir_all(dir);
     }
 
