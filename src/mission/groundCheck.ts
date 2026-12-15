@@ -5,7 +5,8 @@
 import { useMemo } from "react";
 import { WEB } from "../core/platform";
 import { useStore } from "../core/store";
-import type { MissionItem } from "../core/types";
+import { datasetsFor, terrainStore } from "../core/terrainSource";
+import type { MissionItem, TerrainDataset } from "../core/types";
 import { type Units, convert, unit, useUnits } from "../core/units";
 import { COPTER, type Family, PLANE, catalogStore, getField } from "./catalog";
 import { ASSUMED_PARAMS, useFallbackValues } from "./fallbacks";
@@ -50,7 +51,19 @@ export interface MarkOptions {
   /** The vehicle's rally points haven't been read yet (DATA, just after connecting): a
    *  RETURN_TO_LAUNCH checked to home may go to one instead, and its marks say so. */
   rallyUnread?: boolean;
+  /** The terrain mission checks read, in order (datasetsFor "mission"; default SRTM). */
+  terrain?: readonly TerrainDataset[];
 }
+
+/** What a check measures against, per dataset. SRTM is a radar surface model: it partly
+ *  includes buildings and tree canopy, so a city or a forest reads higher than the bare ground
+ *  (marked too: flying below the rooftops is the danger); towers and wires aren't in it. The AWS
+ *  Terrain Tiles (Mapzen) mix SRTM with bare-ground models (USGS 3DEP in the US), which leave
+ *  buildings and trees out. */
+const SURFACE: Record<TerrainDataset, string> = {
+  srtm: "the SRTM surface (ground, buildings or trees)",
+  terrainTiles: "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)",
+};
 
 /** Every item's ground marks (by index), from the legs (useTerrainLegs) and loiter circles
  *  (useLoiterClearances). Pure. */
@@ -59,16 +72,12 @@ export function groundMarksOf(
   family: Family,
   legs: ReadonlyMap<number, TerrainLegState>,
   loiters: ReadonlyMap<number, LoiterState>,
-  { caution, terrainOffPlane, units, rallyUnread }: MarkOptions,
+  { caution, terrainOffPlane, units, rallyUnread, terrain = ["srtm"] }: MarkOptions,
 ): Map<number, GroundMark[]> {
   const fmt = (q: "dist" | "alt", m: number) => `${convert(q, m, units).toFixed(0)} ${unit(q, units).label}`;
-  // SRTM is a radar surface model: it partly includes buildings and tree canopy, so a city or a
-  // forest reads higher than the bare ground (marked too: flying below the rooftops is the
-  // danger); towers and wires aren't in it. The web planner's Mapzen Terrain Tiles (web/terrain.ts)
-  // mix SRTM with bare-ground models (USGS 3DEP in the US), which leave buildings and trees out.
-  const surface = WEB
-    ? "the terrain (Mapzen Terrain Tiles: bare ground in some regions, such as the US, so buildings and trees may not be in it)"
-    : "the SRTM surface (ground, buildings or trees)";
+  // The web planner always reads the Terrain Tiles (web/terrain.ts).
+  const [first, fill] = WEB ? (["terrainTiles"] as const) : terrain;
+  const surface = fill ? `${SURFACE[first]}, or where that has none ${SURFACE[fill]}` : SURFACE[first];
   /** Below the ground: red; within the caution distance of it (SYSTEM > Settings): yellow. */
   /** Within the caution distance: one yellow mark at the lowest point. Into the ground: a red
    *  mark at the first point of impact of each stretch below it. `at` says where a point is (a
@@ -211,9 +220,11 @@ export function useGroundCheck(
   const paths = useMemo(() => loiterPaths(items, family, circles), [items, family, circles]);
   const loiters = useLoiterClearances(home, items, circles, enabled && aircraft, jumps, paths);
   const terrainOffPlane = !!terrainOff?.plane;
+  const terrainSetting = useStore(terrainStore);
+  const terrain = useMemo(() => datasetsFor(terrainSetting, "mission"), [terrainSetting]);
   const marks = useMemo(
-    () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units, rallyUnread }),
-    [items, family, legs, loiters, caution, terrainOffPlane, units, rallyUnread],
+    () => groundMarksOf(items, family, legs, loiters, { caution, terrainOffPlane, units, rallyUnread, terrain }),
+    [items, family, legs, loiters, caution, terrainOffPlane, units, rallyUnread, terrain],
   );
   return { legs, marks };
 }

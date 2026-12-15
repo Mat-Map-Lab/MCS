@@ -17,4 +17,8 @@ mapLayers: Array<string> | null,
 /**
  * Terrain `.hgt` tiles; `null` = no `srtm` folder there.
  */
-terrainTiles: number | null, };
+terrainTiles: number | null, 
+/**
+ * AWS Terrain Tiles (`terrarium\<z>\<x>\<y>.png`); `null` = no `terrarium` folder there.
+ */
+terrariumTiles: number | null, };

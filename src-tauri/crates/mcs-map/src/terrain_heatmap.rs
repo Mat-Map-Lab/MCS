@@ -1,6 +1,8 @@
-//! The maps' "Terrain" overlay: elevation tiles made from the SRTM `.hgt` files in the terrain
-//! folder ([`crate::srtm`]), served to MapLibre as Terrarium-encoded PNG (a `raster-dem`
-//! source). MapLibre colors and shades them on the GPU (`color-relief` and `hillshade` layers),
+//! The maps' "Terrain" overlay: elevation tiles made from the terrain the user chose
+//! ([`crate::terrain_source`], use "Maps"): the SRTM `.hgt` files in the terrain folder
+//! ([`crate::srtm`]) or the AWS Terrain Tiles ([`crate::terrain_tiles`], read pixel for pixel: they
+//! are the same Web Mercator grid), the other one filling the gaps where the setting allows it.
+//! Served to MapLibre as Terrarium-encoded PNG (a `raster-dem` source). MapLibre colors and shades them on the GPU (`color-relief` and `hillshade` layers),
 //! so the color scale is a paint property: changing it (the view's lowest to highest ground,
 //! [`TerrainHeatmap::range`]) never draws a tile again here.
 //!
@@ -10,7 +12,8 @@
 //! gigabytes. A square that is not in the folder is asked of [`Srtm::lookup`] with `fetch`,
 //! which downloads it as every other terrain lookup does (the maps' Online box, one square at a
 //! time); tiles drawn meanwhile leave it out (no data), and [`TerrainHeatmap::range`] reports
-//! when it has arrived (`generation`) so the maps load their tiles again.
+//! when it has arrived (`generation`) so the maps load their tiles again. Terrain Tiles download
+//! as their own lookups do, and are waited for the same way.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -19,7 +22,9 @@ use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
 
-use crate::srtm::{Srtm, Terrain, tile_name};
+use crate::srtm::{Terrain, tile_name};
+use crate::terrain_source::{TerrainDataset, TerrainSources, TerrainUse};
+use crate::terrain_tiles::{self, Heights, TileAnswer, TileKey};
 
 /// The layer name its tiles are asked for under (`mcstile://localhost/TerrainHeatmap/z/x/y`).
 pub const LAYER: &str = "TerrainHeatmap";
@@ -51,7 +56,8 @@ pub struct TerrainRange {
     pub max: Option<f64>,
     /// Terrain squares the maps showed are still downloading: ask again shortly.
     pub downloading: bool,
-    /// Goes up each time downloaded terrain has arrived: the maps load their tiles again.
+    /// Goes up each time downloaded terrain has arrived, or the terrain setting changed: the
+    /// maps load their tiles again.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub generation: u64,
 }
@@ -69,7 +75,29 @@ struct Grid {
 enum Cover {
     Grid(Arc<Grid>),
     Ocean,
+    /// Downloading: the other dataset doesn't fill in (this one comes shortly).
+    Pending,
     Unknown,
+}
+
+/// One pixel's ground from one dataset.
+enum Px {
+    Height(f64),
+    /// Downloading: shown once it arrives.
+    Pending,
+    /// Not known (missing, offline, a void): the other dataset may fill it.
+    Gap,
+}
+
+/// What one tile or range has looked at so far (each square or tile is asked once).
+struct Seen {
+    covers: Vec<(Square, Cover)>,
+    tiles: Vec<(TileKey, Option<Arc<Heights>>, bool)>,
+    /// The SRTM detail ([`detail`]) and the Terrain Tiles level read.
+    k: u32,
+    z: u32,
+    fetch: bool,
+    order: (TerrainDataset, Option<TerrainDataset>),
 }
 
 struct Cached {
@@ -87,21 +115,23 @@ struct State {
     bad: HashSet<Square>,
     /// Squares left out of a tile because they were downloading.
     pending: HashSet<Square>,
+    /// Terrain Tiles left out of a tile because they were downloading.
+    pending_tiles: HashSet<TileKey>,
     generation: u64,
 }
 
-/// Terrain heatmap tiles from the terrain folder of an [`Srtm`] (which it follows when the data
-/// folder changes).
+/// Terrain heatmap tiles from the chosen terrain (which it follows when the data folder or the
+/// setting changes).
 pub struct TerrainHeatmap {
-    srtm: Arc<Srtm>,
+    sources: Arc<TerrainSources>,
     state: Mutex<State>,
 }
 
 impl TerrainHeatmap {
-    pub fn new(srtm: Arc<Srtm>) -> Self {
-        let dir = srtm.dir();
+    pub fn new(sources: Arc<TerrainSources>) -> Self {
+        let dir = sources.srtm().dir();
         Self {
-            srtm,
+            sources,
             state: Mutex::new(State {
                 dir,
                 grids: HashMap::new(),
@@ -109,14 +139,19 @@ impl TerrainHeatmap {
                 tick: 0,
                 bad: HashSet::new(),
                 pending: HashSet::new(),
+                pending_tiles: HashSet::new(),
                 generation: 0,
             }),
         }
     }
 
+    fn seen(&self, k: u32, z: u32) -> Seen {
+        Seen { covers: Vec::new(), tiles: Vec::new(), k, z, fetch: true, order: self.sources.settings().order(TerrainUse::Maps) }
+    }
+
     /// Tile `z/x/y` (256 px, Web Mercator) as a Terrarium PNG; `None` outside
     /// [`MIN_LEVEL`]..=[`MAX_LEVEL`] or when no terrain under it is known (yet). Missing squares
-    /// are downloaded ([`Srtm::lookup`] with `fetch`).
+    /// are downloaded (as every terrain lookup does).
     pub fn tile(&self, z: u32, x: u32, y: u32) -> Option<Vec<u8>> {
         if !(MIN_LEVEL..=MAX_LEVEL).contains(&z) || x >= 1 << z || y >= 1 << z {
             return None;
@@ -125,12 +160,12 @@ impl TerrainHeatmap {
         let world = (TILE_PX as f64) * f64::from(1u32 << z);
         let lons: Vec<f64> = (0..TILE_PX).map(|c| ((x as usize * TILE_PX + c) as f64 + 0.5) / world * 360.0 - 180.0).collect();
         let lats: Vec<f64> = (0..TILE_PX).map(|r| mercator_lat(((y as usize * TILE_PX + r) as f64 + 0.5) / world)).collect();
-        let mut covers: Vec<(Square, Cover)> = Vec::new();
+        let mut seen = self.seen(k, z);
         let mut rgb = Vec::with_capacity(TILE_PX * TILE_PX * 3);
         let mut known = false;
         for &lat in &lats {
             for &lon in &lons {
-                let h = self.height_in(&mut covers, lat, lon, k, true);
+                let h = self.height_in(&mut seen, lat, lon);
                 known |= h.is_some();
                 rgb.extend_from_slice(&terrarium(h.unwrap_or(NO_DATA)));
             }
@@ -151,51 +186,102 @@ impl TerrainHeatmap {
         // level-9 view on a large screen is a few degrees across).
         let size_ok = east > west && north > south && east - west <= 20.0 && north - south <= 20.0;
         if !finite || level < MIN_LEVEL || !size_ok {
-            out.downloading = !self.state.lock().unwrap().pending.is_empty();
+            out.downloading = self.waiting();
             return out;
         }
         let k = detail(level.min(MAX_LEVEL));
         let (south, north) = (south.max(-85.0), north.min(85.0));
-        let mut covers: Vec<(Square, Cover)> = Vec::new();
+        let mut seen = self.seen(k, level.min(MAX_LEVEL));
         for i in 0..RANGE_SAMPLES {
             let lat = south + (north - south) * (i as f64 + 0.5) / RANGE_SAMPLES as f64;
             for j in 0..RANGE_SAMPLES {
                 let lon = wrap_lon(west + (east - west) * (j as f64 + 0.5) / RANGE_SAMPLES as f64);
-                if let Some(h) = self.height_in(&mut covers, lat, lon, k, true) {
+                if let Some(h) = self.height_in(&mut seen, lat, lon) {
                     out.min = Some(out.min.map_or(h, |m| m.min(h)));
                     out.max = Some(out.max.map_or(h, |m| m.max(h)));
                 }
             }
         }
-        out.downloading = !self.state.lock().unwrap().pending.is_empty();
+        out.downloading = self.waiting();
         out
     }
 
-    /// Ground height at a point, from the squares this tile / range has looked at so far.
-    fn height_in(&self, covers: &mut Vec<(Square, Cover)>, lat: f64, lon: f64, k: u32, fetch: bool) -> Option<f64> {
+    /// Ground height at a point: the chosen dataset, else the other where the setting allows.
+    fn height_in(&self, seen: &mut Seen, lat: f64, lon: f64) -> Option<f64> {
+        let (first, then) = seen.order;
+        match self.px(seen, first, lat, lon) {
+            Px::Height(h) => Some(h),
+            Px::Pending => None,
+            Px::Gap => match then.map(|d| self.px(seen, d, lat, lon)) {
+                Some(Px::Height(h)) => Some(h),
+                _ => None,
+            },
+        }
+    }
+
+    fn px(&self, seen: &mut Seen, dataset: TerrainDataset, lat: f64, lon: f64) -> Px {
+        match dataset {
+            TerrainDataset::Srtm => self.srtm_px(seen, lat, lon),
+            TerrainDataset::TerrainTiles => self.tiles_px(seen, lat, lon),
+        }
+    }
+
+    /// From the SRTM squares this tile / range has looked at so far.
+    fn srtm_px(&self, seen: &mut Seen, lat: f64, lon: f64) -> Px {
         let sq = (lat.floor() as i32, lon.floor() as i32);
-        let cover = match covers.iter().find(|(s, _)| *s == sq) {
+        let cover = match seen.covers.iter().find(|(s, _)| *s == sq) {
             Some((_, c)) => c.clone(),
             None => {
-                let c = self.cover(sq, k, fetch);
-                covers.push((sq, c.clone()));
+                let c = self.cover(sq, seen.k, seen.fetch);
+                seen.covers.push((sq, c.clone()));
                 c
             }
         };
         match cover {
-            Cover::Grid(g) => g.sample(lat - f64::from(sq.0), lon - f64::from(sq.1)),
-            Cover::Ocean => Some(0.0),
-            Cover::Unknown => None,
+            Cover::Grid(g) => g.sample(lat - f64::from(sq.0), lon - f64::from(sq.1)).map_or(Px::Gap, Px::Height),
+            Cover::Ocean => Px::Height(0.0),
+            Cover::Pending => Px::Pending,
+            Cover::Unknown => Px::Gap,
+        }
+    }
+
+    /// From the Terrain Tile of level `seen.z` under the point (its pixel: a tile at the same
+    /// level is the same grid). Sea floor is sea level, as SRTM's ocean.
+    fn tiles_px(&self, seen: &mut Seen, lat: f64, lon: f64) -> Px {
+        let Some(p) = terrain_tiles::pixel_of(seen.z, lat, lon) else { return Px::Gap };
+        let (heights, pending) = match seen.tiles.iter().find(|(key, _, _)| *key == p.key) {
+            Some((_, h, pending)) => (h.clone(), *pending),
+            None => {
+                let (h, pending) = match self.sources.tiles().tile(p.key, seen.fetch) {
+                    TileAnswer::Ready(h) => (Some(h), false),
+                    TileAnswer::Downloading => {
+                        self.state.lock().unwrap().pending_tiles.insert(p.key);
+                        (None, true)
+                    }
+                    TileAnswer::Missing | TileAnswer::Offline => (None, false),
+                };
+                seen.tiles.push((p.key, h.clone(), pending));
+                (h, pending)
+            }
+        };
+        match heights {
+            Some(h) => {
+                let v = h.at(p.y as usize, p.x as usize);
+                Px::Height(if v < terrain_tiles::SEA_BELOW { 0.0 } else { f64::from(v) })
+            }
+            None if pending => Px::Pending,
+            None => Px::Gap,
         }
     }
 
     /// A square's grid at detail `k`: from the cache, else its `.hgt` file; a square not in the
-    /// folder is asked of [`Srtm::lookup`] (downloaded when `fetch`).
+    /// folder is asked of the SRTM lookup (downloaded when `fetch`).
     fn cover(&self, sq: Square, k: u32, fetch: bool) -> Cover {
         if sq.0.abs() >= 90 {
             return Cover::Unknown;
         }
-        let dir = self.srtm.dir();
+        let srtm = self.sources.srtm();
+        let dir = srtm.dir();
         {
             let mut st = self.state.lock().unwrap();
             follow_dir(&mut st, &dir);
@@ -223,12 +309,12 @@ impl TerrainHeatmap {
             return Cover::Grid(insert(&mut st, (sq, k), grid, CACHE_BYTES));
         }
         // Not in the folder: the terrain code downloads it (or knows it is ocean).
-        match self.srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, fetch) {
+        match srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, fetch) {
             Terrain::Ocean => Cover::Ocean,
             // Height: the file arrived just now; the next range() sees it and reloads.
             Terrain::Downloading | Terrain::Height(_) => {
                 self.state.lock().unwrap().pending.insert(sq);
-                Cover::Unknown
+                Cover::Pending
             }
             Terrain::Missing | Terrain::Offline => Cover::Unknown,
         }
@@ -236,26 +322,40 @@ impl TerrainHeatmap {
 
     /// Drop the squares that are no longer downloading; `generation` goes up when one arrived
     /// (or failed: the tiles are asked for again, which tries again after the pause). Returns
-    /// the generation.
+    /// the generation, which also counts changes of the terrain setting.
     fn settle_pending(&self) -> u64 {
-        let dir = self.srtm.dir();
-        let pending: Vec<Square> = self.state.lock().unwrap().pending.iter().copied().collect();
+        let srtm = self.sources.srtm();
+        let dir = srtm.dir();
+        let (pending, pending_tiles): (Vec<Square>, Vec<TileKey>) = {
+            let st = self.state.lock().unwrap();
+            (st.pending.iter().copied().collect(), st.pending_tiles.iter().copied().collect())
+        };
         let settled: Vec<Square> = pending
             .into_iter()
             .filter(|&sq| {
                 // The file first: a lookup would load the square into Srtm's own cache.
                 hgt_path(&dir, sq).is_file()
-                    || self.srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, false) != Terrain::Downloading
+                    || srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, false) != Terrain::Downloading
             })
             .collect();
+        let tiles = self.sources.tiles();
+        let settled_tiles: Vec<TileKey> =
+            pending_tiles.into_iter().filter(|&key| !matches!(tiles.tile(key, false), TileAnswer::Downloading)).collect();
         let mut st = self.state.lock().unwrap();
         follow_dir(&mut st, &dir);
-        let before = st.pending.len();
+        let before = st.pending.len() + st.pending_tiles.len();
         st.pending.retain(|sq| !settled.contains(sq));
-        if st.pending.len() < before {
+        st.pending_tiles.retain(|key| !settled_tiles.contains(key));
+        if st.pending.len() + st.pending_tiles.len() < before {
             st.generation += 1;
         }
-        st.generation
+        st.generation + self.sources.revision()
+    }
+
+    /// Terrain the overlay waits for.
+    fn waiting(&self) -> bool {
+        let st = self.state.lock().unwrap();
+        !st.pending.is_empty() || !st.pending_tiles.is_empty()
     }
 }
 
@@ -271,6 +371,7 @@ fn follow_dir(st: &mut State, dir: &Path) {
         st.bytes = 0;
         st.bad.clear();
         st.pending.clear();
+        st.pending_tiles.clear();
     }
 }
 
@@ -480,9 +581,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mcs-heatmap-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let srtm = Arc::new(Srtm::new(dir.clone()));
-        srtm.set_online(false); // tests never download
-        (TerrainHeatmap::new(srtm), dir)
+        let sources = Arc::new(TerrainSources::new(
+            Arc::new(crate::srtm::Srtm::new(dir.clone())),
+            Arc::new(crate::terrain_tiles::TerrainTiles::new(dir.join("terrarium"))),
+        ));
+        sources.set_online(false); // tests never download
+        (TerrainHeatmap::new(sources), dir)
     }
 
     /// Decode what png_rgb wrote (one IDAT, no filtering) back to RGB.
@@ -593,6 +697,7 @@ mod tests {
             tick: 0,
             bad: HashSet::new(),
             pending: HashSet::new(),
+            pending_tiles: HashSet::new(),
             generation: 0,
         };
         let grid = || Arc::new(Grid { size: 101, data: vec![0; 101 * 101], doubled: false });
@@ -666,13 +771,49 @@ mod tests {
     }
 
     #[test]
+    fn draws_the_chosen_dataset_and_fills_gaps_only_when_allowed() {
+        use crate::terrain_source::{TerrainFillGaps, TerrainSettings};
+        let (h, dir) = heatmap("dataset");
+        // A Terrain Tile at 300 m where the SRTM folder has nothing.
+        let tile = dir.join("terrarium").join("12").join("1050");
+        std::fs::create_dir_all(&tile).unwrap();
+        std::fs::write(tile.join("1522.png"), crate::terrain_tiles::tests::flat_png(300.0)).unwrap();
+        let middle = |png: &[u8]| {
+            let rgb = unpng(png);
+            let i = (128 * TILE_PX + 128) * 3;
+            unterrarium(&rgb[i..i + 3])
+        };
+        // SRTM only (the default): nothing known here.
+        assert!(h.tile(12, 1050, 1522).is_none());
+        let generation = h.range(-87.75, 41.5, -87.25, 41.6, 12).generation;
+        // Terrain Tiles chosen: drawn from them, and the maps are told to reload.
+        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
+        assert!(h.range(-87.75, 41.5, -87.25, 41.6, 12).generation > generation);
+        assert_eq!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
+        // SRTM chosen, the maps may fill its gaps: the tile fills in.
+        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        assert_eq!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
+        // Only the maps' box counts here.
+        h.sources.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps { maps: false, mission: true, vehicle: true, sitl: true },
+        });
+        assert!(h.tile(12, 1050, 1522).is_none());
+        // Where SRTM has the square, it is what is drawn.
+        std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
+        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        assert_ne!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn follows_the_terrain_folder() {
         let (h, dir) = heatmap("switch");
         std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
         assert!(h.tile(12, 1050, 1522).is_some());
         let other = dir.join("other");
         std::fs::create_dir_all(&other).unwrap();
-        h.srtm.set_dir(other);
+        h.sources.srtm().set_dir(other);
         assert!(h.tile(12, 1050, 1522).is_none(), "nothing cached from the old folder");
         let _ = std::fs::remove_dir_all(dir);
     }

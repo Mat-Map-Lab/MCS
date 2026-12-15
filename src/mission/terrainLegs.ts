@@ -28,6 +28,7 @@ import { type JumpLine, missionJumps } from "./jumps";
 import { type RadiusCircle, destination } from "./radii";
 import { type Pt, SPLINE_WAYPOINT, type SplineEnd, flownThrough, splineCurve } from "./spline";
 import { missionTangents } from "./tangents";
+import { terrainStore } from "../core/terrainSource";
 
 /** One end of a leg, as the mission stores it. */
 export interface LegEnd {
@@ -131,7 +132,7 @@ export function legSlopes(samples: readonly Sample[], z: readonly number[]): Ter
 /** Closer to the ground than this is marked (yellow; below it, red) by default. ArduPilot has no
  *  parameter for it: ~100 ft. The user's own: SYSTEM > Settings > Mission planning (`useClearance`). */
 export const CLEARANCE_M = 30;
-/** The caution distance (m above the SRTM surface), setting key. */
+/** The caution distance (m above the terrain surface), setting key. */
 export const CLEARANCE_KEY = "plan.clearance";
 /** The largest caution distance taken (m): more would mark every leg of a normal mission. */
 export const CLEARANCE_MAX_M = 1000;
@@ -771,7 +772,7 @@ export function aboveHomeLeg(a: LegEnd, b: LegEnd, samples: readonly Sample[], g
 /** What the table shows for a leg: one with a Terrain end (its slope over the ground), one checked
  *  against the ground (a straight leg), or both. */
 export interface TerrainLegState {
-  /** "loading": asking (a 1° square may be downloading); "missing": no ground known somewhere
+  /** "loading": asking (a terrain cell may be downloading); "missing": no ground known somewhere
    *  along the leg (offline, or no SRTM data), so it can't be checked. */
   status: "ok" | "loading" | "missing";
   /** An end is in the Terrain frame (the angle is worked out here, read-only). */
@@ -823,28 +824,49 @@ export interface LegPass {
 }
 
 const keyOf = (lat: number, lon: number) => `${lat.toFixed(4)},${lon.toFixed(4)}`;
-const squareOf = (lat: number, lon: number) => `${Math.floor(lat)},${Math.floor(lon)}`;
+/** Level of the Terrain Tiles a point lookup reads (terrain_tiles.rs LOOKUP_LEVEL, web/terrain.ts). */
+const TILE_LEVEL = 12;
+/** The cell a point's lookup is answered from as a whole, by either dataset: its 1° SRTM square
+ *  and its Terrain Tile (one may download, another be missing, in the same square). One point's
+ *  "downloading" or "no data" holds for the cell, never for more. */
+export function cellOf(lat: number, lon: number): string {
+  const n = 2 ** TILE_LEVEL;
+  const r = (Math.max(-85.0511, Math.min(85.0511, lat)) * Math.PI) / 180;
+  const tx = Math.min(n - 1, Math.floor((((((lon + 180) % 360) + 360) % 360) / 360) * n));
+  const ty = Math.max(0, Math.min(n - 1, Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n)));
+  return `${Math.floor(lat)},${Math.floor(lon)},${tx},${ty}`;
+}
 /** Ground heights looked up, for the whole session (a few bytes a point). */
 const ground = new Map<string, number>();
-/** 1° squares with no data (offline, none on the server): until this time, then asked again. */
+/** Cells (cellOf) with no data (offline, none on the server): until this time, then asked again. */
 const noData = new Map<string, number>();
 const NO_DATA_MS = 30_000;
 // Back online: what was missing may download now (subscribed before any hook, so it is
 // forgotten before they look again).
 mapsOnlineAgainStore.subscribe(() => noData.clear());
-/** While a square downloads, ask again this often (as the Ground readout). */
+/** Bumped when the terrain source changes: answers to lookups asked before it are dropped. */
+let terrainEpoch = 0;
+// Another terrain source (SYSTEM > Settings > Map and terrain data): every height looked up came
+// from the old one. Forgotten, and every view looks again.
+terrainStore.subscribe(() => {
+  terrainEpoch++;
+  ground.clear();
+  noData.clear();
+  for (const l of cacheListeners) l();
+});
+/** While a cell downloads, ask again this often (as the Ground readout). */
 const RETRY_MS = 1500;
 /** Every mounted useGroundLookup: told when an answer lands in the cache, so a view whose own
  *  lookup ended with no data sees ground another view found since. */
 const cacheListeners = new Set<() => void>();
 
 /** The ground (m AMSL) at a point on the sample grid (`legSamples`) as looked up so far:
- *  "missing" when its 1° square has no data for now (offline, none on the server), "loading"
+ *  "missing" when its cell (cellOf) has no data for now (offline, none on the server), "loading"
  *  when not known yet. */
 export function groundAt(lat: number, lon: number, now = Date.now()): number | "loading" | "missing" {
   const h = ground.get(keyOf(lat, lon));
   if (h !== undefined) return h;
-  return (noData.get(squareOf(lat, lon)) ?? 0) > now ? "missing" : "loading";
+  return (noData.get(cellOf(lat, lon)) ?? 0) > now ? "missing" : "loading";
 }
 
 /** How far round a point `groundNear` looks (grid cells, ~11 m each): within an SRTM1 cell. */
@@ -872,8 +894,8 @@ export function groundNear(lat: number, lon: number): number | null {
   return best;
 }
 
-/** Looks the ground up under `points` (on the sample grid: `legSamples`), downloading SRTM squares
- *  when the maps are online; one request at a time, asking again while a square downloads. Read
+/** Looks the ground up under `points` (on the sample grid: `legSamples`) in the terrain chosen for
+ *  mission checks (core/terrainSource.ts), downloading what is missing when the maps are online; one request at a time, asking again while a cell downloads. Read
  *  the answers with `groundAt`; the number returned changes whenever one arrives. Shared by every
  *  user (the mission table, the Mission Graph): one cache for the session. */
 export function useGroundLookup(points: readonly { lat: number; lon: number }[]): number {
@@ -883,7 +905,7 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
   const onlineAgain = useStore(mapsOnlineAgainStore);
   const busy = useRef(false);
   const mounted = useRef(true);
-  /** Asks again in RETRY_MS (a square is downloading); cancelled when the user closes. */
+  /** Asks again in RETRY_MS (a cell is downloading); cancelled when the user closes. */
   const retryLater = useRef<() => void>(() => {});
   useEffect(() => {
     mounted.current = true;
@@ -908,15 +930,17 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
     const missing = new Map<string, [number, number]>();
     for (const p of points) {
       const k = keyOf(p.lat, p.lon);
-      if (!ground.has(k) && !((noData.get(squareOf(p.lat, p.lon)) ?? 0) > now)) missing.set(k, [p.lat, p.lon]);
+      if (!ground.has(k) && !((noData.get(cellOf(p.lat, p.lon)) ?? 0) > now)) missing.set(k, [p.lat, p.lon]);
     }
     if (!missing.size) return;
     busy.current = true;
     const asked = [...missing.values()];
     // An answer asked for before the maps went back online may say "offline": not kept as no
-    // data (it would hide the square again after the clear), and the points are looked at again.
+    // data (it would hide the cell again after the clear), and the points are looked at again.
     const askedOnline = mapsOnlineAgainStore.get();
-    const markNoData = (sq: string) => mapsOnlineAgainStore.get() === askedOnline && noData.set(sq, Date.now() + NO_DATA_MS);
+    const epoch = terrainEpoch;
+    const markNoData = (cell: string) => epoch === terrainEpoch && mapsOnlineAgainStore.get() === askedOnline && noData.set(cell, Date.now() + NO_DATA_MS);
+    const keep = (lat: number, lon: number, h: number) => epoch === terrainEpoch && ground.set(keyOf(lat, lon), h);
     (async () => {
       let retry = false;
       const before = ground.size;
@@ -925,31 +949,33 @@ export function useGroundLookup(points: readonly { lat: number; lon: number }[])
         // desktop's old Online box, handed to Rust once): nothing downloads while it is off. If it
         // couldn't be sent while off: nothing asked (treated as no data for a while).
         if (!(await mayLookUp())) throw new Error("the saved online setting isn't in force");
-        const heights = await api.terrainElevations(asked);
+        const heights = await api.terrainElevations(asked, "mission");
         const unknown = new Map<string, [number, number]>();
         asked.forEach(([lat, lon], k) => {
           const h = heights[k];
-          if (h !== null && h !== undefined) ground.set(keyOf(lat, lon), h);
-          else unknown.set(squareOf(lat, lon), [lat, lon]);
+          if (h !== null && h !== undefined) keep(lat, lon, h);
+          else unknown.set(cellOf(lat, lon), [lat, lon]);
         });
-        // Why a square has no answer: still downloading (ask again soon) or no data at all.
-        for (const [sq, [lat, lon]] of unknown) {
-          const t = await api.terrainAt(lat, lon, true);
+        // Why a cell has no answer: still downloading (ask again soon) or no data at all.
+        for (const [cell, [lat, lon]] of unknown) {
+          const t = await api.terrainAt(lat, lon, true, "mission");
           if (t.status === "downloading") retry = true;
-          else if (t.elevation === null) markNoData(sq);
-          else ground.set(keyOf(lat, lon), t.elevation);
+          else if (t.elevation === null) markNoData(cell);
+          else keep(lat, lon, t.elevation);
         }
       } catch {
         // Not running in the app (tests) or the lookup failed: treat as no data for a while.
-        for (const [lat, lon] of asked) markNoData(squareOf(lat, lon));
+        for (const [lat, lon] of asked) markNoData(cellOf(lat, lon));
       }
       busy.current = false;
       // New ground: every view looks again (this one too, if still open).
       if (ground.size > before) for (const l of cacheListeners) l();
       if (!mounted.current) return;
+      // The terrain source changed meanwhile (the answers were dropped): ask the new one now.
       // Still downloading: ask again soon, unless the maps went back online meanwhile (then now).
       // Ground arrived: the listeners above already looked again.
-      if (retry && mapsOnlineAgainStore.get() === askedOnline) retryLater.current();
+      if (epoch !== terrainEpoch) setVersion((v) => v + 1);
+      else if (retry && mapsOnlineAgainStore.get() === askedOnline) retryLater.current();
       else if (ground.size === before) setVersion((v) => v + 1);
     })();
   }, [points, version, onlineAgain]);

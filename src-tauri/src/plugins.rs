@@ -215,7 +215,8 @@ pub async fn plugin_run<R: Runtime>(
         }
         running.insert(id.clone(), cancel.clone());
     }
-    let srtm = state.srtm.clone();
+    // Plugins read `.hgt` files: always the SRTM folder, whichever terrain the user chose.
+    let srtm = state.terrain.srtm().clone();
     // The worker gets the host from the app handle: `State` borrows this call.
     let handle = app.clone();
     let run_id = id.clone();

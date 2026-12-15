@@ -1,17 +1,19 @@
 // Bottom-left readout on the Flight Map and Planner Map: the ground elevation (AMSL, from the
-// terrain data folder's SRTM tiles) above the GPS coordinates under the mouse, drawn into the
+// terrain chosen for the maps: SRTM or the AWS Terrain Tiles, core/terrainSource.ts) above the GPS
+// coordinates under the mouse, drawn into the
 // map's slot between the scale and the attribution (baseMap cursorSlotOf).
 // Elevation lookups go to the Rust side; while one is running, only the newest position waits
 // for the next, so moving the mouse quickly never queues up requests. A missing 1° terrain
-// square is downloaded only when zoomed in (as Mission Planner: see mcs_map::srtm); while it
-// downloads the readout asks again every second.
+// square (or Terrain Tile) is downloaded only when zoomed in (as Mission Planner: see
+// mcs_map::srtm); while it downloads the readout asks again every second.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
+import { terrainStore } from "../../core/terrainSource";
 import { useStore } from "../../core/store";
-import type { TerrainAt } from "../../core/types";
+import type { TerrainAt, TerrainSettings } from "../../core/types";
 import { formatQ, useUnits } from "../../core/units";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { cursorSlotOf, tileZoom } from "./baseMap";
@@ -34,6 +36,7 @@ export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: 
   const units = useUnits();
   const coords = useCoordFormat();
   const dataDir = useStore(dataDirStore).info?.dir; // look again when the data folder changes
+  const terrain = useStore(terrainStore); // or the terrain source
   const [ground, setGround] = useState<TerrainAt | null>(null);
   const busy = useRef(false);
   const next = useRef<CursorPos | null>(null);
@@ -48,7 +51,7 @@ export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: 
     busy.current = true;
     window.clearTimeout(retry.current);
     api
-      .terrainAt(p.lat, p.lon, tileZoom(p.zoom) >= TERRAIN_FETCH_MIN_ZOOM)
+      .terrainAt(p.lat, p.lon, tileZoom(p.zoom) >= TERRAIN_FETCH_MIN_ZOOM, "maps")
       .then((t) => {
         setGround(t);
         if (t.status === "downloading") {
@@ -71,7 +74,7 @@ export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: 
     latest.current = pos;
     next.current = pos;
     lookup.current();
-  }, [pos, dataDir]);
+  }, [pos, dataDir, terrain]);
 
   useEffect(() => () => window.clearTimeout(retry.current), []);
 
@@ -80,7 +83,7 @@ export function CursorReadout({ map, pos, decimals }: { map: MlMap | null; pos: 
   // Shown (with dashes) before the mouse first reaches the map, so the scale above never moves.
   return createPortal(
     <>
-      <div className="map-cursor-box" title={pos ? groundTitle(ground, pos.zoom) : undefined}>
+      <div className="map-cursor-box" title={pos ? groundTitle(ground, pos.zoom, terrain) : undefined}>
         Ground {pos ? groundText(ground, pos.zoom, units) : "—"}
       </div>
       <div className="map-cursor-box" title={pos ? positionTitle(pos.lat, pos.lon, decimals) : undefined}>
@@ -107,20 +110,29 @@ function groundText(g: TerrainAt | null, zoom: number, units: ReturnType<typeof 
   }
 }
 
-function groundTitle(g: TerrainAt | null, zoom: number): string {
+function groundTitle(g: TerrainAt | null, zoom: number, terrain: TerrainSettings): string {
   if (WEB) return webGroundTitle(g, zoom);
-  const base = "Ground elevation under the mouse (SRTM terrain, above mean sea level).";
+  const tiles = (g?.dataset ?? terrain.dataset) === "terrainTiles";
+  const filling = g && g.dataset !== terrain.dataset ? " It fills a gap in the chosen terrain (SYSTEM > Settings > Map and terrain data)." : "";
+  const base = tiles
+    ? `Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level).${filling}`
+    : `Ground elevation under the mouse (SRTM terrain, above mean sea level).${filling}`;
+  const group = tiles ? "Terrain Tiles (AWS Open Data)" : "ArduPilot terrain";
   switch (g?.status) {
     case "downloading":
-      return `${base} Downloading this 1° square from terrain.ardupilot.org into the terrain data folder.`;
+      return tiles
+        ? `${base} Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium).`
+        : `${base} Downloading this 1° square from terrain.ardupilot.org into the terrain data folder.`;
     case "offline":
-      return `${base} Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), ArduPilot terrain is off or waiting for your answer (SYSTEM > Online services), or the network failed (tried again after 30 s).`;
+      return `${base} Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), ${group} is off or waiting for your answer (SYSTEM > Online services), or the network failed (tried again after 30 s).`;
     case "missing":
       return tileZoom(zoom) < TERRAIN_FETCH_MIN_ZOOM
         ? `${base} Not in the terrain data folder. Zoom in to download it.`
         : `${base} No data here (a gap in the tile, or an unreadable file).`;
     case "ocean":
-      return `${base} The terrain server has no land tile for this square.`;
+      return tiles
+        ? `${base} More than 500 m below sea level here, so sea: shown as sea level.`
+        : `${base} The terrain server has no land tile for this square.`;
     default:
       return base;
   }

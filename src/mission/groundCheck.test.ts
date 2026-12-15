@@ -44,6 +44,14 @@ describe("groundMarksOf", () => {
     expect(text({ ...opts, rallyUnread: true }, leg(-5, { rally: 0 }))).not.toContain(RALLY_UNREAD);
   });
 
+  it("names the terrain it checked against (SYSTEM > Settings > Map and terrain data)", () => {
+    const text = (terrain?: ("srtm" | "terrainTiles")[]) => groundMarksOf(items, PLANE, new Map([[0, leg(10)]]), new Map(), { ...opts, terrain }).get(0)![0].text;
+    expect(text()).toContain("the SRTM surface");
+    expect(text(["terrainTiles"])).toContain("Mapzen Terrain Tiles");
+    expect(text(["terrainTiles"])).not.toContain("SRTM");
+    expect(text(["srtm", "terrainTiles"])).toMatch(/the SRTM surface .*, or where that has none the terrain \(Mapzen Terrain Tiles/);
+  });
+
   it("marks a leg red into the ground, yellow within the caution distance, none above it, at its lowest point", () => {
     const marks = groundMarksOf(items, PLANE, new Map([[0, leg(-12)], [1, leg(10)]]), new Map(), opts);
     expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999 })]);

@@ -211,10 +211,17 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         SRTM1 then SRTM3, one at a time ≥1 s apart, listings cached a week in MP's format,
                         ocean = on no list; none while offline: `set_online`, the gate). Never blocks:
                         answers `Downloading`, ask again
-  src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) read
-                        from the SRTM folder through its own memory-capped cache of thinned grids
-                        (not Srtm's), missing squares via `Srtm::lookup`; `range` = lowest / highest
-                        ground in a view for the color scale, `generation` when terrain arrived
+  src/terrain_tiles.rs  the AWS Terrain Tiles (Mapzen Terrarium PNGs) in `<data>\terrarium\z\x\y.png`:
+                        `lookup` (level 12), `tile` (any level); downloads on demand, a few at once,
+                        through the gate (service TerrainTiles)
+  src/terrain_source.rs  which dataset answers (`TerrainSettings`, SYSTEM > Settings): every lookup
+                        names its `TerrainUse` (maps, mission, vehicle, sitl); the other dataset
+                        fills gaps per use when allowed. Plugins always get the SRTM folder
+  src/terrain_heatmap.rs  the maps' Terrain overlay: Terrarium PNG elevation tiles (levels 9-14) from
+                        the chosen dataset: SRTM through its own memory-capped cache of thinned grids
+                        (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
+                        for pixel; `range` = lowest / highest ground in a view for the color scale,
+                        `generation` when terrain arrived or the setting changed
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested
