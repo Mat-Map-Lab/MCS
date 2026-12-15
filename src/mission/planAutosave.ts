@@ -4,11 +4,13 @@
 // src/web/backend.ts). Restored at startup, saved a moment after each change. It is not the
 // user's own file: keeping it doesn't mark a list saved.
 import { api } from "../core/api";
+import { WEB } from "../core/platform";
 import { getSetting, isSettingSaved, removeSettings } from "../core/settings";
 import type { MapOverlay, MissionKind, PlanFile, PlanRestore } from "../core/types";
+import { screenStore } from "../shell/navigation";
 import { toast } from "../shell/toast";
 import { overlayStore } from "./overlays";
-import { applyPlanFile, toPlanFile } from "./planFile";
+import { applyPlanFile, openPlan, toPlanFile } from "./planFile";
 import { docStore } from "./planStore";
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings } from "./survey";
 
@@ -80,6 +82,23 @@ let started = false;
 
 /** Restore the kept plan, then keep it after every change. Called once at startup; the UI
  *  doesn't wait for it. */
+/** Open the .mission file MCS was started with, if any; whether one was opened. */
+async function openStartupFile(): Promise<boolean> {
+  let path: string | null = null;
+  try {
+    path = await api.planStartupFile();
+    if (!path) return false;
+    const f = await api.planLoadFile(path);
+    if (f.kind !== "plan") throw new Error("not an MCS plan");
+    openPlan(f.plan, path);
+    screenStore.set("plan");
+    return true;
+  } catch (e) {
+    toast(`${path ?? "The file MCS was started with"} couldn't be opened: ${e}`, { severity: "warn", ms: 15000 });
+    return false;
+  }
+}
+
 export async function startPlanAutosave() {
   if (started) return;
   started = true;
@@ -92,9 +111,13 @@ export async function startPlanAutosave() {
   const old = r.plan || r.problem ? null : planFromOldSettings();
   if (r.plan ?? old) restorePlan((r.plan ?? old)!);
   if (r.problem) toast(r.problem, { severity: "warn", ms: 15000 });
+  // Started with a .mission file (double-clicked, Open with): it replaces the restored plan (undo
+  // brings that back), on the PLAN screen.
+  const opened = !WEB && (await openStartupFile());
 
-  // The settings just moved into the plan are saved at once; otherwise only after a change.
-  let last = old ? "" : JSON.stringify(toPlanFile());
+  // The settings just moved into the plan, or a file opened, are kept at once; otherwise only
+  // after a change.
+  let last = old || opened ? "" : JSON.stringify(toPlanFile());
   let timer: ReturnType<typeof setTimeout> | null = null;
   let failed = false;
   const save = () => {
@@ -123,5 +146,5 @@ export async function startPlanAutosave() {
     if (timer) clearTimeout(timer);
     save();
   });
-  if (old) save();
+  if (old || opened) save();
 }

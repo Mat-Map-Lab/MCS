@@ -64,6 +64,17 @@
         "installerHooks": "./installer-hooks.nsh"
       }
     },
+    "fileAssociations": [
+      {
+        "ext": ["mission"],
+        "name": "MCS plan",
+        "description": "MCS plan",
+        "mimeType": "application/x-mcs-mission",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": { "identifier": "com.mcs.app.mission", "conformsTo": ["public.json"] }
+      }
+    ],
     "resources": {
       "sitl-bundle/": "sitl/",
       "convert-bundle/": "convert/",

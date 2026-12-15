@@ -175,6 +175,7 @@ export interface Commands {
   plan_load_file: { args: { path: string }; result: LoadedFile };
   plan_restore: { args: { }; result: PlanRestore };
   plan_save_file: { args: { path: string; plan: PlanFile }; result: void };
+  plan_startup_file: { args: { }; result: string | null };
   plugin_add: { args: { dir: string }; result: PluginInfo };
   plugin_cancel: { args: { id: string }; result: void };
   plugin_marker_moved: { args: { id: string; marker: string; lat: number; lon: number }; result: void };

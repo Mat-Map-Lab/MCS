@@ -28,11 +28,13 @@ const KEPT: PlanFile = {
 };
 
 /** Start the UI with `plan_restore` answering `restore`; `saves` collects what is autosaved. */
-async function boot(restore: PlanRestore | (() => PlanRestore), saveFails = false) {
+async function boot(restore: PlanRestore | (() => PlanRestore), saveFails = false, startedWith: { path: string; file: unknown } | null = null) {
   app = await startApp({
     connected: false,
     reply: (cmd) => {
       if (cmd === "plan_restore") return typeof restore === "function" ? restore() : restore;
+      if (cmd === "plan_startup_file") return startedWith?.path ?? null;
+      if (cmd === "plan_load_file") return startedWith?.file;
       if (cmd === "plan_autosave" && saveFails) throw "disk full";
       return undefined;
     },
@@ -150,5 +152,27 @@ describe("settings of an older MCS", () => {
     await boot({ plan: KEPT, problem: null });
     await pa.startPlanAutosave();
     expect(ov.overlayStore.get()[0].name).toBe("Edge");
+  });
+});
+
+describe("started with a .mission file", () => {
+  const OPENED: PlanFile = { ...KEPT, name: "Opened", fence: [], rally: [], surveys: [], overlays: [], mission: [row(item(16, 41, -88, 50))] };
+
+  it("opens it over the kept plan, on PLAN, and keeps it for the next run", async () => {
+    await boot({ plan: KEPT, problem: null }, false, { path: "C:\\plans\\field.mission", file: { kind: "plan", plan: OPENED } });
+    await pa.startPlanAutosave();
+    expect(ps.planStore.get().items.map((i) => i.x)).toEqual([41]);
+    expect(ps.fenceStore.get().items).toEqual([]);
+    expect((await import("./planFile")).planFileStore.get()).toBe("C:\\plans\\field.mission");
+    expect((await import("../shell/navigation")).screenStore.get()).toBe("plan");
+    expect(ps.historyStore.get().canUndo).toBe(true); // the kept plan is one undo away
+    expect(saves().map((p) => p.name)).toEqual(["Opened"]);
+  });
+
+  it("says so when it can't be opened, and keeps the plan as it was", async () => {
+    await boot({ plan: KEPT, problem: null }, false, { path: "C:\\x.mission", file: { kind: "waypoints", mission: { home: null, items: [] } } });
+    await pa.startPlanAutosave();
+    expect(ps.planStore.get().items).toHaveLength(2);
+    expect(toasts().join()).toContain("x.mission couldn't be opened");
   });
 });

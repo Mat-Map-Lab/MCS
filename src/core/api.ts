@@ -121,6 +121,8 @@ export const api = {
   missionSaveFile: (path: string, mission: Mission) => call("mission_save_file", { path, mission }),
   /** The plan as MCS last left it (mission/planAutosave.ts), and why it couldn't be read if not. */
   planRestore: () => call("plan_restore"),
+  /** A .mission file MCS was started with (double-clicked, Open with), once; null if none. */
+  planStartupFile: () => call("plan_startup_file"),
   /** Keep the plan for the next run (`%LOCALAPPDATA%\MCS\plan.mission`). */
   planAutosave: (plan: PlanFile) => call("plan_autosave", { plan }),
   /** New target altitude only (m; frame 3 relative to home, 0 MSL, 10 terrain); resolves on the

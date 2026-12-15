@@ -996,6 +996,7 @@ pub fn run() {
             plan::plan_export,
             plan::mission_save_file,
             plan::plan_restore,
+            plan::plan_startup_file,
             plan::plan_autosave,
             plan::terrain_elevations,
             plan::terrain_at,

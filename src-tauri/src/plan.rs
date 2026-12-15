@@ -3,7 +3,7 @@
 //! overlay range).
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use mcs_vehicle::kml;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
@@ -234,6 +234,24 @@ pub async fn plan_restore() -> Result<PlanRestore, String> {
     tauri::async_runtime::spawn_blocking(move || restore_from(&path)).await.map_err(|e| e.to_string())
 }
 
+/// A .mission file MCS was started with (double-clicked: `bundle.fileAssociations`; "Open with";
+/// dropped on mcs.exe), once: the UI opens it after restoring the kept plan.
+#[tauri::command]
+pub fn plan_startup_file() -> Option<String> {
+    static TAKEN: AtomicBool = AtomicBool::new(false);
+    if TAKEN.swap(true, Ordering::SeqCst) {
+        return None;
+    }
+    startup_file(std::env::args_os().skip(1).map(PathBuf::from))
+}
+
+/// The first argument that is an existing .mission file.
+fn startup_file(args: impl Iterator<Item = PathBuf>) -> Option<String> {
+    args.into_iter()
+        .find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("mission")) && p.is_file())
+        .map(|p| p.display().to_string())
+}
+
 /// Keep the plan for the next run (the UI sends it a moment after each change).
 #[tauri::command]
 pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
@@ -340,6 +358,18 @@ pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn startup_file_is_an_existing_mission_file() {
+        let dir = std::env::temp_dir().join(format!("mcs-plan-startup-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("Field.MISSION");
+        std::fs::write(&f, b"{}").unwrap();
+        let args = [PathBuf::from("--flag"), dir.join("missing.mission"), dir.join("a.plan"), f.clone()];
+        assert_eq!(startup_file(args.into_iter()), Some(f.display().to_string()));
+        assert_eq!(startup_file([dir.join("a.bin")].into_iter()), None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     /// A fresh folder for one test (the plan file's folder is made by `autosave_to`).
     fn scratch(name: &str) -> PathBuf {

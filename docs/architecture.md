@@ -66,7 +66,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
-  src/plan.rs, sim.rs   PLAN and SIMULATION commands
+  src/plan.rs, sim.rs   PLAN and SIMULATION commands; plan.rs: the kept plan, plan files, the .mission file
+                        MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
                         CRC32, cancel) and the `ftp-progress` event
   src/dronecan.rs       VEHICLE > DroneCAN commands: one CAN session (SLCAN / MAVLink CAN1-2 / multicast;
