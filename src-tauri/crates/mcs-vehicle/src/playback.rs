@@ -514,6 +514,17 @@ pub struct Player {
     thread: Mutex<Option<JoinHandle<()>>>,
 }
 
+/// Which moment of a played log an age is measured at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LogClock {
+    /// The moment shown (what the UI's snapshots are of).
+    Shown,
+    /// When the message being fed was recorded (what a graph sample is stamped with). Asked by
+    /// its handler, on the player's thread: a seek's catch-up feeds messages from before the
+    /// moment shown, and a batch is fed before the clock moves on.
+    Message,
+}
+
 impl Player {
     /// Start playing `log` from its beginning, at the recorded pace; `on_event` gets its messages
     /// (and [`LinkEvent::Restart`] at each seek) on the player's thread.
@@ -615,33 +626,38 @@ impl Player {
         self.wake.notify_all();
     }
 
-    /// How long ago, in log time, system `sysid`'s last heartbeat was.
-    pub fn heartbeat_age_ms(&self, sysid: u8) -> Option<u64> {
-        Some(self.age_us(&self.heartbeats, &sysid)? / 1000)
+    /// How long ago, in log time as of `at`, system `sysid`'s last heartbeat was.
+    pub fn heartbeat_age_ms(&self, sysid: u8, at: LogClock) -> Option<u64> {
+        Some(self.age_us(&self.heartbeats, &sysid, at)? / 1000)
     }
 
-    /// How long ago, in log time, system `sysid`'s last NAV_CONTROLLER_OUTPUT was.
-    pub fn nav_output_age(&self, sysid: u8) -> Option<Duration> {
-        self.age_us(&self.nav_outputs, &sysid).map(Duration::from_micros)
+    /// How long ago, in log time as of `at`, system `sysid`'s last NAV_CONTROLLER_OUTPUT was.
+    pub fn nav_output_age(&self, sysid: u8, at: LogClock) -> Option<Duration> {
+        self.age_us(&self.nav_outputs, &sysid, at).map(Duration::from_micros)
     }
 
-    /// How old, in log time, the last GLOBAL_POSITION_INT of `sysid` fed is.
-    pub fn position_age(&self, sysid: u8) -> Option<Duration> {
-        self.age_us(&self.positions, &sysid).map(Duration::from_micros)
+    /// How old, in log time as of `at`, the last GLOBAL_POSITION_INT of `sysid` fed is.
+    pub fn position_age(&self, sysid: u8, at: LogClock) -> Option<Duration> {
+        self.age_us(&self.positions, &sysid, at).map(Duration::from_micros)
     }
 
-    /// How old, in log time, the last TERRAIN_REPORT of (`sysid`, `compid`) fed is.
-    pub fn terrain_report_age(&self, sysid: u8, compid: u8) -> Option<Duration> {
-        self.age_us(&self.terrain_reports, &(sysid, compid)).map(Duration::from_micros)
+    /// How old, in log time as of `at`, the last TERRAIN_REPORT of (`sysid`, `compid`) fed is.
+    pub fn terrain_report_age(&self, sysid: u8, compid: u8, at: LogClock) -> Option<Duration> {
+        self.age_us(&self.terrain_reports, &(sysid, compid), at).map(Duration::from_micros)
     }
 
-    /// How old, in log time (µs), the message `times` holds for `key` is. The clock's lock is
-    /// taken first and held: a seek clears the times and moves the clock under it, so a time and
-    /// the clock are always of the same moment (never a later message against an earlier clock).
-    fn age_us<K: Ord>(&self, times: &Mutex<BTreeMap<K, u64>>, key: &K) -> Option<u64> {
+    /// How old, in log time (µs) as of `at`, the message `times` holds for `key` is. The clock's
+    /// lock is taken first and held: a seek clears the times and moves the clock under it, so a
+    /// time and the clock are always of the same moment (never a later message against an earlier
+    /// clock).
+    fn age_us<K: Ord>(&self, times: &Mutex<BTreeMap<K, u64>>, key: &K, at: LogClock) -> Option<u64> {
         let c = self.ctl.lock().unwrap();
+        let now = match at {
+            LogClock::Shown => c.now_us,
+            LogClock::Message => self.feeding_us.load(Ordering::Relaxed),
+        };
         let t = *times.lock().unwrap().get(key)?;
-        Some(c.now_us.saturating_sub(t))
+        Some(now.saturating_sub(t))
     }
 
     /// The log time shown, ms after its start.
@@ -1078,10 +1094,10 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         // Stopped at the end (5 s): the NAV message is 4 s old in the log, however long we wait.
-        assert_eq!(player.nav_output_age(1), Some(Duration::from_secs(4)));
+        assert_eq!(player.nav_output_age(1, LogClock::Shown), Some(Duration::from_secs(4)));
         std::thread::sleep(Duration::from_millis(50));
-        assert_eq!(player.nav_output_age(1), Some(Duration::from_secs(4)));
-        assert_eq!(player.nav_output_age(2), None);
+        assert_eq!(player.nav_output_age(1, LogClock::Shown), Some(Duration::from_secs(4)));
+        assert_eq!(player.nav_output_age(2, LogClock::Shown), None);
         player.stop();
     }
 
@@ -1098,8 +1114,41 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         // Another component's report doesn't make the autopilot's 5 s old one fresh.
-        assert_eq!(player.terrain_report_age(1, 1), Some(Duration::from_secs(5)));
-        assert_eq!(player.terrain_report_age(1, 191), Some(Duration::from_secs(1)));
+        assert_eq!(player.terrain_report_age(1, 1, LogClock::Shown), Some(Duration::from_secs(5)));
+        assert_eq!(player.terrain_report_age(1, 191, LogClock::Shown), Some(Duration::from_secs(1)));
+        player.stop();
+    }
+
+    #[test]
+    fn a_message_age_is_at_the_message_also_in_a_seek_catch_up() {
+        let report = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA { spacing: 100, ..Default::default() });
+        let nav = MavMessage::NAV_CONTROLLER_OUTPUT(apm::NAV_CONTROLLER_OUTPUT_DATA::default());
+        let l = log(&[(0, VEHICLE, hb(1)), (10_000, VEHICLE, report), (11_000, VEHICLE, nav), (20_000, VEHICLE, hb(1))]);
+        let me: Arc<std::sync::OnceLock<std::sync::Weak<Player>>> = Arc::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let player = {
+            let me = me.clone();
+            Player::start(l, move |e| {
+                if let LinkEvent::Message(_, MavMessage::NAV_CONTROLLER_OUTPUT(_)) = e {
+                    let deadline = Instant::now() + Duration::from_secs(5);
+                    while me.get().is_none() && Instant::now() < deadline {
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                    let p = me.get().and_then(|w| w.upgrade()).unwrap();
+                    let _ = tx.send((p.terrain_report_age(1, 1, LogClock::Message), p.terrain_report_age(1, 1, LogClock::Shown)));
+                }
+            })
+            .unwrap()
+        };
+        player.set_speed(MAX_SPEED);
+        me.set(Arc::downgrade(&player)).unwrap();
+        let next = || rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let second = Some(Duration::from_secs(1));
+        assert_eq!(next().0, second, "played: the report was 1 s old when the NAV message was recorded");
+        // Back to 15 s: the catch-up feeds the report and the NAV message with the clock at 15 s;
+        // at the message the report is still 1 s old, at the moment shown 5 s.
+        player.seek(15.0);
+        assert_eq!(next(), (second, Some(Duration::from_secs(5))));
         player.stop();
     }
 }
