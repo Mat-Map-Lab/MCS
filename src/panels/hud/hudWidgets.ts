@@ -53,6 +53,8 @@ export interface HudData {
   horizon?: HorizonStyle;
   /** The decoded background image, when there is one and it has loaded. */
   horizonImage?: HTMLImageElement | null;
+  /** Drawn over a scene (the 3D Flight Map's Cockpit camera): no sky, ground or image. */
+  overlay?: boolean;
   /** Pixels per degree of the horizon and pitch ladder (set by drawHud), for elements drawn to
    *  line up with them. */
   ppd?: number;
@@ -98,6 +100,9 @@ export function hudUnit(W: number, H: number): number {
 
 /** Pixels per degree of pitch on the horizon and pitch ladder: ±25° fills the height. */
 export const pixelsPerDegree = (H: number): number => H / 50;
+/** The vertical field of view (degrees) of a camera whose view lines up with the pitch ladder at
+ *  the center: the same pixels per degree there (any HUD height). */
+export const HUD_FIELD_OF_VIEW = (2 * Math.atan((25 * Math.PI) / 180) * 180) / Math.PI;
 
 export function font(k: number, px: number, weight = 600): string {
   return `${weight} ${Math.max(7, Math.round(px * k))}px ${FONT}`;

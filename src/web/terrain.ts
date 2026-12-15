@@ -3,9 +3,12 @@
 // it (no CORS), so the browser uses the AWS Open Data "Terrain Tiles" instead (Mapzen's Terrarium
 // PNGs, which allow it: SRTM and other national elevation models, ~38 m per pixel at the level
 // used here). Its attribution is on every web map (TERRAIN_ATTRIBUTION, baseMap.tsx).
-import type { TerrainAt } from "../core/generated";
+import type { TerrainAt, TerrainRange } from "../core/generated";
 
-const URL_OF = (z: number, x: number, y: number) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+/** The tiles as a MapLibre `raster-dem` source's template (Terrarium encoding, levels 0-15): the 3D
+ *  Flight Map's terrain in the browser. */
+export const TERRAIN_TILES_TEMPLATE = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const URL_OF = (z: number, x: number, y: number) => TERRAIN_TILES_TEMPLATE.replace("{z}", String(z)).replace("{x}", String(x)).replace("{y}", String(y));
 /** Tile level looked up: 256 px tiles of ~38 m pixels at the equator (SRTM1 is ~30 m). */
 const LEVEL = 12;
 const SIZE = 256;
@@ -46,8 +49,8 @@ function decode(bitmap: ImageBitmap): Float32Array {
   return h;
 }
 
-function tile(x: number, y: number, fetchIt: boolean): Float32Array | Promise<Float32Array | null> | null {
-  const key = `${x}/${y}`;
+function tile(x: number, y: number, fetchIt: boolean, level = LEVEL): Float32Array | Promise<Float32Array | null> | null {
+  const key = `${level}/${x}/${y}`;
   const t = tiles.get(key);
   if (t) {
     tiles.delete(key); // most recently used last
@@ -57,7 +60,7 @@ function tile(x: number, y: number, fetchIt: boolean): Float32Array | Promise<Fl
   const pending = loading.get(key);
   if (pending) return pending;
   if (!fetchIt || !online || Date.now() - (failed.get(key) ?? 0) < 60_000) return null;
-  const p = fetch(URL_OF(LEVEL, x, y))
+  const p = fetch(URL_OF(level, x, y))
     .then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
     .then(createImageBitmap)
     .then((b) => {
@@ -102,4 +105,51 @@ export async function terrainAt(lat: number, lon: number, fetchIt: boolean): Pro
   return h < SEA_BELOW
     ? { elevation: 0, status: "ocean", dataset: "terrainTiles" }
     : { elevation: Math.round(h * 10) / 10, status: "ok", dataset: "terrainTiles" };
+}
+
+/** The 3D views' circle (Rust's terrain_heatmap::RADIUS_3D_M) and how it is sampled there: a
+ *  grid this many points a side, at a level whose tiles are ~60 km wide (a few cover the circle). */
+const RADIUS_3D_M = 30_000;
+const RANGE_SAMPLES = 48;
+const RANGE_LEVEL = 9;
+const EARTH_RADIUS_M = 6_371_000;
+
+/** The lowest and highest ground within 30 km of a point and the share of it known, as the
+ *  desktop app's `terrain_range_around` (its tiles are downloaded here, then the range is final:
+ *  never `downloading`). Sea floor is sea level, as in terrainAt. */
+export async function rangeAround(lat: number, lon: number): Promise<TerrainRange> {
+  const out: TerrainRange = { min: null, max: null, known: 0, downloading: false, generation: 0 };
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return out;
+  const n = 2 ** RANGE_LEVEL * SIZE;
+  const dLat = (RADIUS_3D_M / EARTH_RADIUS_M) * (180 / Math.PI);
+  const dLon = dLat / Math.cos((lat * Math.PI) / 180);
+  const pts: [number, number][] = [];
+  for (let i = 0; i < RANGE_SAMPLES; i++) {
+    for (let j = 0; j < RANGE_SAMPLES; j++) {
+      const la = lat - dLat + (2 * dLat * (i + 0.5)) / RANGE_SAMPLES;
+      const lo = lon - dLon + (2 * dLon * (j + 0.5)) / RANGE_SAMPLES;
+      if (Math.hypot(la - lat, (lo - lon) * Math.cos((lat * Math.PI) / 180)) <= dLat) pts.push([la, lo]);
+    }
+  }
+  // Each sample: the pixel under it.
+  const heights = await Promise.all(
+    pts.map(async ([la, lo]) => {
+      const wx = Math.floor(((((lo + 180) / 360) % 1) + 1) % 1 * n);
+      const s = Math.sin((Math.max(-85, Math.min(85, la)) * Math.PI) / 180);
+      const wy = Math.min(n - 1, Math.max(0, Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n)));
+      const got = tile(Math.floor(wx / SIZE), Math.floor(wy / SIZE), true, RANGE_LEVEL);
+      const h = got instanceof Promise ? await got : got;
+      return h ? h[(wy % SIZE) * SIZE + (wx % SIZE)] : null;
+    }),
+  );
+  let found = 0;
+  for (const raw of heights) {
+    if (raw === null) continue;
+    const h = raw < SEA_BELOW ? 0 : raw;
+    found++;
+    out.min = out.min === null ? h : Math.min(out.min, h);
+    out.max = out.max === null ? h : Math.max(out.max, h);
+  }
+  out.known = pts.length ? found / pts.length : 0;
+  return out;
 }

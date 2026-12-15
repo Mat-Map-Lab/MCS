@@ -278,6 +278,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 
 .hud-panel { width: 100%; height: 100%; overflow: hidden; background: #000; }
 .hud-panel canvas { display: block; }
+/* Over the 3D map's canvas, under its controls (attribution: z-index 2). */
+.hud-overlay { position: absolute; inset: 0; z-index: 1; background: transparent; pointer-events: none; }
 
 .map-panel { position: relative; width: 100%; height: 100%; }
 .map-canvas { position: absolute; inset: 0; }

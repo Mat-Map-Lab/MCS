@@ -13,6 +13,11 @@ min: number | null,
  */
 max: number | null, 
 /**
+ * Share of the samples (0–1) where terrain is known: below 1, part of the area has none
+ * (missing, a void, or still downloading).
+ */
+known: number, 
+/**
  * Terrain squares the maps showed are still downloading: ask again shortly.
  */
 downloading: boolean, 

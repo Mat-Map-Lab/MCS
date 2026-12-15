@@ -66,7 +66,7 @@ describe("every setting has a place", () => {
       "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1",
       "imu.rate", "imu.view", "imu.window", "joystick.setups.v3", "layout.hud.grid", "layout.hud.preview",
       "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
-      "map.commercialTiles", "map.customServers.v1", "map.follow", "map.kindSource", "map.online", "map.overlay",
+      "map.commercialTiles", "map.customServers.v1", "map.follow", "map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints", "map.kindSource", "map.online", "map.overlay",
       "map.overlays", "map.sectional", "map.type", "map.view", "net.migrated.v1", "params.favourites", "params.groupTab", "params.groups",
       "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",

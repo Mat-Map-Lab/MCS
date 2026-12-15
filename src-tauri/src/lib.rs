@@ -528,7 +528,18 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
             (heatmap.tile(z, x, y).map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
         }
         Some((layer, z, x, y)) => (tiles.get(layer, z, x, y), "max-age=86400"),
-        None => (None, ""),
+        // The 3D views' terrain around one point: `Terrain3d/<lat>,<lon>/z/x/y`.
+        None => match parts.as_slice() {
+            [terrain_heatmap::LAYER_3D, focus, z, x, y] => {
+                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
+                let tile = match (focus, z.parse(), x.parse(), y.parse()) {
+                    (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
+                    _ => None,
+                };
+                (tile.map(|bytes| mcs_map::tiles::Tile { content_type: "image/png", bytes }), "no-store")
+            }
+            _ => (None, ""),
+        },
     };
     let builder = Response::builder().header("Access-Control-Allow-Origin", "*");
     match tile {
@@ -1014,6 +1025,7 @@ pub fn run() {
             plan::terrain_elevations,
             plan::terrain_at,
             plan::terrain_range,
+            plan::terrain_range_around,
             plan::change_altitude,
             plan::fly_to,
             set_data_dir,

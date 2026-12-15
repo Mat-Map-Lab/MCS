@@ -42,7 +42,17 @@ board: string | null, armed: boolean, modeNum: number, modeName: string, systemS
 /**
  * True while heartbeats arrive (set at snapshot time).
  */
-connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, airspeed: number, 
+connected: boolean, msSinceHeartbeat: number, roll: number, pitch: number, yaw: number, 
+/**
+ * Body rotation rates (ATTITUDE rollspeed / pitchspeed / yawspeed), °/s: the 3D views
+ * carry the attitude on between messages with them.
+ */
+rollRate: number, pitchRate: number, yawRate: number, lat: number, lon: number, hasPosition: boolean, altMsl: number, altRel: number, heading: number, groundspeed: number, 
+/**
+ * Ground velocity north / east / down as of the last GLOBAL_POSITION_INT, m/s; null until
+ * one arrives. Synthetic airspeed uses it, and the 3D views carry the position on with it.
+ */
+velocityNed: [number, number, number] | null, airspeed: number, 
 /**
  * What TECS uses for airspeed (ArduPlane only): None for other vehicles, until SYS_STATUS
  * arrives, and, with no sensor in use, until TECS_SYNAIRSPEED is known.

@@ -156,6 +156,36 @@ describe("web planner backend", () => {
     }
   });
 
+  it("finds the ground range within 30 km for the 3D Flight Map from a few coarse tiles", async () => {
+    // Every tile flat at 500 m (Terrarium: 500 + 32768 = 129·256 + 244).
+    const px = new Uint8ClampedArray(256 * 256 * 4);
+    for (let i = 0; i < px.length; i += 4) [px[i], px[i + 1], px[i + 2], px[i + 3]] = [129, 244, 0, 255];
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", (url: string) => {
+      urls.push(url);
+      return Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob()) });
+    });
+    vi.stubGlobal("createImageBitmap", () => Promise.resolve({}));
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        getContext() {
+          return { drawImage() {}, getImageData: () => ({ data: px }) };
+        }
+      },
+    );
+    try {
+      await call("set_map_online", { online: true });
+      expect(await call("terrain_range_around", { lat: 36.1, lon: -112.1, level: 12 })).toEqual({ min: 500, max: 500, known: 1, downloading: false, generation: 0 });
+      // Level 9: a tile is ~60 km wide, so the 60 km circle needs at most four.
+      expect(urls.length).toBeGreaterThan(0);
+      expect(urls.length).toBeLessThanOrEqual(4);
+      expect(urls.every((u) => u.startsWith("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/9/"))).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   // Each on a backend of its own: it then refuses autosave for the rest of the page's life.
   it("leaves an unreadable plan it can't move aside where it is, and doesn't replace it", async () => {
     const call = await freshBackend();

@@ -365,8 +365,8 @@ mod tests {
                 color: "#00e5ff".into(),
                 visible: true,
                 shapes: vec![
-                    Shape::Line { name: "edge".into(), points: vec![[-35.0, 149.0], [-35.1, 149.1]] },
-                    Shape::Point { name: "gate".into(), lat: -35.0, lon: 149.0, alt: 10.0 },
+                    Shape::Line { name: "edge".into(), points: vec![[-35.0, 149.0], [-35.1, 149.1]], alts: vec![], altitude_mode: Default::default() },
+                    Shape::Point { name: "gate".into(), lat: -35.0, lon: 149.0, alt: 10.0, altitude_mode: Default::default() },
                 ],
             }],
         }
