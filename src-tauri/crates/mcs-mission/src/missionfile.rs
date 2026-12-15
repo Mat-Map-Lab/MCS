@@ -1,0 +1,469 @@
+//! `.mission` files: MCS's own plan file, holding everything PLAN edits in one place: the
+//! mission (with home), the geofence, the rally points, the survey areas that made mission rows,
+//! the map overlays, and the editor's locks. JSON (UTF-8, pretty-printed so it diffs well).
+//!
+//! Vehicle items are kept as the vehicle stores them ([`MissionItem`]: P1-P4, x / y / z,
+//! unconverted), so a `.waypoints` file round-trips through a `.mission` file unchanged. A
+//! survey's rows are kept with it and never made again on load: an old file opens as the mission
+//! that flew, even if the survey generator changes later. Fence vertices are kept as the flat run
+//! the vehicle stores (P1 = vertex count); the editor rebuilds the polygons on load.
+//!
+//! Versions: [`VERSION`] goes up when a stored field changes shape or meaning (a new optional
+//! field doesn't change it). Before MCS 1.0 a reader accepts only its own version and says so
+//! plainly for any other; from 1.0 on, every version shipped stays readable (an upgrade step per
+//! version, a fixture per version in `tests/fixtures/`). Unknown fields are ignored on read.
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+use crate::MissionItem;
+use crate::kml::Shape;
+
+/// The value of the `format` field: what makes a JSON file a `.mission` file.
+pub const FORMAT: &str = "mcs-mission";
+/// The version this build reads and writes.
+pub const VERSION: u32 = 1;
+
+/// Everything in a `.mission` file except its header (`format`, `version`, `generator`, which
+/// [`write`] adds and [`parse`] checks).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", default)]
+pub struct PlanFile {
+    /// The plan's name, for the user (may be empty).
+    pub name: String,
+    /// The user's notes (may be empty).
+    pub notes: String,
+    /// Home: ArduPilot's mission item 0. Null for none (PX4 has no home item).
+    pub home: Option<PlanRow>,
+    /// The mission, in vehicle order, without home.
+    pub mission: Vec<PlanRow>,
+    /// The geofence (commands 5000-5004), in vehicle order.
+    pub fence: Vec<PlanRow>,
+    /// The rally points (command 5100), in vehicle order.
+    pub rally: Vec<PlanRow>,
+    /// The survey areas and their settings; the mission rows each one made carry its id.
+    pub surveys: Vec<Survey>,
+    /// Shapes drawn on the maps for reference (from KML / KMZ files), never sent to the vehicle.
+    pub overlays: Vec<MapOverlay>,
+}
+
+/// A vehicle item and what the editor keeps with it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct PlanRow {
+    #[serde(flatten)]
+    pub item: MissionItem,
+    /// What is locked on this row (mission and home only; editor state, never sent).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<LockAttr>>", optional))]
+    pub locks: Vec<LockAttr>,
+    /// The survey that made this row (mission only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub survey: Option<u32>,
+}
+
+impl PlanRow {
+    /// A row with nothing kept beside the item.
+    pub fn plain(item: MissionItem) -> Self {
+        PlanRow { item, locks: Vec::new(), survey: None }
+    }
+}
+
+/// A lock on a mission row (the UI's mission/constraints.ts says what each holds).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum LockAttr {
+    /// Position.
+    Pos,
+    /// Altitude.
+    Alt,
+    /// Length of the leg to the row.
+    Dist,
+    /// Bearing of the leg to the row.
+    Bearing,
+    /// Climb / descent angle of the leg to the row.
+    Aoc,
+}
+
+/// A survey area and its settings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Survey {
+    pub id: u32,
+    pub name: String,
+    /// The area's corners as [lat, lon] in degrees, in order (not closed: the last joins the first).
+    pub area: Vec<[f64; 2]>,
+    #[serde(default)]
+    pub settings: SurveySettings,
+}
+
+/// How a survey covers its area (the UI's mission/survey.ts makes the path from these).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase", default)]
+pub struct SurveySettings {
+    pub pattern: SurveyPattern,
+    /// Distance between lines / rings (m).
+    pub spacing: f64,
+    /// Direction of the lines, degrees true (0 = flown north / south). Crosshatch adds angle + 90.
+    pub angle: f64,
+    /// Lines go on past the area's edge by this much at each end (m), to turn outside it.
+    pub overshoot: f64,
+    /// The first line / ring is this far inside the boundary (m); 0 = on it.
+    pub margin: f64,
+    /// Where lines start: "auto" (next to the waypoint before the survey) or a corner of the
+    /// grid, 0-3. The type is enforced by the `survey_start_*` tests.
+    #[cfg_attr(feature = "ts", ts(type = "\"auto\" | 0 | 1 | 2 | 3"))]
+    pub start: SurveyStart,
+    pub rings: RingOrder,
+    pub turn: RingTurn,
+    /// Waypoint altitude (m) in `frame`.
+    pub alt: f64,
+    /// MAV_FRAME of the waypoints: 3 relative, 0 absolute, 10 terrain.
+    pub frame: u8,
+    /// DO_SET_CAM_TRIGG_DIST distance (m) for the survey; 0 = no camera commands.
+    pub cam_dist: f64,
+}
+
+impl Default for SurveySettings {
+    /// As the UI's `defaultSettings(100, 3)` (mission/survey.ts).
+    fn default() -> Self {
+        SurveySettings {
+            pattern: SurveyPattern::Lines,
+            spacing: 30.0,
+            angle: 0.0,
+            overshoot: 0.0,
+            margin: 0.0,
+            start: SurveyStart::Auto,
+            rings: RingOrder::Inward,
+            turn: RingTurn::Cw,
+            alt: 100.0,
+            frame: 3,
+            cam_dist: 0.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum SurveyPattern {
+    /// Lawnmower lines.
+    #[default]
+    Lines,
+    /// Lines, then lines at 90°.
+    Crosshatch,
+    /// Rings inside the boundary.
+    Concentric,
+}
+
+/// Concentric rings: flown from the boundary in, or from the middle out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum RingOrder {
+    #[default]
+    Inward,
+    Outward,
+}
+
+/// Direction around each ring, as seen on the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum RingTurn {
+    #[default]
+    Cw,
+    Ccw,
+}
+
+/// Where a survey's lines start: stored as `"auto"` or a corner number 0-3.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SurveyStart {
+    #[default]
+    Auto,
+    /// A corner of the grid, 0-3 (the UI's `lineCorners`).
+    Corner(u8),
+}
+
+impl Serialize for SurveyStart {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            SurveyStart::Auto => s.serialize_str("auto"),
+            SurveyStart::Corner(c) => s.serialize_u8(*c),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for SurveyStart {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        match serde_json::Value::deserialize(d)? {
+            serde_json::Value::String(s) if s == "auto" => Ok(SurveyStart::Auto),
+            serde_json::Value::Number(n) => match n.as_u64() {
+                Some(c @ 0..=3) => Ok(SurveyStart::Corner(c as u8)),
+                _ => Err(serde::de::Error::custom(format!("survey start {n}: not a corner 0-3"))),
+            },
+            v => Err(serde::de::Error::custom(format!("survey start {v}: not \"auto\" or a corner 0-3"))),
+        }
+    }
+}
+
+/// Shapes from a KML / KMZ file, drawn on the maps for reference.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct MapOverlay {
+    pub id: u32,
+    pub name: String,
+    /// The file it was loaded from (a label only: the shapes are kept here).
+    pub file: String,
+    /// CSS color of its lines.
+    pub color: String,
+    pub visible: bool,
+    pub shapes: Vec<Shape>,
+}
+
+/// The header every `.mission` file starts with, around the plan.
+#[derive(Serialize)]
+struct Envelope<'a> {
+    format: &'a str,
+    version: u32,
+    /// What wrote it ("MCS 0.5.0"), to help with a bad file.
+    generator: &'a str,
+    #[serde(flatten)]
+    plan: &'a PlanFile,
+}
+
+/// The header alone, read first, so a file of another version is refused by what it says it is.
+#[derive(Deserialize)]
+struct Header {
+    format: Option<String>,
+    version: Option<serde_json::Value>,
+    generator: Option<String>,
+}
+
+/// A `.mission` file's text (the caller reads the file: this crate does no I/O).
+pub fn parse(text: &str) -> Result<PlanFile, String> {
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|e| format!("not a .mission file: {e}"))?;
+    let header = Header::deserialize(&value).map_err(|_| "not a .mission file".to_string())?;
+    if header.format.as_deref() != Some(FORMAT) {
+        return Err("not a .mission file".into());
+    }
+    let by = header.generator.map(|g| format!(" (written by {g})")).unwrap_or_default();
+    match header.version.as_ref().and_then(|v| v.as_u64()) {
+        Some(v) if v == VERSION as u64 => {}
+        Some(v) => {
+            return Err(format!(
+                ".mission file version {v}{by}: this MCS reads version {VERSION}; open it in the MCS that wrote it and export a .waypoints file"
+            ));
+        }
+        None => return Err(format!(".mission file without a version number{by}")),
+    }
+    PlanFile::deserialize(&value).map_err(|e| format!("damaged .mission file: {e}"))
+}
+
+/// What a plan file the user opened turned out to be (`parse_any`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LoadedFile {
+    /// A `.mission` file: the whole plan.
+    Plan { plan: PlanFile },
+    /// A `.waypoints` (QGC WPL 110) file, whatever its extension (Mission Planner saves missions,
+    /// fences and rally points alike in it): one or more of the lists.
+    Waypoints { mission: crate::Mission },
+    /// A QGroundControl `.plan` file: the whole plan, and what couldn't be brought over.
+    Qgc { plan: PlanFile, warnings: Vec<String> },
+    /// A flight log (DataFlash `.bin`, telemetry `.tlog`): the lists it holds, in one (each item
+    /// goes to its list by command, as a `.waypoints` file's), and what to know about them.
+    Log { mission: crate::Mission, warnings: Vec<String> },
+}
+
+/// A file format the plan can be exported to (besides `.waypoints`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "lowercase")]
+pub enum ExportFormat {
+    /// QGroundControl `.plan`.
+    Qgc,
+    /// Google Earth `.kml`.
+    Kml,
+}
+
+/// The plan as a file of `format`, and what that format couldn't hold. `name` is the plan's
+/// title in formats that have one; `vehicle` says what a `.plan` file is for.
+pub fn export(plan: &PlanFile, format: ExportFormat, name: &str, vehicle: crate::qgcplan::QgcVehicle) -> (String, Vec<String>) {
+    match format {
+        ExportFormat::Qgc => crate::qgcplan::write(plan, vehicle),
+        ExportFormat::Kml => {
+            let mut warn = Vec::new();
+            if !plan.overlays.is_empty() {
+                warn.push("Map overlays aren't in the .kml file: they came from KML files already.".into());
+            }
+            (crate::kml::write(plan, name), warn)
+        }
+    }
+}
+
+/// A file opened as a plan, told apart by its contents (not its name): JSON is a `.mission` or a
+/// QGroundControl `.plan` file (`"fileType": "Plan"`), anything else is read as `.waypoints`.
+pub fn parse_any(text: &str) -> Result<LoadedFile, String> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    if text.trim_start().starts_with('{') {
+        if serde_json::from_str::<serde_json::Value>(text).is_ok_and(|v| crate::qgcplan::is_qgc_plan(&v)) {
+            return crate::qgcplan::parse(text).map(|(plan, warnings)| LoadedFile::Qgc { plan, warnings });
+        }
+        parse(text).map(|plan| LoadedFile::Plan { plan })
+    } else {
+        crate::wpfile::parse(text).map(|mission| LoadedFile::Waypoints { mission })
+    }
+}
+
+/// The text of a `.mission` file for `plan`; `generator` says what wrote it ("MCS 0.5.0").
+pub fn write(plan: &PlanFile, generator: &str) -> String {
+    let env = Envelope { format: FORMAT, version: VERSION, generator, plan };
+    // Only plain data inside: serializing can't fail.
+    let mut text = serde_json::to_string_pretty(&env).expect("a plan is plain data");
+    text.push('\n');
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wpfile;
+
+    fn wp(command: u16, frame: u8, p1: f64, x: f64, y: f64, z: f64) -> MissionItem {
+        MissionItem { command, frame, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x, y, z, autocontinue: true }
+    }
+
+    fn sample() -> PlanFile {
+        PlanFile {
+            name: "Field 3".into(),
+            notes: String::new(),
+            home: Some(PlanRow { item: MissionItem::home(-35.3632621, 149.1652374, 584.0), locks: vec![LockAttr::Bearing], survey: None }),
+            mission: vec![
+                PlanRow { item: wp(22, 3, 15.0, 0.0, 0.0, 50.0), locks: vec![], survey: None },
+                PlanRow { item: wp(16, 3, 0.0, -35.36, 149.16, 100.0), locks: vec![LockAttr::Alt, LockAttr::Pos], survey: Some(1) },
+            ],
+            fence: (0..3).map(|i| PlanRow::plain(wp(5001, 0, 3.0, -35.36 + i as f64 * 0.001, 149.16, 0.0))).collect(),
+            rally: vec![PlanRow::plain(wp(5100, 3, 0.0, -35.37, 149.17, 80.0))],
+            surveys: vec![Survey {
+                id: 1,
+                name: "Survey 1".into(),
+                area: vec![[-35.36, 149.16], [-35.361, 149.16], [-35.361, 149.161]],
+                settings: SurveySettings { pattern: SurveyPattern::Concentric, start: SurveyStart::Corner(2), ..Default::default() },
+            }],
+            overlays: vec![MapOverlay {
+                id: 1,
+                name: "Boundary".into(),
+                file: "field3.kml".into(),
+                color: "#00e5ff".into(),
+                visible: true,
+                shapes: vec![
+                    Shape::Line { name: "edge".into(), points: vec![[-35.0, 149.0], [-35.1, 149.1]] },
+                    Shape::Point { name: "gate".into(), lat: -35.0, lon: 149.0, alt: 10.0 },
+                ],
+            }],
+        }
+    }
+
+    #[test]
+    fn round_trips() {
+        let p = sample();
+        assert_eq!(parse(&write(&p, "MCS test")).unwrap(), p);
+        assert_eq!(parse(&write(&PlanFile::default(), "MCS test")).unwrap(), PlanFile::default());
+    }
+
+    #[test]
+    fn the_v1_fixture_reads_as_written() {
+        // The file a version-1 MCS writes. Once 1.0 ships, this file never changes: a newer
+        // version must still read it (through an upgrade step) as the same plan.
+        let text = include_str!("../tests/fixtures/v1.mission");
+        assert_eq!(parse(text).unwrap(), sample());
+        assert_eq!(write(&sample(), "MCS test"), text.replace("\r\n", "\n"));
+    }
+
+    #[test]
+    fn waypoints_survive_a_trip_through_a_mission_file() {
+        let text = "QGC WPL 110\n\
+            0\t1\t0\t16\t0\t0\t0\t0\t-35.363262\t149.165237\t584.000000\t1\n\
+            1\t0\t3\t22\t15.000000\t0.000000\t0.000000\t0.000000\t0.000000\t0.000000\t50.000000\t1\n\
+            2\t0\t3\t16\t0.000000\t0.000000\t0.000000\t0.000000\t-35.360000\t149.160000\t100.000000\t1\n";
+        let m = wpfile::parse(text).unwrap();
+        let plan = PlanFile { home: m.home.clone().map(PlanRow::plain), mission: m.items.iter().cloned().map(PlanRow::plain).collect(), ..Default::default() };
+        let back = parse(&write(&plan, "MCS test")).unwrap();
+        let m2 = crate::Mission { home: back.home.map(|r| r.item), items: back.mission.into_iter().map(|r| r.item).collect() };
+        assert_eq!(wpfile::write(&m2), wpfile::write(&m));
+    }
+
+    #[test]
+    fn empty_editor_state_is_left_out() {
+        let text = write(&PlanFile { rally: vec![PlanRow::plain(wp(5100, 3, 0.0, 1.0, 2.0, 3.0))], ..Default::default() }, "MCS test");
+        assert!(!text.contains("locks") && !text.contains("survey\""), "{text}");
+    }
+
+    #[test]
+    fn refuses_what_is_not_a_mission_file() {
+        assert_eq!(parse("QGC WPL 110\n").unwrap_err().split(':').next(), Some("not a .mission file"));
+        assert_eq!(parse("{\"fileType\":\"Plan\"}").unwrap_err(), "not a .mission file");
+        assert_eq!(parse("[1,2]").unwrap_err(), "not a .mission file");
+    }
+
+    #[test]
+    fn refuses_another_version_saying_which() {
+        let e = parse("{\"format\":\"mcs-mission\",\"version\":2,\"generator\":\"MCS 0.9.0\"}").unwrap_err();
+        assert!(e.starts_with(".mission file version 2 (written by MCS 0.9.0): this MCS reads version 1"), "{e}");
+        assert!(parse("{\"format\":\"mcs-mission\"}").unwrap_err().contains("without a version"));
+    }
+
+    #[test]
+    fn ignores_unknown_fields_and_fills_missing_ones() {
+        let p = parse("{\"format\":\"mcs-mission\",\"version\":1,\"fromTheFuture\":true,\"rally\":[{\"command\":5100,\"frame\":3,\"param1\":0,\"param2\":0,\"param3\":0,\"param4\":0,\"x\":1,\"y\":2,\"z\":3,\"autocontinue\":true,\"tag\":7}],\"surveys\":[{\"id\":4,\"name\":\"S\",\"area\":[]}]}").unwrap();
+        assert_eq!(p.rally.len(), 1);
+        assert_eq!(p.surveys[0].settings, SurveySettings::default());
+        assert!(p.mission.is_empty() && p.home.is_none());
+    }
+
+    #[test]
+    fn opened_files_are_told_apart_by_contents() {
+        let plan = write(&sample(), "MCS test");
+        assert_eq!(parse_any(&plan).unwrap(), LoadedFile::Plan { plan: sample() });
+        assert_eq!(parse_any(&format!("\u{feff}  {plan}")).unwrap(), LoadedFile::Plan { plan: sample() });
+        let wpl = "QGC WPL 110\n0\t1\t0\t16\t0\t0\t0\t0\t1.0\t2.0\t3.0\t1\n";
+        assert!(matches!(parse_any(wpl).unwrap(), LoadedFile::Waypoints { mission } if mission.home.is_some()));
+        assert!(matches!(parse_any("{\"fileType\":\"Plan\"}").unwrap(), LoadedFile::Qgc { plan, .. } if plan == PlanFile::default()));
+        assert!(parse_any("{\"fileType\":\"Other\"}").unwrap_err().contains("not a .mission file"));
+        assert!(parse_any("hello").unwrap_err().contains(".waypoints"));
+    }
+
+    #[test]
+    fn an_unset_parameter_survives_as_nan() {
+        let mut it = wp(22, 3, 15.0, 0.0, 0.0, 50.0);
+        it.param4 = f64::NAN;
+        let text = write(&PlanFile { mission: vec![PlanRow::plain(it)], ..Default::default() }, "MCS test");
+        assert!(text.contains("\"param4\": null"), "{text}");
+        assert!(parse(&text).unwrap().mission[0].item.param4.is_nan());
+    }
+
+    #[test]
+    fn survey_start_is_auto_or_a_corner() {
+        let rt = |s: SurveyStart| serde_json::from_value::<SurveyStart>(serde_json::to_value(s).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(SurveyStart::Auto).unwrap(), serde_json::json!("auto"));
+        assert_eq!(serde_json::to_value(SurveyStart::Corner(3)).unwrap(), serde_json::json!(3));
+        for s in [SurveyStart::Auto, SurveyStart::Corner(0), SurveyStart::Corner(3)] {
+            assert_eq!(rt(s), s);
+        }
+    }
+
+    #[test]
+    fn survey_start_refuses_anything_else() {
+        for bad in [serde_json::json!(4), serde_json::json!(-1), serde_json::json!(1.5), serde_json::json!("corner"), serde_json::json!(null)] {
+            assert!(serde_json::from_value::<SurveyStart>(bad.clone()).is_err(), "{bad}");
+        }
+    }
+}

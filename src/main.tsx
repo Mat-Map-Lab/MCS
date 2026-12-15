@@ -5,6 +5,7 @@ import { App } from "./shell/App";
 import { startTelemetry } from "./core/telemetry";
 import { loadCatalog } from "./mission/catalog";
 import { startVehicleMission } from "./mission/vehicleMission";
+import { startPlanAutosave } from "./mission/planAutosave";
 import { startSitlEvents } from "./sim/sitlStore";
 import { startParams } from "./vehicle/paramStore";
 import { startGcsFailsafeReports } from "./vehicle/gcsFailsafeReports";
@@ -69,6 +70,8 @@ startupMark("ui:modules-loaded");
 startTheme();
 
 loadCatalog().catch((e) => console.error("mission catalog failed", e));
+// The plan as it was left (mission, fence, rally, surveys, overlays), then kept after each change.
+void startPlanAutosave();
 // Online mode (RFC #148): the status and questions from Rust; the old UI settings handed over once
 // (before the maps ask for a tile: mapsReady below); outside links not opened while offline.
 if (!WEB) {

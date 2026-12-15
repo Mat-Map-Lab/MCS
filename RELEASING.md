@@ -29,10 +29,11 @@ fails.
      and the Cygwin DLLs they load; `node scripts/fetch-cygwin-sources.mjs` finds, on a Cygwin
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
-     SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them. The
+     SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them (and
+     builds `mcs-convert`, the plan-file converter, into `convert\`: `scripts/build-convert.mjs`). The
      build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
      `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
-     licenses and `sitl\` beside it, nothing to install);
+     licenses, `sitl\` and `convert\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
    - **macOS** (`macos-latest`): `npm run tauri build -- --target <target>` with
@@ -75,10 +76,11 @@ Publishing a release (not a nightly) also, by itself:
   organization's Packages, `mcs-planner`, Package settings, Change visibility.
 
 ## Nightly builds
-`.github/workflows/nightly.yml` runs at 06:00 UTC (or by hand: Actions, "nightly", Run workflow;
-"force" builds even when nothing changed). When main has commits since the `nightly` tag, it
-runs every check, builds the same packages as a release (`.github/workflows/build.yml`, which
-`release.yml` uses too) as version `<next patch>-nightly.<YYYYMMDD>` (e.g.
+`.github/workflows/nightly.yml` runs at 08:00 UTC (03:00 Eastern Standard Time / 04:00 Eastern
+Daylight Time), or by hand: Actions, "nightly", Run workflow; "force" builds even when nothing
+changed. When main has commits since the `nightly` tag, it runs every check, builds the same
+packages as a release (`.github/workflows/build.yml`, which `release.yml` uses too) as version
+`<next patch>-nightly.<YYYYMMDD>` (e.g.
 `0.1.2-nightly.20261207`; nothing is committed), moves the `nightly` tag to that commit and
 replaces the files of the **`nightly` prerelease** (one, rolling), attested like a release's. A nightly's `NOTICE.txt`
 and About dialog link to `releases/tag/nightly`, so its Cygwin source packages go there too.

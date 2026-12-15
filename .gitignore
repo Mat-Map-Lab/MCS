@@ -38,6 +38,10 @@ Thumbs.db
 /src-tauri/sitl-bundle/*
 !/src-tauri/sitl-bundle/README.md
 
+# mcs-convert, built for the installer (scripts/build-convert.mjs)
+/src-tauri/convert-bundle/*
+!/src-tauri/convert-bundle/README.md
+
 # The web planner build (npm run build:web) and its WebAssembly module (scripts/build-wasm.mjs)
 dist-web
 dist-demo

@@ -4,9 +4,8 @@
 // them again where the block is, and rows can go before and after it but not inside it
 // (mission/surveyRows.ts). "Convert to waypoints" leaves its rows as plain, editable ones.
 // Surveys live in the mission document (PlanState.surveys), so undo / redo takes a survey back
-// with its rows; areas and settings are also kept in settings, so they survive a restart (not in
-// the mission then: the mission isn't kept).
-import { getSetting, setSetting } from "../core/settings";
+// with its rows, and they are kept with the plan across a restart (mission/planAutosave.ts).
+import { getSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import type { KmlShape } from "../core/types";
 import { catalogStore, isPositional } from "./catalog";
@@ -15,49 +14,12 @@ import { type PlanItem, type PlanState, currentFamily, editMission, newPlanItems
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings, surveyPath } from "./survey";
 import { surveyRowItems } from "./surveyRows";
 
-const KEY = "plan.surveys.v1";
-
 const surveysOf = (s: PlanState = planStore.get()): Survey[] => s.surveys ?? [];
 export const getSurveys = () => surveysOf();
 export const getSurvey = (id: number | null) => (id === null ? undefined : surveysOf().find((v) => v.id === id));
 
-// ---------------------------------------------------------------- saved
-const isPair = (p: unknown): p is LatLonPair =>
-  Array.isArray(p) && p.length === 2 && p.every((x) => typeof x === "number" && Number.isFinite(x)) && Math.abs(p[0]) <= 90;
-/** Highest survey id kept (saved ids past it are dropped on restore; new ones stay under it). */
+/** Highest survey id (ids are kept in .mission files as unsigned 32-bit numbers). */
 const MAX_ID = 1e9;
-
-/** A saved survey as it can be used (a profile may carry anything): null if it can't. */
-function savedSurvey(v: unknown): Survey | null {
-  if (!v || typeof v !== "object") return null;
-  const o = v as Partial<Survey>;
-  if (typeof o.id !== "number" || !Number.isSafeInteger(o.id) || o.id < 1 || o.id > MAX_ID || !Array.isArray(o.area) || !o.area.every(isPair)) return null;
-  const st = o.settings && typeof o.settings === "object" ? o.settings : {};
-  const base = defaultSettings(100, 3);
-  // Only known settings, each of its default's type.
-  const settings = Object.fromEntries(
-    Object.entries(base).map(([k, d]) => {
-      const x = (st as Record<string, unknown>)[k];
-      return [k, typeof x === typeof d || (k === "start" && (x === "auto" || [0, 1, 2, 3].includes(x as number))) ? x : d];
-    }),
-  ) as unknown as SurveySettings;
-  return { id: o.id, name: typeof o.name === "string" ? o.name : `Survey ${o.id}`, area: o.area, settings };
-}
-/** Kept in settings (the mission isn't kept across a restart, so they come back not in it). */
-const saved = getSetting<unknown>(KEY, []);
-if (Array.isArray(saved) && saved.length && !planStore.get().surveys) {
-  const ok = saved.map(savedSurvey).filter((v): v is Survey => v !== null);
-  const ids = new Set<number>();
-  const unique = ok.filter((v) => !ids.has(v.id) && !!ids.add(v.id));
-  if (unique.length) planStore.set({ ...planStore.get(), surveys: unique });
-}
-let lastSaved = planStore.get().surveys;
-planStore.subscribe(() => {
-  const now = planStore.get().surveys;
-  if (now === lastSaved) return;
-  lastSaved = now;
-  setSetting(KEY, now ?? []);
-});
 
 // ---------------------------------------------------------------- selection / drawing
 /** The survey the editor and map work on (UI only). */
@@ -115,7 +77,7 @@ const rowMaker = () => ({ family: currentFamily(), waypoint: newWaypoint });
 
 // ---------------------------------------------------------------- edits (each one undo step)
 let nextName = 1;
-/** The next id, within what a restart restores (1..MAX_ID): past the highest, else the lowest free. */
+/** The next id, within 1..MAX_ID: past the highest, else the lowest free. */
 const newId = () => {
   const ids = new Set(surveysOf().map((v) => v.id));
   const next = Math.max(0, ...ids) + 1;

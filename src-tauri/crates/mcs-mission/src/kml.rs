@@ -1,12 +1,13 @@
 //! Shapes from Google Earth `.kml` / `.kmz` files, for importing geofences (polygons) and
-//! points. A `.kmz` is a zip holding a `.kml` (usually `doc.kml`).
+//! points. A `.kmz` is a zip holding a `.kml` (usually `doc.kml`). Also the plan written as a
+//! `.kml` file ([`write`]), to look at in Google Earth.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// A position as (latitude, longitude) in degrees.
 pub type LatLon = [f64; 2];
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Shape {
@@ -116,9 +117,125 @@ fn kml_from_zip(zip: &[u8]) -> Result<String, String> {
     }
 }
 
+// ---------------------------------------------------------------- writing
+/// Text for XML (element content and attribute values).
+fn esc(s: &str) -> String {
+    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// "lon,lat" pairs, KML's order (clamped to the ground: a mission's altitudes are relative to
+/// home or terrain, which KML can't say).
+fn coords(points: &[(f64, f64)]) -> String {
+    points.iter().map(|(lat, lon)| format!("{lon},{lat}")).collect::<Vec<_>>().join(" ")
+}
+
+fn placemark(name: &str, style: &str, geometry: &str) -> String {
+    format!("<Placemark><name>{}</name><styleUrl>#{style}</styleUrl>{geometry}</Placemark>\n", esc(name))
+}
+
+fn polygon(ring: &[(f64, f64)]) -> String {
+    let mut closed = ring.to_vec();
+    if let Some(&first) = ring.first() {
+        closed.push(first);
+    }
+    format!("<Polygon><outerBoundaryIs><LinearRing><coordinates>{}</coordinates></LinearRing></outerBoundaryIs></Polygon>", coords(&closed))
+}
+
+/// A circle as a 72-sided ring (KML has no circle), on a flat local frame (fine for a fence).
+fn circle(lat: f64, lon: f64, radius_m: f64) -> Vec<(f64, f64)> {
+    const M_PER_DEG: f64 = 111_319.49;
+    (0..72)
+        .map(|k| {
+            let a = (k as f64) * 5.0_f64.to_radians();
+            (lat + radius_m * a.cos() / M_PER_DEG, lon + radius_m * a.sin() / (M_PER_DEG * lat.to_radians().cos()))
+        })
+        .collect()
+}
+
+/// The plan as a `.kml` file: the mission's path and waypoints, fence polygons and circles,
+/// rally points, each list in its folder. Clamped to the ground; parameters aren't in it.
+pub fn write(plan: &crate::missionfile::PlanFile, name: &str) -> String {
+    use crate::mission_commands::command;
+    let positional = |it: &crate::MissionItem| command(it.command).is_some_and(|c| c.has_location) && (it.x != 0.0 || it.y != 0.0);
+    let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n");
+    out += &format!("<name>{}</name>\n", esc(name));
+    for (id, color) in [("mission", "ff00ffff"), ("fence", "ff00ff00"), ("exclusion", "ff0000ff"), ("rally", "ffff00ff")] {
+        out += &format!("<Style id=\"{id}\"><LineStyle><color>{color}</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle><IconStyle><color>{color}</color></IconStyle></Style>\n");
+    }
+
+    out += "<Folder><name>Mission</name>\n";
+    let mut path = Vec::new();
+    if let Some(h) = &plan.home {
+        path.push((h.item.x, h.item.y));
+        out += &placemark("Home", "mission", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(h.item.x, h.item.y)])));
+    }
+    for (i, r) in plan.mission.iter().enumerate() {
+        if !positional(&r.item) {
+            continue;
+        }
+        path.push((r.item.x, r.item.y));
+        let label = command(r.item.command).map(|c| c.name).unwrap_or("item");
+        out += &placemark(&format!("{} {label}", i + 1), "mission", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])));
+    }
+    if path.len() > 1 {
+        out += &placemark("Path", "mission", &format!("<LineString><tessellate>1</tessellate><coordinates>{}</coordinates></LineString>", coords(&path)));
+    }
+    out += "</Folder>\n<Folder><name>Fence</name>\n";
+    let f: Vec<&crate::MissionItem> = plan.fence.iter().map(|r| &r.item).collect();
+    let mut i = 0;
+    while i < f.len() {
+        let it = f[i];
+        let style = if matches!(it.command, 5002 | 5004) { "exclusion" } else { "fence" };
+        match it.command {
+            5001 | 5002 => {
+                let n = (it.param1 as usize).max(1);
+                let ring: Vec<(f64, f64)> = f[i..].iter().take(n).take_while(|v| v.command == it.command).map(|v| (v.x, v.y)).collect();
+                i += ring.len().max(1);
+                out += &placemark(if style == "fence" { "Inclusion polygon" } else { "Exclusion polygon" }, style, &polygon(&ring));
+            }
+            5003 | 5004 => {
+                i += 1;
+                out += &placemark(if style == "fence" { "Inclusion circle" } else { "Exclusion circle" }, style, &polygon(&circle(it.x, it.y, it.param1)));
+            }
+            _ => {
+                i += 1;
+                out += &placemark("Return point", "fence", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(it.x, it.y)])));
+            }
+        }
+    }
+    out += "</Folder>\n<Folder><name>Rally points</name>\n";
+    for (k, r) in plan.rally.iter().enumerate() {
+        out += &placemark(&format!("Rally {}", k + 1), "rally", &format!("<Point><coordinates>{}</coordinates></Point>", coords(&[(r.item.x, r.item.y)])));
+    }
+    out += "</Folder>\n</Document>\n</kml>\n";
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_written_plan_reads_back_as_kml() {
+        use crate::missionfile::{PlanFile, PlanRow};
+        let it = |command: u16, p1: f64, x: f64, y: f64| PlanRow::plain(crate::MissionItem { command, frame: 0, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x, y, z: 0.0, autocontinue: true });
+        let plan = PlanFile {
+            home: Some(it(16, 0.0, 40.0, -87.0)),
+            mission: vec![it(16, 0.0, 40.1, -87.0), it(178, 0.0, 0.0, 0.0), it(16, 0.0, 40.2, -87.0)],
+            fence: vec![it(5001, 3.0, 40.0, -87.1), it(5001, 3.0, 40.3, -87.1), it(5001, 3.0, 40.3, -86.9), it(5004, 50.0, 40.1, -87.0)],
+            rally: vec![it(5100, 0.0, 40.05, -87.05)],
+            ..Default::default()
+        };
+        let text = write(&plan, "Field <3> & co");
+        assert!(text.contains("<name>Field &lt;3&gt; &amp; co</name>"));
+        let shapes = parse(&text).unwrap();
+        let lines: Vec<_> = shapes.iter().filter_map(|s| match s { Shape::Line { points, .. } => Some(points.len()), _ => None }).collect();
+        assert_eq!(lines, [3]); // home + the two waypoints; DO_CHANGE_SPEED has no place
+        let polys: Vec<_> = shapes.iter().filter_map(|s| match s { Shape::Polygon { outer, .. } => Some(outer.len()), _ => None }).collect();
+        assert_eq!(polys, [3, 72]);
+        let points = shapes.iter().filter(|s| matches!(s, Shape::Point { .. })).count();
+        assert_eq!(points, 1 + 2 + 1); // home, two waypoints, a rally point
+    }
 
     const SAMPLE: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>x</name>

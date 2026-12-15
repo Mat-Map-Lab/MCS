@@ -192,6 +192,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 .net-button.off .net-dot { background: transparent; border: 1px solid var(--text-muted); }
 .net-button.bad .net-dot { background: var(--danger); }
 .net-indicator .settings-menu.net-menu { top: 26px; width: 300px; }
+/* Export ▾ in the Mission panel's toolbar (MissionButtons.tsx): fixed, so the panel's edge
+   doesn't cut it off; it opens upward near the window's bottom. */
+.file-export { display: inline-block; }
+.settings-menu.file-export-menu { position: fixed; right: auto; width: 300px; }
 .settings-item { display: block; width: 100%; text-align: left; margin: 2px 0; background: transparent; }
 .settings-item.settings-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .settings-menu hr { border: none; border-top: 1px solid var(--border); margin: 6px 0; }
