@@ -210,9 +210,10 @@ mod tests {
         assert!(hub.link_status().reconnecting);
         assert!(rx.recv_timeout(Duration::from_millis(100)).is_err(), "nothing reported");
         hub.reconnect_tick(WAIT, &mut 0);
-        let _board = port.accept().unwrap().0;
+        // Checked before `accept`, which would wait forever if the tick gave up.
         let back = rx.recv_timeout(WAIT).unwrap();
         assert!(back.connected && !back.reconnecting);
+        let _board = port.accept().unwrap().0;
     }
 
     #[test]
