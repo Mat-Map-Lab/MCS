@@ -162,7 +162,7 @@ export class Scene3d implements CustomLayerInterface {
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
     const lines: [number[], number[], number][] = [
       [segments([this.mission.map((p) => rel(...p))]), MISSION, LINE_PX],
-      [segments([this.trail.map((p) => rel(...p))]), TRAIL, LINE_PX],
+      [segments([this.showVehicle || !this.pose ? this.trail.map((p) => rel(...p)) : behindCamera(this.trail.map((p) => rel(...p)), this.pose, this.pose.alt * ex * unit)]), TRAIL, LINE_PX],
       ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
     ];
     if (this.pose) {
@@ -210,6 +210,19 @@ export class Scene3d implements CustomLayerInterface {
     }
     g.disable(g.BLEND);
   }
+}
+
+/** The trail in the cockpit view: its newest points come from telemetry, a little ahead of the
+ * smoothed pose the camera sits at, and were drawn as a stub in front of it. Drops them from the
+ * end while they are ahead of the camera (points across relative to it, heights from sea level:
+ * `camZ` is the camera's, in the same units; older points ahead, as on a loiter, stay). */
+export function behindCamera(pts: [number, number, number][], pose: { yaw: number; pitch: number }, camZ: number): [number, number, number][] {
+  const [y, p] = [(pose.yaw * Math.PI) / 180, (pose.pitch * Math.PI) / 180];
+  // Forward: x east, y south (Mercator), z up.
+  const f = [Math.cos(p) * Math.sin(y), -Math.cos(p) * Math.cos(y), Math.sin(p)];
+  let n = pts.length;
+  while (n > 0 && pts[n - 1][0] * f[0] + pts[n - 1][1] * f[1] + (pts[n - 1][2] - camZ) * f[2] > 0) n--;
+  return n === pts.length ? pts : pts.slice(0, n);
 }
 
 /** Two triangles per segment of each polyline, widened on screen by the line shader: per vertex

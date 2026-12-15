@@ -327,7 +327,9 @@ export function Map3dPanel() {
       map.triggerRepaint();
     };
     raf = requestAnimationFrame(frame);
-    const ro = new ResizeObserver(() => map.resize());
+    // resize() clears the canvas; the observer runs after this frame's draw and before the browser
+    // paints, so without redraw() every frame of a drag showed the cleared canvas. As on the 2D maps.
+    const ro = new ResizeObserver(() => map.resize().redraw());
     ro.observe(box.current);
 
     return () => {
