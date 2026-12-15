@@ -13,7 +13,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { getSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
-import { selectedSysidStore, vehicleStore } from "../../core/telemetry";
+import { linkStore, selectedSysidStore, vehicleStore } from "../../core/telemetry";
 import type { MissionItem, TerrainRange } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
@@ -21,6 +21,8 @@ import { HudCanvas } from "../hud/HudCanvas";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, MapTypeControls, followTileChanges, useMapTypeSync } from "../map/baseMap";
+import { syncLoopLayers } from "../map/loopOverlay";
+import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
@@ -51,6 +53,9 @@ const COCKPIT_LOOK_M = 50;
 const ORBIT_CLEAR_M = 25;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
+/** Ground under terrain-frame waypoints still unknown: ask again this often, this many times. */
+const MISSION_RETRY_MS = 3000;
+const MISSION_RETRIES = 20;
 const TRAIL_MAX = 3000;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
@@ -61,32 +66,45 @@ function skyFor(fog: boolean) {
   return { ...SKY, "fog-ground-blend": fog ? 0.6 : 1, "horizon-fog-blend": fog ? 0.8 : 0 };
 }
 
-/** Mission points with their altitudes, m AMSL (terrain frames from the terrain folder), and their
- *  markers' labels: H for home, else the item number as in the table. */
-export async function missionPoints(home: MissionItem | null, items: MissionItem[]): Promise<Mark[]> {
+/** Mission points with their altitudes, m AMSL (terrain frames from the terrain the maps use), and
+ *  their markers' labels: H for home, else the item number as in the table. A terrain-frame point
+ *  whose ground isn't known yet (downloading) is left out, not drawn at a guessed height:
+ *  `unknown` says ask again. */
+export async function missionPoints(home: MissionItem | null, items: MissionItem[]): Promise<{ marks: Mark[]; unknown: boolean }> {
   const homeAlt = home?.z ?? 0;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
   const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]), "maps") : [];
   const marks: Mark[] = [];
+  let unknown = false;
   if (home && (home.x !== 0 || home.y !== 0)) marks.push({ p: [home.y, home.x, homeAlt], label: "H", index: -1 });
   pos.forEach(({ it, index }, i) => {
     let alt = it.z;
     if (it.frame === 3 || it.frame === 6) alt = homeAlt + it.z;
     const t = terrainIdx.indexOf(i);
-    if (t >= 0) alt = (ground[t] ?? 0) + it.z;
+    if (t >= 0) {
+      const g = ground[t];
+      if (g === null || g === undefined) {
+        unknown = true;
+        return;
+      }
+      alt = g + it.z;
+    }
     marks.push({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
-  return marks;
+  return { marks, unknown };
 }
 
-/** Elevation colors: the relief on, every map layer off. A map: the relief off (useMapTypeSync shows
- *  the chosen type's layers), lighter shading over the imagery. */
+/** Elevation colors: the relief on, every map layer and overlay (Terrain, a radar loop) off. A map:
+ *  the relief off (useMapTypeSync shows the chosen type's layers and overlay), lighter shading
+ *  over the imagery. */
 function applyGround(map: MlMap, ground: Ground) {
   if (map.getLayer("relief")) map.setLayoutProperty("relief", "visibility", ground === "elevation" ? "visible" : "none");
   if (map.getLayer("shade")) map.setPaintProperty("shade", "hillshade-exaggeration", ground === "elevation" ? 0.4 : 0.15);
   if (ground === "elevation") {
     for (const name of allLayers()) if (map.getLayer(name)) map.setLayoutProperty(name, "visibility", "none");
+    syncTerrainOverlay(map, null);
+    syncLoopLayers(map, null, [], undefined);
   }
 }
 
@@ -147,7 +165,7 @@ export function Map3dPanel() {
     });
     map.addControl(new AttributionControl({ compact: false }), "bottom-left");
     trackStyleReady(map);
-    const stopTiles = followTileChanges(map);
+    const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
     map.setCenterClampedToGround(false);
     for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom]) h.disable();
     // Not map.isStyleLoaded() in the frame loop: it is also false while tiles download, which froze
@@ -169,7 +187,7 @@ export function Map3dPanel() {
       const v = vehicleStore.get();
       marks.place(xy, v?.armed ? (v.firmware === "Px4" ? v.currentWp : v.currentWp - 1) : null);
     };
-    const motion = new Motion();
+    let motion = new Motion();
     // Cockpit uses the HUD's field of view so its pitch ladder sits on the terrain's horizon.
     const defaultFov = map.getVerticalFieldOfView();
     let fovMode: CameraMode | null = null;
@@ -178,7 +196,7 @@ export function Map3dPanel() {
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
     const terrain = new TerrainFollower(map, {
-      exaggeration: exagRef.current,
+      exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
       ramp: (r) => (r.min !== null && r.max !== null ? reliefRamp(r.min, r.max) : null),
       onRange: setRange,
       onAdded: () => {
@@ -189,9 +207,23 @@ export function Map3dPanel() {
     });
 
     let lastTrail: Point3 | null = null;
+    /** Which vehicle the motion and trail are of (link and system id). */
+    let vehicleId: string | null = null;
     const onVehicle = () => {
       const v = vehicleStore.get();
       if (!v) return;
+      const id = `${linkStore.get().link}/${v.sysid}`;
+      if (id !== vehicleId) {
+        // Another vehicle (or link): not drawn until its own position comes, its trail on its own.
+        if (vehicleId !== null) {
+          motion = new Motion();
+          lastTrail = null;
+          scene.trail = [];
+          scene.pose = null;
+          setHasPose(false);
+        }
+        vehicleId = id;
+      }
       const now = performance.now();
       motion.update(v, now);
       if (v.hasPosition) {
@@ -271,7 +303,7 @@ export function Map3dPanel() {
         syncFollowing();
       } else return;
       e.preventDefault();
-      orbit.grab();
+      orbit.stop();
     };
     const noMenu = (e: Event) => orbiting() && e.preventDefault();
     el.addEventListener("pointerdown", onDown);
@@ -318,7 +350,8 @@ export function Map3dPanel() {
       if (mode === "chase") {
         const back = CHASE_BACK_M / 111_320;
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
-        map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex));
+        // roll 0: level again after Cockpit's banked view (jumpTo keeps a roll it isn't given).
+        map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex), roll: 0 });
       } else if (mode === "cockpit") {
         // Aimed at a point just ahead, not at the ground or the horizon: MapLibre's near clipping
         // plane is a fixed fraction of the distance to that point, and it raises the camera until
@@ -335,7 +368,7 @@ export function Map3dPanel() {
           const { pivot, camera: cam } = o;
           const ground = map.queryTerrainElevation([cam[0], cam[1]]);
           const camAlt = ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2];
-          map.jumpTo(map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), camAlt, new LngLat(pivot[0], pivot[1]), pivot[2]));
+          map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), camAlt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
         }
       }
       map.triggerRepaint();
@@ -392,17 +425,26 @@ export function Map3dPanel() {
   useEffect(() => {
     if (ready) mapRef.current?.setSky(skyFor(fog));
   }, [fog, ready]);
+  // The mission's points, again for another data folder and while ground under terrain-frame
+  // points is still downloading.
+  const tileKey = useStore(dataDirStore).tileKey;
   useEffect(() => {
     let stale = false;
-    void missionPoints(mission?.home ?? null, mission?.items ?? []).then((marks) => {
-      if (stale || !sceneRef.current) return;
-      sceneRef.current.mission = marks.map((m) => m.p);
-      marksRef.current?.set(marks);
-    });
+    let timer = 0;
+    let tries = 0;
+    const load = () =>
+      void missionPoints(mission?.home ?? null, mission?.items ?? []).then(({ marks, unknown }) => {
+        if (stale || !sceneRef.current) return;
+        sceneRef.current.mission = marks.map((m) => m.p);
+        marksRef.current?.set(marks);
+        if (unknown && tries++ < MISSION_RETRIES) timer = window.setTimeout(load, MISSION_RETRY_MS);
+      });
+    load();
     return () => {
       stale = true;
+      window.clearTimeout(timer);
     };
-  }, [mission]);
+  }, [mission, tileKey]);
 
   const note = !hasPose
     ? "Waiting for the vehicle's position"

@@ -213,6 +213,9 @@ impl TerrainHeatmap {
             // The tile's nearest point to the focus (close enough at these distances).
             let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
             let (west, east) = (f64::from(x) / n * 360.0 - 180.0, f64::from(x + 1) / n * 360.0 - 180.0);
+            // The tile's copy nearest the focus: across the antimeridian it is a world away.
+            let shift = ((f.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
+            let (west, east) = (west + shift, east + shift);
             if distance_m(f, (f.0.clamp(south, north), f.1.clamp(west, east))) > RADIUS_3D_M {
                 return Some(png_rgb(TILE_PX, TILE_PX, &terrarium(plane).repeat(TILE_PX * TILE_PX)));
             }
@@ -266,13 +269,13 @@ impl TerrainHeatmap {
 
     /// The lowest and highest ground within [`RADIUS_3D_M`] of (`lat`, `lon`): the 3D views' color
     /// scale, which follows the vehicle. Sampled as [`Self::range`] at the detail of tile `level`
-    /// (from [`MIN_LEVEL_3D`]); squares within the circle start downloading.
+    /// (from [`MIN_LEVEL_3D`]); squares within the circle start downloading. Water SRTM leaves
+    /// out is not known here, as in [`Self::tile_3d`].
     pub fn range_around(&self, lat: f64, lon: f64, level: u32) -> TerrainRange {
         let generation = self.settle_pending();
         let mut out = TerrainRange { min: None, max: None, known: 0.0, downloading: false, generation };
         if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
-            let z = level.clamp(MIN_LEVEL_3D, MAX_LEVEL);
-            let mut seen = self.seen(detail(z), z);
+            let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
             let dlat = (RADIUS_3D_M / EARTH_RADIUS_M).to_degrees();
             let dlon = dlat / lat.to_radians().cos();
             self.sample_range(&mut out, &mut seen, (lat - dlat, lat + dlat), (lon - dlon, lon + dlon), Some((lat, lon)));
@@ -849,6 +852,32 @@ mod tests {
         // Bad focus or out of levels: nothing.
         assert!(h.tile_3d((f64::NAN, 0.0), 8, 65, 95).is_none());
         assert!(h.tile_3d(focus, 7, 32, 47).is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn reads_3d_terrain_across_the_antimeridian() {
+        let (h, dir) = heatmap("3d-wrap");
+        std::fs::write(dir.join("N00E179.hgt"), ramp_tile()).unwrap();
+        // ~11 km west of the antimeridian's far side: level 8 tile 255/127 (lon 178.59…180,
+        // lat 0…1.4) is next to it, not a world away.
+        let focus = (0.5, -179.9);
+        let plane = h.plane_3d(focus);
+        let rgb = unpng(&h.tile_3d(focus, 8, 255, 127).expect("a tile"));
+        assert!(rgb.as_chunks::<3>().0.iter().any(|p| unterrarium(p) > plane + 50.0));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn water_srtm_leaves_out_is_sea_level_on_the_maps_only() {
+        let (h, dir) = heatmap("ocean");
+        // A lake may be far above the sea: the 3D views leave it to the plane (and the range).
+        let ocean = |mut seen: Seen| {
+            seen.covers.push(((0, 0), Cover::Ocean));
+            h.height_in(&mut seen, 0.5, 0.5)
+        };
+        assert_eq!(ocean(h.seen(0, 12)), Some(0.0));
+        assert_eq!(ocean(h.seen_3d(12)), None);
         let _ = std::fs::remove_dir_all(dir);
     }
 

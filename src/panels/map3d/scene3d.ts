@@ -138,10 +138,11 @@ export class Scene3d implements CustomLayerInterface {
     const ex = map.getTerrain()?.exaggeration ?? 1;
     const o = MercatorCoordinate.fromLngLat([origin.lon, origin.lat], 0);
     const unit = o.meterInMercatorCoordinateUnits();
-    // Mercator → relative to the origin; z (altitude) in Mercator units too.
+    // Mercator → relative to the origin; z (altitude) in Mercator units too. x is the copy of the
+    // world nearest the origin (across the antimeridian a point is a world width away).
     const rel = (lon: number, lat: number, alt: number): [number, number, number] => {
       const c = MercatorCoordinate.fromLngLat([lon, lat], 0);
-      return [c.x - o.x, c.y - o.y, alt * ex * unit];
+      return [nearestCopy(c.x - o.x), c.y - o.y, alt * ex * unit];
     };
     // Meters per screen pixel at the map's center (the vehicle in chase view).
     const mpp = (156543.03 * Math.cos((origin.lat * Math.PI) / 180)) / 2 ** map.getZoom();
@@ -242,6 +243,11 @@ export function behindCamera(pts: [number, number, number][], pose: { yaw: numbe
   let n = pts.length;
   while (n > 0 && pts[n - 1][0] * f[0] + pts[n - 1][1] * f[1] + (pts[n - 1][2] - camZ) * f[2] > 0) n--;
   return n === pts.length ? pts : pts.slice(0, n);
+}
+
+/** A Mercator x difference (a world is 1 wide) as the one to the nearest copy of the world. */
+export function nearestCopy(dx: number): number {
+  return dx - Math.round(dx);
 }
 
 /** Two triangles per segment of each polyline, widened on screen by the line shader: per vertex

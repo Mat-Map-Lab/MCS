@@ -42,7 +42,7 @@ impl AltitudeMode {
 // plan's file stays the same when they say nothing): none read as KML's default, on the ground.
 pub enum Shape {
     /// A closed area. The closing point (repeat of the first) is removed. `outer_alts`: the outer
-    /// ring's altitudes (m), one per point.
+    /// ring's altitudes (m), one per point; `hole_alts`: each hole's, as `holes`.
     #[serde(rename_all = "camelCase")]
     Polygon {
         name: String,
@@ -51,6 +51,9 @@ pub enum Shape {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         #[cfg_attr(feature = "ts", ts(as = "Option<Vec<f64>>", optional))]
         outer_alts: Vec<f64>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Vec<f64>>>", optional))]
+        hole_alts: Vec<Vec<f64>>,
         #[serde(default, skip_serializing_if = "AltitudeMode::is_ground")]
         #[cfg_attr(feature = "ts", ts(as = "Option<AltitudeMode>", optional))]
         altitude_mode: AltitudeMode,
@@ -110,30 +113,31 @@ pub fn parse(text: &str) -> Result<Vec<Shape>, String> {
                 "Polygon" => {
                     let ring = |b: roxmltree::Node| close_ring(coords_of(b));
                     let outer = child(g, "outerBoundaryIs").map(ring).unwrap_or_default();
-                    let holes: Vec<Vec<LatLon>> = g
+                    let rings: Vec<Vec<[f64; 3]>> = g
                         .children()
                         .filter(|c| c.tag_name().name() == "innerBoundaryIs")
                         .map(ring)
                         .filter(|r| r.len() >= 3)
-                        .map(|r| lat_lon(&r))
                         .collect();
                     if outer.len() >= 3 {
-                        let outer_alts = outer.iter().map(|p| p[2]).collect();
+                        let holes = rings.iter().map(|r| lat_lon(r)).collect();
+                        let hole_alts = rings.iter().map(|r| alts(r)).collect();
                         // The polygon's mode applies to its rings.
                         let altitude_mode = altitude_mode(g);
-                        shapes.push(Shape::Polygon { name: name.clone(), outer: lat_lon(&outer), holes, outer_alts, altitude_mode });
+                        let outer_alts = alts(&outer);
+                        shapes.push(Shape::Polygon { name: name.clone(), outer: lat_lon(&outer), holes, outer_alts, hole_alts, altitude_mode });
                     }
                 }
                 "LineString" => {
                     let points = coords_of(g);
                     if points.len() >= 2 {
-                        let alts = points.iter().map(|p| p[2]).collect();
+                        let alts = alts(&points);
                         shapes.push(Shape::Line { name: name.clone(), points: lat_lon(&points), alts, altitude_mode: altitude_mode(g) });
                     }
                 }
                 "Point" => {
                     let text = g.descendants().find(|c| c.tag_name().name() == "coordinates").and_then(|c| c.text());
-                    if let Some([lon, lat, alt]) = text.and_then(|t| t.split_whitespace().next()).map(parse_tuple) {
+                    if let Some([lat, lon, alt]) = text.and_then(|t| t.split_whitespace().next()).and_then(position) {
                         shapes.push(Shape::Point { name: name.clone(), lat, lon, alt, altitude_mode: altitude_mode(g) });
                     }
                 }
@@ -159,15 +163,21 @@ fn altitude_mode(geometry: roxmltree::Node) -> AltitudeMode {
 
 /// "lon,lat[,alt] lon,lat[,alt] ..." → [lat, lon, alt] (alt 0 when missing).
 fn parse_coordinates(text: &str) -> Vec<[f64; 3]> {
-    text.split_whitespace()
-        .map(parse_tuple)
-        .filter(|[lon, lat, _]| lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0)
-        .map(|[lon, lat, alt]| [lat, lon, alt])
-        .collect()
+    text.split_whitespace().filter_map(position).collect()
+}
+
+/// "lon,lat[,alt]" → [lat, lon, alt]; `None` when lat or lon is missing, bad or out of range.
+fn position(t: &str) -> Option<[f64; 3]> {
+    let [lon, lat, alt] = parse_tuple(t);
+    (lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0).then_some([lat, lon, alt])
 }
 
 fn lat_lon(points: &[[f64; 3]]) -> Vec<LatLon> {
     points.iter().map(|p| [p[0], p[1]]).collect()
+}
+
+fn alts(points: &[[f64; 3]]) -> Vec<f64> {
+    points.iter().map(|p| p[2]).collect()
 }
 
 /// "lon,lat[,alt]" → [lon, lat, alt]; NaN for a missing/bad lon or lat, 0 for a missing alt.
@@ -361,10 +371,33 @@ mod tests {
     }
 
     #[test]
+    fn a_hole_keeps_its_own_altitudes() {
+        let kml = r#"<kml><Placemark><Polygon><altitudeMode>absolute</altitudeMode>
+  <outerBoundaryIs><LinearRing><coordinates>0,0,100 1,0,100 1,1,100 0,0,100</coordinates></LinearRing></outerBoundaryIs>
+  <innerBoundaryIs><LinearRing><coordinates>0.2,0.1,300 0.5,0.1,310 0.5,0.4,320 0.2,0.1,300</coordinates></LinearRing></innerBoundaryIs>
+</Polygon></Placemark></kml>"#;
+        let shapes = parse(kml).unwrap();
+        let Shape::Polygon { holes, hole_alts, .. } = &shapes[0] else { panic!("{shapes:?}") };
+        assert_eq!(holes[0].len(), 3);
+        assert_eq!(hole_alts, &vec![vec![300.0, 310.0, 320.0]]);
+    }
+
+    #[test]
+    fn a_point_out_of_range_is_left_out() {
+        let kml = r#"<kml><Document>
+  <Placemark><Point><coordinates>200,10</coordinates></Point></Placemark>
+  <Placemark><Point><coordinates>10,-95</coordinates></Point></Placemark>
+  <Placemark><Point><coordinates>nan,10</coordinates></Point></Placemark>
+  <Placemark><Point><coordinates>10</coordinates></Point></Placemark>
+</Document></kml>"#;
+        assert_eq!(parse(kml).unwrap(), vec![]);
+    }
+
+    #[test]
     fn a_stored_shape_without_altitudes_is_on_the_ground() {
         let s: Shape = serde_json::from_str(r#"{"type":"polygon","name":"A","outer":[[1,2],[1,3],[2,3]],"holes":[]}"#).unwrap();
-        let Shape::Polygon { outer_alts, altitude_mode, .. } = s else { panic!() };
-        assert!(outer_alts.is_empty());
+        let Shape::Polygon { outer_alts, hole_alts, altitude_mode, .. } = s else { panic!() };
+        assert!(outer_alts.is_empty() && hole_alts.is_empty());
         assert_eq!(altitude_mode, AltitudeMode::ClampToGround);
         let s: Shape = serde_json::from_str(r#"{"type":"line","name":"L","points":[[1,2],[1,3]]}"#).unwrap();
         assert!(matches!(s, Shape::Line { altitude_mode: AltitudeMode::ClampToGround, .. }));

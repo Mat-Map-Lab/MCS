@@ -4,7 +4,10 @@
 // within the circle comes from `terrain_range_around` and follows the vehicle.
 import type { Map as MlMap, RasterDEMTileSource } from "maplibre-gl";
 import { TILE_BASE, api } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
+import { terrainStore } from "../../core/terrainSource";
 import type { TerrainRange } from "../../core/types";
+import { chartReloadStore } from "../map/baseMap";
 
 /** Rust's terrain_heatmap::LAYER_3D and NO_DATA. */
 export const LAYER_3D = "Terrain3d";
@@ -29,12 +32,15 @@ export function reliefRamp(min: number, max: number): unknown[] {
   return ramp;
 }
 
-function demUrl(focus: [number, number], generation: number): string {
-  return `${TILE_BASE}/${LAYER_3D}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/{z}/{x}/{y}?g=${generation}`;
+/** `generation`: Rust's (terrain arrived); `reload`: ours (another folder, back online, another
+ *  terrain setting): a new URL either way, so the tiles are asked for again. */
+function demUrl(focus: [number, number], generation: number, reload: number): string {
+  return `${TILE_BASE}/${LAYER_3D}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
 }
 
 export interface TerrainFollowerOptions {
-  exaggeration: number;
+  /** Read when the terrain is put on the map (after that the caller sets it). */
+  exaggeration: () => number;
   /** The relief colors for a ground range; null leaves them as they are. */
   ramp: (r: TerrainRange) => unknown[] | null;
   onRange?: (r: TerrainRange) => void;
@@ -51,13 +57,28 @@ export class TerrainFollower {
   range: TerrainRange | null = null;
   private focus: [number, number] | null = null;
   private generation = 0;
+  private reload = 0;
+  /** The newest range request: an older one's answer is for a center left behind. */
+  private seq = 0;
   private timer = 0;
   private disposed = false;
+  private unsubs: (() => void)[];
 
   constructor(
     private map: MlMap,
     private opts: TerrainFollowerOptions,
-  ) {}
+  ) {
+    let tileKey = dataDirStore.get().tileKey;
+    this.unsubs = [
+      dataDirStore.subscribe(() => {
+        if (dataDirStore.get().tileKey === tileKey) return;
+        tileKey = dataDirStore.get().tileKey;
+        this.refresh();
+      }),
+      chartReloadStore.subscribe(() => this.refresh()),
+      terrainStore.subscribe(() => this.refresh()),
+    ];
+  }
 
   /** The vehicle is here: load terrain around it (again once it is REFOCUS_M from the last center). */
   follow(lat: number, lon: number) {
@@ -65,12 +86,12 @@ export class TerrainFollower {
     this.focus = [lat, lon];
     const map = this.map;
     const src = map.getSource(LAYER_3D) as RasterDEMTileSource | undefined;
-    if (src) src.setTiles([demUrl(this.focus, this.generation)]);
+    if (src) src.setTiles([this.url(this.focus)]);
     else {
-      map.addSource(LAYER_3D, { type: "raster-dem", tiles: [demUrl(this.focus, this.generation)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: TERRAIN_ATTRIBUTION });
+      map.addSource(LAYER_3D, { type: "raster-dem", tiles: [this.url(this.focus)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: TERRAIN_ATTRIBUTION });
       map.addLayer({ id: "relief", type: "color-relief", source: LAYER_3D, paint: { "color-relief-color": reliefRamp(0, 1000) as never } }, this.opts.before);
       map.addLayer({ id: "shade", type: "hillshade", source: LAYER_3D, paint: { "hillshade-exaggeration": this.opts.shade ?? 0.4, "hillshade-accent-color": "rgba(0,0,0,0)" } }, this.opts.before);
-      map.setTerrain({ source: LAYER_3D, exaggeration: this.opts.exaggeration });
+      map.setTerrain({ source: LAYER_3D, exaggeration: this.opts.exaggeration() });
       this.opts.onAdded?.();
     }
     void this.askRange();
@@ -85,20 +106,35 @@ export class TerrainFollower {
   dispose() {
     this.disposed = true;
     window.clearTimeout(this.timer);
+    for (const u of this.unsubs) u();
+  }
+
+  /** The terrain may be different where the vehicle is (another folder, back online, another
+   *  terrain setting): its tiles and range again. */
+  private refresh() {
+    if (!this.focus || this.disposed) return;
+    this.reload++;
+    (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(this.focus)]);
+    void this.askRange();
+  }
+
+  private url(focus: [number, number]): string {
+    return demUrl(focus, this.generation, this.reload);
   }
 
   private async askRange() {
     window.clearTimeout(this.timer);
     const focus = this.focus;
     if (!focus || this.disposed) return;
+    const seq = ++this.seq;
     const r = await api.terrainRangeAround(focus[0], focus[1], 12).catch(() => null);
-    if (!r || this.disposed) return;
+    if (!r || this.disposed || seq !== this.seq) return;
     this.range = r;
     this.opts.onRange?.(r);
     this.recolor();
     if (r.generation !== this.generation) {
       this.generation = r.generation;
-      (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([demUrl(focus, this.generation)]);
+      (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(focus)]);
     }
     if (r.downloading) this.timer = window.setTimeout(() => void this.askRange(), RANGE_POLL_MS);
   }

@@ -51,15 +51,15 @@ describe("Orbit", () => {
     const o = new Orbit();
     o.start(0);
     o.rotate(100, 0, 16);
-    o.grab(); // no inertia: settles where the drag left it
+    o.stop(); // no inertia: settles where the drag left it
     run(o, 2000);
     expect(o.bearing).toBeCloseTo(30, 1);
     o.rotate(0, -10_000, 16);
-    o.grab();
+    o.stop();
     run(o, 2000);
     expect(o.pitch).toBeCloseTo(PITCH_MAX, 1);
     o.rotate(0, 10_000, 16);
-    o.grab();
+    o.stop();
     run(o, 2000);
     expect(o.pitch).toBeCloseTo(PITCH_MIN, 1);
   });
@@ -74,6 +74,18 @@ describe("Orbit", () => {
     expect(after).toBeGreaterThan(6 + 1); // the drag alone: 6°
     run(o, 3000);
     expect(o.bearing).toBeCloseTo(after, 0);
+  });
+
+  it("turns only as far as the pointer while the drag is held", () => {
+    const o = new Orbit();
+    o.start(0);
+    o.grab();
+    o.rotate(20, 0, 16);
+    run(o, 3000);
+    expect(o.bearing).toBeCloseTo(6, 1); // the drag alone
+    o.release(500); // held still, then let go: no flick
+    run(o, 3000);
+    expect(o.bearing).toBeCloseTo(6, 1);
   });
 
   it("glides to a picked point, then back to the vehicle", () => {

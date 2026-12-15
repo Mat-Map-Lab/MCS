@@ -59,6 +59,8 @@ export class Orbit {
   fixed: Pivot | null = null;
   private goal = { bearing: 0, pitch: 60, dist: 1500 };
   private spin = { bearing: 0, pitch: 0 };
+  /** A drag is on: the turn follows the pointer, and inertia waits for the release. */
+  private held = false;
   private glide: { from: Pivot; start: number } | null = null;
   private last: Pivot | null = null;
   private started = false;
@@ -85,14 +87,21 @@ export class Orbit {
     this.spin.pitch = this.spin.pitch * 0.5 + dp * s * 0.5;
   }
 
-  /** The button went down: no inertia from an earlier drag. */
+  /** The button went down: no inertia from an earlier drag, none while it is held. */
   grab() {
-    this.spin = { bearing: 0, pitch: 0 };
+    this.held = true;
+    this.stop();
   }
 
   /** The button came up after `idleMs` without moving: then it was a stop, not a flick. */
   release(idleMs: number) {
-    if (idleMs > 80) this.grab();
+    this.held = false;
+    if (idleMs > 80) this.stop();
+  }
+
+  /** No inertia (a key's turn: it eases to its goal and stops there). */
+  stop() {
+    this.spin = { bearing: 0, pitch: 0 };
   }
 
   /** Wheel: `steps` > 0 moves away. */
@@ -118,7 +127,7 @@ export class Orbit {
   step(dtMs: number, now: number, vehicle: Pivot | null): { pivot: Pivot; camera: Pivot } | null {
     const dt = Math.min(dtMs, 100) / 1000;
     // Inertia, then ease toward the goal.
-    if (Math.abs(this.spin.bearing) + Math.abs(this.spin.pitch) > 0.5) {
+    if (!this.held && Math.abs(this.spin.bearing) + Math.abs(this.spin.pitch) > 0.5) {
       this.goal.bearing += this.spin.bearing * dt;
       this.goal.pitch = clamp(this.goal.pitch + this.spin.pitch * dt, PITCH_MIN, PITCH_MAX);
       const decay = SPIN_DECAY ** dt;

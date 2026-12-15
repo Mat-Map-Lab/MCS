@@ -185,9 +185,10 @@ export function createBaseMap(container: HTMLElement, viewKey: string, opts: { t
 }
 
 /** Keep a map's tile layers (the ones `buildStyle` made) pointed at the right tiles: another data
- *  folder, Google / Bing downloads turned on, tile servers added or removed, back online. Returns
- *  the unsubscribe. */
-export function followTileChanges(map: MlMap): () => void {
+ *  folder, Google / Bing downloads turned on, tile servers added or removed, back online.
+ *  `maxZoom`: the deepest level a tile server added later is loaded at (its own, if lower).
+ *  Returns the unsubscribe. */
+export function followTileChanges(map: MlMap, maxZoom?: number): () => void {
   let tileKey = dataDirStore.get().tileKey;
   // Another data folder (SYSTEM > Settings): reload every tile layer from it.
   const unsubDataDir = dataDirStore.subscribe(() => {
@@ -207,7 +208,7 @@ export function followTileChanges(map: MlMap): () => void {
     }
   });
   // Tile servers added / removed on SYSTEM > Online services.
-  const unsubCustom = customServersStore.subscribe(() => onStyleReady(map, () => syncCustomLayers(map, tileKey)));
+  const unsubCustom = customServersStore.subscribe(() => onStyleReady(map, () => syncCustomLayers(map, tileKey, maxZoom)));
   // Back online: load the chart again (new URL, so neither MapLibre nor the WebView reuses the
   // out-of-date tiles it has; the Rust side fetches stale ones again).
   const unsubChart = chartReloadStore.subscribe(() => {
@@ -231,7 +232,7 @@ function reloadOf(name: string): number {
 
 /** Add the sources / layers of newly added tile servers (hidden until chosen) and remove those
  *  of deleted ones. */
-function syncCustomLayers(map: MlMap, tileKey: string) {
+function syncCustomLayers(map: MlMap, tileKey: string, maxZoom?: number) {
   const wanted = new Set(allLayers());
   for (const l of map.getStyle().layers) {
     if (l.id.startsWith(CUSTOM_PREFIX) && !wanted.has(l.id)) {
@@ -241,7 +242,9 @@ function syncCustomLayers(map: MlMap, tileKey: string) {
   }
   for (const name of wanted) {
     if (map.getSource(name)) continue;
-    map.addSource(name, layerSource(name, tileKey));
+    const src = layerSource(name, tileKey);
+    if (maxZoom !== undefined) src.maxzoom = Math.min(src.maxzoom ?? maxZoom, maxZoom);
+    map.addSource(name, src);
     map.addLayer({ id: name, type: "raster", source: name, layout: { visibility: "none" } }, CUSTOM_LAYER_BEFORE);
   }
 }

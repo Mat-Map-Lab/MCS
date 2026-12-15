@@ -6,21 +6,29 @@
 import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import type { Feature, FeatureCollection, Geometry } from "geojson";
 import { api } from "../../core/api";
+import { dataDirStore } from "../../core/dataDir";
 import type { AltitudeMode, KmlShape } from "../../core/types";
 import { type MapOverlay, overlayStore } from "../../mission/overlays";
 import type { Point3, Scene3d } from "./scene3d";
 
 const SOURCE = "kml3d";
+/** Ground still unknown under a shape (downloading): ask again this often, this many times. */
+const RETRY_MS = 3000;
+const RETRIES = 20;
 
-/** A shape's altitudes and mode. Overlays saved before MCS kept them have neither: they were
- *  drawn on the ground, which is what clampToGround does. */
-function heights(s: KmlShape): { mode: AltitudeMode; alts: number[] } {
-  const x = s as Partial<{ altitudeMode: AltitudeMode; alts: number[]; outerAlts: number[] }>;
-  const mode = x.altitudeMode ?? "clampToGround";
-  if (s.type === "point") return { mode, alts: [s.alt] };
-  const n = s.type === "line" ? s.points.length : s.outer.length;
-  const alts = (s.type === "line" ? x.alts : x.outerAlts) ?? [];
-  return { mode, alts: Array.from({ length: n }, (_, i) => alts[i] ?? 0) };
+/** A shape's mode. Overlays saved before MCS kept it have none: they were drawn on the ground,
+ *  which is what clampToGround does. */
+function modeOf(s: KmlShape): AltitudeMode {
+  return s.altitudeMode ?? "clampToGround";
+}
+
+/** A shape's polylines (a polygon's outer ring, then its holes) as lat / lon points with their
+ *  altitudes (0 where none was kept). */
+function rings(s: KmlShape): { pts: [number, number][]; alts: number[] }[] {
+  const fill = (pts: [number, number][], alts: number[] | undefined) => ({ pts, alts: pts.map((_, i) => alts?.[i] ?? 0) });
+  if (s.type === "point") return [{ pts: [[s.lat, s.lon]], alts: [s.alt] }];
+  if (s.type === "line") return [fill(s.points, s.alts)];
+  return [fill(s.outer, s.outerAlts), ...s.holes.map((h, j) => fill(h, s.holeAlts?.[j]))];
 }
 
 /** "#rrggbb" → RGBA 0..1. */
@@ -37,7 +45,7 @@ export function splitOverlays(overlays: MapOverlay[]): { draped: FeatureCollecti
   for (const o of overlays) {
     if (!o.visible) continue;
     for (const s of o.shapes) {
-      if (heights(s).mode !== "clampToGround") {
+      if (modeOf(s) !== "clampToGround") {
         air.push({ o, s });
         continue;
       }
@@ -55,30 +63,42 @@ export function splitOverlays(overlays: MapOverlay[]): { draped: FeatureCollecti
   return { draped: { type: "FeatureCollection", features }, air };
 }
 
-/** One shape at altitude: its polylines (lon, lat, m AMSL). `ground(i)`: ground height at its
- *  i-th point (relativeToGround), from the terrain folder. */
-export function airLines(s: KmlShape, ground: (i: number) => number): Point3[][] {
-  const { mode, alts } = heights(s);
-  const at = (i: number) => (mode === "relativeToGround" ? ground(i) + alts[i] : alts[i]);
-  if (s.type === "point") return [[[s.lon, s.lat, ground(0)], [s.lon, s.lat, at(0)]]];
-  if (s.type === "line") return [s.points.map(([lat, lon], i) => [lon, lat, at(i)] as Point3)];
-  // A polygon: its outer ring closed; holes (KML gives them their own altitudes, which MCS doesn't
-  // keep) at the outer ring's first altitude.
-  const outer = s.outer.map(([lat, lon], i) => [lon, lat, at(i)] as Point3);
-  const holes = s.holes.map((h) => h.map(([lat, lon]) => [lon, lat, at(0)] as Point3));
-  return [outer, ...holes].map((r) => [...r, r[0]]);
+/** One shape at altitude: its polylines (lon, lat, m AMSL), each vertex at its own altitude.
+ *  `ground(i)`: ground height at the i-th point of [`groundPoints`], null while unknown; then
+ *  the shape isn't drawn (yet): not at a guessed height. */
+export function airLines(s: KmlShape, ground: (i: number) => number | null): Point3[][] | null {
+  const relative = modeOf(s) === "relativeToGround";
+  if (s.type === "point") {
+    const g = ground(0);
+    return g === null ? null : [[[s.lon, s.lat, g], [s.lon, s.lat, relative ? g + s.alt : s.alt]]];
+  }
+  let k = 0;
+  const out: Point3[][] = [];
+  for (const r of rings(s)) {
+    const line: Point3[] = [];
+    for (let i = 0; i < r.pts.length; i++) {
+      const [lat, lon] = r.pts[i];
+      const g = relative ? ground(k++) : 0;
+      if (g === null) return null;
+      line.push([lon, lat, relative ? g + r.alts[i] : r.alts[i]]);
+    }
+    out.push(s.type === "polygon" ? [...line, line[0]] : line);
+  }
+  return out;
 }
 
-/** The ground points a shape at altitude needs (its points: relativeToGround; a point's foot). */
-function groundPoints(s: KmlShape): [number, number][] {
+/** The ground points a shape at altitude needs (every vertex: relativeToGround; a point's foot). */
+export function groundPoints(s: KmlShape): [number, number][] {
   if (s.type === "point") return [[s.lat, s.lon]];
-  return heights(s).mode === "relativeToGround" ? (s.type === "line" ? s.points : s.outer) : [];
+  return modeOf(s) === "relativeToGround" ? rings(s).flatMap((r) => r.pts) : [];
 }
 
 /** Keeps a 3D map's KML in step with the overlay list. */
 export class KmlLayers {
-  private unsub: (() => void) | null = null;
+  private unsubs: (() => void)[] = [];
   private seq = 0;
+  private timer = 0;
+  private tries = 0;
 
   constructor(
     private map: MlMap,
@@ -91,16 +111,23 @@ export class KmlLayers {
     map.addSource(SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "kml3d-line", type: "line", source: SOURCE, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "color"], "line-width": 2.5 }, layout: { "line-join": "round", "line-cap": "round" } });
     map.addLayer({ id: "kml3d-point", type: "circle", source: SOURCE, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": ["get", "color"], "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1 } });
-    this.unsub = overlayStore.subscribe(() => void this.update());
-    void this.update();
+    // Another overlay list or data folder: their ground heights again.
+    const again = () => {
+      this.tries = 0;
+      void this.update();
+    };
+    this.unsubs = [overlayStore.subscribe(again), dataDirStore.subscribe(again)];
+    again();
   }
 
   dispose() {
-    this.unsub?.();
+    for (const u of this.unsubs) u();
     this.seq++;
+    window.clearTimeout(this.timer);
   }
 
   private async update() {
+    window.clearTimeout(this.timer);
     const seq = ++this.seq;
     const { draped, air } = splitOverlays(overlayStore.get());
     (this.map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(draped);
@@ -113,10 +140,15 @@ export class KmlLayers {
     const ground = flat.length ? await api.terrainElevations(flat, "maps").catch(() => flat.map(() => null)) : [];
     if (seq !== this.seq) return;
     let k = 0;
-    this.scene.extra = air.map(({ o, s }, j) => {
+    const extra: Scene3d["extra"] = [];
+    for (const [j, { o, s }] of air.entries()) {
       const base = k;
       k += asks[j].length;
-      return { lines: airLines(s, (i) => ground[base + i] ?? 0), color: rgba(o.color) };
-    });
+      const lines = airLines(s, (i) => ground[base + i] ?? null);
+      if (lines) extra.push({ lines, color: rgba(o.color) });
+    }
+    this.scene.extra = extra;
+    // Ground still unknown (downloading): those shapes come once it has arrived.
+    if (ground.some((g) => g === null) && this.tries++ < RETRIES) this.timer = window.setTimeout(() => void this.update(), RETRY_MS);
   }
 }

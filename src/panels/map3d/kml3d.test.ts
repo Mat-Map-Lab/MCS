@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { KmlShape } from "../../core/types";
 import type { MapOverlay } from "../../mission/overlays";
-import { airLines, rgba, splitOverlays } from "./kml3d";
+import { airLines, groundPoints, rgba, splitOverlays } from "./kml3d";
 
 const overlay = (shapes: KmlShape[], visible = true): MapOverlay => ({ id: 1, name: "t", file: "t.kml", color: "#ff0000", visible, shapes });
 const line = (mode: "clampToGround" | "relativeToGround" | "absolute"): KmlShape => ({
@@ -38,6 +38,20 @@ describe("airLines", () => {
     const [ring] = airLines(poly, () => 0);
     expect(ring).toHaveLength(4);
     expect(ring[3]).toEqual(ring[0]);
+  });
+  it("a hole at its own altitudes, above the ground under each of its points", () => {
+    const poly: KmlShape = {
+      type: "polygon", name: "a", outer: [[36, -112], [36, -112.01], [36.01, -112]], holes: [[[36.002, -112.002], [36.002, -112.004], [36.004, -112.002]]],
+      outerAlts: [10, 10, 10], holeAlts: [[30, 31, 32]], altitudeMode: "relativeToGround",
+    };
+    expect(groundPoints(poly)).toHaveLength(6);
+    const [, hole] = airLines(poly, (i) => 100 * i)!;
+    expect(hole.map((p) => p[2])).toEqual([330, 431, 532, 330]);
+  });
+  it("not drawn while a ground height it needs is unknown", () => {
+    expect(airLines(line("relativeToGround"), (i) => (i === 0 ? 1000 : null))).toBeNull();
+    expect(airLines(line("absolute"), () => null)).not.toBeNull();
+    expect(airLines({ type: "point", name: "p", lat: 36, lon: -112, alt: 50, altitudeMode: "absolute" }, () => null)).toBeNull();
   });
 });
 

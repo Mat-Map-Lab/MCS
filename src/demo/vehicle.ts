@@ -471,7 +471,7 @@ export class DemoPlane {
       connected: true, msSinceHeartbeat: Math.round((this.time * 1000) % 1000),
       roll: this.roll, pitch: this.pitch, yaw: this.heading, rollRate: 0, pitchRate: 0, yawRate: 0,
       lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
-      heading: this.heading, groundspeed, velocityNed: [groundspeed * Math.cos(this.heading * Math.PI / 180), groundspeed * Math.sin(this.heading * Math.PI / 180), -this.climb], airspeed: this.airspeed, airspeedSource: "sensor", airspeedSensorFitted: true, syntheticAirspeed: this.airspeed, tecsAirspeed: this.airspeed, climb: this.climb, flightPath, throttle: Math.round(this.throttle),
+      heading: this.heading, groundspeed, velocityNed: [vn, ve, -this.climb], airspeed: this.airspeed, airspeedSource: "sensor", airspeedSensorFitted: true, syntheticAirspeed: this.airspeed, tecsAirspeed: this.airspeed, climb: this.climb, flightPath, throttle: Math.round(this.throttle),
       wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
       altError, aspdError,
       targetAltRel: flyingTo ? c.alt - this.home.alt : null,

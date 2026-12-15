@@ -39,6 +39,25 @@ describe("Motion", () => {
     expect((m.at(600)!.lat - 36) * 111_320).toBeCloseTo(20, 3);
   });
 
+  it("takes new rates or velocity with the same angles or position", () => {
+    const m = new Motion();
+    m.update(state({ velocityNed: [0, 0, 0] }), 0);
+    m.update(state({ yawRate: 10, velocityNed: [10, 0, 0] }), 100);
+    const p = m.at(600)!;
+    expect(p.yaw).toBeCloseTo(5, 6);
+    expect((p.lat - 36) * 111_320).toBeCloseTo(5, 3);
+  });
+
+  it("starts a new correction from where the vehicle is drawn", () => {
+    const m = new Motion();
+    m.update(state({ velocityNed: [0, 0, 0] }), 0);
+    m.update(state({ lat: 36 + 20 / 111_320, velocityNed: [0, 0, 0] }), 250);
+    const before = m.at(400)!.lat;
+    // Another message mid-fade: the vehicle stays where it was drawn, no jump.
+    m.update(state({ lat: 36 + 21 / 111_320, velocityNed: [0, 0, 0] }), 400);
+    expect((m.at(400)!.lat - before) * 111_320).toBeCloseTo(0, 6);
+  });
+
   it("jumps to a far position (a new vehicle, a reposition)", () => {
     const m = new Motion();
     m.update(state({}), 0);
