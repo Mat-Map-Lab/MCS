@@ -216,16 +216,19 @@ export interface AltitudeFields {
   altRel: number;
   altMsl: number;
   targetAltRel: number | null;
-  terrain: { currentHeight: number | null } | null;
+  terrain: { currentHeight: number | null; stale: boolean } | null;
 }
 
-/** The altitude tape's number in this mode, m (null: not known now, shown as "---"), and its
- *  target in the same reference. The target (sent above home) keeps its distance from the
- *  vehicle's altitude in every mode: the climb or descent still to go is the same whatever the
- *  reference. Above terrain that is the height over the ground under the vehicle now, not under
- *  the target. */
-export function altTapeValue(v: AltitudeFields, mode: AltTapeSource): { value: number | null; target: number | null } {
+/** The altitude tape's number in this mode, m (null: not known now, shown as "---"), its target
+ *  in the same reference, and whether the number is stale (above terrain: the vehicle's terrain
+ *  reports paused, Rust's TERRAIN_REPORT_STALE; shown in yellow). The target (sent above home)
+ *  keeps its distance from the vehicle's altitude in every mode: the climb or descent still to go
+ *  is the same whatever the reference. Above terrain that is the height over the ground under the
+ *  vehicle now, not under the target. No vehicle: unknown above terrain. */
+export function altTapeValue(v: AltitudeFields | null, mode: AltTapeSource): { value: number | null; target: number | null; stale: boolean } {
+  if (!v) return { value: mode === "terrain" ? null : 0, target: null, stale: false };
   const value = mode === "relative" ? v.altRel : mode === "msl" ? v.altMsl : (v.terrain?.currentHeight ?? null);
   const target = value === null || v.targetAltRel === null ? null : value + (v.targetAltRel - v.altRel);
-  return { value, target };
+  const stale = mode === "terrain" && value !== null && v.terrain?.stale === true;
+  return { value, target, stale };
 }

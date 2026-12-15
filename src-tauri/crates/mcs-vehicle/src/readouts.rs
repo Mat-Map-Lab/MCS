@@ -217,7 +217,7 @@ mod tests {
         v.ssa = Some(1.0);
         v.battery_current = 1.0;
         v.battery_remaining = 50;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56 });
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56, stale: false });
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         v.synthetic_airspeed = Some(21.0);
         let mut ids = std::collections::HashSet::new();
@@ -338,7 +338,7 @@ mod samples {
         v.gps_sats = 17;
         v.gps_hdop = 0.7;
         v.link_quality = 99.1;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44 });
+        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44, stale: false });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -350,7 +350,7 @@ mod samples {
         u.aoa = None;
         u.yaw = 359.9;
         // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
-        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0 });
+        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0, stale: false });
         out.push(u);
         let mut w = v;
         w.sysid = 7;

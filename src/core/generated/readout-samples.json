@@ -175,7 +175,8 @@
       "currentHeight": 4.15,
       "spacing": 100,
       "pending": 12,
-      "loaded": 44
+      "loaded": 44,
+      "stale": true
     },
     "terrainSupply": null,
     "readouts": {
@@ -303,7 +304,8 @@
       "currentHeight": null,
       "spacing": 0,
       "pending": 56,
-      "loaded": 0
+      "loaded": 0,
+      "stale": true
     },
     "terrainSupply": null,
     "readouts": {

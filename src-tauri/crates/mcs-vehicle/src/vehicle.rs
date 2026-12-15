@@ -27,6 +27,9 @@ pub const NAV_OUTPUT_STALE: Duration = Duration::from_secs(3);
 /// The flight path from a GLOBAL_POSITION_INT older than this is no longer shown (its stream
 /// stopped while heartbeats still come).
 pub const POSITION_STALE: Duration = Duration::from_secs(3);
+/// The terrain report (height above terrain) is marked stale when no TERRAIN_REPORT came for this
+/// long while it was coming (the user's choice; ArduPilot's docs don't give its rate).
+pub const TERRAIN_REPORT_STALE: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, Serialize, Default)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -357,6 +360,8 @@ pub struct VehicleState {
     last_nav_output: Option<Instant>,
     #[serde(skip)]
     last_position: Option<Instant>,
+    #[serde(skip)]
+    last_terrain_report: Option<Instant>,
     /// The flight path as of the last GLOBAL_POSITION_INT (shown by `show_flight_path`).
     #[serde(skip)]
     path_sample: Option<FlightPath>,
@@ -478,6 +483,7 @@ impl VehicleState {
             last_attitude: None,
             last_nav_output: None,
             last_position: None,
+            last_terrain_report: None,
             path_sample: None,
             velocity_ned: None,
             airspeed_sensor_reporting: false,
@@ -584,6 +590,15 @@ impl VehicleState {
         self.target_airspeed = (flying_to && has_airspeed).then_some(self.nav_target_airspeed);
     }
 
+    /// Mark the terrain report stale unless `fresh` (the last TERRAIN_REPORT is younger than
+    /// [`TERRAIN_REPORT_STALE`]; in log time while a log plays). Its numbers stay: the HUD shows
+    /// them in yellow.
+    pub fn mark_terrain(&mut self, fresh: bool) {
+        if let Some(t) = self.terrain.as_mut() {
+            t.stale = !fresh;
+        }
+    }
+
     /// Fill in the flight path and the airspeeds worked out from the ground velocity: shown while
     /// connected and `position_fresh` (the last GLOBAL_POSITION_INT is younger than
     /// [`POSITION_STALE`]; in log time while a log plays).
@@ -633,6 +648,7 @@ impl VehicleState {
         s.connected = s.ms_since_heartbeat < HEARTBEAT_TIMEOUT_MS;
         s.show_targets(self.last_nav_output.is_some_and(|t| t.elapsed() < NAV_OUTPUT_STALE));
         s.show_flight_path(self.last_position.is_some_and(|t| t.elapsed() < POSITION_STALE));
+        s.mark_terrain(self.last_terrain_report.is_some_and(|t| t.elapsed() < TERRAIN_REPORT_STALE));
         s.readouts = readouts::all(&s);
         s
     }
@@ -895,7 +911,10 @@ impl VehicleState {
             MavMessage::MAG_CAL_PROGRESS(p) => self.mag_cal_entry(p.compass_id).apply_progress(p),
             MavMessage::MAG_CAL_REPORT(r) => self.mag_cal_entry(r.compass_id).apply_report(r),
             MavMessage::FENCE_STATUS(f) => self.fence_breached = Some(f.breach_status != 0),
-            MavMessage::TERRAIN_REPORT(r) => self.terrain = Some(TerrainReport::from_mavlink(r)),
+            MavMessage::TERRAIN_REPORT(r) => {
+                self.terrain = Some(TerrainReport::from_mavlink(r));
+                self.last_terrain_report = Some(Instant::now());
+            }
             MavMessage::EXTENDED_SYS_STATE(e) => {
                 let s = e.landed_state as u8;
                 self.landed_state = if s == 0 { None } else { Some(s) }; // 0 = undefined
@@ -1017,6 +1036,22 @@ mod tests {
         // Slowed below 1 m/s.
         v.update(&MavHeader::default(), &MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { vy: 50, ..Default::default() }));
         assert_eq!(v.snapshot().flight_path, None);
+    }
+
+    #[test]
+    fn terrain_report_marked_stale_when_reports_pause() {
+        let mut v = VehicleState::new(1, 1);
+        let report = MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA { lat: 1, lon: 1, spacing: 100, terrain_height: 180.0, current_height: 42.0, ..Default::default() });
+        v.update(&MavHeader::default(), &report);
+        assert_eq!(v.snapshot().terrain.map(|t| (t.current_height, t.stale)), Some((Some(42.0), false)));
+        // Reports paused: the last numbers stay, marked stale (readout too).
+        v.last_terrain_report = Some(Instant::now() - TERRAIN_REPORT_STALE - Duration::from_millis(1));
+        let s = v.snapshot();
+        assert_eq!(s.terrain.map(|t| (t.current_height, t.stale)), Some((Some(42.0), true)));
+        assert_eq!(s.readouts.get("heightAboveTerrain"), Some(&crate::readouts::ReadoutValue::Number(42.0)));
+        // A new report: fresh again.
+        v.update(&MavHeader::default(), &report);
+        assert_eq!(v.snapshot().terrain.map(|t| t.stale), Some(false));
     }
 
     #[test]

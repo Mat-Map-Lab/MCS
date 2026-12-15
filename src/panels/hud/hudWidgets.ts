@@ -88,6 +88,8 @@ const RED = "#c8221a";
 const GRAY = "#5d6168";
 /** A value shown but not used by the autopilot. */
 const DIMMED = "#8a9099";
+/** A value no longer updated (the last one received). */
+const STALE = "#f0c000";
 /** Speed / altitude target on the tapes. */
 const TARGET = "#30e060";
 const GPS_FIX = ["No GPS", "No Fix", "2D Fix", "3D Fix", "3D DGPS", "RTK Float", "RTK Fixed", "Static", "PPP"];
@@ -276,7 +278,7 @@ function tape(id: "speed" | "alt"): WidgetDef {
       // The altitude shown (LAYOUT > Altitude tape) and its target in the same reference; null
       // above terrain when the vehicle reports no terrain height ("---").
       const altSource = d.altSource ?? DEFAULT_ALT_SOURCE;
-      const alt = !left && v ? altTapeValue(v, altSource) : null;
+      const alt = left ? null : altTapeValue(v, altSource);
       const unknown = left ? air?.value === null : alt?.value === null;
       const raw = left ? (v ? (speedIsAir ? (air?.value ?? v.airspeed) : v.groundspeed) : 0) : (alt?.value ?? 0);
       const value = convert(left ? "speed" : "alt", raw, d.units);
@@ -345,9 +347,10 @@ function tape(id: "speed" | "alt"): WidgetDef {
       const shown = Math.min(max, Math.max(min, Math.round(value)));
       ctx.font = fitFont(ctx, "8".repeat(chars), w - 4 - 6 * k, bh * 0.85);
       ctx.textAlign = "center";
-      // Dimmed when the autopilot isn't flying on the number; "---" when it isn't known (no
-      // synthetic airspeed before a wind estimate, no height above terrain without a terrain report).
-      ctx.fillStyle = air?.dim ? DIMMED : "#fff";
+      // Dimmed when the autopilot isn't flying on the number; yellow when it is an old one (the
+      // vehicle's terrain reports paused); "---" when it isn't known (no synthetic airspeed before
+      // a wind estimate, no height above terrain without a terrain report or a vehicle).
+      ctx.fillStyle = air?.dim ? DIMMED : alt?.stale ? STALE : "#fff";
       ctx.fillText(unknown ? "---" : String(shown === 0 ? 0 : shown), w / 2, cy + 1);
       // Always say which unit the tape is in (ft vs m matters), just under the value box, and
       // which altitude when it isn't the usual one above home.

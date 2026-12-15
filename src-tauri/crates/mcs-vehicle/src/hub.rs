@@ -745,6 +745,7 @@ impl Hub {
             }
             v.show_targets(p.nav_output_age(v.sysid).is_some_and(|a| a < vehicle::NAV_OUTPUT_STALE));
             v.show_flight_path(p.position_age(v.sysid).is_some_and(|a| a < vehicle::POSITION_STALE));
+            v.mark_terrain(p.terrain_report_age(v.sysid).is_some_and(|a| a < vehicle::TERRAIN_REPORT_STALE));
         }
         self.shared.sources.lock().unwrap().fill(&mut v); // last: it reads the targets
         v

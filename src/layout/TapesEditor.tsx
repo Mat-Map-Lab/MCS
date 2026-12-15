@@ -111,7 +111,7 @@ export const ALT_SOURCE_TEXT: Record<AltTapeSource, { label: string; hint: strin
   },
   terrain: {
     label: "Above terrain (AGL)",
-    hint: "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there. The target bar keeps the climb or descent still to go.",
+    hint: "Height above the ground under the vehicle, from the vehicle's own terrain database (ArduPilot TERRAIN_ENABLE). \"AGL\" shows after the unit; \"---\" while the vehicle reports no terrain height there; yellow when its terrain reports have paused for over 3 s (the last height it sent). The target bar keeps the climb or descent still to go.",
   },
 };
 

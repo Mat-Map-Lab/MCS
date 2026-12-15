@@ -107,6 +107,10 @@ pub struct TerrainReport {
     pub pending: u16,
     /// 4×4 blocks it holds in memory.
     pub loaded: u16,
+    /// No TERRAIN_REPORT for [`crate::vehicle::TERRAIN_REPORT_STALE`]: these numbers are the last
+    /// ones it sent, maybe no longer true where it is now (set at snapshot time; in log time while
+    /// a log plays).
+    pub stale: bool,
 }
 
 impl TerrainReport {
@@ -121,6 +125,7 @@ impl TerrainReport {
             spacing: r.spacing,
             pending: r.pending,
             loaded: r.loaded,
+            stale: false,
         }
     }
 }
