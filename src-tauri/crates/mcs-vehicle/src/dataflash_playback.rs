@@ -89,11 +89,13 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     let records = log.records(KINDS);
     let firmware = firmware_of(log, &records);
     let sysid = vehicle_sysid(&records);
-    let start_unix_us = log.start_utc_ms().map_or(fallback_start_unix_us as i64, |ms| (ms * 1000.0) as i64);
+    let fallback = i64::try_from(fallback_start_unix_us).unwrap_or(i64::MAX);
+    let start_unix_us = log.start_utc_ms().map_or(fallback, |ms| (ms * 1000.0) as i64);
     let mut c = Converter {
         out: Vec::new(),
         header: MavHeader { system_id: sysid.into(), component_id: 1, sequence: 0 },
-        base_us: start_unix_us - log.start_us(),
+        // Saturating: a damaged GPS clock can put the start anywhere.
+        base_us: start_unix_us.saturating_sub(log.start_us()),
         firmware,
         mav_type: mav_type(firmware),
         state: State::default(),
@@ -187,15 +189,16 @@ fn arming(r: &Record) -> Option<bool> {
     }
 }
 
-/// Parameter names in the order first logged (the list as the vehicle would have sent it).
-fn params_in_order(records: &[Record]) -> Vec<String> {
-    let mut seen = HashSet::new();
-    records
-        .iter()
-        .filter(|r| r.kind() == "PARM")
-        .filter_map(|r| r.text("Name"))
-        .filter(|n| !n.is_empty() && seen.insert(n.clone()))
-        .collect()
+/// Each parameter's index in the order first logged (the list as the vehicle would have sent it).
+fn params_in_order(records: &[Record]) -> HashMap<String, u16> {
+    let mut index = HashMap::new();
+    for name in records.iter().filter(|r| r.kind() == "PARM").filter_map(|r| r.text("Name")) {
+        if !name.is_empty() && !index.contains_key(&name) {
+            let i = index.len().min(usize::from(u16::MAX - 1)) as u16;
+            index.insert(name, i);
+        }
+    }
+    index
 }
 
 /// The first instance (GPS 1, battery 1…), or a type logged without instances.
@@ -263,7 +266,8 @@ struct Converter {
     state: State,
     /// Last time each stream (message id, instance) was sent.
     last: HashMap<(u32, i64), i64>,
-    params: Vec<String>,
+    /// Each parameter's index in the full list (by first appearance).
+    params: HashMap<String, u16>,
     params_sent: HashSet<String>,
     /// The next CMD of the list being logged (CNum).
     next_cmd: Option<u32>,
@@ -688,7 +692,7 @@ impl Converter {
         }
         let count = self.params.len().min(usize::from(u16::MAX - 1)) as u16;
         let index = if self.params_sent.insert(name.clone()) {
-            self.params.iter().position(|p| *p == name).map_or(u16::MAX, |i| i.min(usize::from(u16::MAX - 1)) as u16)
+            self.params.get(&name).copied().unwrap_or(u16::MAX)
         } else {
             u16::MAX
         };
@@ -925,6 +929,18 @@ mod tests {
         // At most one per record (5 records), never one per second of the gap.
         assert!(heartbeats <= 6, "{heartbeats} heartbeats");
         assert!(msgs.iter().any(|(_, _, m)| matches!(m, MavMessage::STATUSTEXT(_))));
+    }
+
+    #[test]
+    fn a_damaged_gps_clock_does_not_panic() {
+        let mut w = Writer::new();
+        // GMS logged as a float so it can hold a value no real GPS sends.
+        let gps = w.format("GPS", "QBBfHLLf", "TimeUS,I,Status,GMS,GWk,Lat,Lng,Alt", None);
+        let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
+        w.msg(att, &[W::Q(5_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        w.msg(gps, &[W::Q(5_000_000), W::B(0), W::B(3), W::F(-1e30), W::H(2300), W::L(415_000_000), W::L(-876_000_000), W::F(100.0)]);
+        let log = Log::parse(w.finish()).unwrap();
+        assert!(!messages(&to_tlog(&log, START_UNIX_US)).is_empty());
     }
 
     #[test]

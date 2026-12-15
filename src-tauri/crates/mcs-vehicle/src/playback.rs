@@ -295,6 +295,8 @@ struct Scan {
 struct Transfer {
     sender: u8,
     items: Vec<Option<MissionItem>>,
+    /// Items not received yet (so finishing is checked without rescanning `items`).
+    missing: usize,
 }
 
 struct FtpFile {
@@ -343,7 +345,8 @@ impl Scan {
         match msg {
             MavMessage::MISSION_COUNT(c) => {
                 let v = vehicle(c.target_system);
-                let mut tr = Transfer { sender: sysid, items: vec![None; c.count as usize] };
+                let count = usize::from(c.count);
+                let mut tr = Transfer { sender: sysid, items: vec![None; count], missing: count };
                 if c.count == 0 {
                     self.finish_list(t, v, c.mission_type, &mut tr);
                 } else {
@@ -386,9 +389,12 @@ impl Scan {
             return;
         }
         if let Some(slot) = tr.items.get_mut(seq as usize) {
+            if slot.is_none() {
+                tr.missing -= 1;
+            }
             *slot = Some(item);
         }
-        if tr.items.iter().all(Option::is_some) {
+        if tr.missing == 0 {
             let mut tr = self.transfers.remove(&key).unwrap();
             self.finish_list(t, vehicle, mt, &mut tr);
         }
@@ -818,6 +824,18 @@ mod tests {
     fn log(records: &[(u64, MavHeader, MavMessage)]) -> LogFile {
         let bytes: Vec<u8> = records.iter().flat_map(|(t, h, m)| encode(T0 + t * 1000, h, m)).collect();
         LogFile::from_bytes(Path::new("test.tlog"), bytes)
+    }
+
+    #[test]
+    fn a_mission_item_sent_twice_does_not_finish_the_list_early() {
+        let l = log(&[
+            (0, VEHICLE, hb(0)),
+            (100, VEHICLE, count(3, 255)),
+            (110, VEHICLE, item(0, 255, 41.0)),
+            (120, VEHICLE, item(1, 255, 41.5)),
+            (130, VEHICLE, item(1, 255, 41.5)), // resent
+        ]);
+        assert!(l.mission_at(1, MissionKind::Mission, T0 + 1_000_000).is_none(), "item 2 never came");
     }
 
     #[test]
