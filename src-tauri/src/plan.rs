@@ -280,7 +280,13 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
         let mut name = path.as_os_str().to_owned();
         name.push(format!(".{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed) + u64::from(n)));
         let tmp = PathBuf::from(name);
-        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+        let mut open = std::fs::OpenOptions::new();
+        open.write(true).create_new(true);
+        // Readable by its owner only until it has the old file's permissions (Windows has none
+        // of these: a new file there takes its folder's).
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
+        let mut f = match open.open(&tmp) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(err(e)),
