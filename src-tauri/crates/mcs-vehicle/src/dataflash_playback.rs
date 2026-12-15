@@ -90,7 +90,9 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     let firmware = firmware_of(log, &records);
     let sysid = vehicle_sysid(&records);
     let fallback = i64::try_from(fallback_start_unix_us).unwrap_or(i64::MAX);
-    let start_unix_us = log.start_utc_ms().map_or(fallback, |ms| (ms * 1000.0) as i64);
+    // A GPS time that can't be (damaged: before 1970, or past what i64 µs holds) is not used.
+    let gps_start = log.start_utc_ms().filter(|ms| ms.is_finite() && *ms >= 0.0 && *ms * 1000.0 < i64::MAX as f64);
+    let start_unix_us = gps_start.map_or(fallback, |ms| (ms * 1000.0) as i64);
     let mut c = Converter {
         out: Vec::new(),
         header: MavHeader { system_id: sysid.into(), component_id: 1, sequence: 0 },
@@ -132,6 +134,7 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
     }
     for (tt, text) in texts {
         let tt = tt.max(c.state.last_t);
+        c.heartbeats_until(tt);
         c.text(tt, &text);
         c.state.last_t = tt;
     }
@@ -269,8 +272,8 @@ struct Converter {
     /// Each parameter's index in the full list (by first appearance).
     params: HashMap<String, u16>,
     params_sent: HashSet<String>,
-    /// The next CMD of the list being logged (CNum).
-    next_cmd: Option<u32>,
+    /// The next CMD of the list being logged (CNum, and the list's CTot).
+    next_cmd: Option<(u32, u16)>,
     next_heartbeat: Option<i64>,
     /// An EKF position (POS) was sent: the GPS's stops standing in for it.
     pos_seen: bool,
@@ -723,13 +726,16 @@ impl Converter {
                 ..Default::default()
             });
             self.put(t, msg);
-            self.next_cmd = Some(0);
+            self.next_cmd = Some((0, total));
         }
-        if self.next_cmd != Some(seq) {
+        // The next item of the same list (same CTot): a later list whose start was lost never
+        // completes an earlier one.
+        let total = n("CTot").map_or(0, |c| int(c, 1.0));
+        if self.next_cmd != Some((seq, total)) {
             self.next_cmd = None;
             return;
         }
-        self.next_cmd = Some(seq + 1);
+        self.next_cmd = Some((seq + 1, total));
         let Some(cmd) = apm::MavCmd::from_u16(command as u16) else {
             self.next_cmd = None;
             return;
@@ -739,7 +745,13 @@ impl Converter {
             target_system: crate::link::gcs_sysid(),
             target_component: crate::link::GCS_COMPID,
             command: cmd,
-            frame: n("Frame").and_then(|f| apm::MavFrame::from_u8(f as u8)).unwrap_or(apm::MavFrame::MAV_FRAME_GLOBAL),
+            // Older logs have no Frame: home absolute, the rest relative to home (as log.rs's
+            // mission_items reads them).
+            frame: match n("Frame") {
+                Some(f) => apm::MavFrame::from_u8(f as u8).unwrap_or(apm::MavFrame::MAV_FRAME_GLOBAL),
+                None if seq == 0 => apm::MavFrame::MAV_FRAME_GLOBAL,
+                None => apm::MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT,
+            },
             param1: n("Prm1").unwrap_or(0.0) as f32,
             param2: n("Prm2").unwrap_or(0.0) as f32,
             param3: n("Prm3").unwrap_or(0.0) as f32,
@@ -939,8 +951,52 @@ mod tests {
         let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
         w.msg(att, &[W::Q(5_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
         w.msg(gps, &[W::Q(5_000_000), W::B(0), W::B(3), W::F(-1e30), W::H(2300), W::L(415_000_000), W::L(-876_000_000), W::F(100.0)]);
+        w.msg(att, &[W::Q(6_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
         let log = Log::parse(w.finish()).unwrap();
-        assert!(!messages(&to_tlog(&log, START_UNIX_US)).is_empty());
+        let times: Vec<u64> = messages(&to_tlog(&log, START_UNIX_US))
+            .into_iter()
+            .filter_map(|(t, _, m)| matches!(m, MavMessage::ATTITUDE(_)).then_some(t))
+            .collect();
+        // The GPS time isn't used: the file's time is, and the records stay a second apart.
+        assert_eq!(times.len(), 2);
+        assert!(times[0] >= START_UNIX_US, "{times:?}");
+        assert_eq!(times[1] - times[0], 1_000_000);
+    }
+
+    #[test]
+    fn heartbeats_go_on_until_a_last_text() {
+        let mut w = Writer::new();
+        let att = w.format("ATT", "Qfff", "TimeUS,Roll,Pitch,Yaw", None);
+        let msg = w.format("MSG", "QZ", "TimeUS,Message", None);
+        w.msg(att, &[W::Q(1_000_000), W::F(0.0), W::F(0.0), W::F(0.0)]);
+        w.msg(msg, &[W::Q(6_000_000), W::Z("the last thing logged")]);
+        let log = Log::parse(w.finish()).unwrap();
+        let msgs = messages(&to_tlog(&log, START_UNIX_US));
+        let heartbeats = msgs.iter().filter(|(_, _, m)| matches!(m, MavMessage::HEARTBEAT(_))).count();
+        assert!(heartbeats >= 5, "one a second through the text at 6 s: {heartbeats}");
+    }
+
+    #[test]
+    fn a_mission_is_one_list_and_frames_are_guessed_in_older_logs() {
+        let mut w = Writer::new();
+        // An older CMD: no Frame.
+        let cmd = w.format("CMD", "QHHHLLf", "TimeUS,CTot,CNum,CId,Lat,Lng,Alt", None);
+        let item = |t: u64, total: u16, seq: u16| [W::Q(t), W::H(total), W::H(seq), W::H(16), W::L(415_000_000), W::L(-876_000_000), W::F(50.0)];
+        // A list cut short (home only), then a later list whose home was lost: never one mission.
+        w.msg(cmd, &item(1_000_000, 2, 0));
+        w.msg(cmd, &item(2_000_000, 3, 1));
+        w.msg(cmd, &item(2_000_000, 3, 2));
+        // Then a whole list.
+        w.msg(cmd, &item(3_000_000, 2, 0));
+        w.msg(cmd, &item(3_000_000, 2, 1));
+        let log = Log::parse(w.finish()).unwrap();
+        let items: Vec<(u64, apm::MISSION_ITEM_INT_DATA)> = messages(&to_tlog(&log, START_UNIX_US))
+            .into_iter()
+            .filter_map(|(t, _, m)| if let MavMessage::MISSION_ITEM_INT(i) = m { Some((t, i)) } else { None })
+            .collect();
+        assert_eq!(items.iter().map(|(_, i)| i.seq).collect::<Vec<_>>(), vec![0, 0, 1], "the stray items of the second list are left out");
+        assert_eq!(items[1].1.frame, apm::MavFrame::MAV_FRAME_GLOBAL, "home: above sea level");
+        assert_eq!(items[2].1.frame, apm::MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT, "a waypoint: above home");
     }
 
     #[test]

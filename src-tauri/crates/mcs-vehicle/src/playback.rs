@@ -295,6 +295,8 @@ struct Scan {
 struct Transfer {
     sender: u8,
     items: Vec<Option<MissionItem>>,
+    /// Items in the list (MISSION_COUNT).
+    count: usize,
     /// Items not received yet (so finishing is checked without rescanning `items`).
     missing: usize,
 }
@@ -346,7 +348,8 @@ impl Scan {
             MavMessage::MISSION_COUNT(c) => {
                 let v = vehicle(c.target_system);
                 let count = usize::from(c.count);
-                let mut tr = Transfer { sender: sysid, items: vec![None; count], missing: count };
+                // Slots grow as items come (not sized by the count): a count with no items costs nothing.
+                let mut tr = Transfer { sender: sysid, items: Vec::new(), count, missing: count };
                 if c.count == 0 {
                     self.finish_list(t, v, c.mission_type, &mut tr);
                 } else {
@@ -388,7 +391,12 @@ impl Scan {
         if tr.sender != sender {
             return;
         }
-        if let Some(slot) = tr.items.get_mut(seq as usize) {
+        let seq = usize::from(seq);
+        if seq < tr.count {
+            if tr.items.len() <= seq {
+                tr.items.resize(seq + 1, None);
+            }
+            let slot = &mut tr.items[seq];
             if slot.is_none() {
                 tr.missing -= 1;
             }
