@@ -60,7 +60,13 @@ fn agent() -> &'static ureq::Agent {
     // Error statuses come back as answers, so their Retry-After can be read. The proxy is chosen
     // per request (proxy.rs).
     // Redirects are followed by `send`, each new address through the gate.
-    AGENT.get_or_init(|| ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).proxy(None).build().into())
+    // Certificates are checked against the system's store, as browsers check them, not ureq's
+    // bundled Mozilla list: antivirus HTTPS scanning and company proxies re-sign every site with
+    // a root they add to Windows, and the bundled list failed all of them ("UnknownIssuer").
+    AGENT.get_or_init(|| {
+        let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
+        ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).proxy(None).tls_config(tls).build().into()
+    })
 }
 
 /// Why the gate didn't send a request. Its text is for the user (errors reach the UI).
@@ -149,9 +155,29 @@ impl From<ureq::Error> for NetError {
             ureq::Error::StatusCode(s) => NetError::Status(s),
             // Its text repeats the address.
             ureq::Error::BadUri(_) | ureq::Error::Http(_) => NetError::BadUrl,
-            e => NetError::Network(e.to_string()),
+            e => NetError::Network(certificate_error(&e).unwrap_or_else(|| e.to_string())),
         }
     }
+}
+
+/// A server certificate this computer didn't accept, in words the user can act on (the system's
+/// certificate store decides: `agent`). `None` for any other error.
+fn certificate_error(e: &ureq::Error) -> Option<String> {
+    // rustls's own error, or the same wrapped in an I/O error by the TLS stream.
+    let tls = match e {
+        ureq::Error::Rustls(e) => Some(e),
+        ureq::Error::Io(e) => e.get_ref().and_then(|e| e.downcast_ref::<rustls::Error>()),
+        _ => None,
+    };
+    let Some(rustls::Error::InvalidCertificate(why)) = tls else { return None };
+    Some(match why {
+        // Something re-signs HTTPS with a root this computer doesn't have, or the root is missing.
+        rustls::CertificateError::UnknownIssuer => format!(
+            "this computer doesn't trust the server's certificate ({why:?}): antivirus HTTPS scanning or a company network can cause this; \
+             turn the scanning off for MCS, or ask your administrator to install their root certificate"
+        ),
+        _ => format!("this computer didn't accept the server's certificate ({why:?})"),
+    })
 }
 
 // ------------------------------------------------------------------ asking the user
@@ -603,6 +629,40 @@ mod tests {
     use super::*;
     use std::io::{BufRead, BufReader, Write};
     use std::net::TcpListener;
+
+    fn cert(why: rustls::CertificateError) -> rustls::Error {
+        rustls::Error::InvalidCertificate(why)
+    }
+
+    #[test]
+    fn an_untrusted_certificate_says_what_to_do() {
+        // As the user's log showed it: rustls's error inside an I/O error.
+        let io = ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, cert(rustls::CertificateError::UnknownIssuer)));
+        let NetError::Network(text) = NetError::from(io) else { panic!("not a network error") };
+        assert!(text.starts_with("this computer doesn't trust the server's certificate (UnknownIssuer)"), "{text}");
+        assert!(text.contains("antivirus HTTPS scanning"), "{text}");
+        // Still a network failure: the server is held back as before.
+        assert!(NetError::Network(text).is_network());
+
+        let direct = NetError::from(ureq::Error::Rustls(cert(rustls::CertificateError::UnknownIssuer)));
+        assert!(direct.to_string().starts_with("this computer doesn't trust"), "{direct}");
+    }
+
+    #[test]
+    fn other_certificate_errors_are_named_without_the_advice() {
+        let e = NetError::from(ureq::Error::Rustls(cert(rustls::CertificateError::Expired)));
+        assert_eq!(e.to_string(), "this computer didn't accept the server's certificate (Expired)");
+    }
+
+    #[test]
+    fn other_errors_keep_their_own_text() {
+        let refused = ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused"));
+        let text = refused.to_string();
+        assert_eq!(NetError::from(refused), NetError::Network(text));
+        let tls = ureq::Error::Rustls(rustls::Error::DecryptError);
+        let text = tls.to_string();
+        assert_eq!(NetError::from(tls), NetError::Network(text));
+    }
 
     /// One-shot HTTP server on 127.0.0.1: answers `status` with `body`, returns the request's
     /// headers.
