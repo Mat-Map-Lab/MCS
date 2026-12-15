@@ -322,7 +322,7 @@ impl Fetcher {
                 f.active.insert(key);
                 (key, f.dir.clone(), f.generation)
             };
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, &dir)))
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.download(key, &dir, generation)))
                 .unwrap_or_else(|_| Err(DownloadError::Local("panic while downloading".into())));
             let mut f = self.state.lock().unwrap();
             f.active.remove(&key);
@@ -354,7 +354,10 @@ impl Fetcher {
         }
     }
 
-    fn download(&self, key: TileKey, dir: &Path) -> Result<(), DownloadError> {
+    /// Download tile `key` into `dir`. It is kept only if the folder and the server's address
+    /// are still those of `generation` when it has arrived: a late answer from a mirror the user
+    /// has replaced never becomes a tile in the folder.
+    fn download(&self, key: TileKey, dir: &Path, generation: u64) -> Result<(), DownloadError> {
         let path = tile_path(dir, key);
         if path.is_file() {
             return Ok(()); // arrived meanwhile
@@ -366,7 +369,19 @@ impl Fetcher {
         }
         let bad = |e: std::io::Error| DownloadError::Local(format!("{}: {e}", path.display()));
         std::fs::create_dir_all(path.parent().expect("a tile path has a folder")).map_err(bad)?;
-        write_atomic(&path, &bytes).map_err(bad)
+        // Through a .part file, so a lookup never reads half a file.
+        let mut part = path.as_os_str().to_owned();
+        part.push(".part");
+        let part = PathBuf::from(part);
+        std::fs::write(&part, &bytes).map_err(bad)?;
+        // Checked and moved into place under the lock a folder or mirror change takes.
+        let f = self.state.lock().unwrap();
+        if f.generation != generation {
+            drop(f);
+            let _ = std::fs::remove_file(&part);
+            return Err(DownloadError::Local("the folder or the server's address changed meanwhile".into()));
+        }
+        std::fs::rename(&part, &path).map_err(bad)
     }
 }
 
@@ -437,15 +452,6 @@ fn decode(bytes: &[u8]) -> Option<Heights> {
 
 fn tile_path(dir: &Path, (z, x, y): TileKey) -> PathBuf {
     dir.join(z.to_string()).join(x.to_string()).join(format!("{y}.png"))
-}
-
-/// Write through a `.part` file, so a lookup never reads half a file.
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(".part");
-    let tmp = PathBuf::from(tmp);
-    std::fs::write(&tmp, bytes)?;
-    std::fs::rename(&tmp, path)
 }
 
 /// The Terrain Tiles folder inside a data folder: `<data>\terrarium`.
@@ -614,9 +620,9 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    #[test]
-    fn a_miss_from_before_a_mirror_change_does_not_count() {
-        // A server that answers 404, each answer held until the test lets it go.
+    /// A server on 127.0.0.1 that answers every tile with `status` and `body`, each answer held
+    /// until the test lets it go (`go`); `asked` counts the requests.
+    fn held_server(status: &'static str, body: Vec<u8>) -> (String, std::sync::mpsc::Sender<()>, Arc<std::sync::atomic::AtomicUsize>) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}/terrarium", listener.local_addr().unwrap());
         let (go, wait) = std::sync::mpsc::channel::<()>();
@@ -631,27 +637,69 @@ pub(crate) mod tests {
                 if wait.recv().is_err() {
                     return;
                 }
-                let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                let head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+                let _ = stream.write_all(head.as_bytes());
+                let _ = stream.write_all(&body);
             }
         });
+        (base, go, asked)
+    }
+
+    /// Waits until `asked` reaches `n` (a request has reached the server).
+    fn until_asked(asked: &std::sync::atomic::AtomicUsize, n: usize) {
+        let t0 = Instant::now();
+        while asked.load(Ordering::SeqCst) < n && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Waits until the download of the tile under a point has ended.
+    fn until_done(t: &TerrainTiles, lat: f64, lon: f64) {
+        let t0 = Instant::now();
+        while t.lookup(lat, lon, false) == Terrain::Downloading && t0.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    #[test]
+    fn a_miss_from_before_a_mirror_change_does_not_count() {
+        let (base, go, asked) = held_server("404 Not Found", Vec::new());
         let dir = scratch("mirror");
         let t = TerrainTiles::with_server(dir.clone(), &base);
         assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
-        let t0 = Instant::now();
-        while asked.load(Ordering::SeqCst) == 0 && t0.elapsed() < Duration::from_secs(10) {
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        until_asked(&asked, 1);
         // The mirror changes while the old address is still answering.
         t.forget_misses();
         go.send(()).unwrap();
-        while t.lookup(47.6, -122.3, false) == Terrain::Downloading && t0.elapsed() < Duration::from_secs(10) {
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        until_done(&t, 47.6, -122.3);
         // Its 404 is not remembered: the tile is asked for again.
         assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
         go.send(()).unwrap();
         assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Missing);
         assert_eq!(asked.load(Ordering::SeqCst), 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_tile_from_before_a_mirror_change_is_not_kept() {
+        let (base, go, asked) = held_server("200 OK", flat_png(56.25));
+        let dir = scratch("mirror-late");
+        let t = TerrainTiles::with_server(dir.clone(), &base);
+        let here = pixel_of(LOOKUP_LEVEL, 47.6, -122.3).unwrap().key;
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
+        until_asked(&asked, 1);
+        // The mirror changes while the old address is still answering: its tile is dropped.
+        t.forget_misses();
+        go.send(()).unwrap();
+        until_done(&t, 47.6, -122.3);
+        assert!(!tile_path(&dir, here).is_file());
+        let part = tile_path(&dir, here).with_extension("png.part");
+        assert!(!part.exists(), "no .part left behind either");
+        // Asked for again, from the new address, and kept.
+        assert_eq!(t.lookup(47.6, -122.3, true), Terrain::Downloading);
+        go.send(()).unwrap();
+        assert_eq!(wait_for(&t, 47.6, -122.3), Terrain::Height(56.25));
+        assert!(tile_path(&dir, here).is_file());
         let _ = std::fs::remove_dir_all(dir);
     }
 

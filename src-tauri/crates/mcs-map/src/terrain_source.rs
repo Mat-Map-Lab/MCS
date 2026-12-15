@@ -128,6 +128,7 @@ impl TerrainSources {
         *self.settings.read().unwrap()
     }
 
+    /// Waits for the lookups running now ([`TerrainSources::lookup`]).
     pub fn set_settings(&self, s: TerrainSettings) {
         let mut cur = self.settings.write().unwrap();
         if *cur != s {
@@ -166,7 +167,12 @@ impl TerrainSources {
     /// Ground at a point for `purpose`: the chosen dataset, else (where the setting allows) the
     /// other one. A missing piece is downloaded when `fetch`; never waits for the network.
     pub fn lookup(&self, purpose: TerrainUse, lat: f64, lon: f64, fetch: bool) -> Sourced {
-        let (first, then) = self.settings().order(purpose);
+        // Held to the end: a setting change ([`TerrainSources::set_settings`], which drops the
+        // tiles waiting) waits for this lookup, so it can't queue a tile under the old setting
+        // after that. Nothing below reads the setting again (a second read could wait behind a
+        // writer that waits for this one).
+        let settings = self.settings.read().unwrap();
+        let (first, then) = settings.order(purpose);
         let terrain = self.lookup_in(first, lat, lon, fetch);
         match (terrain, then) {
             (Terrain::Missing | Terrain::Offline, Some(other)) => match self.lookup_in(other, lat, lon, fetch) {
@@ -195,6 +201,7 @@ impl TerrainSources {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     /// SRTM with one flat 3" square (N41W088 at 100 m), Terrain Tiles with one level-12 tile
     /// (around 47.6, -122.3 at 56 m), nothing downloads.
@@ -273,6 +280,30 @@ mod tests {
         assert_eq!(s.tiles().waiting(), 1);
         // Vehicle gap filling off, Maps on: the waiting tile may have been the vehicle's.
         s.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        assert_eq!(s.tiles().waiting(), 0);
+        let _ = std::fs::remove_dir_all(data);
+    }
+
+    #[test]
+    fn a_setting_change_waits_for_a_lookup_running_now() {
+        let (s, data) = sources("running");
+        let s = Arc::new(s);
+        let vehicle = TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, vehicle: true, ..Default::default() } };
+        s.set_settings(vehicle);
+        let key = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, -33.9, 151.2).unwrap().key;
+        // A lookup under the old setting, between reading it and queueing its tile (as `lookup`
+        // holds it) ...
+        let reading = s.settings.read().unwrap();
+        let changer = {
+            let s = s.clone();
+            std::thread::spawn(move || s.set_settings(TerrainSettings { fill_gaps: TerrainFillGaps { maps: true, ..Default::default() }, ..vehicle }))
+        };
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(!changer.is_finished(), "the change waits for the lookup");
+        s.tiles().pretend_waiting(key);
+        drop(reading);
+        changer.join().unwrap();
+        // ... then the change: the tile it queued doesn't go out.
         assert_eq!(s.tiles().waiting(), 0);
         let _ = std::fs::remove_dir_all(data);
     }
