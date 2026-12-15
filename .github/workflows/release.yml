@@ -1,7 +1,7 @@
 # Cuts a release in one step (RELEASING.md): Actions, "release", Run workflow, on main. It works out
 # the version, makes sure main's head passed `check`, builds every package with build.yml (the
-# Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the macOS .dmgs, the
-# web planner and demo, and the Cygwin source packages the GPL / LGPL requires beside the
+# Windows installer with the bundled SITL simulators, the Linux .deb and .rpm, the web planner and
+# demo, and the Cygwin source packages the GPL / LGPL requires beside the
 # installer), and only when all of them built: commits the version on top of the commit it built,
 # tags it v<version>, merges it into main and publishes the GitHub Release. A failure before that
 # leaves nothing to clean up: fix main and run it again.
@@ -165,12 +165,6 @@ jobs:
         with:
           name: linux
           path: assets
-      # Both .dmgs (macos-aarch64, macos-x64) in dmg/, beside nsis/, deb/, rpm/.
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: macos-*
-          merge-multiple: true
-          path: assets/dmg
       - uses: actions/download-artifact@v8
         with:
           name: web
@@ -191,7 +185,7 @@ jobs:
             echo "## Downloads"
             echo "- **Windows** (10, 11): \`MCS_${VERSION}_x64-setup.exe\` (installer), or \`MCS_${VERSION}_x64-portable.zip\` (no install: unzip and run \`mcs.exe\`). Both with the ArduPilot SITL simulators."
             echo "- **Linux** (Ubuntu 22.04 or newer, Debian 12, Fedora): the \`.deb\` or the \`.rpm\`. No simulators yet."
-            echo "- **macOS**: \`MCS_${VERSION}_aarch64.dmg\` (Apple Silicon: M1 and newer) or \`MCS_${VERSION}_x64.dmg\` (Intel). Not signed by Apple yet: the first time, open it from System Settings > Privacy & Security (**Open Anyway**). Untested, no simulators yet."
+            echo "- **macOS**: builds are temporarily paused."
             echo "- **Web planner**: \`mcs-web-planner-${VERSION}.zip\`, the PLAN screen in a browser (serve the folder from any web server). The website's planner and the \`ghcr.io\` image are this build."
             echo "- **Web demo**: \`mcs-web-demo-${VERSION}.zip\`, the whole app in a browser with a simulated plane (no vehicle, made-up data). The website's demo is this build."
             echo
@@ -220,7 +214,6 @@ jobs:
             assets/portable/*.zip
             assets/deb/*.deb
             assets/rpm/*.rpm
-            assets/dmg/*.dmg
             assets/web/*.zip
 
       - name: The release app's token
@@ -316,7 +309,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
-        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, dmg/, web/, third-party-source/).
+        # Every file: the artifacts keep their folders (nsis/, deb/, rpm/, web/, third-party-source/).
         run: |
           mapfile -t files < <(find assets -type f)
           if [ "$PRERELEASE" = "true" ]; then

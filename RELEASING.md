@@ -2,7 +2,7 @@
 
 A release is one step: **Actions, "release", Run workflow** (on main). GitHub Actions
 (`.github/workflows/release.yml`) builds the Windows installer (with the ArduPilot SITL
-simulators), the Linux `.deb` and `.rpm`, the macOS `.dmg`s, the web planner and demo, and the
+simulators), the Linux `.deb` and `.rpm`, the web planner and demo, and the
 source of the GPL / LGPL binaries the installer ships; commits the version to main, tags it and
 publishes the GitHub Release. No pull request, no tag or draft by hand: you look again only if it
 fails.
@@ -36,18 +36,15 @@ fails.
      licenses, `sitl\` and `convert\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
-   - **macOS** (`macos-latest`): `npm run tauri build -- --target <target>` with
-     `src-tauri/tauri.macos.conf.json` makes a `.dmg` for Apple Silicon (`aarch64-apple-darwin`)
-     and one for Intel (`x86_64-apple-darwin`, cross-compiled), without simulators, signed ad hoc only (no Apple Developer ID, not notarized: users allow it once in
-     Privacy & Security, `site/docs/download.md`);
-   - attests the installer, the portable zip, the Linux packages, the `.dmg`s and the web zips
+   - **macOS:** CI builds and tests are temporarily paused; releases do not include `.dmg`s.
+   - attests the installer, the portable zip, the Linux packages and the web zips
      (`actions/attest-build-provenance`: a signed record of the commit and workflow that built
      each, checked with `gh attestation verify <file> --repo Mat-Map-Lab/MCS`);
    - only when everything built: commits "Version <version>" (`npm run set-version`) on top of
      the commit it built and tags that `v<version>`, so MCS's own source is the tagged code; then
      merges it into main (a fast-forward, or a merge if main moved during the build);
    - publishes the GitHub Release for the tag with the installer, the portable zip, the Linux
-     packages, the `.dmg`s, the web zips **and the Cygwin source packages as separate assets**,
+     packages, the web zips **and the Cygwin source packages as separate assets**,
      and notes that link the ArduPilot commit of the simulators, followed by the merged pull
      requests.
 

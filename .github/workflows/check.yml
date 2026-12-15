@@ -10,7 +10,8 @@
 #
 # Where each runs: the UI checks on Linux (same results, a fraction of the setup time); the
 # contract and the Rust tests on Windows, the platform MCS ships for first; the Rust tests on
-# Linux and macOS too, so their builds in build.yml can't break unnoticed.
+# Linux too, so their builds in build.yml can't break unnoticed. macOS Rust tests are temporarily
+# paused.
 name: check
 
 on:
@@ -108,7 +109,7 @@ jobs:
         include:
           - { os: windows-latest, name: Windows }
           - { os: ubuntu-latest, name: Linux }
-          - { os: macos-latest, name: macOS }
+          # Temporarily omit macOS; restore this entry to re-enable its tests.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:

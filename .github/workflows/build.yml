@@ -1,13 +1,12 @@
 # Builds the packages of a release or a nightly (release.yml, nightly.yml call it; RELEASING.md):
 # the Windows installer and portable zip with the bundled SITL simulators, the Cygwin source
-# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, the macOS .dmgs, and the
-# web planner's and web demo's zips.
-# Uploads them as the artifacts `windows`, `linux`, `macos-aarch64`, `macos-x64`, `web` and
-# `sitl-version` (VERSION.txt, for the notes) of the calling run.
+# packages the GPL / LGPL requires beside them, the Linux .deb and .rpm, and the web planner's and
+# web demo's zips. macOS builds are temporarily paused.
+# Uploads them as the artifacts `windows`, `linux`, `web` and `sitl-version` (VERSION.txt, for the
+# notes) of the calling run.
 #
-# The Linux and macOS packages carry no simulators (ArduPilot publishes only Windows SITL builds
-# for MCS to bundle; src-tauri/tauri.linux.conf.json and tauri.macos.conf.json leave them out), so
-# they need no source packages.
+# The Linux packages carry no simulators (ArduPilot publishes only Windows SITL builds for MCS to
+# bundle; src-tauri/tauri.linux.conf.json leaves them out), so they need no source packages.
 name: build
 
 on:
@@ -105,6 +104,8 @@ jobs:
 
   macos:
     name: macOS app (${{ matrix.name }})
+    # Temporarily disabled; remove the `if` condition to resume both architecture builds.
+    if: ${{ false }}
     # One .dmg per architecture (user decision, 2026-12-10), both on the Apple Silicon runner: the
     # Intel one is cross-compiled. Tauri names them MCS_<version>_aarch64.dmg and _x64.dmg.
     strategy:
