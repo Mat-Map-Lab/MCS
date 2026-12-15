@@ -15,7 +15,8 @@ Run everything from Git Bash; prepend `$HOME/.cargo/bin` and `/c/Program Files/n
 Always give WebView2 its own profile folder in the scratchpad. MCS keeps every setting
 (screens, layouts, units…) in the WebView's localStorage: with the user's real profile, driving
 the app would change their setup. Logic functions are saved by Rust outside the profile: give them
-a scratch file too (`MCS_LOGIC_FILE`), or the run edits the user's own functions.
+a scratch file too (`MCS_LOGIC_FILE`), or the run edits the user's own functions; the same for
+the plan (`MCS_PLAN_FILE`, else the run changes the plan the user left). `launch.mjs` sets both.
 
 ```sh
 S="<scratchpad, Windows path>\\mcs"                # e.g. C:\Users\…\scratchpad\mcs

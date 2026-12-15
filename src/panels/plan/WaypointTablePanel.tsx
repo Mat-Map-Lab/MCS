@@ -674,8 +674,7 @@ function ListTable() {
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** Every leg and loiter circle against the ground (mission/groundCheck.ts, as the PLAN map
    *  marks it): legs with a Terrain end (their slope over the ground) and the clearance of each
-   *  straight leg and loiter circle, by the row they go to (a DO_JUMP's: its row). firstSeq follows
-   *  the vehicle, which usePlanFamily re-renders on. */
+   *  straight leg and loiter circle, by the row they go to (a DO_JUMP's: its row). */
   const rallyPlan = useThrottledStore(rallyStore, 100);
   const { legs: terrainLegs, marks: groundMarkMap } = useGroundCheck(plan.home, plan.items, family, firstSeq(), isMission, rallyPlan.items);
   /** The connected vehicle's terrain system is off (mission/terrainOff.ts): Terrain waypoints marked. */

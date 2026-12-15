@@ -29,10 +29,11 @@ fails.
      and the Cygwin DLLs they load; `node scripts/fetch-cygwin-sources.mjs` finds, on a Cygwin
      mirror, the package versions whose DLLs are the bundled ones (compared byte for byte,
      Cygwin's rebase undone) and downloads their source packages (checked against the mirror's
-     SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them. The
+     SHA-512); `npm run tauri build` makes the installer, whose `sitl\NOTICE.txt` names them (and
+     builds `mcs-convert`, the plan-file converter, into `convert\`: `scripts/build-convert.mjs`). The
      build fails if it warns "the Cygwin source packages of these DLLs are not recorded".
      `scripts/portable-zip.ps1` packs the same program as a portable zip (`mcs.exe` with the
-     licenses and `sitl\` beside it, nothing to install);
+     licenses, `sitl\` and `convert\` beside it, nothing to install);
    - **Linux** (Ubuntu 22.04, so the packages run on it and newer): `npm run tauri build` with
      `src-tauri/tauri.linux.conf.json` makes the `.deb` and `.rpm`, without simulators;
    - **macOS** (`macos-latest`): `npm run tauri build -- --target <target>` with

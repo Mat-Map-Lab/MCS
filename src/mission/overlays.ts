@@ -1,26 +1,17 @@
 // Map overlays: shapes from KML / KMZ files drawn as plain lines on the DATA and PLAN maps, for
 // reference only. They are not part of the mission, fence or rally points, can't be dragged or
-// clicked, and are never sent to the vehicle. Kept in settings so they survive a restart.
-import { getSetting, setSetting } from "../core/settings";
+// clicked, and are never sent to the vehicle. Part of the plan: kept with it across a restart
+// (mission/planAutosave.ts, a .mission file).
 import { createStore } from "../core/store";
-import type { KmlShape } from "../core/types";
+import type { KmlShape, MapOverlay } from "../core/types";
 
-export interface MapOverlay {
-  id: number;
-  name: string;
-  /** File it was loaded from. */
-  file: string;
-  color: string;
-  visible: boolean;
-  shapes: KmlShape[];
-}
+export type { MapOverlay };
 
-const KEY = "map.overlays";
 /** Distinct, readable on satellite imagery. */
 const PALETTE = ["#00e5ff", "#ff4fd8", "#ffd60a", "#ff9f43", "#7cff6b", "#ffffff", "#a78bfa"];
 
-export const overlayStore = createStore<MapOverlay[]>(getSetting<MapOverlay[]>(KEY, []));
-overlayStore.subscribe(() => setSetting(KEY, overlayStore.get()));
+/** Filled from the kept plan at startup (mission/planAutosave.ts). */
+export const overlayStore = createStore<MapOverlay[]>([]);
 
 export function addOverlay(name: string, file: string, shapes: KmlShape[]): MapOverlay {
   const list = overlayStore.get();

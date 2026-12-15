@@ -70,7 +70,7 @@ describe("every setting has a place", () => {
       "map.overlays", "map.sectional", "map.type", "map.view", "net.migrated.v1", "params.favourites", "params.groupTab", "params.groups",
       "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
       "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
-      "plan.family", "plan.fenceTool", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
+      "plan.family", "plan.fenceTool", "plan.file", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
       "profiles.presets.v1", "quick.colors", "relay.config.v1", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
       "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
       "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "speech.alerts.v1", "speech.voice.v1", "system.keepAwake", "system.page", "terrain.source", "theme.current.v1",
@@ -78,8 +78,10 @@ describe("every setting has a place", () => {
       "tuning.rate", "tuning.series.v1", "tuning.window", "ui.locked", "units", "units.v2", "vehicle.page",
     ];
     // The Mission table's column choice: columns now show when some item uses them. LOG REVIEW's
-    // drawer and its splitter: its panels are now dockable (their places are its layout).
-    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols", "logReview.drawer", "logReview.split"];
+    // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN
+    // surveys and map overlays: now part of the plan, kept in its .mission file (read once into
+    // it: mission/planAutosave.ts).
+    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols", "logReview.drawer", "logReview.split", "map.overlays", "plan.surveys.v1"];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
     expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);
@@ -226,7 +228,6 @@ describe("MCS defaults (built in)", () => {
     put("quick.fields", ["alt"]);
     put("units.v2", { speed: "kts" });
     put("params.groups", [{ name: "G", params: ["X"] }]);
-    put("plan.surveys.v1", [{ id: 1, name: "Field", area: [[40, -87], [40, -86.99], [40.01, -86.99]], settings: {} }]);
     put("conn.port", "COM7");
     put("screens.v1", [{ id: "plan", label: "MY PLAN", icon: "⌖", kind: "workspace", builtIn: true }, { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, hidden: true }, { id: "s1", label: "MINE", icon: "◫", kind: "workspace", template: "empty" }]);
     await boot({ rules: [rule({ name: "Mine", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] })] });
@@ -240,7 +241,6 @@ describe("MCS defaults (built in)", () => {
     // Kept: saved by name, or this computer's.
     expect(get("theme.presets.v1")).toHaveLength(1);
     expect(get("params.groups")).toHaveLength(1);
-    expect(get("plan.surveys.v1")).toHaveLength(1);
     expect(get("conn.port")).toBe("COM7");
     const screens = get("screens.v1") as { id: string; label: string; hidden?: boolean }[];
     expect(screens[0]).toMatchObject({ id: "data", label: "DATA", hidden: false });

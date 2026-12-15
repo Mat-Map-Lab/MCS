@@ -108,6 +108,7 @@ const env = {
   ...process.env,
   WEBVIEW2_USER_DATA_FOLDER: process.env.WEBVIEW2_USER_DATA_FOLDER ?? path.join(dir, "wv2"),
   MCS_LOGIC_FILE: process.env.MCS_LOGIC_FILE ?? path.join(dir, "logic.json"),
+  MCS_PLAN_FILE: process.env.MCS_PLAN_FILE ?? path.join(dir, "plan.mission"),
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
     `--remote-debugging-port=${PORT}`,
     // Behind other windows, Chromium would slow the page down (timers, frames) as if hidden.

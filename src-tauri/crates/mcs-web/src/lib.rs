@@ -7,6 +7,8 @@
 //! its input into memory from [`mcs_alloc`], calls [`mcs_call`], copies the JSON answer
 //! (`{"ok": …}` or `{"err": "…"}`) from [`mcs_answer`] and frees its inputs with [`mcs_free`].
 
+use mcs_mission::missionfile::{self, ExportFormat, PlanFile};
+use mcs_mission::qgcplan::QgcVehicle;
 use mcs_mission::{Mission, kml, mission_commands, wpfile};
 use serde::Serialize;
 
@@ -22,6 +24,22 @@ pub fn call(command: &str, input: &[u8]) -> String {
         "wpfile_write" => serde_json::from_slice::<Mission>(input)
             .map_err(|e| format!("not a mission: {e}"))
             .and_then(|m| json(&wpfile::write(&m))),
+        // input: {"plan": PlanFile, "format": ExportFormat, "name": "…", "vehicle": QgcVehicle}.
+        // ok: {"text": the file, "warnings": [what the format couldn't hold]}.
+        "plan_export" => serde_json::from_slice::<ExportInput>(input)
+            .map_err(|e| format!("not an export: {e}"))
+            .and_then(|x| {
+                let (text, warnings) = missionfile::export(&x.plan, x.format, &x.name, x.vehicle);
+                json(&serde_json::json!({ "text": text, "warnings": warnings }))
+            }),
+        // input: a .mission or .waypoints file. ok: LoadedFile.
+        "plan_load" => missionfile::parse_any(&String::from_utf8_lossy(input)).and_then(|f| json(&f)),
+        // input: a .mission file. ok: PlanFile.
+        "missionfile_parse" => missionfile::parse(&String::from_utf8_lossy(input)).and_then(|p| json(&p)),
+        // input: PlanFile (JSON). ok: the .mission file's text.
+        "missionfile_write" => serde_json::from_slice::<PlanFile>(input)
+            .map_err(|e| format!("not a plan: {e}"))
+            .and_then(|p| json(&missionfile::write(&p, "MCS web planner"))),
         // input: a .kml or .kmz file. ok: Shape[].
         "kml_parse" => kml::parse_bytes(input).and_then(|s| json(&s)),
         _ => Err(format!("unknown command {command}")),
@@ -30,6 +48,15 @@ pub fn call(command: &str, input: &[u8]) -> String {
         Ok(v) => format!("{{\"ok\":{v}}}"),
         Err(e) => format!("{{\"err\":{}}}", serde_json::Value::String(e)),
     }
+}
+
+/// What `plan_export` takes.
+#[derive(serde::Deserialize)]
+struct ExportInput {
+    plan: PlanFile,
+    format: ExportFormat,
+    name: String,
+    vehicle: QgcVehicle,
 }
 
 fn json(v: &impl Serialize) -> Result<String, String> {
@@ -103,6 +130,18 @@ mod tests {
         let mission = ok("wpfile_parse", text.as_bytes());
         assert_eq!(mission["items"].as_array().unwrap().len(), 1);
         assert_eq!(ok("wpfile_write", mission.to_string().as_bytes()), text);
+
+        let plan = serde_json::json!({ "name": "web", "notes": "", "home": null, "mission": [], "fence": [], "rally": [], "surveys": [], "overlays": [] });
+        let file = ok("missionfile_write", plan.to_string().as_bytes());
+        assert!(file.as_str().unwrap().contains("\"generator\": \"MCS web planner\""));
+        assert_eq!(ok("missionfile_parse", file.as_str().unwrap().as_bytes()), plan);
+        assert_eq!(ok("plan_load", file.as_str().unwrap().as_bytes()), serde_json::json!({ "kind": "plan", "plan": plan }));
+        assert_eq!(ok("plan_load", text.as_bytes())["kind"], "waypoints");
+        let x = serde_json::json!({ "plan": plan, "format": "qgc", "name": "web", "vehicle": { "family": "copter", "px4": true } });
+        let out = ok("plan_export", x.to_string().as_bytes());
+        assert!(out["text"].as_str().unwrap().contains("\"fileType\": \"Plan\""));
+        assert_eq!(out["warnings"].as_array().unwrap().len(), 1); // the empty mission
+        assert_eq!(ok("plan_load", out["text"].as_str().unwrap().as_bytes())["kind"], "qgc");
     }
 
     #[test]
