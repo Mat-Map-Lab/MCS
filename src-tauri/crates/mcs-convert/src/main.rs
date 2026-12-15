@@ -217,12 +217,7 @@ fn convert_file(input: &Path, output: &Path, o: &Opts) -> Result<(), Fail> {
         for (kind, ext) in [(MissionKind::Mission, "waypoints"), (MissionKind::Fence, "fence"), (MissionKind::Rally, "rally")] {
             files.push((output.with_extension(ext), convert::list_as_waypoints(&plan, kind)));
         }
-        if !plan.overlays.is_empty() {
-            warn.push("Map overlays aren't in .waypoints files.".into());
-        }
-        if !plan.surveys.is_empty() {
-            warn.push("Surveys were written as their waypoints.".into());
-        }
+        warn.extend(convert::waypoints_losses(&plan, &[MissionKind::Mission, MissionKind::Fence, MissionKind::Rally]));
     } else {
         let (text, w) = convert::write(&plan, to, &name, o.vehicle, generator);
         warn.extend(w);

@@ -163,7 +163,7 @@ pub(crate) fn load_log(path: &Path) -> Option<Result<LoadedFile, String>> {
 #[tauri::command]
 pub async fn plan_save_file(path: String, plan: PlanFile) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        std::fs::write(&path, missionfile::write(&plan, GENERATOR)).map_err(|e| format!("{path}: {e}"))
+        write_whole(Path::new(&path), missionfile::write(&plan, GENERATOR).as_bytes())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -180,7 +180,7 @@ pub async fn plan_files_existing(paths: Vec<String>) -> Result<Vec<String>, Stri
 
 #[tauri::command]
 pub async fn mission_save_file(path: String, mission: Mission) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || std::fs::write(&path, wpfile::write(&mission)).map_err(|e| format!("{path}: {e}")))
+    tauri::async_runtime::spawn_blocking(move || write_whole(Path::new(&path), wpfile::write(&mission).as_bytes()))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -262,14 +262,22 @@ pub(crate) fn restore_from(path: &Path) -> PlanRestore {
 
 /// Write the kept plan whole (a new file renamed over the old one: never half written).
 pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
-    let err = |e: std::io::Error| format!("{}: {e}", path.display());
     if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(err)?;
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    // A file of this write's own (another MCS may be saving too), renamed over the kept one.
+    write_whole(path, missionfile::write(plan, GENERATOR).as_bytes())
+}
+
+/// Write a file whole: a new file beside it, renamed over it, so a write that fails (disk
+/// full, a share gone) leaves the old file as it was, never half written.
+pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let err = |e: std::io::Error| format!("{}: {e}", path.display());
+    // A file of this write's own (another MCS may be saving too), renamed over the old one.
     static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let tmp = path.with_extension(format!("mission.{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
-    let written = std::fs::write(&tmp, missionfile::write(plan, GENERATOR)).and_then(|_| std::fs::rename(&tmp, path));
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(".{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let tmp = PathBuf::from(tmp);
+    let written = std::fs::write(&tmp, bytes).and_then(|_| std::fs::rename(&tmp, path));
     if written.is_err() {
         std::fs::remove_file(&tmp).ok();
     }
@@ -324,14 +332,32 @@ pub async fn plan_keep_aside(plan: PlanFile) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
-/// [`plan_keep_aside`] beside the kept plan at `kept`.
+/// [`plan_keep_aside`] beside the kept plan at `kept`. Each name is claimed by creating it (it
+/// fails if the file is there, even one another MCS made a moment ago), so nothing is replaced.
 pub(crate) fn keep_aside(kept: &Path, plan: &PlanFile) -> Result<PathBuf, String> {
-    let free = (1..1000)
-        .map(|n| kept.with_file_name(if n == 1 { "plan.older.mission".to_string() } else { format!("plan.older-{n}.mission") }))
-        .find(|p| !p.exists())
-        .ok_or("too many plans kept aside already")?;
-    autosave_to(&free, plan)?;
-    Ok(free)
+    use std::io::Write;
+    if let Some(dir) = kept.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    let text = missionfile::write(plan, GENERATOR);
+    for n in 1..1000 {
+        let path = kept.with_file_name(if n == 1 { "plan.older.mission".to_string() } else { format!("plan.older-{n}.mission") });
+        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("{}: {e}", path.display())),
+        };
+        // The name is this call's: a write that fails takes its own half-written file away.
+        return match f.write_all(text.as_bytes()).and_then(|_| f.sync_all()) {
+            Ok(()) => Ok(path),
+            Err(e) => {
+                drop(f);
+                std::fs::remove_file(&path).ok();
+                Err(format!("{}: {e}", path.display()))
+            }
+        };
+    }
+    Err("too many plans kept aside already".into())
 }
 
 /// Export the plan to another program's format (QGroundControl `.plan`, Google Earth `.kml`);
@@ -341,7 +367,7 @@ pub async fn plan_export(path: String, plan: PlanFile, format: ExportFormat, veh
     tauri::async_runtime::spawn_blocking(move || {
         let name = Path::new(&path).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         let (text, warnings) = missionfile::export(&plan, format, &name, vehicle);
-        std::fs::write(&path, text).map_err(|e| format!("{path}: {e}"))?;
+        write_whole(Path::new(&path), text.as_bytes())?;
         Ok(warnings)
     })
     .await
@@ -489,6 +515,23 @@ mod tests {
         assert_eq!(restore_from(&first).plan, Some(a));
         assert_eq!(restore_from(&second).plan, Some(b));
         assert!(!kept.exists(), "the kept plan isn't touched");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_old_file() {
+        let dir = scratch("whole");
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("field.mission");
+        write_whole(&f, b"old").unwrap();
+        write_whole(&f, b"new").unwrap();
+        assert_eq!(std::fs::read(&f).unwrap(), b"new");
+        // A folder in the way of the rename: the write fails, the folder and nothing else is there.
+        let blocked = dir.join("blocked.mission");
+        std::fs::create_dir_all(blocked.join("inside")).unwrap();
+        assert!(write_whole(&blocked, b"x").is_err());
+        assert!(blocked.join("inside").is_dir());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no write's own file left behind");
         let _ = std::fs::remove_dir_all(dir);
     }
 

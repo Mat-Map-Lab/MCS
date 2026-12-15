@@ -13,8 +13,14 @@ export const pathOf = (name: string) => name;
 
 export function addPickedFile(name: string, bytes: Uint8Array): string {
   files.set(name, bytes);
+  // Opened, not chosen to save to: a save picked earlier under this name is another file.
+  targets.delete(name);
   return pathOf(name);
 }
+
+/** Whether a save to `path` writes back to the file the user chose for it (the save picker);
+ *  otherwise it would only download a copy. */
+export const canWriteBack = (path: string) => targets.has(path);
 
 export function addSaveTarget(name: string, handle: FileSystemFileHandle | null): string {
   if (handle) targets.set(name, handle);

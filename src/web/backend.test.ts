@@ -19,6 +19,13 @@ vi.mock("./wasm", () => ({
 const { call } = await import("./backend");
 const { addPickedFile, addSaveTarget } = await import("./files");
 
+/** A backend of its own (and its file registry), for a test that leaves it refusing autosave. */
+async function freshBackend() {
+  vi.resetModules();
+  await import("./files");
+  return (await import("./backend")).call;
+}
+
 const EMPTY = { home: null, items: [] };
 
 describe("web planner backend", () => {
@@ -59,6 +66,16 @@ describe("web planner backend", () => {
     await call("mission_save_file", { path, mission: EMPTY });
     expect(calls[0]).toEqual(["wpfile_write", JSON.stringify(EMPTY)]);
     expect(written).toBe("QGC WPL 110\r\n");
+  });
+
+  it("doesn't write a file opened under a name over another file saved under it", async () => {
+    const { canWriteBack } = await import("./files");
+    const handle = { name: "field.mission" } as unknown as FileSystemFileHandle;
+    const path = addSaveTarget("field.mission", handle);
+    expect(canWriteBack(path)).toBe(true);
+    // Another field.mission, opened: Save must not write it over the first.
+    addPickedFile("field.mission", new TextEncoder().encode("{}"));
+    expect(canWriteBack(path)).toBe(false);
   });
 
   it("keeps the plan in the browser's storage and restores it with mcs-web", async () => {
@@ -130,8 +147,9 @@ describe("web planner backend", () => {
     }
   });
 
-  // Last two: the backend then refuses autosave for the rest of the page's life.
+  // Each on a backend of its own: it then refuses autosave for the rest of the page's life.
   it("leaves an unreadable plan it can't move aside where it is, and doesn't replace it", async () => {
+    const call = await freshBackend();
     localStorage.clear();
     localStorage.setItem("mcs-web.plan.mission", "garbage");
     answer = () => Promise.reject("not a .mission file");
@@ -154,6 +172,7 @@ describe("web planner backend", () => {
   });
 
   it("keeps a kept plan when the module doesn't load, and doesn't replace it", async () => {
+    const call = await freshBackend();
     localStorage.clear();
     localStorage.setItem("mcs-web.plan.mission", "{\"format\":\"mcs-mission\"}");
     loads = () => Promise.reject("offline");

@@ -181,6 +181,30 @@ pub fn list_as_waypoints(p: &PlanFile, kind: MissionKind) -> String {
     wpfile::write(&Mission { home: p.home.as_ref().map(|h| h.item.clone()), items: rows.iter().map(|r| r.item.clone()).collect() })
 }
 
+/// What `.waypoints` files of `kinds` (one list, or the Mission Planner set) can't hold of the
+/// plan: the same checks for one file and for the set.
+pub fn waypoints_losses(p: &PlanFile, kinds: &[MissionKind]) -> Vec<String> {
+    let mut warn = Vec::new();
+    if kinds.contains(&MissionKind::Mission) && !p.surveys.is_empty() {
+        warn.push("Surveys were written as their waypoints.".into());
+    }
+    if !p.overlays.is_empty() {
+        warn.push("Map overlays aren't in .waypoints files.".into());
+    }
+    let locked = |k: MissionKind| {
+        let rows: Vec<&crate::missionfile::PlanRow> = match k {
+            MissionKind::Mission => p.home.iter().chain(&p.mission).collect(),
+            MissionKind::Fence => p.fence.iter().collect(),
+            MissionKind::Rally => p.rally.iter().collect(),
+        };
+        rows.iter().any(|r| !r.locks.is_empty())
+    };
+    if kinds.iter().any(|&k| locked(k)) {
+        warn.push("Locks aren't in .waypoints files.".into());
+    }
+    warn
+}
+
 /// The plan as a file of `format`, with what it couldn't hold. `name`: the plan's title where
 /// the format has one; `generator`: what wrote it (`.mission`).
 pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, generator: &str) -> (String, Vec<String>) {
@@ -196,15 +220,7 @@ pub fn write(p: &PlanFile, format: Format, name: &str, vehicle: QgcVehicle, gene
                     warn.push(format!("The {} ({n} items) isn't in a {} file: write it with its own (or use --split).", k.noun(), format.name()));
                 }
             }
-            if kind == MissionKind::Mission && !p.surveys.is_empty() {
-                warn.push("Surveys were written as their waypoints.".into());
-            }
-            if !p.overlays.is_empty() {
-                warn.push("Map overlays aren't in .waypoints files.".into());
-            }
-            if p.home.iter().chain(&p.mission).any(|r| !r.locks.is_empty()) {
-                warn.push("Locks aren't in .waypoints files.".into());
-            }
+            warn.extend(waypoints_losses(p, &[kind]));
             (list_as_waypoints(p, kind), warn)
         }
     }

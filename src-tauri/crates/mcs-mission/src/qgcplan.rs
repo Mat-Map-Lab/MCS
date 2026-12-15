@@ -5,8 +5,10 @@
 //!
 //! Where the doc is silent we say so here and in the warnings:
 //! - Altitude modes (`globalPlanAltitudeMode`, `AltitudeMode`): their values aren't documented.
-//!   On read each item's MAVLink `frame` decides; on write the doc's example values are used
-//!   (plan 1, items 0) and every item keeps its own `frame`.
+//!   On read each item's MAVLink `frame` decides. On write the plan's is the doc's example (1),
+//!   and each item's follows its `frame`, as QGroundControl's `AltitudeFrame` enum numbers them
+//!   (QGroundControlQmlGlobal.h: 1 relative, 2 absolute, 4 terrain): QGroundControl takes an
+//!   item's mode from the file over its frame, and 0 ("mixed") is not a mode an item can have.
 //! - `cruiseSpeed` / `hoverSpeed` are required, MCS plans have none: the doc's example values.
 //! - A fence circle's radius has no unit in the doc: meters, as MAVLink's fence commands.
 //! - A complex item (survey, corridor scan) is read as the items it made
@@ -36,6 +38,8 @@ const RALLY: u16 = 5100;
 const FRAME_GLOBAL: u8 = 0;
 /// MAV_FRAME_GLOBAL_RELATIVE_ALT.
 const FRAME_RELATIVE: u8 = 3;
+/// MAV_FRAME_GLOBAL_TERRAIN_ALT.
+const FRAME_TERRAIN: u8 = 10;
 
 /// The vehicle a `.plan` file is written for (its `vehicleType` and `firmwareType`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -110,6 +114,17 @@ fn simple_item(v: &Value) -> Result<MissionItem, String> {
 }
 
 use crate::DO_JUMP;
+
+/// An item's QGroundControl altitude mode for its MAVLink frame: MAV_FRAME_GLOBAL (0) absolute
+/// (2), MAV_FRAME_GLOBAL_TERRAIN_ALT (10) terrain (4), anything else relative (1), as
+/// QGroundControl itself maps a frame it reads from a vehicle.
+fn altitude_mode(frame: u8) -> u8 {
+    match frame {
+        FRAME_GLOBAL => 2,
+        FRAME_TERRAIN => 4,
+        _ => 1,
+    }
+}
 
 fn row(item: MissionItem) -> PlanRow {
     PlanRow::plain(item)
@@ -243,7 +258,7 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
             json!({
                 "AMSLAltAboveTerrain": null,
                 "Altitude": it.z,
-                "AltitudeMode": 0,
+                "AltitudeMode": altitude_mode(it.frame),
                 "autoContinue": it.autocontinue,
                 "command": it.command,
                 // Row k (from 1) is doJumpId k, so a DO_JUMP's target is written as it is.
@@ -341,6 +356,9 @@ mod tests {
         let v: Value = serde_json::from_str(&text).unwrap();
         assert_eq!(v["mission"]["firmwareType"], 3);
         assert_eq!(v["mission"]["vehicleType"], 1);
+        // Each item's altitude mode follows its frame (relative here), never 0 ("mixed").
+        assert_eq!(v["mission"]["items"][1]["AltitudeMode"], 1);
+        assert_eq!([0, 3, 10, 2].map(altitude_mode), [2, 1, 4, 1]);
         assert_eq!(v["mission"]["plannedHomePosition"], json!([47.39, 8.54, 488.0]));
         assert_eq!(v["geoFence"]["polygons"][0]["polygon"].as_array().unwrap().len(), 3);
         assert_eq!(v["geoFence"]["circles"][0]["inclusion"], false);

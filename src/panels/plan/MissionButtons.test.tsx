@@ -180,6 +180,19 @@ describe("Save while another plan opens", () => {
     expect(pf.planFileStore.get()).toBe("C:\\plans\\b.mission");
     expect(ps.rallyStore.get().dirty).toBe(true);
   });
+
+  it("leaves a list edited while it is written unsaved, and marks the others saved", async () => {
+    let finish!: () => void;
+    saveGate = new Promise<null>((done) => (finish = () => done(null)));
+    ps.addItem(wp(16, 1), true, "mission");
+    ps.addItem(wp(5100, 1), true, "rally");
+    const saving = pf.savePlan("C:\\plans\\a.mission");
+    ps.select(ps.planStore.get().items[0].uid, "mission"); // a selection isn't an edit
+    ps.addItem(wp(5100, 2), true, "rally");
+    finish();
+    await saving;
+    expect([ps.planStore.get().dirty, ps.rallyStore.get().dirty]).toEqual([false, true]);
+  });
 });
 
 describe("opening a plan file", () => {

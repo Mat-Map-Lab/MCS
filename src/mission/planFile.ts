@@ -11,7 +11,7 @@ import { logMessage } from "../core/telemetry";
 import type { ExportFormat, LockAttr, MissionItem, MissionKind, PlanFile, PlanRow, QgcFamily } from "../core/types";
 import { COPTER, PLANE, ROVER } from "./catalog";
 import { overlayStore } from "./overlays";
-import { KINDS, currentFamily, docStore, markSaved, planMetaStore, requestPlanFit, restoreDoc, toMission } from "./planStore";
+import { KINDS, currentFamily, docStore, markSavedAt, planMetaStore, requestPlanFit, restoreDoc, savePoint, toMission } from "./planStore";
 
 // ---------------------------------------------------------------- the linked file
 const FILE_KEY = "plan.file";
@@ -78,6 +78,7 @@ export function openPlan(p: PlanFile, path: string) {
 /** Save the whole plan to a .mission file, which becomes the plan's file; every list is saved. */
 export async function savePlan(path: string) {
   const p = toPlanFile();
+  const at = KINDS.map((k) => savePoint(k.id));
   const g = generation;
   await api.planSaveFile(path, p);
   // Another plan was opened while this was written: it isn't this file's, nor saved.
@@ -85,7 +86,7 @@ export async function savePlan(path: string) {
     logMessage(`Saved the plan to ${path}: ${count(p)} (another plan has been opened since)`);
     return;
   }
-  for (const k of KINDS) markSaved(k.id);
+  KINDS.forEach((k, i) => markSavedAt(k.id, at[i]));
   planFileStore.set(path);
   logMessage(`Saved the plan to ${path}: ${count(p)}`);
 }
@@ -133,14 +134,17 @@ export function setPaths(path: string): Record<MissionKind, string> {
  *  the set is left beside them). Surveys become plain rows; locks and overlays aren't in them. */
 export async function exportMissionPlannerSet(path: string) {
   const paths = setPaths(path);
-  for (const k of KINDS) await api.missionSaveFile(paths[k.id], toMission(k.id));
-  for (const k of KINDS) markSaved(k.id);
+  // Each list as it is now: one written while another is being written still matches its file.
+  const lists = KINDS.map((k) => ({ kind: k.id, at: savePoint(k.id), mission: toMission(k.id) }));
+  for (const l of lists) await api.missionSaveFile(paths[l.kind], l.mission);
+  for (const l of lists) markSavedAt(l.kind, l.at);
   logMessage(`Exported for Mission Planner: ${KINDS.map((k) => paths[k.id]).join(", ")}`);
 }
 
 /** Export one list as a .waypoints file (Mission Planner's format). */
 export async function exportList(kind: MissionKind, path: string) {
+  const at = savePoint(kind);
   await api.missionSaveFile(path, toMission(kind));
-  markSaved(kind);
+  markSavedAt(kind, at);
   logMessage(`Exported the ${KINDS.find((k) => k.id === kind)!.noun} to ${path}`);
 }

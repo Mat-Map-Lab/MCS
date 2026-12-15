@@ -82,12 +82,21 @@ function forgetOldSettings() {
   removeSettings((k) => k === OLD_SURVEYS || k === OLD_OVERLAYS);
 }
 
-/** Whether `p` holds every survey area and overlay of `old` (the same id and shape). */
+/** A value as text, object keys sorted: two records are the same when these are. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "null";
+}
+
+/** Whether `p` holds every survey and overlay of `old` as it is there, every field (a record of
+ *  the same id with other settings, name or color doesn't count). */
 export function holdsOld(p: PlanFile, old: PlanFile): boolean {
-  const area = (s: Survey) => `${s.id} ${JSON.stringify(s.area)}`;
-  const lines = (o: MapOverlay) => `${o.id} ${JSON.stringify(o.shapes)}`;
-  const has = new Set([...p.surveys.map(area), ...p.overlays.map(lines)]);
-  return old.surveys.every((s) => has.has(area(s))) && old.overlays.every((o) => has.has(lines(o)));
+  const has = new Set([...p.surveys.map((s) => `s${canonical(s)}`), ...p.overlays.map((o) => `o${canonical(o)}`)]);
+  return old.surveys.every((s) => has.has(`s${canonical(s)}`)) && old.overlays.every((o) => has.has(`o${canonical(o)}`));
 }
 
 /** The older settings when the plan kept now won't hold them (a kept plan was there already, or

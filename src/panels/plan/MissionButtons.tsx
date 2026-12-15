@@ -5,14 +5,15 @@
 import { useEffect, useRef, useState } from "react";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../../core/api";
-import { PLANNER } from "../../core/platform";
+import { PLANNER, WEB } from "../../core/platform";
+import { canWriteBack } from "../../web/files";
 import { useStore, useThrottledStore } from "../../core/store";
 import { logMessage, vehicleStore } from "../../core/telemetry";
 import type { ExportFormat, Mission, MissionKind } from "../../core/types";
 import { kindOf } from "../../mission/catalog";
 import { loadKml } from "../../mission/kmlImport";
 import { exportList, exportMissionPlannerSet, exportPlan, fileName, importQgcPlan, openPlan, planFileStore, savePlan, setPaths } from "../../mission/planFile";
-import { docStore, kindNoun, loadMission, markSaved, requestPlanFit, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
+import { docStore, kindNoun, loadMission, markSavedAt, requestPlanFit, savePoint, setPlanMode, toMission, usePlanMode } from "../../mission/planStore";
 import { readFromVehicle, transferStore, writeToVehicle } from "../../mission/vehicleMission";
 import { ConfirmButton } from "../../shell/ConfirmButton";
 import { toast } from "../../shell/toast";
@@ -94,10 +95,14 @@ export function MissionButtons(props: {
     runMissionAction(`Read ${noun}`, async () => loadMission(await readFromVehicle(vehicle!.sysid, mode), false, mode), e.currentTarget.ownerDocument);
   const write = () =>
     runMissionAction(`Write ${noun}`, async () => {
+      const at = savePoint(mode);
       await writeToVehicle(vehicle!.sysid, toMission(mode), mode);
-      markSaved(mode);
+      markSavedAt(mode, at);
     });
-  const planFile = useStore(planFileStore);
+  const linked = useStore(planFileStore);
+  // In a browser a file opened (or a name kept from an earlier visit) can't be written back:
+  // Save asks, as Save as does, unless the save picker gave this page that very file.
+  const planFile = linked && (!WEB || canWriteBack(linked)) ? linked : null;
   const loadFile = (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
     return runMissionAction("Load file", async () => {
@@ -113,7 +118,7 @@ export function MissionButtons(props: {
     }, doc);
   };
   const saveAs = async () => {
-    const path = await save({ filters: PLAN_FILTERS, defaultPath: planFile ? fileName(planFile) : "plan.mission" });
+    const path = await save({ filters: PLAN_FILTERS, defaultPath: linked ? fileName(linked) : "plan.mission" });
     if (path) await savePlan(path);
   };
   const saveFile = (e: React.MouseEvent) =>

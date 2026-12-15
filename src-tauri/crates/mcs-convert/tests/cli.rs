@@ -72,6 +72,22 @@ fn warns_about_losses_and_strict_stops() {
 }
 
 #[test]
+fn split_output_warns_about_the_same_losses() {
+    use mcs_vehicle::missionfile::{self, LockAttr};
+    let d = scratch("split-locks");
+    assert!(run(&d, &["all.waypoints", "plan.mission"]).status.success());
+    // A locked waypoint: .waypoints files have no locks.
+    let mut plan = missionfile::parse(&std::fs::read_to_string(d.join("plan.mission")).unwrap()).unwrap();
+    plan.mission[0].locks = vec![LockAttr::Alt];
+    std::fs::write(d.join("plan.mission"), missionfile::write(&plan, "test")).unwrap();
+    let o = run(&d, &["plan.mission", "set.waypoints", "--split", "--strict"]);
+    assert_eq!(o.status.code(), Some(2), "{}", text(&o.stderr));
+    assert!(text(&o.stderr).contains("Locks aren't in .waypoints files"), "{}", text(&o.stderr));
+    assert!(!d.join("set.waypoints").exists());
+    let _ = std::fs::remove_dir_all(d);
+}
+
+#[test]
 fn a_telemetry_log_gives_its_transfers() {
     use mcs_vehicle::mission::MissionItem;
     // A log as MCS records one: a ground station uploading home + 1 waypoint.

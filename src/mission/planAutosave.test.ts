@@ -214,6 +214,20 @@ describe("settings of an older MCS", () => {
     expect(saves()).toEqual([]); // the kept plan didn't change
   });
 
+  it("go to a file of their own when the kept plan has others of the same id", async () => {
+    // The same survey id and area, other settings; the same overlay id and lines, another color.
+    const survey = { ...SURVEY, settings: { ...SURVEY.settings, spacing: 45 } };
+    const overlay = { ...KEPT.overlays[0], color: "#ff0000" };
+    localStorage.setItem("mcs.plan.surveys.v1", JSON.stringify([survey]));
+    localStorage.setItem("mcs.map.overlays", JSON.stringify([overlay]));
+    replies.plan_keep_aside = () => "C:\\\\MCS\\\\plan.older.mission";
+    await boot({ plan: KEPT, problem: null });
+    await pa.startPlanAutosave();
+    const aside = app.commands().filter((c) => c.cmd === "plan_keep_aside").map((c) => c.args.plan as PlanFile);
+    expect(aside.map((p) => [p.surveys, p.overlays])).toEqual([[[survey], [overlay]]]);
+    expect(localStorage.getItem("mcs.plan.surveys.v1")).toBeNull();
+  });
+
   it("go to a file of their own when MCS starts with a .mission file, and stay if it can't be written", async () => {
     const OPENED: PlanFile = { ...KEPT, name: "Opened", surveys: [], overlays: [], mission: [row(item(16, 41, -88, 50))] };
     const started = { path: "C:\\plans\\field.mission", file: { kind: "plan", plan: OPENED } };

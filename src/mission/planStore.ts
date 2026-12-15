@@ -409,6 +409,21 @@ export function markSaved(kind: MissionKind = active()) {
   store.set({ ...store.get(), dirty: false });
 }
 
+/** What a list holds now (its rows, home and surveys; a selection isn't part of it), to tell
+ *  after a save whether it changed meanwhile. */
+export type SavePoint = { home: unknown; items: unknown; surveys: unknown };
+export function savePoint(kind: MissionKind): SavePoint {
+  const s = docs[kind].store.get();
+  return { home: s.home, items: s.items, surveys: s.surveys };
+}
+
+/** Mark a list saved only if it still holds what it did at `at`: an edit made while its file
+ *  was being written isn't in the file, so the list stays unsaved. */
+export function markSavedAt(kind: MissionKind, at: SavePoint) {
+  const now = savePoint(kind);
+  if (now.home === at.home && now.items === at.items && now.surveys === at.surveys) markSaved(kind);
+}
+
 // ---------------------------------------------------------------- jump targets
 /** The number a DO_JUMP target gives items[0]: always 1, the row number the table shows, as
  *  ArduPilot counts (home is item 0) on every vehicle. Rust renumbers for PX4, which has no home
