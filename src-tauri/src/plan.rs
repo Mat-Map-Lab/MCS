@@ -271,17 +271,36 @@ pub(crate) fn autosave_to(path: &Path, plan: &PlanFile) -> Result<(), String> {
 /// Write a file whole: a new file beside it, renamed over it, so a write that fails (disk
 /// full, a share gone) leaves the old file as it was, never half written.
 pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    let err = |e: std::io::Error| format!("{}: {e}", path.display());
-    // A file of this write's own (another MCS may be saving too), renamed over the old one.
     static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(format!(".{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
-    let tmp = PathBuf::from(tmp);
-    let written = std::fs::write(&tmp, bytes).and_then(|_| std::fs::rename(&tmp, path));
-    if written.is_err() {
-        std::fs::remove_file(&tmp).ok();
+    let err = |e: std::io::Error| format!("{}: {e}", path.display());
+    // A file of this write's own, made new (never one that is there, nor what a link there points
+    // to), with the old file's permissions, renamed over the old one.
+    let perms = std::fs::metadata(path).ok().map(|m| m.permissions());
+    for n in 0..100u32 {
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(".{}-{}.new", std::process::id(), N.fetch_add(1, Ordering::Relaxed) + u64::from(n)));
+        let tmp = PathBuf::from(name);
+        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(err(e)),
+        };
+        let written = (|| {
+            use std::io::Write;
+            f.write_all(bytes)?;
+            f.sync_all()?;
+            if let Some(p) = &perms {
+                f.set_permissions(p.clone())?;
+            }
+            drop(f);
+            std::fs::rename(&tmp, path)
+        })();
+        if written.is_err() {
+            std::fs::remove_file(&tmp).ok();
+        }
+        return written.map_err(err);
     }
-    written.map_err(err)
+    Err(err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free name for a temporary file")))
 }
 
 /// The plan as it was when MCS last ran (startup).

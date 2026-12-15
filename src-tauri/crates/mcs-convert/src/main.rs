@@ -167,15 +167,36 @@ fn read(path: &Path, from: Option<Format>, kml_as: KmlAs) -> Result<(missionfile
 /// Write a file whole: a new file beside it, renamed over it, so a write that fails (--force over
 /// an existing plan, disk full) leaves the old file as it was.
 fn write_file(path: &Path, text: &str) -> Result<(), Fail> {
-    let fail = |e: std::io::Error| Fail(format!("{}: {e}", path.display()), 1);
-    let mut tmp = path.as_os_str().to_owned();
-    tmp.push(format!(".{}.new", std::process::id()));
-    let tmp = PathBuf::from(tmp);
-    let written = std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, path));
-    if written.is_err() {
-        std::fs::remove_file(&tmp).ok();
+    let bytes = text.as_bytes();
+    let err = |e: std::io::Error| Fail(format!("{}: {e}", path.display()), 1);
+    // A file of this write's own, made new (never one that is there, nor what a link there points
+    // to), with the old file's permissions, renamed over the old one.
+    let perms = std::fs::metadata(path).ok().map(|m| m.permissions());
+    for n in 0..100u32 {
+        let mut name = path.as_os_str().to_owned();
+        name.push(format!(".{}-{n}.new", std::process::id()));
+        let tmp = PathBuf::from(name);
+        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(err(e)),
+        };
+        let written = (|| {
+            use std::io::Write;
+            f.write_all(bytes)?;
+            f.sync_all()?;
+            if let Some(p) = &perms {
+                f.set_permissions(p.clone())?;
+            }
+            drop(f);
+            std::fs::rename(&tmp, path)
+        })();
+        if written.is_err() {
+            std::fs::remove_file(&tmp).ok();
+        }
+        return written.map_err(err);
     }
-    written.map_err(fail)
+    Err(err(std::io::Error::new(std::io::ErrorKind::AlreadyExists, "no free name for a temporary file")))
 }
 
 fn run(args: &[String]) -> Result<(), Fail> {
