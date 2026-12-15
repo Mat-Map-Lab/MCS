@@ -3,8 +3,9 @@
 // trends of the last minutes (quality and losses, throughput, gaps, radio signal), what each
 // sender on the link loses, and the telemetry radio's own report. Rust counts (mcs-vehicle
 // link_stats.rs); this polls it once a second while the panel is open. Each copy keeps its own
-// graph and time span, so one can watch quality and another the radio.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+// layout (Full, or Compact: just the main numbers, for a small window), graph and time span, so
+// one can watch quality and another the radio.
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { api } from "../../core/api";
 import type { LinkSecond, LinkStatsSnapshot } from "../../core/types";
 import { niceTicks } from "../graph/graphs";
@@ -84,11 +85,15 @@ function usePoll(): [LinkStatsSnapshot, () => void] {
   return [snap, () => pollNow.current()];
 }
 
+export type LinkStatsView = "full" | "compact";
+const VIEWS: { id: LinkStatsView; label: string; tip: string }[] = [
+  { id: "full", label: "Full", tip: "Every total, the radio's report, trends and each sender" },
+  { id: "compact", label: "Compact", tip: "The main numbers only (as Mission Planner's Link Stats), for a small window" },
+];
+
 export function LinkStatsPanel() {
   const [snap, pollNow] = usePoll();
-  const [trend, setTrend] = usePanelSetting<TrendKind>("linkStats.trend", "quality");
-  const [span, setSpan] = usePanelSetting<number>("linkStats.span", 300);
-  const h = health(snap);
+  const [view, setView] = usePanelSetting<LinkStatsView>("linkStats.view", "full");
   const reset = async () => {
     try {
       await api.linkStatsReset();
@@ -96,21 +101,79 @@ export function LinkStatsPanel() {
       pollNow();
     }
   };
+  const compact = view === "compact";
+
+  return (
+    <div className={compact ? "linkstats compact" : "linkstats"}>
+      <HealthBar snap={snap} onReset={reset}>
+        <div className="mode-switch linkstats-view" role="tablist" aria-label="Layout">
+          {VIEWS.map((v) => (
+            <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "active" : undefined} title={v.tip} onClick={() => setView(v.id)}>
+              {/* The hidden bold copy keeps the width when this one becomes active (bold). */}
+              <span className="size-stack"><span>{v.label}</span><span className="size-hidden" aria-hidden>{v.label}</span></span>
+            </button>
+          ))}
+        </div>
+      </HealthBar>
+      {compact ? <CompactStats snap={snap} /> : <FullStats snap={snap} />}
+    </div>
+  );
+}
+
+/** The link's health in a word, with the quality ring, the layout switch (children) and Reset. */
+function HealthBar({ snap, onReset, children }: { snap: LinkStatsSnapshot; onReset: () => void; children: ReactNode }) {
+  const h = health(snap);
+  return (
+    <div className={`linkstats-health ${h.level}`}>
+      <QualityRing value={h.level === "none" ? null : snap.quality} level={h.level} />
+      <div className="linkstats-health-text">
+        <div className="linkstats-health-word">{h.text}</div>
+        <div className="muted small">
+          {snap.rxPackets ? `${percentText(snap.qualityTotal)} received over ${durationText(snap.countedMs)}` : "Counting starts with the first packet"}
+        </div>
+      </div>
+      {children}
+      <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={onReset}>Reset</button>
+    </div>
+  );
+}
+
+const lastPacketText = (s: LinkStatsSnapshot) => (s.silenceMs === null ? "–" : `${s.silenceMs} ms ago`);
+
+/** Compact: Mission Planner's rates, losses, quality and longest gap, plus the radio's fade margin and buffer. */
+function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
+  const r = snap.radio;
+  return (
+    <div className="linkstats-compact">
+      <h4>Download</h4>
+      <Stat label="Bytes/s" value={bytesText(snap.rxBytesPerSec)} />
+      <Stat label="Packets/s" value={snap.rxPacketsPerSec.toFixed(0)} />
+      <Stat label="Lost" value={snap.lost.toLocaleString()} tip="Missed packets since counting started: gaps in each sender's MAVLink sequence numbers" warn={snap.lost > 0} />
+      <Stat label="Quality" value={percentText(snap.quality)} tip="Packets received out of those sent, over the last 3 s" />
+      <Stat label="Max gap" value={`${snap.maxGapMs} ms`} tip="The longest wait between two packets since counting started" />
+      <Stat label="Last packet" value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
+      <h4>Upload</h4>
+      <Stat label="Bytes/s" value={bytesText(snap.txBytesPerSec)} />
+      <Stat label="Packets/s" value={snap.txPacketsPerSec.toFixed(1)} />
+      {r && (
+        <>
+          <h4 title={`RADIO_STATUS from the telemetry radio, ${(r.ageMs / 1000).toFixed(0)} s ago`}>Radio</h4>
+          <Stat label="Fade margin" value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`} tip="Signal over noise at the ground / at the vehicle" warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10} />
+          <Stat label="TX buffer" value={`${r.txbuf}%`} tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent" warn={r.txbuf < 50} />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Full: every total, the radio's report, a trend and each sender. */
+function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
+  const [trend, setTrend] = usePanelSetting<TrendKind>("linkStats.trend", "quality");
+  const [span, setSpan] = usePanelSetting<number>("linkStats.span", 300);
   const r = snap.radio;
 
   return (
-    <div className="linkstats">
-      <div className={`linkstats-health ${h.level}`}>
-        <QualityRing value={h.level === "none" ? null : snap.quality} level={h.level} />
-        <div className="linkstats-health-text">
-          <div className="linkstats-health-word">{h.text}</div>
-          <div className="muted small">
-            {snap.rxPackets ? `${percentText(snap.qualityTotal)} received over ${durationText(snap.countedMs)}` : "Counting starts with the first packet"}
-          </div>
-        </div>
-        <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={reset}>Reset</button>
-      </div>
-
+    <>
       <div className="linkstats-cards">
         <section className="linkstats-card">
           <h4>Download</h4>
@@ -121,7 +184,7 @@ export function LinkStatsPanel() {
           <Stat label="Lost" value={snap.lost.toLocaleString()} tip="Missed packets: gaps in each sender's MAVLink sequence numbers" warn={snap.lost > 0} />
           <Stat label="Quality" value={percentText(snap.quality)} tip="Packets received out of those sent, over the last 3 s" />
           <Stat label="Max gap" value={`${snap.maxGapMs} ms`} tip="The longest wait between two packets since counting started" />
-          <Stat label="Last packet" value={snap.silenceMs === null ? "–" : `${snap.silenceMs} ms ago`} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
+          <Stat label="Last packet" value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
         </section>
         <section className="linkstats-card">
           <h4>Upload</h4>
@@ -176,7 +239,7 @@ export function LinkStatsPanel() {
           </tbody>
         </table>
       )}
-    </div>
+    </>
   );
 }
 

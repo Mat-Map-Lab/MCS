@@ -75,6 +75,27 @@ describe("Link Stats panel", () => {
     await settle();
     expect(app.calls.some((c) => c.cmd === "link_stats_reset")).toBe(true);
   });
+
+  it("Compact shows just the main numbers, and is kept", async () => {
+    answer = snap({ radio: { levels: { rssi: 200, remrssi: 180, noise: 10, remnoise: 20 }, localSnrDb: 100, remoteSnrDb: 84.2, rxerrors: 3, fixed: 1, txbuf: 40, ageMs: 500 } });
+    render(<Panel />);
+    await settle();
+    expect(screen.getByRole("tab", { name: "Full" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.click(screen.getByRole("tab", { name: "Compact" }));
+    expect(screen.getByRole("tab", { name: "Compact" })).toHaveAttribute("aria-selected", "true");
+    expect(localStorage.getItem("mcs.linkStats.view")).toContain("compact");
+    // Mission Planner's numbers, and the radio's margin and buffer.
+    expect(screen.getByText("1.56 kB")).toBeInTheDocument();
+    expect(screen.getByText("23 B")).toBeInTheDocument();
+    expect(screen.getByText("13")).toHaveClass("warn");
+    expect(screen.getByText("248 ms")).toBeInTheDocument();
+    expect(screen.getByText("100 / 84 dB")).toBeInTheDocument();
+    // Not the totals, trends or senders.
+    expect(screen.queryByText("32.3 kB")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Throughput" })).toBeNull();
+    expect(screen.queryByText("QUADROTOR")).toBeNull();
+    expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
+  });
 });
 
 describe("link stats helpers", () => {
