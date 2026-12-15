@@ -175,13 +175,17 @@ impl TerrainSources {
         }
     }
 
-    /// Ground height (m AMSL, sea level over the ocean) from what is already on disk.
+    /// Ground height (m AMSL, sea level over the ocean) from what is already on disk. A one-time
+    /// read waits for nothing: where the setting allows, the other dataset answers also while
+    /// the chosen one is still downloading.
     pub fn elevation(&self, purpose: TerrainUse, lat: f64, lon: f64) -> Option<f64> {
-        match self.lookup(purpose, lat, lon, false).terrain {
+        let height = |t| match t {
             Terrain::Height(h) => Some(h),
             Terrain::Ocean => Some(0.0),
             _ => None,
-        }
+        };
+        let (first, then) = self.settings().order(purpose);
+        height(self.lookup_in(first, lat, lon, false)).or_else(|| height(self.lookup_in(then?, lat, lon, false)))
     }
 }
 
@@ -236,6 +240,22 @@ mod tests {
         assert_eq!(s.lookup(TerrainUse::Maps, 41.5, -87.5, true).dataset, TerrainDataset::Srtm);
         // Neither: the chosen one's reason.
         assert_eq!(s.lookup(TerrainUse::Maps, -33.9, 151.2, true), Sourced { terrain: Terrain::Offline, dataset: TerrainDataset::Srtm });
+        let _ = std::fs::remove_dir_all(data);
+    }
+
+    #[test]
+    fn a_one_time_read_takes_the_other_while_the_chosen_one_downloads() {
+        let (s, data) = sources("one-time");
+        let here = crate::terrain_tiles::pixel_of(crate::terrain_tiles::LOOKUP_LEVEL, 41.5, -87.5).unwrap().key;
+        s.tiles().pretend_downloading(here);
+        s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, fill_gaps: TerrainFillGaps { sitl: true, ..Default::default() } });
+        // Lookups that come back later wait for the chosen one ...
+        assert_eq!(s.lookup(TerrainUse::Sitl, 41.5, -87.5, false).terrain, Terrain::Downloading);
+        // ... the simulator's home, read once, takes SRTM's height on disk.
+        assert_eq!(s.elevation(TerrainUse::Sitl, 41.5, -87.5), Some(100.0));
+        // Only where the setting allows it.
+        s.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
+        assert_eq!(s.elevation(TerrainUse::Sitl, 41.5, -87.5), None);
         let _ = std::fs::remove_dir_all(data);
     }
 

@@ -165,6 +165,12 @@ impl TerrainTiles {
         }
     }
 
+    /// Tests: tile `key` reads as being downloaded, with no network.
+    #[cfg(test)]
+    pub(crate) fn pretend_downloading(&self, key: TileKey) {
+        self.fetch.state.lock().unwrap().active.insert(key);
+    }
+
     /// Goes up each time a downloaded tile has arrived.
     pub fn arrived(&self) -> u64 {
         self.fetch.arrived.load(Ordering::Relaxed)
