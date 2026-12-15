@@ -405,7 +405,7 @@ impl Converter {
                 self.state.gps = Some(gps);
                 if !self.pos_seen && fix {
                     self.state.alt = n("Alt");
-                    self.position(t, lat, lon, n("Alt").unwrap_or(0.0), None);
+                    self.position(t, lat, lon, n("Alt").unwrap_or(0.0), None, false);
                 }
                 self.hud(t);
             }
@@ -415,9 +415,12 @@ impl Converter {
                 if !crate::vehicle::is_real_position(e7(lat), e7(lon)) {
                     return;
                 }
+                // The first one is sent even within 100 ms of the GPS's last: with no POS after
+                // it, the EKF's position would never show.
+                let handoff = !self.pos_seen;
                 self.pos_seen = true;
                 self.state.alt = Some(alt);
-                self.position(t, lat, lon, alt, n("RelHomeAlt"));
+                self.position(t, lat, lon, alt, n("RelHomeAlt"), handoff);
             }
             "BARO" if first(r) => {
                 if let Some(c) = n("CRt") {
@@ -578,8 +581,11 @@ impl Converter {
     }
 
     /// GLOBAL_POSITION_INT: velocity from the GPS, climb from the barometer, heading from ATT.
-    fn position(&mut self, t: i64, lat: f64, lon: f64, alt: f64, rel_home: Option<f64>) {
-        if !self.due(33, 0, t) {
+    /// `now`: sent even if one was sent less than [`STREAM_GAP_US`] ago.
+    fn position(&mut self, t: i64, lat: f64, lon: f64, alt: f64, rel_home: Option<f64>, now: bool) {
+        if now {
+            self.last.insert((33, 0), t);
+        } else if !self.due(33, 0, t) {
             return;
         }
         let (speed, course) = self.state.gps.as_ref().map_or((0.0, 0.0), |g| (g.speed, g.course.to_radians()));
@@ -870,6 +876,22 @@ mod tests {
             .collect();
         // Armed from the start (1 s); the 1 Hz heartbeats at 2 s and 3 s, then the disarming at 3 s.
         assert_eq!(armed, vec![true, true, true, false]);
+    }
+
+    #[test]
+    fn the_first_ekf_position_is_sent_even_right_after_the_gps_one() {
+        let mut w = Writer::new();
+        let gps = w.format("GPS", "QBLLf", "TimeUS,Status,Lat,Lng,Alt", None);
+        let pos = w.format("POS", "QLLff", "TimeUS,Lat,Lng,Alt,RelHomeAlt", None);
+        w.msg(gps, &[W::Q(1_000_000), W::B(3), W::L(415_000_000), W::L(-876_000_000), W::F(200.0)]);
+        // 50 ms later, and the log's only POS.
+        w.msg(pos, &[W::Q(1_050_000), W::L(415_000_100), W::L(-876_000_000), W::F(201.0), W::F(10.0)]);
+        let log = Log::parse(w.finish()).unwrap();
+        let alts: Vec<i32> = messages(&to_tlog(&log, START_UNIX_US))
+            .into_iter()
+            .filter_map(|(_, _, m)| if let MavMessage::GLOBAL_POSITION_INT(p) = m { Some(p.alt) } else { None })
+            .collect();
+        assert_eq!(alts, vec![200_000, 201_000]);
     }
 
     #[test]
