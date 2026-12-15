@@ -11,7 +11,7 @@ describe("terrain note", () => {
 
   it("names the areas MCS can't send, then the vehicle's counts", () => {
     const v = vehicle({
-      terrain: { terrainHeight: null, currentHeight: null, spacing: 0, pending: 54, loaded: 2 },
+      terrain: { terrainHeight: null, currentHeight: null, spacing: 0, pending: 54, loaded: 2, stale: false },
       terrainSupply: {
         requested: true,
         blocksSent: 2,
@@ -31,7 +31,7 @@ describe("terrain note", () => {
   });
 
   it("says a position and home are missing when no blocks are (a board with no GPS)", () => {
-    const loaded = { terrainHeight: null, currentHeight: null, spacing: 100, pending: 0, loaded: 336 };
+    const loaded = { terrainHeight: null, currentHeight: null, spacing: 100, pending: 0, loaded: 336, stale: false };
     const supply = { requested: true, blocksSent: 336, noSource: false, areas: [] };
     const noGps = terrainNote(vehicle({ hasPosition: false, home: null, terrain: loaded, terrainSupply: supply }));
     expect(noGps).toEqual([

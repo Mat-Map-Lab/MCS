@@ -462,8 +462,9 @@ pub struct Player {
     nav_outputs: Mutex<BTreeMap<u8, u64>>,
     /// Log time of each system's last GLOBAL_POSITION_INT (the HUD's flight path, in log time).
     positions: Mutex<BTreeMap<u8, u64>>,
-    /// Log time of each system's last TERRAIN_REPORT (whether its terrain report is stale, in log time).
-    terrain_reports: Mutex<BTreeMap<u8, u64>>,
+    /// Log time of each component's last TERRAIN_REPORT, by (sysid, compid) (whether its terrain
+    /// report is stale, in log time; the Hub takes only the autopilot's).
+    terrain_reports: Mutex<BTreeMap<(u8, u8), u64>>,
     /// Log time of the message being fed.
     feeding_us: AtomicU64,
     thread: Mutex<Option<JoinHandle<()>>>,
@@ -588,9 +589,9 @@ impl Player {
         Some(Duration::from_micros(self.now_us().saturating_sub(t)))
     }
 
-    /// How old, in log time, the last TERRAIN_REPORT of `sysid` fed is.
-    pub fn terrain_report_age(&self, sysid: u8) -> Option<Duration> {
-        let t = *self.terrain_reports.lock().unwrap().get(&sysid)?;
+    /// How old, in log time, the last TERRAIN_REPORT of (`sysid`, `compid`) fed is.
+    pub fn terrain_report_age(&self, sysid: u8, compid: u8) -> Option<Duration> {
+        let t = *self.terrain_reports.lock().unwrap().get(&(sysid, compid))?;
         Some(Duration::from_micros(self.now_us().saturating_sub(t)))
     }
 
@@ -641,7 +642,9 @@ impl Player {
             MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
             MavMessage::NAV_CONTROLLER_OUTPUT(_) => _ = self.nav_outputs.lock().unwrap().insert(sysid, time_us),
             MavMessage::GLOBAL_POSITION_INT(_) => _ = self.positions.lock().unwrap().insert(sysid, time_us),
-            MavMessage::TERRAIN_REPORT(_) => _ = self.terrain_reports.lock().unwrap().insert(sysid, time_us),
+            MavMessage::TERRAIN_REPORT(_) => {
+                _ = self.terrain_reports.lock().unwrap().insert((sysid, h.component_id), time_us)
+            }
             _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
@@ -992,6 +995,24 @@ mod tests {
         std::thread::sleep(Duration::from_millis(50));
         assert_eq!(player.nav_output_age(1), Some(Duration::from_secs(4)));
         assert_eq!(player.nav_output_age(2), None);
+        player.stop();
+    }
+
+    #[test]
+    fn terrain_report_age_is_per_component() {
+        let report = || MavMessage::TERRAIN_REPORT(apm::TERRAIN_REPORT_DATA { spacing: 100, ..Default::default() });
+        let other = MavHeader { system_id: 1, component_id: 191, sequence: 0 };
+        let l = log(&[(0, VEHICLE, report()), (4000, other, report()), (5000, VEHICLE, hb(1))]);
+        let player = Player::start(l, |_| {}).unwrap();
+        player.set_speed(MAX_SPEED);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while !player.status().ended {
+            assert!(Instant::now() < deadline, "never ended");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        // Another component's report doesn't make the autopilot's 5 s old one fresh.
+        assert_eq!(player.terrain_report_age(1, 1), Some(Duration::from_secs(5)));
+        assert_eq!(player.terrain_report_age(1, 191), Some(Duration::from_secs(1)));
         player.stop();
     }
 }
