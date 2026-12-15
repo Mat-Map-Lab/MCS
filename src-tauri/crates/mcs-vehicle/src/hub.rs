@@ -269,9 +269,9 @@ pub struct Hub {
     /// Held through a connect or disconnect: one at a time, so the targets a link reports are
     /// only ever seen with that link installed (or none, where `send_on` fails).
     switching: Mutex<()>,
-    /// Counts connect / disconnect requests: a log read before `switching` is taken opens only
-    /// if no newer request came meanwhile.
-    requests: AtomicU64,
+    /// Counts link changes (opened, closed, or a disconnect with none open): a log read before
+    /// `switching` is taken opens only if the link didn't change meanwhile.
+    switches: AtomicU64,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
     /// Where telemetry logs are recorded (None: not recorded).
@@ -329,7 +329,7 @@ impl Hub {
             }),
             link,
             switching: Mutex::new(()),
-            requests: AtomicU64::new(0),
+            switches: AtomicU64::new(0),
             inspector: Arc::new(Inspector::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
@@ -438,9 +438,10 @@ impl Hub {
 
     /// Open a link, replacing any existing one.
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
-        let request = self.requests.fetch_add(1, Ordering::SeqCst) + 1;
         // A log is read (a .bin converted) before the link changes, not while other connects
-        // and disconnects wait: the open link stays open until the log is ready.
+        // and disconnects wait: the open link stays open until the log is ready. A log that
+        // can't be read changes nothing (other requests waiting go on as before).
+        let seen = self.switches.load(Ordering::SeqCst);
         let log = match &config {
             LinkConfig::Tlog { path } => Some(LogFile::read(Path::new(path)).map_err(|e| {
                 log::warn!("could not open {}: {e}", config.describe());
@@ -449,10 +450,10 @@ impl Hub {
             _ => None,
         };
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
-        if self.requests.load(Ordering::SeqCst) != request {
-            // A newer connect or disconnect came while the log was read: it stands.
-            log::info!("{}: not opened, a newer connect or disconnect came first", config.describe());
-            return Ok(());
+        if log.is_some() && self.switches.load(Ordering::SeqCst) != seen {
+            // Another connect or disconnect changed the link while the log was read: it stands.
+            log::info!("{}: not opened, the link changed while it was read", config.describe());
+            return Err(format!("{}: not opened, the connection changed while the log was read", config.describe()));
         }
         self.disconnect_now();
         self.open(config, log)
@@ -542,6 +543,7 @@ impl Hub {
             let mut slot = self.link.lock().unwrap();
             *slot = Some(link);
             self.shared.link_id.fetch_add(1, Ordering::SeqCst);
+            self.switches.fetch_add(1, Ordering::SeqCst);
         }
         *self.recorder.lock().unwrap() = recorder;
         let mut opening = opening.lock().unwrap();
@@ -570,7 +572,6 @@ impl Hub {
     }
 
     pub fn disconnect(&self) {
-        self.requests.fetch_add(1, Ordering::SeqCst);
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
         self.disconnect_now();
     }
@@ -618,6 +619,7 @@ impl Hub {
     }
 
     fn disconnect_now(&self) {
+        self.switches.fetch_add(1, Ordering::SeqCst);
         self.run_closing_hook();
         let waited_for = self.reconnect.take();
         // Take the link out first and release the slot lock *before* joining its threads, so a

@@ -877,6 +877,12 @@ pub fn run() {
                     std::thread::sleep(Duration::from_millis(1500));
                     let (description, playback) = (cfg.describe(), cfg.is_playback());
                     if let Err(e) = hub.connect(cfg) {
+                        // A log that can't be read leaves a link opened meanwhile open: not
+                        // reported as disconnected (the log says why).
+                        if hub.link_config().is_some() {
+                            log::warn!("auto-connect {description}: {e}");
+                            return;
+                        }
                         forward_event(&handle, HubEvent::Link(LinkStatus {
                             link: hub.link_id(),
                             connected: false,
