@@ -4,7 +4,7 @@
 // Vehicle links never depend on it. The web planner has no Rust side: there it stays null.
 import { api } from "./api";
 import { onEvent } from "./events";
-import { WEB } from "./platform";
+import { REMOTE, WEB } from "./platform";
 import {
   getSetting,
   isSettingSaved,
@@ -47,10 +47,13 @@ export function startNetwork() {
     ),
   );
   api.netStatus().then(adopt, (e) => console.error("network status failed", e));
-  api.netPendingAsks().then(
-    (l) => netAskStore.set(l),
-    () => {},
-  );
+  // The PC's own questions are answered there (a browser has none).
+  if (!REMOTE) {
+    api.netPendingAsks().then(
+      (l) => netAskStore.set(l),
+      () => {},
+    );
+  }
 }
 
 /** Change the state (Off / Mirrors only / Online). Rejects while the policy locks it. */

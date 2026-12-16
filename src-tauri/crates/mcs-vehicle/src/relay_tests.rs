@@ -274,6 +274,26 @@ fn a_parameter_list_mcs_heard_answers_a_secondary_without_asking_the_vehicle() {
     assert!(sent.lock().unwrap().is_empty());
 }
 
+/// What a watching web browser reads: what MCS heard, with no endpoint open.
+#[test]
+fn what_mcs_heard_is_known_without_an_endpoint() {
+    use apm::MavMissionType as T;
+    let (relay, sent, _) = relay();
+    assert_eq!(relay.known_param(0, "A"), None, "no vehicle yet");
+    vehicle_heard(&relay);
+    relay.from_vehicle(&vehicle_header(1), &param("A", 0, 2, 1.5));
+    assert_eq!(relay.known_param(1, "A").map(|p| p.param_value), Some(1.5));
+    assert_eq!(relay.known_param(0, "A").map(|p| p.param_value), Some(1.5), "0: the vehicle heard");
+    assert_eq!(relay.known_param(1, "B"), None);
+    assert_eq!(relay.known_list(1, T::MAV_MISSION_TYPE_MISSION), None);
+    relay.from_vehicle(&vehicle_header(2), &MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: 1, mission_type: T::MAV_MISSION_TYPE_MISSION, ..Default::default() }));
+    assert_eq!(relay.known_list(1, T::MAV_MISSION_TYPE_MISSION), None, "not complete");
+    relay.from_vehicle(&vehicle_header(3), &MavMessage::MISSION_ITEM_INT(item(0, 410_000_000, T::MAV_MISSION_TYPE_MISSION)));
+    assert_eq!(relay.known_list(1, T::MAV_MISSION_TYPE_MISSION).map(|l| l[0].x), Some(410_000_000));
+    assert_eq!(relay.known_list(1, T::MAV_MISSION_TYPE_FENCE), None);
+    assert!(sent.lock().unwrap().is_empty(), "the vehicle is never asked");
+}
+
 #[test]
 fn a_blocked_parameter_change_gets_the_vehicles_value_back() {
     let (relay, sent, _) = relay();

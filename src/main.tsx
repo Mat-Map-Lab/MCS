@@ -31,7 +31,7 @@ import "./styles.css";
 import { startTheme } from "./core/theme";
 import { startupMark } from "./core/startup";
 import { api } from "./core/api";
-import { PHONE, PLANNER, WEB } from "./core/platform";
+import { PHONE, PLANNER, REMOTE, WEB } from "./core/platform";
 import { installLongPress } from "./shell/longPress";
 import { installEditMenu } from "./shell/editMenu";
 import { PanelErrorBoundary } from "./shell/PanelErrorBoundary";
@@ -104,15 +104,20 @@ if (!WEB) {
   void telemetryStarted.then(startSpokenAlerts).catch((e) => console.error("spoken alerts listener failed", e));
   // Plugin services' state and drawings (listeners only; services start from Rust or SYSTEM > Plugins).
   startPluginServices();
-  applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
-  applyGcsSysid().catch((e) => console.error("gcs system id setting failed", e));
-  applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
-  // SYSTEM > GCS Relay: open the saved endpoints (nothing while the relay is off).
-  applyRelay().catch((e) => console.error("gcs relay setting failed", e));
-  // Telemetry logs: what is recorded / played (events), and whether and where to record.
+  // Telemetry logs: what is recorded / played (events).
   startTlog().catch((e) => console.error("telemetry log listener failed", e));
-  applyTlogRecording().catch((e) => console.error("telemetry log setting failed", e));
-  applyLogicPause().catch((e) => console.error("logic pause setting failed", e));
+  // MCS's settings on this PC, from where the window keeps them. A web browser on another device
+  // (REMOTE) has its own storage: it never sends them, the PC's stay as set there.
+  if (!REMOTE) {
+    applyAutoReconnect().catch((e) => console.error("reconnect setting failed", e));
+    applyGcsSysid().catch((e) => console.error("gcs system id setting failed", e));
+    applyKeepAwake().catch((e) => console.error("keep-awake setting failed", e));
+    // SYSTEM > GCS Relay: open the saved endpoints (nothing while the relay is off).
+    applyRelay().catch((e) => console.error("gcs relay setting failed", e));
+    // Whether and where to record telemetry logs.
+    applyTlogRecording().catch((e) => console.error("telemetry log setting failed", e));
+    applyLogicPause().catch((e) => console.error("logic pause setting failed", e));
+  }
 }
 
 // In a browser on a touch screen: finger-sized controls, the phone layout's styles (styles.css,
@@ -139,12 +144,15 @@ window.addEventListener("unhandledrejection", (e) => console.error("Unhandled pr
 // Google / Bing tiles download are set before any map asks for a tile (a tile refused because
 // Rust didn't know yet would not be asked for again). Quick calls; the timeout only guards
 // against a folder on a drive that doesn't answer.
-const mapsReady = Promise.all([
-  applyDataDir().catch((e) => console.error("data folder setting failed", e)),
-  applyTerrainSettings().catch((e) => console.error("terrain setting failed", e)),
-  applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
-  applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
-]);
+// (A web browser on another device uses the PC's, as set there.)
+const mapsReady = REMOTE
+  ? Promise.resolve()
+  : Promise.all([
+      applyDataDir().catch((e) => console.error("data folder setting failed", e)),
+      applyTerrainSettings().catch((e) => console.error("terrain setting failed", e)),
+      applyCustomServers().catch((e) => console.error("tile servers setting failed", e)),
+      applyCommercialTiles().catch((e) => console.error("Google / Bing setting failed", e)),
+    ]);
 Promise.race([Promise.all([mapsReady, touchStyles]), new Promise((r) => setTimeout(r, 2000))]).then(() => {
   startupMark("ui:render-start");
   ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

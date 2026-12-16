@@ -167,6 +167,8 @@ export const NOT_IN_PROFILES = [
   "relay.config.v1",
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
+  // A web browser showing another PC's MCS: the plan it keeps (remote/bridge.ts), as the PC keeps its own.
+  "remote.plan.v1", "remote.plan.aside.v1",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

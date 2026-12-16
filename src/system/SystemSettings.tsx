@@ -13,7 +13,7 @@
 //  - Recording telemetry logs, and where (TlogSetting).
 import { useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { DEMO, PLANNER, WEB } from "../core/platform";
+import { DEMO, ON_THE_PC, PLANNER, REMOTE, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "../shell/NotInDemo";
 import { type DataDirSetting, dataDirFor, dataDirStore, getDataDirSetting, setDataDirSetting } from "../core/dataDir";
 import { useStore } from "../core/store";
@@ -85,15 +85,29 @@ export function SystemSettings() {
       <MissionPlanningSetting />
       {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
           and parameter dictionaries: SYSTEM > Online services. The web demo has a vehicle: its GCS ID. */}
-      {!WEB && <AutoReconnectSetting />}
-      {!PLANNER && <GcsSysidSetting />}
+      {/* A web browser showing another PC's MCS: what is MCS's on that PC is set there; units,
+          spoken alerts and the theme are this browser's own. */}
+      {!WEB && !REMOTE && <AutoReconnectSetting />}
+      {!PLANNER && !REMOTE && <GcsSysidSetting />}
       {!WEB && (
         <>
-          <KeepAwakeSetting />
+          {!REMOTE && <KeepAwakeSetting />}
           <SpokenAlertsSetting />
-          <TlogSetting />
-          <DataFolderSection />
+          {!REMOTE && <TlogSetting />}
+          {!REMOTE && <DataFolderSection />}
         </>
+      )}
+      {REMOTE && (
+        <section className="system-section" title={ON_THE_PC}>
+          <div className="system-head">
+            <h3>On the MCS PC</h3>
+          </div>
+          <p className="muted small">
+            Reconnecting a serial link, this GCS's system id, sleep and screen lock, telemetry logs and the map and terrain
+            data folder are MCS's own on the PC this browser shows: they are set there. Units, spoken alerts and the theme
+            here are this browser's.
+          </p>
+        </section>
       )}
       {DEMO && <NotInDemoSettings />}
       <ThemeSection />

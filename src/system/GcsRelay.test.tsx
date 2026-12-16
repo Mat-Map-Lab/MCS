@@ -152,6 +152,7 @@ describe("GCS relay page", () => {
           running: true,
           error: null,
           localPort: 14552,
+          pairingCode: null,
           clients: [{ id: 7, address: "192.168.1.20:50000", sysid: 255, compid: 190, sameSysidAsMcs: true, heardMsAgo: 300, toVehicle: 12, blocked: 0, answered: 3 }],
         },
       ],
@@ -167,5 +168,49 @@ describe("GCS relay page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await settle();
     expect(app.commands().filter((c) => c.cmd === "relay_kick").map((c) => c.args)).toEqual([{ endpoint: "e1", client: 7 }]);
+  });
+
+  it("adds a web browser endpoint: the same access, addresses and disconnect, with its pairing code", async () => {
+    localStorage.clear();
+    let status: RelayStatus = { endpoints: [] };
+    const app = await startApp({ reply: (cmd) => (cmd === "relay_status" ? status : cmd === "list_ports" ? [] : undefined) });
+    const configs = () => app.commands().filter((c) => c.cmd === "relay_configure").map((c) => c.args.config as RelayConfig);
+    const { GcsRelay } = await import("./GcsRelay");
+    render(<GcsRelay />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Share the vehicle link/ }));
+    fireEvent.click(screen.getByRole("button", { name: "+ TCP server" }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Web browser" }));
+    await settle();
+    const web = configs().at(-1)!.endpoints[1];
+    // Its own first port (web and TCP servers share TCP's ports), monitor first, nothing to answer.
+    expect(web).toMatchObject({ enabled: true, access: "monitor", answerReads: false, allowedIps: [], transport: { kind: "web", port: 14600, localOnly: false } });
+
+    const card = screen.getByRole("region", { name: /Web browser, port 14600/ });
+    expect(within(card).queryByRole("checkbox", { name: /Answer their parameter and mission reads/ })).toBeNull();
+    expect(within(card).getByRole("textbox", { name: "Allowed addresses" })).toBeInTheDocument();
+    expect(within(card).getByText(/open http:\/\/<this PC's address>:14600\/ and enter the pairing code/)).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole("button", { name: /Full control/ }));
+    fireEvent.click(within(card).getByRole("button", { name: /Allow control\?/ }));
+    await settle();
+    expect(configs().at(-1)!.endpoints[1].access).toBe("control");
+
+    status = {
+      endpoints: [
+        {
+          id: web.id,
+          running: true,
+          error: null,
+          localPort: 14600,
+          pairingCode: "123456",
+          clients: [{ id: 9, address: "192.168.1.30:51000", sysid: null, compid: null, sameSysidAsMcs: false, heardMsAgo: 100, toVehicle: 4, blocked: 1, answered: 0 }],
+        },
+      ],
+    };
+    expect(await within(card).findByText("123 456", {}, { timeout: 3000 })).toBeInTheDocument();
+    const row = within(card).getByText("192.168.1.30:51000").closest("tr")!;
+    expect(within(card).getByRole("columnheader", { name: "Browser" })).toBeInTheDocument();
+    fireEvent.click(within(row).getByRole("button", { name: "Disconnect" }));
+    await settle();
+    expect(app.commands().filter((c) => c.cmd === "relay_kick").map((c) => c.args)).toEqual([{ endpoint: web.id, client: 9 }]);
   });
 });

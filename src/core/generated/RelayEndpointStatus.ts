@@ -13,4 +13,8 @@ error: string | null,
 /**
  * The port a server listens on (the one picked when its setting is 0).
  */
-localPort: number | null, clients: Array<RelayClientStatus>, };
+localPort: number | null, 
+/**
+ * A web browser endpoint: the code a browser enters to connect (None for the others).
+ */
+pairingCode: string | null, clients: Array<RelayClientStatus>, };

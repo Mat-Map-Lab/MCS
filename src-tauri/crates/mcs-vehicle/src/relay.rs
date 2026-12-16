@@ -92,6 +92,13 @@ pub enum RelayTransport {
     },
     /// A serial port (a USB serial cable or radio to the other PC).
     Serial { port: String, baud: u32 },
+    /// A web browser shows the MCS screens, served by MCS over HTTP (the desktop app's
+    /// `remote` module runs it: [`Relay::configure`] leaves it out). Paired with a code.
+    Web {
+        port: u16,
+        #[serde(rename = "localOnly")]
+        local_only: bool,
+    },
 }
 
 impl RelayTransport {
@@ -101,11 +108,17 @@ impl RelayTransport {
             Self::UdpClient { host, port } => format!("UDP to {host}:{port}"),
             Self::TcpServer { port, local_only } => format!("TCP server {}:{port}", if *local_only { "127.0.0.1" } else { "" }),
             Self::Serial { port, baud } => format!("{port} @ {baud}"),
+            Self::Web { port, local_only } => format!("web browser {}:{port}", if *local_only { "127.0.0.1" } else { "" }),
         }
     }
 
+    /// A web browser endpoint: run by the app, not by [`Relay`].
+    pub fn is_web(&self) -> bool {
+        matches!(self, Self::Web { .. })
+    }
+
     /// Without the address: log lines go into public bug reports.
-    fn describe_for_log(&self) -> String {
+    pub fn describe_for_log(&self) -> String {
         match self {
             Self::UdpClient { port, .. } => format!("UDP to port {port}"),
             other => other.describe(),
@@ -113,7 +126,7 @@ impl RelayTransport {
     }
 
     fn is_server(&self) -> bool {
-        matches!(self, Self::UdpServer { .. } | Self::TcpServer { .. })
+        matches!(self, Self::UdpServer { .. } | Self::TcpServer { .. } | Self::Web { .. })
     }
 }
 
@@ -146,6 +159,8 @@ pub struct RelayEndpointStatus {
     pub error: Option<String>,
     /// The port a server listens on (the one picked when its setting is 0).
     pub local_port: Option<u16>,
+    /// A web browser endpoint: the code a browser enters to connect (None for the others).
+    pub pairing_code: Option<String>,
     pub clients: Vec<RelayClientStatus>,
 }
 
@@ -251,6 +266,22 @@ impl Relay {
         self.core.cache.lock().unwrap().params.insert((sysid, compid), table);
     }
 
+    /// A vehicle's parameter `name` (its autopilot's; `sysid` 0: the first vehicle heard) as MCS
+    /// last heard it: what a Monitor endpoint answers a read with. None: not heard yet.
+    pub fn known_param(&self, sysid: u8, name: &str) -> Option<apm::PARAM_VALUE_DATA> {
+        let cache = self.core.cache.lock().unwrap();
+        let v = cache.autopilot_of(sysid)?;
+        cache.params.get(&(v.sysid, v.compid))?.by_name(name).cloned()
+    }
+
+    /// A vehicle's mission, fence or rally list (`mission_type`) as MCS last saw it read or
+    /// written in full: what a Monitor endpoint answers a read with. None: not known.
+    pub fn known_list(&self, sysid: u8, mission_type: apm::MavMissionType) -> Option<Vec<apm::MISSION_ITEM_INT_DATA>> {
+        let cache = self.core.cache.lock().unwrap();
+        let v = cache.autopilot_of(sysid)?;
+        cache.missions.get(&(v.sysid, mission_type as u8)).cloned()
+    }
+
     /// The link closed: what was heard on it no longer describes a vehicle, and answers still
     /// queued from it are dropped.
     pub fn clear(&self) {
@@ -273,6 +304,8 @@ impl Relay {
         for e in &wanted {
             parse_ips(&e.allowed_ips)?;
         }
+        // Web browser endpoints are the app's (its `remote` module), not MAVLink.
+        let wanted: Vec<&RelayEndpoint> = wanted.into_iter().filter(|e| !e.transport.is_web()).collect();
         let mut endpoints = self.endpoints.lock().unwrap();
         let before = endpoints.len();
         // Those taken out stop (threads joined) as they are dropped, before a port opens again.
@@ -340,6 +373,7 @@ fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
                     running: error.is_none(),
                     error,
                     local_port: ep.local_port,
+                    pairing_code: None,
                     clients: ep.clients.lock().unwrap().iter().map(|c| c.status()).collect(),
                 }
             })
@@ -347,7 +381,8 @@ fn status_of(endpoints: &[(String, Arc<EpShared>)]) -> RelayStatus {
     }
 }
 
-fn parse_ips(list: &[String]) -> Result<Vec<IpAddr>, String> {
+/// An allowed-address list: the addresses, or which entry isn't one. Shared with the web endpoint.
+pub fn parse_ips(list: &[String]) -> Result<Vec<IpAddr>, String> {
     list.iter()
         .map(|s| s.trim())
         .filter(|s| !s.is_empty())
@@ -690,7 +725,9 @@ enum Transport {
     Serial(Box<dyn serialport::SerialPort>, String),
 }
 
-fn bind_ip(local_only: bool) -> IpAddr {
+/// Where a server listens: 127.0.0.1 for "This PC only", else every interface. Shared with the
+/// web endpoint.
+pub fn bind_ip(local_only: bool) -> IpAddr {
     IpAddr::V4(if local_only { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED })
 }
 
@@ -717,6 +754,7 @@ impl Transport {
                 l.set_nonblocking(true)?;
                 Transport::TcpServer(l)
             }
+            RelayTransport::Web { .. } => return Err(io::Error::other("a web browser endpoint is run by the app, not the relay")),
             RelayTransport::Serial { port, baud } => {
                 let p = serialport::new(port, *baud).timeout(POLL).open().map_err(io::Error::other)?;
                 Transport::Serial(p, port.clone())

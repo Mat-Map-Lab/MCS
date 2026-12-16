@@ -68,7 +68,11 @@ export const KIND_LABEL: Record<RelayKind, string> = {
   udpClient: "UDP to an address",
   tcpServer: "TCP server",
   serial: "Serial port",
+  web: "Web browser",
 };
+
+/** Kinds a browser or ground station connects to (allowed addresses apply). */
+export const isServer = (t: RelayTransport) => t.kind === "udpServer" || t.kind === "tcpServer" || t.kind === "web";
 
 export const BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600];
 
@@ -76,18 +80,22 @@ export const BAUD_RATES = [9600, 19200, 38400, 57600, 115200, 230400, 460800, 92
 const MP_UDP_PORT = 14550;
 /** The first port offered for a new server (clear of Mission Planner's 14550 and SITL's 5760…). */
 const FIRST_SERVER_PORT = 14552;
+/** The first port offered for a web browser endpoint. */
+const FIRST_WEB_PORT = 14600;
 
-/** A port no other endpoint of the same protocol uses yet. */
-function freePort(kind: "udpServer" | "tcpServer", endpoints: RelayEndpoint[]): number {
-  const used = new Set(endpoints.map((e) => e.transport).filter((t) => t.kind === kind).map((t) => (t as { port: number }).port));
-  let port = FIRST_SERVER_PORT;
+/** A port no other endpoint of the same protocol uses yet (web and TCP share TCP's ports). */
+function freePort(kind: "udpServer" | "tcpServer" | "web", endpoints: RelayEndpoint[]): number {
+  const tcp = (k: RelayKind) => k === "tcpServer" || k === "web";
+  const same = (k: RelayKind) => (kind === "udpServer" ? k === "udpServer" : tcp(k));
+  const used = new Set(endpoints.map((e) => e.transport).filter((t) => same(t.kind)).map((t) => (t as { port: number }).port));
+  let port = kind === "web" ? FIRST_WEB_PORT : FIRST_SERVER_PORT;
   while (used.has(port)) port++;
   return port;
 }
 
 export function newEndpoint(kind: RelayKind, endpoints: RelayEndpoint[]): RelayEndpoint {
   const transport: RelayTransport =
-    kind === "udpServer" || kind === "tcpServer"
+    kind === "udpServer" || kind === "tcpServer" || kind === "web"
       ? { kind, port: freePort(kind, endpoints), localOnly: false }
       : kind === "udpClient"
         ? { kind, host: "", port: MP_UDP_PORT }
@@ -98,7 +106,8 @@ export function newEndpoint(kind: RelayKind, endpoints: RelayEndpoint[]): RelayE
     enabled: kind !== "udpClient" && kind !== "serial",
     transport,
     access: "monitor",
-    answerReads: true,
+    // A browser shows what MCS has: nothing to answer.
+    answerReads: kind !== "web",
     allowedIps: [],
   };
 }
@@ -113,7 +122,14 @@ export function describeTransport(t: RelayTransport): string {
       return `UDP to ${t.host || "…"}:${t.port}`;
     case "serial":
       return `${t.port || "Serial port"} at ${t.baud} baud`;
+    case "web":
+      return `${KIND_LABEL.web}, port ${t.port}${t.localOnly ? " (this PC only)" : ""}`;
   }
+}
+
+/** The address a browser opens for a web endpoint (`pc`: this PC's name, when known). */
+export function webAddress(t: { port: number; localOnly: boolean }, pc?: string): string {
+  return `http://${t.localOnly ? "127.0.0.1" : pc || "<this PC's address>"}:${t.port}/`;
 }
 
 /** How the ground station on the other PC connects to this endpoint. */
@@ -129,5 +145,8 @@ export function howToConnect(t: RelayTransport): string {
       return `On the other PC, connect by TCP to this PC's address, port ${t.port} (Mission Planner: TCP).`;
     case "serial":
       return "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.";
+    case "web":
+      if (t.localOnly) return `In a browser on this PC, open ${webAddress(t)} and enter the pairing code shown here.`;
+      return `In a browser on another device (a tablet, a phone, a PC), open ${webAddress(t)} and enter the pairing code shown here. Each browser pairs once; it stays connected until this endpoint closes or it is disconnected.`;
   }
 }

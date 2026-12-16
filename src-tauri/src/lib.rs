@@ -22,6 +22,7 @@ mod review;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
+mod remote;
 mod sim;
 mod startup;
 mod syslog;
@@ -181,8 +182,9 @@ async fn mavlink_inspector(
 /// The extra value sources telemetry carries from now on (VehicleState.sources): the ones the
 /// HUD's user items show.
 #[tauri::command]
-async fn watch_sources(state: State<'_, AppState>, ids: Vec<String>) -> Result<(), String> {
-    state.hub.watch_sources(ids);
+async fn watch_sources(state: State<'_, AppState>, watch: State<'_, remote::SourceWatch>, ids: Vec<String>) -> Result<(), String> {
+    // Together with what each web browser shows (remote.rs).
+    watch.set(&state.hub, "main", ids);
     Ok(())
 }
 
@@ -226,25 +228,36 @@ async fn set_gcs_sysid(sysid: u8) -> Result<(), String> {
 /// SYSTEM > GCS Relay: run the endpoints other ground stations connect to (at start, and when
 /// changed). Opening ports and serial devices blocks, so it runs off the UI thread.
 #[tauri::command]
-async fn relay_configure(state: State<'_, AppState>, config: RelayConfig) -> Result<RelayStatus, String> {
-    let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || hub.relay().configure(&config))
-        .await
-        .map_err(|e| e.to_string())?
+async fn relay_configure(state: State<'_, AppState>, web: State<'_, Arc<remote::Remote>>, config: RelayConfig) -> Result<RelayStatus, String> {
+    let (hub, web) = (state.hub.clone(), web.inner().clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        // The relay runs the MAVLink endpoints, remote.rs the web browser ones.
+        let mut status = hub.relay().configure(&config)?;
+        status.endpoints.extend(web.configure(&config)?);
+        Ok(status)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The relay's endpoints and the ground stations on them.
 #[tauri::command]
-async fn relay_status(state: State<'_, AppState>) -> Result<RelayStatus, String> {
-    let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || hub.relay().status()).await.map_err(|e| e.to_string())
+async fn relay_status(state: State<'_, AppState>, web: State<'_, Arc<remote::Remote>>) -> Result<RelayStatus, String> {
+    let (hub, web) = (state.hub.clone(), web.inner().clone());
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut status = hub.relay().status();
+        status.endpoints.extend(web.status());
+        status
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Disconnect a ground station from a server endpoint (kept out until the endpoint opens again).
 #[tauri::command]
-async fn relay_kick(state: State<'_, AppState>, endpoint: String, client: u64) -> Result<(), String> {
-    let hub = state.hub.clone();
-    tauri::async_runtime::spawn_blocking(move || hub.relay().kick(&endpoint, client))
+async fn relay_kick(state: State<'_, AppState>, web: State<'_, Arc<remote::Remote>>, endpoint: String, client: u64) -> Result<(), String> {
+    let (hub, web) = (state.hub.clone(), web.inner().clone());
+    tauri::async_runtime::spawn_blocking(move || if web.has(&endpoint) { web.kick(&endpoint, client) } else { hub.relay().kick(&endpoint, client) })
         .await
         .map_err(|e| e.to_string())?
 }
@@ -454,9 +467,18 @@ fn terrain_source(terrain: Arc<TerrainSources>) -> mcs_vehicle::terrain::Terrain
     })
 }
 
-/// Send an event to every window.
+/// Send an event to every window, and to every web browser on a web endpoint (remote.rs).
 pub(crate) fn emit_ui<R: Runtime, E: UiEvent>(app: &AppHandle<R>, payload: E) {
+    if let Some(web) = app.try_state::<Arc<remote::Remote>>() {
+        web.broadcast(E::NAME, &payload);
+    }
     let _ = app.emit(E::NAME, payload);
+}
+
+/// A message for the user from MCS itself (the GCS messages list), as the relay's notices.
+pub(crate) fn notice<R: Runtime>(app: &AppHandle<R>, severity: u8, text: String) {
+    let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+    emit_ui(app, GcsMessage(mcs_vehicle::hub::StatusText { sysid: 0, severity, text, time }));
 }
 
 fn forward_event<R: Runtime>(app: &AppHandle<R>, e: HubEvent) {
@@ -865,6 +887,8 @@ pub fn run() {
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
         .manage(review::OpenReview::default())
+        .manage(Arc::new(remote::Remote::default()))
+        .manage(remote::SourceWatch::default())
         .setup(move |app| {
             startup::mark("rust:setup");
             create_main_window(app)?;
@@ -927,6 +951,12 @@ pub fn run() {
             // The maps and terrain follow the saved network state; questions and status to the UI.
             net::apply_state(&app.state::<AppState>(), mcs_net::config::state());
             net::start(app.handle());
+            // SYSTEM > GCS Relay > Web browser: what its endpoints serve (opened by relay_configure).
+            let (tiles, heatmap) = (app.state::<AppState>().tiles.clone(), app.state::<AppState>().heatmap.clone());
+            app.state::<Arc<remote::Remote>>().set_host(Arc::new(remote::AppHost {
+                app: app.handle().clone(),
+                tiles: Box::new(move |path| tile_response(&tiles, &heatmap, path)),
+            }));
             sim::autostart_from_env(app.handle());
             startup::mark("rust:setup-done");
             Ok(())

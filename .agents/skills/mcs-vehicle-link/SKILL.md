@@ -36,10 +36,9 @@ description: "Use when changing connections (serial, UDP, TCP), the Hub, vehicle
   available yet is skipped (the vehicle asks again every 2 s) and its area shown
   (`VehicleState.terrain_supply`, one `gcs-message` per area, the pre-arm popup).
 
-## GCS relay (`relay.rs`)
+## GCS relay (`relay.rs`; browsers: `src-tauri/src/remote/`)
 - Endpoints get all vehicle messages of a live link. Monitor: nothing reaches the vehicle;
-  control: `Link::send_as` (the secondary's ids). Answers come from what MCS overheard: the
-  relay never sends the vehicle its own messages.
+  control: `Link::send_as`. Answers come from what MCS overheard (browsers too).
 
 ## Telemetry logs (`tlog.rs`, `playback.rs`)
 - Recorded by default for every live link into Documents\MCS\logs (SYSTEM > Settings), Mission

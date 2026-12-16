@@ -6,7 +6,22 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// HTTP client crates. A new one used anywhere goes here too.
-const CLIENTS: &[&str] = &["ureq", "reqwest", "hyper", "attohttpc", "minreq", "isahc", "curl", "surf", "ehttp", "http_req", "tauri-plugin-http", "tauri-plugin-upload"];
+const CLIENTS: &[&str] = &["ureq", "reqwest", "hyper", "hyper-util", "attohttpc", "minreq", "isahc", "curl", "surf", "ehttp", "http_req", "tauri-plugin-http", "tauri-plugin-upload"];
+
+/// The one exception: the app's web endpoint (SYSTEM > GCS Relay > Web browser) serves HTTP with
+/// hyper. The app may depend on hyper and hyper-util without their client side (no default
+/// features, no `client` feature), and only `src/remote/` names them, never their `client`.
+const SERVER_ONLY: &[&str] = &["hyper", "hyper-util"];
+
+fn server_only_dependency(path: &Path, root: &Path, toml: &str, dep: &str) -> bool {
+    path == root.join("Cargo.toml")
+        && SERVER_ONLY.contains(&dep)
+        && toml.lines().find(|l| l.trim_start().starts_with(&format!("{dep} ="))).is_some_and(|l| l.contains("default-features = false") && !l.contains("client"))
+}
+
+fn server_only_use(path: &Path, root: &Path, text: &str, client: &str) -> bool {
+    path.starts_with(root.join("src").join("remote")) && SERVER_ONLY.iter().any(|s| s.replace('-', "_") == client) && !text.contains(&format!("{client}::client"))
+}
 
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
@@ -68,13 +83,13 @@ fn only_the_gate_has_an_http_client() {
                 continue;
             }
             for dep in dependencies(&text) {
-                if CLIENTS.contains(&dep.as_str()) {
+                if CLIENTS.contains(&dep.as_str()) && !server_only_dependency(path, &root, &text, &dep) {
                     wrong.push(format!("{}: depends on {dep}", path.display()));
                 }
             }
         } else if !path.starts_with(&gate) {
             for client in CLIENTS.iter().map(|c| c.replace('-', "_")) {
-                if text.contains(&format!("{client}::")) {
+                if text.contains(&format!("{client}::")) && !server_only_use(path, &root, &text, &client) {
                     wrong.push(format!("{}: uses {client}", path.display()));
                 }
             }

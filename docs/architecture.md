@@ -66,6 +66,13 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         (telemetry from the Hub, the PLAN mission, map changes and page messages to the UI)
   src/plugin_commands.rs  plugins' vehicle commands (`command` permission): checked, then carried out
                         by mcs-logic `Logic::request` (asks the user unless allowed not to, waits for the ACK)
+  src/remote/           MCS's screens in a web browser (SYSTEM > GCS Relay "Web browser" endpoint,
+                        `RelayTransport::Web`): hyper HTTP/1 server on Tauri's Tokio runtime (mod.rs:
+                        endpoints, pairing code, sessions, the event queue; server.rs: routes, the page
+                        with /mcs-remote.js injected; policy.rs: what Monitor / Control may run, which
+                        file arguments stay in the browser's own folder). Commands run through the main
+                        window's IPC (`Webview::on_message`); `emit_ui` also feeds every browser (SSE).
+                        Monitor reads come from what MCS heard (relay.rs `known_*`), as a Monitor relay's
   src/plan.rs, sim.rs   PLAN and SIMULATION commands; plan.rs: the kept plan, plan files, the .mission file
                         MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,
@@ -263,6 +270,11 @@ src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app giv
   src/bin/fake_plugin.rs  stand-in plugin for tests/run.rs and tests/service.rs
   tests/examples.rs     runs examples/plugins/ (Node, Python; skipped without the interpreter)
 src/                    web UI (TypeScript/React)
+  remote/               the same build run in a browser by MCS (src-tauri/src/remote): bridge.ts stands in
+                        for Tauri's IPC and events over HTTP (`/mcs/invoke`, `/mcs/events`), file
+                        dialogs as uploads / downloads; entry.ts (built as mcs-remote.js, the pairing
+                        form); RemoteBar.tsx. `core/platform.ts` `REMOTE` (set at run time) hides the
+                        PC's own settings and pages ("On the MCS PC")
   web/                  the web planner (`npm run build:web` / `dev:web`: vite --mode web, relative base "./"):
                         tauri/ (stand-ins for the @tauri-apps modules, aliased in vite.config.ts), backend
                         (answers commands: mcs-web for mission data, files, terrain; others refused as

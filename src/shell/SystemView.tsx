@@ -7,7 +7,7 @@ import { LogicFunctions } from "../system/LogicFunctions";
 import { OnlineServices } from "../system/OnlineServices";
 import { PluginsSettings } from "../system/PluginsSettings";
 import { SystemSettings } from "../system/SystemSettings";
-import { PLANNER, WEB } from "../core/platform";
+import { ON_THE_PC, PLANNER, REMOTE, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE, NotInDemoTag } from "./NotInDemo";
 import { useSetting } from "../core/settings";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -19,21 +19,23 @@ interface SystemPage {
   page: () => React.ReactElement;
   /** Runs on the PC only (logic engine, relay, network, plugins): not in a browser. */
   desktopOnly?: boolean;
+  /** Sets up MCS on the PC: a web browser showing that PC's MCS lists it, not opened (set there). */
+  pcOnly?: boolean;
 }
 
 const ALL_PAGES: SystemPage[] = [
-  { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches, desktopOnly: true },
-  { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions, desktopOnly: true },
-  { id: "relay", label: "GCS Relay", description: "Share the vehicle link with other ground stations, with or without control", page: GcsRelay, desktopOnly: true },
-  { id: "net", label: "Online services", description: "Online, mirrors only or offline; each outside service, its mirror and what was sent", page: OnlineServices, desktopOnly: true },
-  { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings, desktopOnly: true },
+  { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches, desktopOnly: true, pcOnly: true },
+  { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions, desktopOnly: true, pcOnly: true },
+  { id: "relay", label: "GCS Relay", description: "Share the vehicle link with other ground stations, with or without control", page: GcsRelay, desktopOnly: true, pcOnly: true },
+  { id: "net", label: "Online services", description: "Online, mirrors only or offline; each outside service, its mirror and what was sent", page: OnlineServices, desktopOnly: true, pcOnly: true },
+  { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings, desktopOnly: true, pcOnly: true },
   { id: "settings", label: "Settings", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
 
 /** The web planner has Settings only (units, positions, theme). The web demo lists every page so
  *  they are seen, the desktop-only ones marked and not opened. */
 const PAGES = PLANNER ? ALL_PAGES.filter((p) => !p.desktopOnly) : ALL_PAGES;
-const unavailable = (p: SystemPage) => WEB && !!p.desktopOnly;
+const unavailable = (p: SystemPage) => (WEB && !!p.desktopOnly) || (REMOTE && !!p.pcOnly);
 
 export function SystemView() {
   const openable = PAGES.filter((p) => !unavailable(p));
@@ -51,12 +53,12 @@ export function SystemView() {
               key={p.id}
               className={`layout-nav-item ${p.id === page.id ? "active" : ""}`}
               disabled={off}
-              title={off ? NOT_IN_DEMO_TITLE : undefined}
+              title={off ? (REMOTE ? ON_THE_PC : NOT_IN_DEMO_TITLE) : undefined}
               onClick={() => setCurrent(p.id)}
             >
               <span className="layout-nav-label">{p.label}</span>
               <span className="layout-nav-desc">{p.description}</span>
-              {off && <NotInDemoTag />}
+              {off && (REMOTE ? <span className="not-in-demo" title={ON_THE_PC}>On the MCS PC</span> : <NotInDemoTag />)}
             </button>
           );
         })}

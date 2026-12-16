@@ -111,7 +111,20 @@ export default defineConfig(({ mode }) => ({
     restoreMocks: true,
   },
   // Desktop app loaded from disk: bundle size warnings are not relevant.
-  build: { chunkSizeWarningLimit: 4000, ...(mode in BROWSER_MODES ? { outDir: BROWSER_MODES[mode] } : {}) },
+  // The desktop build has one more file, mcs-remote.js (src/remote/entry.ts): for a web browser on
+  // another device (SYSTEM > GCS Relay > Web browser), MCS serves index.html with it put first
+  // (src-tauri/src/remote). It imports nothing of the app, so the app's own chunks are unchanged.
+  build: {
+    chunkSizeWarningLimit: 4000,
+    ...(mode in BROWSER_MODES
+      ? { outDir: BROWSER_MODES[mode] }
+      : {
+          rollupOptions: {
+            input: { index: fileURLToPath(new URL("./index.html", import.meta.url)), remote: fileURLToPath(new URL("./src/remote/entry.ts", import.meta.url)) },
+            output: { entryFileNames: (chunk: { name: string }) => (chunk.name === "remote" ? "mcs-remote.js" : "assets/[name]-[hash].js") },
+          },
+        }),
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

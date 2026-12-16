@@ -334,6 +334,14 @@ fn download_list(hub: &Hub, sysid: u8, compid: u8, fw: Firmware, progress: Progr
 // Set / commit
 // ---------------------------------------------------------------------------------------------
 
+/// A parameter of `sysid`'s autopilot as MCS last heard it (the GCS relay's record), without
+/// asking the vehicle: what a watch-only web browser reads. None: not heard yet.
+pub fn known_one(hub: &Hub, sysid: u8, name: &str) -> Option<f64> {
+    let (_, fw) = hub.vehicle_target(sysid).ok()?;
+    let p = hub.relay().known_param(sysid, name)?;
+    Some(decode_value(fw, p.param_value, p.param_type))
+}
+
 /// Read one parameter by name: its value and MAV_PARAM_TYPE (what [`set`] needs). Errors when
 /// the vehicle doesn't answer, which is what it does for a name it doesn't have.
 pub fn read_one(hub: &Hub, sysid: u8, name: &str) -> Result<(f64, u8), String> {

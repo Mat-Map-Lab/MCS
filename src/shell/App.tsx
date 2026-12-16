@@ -12,7 +12,8 @@ import { MODULES } from "../panels/registry";
 import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
-import { DEMO, PLANNER, WEB } from "../core/platform";
+import { DEMO, PLANNER, REMOTE, WEB } from "../core/platform";
+import { RemoteBar } from "../remote/RemoteBar";
 import { notInDemoPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
@@ -165,15 +166,16 @@ export function App() {
         <div className="brand">MCS</div>
         {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
-          {!WEB && <NetworkIndicator />}
+          {/* A web browser on another device: the PC's online mode is set there. */}
+          {!WEB && !REMOTE && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
           <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined} />
           {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
-        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
+        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}{REMOTE && <RemoteBar />}<ConnectionControls /></>}
       </header>
-      {!WEB && <NetworkAsk />}
+      {!WEB && !REMOTE && <NetworkAsk />}
       <main className="screens">
         {screens
           .filter((s) => s.kind === "workspace" && visited.has(s.id))

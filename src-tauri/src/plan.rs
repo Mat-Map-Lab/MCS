@@ -38,8 +38,26 @@ pub(crate) enum TransferOp {
     Upload,
 }
 
-/// Runs a mission transfer on a worker thread, one at a time, reporting progress as
-/// `mission-progress` events.
+/// How long a mission transfer waits for the one before it (a read from another screen: the
+/// MCS window and a web browser each read the vehicle's lists when it appears) before giving up.
+const TRANSFER_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Takes the mission-transfer lock, waiting up to `wait` for the transfer holding it. Waiting
+/// (rather than refusing at once) keeps two screens reading together from refusing each other's
+/// reads over and over.
+async fn take_turn(busy: &AtomicBool, wait: std::time::Duration) -> Result<(), String> {
+    let since = std::time::Instant::now();
+    while busy.swap(true, Ordering::SeqCst) {
+        if since.elapsed() >= wait {
+            return Err("another mission transfer is in progress".into());
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    Ok(())
+}
+
+/// Runs a mission transfer on a worker thread, one at a time (waiting its turn), reporting
+/// progress as `mission-progress` events.
 async fn transfer<T: Send + 'static>(
     app: AppHandle,
     state: &AppState,
@@ -47,9 +65,7 @@ async fn transfer<T: Send + 'static>(
     kind: MissionKind,
     f: impl FnOnce(&mcs_vehicle::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    if state.mission_busy.swap(true, Ordering::SeqCst) {
-        return Err("another mission transfer is in progress".into());
-    }
+    take_turn(&state.mission_busy, TRANSFER_WAIT).await?;
     let hub = state.hub.clone();
     let busy = state.mission_busy.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
@@ -504,6 +520,21 @@ pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: b
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_transfer_waits_its_turn_then_gives_up() {
+        use std::sync::Arc;
+        use std::time::Duration;
+        let busy = Arc::new(AtomicBool::new(true));
+        let b = busy.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            b.store(false, Ordering::SeqCst);
+        });
+        take_turn(&busy, Duration::from_secs(5)).await.expect("gets the lock once it is free");
+        assert!(busy.load(Ordering::SeqCst), "and holds it");
+        assert!(take_turn(&busy, Duration::from_millis(300)).await.is_err(), "still held: refused after the wait");
+    }
 
     #[test]
     fn startup_file_is_an_existing_mission_file() {

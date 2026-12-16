@@ -115,6 +115,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
         .manage(super::review::OpenReview::default())
+        .manage(Arc::new(super::remote::Remote::default()))
+        .manage(super::remote::SourceWatch::default())
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -494,6 +496,93 @@ fn relay_shares_the_link_with_a_secondary_ground_station() {
     invoke(&webview, "relay_configure", endpoint("control")).unwrap();
     let _ = gcs.send(&me, &arm);
     assert!(wait_until(Duration::from_secs(3), || arm_at_vehicle(&rx)), "the secondary's command never reached the vehicle");
+    invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
+}
+
+/// One HTTP request to 127.0.0.1:`port`: the status, the head and the body.
+fn http(port: u16, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> (u16, String, String) {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+    let mut req = format!("{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
+    for (n, v) in headers {
+        req.push_str(&format!("{n}: {v}\r\n"));
+    }
+    s.write_all(format!("{req}\r\n{body}").as_bytes()).unwrap();
+    let mut out = String::new();
+    let _ = s.read_to_string(&mut out);
+    let (head, body) = out.split_once("\r\n\r\n").unwrap_or((&out, ""));
+    (head.split_whitespace().nth(1).and_then(|s| s.parse().ok()).unwrap_or(0), head.to_string(), body.to_string())
+}
+
+/// SYSTEM > GCS Relay > Web browser: a browser pairs with the code, and its commands run through
+/// Tauri's own handler as the window's do (same answers); Monitor's arming never reaches the
+/// vehicle, Control's does; MCS's messages reach its event stream.
+#[test]
+fn a_web_browser_runs_the_screens_commands_through_the_ipc() {
+    let (app, webview, hub, port) = app();
+    let (v, rx) = vehicle(port);
+    discovered(&hub, &v);
+    app.state::<Arc<super::remote::Remote>>().set_host(Arc::new(super::remote::AppHost {
+        app: app.handle().clone(),
+        tiles: Box::new(|_| tauri::http::Response::builder().status(404).body(Vec::new()).unwrap()),
+    }));
+    let web = |access: &str| {
+        json!({ "config": { "enabled": true, "endpoints": [{
+            "id": "w", "enabled": true, "access": access, "answerReads": false, "allowedIps": [],
+            "transport": { "kind": "web", "port": 0, "localOnly": true },
+        }]}})
+    };
+    let status = invoke(&webview, "relay_configure", web("monitor")).unwrap();
+    let ep = &status["endpoints"][0];
+    assert_eq!(ep["running"], json!(true), "{status}");
+    let web_port = ep["localPort"].as_u64().unwrap() as u16;
+    let code = ep["pairingCode"].as_str().unwrap();
+
+    let page = ("X-MCS-Remote", "1");
+    let (s, head, _) = http(web_port, "POST", "/mcs/pair", &[page], &json!({ "code": code }).to_string());
+    assert_eq!(s, 200, "{head}");
+    let cookie = head.lines().find_map(|l| l.strip_prefix("set-cookie: ").or_else(|| l.strip_prefix("Set-Cookie: "))).unwrap().split(';').next().unwrap().to_string();
+    let browser = |cmd: &str, args: Value| {
+        let (s, _, body) = http(web_port, "POST", "/mcs/invoke", &[page, ("Cookie", &cookie)], &json!({ "cmd": cmd, "args": args }).to_string());
+        (s, serde_json::from_str::<Value>(&body).unwrap_or(Value::Null))
+    };
+
+    let (s, answer) = browser("link_status", json!({}));
+    assert_eq!((s, &answer["ok"]), (200, &invoke(&webview, "link_status", json!({})).unwrap()), "{answer}");
+    let arm = json!({ "sysid": 1, "arm": true, "force": false });
+    assert_eq!(browser("arm", arm.clone()).0, 403);
+    let arm_at_vehicle = |rx: &mpsc::Receiver<(MavMessage, Instant)>| {
+        rx.try_iter().any(|(m, _)| matches!(m, MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM))
+    };
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!arm_at_vehicle(&rx), "a monitor browser's arming reached the vehicle");
+    assert_eq!(browser("relay_configure", web("control")).0, 403, "the relay is set at the PC");
+
+    invoke(&webview, "relay_configure", web("control")).unwrap();
+    let (c, p) = (cookie.clone(), arm.clone());
+    std::thread::spawn(move || http(web_port, "POST", "/mcs/invoke", &[page, ("Cookie", &c)], &json!({ "cmd": "arm", "args": p }).to_string()));
+    assert!(wait_until(Duration::from_secs(5), || arm_at_vehicle(&rx)), "a browser with control never armed the vehicle");
+
+    // Events: MCS's own message, as the window gets it.
+    let mut events = std::net::TcpStream::connect(("127.0.0.1", web_port)).unwrap();
+    events.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+    {
+        use std::io::Write;
+        write!(events, "GET /mcs/events HTTP/1.1\r\nHost: x\r\nCookie: {cookie}\r\n\r\n").unwrap();
+    }
+    let mut seen = String::new();
+    let heard = wait_until(Duration::from_secs(5), || {
+        use std::io::Read;
+        super::notice(app.handle(), 6, "hello browser".into());
+        let mut buf = [0u8; 8192];
+        if let Ok(n) = events.read(&mut buf) {
+            seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+        }
+        seen.contains("hello browser")
+    });
+    assert!(heard, "{seen}");
+    assert!(seen.contains(r#""event":"gcs-message""#), "{seen}");
     invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
 }
 

@@ -319,6 +319,18 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
         opaque_id: 0,
     }))?;
 
+    let Mission { home, items } = as_plan(fw, kind, items);
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
+    }
+    if kind == MissionKind::Fence {
+        hub.remember_fence(epoch, sysid, &items);
+    }
+    Ok(Mission { home, items })
+}
+
+/// A list as the vehicle numbers it, as a plan holds it.
+fn as_plan(fw: Firmware, kind: MissionKind, mut items: Vec<MissionItem>) -> Mission {
     // Only ArduPilot's mission list has home as item 0.
     let home = if kind == MissionKind::Mission && fw != Firmware::Px4 && !items.is_empty() {
         Some(items.remove(0))
@@ -329,13 +341,15 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     if kind == MissionKind::Mission && fw == Firmware::Px4 {
         mcs_mission::jumps_from_px4(&mut items);
     }
-    if kind == MissionKind::Mission {
-        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
-    }
-    if kind == MissionKind::Fence {
-        hub.remember_fence(epoch, sysid, &items);
-    }
-    Ok(Mission { home, items })
+    Mission { home, items }
+}
+
+/// A vehicle's mission, fence or rally list as MCS last saw it read or written (the GCS relay's
+/// record), without asking the vehicle: what a watch-only web browser reads. None: not known.
+pub fn known(hub: &Hub, sysid: u8, kind: MissionKind) -> Option<Mission> {
+    let (_, fw) = hub.vehicle_target(sysid).ok()?;
+    let items = hub.relay().known_list(sysid, mav_type(kind))?;
+    Some(as_plan(fw, kind, items.iter().map(item_from_int).collect()))
 }
 
 /// Replace the vehicle's mission, fence or rally list.

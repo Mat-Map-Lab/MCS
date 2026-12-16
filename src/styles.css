@@ -230,6 +230,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); verti
 /* The web planner's top-bar corner (src/web/WebPlannerBar.tsx), where the connection controls are. */
 .web-planner-bar { gap: 12px; padding-right: 8px; }
 .web-planner-text { display: flex; flex-direction: column; line-height: 1.25; }
+/* A web browser showing another PC's MCS (remote/RemoteBar.tsx): what it may do there. */
+.remote-bar-status { color: var(--text-muted); }
+.remote-bar-status.control { color: var(--warn); }
+.remote-bar-status.bad { color: var(--danger); }
 .web-planner-link { color: var(--accent); white-space: nowrap; }
 
 /* ---------- screens ---------- */

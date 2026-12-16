@@ -1,6 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
+import { REMOTE } from "./platform";
 import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
 
 type Cmd = keyof Commands;
@@ -308,12 +309,18 @@ export const api = {
   pluginMarkerMoved: (id: string, marker: string, lat: number, lon: number) => call("plugin_marker_moved", { id, marker, lat, lon }),
 };
 
-/** Base URL of plugin pages (`PluginRunResult.page` goes after it). */
-export const PLUGIN_BASE = navigator.userAgent.includes("Windows")
-  ? "http://mcsplugin.localhost"
-  : "mcsplugin://localhost";
+/** Base URL of plugin pages (`PluginRunResult.page` goes after it). In a web browser on another
+ *  device, the MCS that serves the page answers them (src-tauri/src/remote). */
+export const PLUGIN_BASE = REMOTE
+  ? `${location.origin}/mcsplugin`
+  : navigator.userAgent.includes("Windows")
+    ? "http://mcsplugin.localhost"
+    : "mcsplugin://localhost";
 
-/** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost). */
-export const TILE_BASE = navigator.userAgent.includes("Windows")
-  ? "http://mcstile.localhost"
-  : "mcstile://localhost";
+/** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost;
+ *  a web browser on another device gets them from the MCS serving it). */
+export const TILE_BASE = REMOTE
+  ? `${location.origin}/mcstile`
+  : navigator.userAgent.includes("Windows")
+    ? "http://mcstile.localhost"
+    : "mcstile://localhost";

@@ -9,6 +9,7 @@
 // Started once from main.tsx; small, because it is on the startup path.
 import { api } from "../core/api";
 import { onEvent } from "../core/events";
+import { REMOTE } from "../core/platform";
 import { getSetting, setSetting, subscribeSetting, useSetting } from "../core/settings";
 import { speak } from "../core/speech";
 import { getSpokenAlerts } from "../core/spokenAlerts";
@@ -170,6 +171,7 @@ function currentConfig(v: VehicleState | null): JoystickConfig | null {
  *  then can't be turned on and says why; a different one turns it off), so this is what it has. */
 let pushed = "";
 function push() {
+  if (REMOTE) return; // the joystick is the MCS PC's: set up there
   const c = currentConfig(vehicleStore.get());
   const json = JSON.stringify(c);
   if (json === pushed) return;
