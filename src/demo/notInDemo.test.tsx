@@ -37,16 +37,16 @@ describe("the web demo's pages it can't run", () => {
     expect(navButton("Settings").className).toContain("active");
   });
 
-  it("VEHICLE marks DroneCAN and MAVFTP (not opened), the calibrations and motor test (the pages still open)", async () => {
+  it("VEHICLE marks Install Firmware, DroneCAN and MAVFTP (not opened), the calibrations and motor test (the pages still open)", async () => {
     Element.prototype.scrollTo ??= () => {};
     await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     render(<VehicleView />);
     expect(navLabels()).toEqual([
-      "Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor",
+      "Install Firmware", "Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor",
       "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP",
     ]);
-    for (const label of ["DroneCAN / UAVCAN", "MAVFTP"]) {
+    for (const label of ["Install Firmware", "DroneCAN / UAVCAN", "MAVFTP"]) {
       expect(navButton(label).disabled).toBe(true);
       expect(navButton(label).textContent).toContain("Not available in web demo");
     }

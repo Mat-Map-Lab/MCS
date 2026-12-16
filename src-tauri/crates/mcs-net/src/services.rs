@@ -248,7 +248,7 @@ pub static SERVICES: &[ServiceInfo] = &[
     ServiceInfo {
         service: Service::ArduPilotFirmware,
         group: ServiceGroup::ArduPilotDownloads,
-        label: "ArduPilot firmware (DroneCAN)",
+        label: "ArduPilot firmware (flight controllers, DroneCAN)",
         hosts: &["firmware.ardupilot.org"],
         timeouts: Timeouts { connect: secs(10), global: secs(120), per_read: None },
         reveals_location: false,

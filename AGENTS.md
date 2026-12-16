@@ -17,20 +17,20 @@ vars: CONTRIBUTING.md.
   ask; `mcs-vehicle` and `mcs-map` never depend on each other:
   `docs/architecture.md` ("Which crate a module goes in").
 - A closed set of values that crosses the boundary is a Rust enum, not a string:
-  `.agents/skills/mcs-contract/SKILL.md`.
+  `mcs-contract`.
 - Never crash, never block: link callbacks in `catch_unwind`, `panic = "unwind"`, every panel in
   `PanelErrorBoundary`, blocking work off the UI thread: `.agents/skills/mcs-vehicle-link/SKILL.md`.
 - Everything internal is SI; convert only where shown or typed; parameters are never converted:
-  `.agents/skills/mcs-ui-controls/SKILL.md`.
+  `mcs-ui-controls`.
 - American English; never respell what isn't ours or what is stored:
-  `.agents/skills/mcs-tests/SKILL.md`.
+  `mcs-tests`.
 - Waypoint table columns have fixed meanings, never relabeled per command; params only through
   `src/mission/catalog.ts`: `mission_commands.rs` tests.
 - MCS never reads the full parameter list on its own; full reads and writes ask first while
   armed: `.agents/skills/mcs-params/SKILL.md`.
 - No floating windows; buttons never change size when clicked; risky buttons are a
   `ConfirmButton` in `CONFIRMABLE`; layout-changing UI checks the layout lock; colors use theme
-  variables: `.agents/skills/mcs-ui-controls/SKILL.md`, `.agents/skills/mcs-windows/SKILL.md`.
+  variables: `mcs-ui-controls`, `mcs-windows`.
 - A feature shown or edited on several pages offers the same settings on each (one shared
   editor), every page done in one change: `.agents/skills/mcs-features/SKILL.md`.
 - Every outside request goes through `mcs-net`: `src-tauri/crates/mcs-net/tests/one_gate.rs`,
@@ -38,13 +38,13 @@ vars: CONTRIBUTING.md.
 - Maps: open sources by default, Google / Bing only if the user opts in; every layer shows its
   attribution; never bundle tiles or terrain: `src/panels/map/mapTypes.test.ts`, tiles.rs tests.
 - Tests and benchmarks bind 127.0.0.1 only, use fake vehicles, never a port Mission Planner
-  holds: `.agents/skills/mcs-tests/SKILL.md`.
+  holds: `mcs-tests`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
   `npm run check:startup`, `.agents/skills/mcs-startup/SKILL.md`.
 - A PR with a visible UI change has before / after screenshots (open map sources only) attached
   with `gh … --attach`, never committed: `.agents/skills/drive-mcs/SKILL.md`.
 - CI runs `npm run check` on every PR: don't run it first or wait for CI unless asked; make
-  generated files yourself: `.agents/skills/mcs-tests/SKILL.md`. But edited AGENTS.md or a
+  generated files yourself: `mcs-tests`. But edited AGENTS.md or a
   skill: `npm run check:agents` passes before you push.
 
 ## Skills: read the one for your task
@@ -56,6 +56,7 @@ vars: CONTRIBUTING.md.
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab, its tiles, the safety switch, Fly To Here |
 | `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE pages (tree, servos, calibrations, battery, Param Groups) |
+| `mcs-firmware/SKILL.md` | flashing a flight controller: Install Firmware, mcs-flash, the bin folder |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, overlays (sectional, IEM / NOAA radar loops), SRTM terrain |

@@ -10,6 +10,7 @@ mcs-util = { path = "../mcs-util" }
 mcs-net = { path = "../mcs-net" }
 mcs-mission = { path = "../mcs-mission" }
 mcs-dataflash = { path = "../mcs-dataflash" }
+mcs-firmware = { path = "../mcs-firmware", features = ["net"] }
 flate2 = "1"
 log = "0.4.35"
 mavlink = { version = "0.21.0", default-features = false, features = ["std", "dialect-ardupilotmega", "transport-tcp", "transport-udp", "transport-direct-serial", "serde", "mav2-message-extensions"] }

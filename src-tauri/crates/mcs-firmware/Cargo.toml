@@ -1,0 +1,23 @@
+[package]
+name = "mcs-firmware"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS firmware flashing: ArduPilot / PX4 firmware files (.apj, .px4) and the boards' USB bootloader protocol"
+
+[dependencies]
+# Feature `net`: downloading published firmware (ArduPilot's manifest and builds) through the one
+# gate for outside requests. Off for the mcs-flash command-line tool, which never goes online.
+mcs-net = { path = "../mcs-net", optional = true }
+flate2 = "1"
+log = "0.4"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+serialport = "4.10.1"
+# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+[features]
+net = ["dep:mcs-net"]
+ts = ["dep:ts-rs", "mcs-net?/ts"]

@@ -1,0 +1,335 @@
+//! VEHICLE > Install Firmware: flash the flight controller through its USB bootloader
+//! (mcs-firmware, which the `mcs-flash` command-line tool uses too), from a file or a build
+//! published in ArduPilot's manifest (downloaded first, before the vehicle is touched). Progress
+//! is polled (`firmware_state`), as the DroneCAN update's is.
+//!
+//! With a vehicle connected over USB, MCS first restarts it into its bootloader:
+//! MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN with param1 = 3, "reboot autopilot and keep it in the
+//! bootloader until upgraded" (https://mavlink.io/en/messages/common.html#MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN),
+//! then lets go of the port (no auto-reconnect) and waits for the bootloader's port. Refused while
+//! armed. Without a vehicle, it waits for a board to be plugged in, or uses the port the user
+//! named (a board already in its bootloader).
+
+use std::collections::{HashMap, HashSet};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+use mcs_firmware::apj::Apj;
+use mcs_firmware::bootloader::{self, BoardInfo, FlashStage};
+use mcs_firmware::find::{self, Where};
+use mcs_firmware::manifest::{self, FirmwareBuild, FirmwareRelease, FirmwareVehicle};
+use mcs_vehicle::hub::Hub;
+use mcs_vehicle::link::LinkConfig;
+use mcs_vehicle::mavlink::dialects::ardupilotmega::MavCmd;
+use serde::Serialize;
+use tauri::State;
+
+use crate::AppState;
+
+/// How long to wait for the bootloader's port.
+const WAIT: Duration = Duration::from_secs(60);
+/// The autopilot's answer to the restart; it may restart before it answers.
+const RESTART_ANSWER: Duration = Duration::from_secs(3);
+
+/// Where an update is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum FlashPhase {
+    Idle,
+    /// Downloading the published firmware.
+    Downloading,
+    /// Restarting the connected autopilot into its bootloader.
+    Restarting,
+    /// Waiting for the bootloader's port (plug the board in, or it is restarting).
+    Waiting,
+    /// Reading what board it is, checking the file fits.
+    Identify,
+    Erase,
+    Program,
+    /// Comparing the board's CRC of its flash with the file's.
+    Verify,
+    /// Starting the new firmware.
+    Boot,
+    Done,
+    Failed,
+    Cancelled,
+}
+
+impl FlashPhase {
+    fn running(self) -> bool {
+        !matches!(self, FlashPhase::Idle | FlashPhase::Done | FlashPhase::Failed | FlashPhase::Cancelled)
+    }
+}
+
+/// The update in progress, or the last one.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct FlashState {
+    pub phase: FlashPhase,
+    /// The firmware file's name.
+    pub file: Option<String>,
+    /// The bootloader's port, once found.
+    pub port: Option<String>,
+    /// What the bootloader said about the board (after a successful update).
+    pub board: Option<BoardInfo>,
+    /// Bytes written so far, while programming.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub done: u64,
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub total: u64,
+    /// Why it stopped, and what state the board is in.
+    pub message: Option<String>,
+    /// The old firmware was erased: the board waits in its bootloader until it is flashed.
+    pub erased: bool,
+}
+
+impl Default for FlashState {
+    fn default() -> Self {
+        FlashState { phase: FlashPhase::Idle, file: None, port: None, board: None, done: 0, total: 0, message: None, erased: false }
+    }
+}
+
+/// What a firmware file is for, shown before it is flashed.
+#[derive(Debug, Clone, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct FirmwareFileInfo {
+    pub board_id: u32,
+    pub board_revision: Option<u32>,
+    /// The board's name, e.g. "CubeOrange".
+    pub summary: Option<String>,
+    /// The commit it was built from (the file does not name the firmware version).
+    pub git_identity: Option<String>,
+    /// Bytes of the image.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub size: u64,
+    /// The file has an external flash image (not supported yet: it would be refused).
+    pub external_flash: bool,
+}
+
+/// Builds read from the manifest, per vehicle and release, with the manifest file's time.
+type BuildCache = HashMap<(FirmwareVehicle, FirmwareRelease), (SystemTime, Arc<Vec<FirmwareBuild>>)>;
+
+#[derive(Default)]
+pub(crate) struct FirmwareHost {
+    cancel: Arc<AtomicBool>,
+    state: Arc<Mutex<FlashState>>,
+    builds: Arc<Mutex<BuildCache>>,
+}
+
+/// The published .apj builds of `vehicle` / `release`, one per board (ArduPilot's manifest,
+/// downloaded at most once a day).
+#[tauri::command]
+pub(crate) async fn firmware_builds(host: State<'_, Arc<FirmwareHost>>, vehicle: FirmwareVehicle, release: FirmwareRelease) -> Result<Vec<FirmwareBuild>, String> {
+    let cache = host.builds.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = manifest::cached()?;
+        let stamp = std::fs::metadata(&path).and_then(|m| m.modified()).map_err(|e| format!("{}: {e}", path.display()))?;
+        if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release))
+            && *t == stamp
+        {
+            return Ok(b.as_ref().clone());
+        }
+        let builds = manifest::autopilot_builds(
+            |keep| {
+                let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+                manifest::scan(flate2::read::GzDecoder::new(f), keep)
+            },
+            vehicle,
+            release,
+        )?;
+        cache.lock().unwrap().insert((vehicle, release), (stamp, Arc::new(builds.clone())));
+        Ok(builds)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn file_name(path: &str) -> String {
+    Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.to_string())
+}
+
+/// What a firmware file (.apj / .px4) is for.
+#[tauri::command]
+pub(crate) async fn firmware_file_info(path: String) -> Result<FirmwareFileInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let a = Apj::load(Path::new(&path))?;
+        Ok(FirmwareFileInfo {
+            board_id: a.board_id,
+            board_revision: a.board_revision,
+            summary: a.summary,
+            git_identity: a.git_identity,
+            size: a.image.len() as u64,
+            external_flash: a.extf_image.is_some(),
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Where the firmware comes from.
+enum Source {
+    File(Apj),
+    Published(FirmwareBuild),
+}
+
+/// Start flashing the file `path`, or the published `build` (downloaded first). `sysid`: the connected vehicle, restarted into its bootloader first
+/// (refused while armed, or when its link is not a serial port). `port`: the bootloader's port
+/// (a board already in its bootloader); else the first port that appears. Progress in
+/// `firmware_state`.
+#[tauri::command]
+pub(crate) async fn firmware_flash(
+    state: State<'_, AppState>,
+    host: State<'_, Arc<FirmwareHost>>,
+    path: Option<String>,
+    build: Option<FirmwareBuild>,
+    port: Option<String>,
+    sysid: Option<u8>,
+) -> Result<(), String> {
+    let hub = state.hub.clone();
+    let restart = match sysid {
+        None => None,
+        Some(sysid) => {
+            if hub.vehicle_snapshot(sysid).is_some_and(|v| v.armed) {
+                return Err("The vehicle is armed: disarm it before loading firmware.".into());
+            }
+            match hub.link_config() {
+                Some(LinkConfig::Serial { port, .. }) => Some((sysid, port)),
+                Some(_) => return Err("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.".into()),
+                None => return Err("The vehicle is no longer connected.".into()),
+            }
+        }
+    };
+    let (source, label) = match (path, build) {
+        (Some(path), None) => {
+            let p = path.clone();
+            let apj = tauri::async_runtime::spawn_blocking(move || Apj::load(Path::new(&p))).await.map_err(|e| e.to_string())??;
+            (Source::File(apj), file_name(&path))
+        }
+        (None, Some(b)) => {
+            let label = format!("{} {}{}", b.platform, b.version, b.url.rsplit('/').next().map(|f| format!(" ({f})")).unwrap_or_default());
+            (Source::Published(b), label)
+        }
+        _ => return Err("Choose a firmware file or a published build.".into()),
+    };
+    {
+        let mut s = host.state.lock().unwrap();
+        if s.phase.running() {
+            return Err("A firmware update is already running.".into());
+        }
+        let phase = match (&source, &restart) {
+            (Source::Published(_), _) => FlashPhase::Downloading,
+            (_, Some(_)) => FlashPhase::Restarting,
+            _ => FlashPhase::Waiting,
+        };
+        *s = FlashState { phase, file: Some(label), ..FlashState::default() };
+    }
+    host.cancel.store(false, Ordering::Relaxed);
+    let (cancel, shared) = (host.cancel.clone(), host.state.clone());
+    std::thread::Builder::new()
+        .name("firmware".into())
+        .spawn(move || {
+            let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
+            let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, restart, &cancel, &set)));
+            let failed = match r {
+                Ok(Ok(())) => return,
+                Ok(Err(e)) => e,
+                Err(_) => "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again.".into(),
+            };
+            log::warn!("firmware: {failed}");
+            let cancelled = cancel.load(Ordering::Relaxed);
+            set(&|s| {
+                s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
+                s.message = Some(failed.clone());
+            });
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn run(hub: &Hub, source: Source, port: Option<String>, restart: Option<(u8, String)>, cancel: &AtomicBool, set: &dyn Fn(&dyn Fn(&mut FlashState))) -> Result<(), String> {
+    // Downloaded before anything happens to the board: a failed download leaves it as it was.
+    let apj = match source {
+        Source::File(apj) => apj,
+        Source::Published(build) => {
+            log::info!("firmware: downloading {}", build.url);
+            let apj = manifest::download(&build).map_err(|e| format!("Download failed: {e}. Nothing was written."))?;
+            if cancel.load(Ordering::Relaxed) {
+                return Err("Cancelled. Nothing was written.".into());
+            }
+            if restart.is_some() {
+                set(&|s| s.phase = FlashPhase::Restarting);
+            }
+            apj
+        }
+    };
+    let apj = &apj;
+    let mut ignore: HashSet<String> = find::port_names().into_iter().collect();
+    if let Some((sysid, vehicle_port)) = restart {
+        // Its port comes back as the bootloader's (often under another name).
+        ignore.remove(&vehicle_port);
+        log::info!("firmware: restarting vehicle {sysid} on {vehicle_port} into its bootloader");
+        hub.take_over_link(|hub| match hub.command_long_ack(sysid, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, [3., 0., 0., 0., 0., 0., 0.], RESTART_ANSWER) {
+            // "no answer" is the Hub's: the autopilot may restart before it answers.
+            Ok(_) => Ok(()),
+            Err(e) if e == "no answer" => Ok(()),
+            Err(e) => Err(format!("The autopilot did not restart into its bootloader ({e}). Nothing was written.")),
+        })?;
+    }
+    set(&|s| s.phase = FlashPhase::Waiting);
+    let place = match port {
+        Some(p) => Where::Port(p),
+        None => Where::NewPort { ignore },
+    };
+    let (name, mut serial) = find::wait_for_bootloader(&place, WAIT, cancel, &mut |n| log::info!("firmware: trying {n}"))
+        .map_err(|e| if e == "Cancelled" { "Cancelled. Nothing was written.".to_string() } else { format!("{e}. Plug in the board's USB cable (or press its reset button) while MCS waits. Nothing was written.") })?;
+    log::info!("firmware: bootloader on {name}");
+    set(&|s| s.port = Some(name.clone()));
+    let r = bootloader::flash(&mut serial, apj, cancel, &mut |stage, done, total| {
+        let phase = match stage {
+            FlashStage::Identify => FlashPhase::Identify,
+            FlashStage::Erase => FlashPhase::Erase,
+            FlashStage::Program => FlashPhase::Program,
+            FlashStage::Verify => FlashPhase::Verify,
+            FlashStage::Boot => FlashPhase::Boot,
+        };
+        set(&|s| {
+            s.phase = phase;
+            s.done = done;
+            s.total = total;
+            s.erased |= phase != FlashPhase::Identify;
+        })
+    });
+    match r {
+        Ok(board) => {
+            set(&|s| {
+                s.phase = FlashPhase::Done;
+                s.board = Some(board);
+                s.erased = false;
+            });
+            Ok(())
+        }
+        Err(f) => {
+            set(&|s| s.erased = f.erased);
+            Err(f.message)
+        }
+    }
+}
+
+#[tauri::command]
+pub(crate) async fn firmware_state(host: State<'_, Arc<FirmwareHost>>) -> Result<FlashState, String> {
+    Ok(host.state.lock().unwrap().clone())
+}
+
+/// Stop the update: before the erase the board keeps its firmware; after it, the board stays in
+/// its bootloader until it is flashed.
+#[tauri::command]
+pub(crate) async fn firmware_cancel(host: State<'_, Arc<FirmwareHost>>) -> Result<(), String> {
+    host.cancel.store(true, Ordering::Relaxed);
+    Ok(())
+}

@@ -1,7 +1,7 @@
 // Typed wrappers around the Rust commands (src-tauri/src/lib.rs).
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
+import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FirmwareBuild, FirmwareRelease, FirmwareVehicle, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -178,6 +178,19 @@ export const api = {
   ftpCrc: (at: FtpAt, path: string) => call("ftp_crc", { ...at, path }),
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
+
+  // VEHICLE > Install Firmware (src-tauri/src/firmware.rs): one update at a time, polled by the page.
+  /** What a firmware file (.apj / .px4) is for. */
+  firmwareFileInfo: (path: string) => call("firmware_file_info", { path }),
+  /** ArduPilot's published .apj builds, one per board (the manifest, downloaded at most daily). */
+  firmwareBuilds: (vehicle: FirmwareVehicle, release: FirmwareRelease) => call("firmware_builds", { vehicle, release }),
+  /** Start flashing a file or a published build (downloaded first). `sysid`: the connected
+   *  vehicle, restarted into its bootloader first. `port`: a board already in its bootloader;
+   *  neither: wait for a board to be plugged in. */
+  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, port: string | null, sysid: number | null) =>
+    call("firmware_flash", { path: "path" in from ? from.path : null, build: "build" in from ? from.build : null, port, sysid }),
+  firmwareState: () => call("firmware_state"),
+  firmwareCancel: () => call("firmware_cancel"),
 
   // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
   dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),

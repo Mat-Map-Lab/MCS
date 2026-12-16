@@ -1,0 +1,288 @@
+//! ArduPilot's firmware manifest (https://firmware.ardupilot.org/manifest.json.gz): every published
+//! build. Keys and values as `Tools/scripts/generate_manifest.py` writes them: `vehicletype`
+//! (Copter, Plane, Rover, Sub, Blimp, AntennaTracker, AP_Periph), `platform` (the board),
+//! `mav-type` (HELICOPTER for a Copter heli build), `mav-firmware-version-type` (OFFICIAL from
+//! stable/, BETA, DEV from latest/, STABLE-x.y.z from versioned folders), `format` (apj, bin…),
+//! `board_id` (an .apj's, as an integer), `url`, `git-sha`, `mav-firmware-version`, `brand_name`.
+//!
+//! With the `net` feature (the app; not the mcs-flash tool, which never goes online): the manifest
+//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (the cached copy, however old,
+//! is used when offline). It is ~90 MB of JSON, so it is read as a stream, keeping only what a
+//! caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
+
+use std::io::Read;
+#[cfg(feature = "net")]
+use std::path::PathBuf;
+#[cfg(feature = "net")]
+use std::time::{Duration, SystemTime};
+
+#[cfg(feature = "net")]
+use mcs_net::{self as net, Service};
+use serde::{Deserialize, Serialize};
+
+#[cfg(feature = "net")]
+use crate::apj::{Apj, MAX_IMAGE};
+
+pub const MANIFEST_URL: &str = "https://firmware.ardupilot.org/manifest.json.gz";
+/// How long a downloaded manifest is used before it is fetched again.
+#[cfg(feature = "net")]
+const FRESH: Duration = Duration::from_secs(86_400);
+
+/// One entry of the manifest, with the keys MCS reads.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct Entry {
+    #[serde(default)]
+    pub vehicletype: String,
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default, rename = "git-sha")]
+    pub git_sha: String,
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub format: String,
+    #[serde(default, rename = "mav-type")]
+    pub mav_type: String,
+    /// "OFFICIAL", "BETA", "DEV", "STABLE-4.5.7", "DIRTY".
+    #[serde(default, rename = "mav-firmware-version-type")]
+    pub release: String,
+    #[serde(default, rename = "mav-firmware-version")]
+    pub version: String,
+    /// An integer in .apj entries; anything else is read as none.
+    #[serde(default, deserialize_with = "lenient_u32")]
+    pub board_id: Option<u32>,
+    #[serde(default)]
+    pub brand_name: Option<String>,
+}
+
+fn lenient_u32<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Any {
+        Num(u64),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Any::deserialize(d)? {
+        Any::Num(n) => u32::try_from(n).ok(),
+        Any::Other(_) => None,
+    })
+}
+
+/// Reads a manifest (unpacked) as a stream, handing each entry to `keep`.
+pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
+    use serde::de::{self, DeserializeSeed, Deserializer, MapAccess, SeqAccess, Visitor};
+
+    struct List<'a>(&'a mut dyn FnMut(Entry));
+    impl<'de> Visitor<'de> for List<'_> {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a list of firmware")
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+            while let Some(e) = seq.next_element::<Entry>()? {
+                (self.0)(e);
+            }
+            Ok(())
+        }
+    }
+    impl<'de> DeserializeSeed<'de> for List<'_> {
+        type Value = ();
+        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+            d.deserialize_seq(self)
+        }
+    }
+    struct Top<'a>(&'a mut dyn FnMut(Entry));
+    impl<'de> Visitor<'de> for Top<'_> {
+        type Value = bool;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a firmware manifest")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<bool, A::Error> {
+            let mut found = false;
+            while let Some(k) = map.next_key::<String>()? {
+                if k == "firmware" {
+                    map.next_value_seed(List(&mut *self.0))?;
+                    found = true;
+                } else {
+                    map.next_value::<de::IgnoredAny>()?;
+                }
+            }
+            Ok(found)
+        }
+    }
+    let mut d = serde_json::Deserializer::from_reader(std::io::BufReader::new(json));
+    match d.deserialize_map(Top(keep)) {
+        Ok(true) => Ok(()),
+        Ok(false) => Err("firmware manifest: no firmware list".into()),
+        Err(e) => Err(format!("firmware manifest: {e}")),
+    }
+}
+
+#[cfg(feature = "net")]
+fn cache_dir() -> PathBuf {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MCS").join("firmware")
+}
+
+#[cfg(feature = "net")]
+/// The manifest file (gzip): the copy cached today, else downloaded (the cached copy, however
+/// old, when the download fails).
+pub fn cached() -> Result<PathBuf, String> {
+    let path = cache_dir().join("manifest.json.gz");
+    let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < FRESH);
+    if fresh {
+        return Ok(path);
+    }
+    match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
+        Ok(gz) => {
+            // Keep it only if it reads (a captive portal page must not replace a good copy).
+            let mut n = 0usize;
+            if scan(flate2::read::GzDecoder::new(&gz[..]), &mut |_| n += 1).is_ok() && n > 0 {
+                let _ = std::fs::create_dir_all(cache_dir());
+                let tmp = path.with_extension("part");
+                if std::fs::write(&tmp, &gz).is_ok() {
+                    let _ = std::fs::rename(&tmp, &path);
+                }
+            } else if !path.exists() {
+                return Err("ArduPilot firmware manifest: the download is not a firmware list".into());
+            }
+        }
+        Err(e) if !path.exists() => return Err(format!("ArduPilot firmware manifest: {e}")),
+        Err(e) => log::warn!("firmware manifest: {e}; using the cached copy"),
+    }
+    Ok(path)
+}
+
+#[cfg(feature = "net")]
+/// Scans the cached (or downloaded) manifest.
+pub fn scan_cached(keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
+    let path = cached()?;
+    let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    scan(flate2::read::GzDecoder::new(f), keep)
+}
+
+/// Which firmware a flight controller runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum FirmwareVehicle {
+    Copter,
+    /// Traditional helicopter (a Copter build for heli frames).
+    Heli,
+    Plane,
+    Rover,
+    Sub,
+    Blimp,
+    AntennaTracker,
+}
+
+/// Which release.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum FirmwareRelease {
+    /// The current stable release (manifest "OFFICIAL").
+    Stable,
+    Beta,
+    /// Built from the development branch (manifest "DEV", the latest/ folder).
+    Dev,
+}
+
+/// A published autopilot build (.apj) for one board.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct FirmwareBuild {
+    /// The board's name, e.g. "CubeOrange".
+    pub platform: String,
+    pub board_id: u32,
+    pub brand_name: Option<String>,
+    /// "4.6.2"; empty when the manifest gives none.
+    pub version: String,
+    pub git_sha: String,
+    pub url: String,
+}
+
+/// The vehicle and release of an entry, if it is one MCS offers.
+fn classify(e: &Entry) -> Option<(FirmwareVehicle, FirmwareRelease)> {
+    let vehicle = match e.vehicletype.as_str() {
+        "Copter" if e.mav_type == "HELICOPTER" => FirmwareVehicle::Heli,
+        "Copter" => FirmwareVehicle::Copter,
+        "Plane" => FirmwareVehicle::Plane,
+        "Rover" => FirmwareVehicle::Rover,
+        "Sub" => FirmwareVehicle::Sub,
+        "Blimp" => FirmwareVehicle::Blimp,
+        "AntennaTracker" => FirmwareVehicle::AntennaTracker,
+        _ => return None,
+    };
+    let release = match e.release.as_str() {
+        "OFFICIAL" => FirmwareRelease::Stable,
+        "BETA" => FirmwareRelease::Beta,
+        "DEV" => FirmwareRelease::Dev,
+        _ => return None,
+    };
+    Some((vehicle, release))
+}
+
+/// The .apj builds of `vehicle` / `release` in a manifest scan, one per board, by board name.
+pub fn autopilot_builds(scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<(), String>, vehicle: FirmwareVehicle, release: FirmwareRelease) -> Result<Vec<FirmwareBuild>, String> {
+    let mut out: Vec<FirmwareBuild> = Vec::new();
+    scan_fn(&mut |e| {
+        if e.format != "apj" || e.url.is_empty() || e.platform.is_empty() || classify(&e) != Some((vehicle, release)) {
+            return;
+        }
+        let Some(board_id) = e.board_id else { return };
+        out.push(FirmwareBuild { platform: e.platform, board_id, brand_name: e.brand_name, version: e.version, git_sha: e.git_sha, url: e.url });
+    })?;
+    out.sort_by(|a, b| a.platform.to_lowercase().cmp(&b.platform.to_lowercase()).then(a.url.cmp(&b.url)));
+    out.dedup_by(|a, b| a.platform == b.platform);
+    Ok(out)
+}
+
+#[cfg(feature = "net")]
+/// Downloads a published .apj and checks it is the build the manifest described (its board id).
+pub fn download(build: &FirmwareBuild) -> Result<Apj, String> {
+    let data = net::get(Service::ArduPilotFirmware, &build.url).limit(MAX_IMAGE * 2).bytes().map_err(|e| format!("{}: {e}", build.url))?;
+    let apj = Apj::parse(&data).map_err(|e| format!("{}: {e}", build.url))?;
+    if apj.board_id != build.board_id {
+        return Err(format!("{}: the file is for board id {}, the firmware list says {}", build.url, apj.board_id, build.board_id));
+    }
+    Ok(apj)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MANIFEST: &str = r#"{"format-version": "1.0.0", "firmware": [
+        {"vehicletype": "Copter", "platform": "CubeOrange", "mav-type": "Copter", "mav-firmware-version-type": "OFFICIAL", "format": "apj", "board_id": 140, "url": "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.apj", "mav-firmware-version": "4.6.2", "git-sha": "abc", "brand_name": "CubePilot Cube Orange"},
+        {"vehicletype": "Copter", "platform": "CubeOrange", "mav-type": "Copter", "mav-firmware-version-type": "OFFICIAL", "format": "hex", "url": "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.hex"},
+        {"vehicletype": "Copter", "platform": "CubeOrange", "mav-type": "HELICOPTER", "mav-firmware-version-type": "OFFICIAL", "format": "apj", "board_id": 140, "url": "https://firmware.ardupilot.org/Copter/stable/CubeOrange-heli/arducopter-heli.apj"},
+        {"vehicletype": "Copter", "platform": "MatekH743", "mav-type": "Copter", "mav-firmware-version-type": "BETA", "format": "apj", "board_id": 1013, "url": "https://firmware.ardupilot.org/Copter/beta/MatekH743/arducopter.apj"},
+        {"vehicletype": "Copter", "platform": "Pixhawk1", "mav-type": "Copter", "mav-firmware-version-type": "STABLE-4.5.7", "format": "apj", "board_id": 9, "url": "https://firmware.ardupilot.org/Copter/stable-4.5.7/Pixhawk1/arducopter.apj"},
+        {"vehicletype": "Copter", "platform": "NoBoardId", "mav-type": "Copter", "mav-firmware-version-type": "OFFICIAL", "format": "apj", "url": "https://firmware.ardupilot.org/Copter/stable/NoBoardId/arducopter.apj"},
+        {"vehicletype": "AP_Periph", "platform": "MatekL431-GPS", "mav-type": "CAN_PERIPHERAL", "mav-firmware-version-type": "OFFICIAL", "format": "bin", "url": "x"},
+        {"vehicletype": "Plane", "board_id": "not a number"}
+    ]}"#;
+
+    fn builds(v: FirmwareVehicle, r: FirmwareRelease) -> Vec<FirmwareBuild> {
+        autopilot_builds(|keep| scan(MANIFEST.as_bytes(), keep), v, r).unwrap()
+    }
+
+    #[test]
+    fn picks_apj_builds_by_vehicle_and_release() {
+        let c = builds(FirmwareVehicle::Copter, FirmwareRelease::Stable);
+        assert_eq!(c.len(), 1, "{c:?}");
+        assert_eq!((c[0].platform.as_str(), c[0].board_id, c[0].version.as_str()), ("CubeOrange", 140, "4.6.2"));
+        let h = builds(FirmwareVehicle::Heli, FirmwareRelease::Stable);
+        assert!(h.len() == 1 && h[0].url.contains("-heli"), "{h:?}");
+        let b = builds(FirmwareVehicle::Copter, FirmwareRelease::Beta);
+        assert_eq!(b[0].platform, "MatekH743");
+        assert!(builds(FirmwareVehicle::Plane, FirmwareRelease::Stable).is_empty(), "a board id that is not a number counts as none");
+    }
+
+    #[test]
+    fn a_page_that_is_not_a_manifest_is_refused() {
+        assert!(scan(&b"<html>captive portal</html>"[..], &mut |_| {}).is_err());
+        assert!(scan(&br#"{"other": 1}"#[..], &mut |_| {}).is_err());
+    }
+}

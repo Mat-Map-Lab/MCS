@@ -136,6 +136,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },
   },
   {
+    id: "firmwareFlash", label: "Load firmware onto the flight controller (VEHICLE > Install Firmware)", where: "Vehicle setup",
+    hint: "Erases the board's firmware and writes the file's; the board is out of action until it ends", def: DOUBLE,
+    sample: { label: "Load firmware", confirmLabel: "Load it?", className: "danger" },
+  },
+  {
     id: "canUpdate", label: "Update a CAN node's firmware (VEHICLE > DroneCAN)", where: "Vehicle setup",
     hint: "The device is out of action until the update ends", def: DOUBLE,
     sample: { label: "Update", confirmLabel: "Update it?", className: "danger" },

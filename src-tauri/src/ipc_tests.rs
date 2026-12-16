@@ -110,11 +110,16 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::joystick::joystick_start,
             super::joystick::joystick_stop,
             super::joystick::joystick_state,
+            super::firmware::firmware_file_info,
+            super::firmware::firmware_flash,
+            super::firmware::firmware_state,
+            super::firmware::firmware_cancel,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
         .manage(super::plugin_commands::InFlight::default())
         .manage(super::review::OpenReview::default())
+        .manage(Arc::new(super::firmware::FirmwareHost::default()))
         .build(mock_context(noop_assets()))
         .expect("mock app");
     // Logic functions as the app runs them (not saved to a file in tests).
@@ -1039,4 +1044,74 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     assert_eq!(releases, mcs_joystick::runner::RELEASE_SENDS as usize, "the whole release before the link closed");
     let state = invoke(&webview, "joystick_state", json!({})).unwrap();
     assert_eq!(state["active"], Value::Null);
+}
+
+/// An .apj file: the image zlib-wrapped as stored (uncompressed) blocks, base64-encoded.
+fn apj_file(dir: &std::path::Path, board_id: u32, image: &[u8]) -> String {
+    let mut z = vec![0x78, 0x01];
+    let chunks: Vec<&[u8]> = image.chunks(65535).collect();
+    for (i, c) in chunks.iter().enumerate() {
+        z.push(u8::from(i + 1 == chunks.len()));
+        let n = c.len() as u16;
+        z.extend(n.to_le_bytes());
+        z.extend((!n).to_le_bytes());
+        z.extend_from_slice(c);
+    }
+    let (mut a, mut b) = (1u32, 0u32);
+    for &x in image {
+        a = (a + x as u32) % 65521;
+        b = (b + a) % 65521;
+    }
+    z.extend(((b << 16) | a).to_be_bytes());
+    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut b64 = String::new();
+    for c in z.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            b64.push(if i <= c.len() { A[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    let path = dir.join(format!("fw-{board_id}.apj"));
+    std::fs::write(&path, format!(r#"{{"board_id": {board_id}, "summary": "TestBoard", "version": "0.1", "image": "{b64}"}}"#)).unwrap();
+    path.to_string_lossy().into_owned()
+}
+
+/// VEHICLE > Install Firmware: what the page shows about a file, and the refusals it relies on
+/// (armed, a link that is not USB), each before anything starts.
+#[test]
+fn firmware_commands_check_before_starting() {
+    let (_app, webview, hub, port) = app();
+    let dir = std::env::temp_dir().join("mcs-ipc-tests").join(format!("firmware-{port}"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = apj_file(&dir, 140, &[0x5a; 5000]);
+
+    let info = invoke(&webview, "firmware_file_info", json!({ "path": path })).unwrap();
+    assert_eq!((info["boardId"].clone(), info["size"].clone(), info["summary"].clone()), (json!(140), json!(5000), json!("TestBoard")));
+    let bad = dir.join("bad.apj");
+    std::fs::write(&bad, "{}").unwrap();
+    let e = invoke(&webview, "firmware_file_info", json!({ "path": bad.to_str().unwrap() })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("board_id"), "{e}");
+
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    // Connected over UDP: firmware goes over the board's USB cable.
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("USB"), "{e}");
+    // Armed: refused first.
+    let armed = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED | MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED,
+        ..match heartbeat() {
+            MavMessage::HEARTBEAT(h) => h,
+            _ => unreachable!(),
+        }
+    });
+    let header = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    assert!(wait_until(Duration::from_secs(3), || {
+        v.send(&header, &armed).unwrap();
+        hub.vehicle_snapshot(1).is_some_and(|s| s.armed)
+    }));
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1 })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("armed"), "{e}");
+    // Nothing started.
+    assert_eq!(invoke(&webview, "firmware_state", json!({})).unwrap()["phase"], json!("idle"));
 }

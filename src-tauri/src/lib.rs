@@ -10,6 +10,7 @@
 
 mod config;
 mod dronecan;
+mod firmware;
 mod ftp;
 #[cfg(test)]
 mod ipc_tests;
@@ -864,6 +865,7 @@ pub fn run() {
         .manage(plugin_services::Services::default())
         .manage(plugin_commands::InFlight::default())
         .manage(Arc::new(dronecan::DroneCanHost::default()))
+        .manage(Arc::new(firmware::FirmwareHost::default()))
         .manage(review::OpenReview::default())
         .setup(move |app| {
             startup::mark("rust:setup");
@@ -935,6 +937,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             list_ports,
+            firmware::firmware_file_info,
+            firmware::firmware_builds,
+            firmware::firmware_flash,
+            firmware::firmware_state,
+            firmware::firmware_cancel,
             connect,
             disconnect,
             link_status,

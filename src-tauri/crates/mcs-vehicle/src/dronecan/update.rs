@@ -15,10 +15,10 @@
 
 use std::collections::HashMap;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use mcs_net::{self as net, Service};
 use serde::Serialize;
@@ -29,7 +29,6 @@ use super::session::{CanMode, CanUpdatePhase, CanUpdateState, Session};
 /// The app descriptor signatures AP_Periph images carry (two byte orders), followed by the
 /// image CRC-64.
 const APP_DESCRIPTORS: [[u8; 8]; 2] = [[0xd7, 0xe4, 0xf7, 0xba, 0xd0, 0x0f, 0x9b, 0xee], [0x40, 0xa2, 0xe4, 0xf1, 0x64, 0x68, 0x91, 0x06]];
-const MANIFEST_URL: &str = "https://firmware.ardupilot.org/manifest.json.gz";
 /// Largest image accepted.
 const MAX_IMAGE: u64 = 16 << 20;
 
@@ -42,33 +41,6 @@ pub fn image_crc(image: &[u8]) -> Option<u64> {
         }
     }
     None
-}
-
-fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
-    let val = |c: u8| -> Option<u32> {
-        Some(match c {
-            b'A'..=b'Z' => c - b'A',
-            b'a'..=b'z' => c - b'a' + 26,
-            b'0'..=b'9' => c - b'0' + 52,
-            b'+' | b'-' => 62,
-            b'/' | b'_' => 63,
-            _ => return None,
-        } as u32)
-    };
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let (mut acc, mut bits) = (0u32, 0);
-    for c in s.bytes() {
-        if c == b'=' || c.is_ascii_whitespace() {
-            continue;
-        }
-        acc = (acc << 6) | val(c).ok_or("bad base64")?;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((acc >> bits) as u8);
-        }
-    }
-    Ok(out)
 }
 
 /// The firmware image in a file: a `.bin` as it is, an `.apj` (JSON, the image zlib-compressed
@@ -84,13 +56,9 @@ pub fn load_image(path: &Path) -> Result<Vec<u8>, String> {
     Ok(data)
 }
 
+/// The image in an `.apj` (shared with flight-controller flashing: `mcs_firmware::apj`).
 pub fn apj_image(data: &[u8]) -> Result<Vec<u8>, String> {
-    let j: serde_json::Value = serde_json::from_slice(data).map_err(|e| format!("not an .apj file ({e})"))?;
-    let b64 = j.get("image").and_then(|v| v.as_str()).ok_or("the .apj has no image")?;
-    let z = base64_decode(b64)?;
-    let mut out = Vec::new();
-    flate2::read::ZlibDecoder::new(&z[..]).take(MAX_IMAGE).read_to_end(&mut out).map_err(|e| format!("the .apj image is damaged ({e})"))?;
-    Ok(out)
+    mcs_firmware::apj::Apj::parse(data).map(|a| a.image)
 }
 
 /// The service a firmware address belongs to: CubePilot's server, else ArduPilot's (the offers
@@ -128,101 +96,24 @@ pub struct PeriphBuild {
 }
 
 /// The AP_Periph `.bin` builds of a manifest (`manifest.json`, already unpacked), read as a
-/// stream: the whole manifest is ~90 MB of JSON.
+/// stream (`mcs_firmware::manifest`).
 pub fn periph_builds(json: impl Read) -> Result<Vec<PeriphBuild>, String> {
-    use serde::Deserialize;
-    use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
-
-    #[derive(Deserialize)]
-    struct Entry {
-        #[serde(default)]
-        vehicletype: String,
-        #[serde(default)]
-        platform: String,
-        #[serde(default, rename = "git-sha")]
-        git_sha: String,
-        #[serde(default)]
-        url: String,
-        #[serde(default)]
-        format: String,
-        #[serde(default, rename = "mav-type")]
-        mav_type: String,
-        #[serde(default, rename = "mav-firmware-version-type")]
-        release: String,
-        #[serde(default, rename = "mav-firmware-version")]
-        version: String,
-    }
-    struct Builds(Vec<PeriphBuild>);
-    impl<'de> Visitor<'de> for Builds {
-        type Value = Vec<PeriphBuild>;
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("a list of firmware")
-        }
-        fn visit_seq<A: SeqAccess<'de>>(mut self, mut seq: A) -> Result<Self::Value, A::Error> {
-            while let Some(e) = seq.next_element::<Entry>()? {
-                if e.vehicletype == "AP_Periph" && e.format == "bin" && e.mav_type == "CAN_PERIPHERAL" {
-                    self.0.push(PeriphBuild { platform: e.platform, git_sha: e.git_sha, url: e.url, version: e.version, release: e.release });
-                }
-            }
-            Ok(self.0)
-        }
-    }
-    struct Firmware;
-    impl<'de> de::DeserializeSeed<'de> for Firmware {
-        type Value = Vec<PeriphBuild>;
-        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-            d.deserialize_seq(Builds(Vec::new()))
-        }
-    }
-    struct Top;
-    impl<'de> Visitor<'de> for Top {
-        type Value = Vec<PeriphBuild>;
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("a firmware manifest")
-        }
-        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-            let mut out = Vec::new();
-            while let Some(k) = map.next_key::<String>()? {
-                if k == "firmware" {
-                    out = map.next_value_seed(Firmware)?;
-                } else {
-                    map.next_value::<de::IgnoredAny>()?;
-                }
-            }
-            Ok(out)
-        }
-    }
-    let mut d = serde_json::Deserializer::from_reader(std::io::BufReader::new(json));
-    d.deserialize_map(Top).map_err(|e| format!("firmware manifest: {e}"))
+    let mut out = Vec::new();
+    mcs_firmware::manifest::scan(json, &mut |e| keep_periph(e, &mut out))?;
+    Ok(out)
 }
 
-fn cache_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MCS").join("firmware")
+fn keep_periph(e: mcs_firmware::manifest::Entry, out: &mut Vec<PeriphBuild>) {
+    if e.vehicletype == "AP_Periph" && e.format == "bin" && e.mav_type == "CAN_PERIPHERAL" {
+        out.push(PeriphBuild { platform: e.platform, git_sha: e.git_sha, url: e.url, version: e.version, release: e.release });
+    }
 }
 
-/// The AP_Periph builds of ArduPilot's manifest: the copy cached today, else downloaded (the
-/// cached copy, however old, when offline).
+/// The AP_Periph builds of ArduPilot's manifest (cached a day; `mcs_firmware::manifest::cached`).
 pub fn manifest() -> Result<Vec<PeriphBuild>, String> {
-    let path = cache_dir().join("manifest.json.gz");
-    let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < Duration::from_secs(86_400));
-    if !fresh {
-        match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
-            Ok(gz) => {
-                // Keep it only if it reads (a captive portal page must not replace a good copy).
-                if periph_builds(flate2::read::GzDecoder::new(&gz[..])).is_ok_and(|b| !b.is_empty()) {
-                    let _ = std::fs::create_dir_all(cache_dir());
-                    let tmp = path.with_extension("part");
-                    if std::fs::write(&tmp, &gz).is_ok() {
-                        let _ = std::fs::rename(&tmp, &path);
-                    }
-                }
-            }
-            Err(e) if !path.exists() => return Err(format!("ArduPilot firmware manifest: {e}")),
-            Err(e) => log::warn!("firmware manifest: {e}; using the cached copy"),
-        }
-    }
-    let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    periph_builds(flate2::read::GzDecoder::new(f))
+    let mut out = Vec::new();
+    mcs_firmware::manifest::scan_cached(&mut |e| keep_periph(e, &mut out))?;
+    Ok(out)
 }
 
 /// The AP_Periph build for a node name (its platform ends the name), of release `release`.

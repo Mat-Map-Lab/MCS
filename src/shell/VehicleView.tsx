@@ -24,6 +24,7 @@ const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then(
 import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
 import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), <div className="panel-empty">Loading…</div>).component;
+const InstallFirmware = lazyRetry(() => import("../vehicle/InstallFirmware").then((m) => m.InstallFirmware), <div className="panel-empty">Loading…</div>).component;
 const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) => m.VehicleFiles), <div className="panel-empty">Loading…</div>).component;
 
 interface VehiclePage {
@@ -37,9 +38,10 @@ interface VehiclePage {
   notInDemo?: "page" | "calibration" | "motorTest";
 }
 
-// Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the
+// Mission Planner's order (Initial Setup > Install Firmware, Mandatory Hardware, then Optional Hardware), then the
 // pages for any vehicle (PX4 and other components too): parameters, CAN devices and files.
 const PAGES: VehiclePage[] = [
+  { id: "firmware", label: "Install Firmware", description: "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB", page: () => <InstallFirmware />, notInDemo: "page" },
   { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration />, notInDemo: "calibration" },
   { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration />, notInDemo: "calibration" },
   { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration />, notInDemo: "calibration" },
@@ -58,7 +60,7 @@ const closed = (p: VehiclePage) => DEMO && p.notInDemo === "page";
 
 export function VehicleView() {
   const [current, setCurrent] = useSetting<string>("vehicle.page", "accel");
-  const page = PAGES.find((p) => p.id === current && !closed(p)) ?? PAGES[0];
+  const page = PAGES.find((p) => p.id === current && !closed(p)) ?? PAGES.find((p) => !closed(p)) ?? PAGES[0];
   const Page = page.page;
   // Each page's calibration status from the autopilot's parameters.
   const params = useThrottledStore(paramStore, 500);

@@ -2174,8 +2174,10 @@ dependencies = [
 name = "mcs"
 version = "0.6.0"
 dependencies = [
+ "flate2",
  "log",
  "mcs-dataflash",
+ "mcs-firmware",
  "mcs-joystick",
  "mcs-logic",
  "mcs-map",
@@ -2212,6 +2214,27 @@ dependencies = [
  "mcs-mission",
  "serde",
  "ts-rs",
+]
+
+[[package]]
+name = "mcs-firmware"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "log",
+ "mcs-net",
+ "serde",
+ "serde_json",
+ "serialport",
+ "ts-rs",
+]
+
+[[package]]
+name = "mcs-flash"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "mcs-firmware",
 ]
 
 [[package]]
@@ -2305,6 +2328,7 @@ dependencies = [
  "log",
  "mavlink",
  "mcs-dataflash",
+ "mcs-firmware",
  "mcs-mission",
  "mcs-net",
  "mcs-util",
