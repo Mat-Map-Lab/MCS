@@ -1,16 +1,17 @@
 // Detail panels opened from the HUD's clickable widgets: pre-arm failures, EKF and vibration.
 // Ordinary dock panels (DATA screen), so they move, tab, split or pop out like any other.
 // Text panels, so they refresh at a few Hz (useThrottledStore), not every telemetry frame.
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "../../core/api";
 import { useThrottledStore } from "../../core/store";
-import { messagesStore, vehicleStore } from "../../core/telemetry";
+import { type LogMessage, messagesStore, vehicleStore } from "../../core/telemetry";
 import { terrainNote } from "./terrainNote";
 
-/** ArduPilot repeats pre-arm failures every 30 s while disarmed; keep a little longer. */
-const PREARM_WINDOW_MS = 60_000;
 /** While the panel is open, ask the autopilot to re-run its checks this often. */
 const PREARM_RECHECK_MS = 5_000;
+/** A failure shows this long after it was last reported. The panel re-runs the checks every
+ *  5 s, so one still failing is reported again well within it; one that cleared drops out. */
+export const PREARM_WINDOW_MS = 15_000;
 
 function DetailPanel(props: { toolbar?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -24,6 +25,24 @@ function DetailPanel(props: { toolbar?: React.ReactNode; children: React.ReactNo
 /** Messages that differ only in measured values ("heater temp low (33.8 < 40)") are one item.
  *  Small whole numbers are kept: they are instance numbers ("Compass 2", "GPS 1", "IMU3"). */
 const sameKind = (text: string) => text.replace(/-?\d+\.\d+|-?\d{2,}/g, "#");
+
+/** Distinct "PreArm: …" messages from this vehicle reported in the last PREARM_WINDOW_MS,
+ *  newest first, without the "PreArm:" prefix. `messages` is newest first. */
+export function recentPrearmFailures(messages: readonly LogMessage[], sysid: number | undefined, now: number) {
+  const cutoff = now - PREARM_WINDOW_MS;
+  const seen = new Set<string>();
+  const out: { text: string; time: number }[] = [];
+  for (const m of messages) {
+    if (m.time < cutoff) break;
+    if (m.source !== "vehicle" || m.sysid !== sysid || !/^prearm/i.test(m.text)) continue;
+    const text = m.text.replace(/^prearm:?\s*/i, "");
+    // Newest first, so the first of each kind is the latest (e.g. the current temperature).
+    if (seen.has(sameKind(text))) continue;
+    seen.add(sameKind(text));
+    out.push({ text, time: m.time });
+  }
+  return out;
+}
 
 export function PrearmPanel() {
   const v = useThrottledStore(vehicleStore, 250);
@@ -42,22 +61,14 @@ export function PrearmPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canCheck, sysid]);
 
-  // Distinct recent "PreArm: …" messages from this vehicle, newest first.
-  const failures = useMemo(() => {
-    const cutoff = Date.now() - PREARM_WINDOW_MS;
-    const seen = new Set<string>();
-    const out: { text: string; time: number }[] = [];
-    for (const m of messages) {
-      if (m.time < cutoff) break;
-      if (m.source !== "vehicle" || m.sysid !== sysid || !/^prearm/i.test(m.text)) continue;
-      const text = m.text.replace(/^prearm:?\s*/i, "");
-      // Newest first, so the first of each kind is the latest (e.g. the current temperature).
-      if (seen.has(sameKind(text))) continue;
-      seen.add(sameKind(text));
-      out.push({ text, time: m.time });
-    }
-    return out;
-  }, [messages, sysid]);
+  // Re-filter every second too, so a failure that stops being reported drops out on time even
+  // when no new message arrives.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const failures = useMemo(() => recentPrearmFailures(messages, sysid, now), [messages, sysid, now]);
 
   let body: React.ReactNode;
   if (!v) body = <p className="muted">No vehicle connected.</p>;
