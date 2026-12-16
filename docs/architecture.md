@@ -40,8 +40,8 @@ whose name it fits; if none fits, ask before stretching one or adding a crate:
 | `mcs-plugin` | plugins: programs outside MCS that it starts, supervises and serves pages for | `mcs-util` |
 | `mcs-dataflash` | reading ArduPilot DataFlash logs (.bin): the index, fields' values, thinning for a graph, line fits; the mission in a log (CMD) as plan rows | `mcs-mission` |
 | `mcs-joystick` | joystick / gamepad control: reading game controllers (XInput, raw HID), axis → channel arithmetic, the sender's thread and safety rules; no MAVLink (the Hub builds the messages) | nothing of ours |
-| `mcs-firmware` | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, a fake bootloader for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`) |
-| `mcs-flash` | the `mcs-flash` command-line tool: flash a board from a firmware file (only arguments and printing here); never online | `mcs-firmware` (without `net`) |
+| `mcs-firmware` | flashing flight controllers: firmware files (.apj, .px4), the USB bootloader protocol, finding the bootloader's port, ArduPilot's firmware manifest, installing a bootloader through the STM32's DFU mode (nusb), fakes for tests; no MAVLink | `mcs-net` only with its `net` feature (downloads; off for `mcs-flash`) |
+| `mcs-flash` | the `mcs-flash` command-line tool: flash a board from a firmware file, or install a bootloader through DFU (only arguments and printing here); never online | `mcs-firmware` (without `net`) |
 | `mcs` (`src-tauri/src`) | the Tauri app: commands, events, the telemetry pump, Windows integration (keep awake) | all of them but `mcs-web` |
 | `mcs-web` | the web planner's Rust side (WebAssembly): `mcs-mission` for the browser | `mcs-mission` |
 | `mcs-convert` | the `mcs-convert` command-line tool: plan files between formats (`mcs-mission` `convert`; only arguments and files here); reads the mission in a .bin or .tlog | `mcs-mission`, `mcs-dataflash`, `mcs-vehicle` |
@@ -118,7 +118,7 @@ src-tauri/crates/mcs-mission/   mission data, no I/O (so it also runs as WebAsse
   src/convert.rs        any plan format read into a PlanFile and written from one (mcs-convert, tests)
   src/qgcplan.rs        QGroundControl .plan read / write (from QGC's file format docs; gaps noted there)
 src-tauri/crates/mcs-convert/  mcs-convert.exe: `mcs-convert <in> <out>`, `info`, `validate` (--help); also reads .bin / .tlog; tests/cli.rs
-src-tauri/crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `ports` (--help); tests/cli.rs
+src-tauri/crates/mcs-flash/  mcs-flash.exe: `mcs-flash <file.apj>`, `info`, `identify`, `bootloader <file_bl.bin>`, `ports` (--help); tests/cli.rs
 src-tauri/bin-bundle/   the command-line tools, built by scripts/build-tools.mjs, installed as <install folder>/bin
 src-tauri/crates/mcs-web/   the web planner's Rust side: mcs-mission as WebAssembly (scripts/build-wasm.mjs),
                         a plain JSON interface (mcs_alloc / mcs_call / mcs_answer / mcs_free) called by src/web/wasm.ts
@@ -264,6 +264,11 @@ src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bo
                         release / board, AP_Periph for DroneCAN); `net` feature: the daily cache, downloads
   src/fake.rs           a bootloader in memory for tests (faults: failed erase, flipped bit, pulled cable);
                         tests/flash.rs
+  src/dfu.rs            installing a bootloader through the STM32 ROM's DFU mode (AN3156's DfuSe): checks
+                        the file is one, erases only its pages, writes, reads back and compares, then leaves
+  src/dfu_usb.rs        the DFU device over USB (nusb): finding it, its driver on Windows (WinUSB), its flash
+  src/fake_dfu.rs       an STM32 in DFU mode for tests (faults: read protection, failed erase, flipped bit,
+                        pulled cable); tests/dfu.rs
 src-tauri/crates/mcs-plugin/  plugins, nothing vehicle- or map-side (the app gives them their inputs)
   src/run.rs            Supervisor: a plugin process with no window, below-normal priority, in the job object,
                         time limit, cancel, output read on its own threads (lines capped)

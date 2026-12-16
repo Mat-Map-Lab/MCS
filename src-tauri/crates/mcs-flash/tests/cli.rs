@@ -64,8 +64,16 @@ fn exit_codes() {
     let o = run(&d, &["bad.apj", "--wait", "0"]);
     assert_eq!(o.status.code(), Some(1), "a bad file fails before any port is touched");
     assert!(text(&o.stderr).contains("board_id"), "{}", text(&o.stderr));
+    // A file that isn't a bootloader is refused before any USB device is looked for.
+    let o = run(&d, &["bootloader", "bad.apj", "--wait", "0"]);
+    assert_eq!(o.status.code(), Some(1));
+    assert!(text(&o.stderr).contains("_bl.bin"), "{}", text(&o.stderr));
+    std::fs::write(d.join("bl.hex"), ":020000040800F2\n").unwrap();
+    let o = run(&d, &["bootloader", "bl.hex", "--wait", "0"]);
+    assert!(text(&o.stderr).contains("Intel HEX"), "{}", text(&o.stderr));
     let o = run(&d, &["--help"]);
     assert!(o.status.success() && text(&o.stdout).contains("mcs-flash"));
+    assert!(text(&o.stdout).contains("DFU mode"));
 }
 
 /// The tool never goes online (user decision): no dependency on the gate for outside requests,

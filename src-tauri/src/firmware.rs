@@ -9,6 +9,12 @@
 //! then lets go of the port (no auto-reconnect) and waits for the bootloader's port. Refused while
 //! armed. Without a vehicle, it waits for a board to be plugged in, or uses the port the user
 //! named (a board already in its bootloader).
+//!
+//! A bootloader goes on through the chip's own USB DFU mode (`firmware_install_bootloader`,
+//! mcs-firmware's `dfu`): ArduPilot's published `<board>_bl.bin`, or a file. It runs with the same
+//! state, cancel and thread as a firmware update (`job` says which), waiting for a board in DFU
+//! mode to appear. Updating the bootloader of a running ArduPilot is a setup command
+//! (`SetupCommand::FlashBootloader`).
 
 use std::collections::{HashMap, HashSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -19,6 +25,8 @@ use std::time::{Duration, SystemTime};
 
 use mcs_firmware::apj::Apj;
 use mcs_firmware::bootloader::{self, BoardInfo, FlashStage};
+use mcs_firmware::dfu;
+use mcs_firmware::dfu_usb::{self, DfuDevice};
 use mcs_firmware::find::{self, Where};
 use mcs_firmware::manifest::{self, FirmwareBuild, FirmwareRelease, FirmwareVehicle};
 use mcs_vehicle::hub::Hub;
@@ -34,6 +42,18 @@ const WAIT: Duration = Duration::from_secs(60);
 /// The autopilot's answer to the restart; it may restart before it answers.
 const RESTART_ANSWER: Duration = Duration::from_secs(3);
 
+/// What is being written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum FlashJob {
+    /// Firmware, through the board's bootloader.
+    #[default]
+    Firmware,
+    /// A bootloader, through the chip's DFU mode.
+    Bootloader,
+}
+
 /// Where an update is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -44,15 +64,16 @@ pub enum FlashPhase {
     Downloading,
     /// Restarting the connected autopilot into its bootloader.
     Restarting,
-    /// Waiting for the bootloader's port (plug the board in, or it is restarting).
+    /// Waiting for the bootloader's port (plug the board in, or it is restarting), or for a board
+    /// in DFU mode.
     Waiting,
     /// Reading what board it is, checking the file fits.
     Identify,
     Erase,
     Program,
-    /// Comparing the board's CRC of its flash with the file's.
+    /// Comparing the board's CRC of its flash with the file's (a bootloader: reading it back).
     Verify,
-    /// Starting the new firmware.
+    /// Starting the new firmware (a bootloader: leaving DFU mode).
     Boot,
     Done,
     Failed,
@@ -70,6 +91,7 @@ impl FlashPhase {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct FlashState {
+    pub job: FlashJob,
     pub phase: FlashPhase,
     /// The firmware file's name.
     pub file: Option<String>,
@@ -90,7 +112,7 @@ pub struct FlashState {
 
 impl Default for FlashState {
     fn default() -> Self {
-        FlashState { phase: FlashPhase::Idle, file: None, port: None, board: None, done: 0, total: 0, message: None, erased: false }
+        FlashState { job: FlashJob::Firmware, phase: FlashPhase::Idle, file: None, port: None, board: None, done: 0, total: 0, message: None, erased: false }
     }
 }
 
@@ -290,26 +312,136 @@ fn run(hub: &Hub, source: Source, port: Option<String>, restart: Option<(u8, Str
         .map_err(|e| if e == "Cancelled" { "Cancelled. Nothing was written.".to_string() } else { format!("{e}. Plug in the board's USB cable (or press its reset button) while MCS waits. Nothing was written.") })?;
     log::info!("firmware: bootloader on {name}");
     set(&|s| s.port = Some(name.clone()));
-    let r = bootloader::flash(&mut serial, apj, cancel, &mut |stage, done, total| {
-        let phase = match stage {
-            FlashStage::Identify => FlashPhase::Identify,
-            FlashStage::Erase => FlashPhase::Erase,
-            FlashStage::Program => FlashPhase::Program,
-            FlashStage::Verify => FlashPhase::Verify,
-            FlashStage::Boot => FlashPhase::Boot,
-        };
-        set(&|s| {
-            s.phase = phase;
-            s.done = done;
-            s.total = total;
-            s.erased |= phase != FlashPhase::Identify;
-        })
-    });
+    let r = bootloader::flash(&mut serial, apj, cancel, &mut |stage, done, total| progress(set, stage, done, total));
     match r {
         Ok(board) => {
             set(&|s| {
                 s.phase = FlashPhase::Done;
                 s.board = Some(board);
+                s.erased = false;
+            });
+            Ok(())
+        }
+        Err(f) => {
+            set(&|s| s.erased = f.erased);
+            Err(f.message)
+        }
+    }
+}
+
+/// Shows a stage of `bootloader::flash` or `dfu::install`.
+fn progress(set: &dyn Fn(&dyn Fn(&mut FlashState)), stage: FlashStage, done: u64, total: u64) {
+    let phase = match stage {
+        FlashStage::Identify => FlashPhase::Identify,
+        FlashStage::Erase => FlashPhase::Erase,
+        FlashStage::Program => FlashPhase::Program,
+        FlashStage::Verify => FlashPhase::Verify,
+        FlashStage::Boot => FlashPhase::Boot,
+    };
+    set(&|s| {
+        s.phase = phase;
+        s.done = done;
+        s.total = total;
+        s.erased |= phase != FlashPhase::Identify;
+    })
+}
+
+/// Boards in the chip's DFU mode now, with what keeps MCS from using each (Windows: no WinUSB
+/// driver).
+#[tauri::command]
+pub(crate) async fn firmware_dfu_devices() -> Result<Vec<DfuDevice>, String> {
+    tauri::async_runtime::spawn_blocking(dfu_usb::devices).await.map_err(|e| e.to_string())?
+}
+
+/// Install a bootloader through the chip's DFU mode: the file `path` (a `_bl.bin`), or ArduPilot's
+/// published one for the board `platform` (downloaded first). Waits for a board in DFU mode.
+/// Progress in `firmware_state`.
+#[tauri::command]
+pub(crate) async fn firmware_install_bootloader(host: State<'_, Arc<FirmwareHost>>, path: Option<String>, platform: Option<String>) -> Result<(), String> {
+    let (source, label) = match (path, platform) {
+        (Some(path), None) => {
+            let p = path.clone();
+            let image = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<u8>, String> {
+                let data = std::fs::read(&p).map_err(|e| format!("{p}: {e}"))?;
+                dfu::check_image(&data)?;
+                Ok(data)
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            (Ok(image), file_name(&path))
+        }
+        (None, Some(platform)) => {
+            let label = format!("{platform}_bl.bin");
+            (Err(platform), label)
+        }
+        _ => return Err("Choose a bootloader file or a board.".into()),
+    };
+    {
+        let mut s = host.state.lock().unwrap();
+        if s.phase.running() {
+            return Err("A firmware update is already running.".into());
+        }
+        let phase = if source.is_ok() { FlashPhase::Waiting } else { FlashPhase::Downloading };
+        *s = FlashState { job: FlashJob::Bootloader, phase, file: Some(label), ..FlashState::default() };
+    }
+    host.cancel.store(false, Ordering::Relaxed);
+    let (cancel, shared) = (host.cancel.clone(), host.state.clone());
+    std::thread::Builder::new()
+        .name("bootloader".into())
+        .spawn(move || {
+            let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
+            let r = catch_unwind(AssertUnwindSafe(|| run_dfu(source, &cancel, &set)));
+            let failed = match r {
+                Ok(Ok(())) => return,
+                Ok(Err(e)) => e,
+                Err(_) => "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again.".into(),
+            };
+            log::warn!("bootloader: {failed}");
+            let cancelled = cancel.load(Ordering::Relaxed);
+            set(&|s| {
+                s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
+                s.message = Some(failed.clone());
+            });
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// `source`: the image, or the board whose published bootloader to download.
+fn run_dfu(source: Result<Vec<u8>, String>, cancel: &AtomicBool, set: &dyn Fn(&dyn Fn(&mut FlashState))) -> Result<(), String> {
+    let image = match source {
+        Ok(image) => image,
+        Err(platform) => {
+            log::info!("bootloader: downloading {platform}'s");
+            let image = manifest::download_bootloader(&platform).map_err(|e| format!("Download failed: {e}. Nothing was written."))?;
+            set(&|s| s.phase = FlashPhase::Waiting);
+            image
+        }
+    };
+    // Wait for a board in DFU mode (it shows only while plugged in with BOOT held).
+    let start = std::time::Instant::now();
+    loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("Cancelled. Nothing was written.".into());
+        }
+        let found = dfu_usb::devices()?;
+        if let Some(p) = found.iter().find_map(|d| d.problem.clone()) {
+            return Err(format!("{}. Nothing was written.", p.trim_end_matches('.')));
+        }
+        if !found.is_empty() {
+            break;
+        }
+        if start.elapsed() > WAIT {
+            return Err("No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written.".into());
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let (mut usb, target) = dfu_usb::open().map_err(|e| format!("{}. Nothing was written.", e.trim_end_matches('.')))?;
+    set(&|s| s.port = Some("DFU".into()));
+    match dfu::install(&mut usb, &target, &image, cancel, &mut |stage, done, total| progress(set, stage, done, total)) {
+        Ok(()) => {
+            set(&|s| {
+                s.phase = FlashPhase::Done;
                 s.erased = false;
             });
             Ok(())

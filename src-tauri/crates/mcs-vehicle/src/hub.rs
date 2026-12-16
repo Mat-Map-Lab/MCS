@@ -1053,6 +1053,9 @@ impl Hub {
         if armed && command.needs_disarmed() {
             return Err("the vehicle is armed: disarm it first".into());
         }
+        if command == SetupCommand::FlashBootloader && matches!(firmware, Firmware::Px4 | Firmware::Unknown) {
+            return Err("only ArduPilot can update its own bootloader".into());
+        }
         let Some((cmd, p)) = command.command_long() else {
             // RcFast: ArduPilot's RC_CHANNELS stream rate (PX4 streams them already).
             let SetupCommand::RcFast { fast } = command else { unreachable!() };

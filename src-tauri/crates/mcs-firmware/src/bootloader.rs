@@ -13,9 +13,9 @@
 //! keeps the image's first words in RAM until BOOT and will not start an image without them, so
 //! an update that stops part way leaves the board in its bootloader, ready to be flashed again.
 //!
-//! Not supported yet: boards whose firmware has an external flash image (`extf_image`), and
-//! flashing the bootloader itself (never done here: that one can leave a board unrecoverable over
-//! USB).
+//! Not supported yet: boards whose firmware has an external flash image (`extf_image`). The
+//! bootloader itself is never written through this protocol: see [`crate::dfu`] (the chip's own
+//! DFU mode, which can't be erased) and the autopilot's own update (MAV_CMD_FLASH_BOOTLOADER).
 
 use std::io::{self, Read, Write};
 use std::sync::atomic::{AtomicBool, Ordering};

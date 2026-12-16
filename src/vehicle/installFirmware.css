@@ -3,3 +3,4 @@
 .install-firmware .fw-status { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-width: 900px; }
 .install-firmware .fw-bar { display: block; height: 8px; max-width: 400px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
 .install-firmware .fw-bar > span { display: block; height: 100%; background: var(--accent); }
+.install-firmware .fw-sub { margin: 12px 0 4px; font-size: 1em; color: var(--text); }

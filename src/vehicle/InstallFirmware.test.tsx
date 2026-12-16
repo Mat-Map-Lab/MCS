@@ -1,13 +1,14 @@
 // VEHICLE > Install Firmware: what it sends to Rust for each source (a published build, a file)
 // and each way of finding the board, the parameter copy before an update, what blocks the
-// button, and the progress it shows.
+// button, and the progress it shows. The bootloader: the autopilot's own update, and an install
+// through the chip's DFU mode.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FirmwareBuild, FirmwareFileInfo, FlashState } from "../core/types";
 import { type App, startApp, vehicle } from "../test/harness";
 
 const INFO: FirmwareFileInfo = { boardId: 140, boardRevision: 0, summary: "CubeOrange", gitIdentity: "d9c5097c", size: 1_500_000, externalFlash: false };
-const IDLE: FlashState = { phase: "idle", file: null, port: null, board: null, done: 0, total: 0, message: null, erased: false };
+const IDLE: FlashState = { job: "firmware", phase: "idle", file: null, port: null, board: null, done: 0, total: 0, message: null, erased: false };
 
 const BUILDS: FirmwareBuild[] = [
   { platform: "CubeOrange", boardId: 140, brandName: "CubePilot Cube Orange", version: "4.6.2", gitSha: "abc", url: "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.apj" },
@@ -162,5 +163,91 @@ describe("Install Firmware: from a file", () => {
     s = { ...s, phase: "failed", message: "The board's flash does not match the file. The board's old firmware was erased and it stays in its bootloader (it cannot start a partial image): flash it again." };
     await waitFor(() => expect(screen.getByText(/stays in its bootloader/)).toHaveClass("bad-text"));
     expect(screen.queryByText("Cancel")).toBeNull();
+  });
+});
+
+describe("Install Firmware: bootloader", () => {
+  const DFU = { product: "STM32  BOOTLOADER", serial: "3577", driver: "WinUSB", problem: null };
+
+  async function openBl(opts: { connected?: boolean; dfu?: () => unknown; state?: () => FlashState; setup?: () => string | Error } = {}) {
+    app = await startApp({
+      connected: opts.connected ?? false,
+      reply: (cmd) => {
+        if (cmd === "firmware_builds") return BUILDS;
+        if (cmd === "firmware_state") return opts.state?.() ?? IDLE;
+        if (cmd === "firmware_dfu_devices") return opts.dfu?.() ?? [];
+        if (cmd === "plugin:dialog|open") return "C:\\fw\\CubeOrange_bl.bin";
+        if (cmd === "setup_command") {
+          const r = opts.setup?.() ?? "accepted";
+          if (r instanceof Error) throw r;
+          return r;
+        }
+        if (cmd === "list_ports") return [];
+        return undefined;
+      },
+    });
+    const { InstallFirmware } = await import("./InstallFirmware");
+    render(<InstallFirmware />);
+  }
+  const twice = (label: string) => {
+    const b = screen.getByText(label).closest("button")!;
+    fireEvent.click(b);
+    fireEvent.click(b);
+  };
+
+  it("asks the connected ArduPilot to update its own bootloader, and shows its answer", async () => {
+    await openBl({ connected: true });
+    await act(() => app.sendTelemetry(vehicle()));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled());
+    twice("Update bootloader");
+    await waitFor(() => expect(screen.getByText(/bootloader is up to date/)).toHaveClass("ok-text"));
+    expect(app.commands().find((c) => c.cmd === "setup_command")?.args).toEqual({ sysid: 1, command: { kind: "flashBootloader" } });
+    cleanup();
+
+    await openBl({ connected: true, setup: () => new Error("failed") });
+    await act(() => app.sendTelemetry(vehicle()));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled());
+    twice("Update bootloader");
+    await waitFor(() => expect(screen.getByText(/did not update its bootloader: failed/)).toHaveClass("bad-text"));
+  });
+
+  it("no bootloader update without an ArduPilot, or while armed", async () => {
+    await openBl();
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
+    cleanup();
+    await openBl({ connected: true });
+    await act(() => app.sendTelemetry(vehicle({ firmware: "Px4" })));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toHaveAttribute("title", "Only ArduPilot updates its own bootloader"));
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
+    await act(() => app.sendTelemetry(vehicle({ armed: true })));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toHaveAttribute("title", "Disarm the vehicle first"));
+  });
+
+  it("installs ArduPilot's bootloader for the board picked through DFU mode", async () => {
+    await openBl({ dfu: () => [DFU] });
+    await waitFor(() => expect(screen.getByText(/Board in DFU mode: STM32 BOOTLOADER/)).toBeInTheDocument());
+    expect(screen.getByText("Install bootloader").closest("button")).toBeDisabled(); // no board yet
+    await waitFor(() => expect(screen.getByLabelText("Bootloader board")).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("Bootloader board"), { target: { value: "CubeOrange" } });
+    expect(screen.getByText("firmware.ardupilot.org/Tools/Bootloaders/CubeOrange_bl.bin")).toBeInTheDocument();
+    twice("Install bootloader");
+    await waitFor(() => expect(app.commands().find((c) => c.cmd === "firmware_install_bootloader")?.args).toEqual({ path: null, platform: "CubeOrange" }));
+  });
+
+  it("from a .bin file: says when Windows has no driver for DFU mode, and shows the read-back", async () => {
+    let s: FlashState = IDLE;
+    await openBl({ dfu: () => [{ ...DFU, driver: null, problem: "Windows has not given the board's DFU mode the WinUSB driver." }], state: () => s });
+    fireEvent.click(screen.getByLabelText("From a .bin file"));
+    await waitFor(() => expect(screen.getByText(/has not given the board's DFU mode the WinUSB driver/)).toHaveClass("bad-text"));
+    fireEvent.click(screen.getByText("Choose bootloader file…"));
+    await waitFor(() => expect(screen.getByText("CubeOrange_bl.bin")).toBeInTheDocument());
+    s = { ...IDLE, job: "bootloader", phase: "verify", file: "CubeOrange_bl.bin", done: 20_000, total: 40_000, erased: true };
+    twice("Install bootloader");
+    await waitFor(() => expect(app.commands().find((c) => c.cmd === "firmware_install_bootloader")?.args).toEqual({ path: "C:\\fw\\CubeOrange_bl.bin", platform: null }));
+    await waitFor(() => expect(screen.getByText(/Reading it back: comparing the chip's flash with the file… 50%/)).toBeInTheDocument());
+    // The firmware section shows nothing of it.
+    expect(screen.queryByText(/Writing…/)).toBeNull();
+    s = { ...s, phase: "done" };
+    await waitFor(() => expect(screen.getByText(/read back and matched/)).toHaveClass("ok-text"));
   });
 });

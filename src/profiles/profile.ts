@@ -168,7 +168,7 @@ export const NOT_IN_PROFILES = [
   // The .mission file the plan is linked to: a path on this PC.
   "plan.file",
   // VEHICLE > Install Firmware's source, vehicle and release: chosen for the board being flashed.
-  "firmware.source", "firmware.vehicle", "firmware.release",
+  "firmware.source", "firmware.vehicle", "firmware.release", "firmware.bootloaderSource",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

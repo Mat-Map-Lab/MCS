@@ -249,9 +249,40 @@ pub fn download(build: &FirmwareBuild) -> Result<Apj, String> {
     Ok(apj)
 }
 
+/// Where ArduPilot publishes every board's bootloader: `<platform>_bl.bin`, the file its DFU
+/// instructions write at 0x08000000 (https://ardupilot.org/dev/docs/using-DFU-to-load-bootloader.html).
+pub const BOOTLOADERS_URL: &str = "https://firmware.ardupilot.org/Tools/Bootloaders/";
+
+/// The URL of `platform`'s published bootloader; None for a name that isn't a board's (only
+/// letters, digits, '-' and '_', as in the manifest's platform names).
+pub fn bootloader_url(platform: &str) -> Option<String> {
+    let ok = !platform.is_empty() && platform.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    ok.then(|| format!("{BOOTLOADERS_URL}{platform}_bl.bin"))
+}
+
+/// Downloads `platform`'s published bootloader and checks it is one ([`crate::dfu::check_image`]).
+#[cfg(feature = "net")]
+pub fn download_bootloader(platform: &str) -> Result<Vec<u8>, String> {
+    let url = bootloader_url(platform).ok_or_else(|| format!("{platform:?} is not a board name"))?;
+    let data = net::get(Service::ArduPilotFirmware, &url)
+        .limit(crate::dfu::MAX_BOOTLOADER as u64 * 2)
+        .bytes()
+        .map_err(|e| format!("{url}: {e} (ArduPilot may publish no bootloader for {platform})"))?;
+    crate::dfu::check_image(&data).map_err(|e| format!("{url}: {e}"))?;
+    Ok(data)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bootloader_urls() {
+        assert_eq!(bootloader_url("CubeOrange").as_deref(), Some("https://firmware.ardupilot.org/Tools/Bootloaders/CubeOrange_bl.bin"));
+        assert_eq!(bootloader_url("AET-H743-Basic").as_deref(), Some("https://firmware.ardupilot.org/Tools/Bootloaders/AET-H743-Basic_bl.bin"));
+        assert!(bootloader_url("../x").is_none());
+        assert!(bootloader_url("").is_none());
+    }
 
     const MANIFEST: &str = r#"{"format-version": "1.0.0", "firmware": [
         {"vehicletype": "Copter", "platform": "CubeOrange", "mav-type": "Copter", "mav-firmware-version-type": "OFFICIAL", "format": "apj", "board_id": 140, "url": "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.apj", "mav-firmware-version": "4.6.2", "git-sha": "abc", "brand_name": "CubePilot Cube Orange"},

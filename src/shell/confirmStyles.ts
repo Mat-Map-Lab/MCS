@@ -141,6 +141,16 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Load firmware", confirmLabel: "Load it?", className: "danger" },
   },
   {
+    id: "firmwareUpdateBootloader", label: "Update the autopilot's bootloader (VEHICLE > Install Firmware)", where: "Vehicle setup",
+    hint: "ArduPilot rewrites its bootloader; losing power while it writes leaves the board needing DFU mode", def: DOUBLE,
+    sample: { label: "Update bootloader", confirmLabel: "Update it?", className: "danger" },
+  },
+  {
+    id: "firmwareInstallBootloader", label: "Install a bootloader through DFU mode (VEHICLE > Install Firmware)", where: "Vehicle setup",
+    hint: "Erases the start of the chip's flash and writes the bootloader file", def: DOUBLE,
+    sample: { label: "Install bootloader", confirmLabel: "Install it?", className: "danger" },
+  },
+  {
     id: "canUpdate", label: "Update a CAN node's firmware (VEHICLE > DroneCAN)", where: "Vehicle setup",
     hint: "The device is out of action until the update ends", def: DOUBLE,
     sample: { label: "Update", confirmLabel: "Update it?", className: "danger" },

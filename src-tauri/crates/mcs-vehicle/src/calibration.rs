@@ -302,7 +302,16 @@ pub enum SetupCommand {
     /// Stop a running motor test now (a test of 0 s). Allowed while armed: the autopilot arms
     /// the motors itself while a test runs.
     MotorTestStop,
+    /// VEHICLE > Install Firmware: ArduPilot rewrites its own bootloader from the copy built into
+    /// its firmware (MAV_CMD_FLASH_BOOTLOADER, ardupilotmega.xml: param 5 "Magic number - set to
+    /// 290876 to actually flash"). GCS_Common.cpp answers only when done: ACCEPTED when written
+    /// or already up to date, FAILED otherwise (no copy built in, or the write failed after 10
+    /// tries), with the reason as a status text. ArduPilot only.
+    FlashBootloader,
 }
+
+/// MAV_CMD_FLASH_BOOTLOADER's magic number (param 5).
+pub const FLASH_BOOTLOADER_MAGIC: f32 = 290_876.0;
 
 /// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
 pub const MOTOR_TEST_MAX_S: f32 = 600.0;
@@ -346,6 +355,7 @@ impl SetupCommand {
             // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
             // the middle of a sequence (the new count of 1 replaces the old).
             Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
+            Self::FlashBootloader => (MavCmd::MAV_CMD_FLASH_BOOTLOADER, p([0., 0., 0., 0., FLASH_BOOTLOADER_MAGIC, 0., 0.])),
             Self::RcFast { .. } => return None,
         })
     }
@@ -356,6 +366,9 @@ impl SetupCommand {
         Duration::from_secs(match self {
             Self::Gyro | Self::Level | Self::AccelSimple | Self::Baro => 30,
             Self::CompassFromHeading { .. } => 10,
+            // Erase and write before the answer (Util.cpp expects up to 11 s, plus a second per
+            // page and per try).
+            Self::FlashBootloader => 60,
             _ => 5,
         })
     }
@@ -418,6 +431,9 @@ mod tests {
         let (c, p) = SetupCommand::MotorTestStop.command_long().unwrap();
         assert_eq!((c, p), (MavCmd::MAV_CMD_DO_MOTOR_TEST, [1., 0., 0., 0., 1., 0., 0.]));
         assert!(!SetupCommand::MotorTestStop.needs_disarmed());
+        let (c, p) = SetupCommand::FlashBootloader.command_long().unwrap();
+        assert_eq!((c, p), (MavCmd::MAV_CMD_FLASH_BOOTLOADER, [0., 0., 0., 0., 290_876., 0., 0.]));
+        assert!(SetupCommand::FlashBootloader.needs_disarmed());
         assert!(SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 2., count: 1 }.needs_disarmed());
     }
 

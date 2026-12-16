@@ -191,6 +191,11 @@ export const api = {
     call("firmware_flash", { path: "path" in from ? from.path : null, build: "build" in from ? from.build : null, port, sysid }),
   firmwareState: () => call("firmware_state"),
   firmwareCancel: () => call("firmware_cancel"),
+  /** Boards in the STM32 chip's own DFU mode now, with what keeps MCS from using each. */
+  firmwareDfuDevices: () => call("firmware_dfu_devices"),
+  /** Install a bootloader through DFU mode: a `_bl.bin` file, or ArduPilot's for the board `platform`. Progress in firmwareState. */
+  firmwareInstallBootloader: (from: { path: string } | { platform: string }) =>
+    call("firmware_install_bootloader", { path: "path" in from ? from.path : null, platform: "platform" in from ? from.platform : null }),
 
   // VEHICLE > DroneCAN (src-tauri/src/dronecan.rs): one CAN session, polled by the page.
   dronecanConnect: (options: CanConnectOptions) => call("dronecan_connect", { options }),

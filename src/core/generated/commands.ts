@@ -17,6 +17,7 @@ import type { ChartStatus } from "./ChartStatus";
 import type { CustomTileServer } from "./CustomTileServer";
 import type { DataDirInfo } from "./DataDirInfo";
 import type { DebugInfo } from "./DebugInfo";
+import type { DfuDevice } from "./DfuDevice";
 import type { DocsCatalog } from "./DocsCatalog";
 import type { DocsFile } from "./DocsFile";
 import type { DroneCanView } from "./DroneCanView";
@@ -120,8 +121,10 @@ export interface Commands {
   dronecan_update_cancel: { args: { }; result: void };
   firmware_builds: { args: { vehicle: FirmwareVehicle; release: FirmwareRelease }; result: Array<FirmwareBuild> };
   firmware_cancel: { args: { }; result: void };
+  firmware_dfu_devices: { args: { }; result: Array<DfuDevice> };
   firmware_file_info: { args: { path: string }; result: FirmwareFileInfo };
   firmware_flash: { args: { path?: string | null; build?: FirmwareBuild | null; port?: string | null; sysid?: number | null }; result: void };
+  firmware_install_bootloader: { args: { path?: string | null; platform?: string | null }; result: void };
   firmware_state: { args: { }; result: FlashState };
   fly_to: { args: { sysid: number; lat: number; lon: number; alt: number; frame: number }; result: number };
   ftp_cancel: { args: { }; result: void };

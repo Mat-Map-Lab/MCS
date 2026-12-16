@@ -56,7 +56,7 @@ vars: CONTRIBUTING.md.
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab, its tiles, the safety switch, Fly To Here |
 | `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE pages (tree, servos, calibrations, battery, Param Groups) |
-| `mcs-firmware/SKILL.md` | flashing a flight controller: Install Firmware, mcs-flash, the bin folder |
+| `mcs-firmware/SKILL.md` | flashing a flight controller or its bootloader: Install Firmware, mcs-flash, the bin folder |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, overlays (sectional, IEM / NOAA radar loops), SRTM terrain |

@@ -1,6 +1,10 @@
 {
   "about": "License texts for dependencies whose published package has no license file. Each was taken from the exact source named in 'from'; scripts/third-party-notices.mjs uses a folder only for the package versions listed, and reports a package again when its version changes.",
   "folders": {
+    "dfu-core": {
+      "packages": { "dfu-core": "0.11.1" },
+      "from": "https://www.apache.org/licenses/LICENSE-2.0.txt. dfu-core states \"MIT OR Apache-2.0\" (Cargo.toml, README.md) but has no license file in the package or in its repository, https://github.com/dfu-rs/dfu-core at 2066a83235a265d02a2d5c8e04559eb4a641a798 (the commit it was published from, .cargo_vcs_info.json); MCS takes it under Apache-2.0, whose text needs no copyright line"
+    },
     "mavlink": {
       "packages": { "mavlink": "0.21.0", "mavlink-core": "0.21.0", "mavlink-bindgen": "0.21.0" },
       "from": "https://github.com/mavlink/rust-mavlink/tree/19795337a9c9634b2bebd4100cf5c10f56d340f5 (the commit the crates were published from, .cargo_vcs_info.json): LICENSE-MIT, LICENSE-APACHE"

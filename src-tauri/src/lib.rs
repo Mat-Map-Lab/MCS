@@ -942,6 +942,8 @@ pub fn run() {
             firmware::firmware_flash,
             firmware::firmware_state,
             firmware::firmware_cancel,
+            firmware::firmware_dfu_devices,
+            firmware::firmware_install_bootloader,
             connect,
             disconnect,
             link_status,

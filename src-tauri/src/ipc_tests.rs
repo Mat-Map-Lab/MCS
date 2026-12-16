@@ -114,6 +114,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::firmware::firmware_flash,
             super::firmware::firmware_state,
             super::firmware::firmware_cancel,
+            super::firmware::firmware_dfu_devices,
+            super::firmware::firmware_install_bootloader,
         ])
         .manage(super::plugins::PluginHost::at(&plugin_home(port)))
         .manage(super::plugin_services::Services::default())
@@ -1112,6 +1114,12 @@ fn firmware_commands_check_before_starting() {
     }));
     let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1 })).unwrap_err();
     assert!(e.as_str().unwrap().contains("armed"), "{e}");
+    // A bootloader file is checked before anything waits for a board: a firmware file is not one.
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": path, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains(".apj"), "{e}");
+    let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": null, "platform": null })).unwrap_err();
+    assert!(e.as_str().unwrap().contains("Choose"), "{e}");
     // Nothing started.
-    assert_eq!(invoke(&webview, "firmware_state", json!({})).unwrap()["phase"], json!("idle"));
+    let s = invoke(&webview, "firmware_state", json!({})).unwrap();
+    assert_eq!((s["phase"].clone(), s["job"].clone()), (json!("idle"), json!("firmware")));
 }

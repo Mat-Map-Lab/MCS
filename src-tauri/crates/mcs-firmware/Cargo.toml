@@ -4,14 +4,19 @@ version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/Mat-Map-Lab/MCS"
-description = "MCS firmware flashing: ArduPilot / PX4 firmware files (.apj, .px4) and the boards' USB bootloader protocol"
+description = "MCS firmware flashing: ArduPilot / PX4 firmware files (.apj, .px4), the boards' USB bootloader protocol, and STM32 DFU for installing a bootloader"
 
 [dependencies]
 # Feature `net`: downloading published firmware (ArduPilot's manifest and builds) through the one
 # gate for outside requests. Off for the mcs-flash command-line tool, which never goes online.
 mcs-net = { path = "../mcs-net", optional = true }
+# STM32 DFU (installing a bootloader): dfu-core parses the DFU descriptors and memory layout;
+# the DfuSe sequence is in src/dfu.rs (dfu-core's own download can't read the flash back before
+# it leaves DFU). nusb talks to the chip.
+dfu-core = { version = "0.11.1", features = ["std"] }
 flate2 = "1"
 log = "0.4"
+nusb = "0.2.9"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 serialport = "4.10.1"

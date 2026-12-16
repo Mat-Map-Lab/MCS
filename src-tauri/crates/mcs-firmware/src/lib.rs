@@ -6,6 +6,8 @@
 //! - [`bootloader`]: the protocol, and [`bootloader::flash`], the whole update.
 //! - [`find`]: waiting for the bootloader's serial port to appear.
 //! - [`manifest`]: ArduPilot's published firmware (also used by DroneCAN node updates).
+//! - [`dfu`]: installing a bootloader through the STM32 chip's own DFU mode ([`dfu_usb`] over
+//!   USB, [`fake_dfu`] in tests).
 //! - [`fake`]: a bootloader in memory, for tests.
 //!
 //! Used by the app (VEHICLE > Install Firmware) and the `mcs-flash` command-line tool.
@@ -20,6 +22,9 @@
 pub mod apj;
 pub mod bootloader;
 pub mod crc;
+pub mod dfu;
+pub mod dfu_usb;
 pub mod fake;
+pub mod fake_dfu;
 pub mod find;
 pub mod manifest;

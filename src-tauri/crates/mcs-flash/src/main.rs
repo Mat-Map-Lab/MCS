@@ -6,10 +6,12 @@ use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mcs_firmware::apj::Apj;
 use mcs_firmware::bootloader::{self, Bootloader, FlashStage};
+use mcs_firmware::dfu;
+use mcs_firmware::dfu_usb;
 use mcs_firmware::find::{self, Where};
 
 const USAGE: &str = "\
@@ -19,11 +21,18 @@ Usage:
   mcs-flash <firmware.apj|.px4> [--port <name>] [--wait <seconds>]
   mcs-flash info <firmware.apj|.px4>
   mcs-flash identify [--port <name>] [--wait <seconds>]
+  mcs-flash bootloader <board_bl.bin> [--wait <seconds>]
   mcs-flash ports
 
 Without --port, mcs-flash waits for a board to be plugged in (or reset) and uses the port that
 appears. Ports already there (a radio, a GPS) are never touched. Use --port for a board already
 in its bootloader, e.g. after an update that did not finish.
+
+bootloader: installs a bootloader through the STM32 chip's own DFU mode (hold the board's BOOT
+button while plugging in its USB cable; USB 0483:DF11). Use ArduPilot's <board>_bl.bin
+(firmware.ardupilot.org/Tools/Bootloaders). It is written at the start of flash and read back
+and compared before the chip leaves DFU mode. DFU mode is built into the chip: if anything goes
+wrong, run it again. On Windows the board's DFU mode needs the WinUSB driver (Zadig installs it).
 
 mcs-flash never goes online: download the firmware first (firmware.ardupilot.org, or MCS's
 VEHICLE > Install Firmware, which can download and flash in one step).
@@ -111,8 +120,13 @@ fn run(args: &[String]) -> Result<(), Fail> {
             for p in find::port_names() {
                 println!("{p}");
             }
+            for d in dfu_usb::devices()? {
+                let name = d.product.as_deref().unwrap_or("STM32").trim().to_string();
+                println!("DFU: {name}{}", d.problem.map(|p| format!(" ({p})")).unwrap_or_default());
+            }
             Ok(())
         }
+        ["bootloader", file] => install_bootloader(file, &o),
         ["info", file] => {
             let apj = Apj::load(Path::new(file))?;
             println!("{}", describe(&apj));
@@ -164,6 +178,53 @@ fn flash_apj(apj: &Apj, o: &Opts) -> Result<(), Fail> {
     match r {
         Ok(b) => {
             println!("Done: board id {} on {name} flashed and verified.", b.board_id);
+            Ok(())
+        }
+        Err(f) => Err(Fail(f.message, if f.erased { 3 } else { 1 })),
+    }
+}
+
+fn install_bootloader(file: &str, o: &Opts) -> Result<(), Fail> {
+    let image = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    dfu::check_image(&image).map_err(|e| format!("{file}: {e}"))?;
+    eprintln!("Bootloader: {file}, {} bytes", image.len());
+    eprintln!("Put the board in DFU mode now (hold BOOT while plugging it in), within {} s...", o.wait.as_secs());
+    let start = Instant::now();
+    loop {
+        let found = dfu_usb::devices()?;
+        if let Some(p) = found.iter().find_map(|d| d.problem.clone()) {
+            return Err(p.into());
+        }
+        if !found.is_empty() {
+            break;
+        }
+        if start.elapsed() > o.wait {
+            return Err("No board in DFU mode appeared. Nothing was written.".to_string().into());
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let (mut usb, target) = dfu_usb::open()?;
+    let mut last_tenth = None;
+    let r = dfu::install(&mut usb, &target, &image, &AtomicBool::new(false), &mut |stage, done, total| match stage {
+        FlashStage::Identify => eprintln!("Checking the chip..."),
+        FlashStage::Erase => eprintln!("Erasing the start of flash..."),
+        FlashStage::Program | FlashStage::Verify if total > 0 => {
+            let tenth = (stage == FlashStage::Verify, done * 10 / total);
+            if last_tenth != Some(tenth) {
+                last_tenth = Some(tenth);
+                eprint!("\r{} {:>3}%", if tenth.0 { "Reading back" } else { "Writing" }, tenth.1 * 10);
+                let _ = std::io::stderr().flush();
+                if done == total {
+                    eprintln!();
+                }
+            }
+        }
+        FlashStage::Program | FlashStage::Verify => {}
+        FlashStage::Boot => eprintln!("Starting the bootloader..."),
+    });
+    match r {
+        Ok(()) => {
+            println!("Done: bootloader written, read back and matched. Now flash the firmware (mcs-flash <firmware.apj>).");
             Ok(())
         }
         Err(f) => Err(Fail(f.message, if f.erased { 3 } else { 1 })),
