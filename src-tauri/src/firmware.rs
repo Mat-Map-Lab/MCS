@@ -220,8 +220,10 @@ pub(crate) async fn firmware_flash(
             if hub.vehicle_snapshot(sysid).is_some_and(|v| v.armed) {
                 return Err("The vehicle is armed: disarm it before loading firmware.".into());
             }
+            // The link checked here: the restart is refused if another has replaced it by then.
+            let link = hub.link_id();
             match hub.link_config() {
-                Some(LinkConfig::Serial { port, .. }) => Some((sysid, port)),
+                Some(LinkConfig::Serial { port, .. }) => Some(Restart { sysid, port, link }),
                 Some(_) => return Err("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.".into()),
                 None => return Err("The vehicle is no longer connected.".into()),
             }
@@ -239,6 +241,10 @@ pub(crate) async fn firmware_flash(
         }
         _ => return Err("Choose a firmware file or a published build.".into()),
     };
+    // The ports there before the update: never probed. Taken now, before a download, so a board
+    // plugged in while it downloads is one MCS looks at (the page says to plug it in after
+    // pressing Load firmware). With a vehicle to restart, taken just before the restart instead.
+    let ignore: HashSet<String> = if restart.is_none() && port.is_none() { find::port_names().into_iter().collect() } else { HashSet::new() };
     {
         let mut s = host.state.lock().unwrap();
         if s.phase.running() {
@@ -253,11 +259,11 @@ pub(crate) async fn firmware_flash(
     }
     host.cancel.store(false, Ordering::Relaxed);
     let (cancel, shared) = (host.cancel.clone(), host.state.clone());
-    std::thread::Builder::new()
+    let spawned = std::thread::Builder::new()
         .name("firmware".into())
         .spawn(move || {
             let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
-            let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, restart, &cancel, &set)));
+            let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, ignore, restart, &cancel, &set)));
             let failed = match r {
                 Ok(Ok(())) => return,
                 Ok(Err(e)) => e,
@@ -269,12 +275,40 @@ pub(crate) async fn firmware_flash(
                 s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
                 s.message = Some(failed.clone());
             });
-        })
-        .map_err(|e| e.to_string())?;
-    Ok(())
+        });
+    not_started(&host.state, spawned)
 }
 
-fn run(hub: &Hub, source: Source, port: Option<String>, restart: Option<(u8, String)>, cancel: &AtomicBool, set: &dyn Fn(&dyn Fn(&mut FlashState))) -> Result<(), String> {
+/// A thread that could not be started: the update is over before it began (else it would stay
+/// "running" with nothing to end it, and refuse every new start).
+fn not_started<T>(state: &Mutex<FlashState>, spawned: std::io::Result<T>) -> Result<(), String> {
+    spawned.map(|_| ()).map_err(|e| {
+        let msg = format!("MCS could not start the update ({e}). Nothing was written.");
+        let mut s = state.lock().unwrap();
+        s.phase = FlashPhase::Failed;
+        s.message = Some(msg.clone());
+        msg
+    })
+}
+
+/// The connected vehicle to restart into its bootloader, as checked when the update started.
+struct Restart {
+    sysid: u8,
+    /// Its serial port.
+    port: String,
+    /// The Hub's link then ([`Hub::link_id`]).
+    link: u64,
+}
+
+fn run(
+    hub: &Hub,
+    source: Source,
+    port: Option<String>,
+    mut ignore: HashSet<String>,
+    restart: Option<Restart>,
+    cancel: &AtomicBool,
+    set: &dyn Fn(&dyn Fn(&mut FlashState)),
+) -> Result<(), String> {
     // Downloaded before anything happens to the board: a failed download leaves it as it was.
     let apj = match source {
         Source::File(apj) => apj,
@@ -291,16 +325,26 @@ fn run(hub: &Hub, source: Source, port: Option<String>, restart: Option<(u8, Str
         }
     };
     let apj = &apj;
-    let mut ignore: HashSet<String> = find::port_names().into_iter().collect();
-    if let Some((sysid, vehicle_port)) = restart {
-        // Its port comes back as the bootloader's (often under another name).
-        ignore.remove(&vehicle_port);
+    if let Some(Restart { sysid, port: vehicle_port, link }) = restart {
+        // Every port but the vehicle's, which comes back as the bootloader's (often under another
+        // name): taken just before the restart, so the board that appears is most likely this one.
+        ignore = find::port_names().into_iter().filter(|p| *p != vehicle_port).collect();
         log::info!("firmware: restarting vehicle {sysid} on {vehicle_port} into its bootloader");
-        hub.take_over_link(|hub| match hub.command_long_ack(sysid, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, [3., 0., 0., 0., 0., 0., 0.], RESTART_ANSWER) {
-            // "no answer" is the Hub's: the autopilot may restart before it answers.
-            Ok(_) => Ok(()),
-            Err(e) if e == "no answer" => Ok(()),
-            Err(e) => Err(format!("The autopilot did not restart into its bootloader ({e}). Nothing was written.")),
+        hub.take_over_link(|hub| {
+            // Checked again with no link change possible until the restart is sent: the download
+            // may have taken a while.
+            if hub.link_id() != link {
+                return Err("The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into());
+            }
+            if hub.vehicle_snapshot(sysid).is_none_or(|v| v.armed) {
+                return Err("The vehicle is armed, or no longer heard: disarm it before loading firmware. Nothing was written.".into());
+            }
+            match hub.command_long_ack(sysid, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, [3., 0., 0., 0., 0., 0., 0.], RESTART_ANSWER) {
+                // "no answer" is the Hub's: the autopilot may restart before it answers.
+                Ok(_) => Ok(()),
+                Err(e) if e == "no answer" => Ok(()),
+                Err(e) => Err(format!("The autopilot did not restart into its bootloader ({e}). Nothing was written.")),
+            }
         })?;
     }
     set(&|s| s.phase = FlashPhase::Waiting);
@@ -386,7 +430,7 @@ pub(crate) async fn firmware_install_bootloader(host: State<'_, Arc<FirmwareHost
     }
     host.cancel.store(false, Ordering::Relaxed);
     let (cancel, shared) = (host.cancel.clone(), host.state.clone());
-    std::thread::Builder::new()
+    let spawned = std::thread::Builder::new()
         .name("bootloader".into())
         .spawn(move || {
             let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
@@ -402,9 +446,8 @@ pub(crate) async fn firmware_install_bootloader(host: State<'_, Arc<FirmwareHost
                 s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
                 s.message = Some(failed.clone());
             });
-        })
-        .map_err(|e| e.to_string())?;
-    Ok(())
+        });
+    not_started(&host.state, spawned)
 }
 
 /// `source`: the image, or the board whose published bootloader to download.

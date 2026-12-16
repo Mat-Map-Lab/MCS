@@ -105,8 +105,11 @@ fn find_bootloader(o: &Opts) -> Result<(String, Box<dyn bootloader::SerialPort>)
             Where::Port(p.clone())
         }
         None => {
+            // Before the prompt: a board plugged in as soon as it shows must not count as one
+            // that was already there.
+            let ignore = find::port_names().into_iter().collect::<HashSet<_>>();
             eprintln!("Plug in the board now (or reset it), within {} s...", o.wait.as_secs());
-            Where::NewPort { ignore: find::port_names().into_iter().collect::<HashSet<_>>() }
+            Where::NewPort { ignore }
         }
     };
     let (name, port) = find::wait_for_bootloader(&place, o.wait, &AtomicBool::new(false), &mut |n| eprintln!("  trying {n}"))?;
@@ -224,7 +227,13 @@ fn install_bootloader(file: &str, o: &Opts) -> Result<(), Fail> {
     });
     match r {
         Ok(()) => {
-            println!("Done: bootloader written, read back and matched. Now flash the firmware (mcs-flash <firmware.apj>).");
+            // The chip may leave DFU mode without a word (it disconnects to start the bootloader):
+            // what is known is that the bytes match. The bootloader's port is likely there already,
+            // so it is named, not waited for.
+            println!(
+                "Done: bootloader written, read back and matched. Now flash the firmware: mcs-flash --port <port> <firmware.apj>, \
+                 with the board's port from mcs-flash ports. If it has none, unplug the board and plug it in again (without BOOT)."
+            );
             Ok(())
         }
         Err(f) => Err(Fail(f.message, if f.erased { 3 } else { 1 })),

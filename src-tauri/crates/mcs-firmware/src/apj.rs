@@ -114,18 +114,20 @@ impl Apj {
         {
             return Err(format!("the file is inconsistent: image_size says {size} bytes, the image is {} bytes", image.len()));
         }
-        let extf_image = match j.get("extf_image").and_then(|v| v.as_str()) {
-            Some(b64) => {
-                let x = unpack(b64, "external flash image")?;
-                if let Some(size) = u32_field(&j, "extf_image_size")?
-                    && size as usize != x.len()
-                {
-                    return Err(format!("the file is inconsistent: extf_image_size says {size} bytes, the image is {} bytes", x.len()));
-                }
-                (!x.is_empty()).then_some(x)
-            }
-            None => None,
+        // Checked whether or not the image is there: a size with no image is a damaged file, not
+        // one without an external flash image.
+        let extf_size = u32_field(&j, "extf_image_size")?;
+        let extf = match j.get("extf_image") {
+            None | Some(serde_json::Value::Null) => Vec::new(),
+            Some(serde_json::Value::String(b64)) => unpack(b64, "external flash image")?,
+            Some(_) => return Err("its extf_image is not an image".into()),
         };
+        if let Some(size) = extf_size
+            && size as usize != extf.len()
+        {
+            return Err(format!("the file is inconsistent: extf_image_size says {size} bytes, the external flash image is {} bytes", extf.len()));
+        }
+        let extf_image = (!extf.is_empty()).then_some(extf);
         Ok(Apj {
             board_id,
             board_revision: u32_field(&j, "board_revision")?,
@@ -206,6 +208,15 @@ pub(crate) mod tests {
         assert!(Apj::parse(b"not json").is_err());
         assert!(Apj::parse(br#"{"board_id": 9, "image": "@@@@"}"#).is_err());
         assert!(Apj::parse(br#"{"board_id": "nine", "image": ""}"#).is_err());
+        // External flash: a size with no image, or an image that is not one, is a damaged file.
+        let extf_size_only = format!(r#"{{"board_id": 9, "image": "{p}", "extf_image_size": 4}}"#);
+        assert!(Apj::parse(extf_size_only.as_bytes()).unwrap_err().contains("inconsistent"));
+        let extf_not_text = format!(r#"{{"board_id": 9, "image": "{p}", "extf_image": 5}}"#);
+        assert!(Apj::parse(extf_not_text.as_bytes()).unwrap_err().contains("extf_image"));
+        let extf_none = format!(r#"{{"board_id": 9, "image": "{p}", "extf_image_size": 0, "extf_image": null}}"#);
+        assert!(Apj::parse(extf_none.as_bytes()).unwrap().extf_image.is_none());
+        let extf = format!(r#"{{"board_id": 9, "image": "{p}", "extf_image_size": 4, "extf_image": "{p}"}}"#);
+        assert_eq!(Apj::parse(extf.as_bytes()).unwrap().extf_image, Some(vec![1, 2, 3, 4]));
     }
 
     #[test]

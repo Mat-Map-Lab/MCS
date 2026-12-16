@@ -142,6 +142,19 @@ fn starts_from_an_error_state_and_cancels() {
     assert!(!e.erased && e.message.starts_with("Cancelled"));
     assert!(!wrote_anything(&chip));
 
+    // Cancelled as the erase starts, before its first page: nothing erased either.
+    let mut chip = FakeDfu::new();
+    let target = chip.target.clone();
+    let cancel = AtomicBool::new(false);
+    let e = dfu::install(&mut chip, &target, &bootloader(1024), &cancel, &mut |s, _, _| {
+        if s == FlashStage::Erase {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    })
+    .unwrap_err();
+    assert!(!e.erased && e.stage == FlashStage::Erase && e.message.contains("Nothing was written"), "{}", e.message);
+    assert!(!wrote_anything(&chip));
+
     // Cancelled while writing: erased, stays in DFU.
     let mut chip = FakeDfu::new();
     let target = chip.target.clone();

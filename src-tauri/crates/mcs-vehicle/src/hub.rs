@@ -1083,7 +1083,12 @@ impl Hub {
             SetupCommand::CompassStart { .. } => self.clear_mag_cal(sysid),
             _ => {}
         }
-        let result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        let mut result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        // ArduPilot answers the bootloader write only when it is over: "in progress" as the last
+        // word is no result, and the page must not say it is done (the board may still be writing).
+        if command == SetupCommand::FlashBootloader && result.as_deref() == Ok("in progress") {
+            result = Err("it was still writing when MCS stopped waiting: keep the board powered for a minute, then check its messages".into());
+        }
         match (command, &result) {
             (SetupCommand::AccelFull, Err(_)) => set_accel(accel),
             (SetupCommand::AccelPosition { position }, Ok(_)) => {

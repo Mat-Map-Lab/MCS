@@ -310,9 +310,10 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
     }
 
     progress(Erase, 0, 0);
-    for page in target.pages_for(data.len()) {
+    for (i, page) in target.pages_for(data.len()).into_iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
-            return Err(cancelled(Erase, true));
+            // Before the first page's erase, nothing has changed.
+            return Err(cancelled(Erase, i > 0));
         }
         dfu.command(CMD_ERASE, page).map_err(|e| failure(Erase, true, format!("{e} (page 0x{page:08x})")))?;
     }

@@ -121,13 +121,18 @@ describe("Install Firmware: from a file", () => {
     await act(() => app.sendTelemetry(vehicle()));
     const ps = await import("./paramStore");
     const p = { name: "ARSPD_USE", value: 1, paramType: 9, index: 0, count: 1 } as unknown as import("../core/types").Param;
-    act(() => ps.paramStore.set({ ...ps.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]) }));
+    // An edit not sent yet: the copy keeps the vehicle's value, and the edit stays pending.
+    act(() =>
+      ps.paramStore.set({ ...ps.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]), pending: new Map([["ARSPD_USE", 0]]) }),
+    );
     await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
     await load();
     await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1 }]));
     const cmds = app.commands().map((c) => c.cmd);
     expect(cmds.indexOf("params_save_file")).toBeGreaterThan(-1);
     expect(cmds.indexOf("params_save_file")).toBeLessThan(cmds.indexOf("firmware_flash"));
+    expect(app.commands().find((c) => c.cmd === "params_save_file")?.args.params).toEqual([["ARSPD_USE", 1]]);
+    expect(ps.paramStore.get().pending.get("ARSPD_USE")).toBe(0);
   });
 
   it("no update when the parameter copy's dialog is closed", async () => {
@@ -169,7 +174,7 @@ describe("Install Firmware: from a file", () => {
 describe("Install Firmware: bootloader", () => {
   const DFU = { product: "STM32  BOOTLOADER", serial: "3577", driver: "WinUSB", problem: null };
 
-  async function openBl(opts: { connected?: boolean; dfu?: () => unknown; state?: () => FlashState; setup?: () => string | Error } = {}) {
+  async function openBl(opts: { connected?: boolean; dfu?: () => unknown; state?: () => FlashState; setup?: () => string | Error | Promise<string> } = {}) {
     app = await startApp({
       connected: opts.connected ?? false,
       reply: (cmd) => {
@@ -209,6 +214,23 @@ describe("Install Firmware: bootloader", () => {
     await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled());
     twice("Update bootloader");
     await waitFor(() => expect(screen.getByText(/did not update its bootloader: failed/)).toHaveClass("bad-text"));
+  });
+
+  it("while the autopilot writes its bootloader, nothing else can start", async () => {
+    let answer: (r: string) => void = () => {};
+    await openBl({ connected: true, setup: () => new Promise<string>((r) => (answer = r)) });
+    await act(() => app.sendTelemetry(vehicle()));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled());
+    await waitFor(() => expect(screen.getAllByRole("option", { name: /^CubeOrange/ }).length).toBeGreaterThan(0));
+    fireEvent.change(screen.getByLabelText("Board"), { target: { value: "CubeOrange" } });
+    await waitFor(() => expect(screen.getByText("Load firmware").closest("button")).toBeEnabled());
+    expect(screen.getByText("Install bootloader").closest("button")).toBeEnabled();
+    twice("Update bootloader");
+    await waitFor(() => expect(screen.getByText(/Writing… keep the board powered/)).toBeInTheDocument());
+    expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
+    expect(screen.getByText("Install bootloader").closest("button")).toBeDisabled();
+    await act(async () => answer("accepted"));
+    await waitFor(() => expect(screen.getByText(/bootloader is up to date/)).toBeInTheDocument());
   });
 
   it("no bootloader update without an ArduPilot, or while armed", async () => {

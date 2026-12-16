@@ -94,7 +94,7 @@ function bootloaderText(s: FlashState): string {
     case "program": return `Writing… ${pct}%`;
     case "verify": return `Reading it back: comparing the chip's flash with the file… ${pct}%`;
     case "boot": return "Starting the bootloader…";
-    case "done": return `Done: ${s.file ?? "the bootloader"} was written, read back and matched. The board now waits in its bootloader: load firmware above.`;
+    case "done": return `Done: ${s.file ?? "the bootloader"} was written, read back and matched. Load firmware above, choosing the board's port under Board (Refresh); if it has none, unplug the board and plug it in again without holding BOOT.`;
     case "failed":
     case "cancelled": return s.message ?? (s.phase === "failed" ? "The install failed." : "Cancelled.");
   }
@@ -215,7 +215,7 @@ export function InstallFirmware() {
       if (connected && paramsLoaded && backup) {
         const path = await save({ filters: PARAM_FILTERS, defaultPath: "before-firmware.param", title: "Save the parameters before loading firmware" });
         if (!path) return; // the user closed the dialog: no update without the copy they asked for
-        await saveFile(path);
+        await saveFile(path, { vehicleValues: true }); // the vehicle's own values: unsent edits are not its configuration
       }
       await api.firmwareFlash(from, connected ? null : port || null, connected ? (vehicle?.sysid ?? null) : null);
       setState(await api.firmwareState());
@@ -388,7 +388,7 @@ export function InstallFirmware() {
               label="Load firmware"
               confirmLabel="Load it?"
               className="danger"
-              disabled={running || !!blockedNow}
+              disabled={running || blUpdate.busy || !!blockedNow}
               title={blockedNow ?? "Erase the board's firmware and write this file's: the board is out of action until it ends"}
               onConfirm={() => void start()}
             />
@@ -468,7 +468,7 @@ export function InstallFirmware() {
               label="Install bootloader"
               confirmLabel="Install it?"
               className="danger"
-              disabled={running || !!installBlocked}
+              disabled={running || blUpdate.busy || !!installBlocked}
               title={installBlocked ?? "Erase the start of the chip's flash and write this bootloader, read back and compared"}
               onConfirm={() => void installBootloader()}
             />

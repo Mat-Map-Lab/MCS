@@ -51,8 +51,22 @@ pub struct Entry {
     /// An integer in .apj entries; anything else is read as none.
     #[serde(default, deserialize_with = "lenient_u32")]
     pub board_id: Option<u32>,
-    #[serde(default)]
+    /// Text; anything else is read as none (an odd entry must not make the whole list unreadable).
+    #[serde(default, deserialize_with = "lenient_string")]
     pub brand_name: Option<String>,
+}
+
+fn lenient_string<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Any {
+        Text(String),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Any::deserialize(d)? {
+        Any::Text(s) => Some(s),
+        Any::Other(_) => None,
+    })
 }
 
 fn lenient_u32<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
@@ -137,10 +151,8 @@ pub fn cached() -> Result<PathBuf, String> {
             // Keep it only if it reads (a captive portal page must not replace a good copy).
             let mut n = 0usize;
             if scan(flate2::read::GzDecoder::new(&gz[..]), &mut |_| n += 1).is_ok() && n > 0 {
-                let _ = std::fs::create_dir_all(cache_dir());
-                let tmp = path.with_extension("part");
-                if std::fs::write(&tmp, &gz).is_ok() {
-                    let _ = std::fs::rename(&tmp, &path);
+                if let Err(e) = replace(&path, &gz) {
+                    log::warn!("firmware manifest: could not cache it ({e})");
                 }
             } else if !path.exists() {
                 return Err("ArduPilot firmware manifest: the download is not a firmware list".into());
@@ -150,6 +162,37 @@ pub fn cached() -> Result<PathBuf, String> {
         Err(e) => log::warn!("firmware manifest: {e}; using the cached copy"),
     }
     Ok(path)
+}
+
+#[cfg(feature = "net")]
+/// Writes `data` to a file of its own beside `path`, then puts it in `path`'s place. The temporary
+/// name is claimed by creating it (it fails if anything is there, a link included), so two
+/// downloads at once never write into the same file.
+fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
+    use std::io::Write;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    }
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    for _ in 0..100 {
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let tmp = path.with_extension(format!("{}-{n}.part", std::process::id()));
+        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(f) => f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("{}: {e}", tmp.display())),
+        };
+        let r = f.write_all(data).and_then(|_| f.sync_all());
+        drop(f);
+        return match r.and_then(|_| std::fs::rename(&tmp, path)) {
+            Ok(()) => Ok(()),
+            Err(e) => {
+                std::fs::remove_file(&tmp).ok();
+                Err(format!("{}: {e}", path.display()))
+            }
+        };
+    }
+    Err(format!("{}: no free temporary name", path.display()))
 }
 
 #[cfg(feature = "net")]
@@ -292,7 +335,7 @@ mod tests {
         {"vehicletype": "Copter", "platform": "Pixhawk1", "mav-type": "Copter", "mav-firmware-version-type": "STABLE-4.5.7", "format": "apj", "board_id": 9, "url": "https://firmware.ardupilot.org/Copter/stable-4.5.7/Pixhawk1/arducopter.apj"},
         {"vehicletype": "Copter", "platform": "NoBoardId", "mav-type": "Copter", "mav-firmware-version-type": "OFFICIAL", "format": "apj", "url": "https://firmware.ardupilot.org/Copter/stable/NoBoardId/arducopter.apj"},
         {"vehicletype": "AP_Periph", "platform": "MatekL431-GPS", "mav-type": "CAN_PERIPHERAL", "mav-firmware-version-type": "OFFICIAL", "format": "bin", "url": "x"},
-        {"vehicletype": "Plane", "board_id": "not a number"}
+        {"vehicletype": "Plane", "board_id": "not a number", "brand_name": 7}
     ]}"#;
 
     fn builds(v: FirmwareVehicle, r: FirmwareRelease) -> Vec<FirmwareBuild> {
@@ -309,6 +352,29 @@ mod tests {
         let b = builds(FirmwareVehicle::Copter, FirmwareRelease::Beta);
         assert_eq!(b[0].platform, "MatekH743");
         assert!(builds(FirmwareVehicle::Plane, FirmwareRelease::Stable).is_empty(), "a board id that is not a number counts as none");
+    }
+
+    #[cfg(feature = "net")]
+    #[test]
+    fn cache_writes_never_share_a_file() {
+        let dir = std::env::temp_dir().join(format!("mcs-firmware-cache-{}", std::process::id()));
+        let path = dir.join("manifest.json.gz");
+        // A leftover (or planted) temporary file of the old fixed name is left alone.
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(path.with_extension("part"), b"other").unwrap();
+        std::thread::scope(|s| {
+            for i in 0..8u8 {
+                let path = &path;
+                // Windows may refuse a rename while another is replacing the file: that one is not cached.
+                s.spawn(move || replace(path, &vec![i; 100_000]).ok());
+            }
+        });
+        let got = std::fs::read(&path).unwrap();
+        assert!(got.len() == 100_000 && got.iter().all(|&b| b == got[0]), "one writer's bytes, whole");
+        assert_eq!(std::fs::read(path.with_extension("part")).unwrap(), b"other");
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name()).collect();
+        assert_eq!(left.len(), 2, "no temporary files left: {left:?}");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

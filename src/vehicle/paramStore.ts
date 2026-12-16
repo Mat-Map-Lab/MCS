@@ -469,10 +469,11 @@ export async function loadFile(path: string): Promise<FileLoadResult> {
   return result;
 }
 
-/** Save the shown values (vehicle values with pending edits applied). */
-export async function saveFile(path: string) {
+/** Save the shown values (vehicle values with pending edits applied), or with `vehicleValues`
+ *  the vehicle's own (a backup before firmware is loaded). Pending edits stay as they are. */
+export async function saveFile(path: string, { vehicleValues = false }: { vehicleValues?: boolean } = {}) {
   const s = paramStore.get();
-  await api.paramsSaveFile(path, s.params.map((p) => [p.name, shownValue(p, s.pending)]));
+  await api.paramsSaveFile(path, s.params.map((p) => [p.name, vehicleValues ? p.value : shownValue(p, s.pending)]));
 }
 
 export interface CompareRow {
