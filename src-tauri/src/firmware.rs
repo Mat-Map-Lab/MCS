@@ -216,18 +216,16 @@ pub(crate) async fn firmware_flash(
     let hub = state.hub.clone();
     let restart = match sysid {
         None => None,
-        Some(sysid) => {
-            if hub.vehicle_snapshot(sysid).is_some_and(|v| v.armed) {
-                return Err("The vehicle is armed: disarm it before loading firmware.".into());
-            }
-            // The link checked here: the restart is refused if another has replaced it by then.
-            let link = hub.link_id();
+        // Checked on one link (no link change while checking): the restart is refused later if
+        // another has replaced it by then.
+        Some(sysid) => Some(hub.with_steady_link(|link| {
+            vehicle_ready(&hub, sysid)?;
             match hub.link_config() {
-                Some(LinkConfig::Serial { port, .. }) => Some(Restart { sysid, port, link }),
-                Some(_) => return Err("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.".into()),
-                None => return Err("The vehicle is no longer connected.".into()),
+                Some(LinkConfig::Serial { port, .. }) => Ok(Restart { sysid, port, link }),
+                Some(_) => Err("Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in.".into()),
+                None => Err("The vehicle is no longer connected.".into()),
             }
-        }
+        })?),
     };
     let (source, label) = match (path, build) {
         (Some(path), None) => {
@@ -291,6 +289,15 @@ fn not_started<T>(state: &Mutex<FlashState>, spawned: std::io::Result<T>) -> Res
     })
 }
 
+/// The vehicle `sysid` is heard and disarmed.
+fn vehicle_ready(hub: &Hub, sysid: u8) -> Result<(), String> {
+    match hub.vehicle_snapshot(sysid) {
+        Some(v) if v.connected && !v.armed => Ok(()),
+        Some(v) if v.armed => Err("The vehicle is armed: disarm it before loading firmware.".into()),
+        _ => Err("The vehicle is no longer heard: connect to it again.".into()),
+    }
+}
+
 /// The connected vehicle to restart into its bootloader, as checked when the update started.
 struct Restart {
     sysid: u8,
@@ -330,22 +337,26 @@ fn run(
         // name): taken just before the restart, so the board that appears is most likely this one.
         ignore = find::port_names().into_iter().filter(|p| *p != vehicle_port).collect();
         log::info!("firmware: restarting vehicle {sysid} on {vehicle_port} into its bootloader");
-        hub.take_over_link(|hub| {
-            // Checked again with no link change possible until the restart is sent: the download
-            // may have taken a while.
-            if hub.link_id() != link {
-                return Err("The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into());
-            }
-            if hub.vehicle_snapshot(sysid).is_none_or(|v| v.armed) {
-                return Err("The vehicle is armed, or no longer heard: disarm it before loading firmware. Nothing was written.".into());
-            }
-            match hub.command_long_ack(sysid, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, [3., 0., 0., 0., 0., 0., 0.], RESTART_ANSWER) {
+        hub.take_over_link_if(
+            // Checked again, with no link change possible until the restart is sent (the download
+            // may have taken a while), and before the takeover stops anything on the link (the
+            // joystick): a refusal leaves the link as it was.
+            |hub| {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err("Cancelled. Nothing was written.".into());
+                }
+                if hub.link_id() != link {
+                    return Err("The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into());
+                }
+                vehicle_ready(hub, sysid).map_err(|e| format!("{e} Nothing was written."))
+            },
+            |hub| match hub.command_long_ack(sysid, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, [3., 0., 0., 0., 0., 0., 0.], RESTART_ANSWER) {
                 // "no answer" is the Hub's: the autopilot may restart before it answers.
                 Ok(_) => Ok(()),
                 Err(e) if e == "no answer" => Ok(()),
                 Err(e) => Err(format!("The autopilot did not restart into its bootloader ({e}). Nothing was written.")),
-            }
-        })?;
+            },
+        )?;
     }
     set(&|s| s.phase = FlashPhase::Waiting);
     let place = match port {

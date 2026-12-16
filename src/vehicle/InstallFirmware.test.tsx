@@ -41,12 +41,15 @@ async function openPublished(opts: { connected?: boolean; builds?: () => Firmwar
 }
 
 /** The page on "From a file", with a file chosen. */
-async function open(opts: { connected?: boolean; info?: FirmwareFileInfo; state?: () => FlashState; save?: string | null } = {}) {
+async function open(opts: { connected?: boolean; info?: FirmwareFileInfo; state?: () => FlashState; save?: string | null; whileSaving?: () => void } = {}) {
   app = await startApp({
     connected: opts.connected ?? false,
     reply: (cmd) => {
       if (cmd === "plugin:dialog|open") return "C:\\fw\\arducopter.apj";
-      if (cmd === "plugin:dialog|save") return opts.save === undefined ? "C:\\fw\\before.param" : opts.save;
+      if (cmd === "plugin:dialog|save") {
+        opts.whileSaving?.();
+        return opts.save === undefined ? "C:\\fw\\before.param" : opts.save;
+      }
       if (cmd === "firmware_file_info") return opts.info ?? INFO;
       if (cmd === "firmware_state") return opts.state?.() ?? IDLE;
       if (cmd === "list_ports") return [{ name: "COM3", description: "SiK radio" }, { name: "COM7", description: "CubeOrange-BL" }];
@@ -147,6 +150,22 @@ describe("Install Firmware: from a file", () => {
     expect(flashCalls()).toEqual([]);
   });
 
+  it("no update when the parameter list is replaced while the copy's dialog is open", async () => {
+    let replaceList = () => {};
+    await open({ connected: true, whileSaving: () => replaceList() });
+    await act(() => app.sendTelemetry(vehicle()));
+    const fresh = await import("./paramStore"); // the app's (startApp loads the modules again)
+    replaceList = () => fresh.paramStore.set({ ...fresh.paramStore.get(), generation: fresh.paramStore.get().generation + 1 });
+    const p = { name: "ARSPD_USE", value: 1 } as unknown as import("../core/types").Param;
+    act(() => fresh.paramStore.set({ ...fresh.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]) }));
+    await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
+    await load();
+    await waitFor(() => expect(app.calls.some((c) => c.cmd === "plugin:dialog|save")).toBe(true));
+    await act(async () => {});
+    expect(app.commands().some((c) => c.cmd === "params_save_file")).toBe(false);
+    expect(flashCalls()).toEqual([]);
+  });
+
   it("blocked while armed, and for a file with an external flash image", async () => {
     await open({ connected: true });
     await act(() => app.sendTelemetry(vehicle({ armed: true })));
@@ -229,6 +248,13 @@ describe("Install Firmware: bootloader", () => {
     await waitFor(() => expect(screen.getByText(/Writing… keep the board powered/)).toBeInTheDocument());
     expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
     expect(screen.getByText("Install bootloader").closest("button")).toBeDisabled();
+    // Leaving the page and coming back: still writing, still held back.
+    cleanup();
+    const { InstallFirmware } = await import("./InstallFirmware");
+    render(<InstallFirmware />);
+    expect(screen.getByText(/Writing… keep the board powered/)).toBeInTheDocument();
+    expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
     await act(async () => answer("accepted"));
     await waitFor(() => expect(screen.getByText(/bootloader is up to date/)).toBeInTheDocument());
   });

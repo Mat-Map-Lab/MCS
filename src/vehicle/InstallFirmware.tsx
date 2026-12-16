@@ -14,12 +14,12 @@ import { useEffect, useState } from "react";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
-import { useThrottledStore } from "../core/store";
+import { createStore, useStore, useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
 import type { DfuDevice, FirmwareBuild, FirmwareFileInfo, FirmwareRelease, FirmwareVehicle, FlashPhase, FlashState, PortInfo, VehicleClass } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
-import { fromAutopilot, paramStore, saveFile } from "./paramStore";
+import { currentTarget, fromAutopilot, isCurrentTarget, paramStore } from "./paramStore";
 import { SetupSection } from "./setupKit";
 import "./installFirmware.css";
 
@@ -106,6 +106,11 @@ function describeFile(f: FirmwareFileInfo): string {
     .join(", ");
 }
 
+/** The autopilot's own bootloader update: kept outside the page, so leaving the page and coming
+ *  back still shows it running (and still holds back Load firmware, whose restart would cut it
+ *  off), then its answer. */
+const blUpdateStore = createStore<{ busy: boolean; text?: string; ok?: boolean }>({ busy: false });
+
 export function InstallFirmware() {
   const vehicle = useThrottledStore(vehicleStore, 500);
   const params = useThrottledStore(paramStore, 500);
@@ -123,7 +128,8 @@ export function InstallFirmware() {
   const blSource = blSourceSaved ?? source;
   const [blFile, setBlFile] = useState<string | null>(null);
   const [dfu, setDfu] = useState<DfuDevice[] | null>(null);
-  const [blUpdate, setBlUpdate] = useState<{ busy: boolean; text?: string; ok?: boolean }>({ busy: false });
+  const blUpdate = useStore(blUpdateStore);
+  const setBlUpdate = blUpdateStore.set;
   const running = flashRunning(state?.phase);
   const connected = !!vehicle?.connected;
   const armed = !!vehicle?.armed;
@@ -211,13 +217,22 @@ export function InstallFirmware() {
   const start = async () => {
     const from = source === "file" ? (file && { path: file.path }) : build && { build };
     if (!from) return;
+    const sysid = connected ? (vehicle?.sysid ?? null) : null;
     try {
       if (connected && paramsLoaded && backup) {
+        // The list checked now, and its vehicle values (pending edits are not the vehicle's
+        // configuration), taken before the dialog: the list may be replaced while it is open.
+        const target = currentTarget();
+        const values: [string, number][] = paramStore.get().params.map((p) => [p.name, p.value]);
         const path = await save({ filters: PARAM_FILTERS, defaultPath: "before-firmware.param", title: "Save the parameters before loading firmware" });
         if (!path) return; // the user closed the dialog: no update without the copy they asked for
-        await saveFile(path, { vehicleValues: true }); // the vehicle's own values: unsent edits are not its configuration
+        if (!target || target.sysid !== sysid || !isCurrentTarget(target) || vehicleStore.get()?.sysid !== sysid) {
+          toast("Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again.");
+          return;
+        }
+        await api.paramsSaveFile(path, values);
       }
-      await api.firmwareFlash(from, connected ? null : port || null, connected ? (vehicle?.sysid ?? null) : null);
+      await api.firmwareFlash(from, connected ? null : port || null, sysid);
       setState(await api.firmwareState());
     } catch (e) {
       toast(`Load firmware: ${errText(e)}`);

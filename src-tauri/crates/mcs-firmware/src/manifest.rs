@@ -6,7 +6,8 @@
 //! `board_id` (an .apj's, as an integer), `url`, `git-sha`, `mav-firmware-version`, `brand_name`.
 //!
 //! With the `net` feature (the app; not the mcs-flash tool, which never goes online): the manifest
-//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (the cached copy, however old,
+//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (off Windows the user's cache folder, never a
+//! shared one; the cached copy, however old,
 //! is used when offline). It is ~90 MB of JSON, so it is read as a stream, keeping only what a
 //! caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
 
@@ -132,16 +133,21 @@ pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> 
     }
 }
 
+/// The user's own folder for it: the list says which firmware is offered, so it never goes in a
+/// folder other users can write to (off Windows there is no LOCALAPPDATA, and the temp folder is
+/// shared). None when there is no such folder: then nothing is cached.
 #[cfg(feature = "net")]
-fn cache_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MCS").join("firmware")
+fn cache_dir() -> Option<PathBuf> {
+    let var = |k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = if cfg!(windows) { var("LOCALAPPDATA") } else { var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache"))) };
+    Some(base?.join("MCS").join("firmware"))
 }
 
 #[cfg(feature = "net")]
 /// The manifest file (gzip): the copy cached today, else downloaded (the cached copy, however
 /// old, when the download fails).
 pub fn cached() -> Result<PathBuf, String> {
-    let path = cache_dir().join("manifest.json.gz");
+    let path = cache_dir().ok_or("ArduPilot firmware manifest: no folder of the user's to keep it in (LOCALAPPDATA, or HOME off Windows)")?.join("manifest.json.gz");
     let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < FRESH);
     if fresh {
         return Ok(path);

@@ -588,7 +588,15 @@ impl Hub {
     /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
     /// after the hook ran and before the port stops being MAVLink.
     pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        self.take_over_link_if(|_| Ok(()), f)
+    }
+
+    /// [`take_over_link`](Self::take_over_link), only if `check` passes: it runs first, with no
+    /// link change possible, before the closing hook (which stops what sends on the link, such as
+    /// the joystick), so a refused takeover leaves the link as it was.
+    pub fn take_over_link_if<T>(&self, check: impl FnOnce(&Hub) -> Result<(), String>, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        check(self)?;
         self.run_closing_hook();
         let out = f(self)?;
         self.disconnect_now();

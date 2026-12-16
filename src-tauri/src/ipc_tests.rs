@@ -1022,6 +1022,10 @@ fn joystick_sticks_reach_the_vehicle_and_turning_off_releases_them() {
     // start gets in until it is over. Here the takeover fails, so the link stays open.
     pads.set("xinput:0", PadState::gamepad([0.0; 4], [0.0; 2], &[]));
     assert_eq!(invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })), Ok(Value::Null));
+    // One whose check refuses (firmware: the link changed, or the vehicle armed) stops nothing.
+    let refused: Result<(), String> = hub.take_over_link_if(|_| Err("the connection changed".into()), |_| unreachable!("refused"));
+    assert!(refused.is_err());
+    assert_ne!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null, "still on after a refused takeover");
     let taken: Result<(), String> = hub.take_over_link(|_| {
         assert_eq!(invoke(&webview, "joystick_state", json!({})).unwrap()["active"], Value::Null, "released before the takeover");
         let refused = invoke(&webview, "joystick_start", json!({ "sysid": 1, "config": config })).unwrap_err();
