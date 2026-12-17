@@ -72,7 +72,12 @@ const insideSurvey = (items: readonly MissionItem[], i: number) => {
 /** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
  *  continuous across the antimeridian. */
 function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
-  return curve ? curveLonLat(curve) : greatCirclePath([[a.lon, a.lat], [b.lon, b.lat]]);
+  return curve
+    ? curveLonLat(curve)
+    : greatCirclePath([
+        [a.lon, a.lat],
+        [b.lon, b.lat],
+      ]);
 }
 /** A leg's line on the map (legPoints, split at the antimeridian). */
 function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
@@ -123,7 +128,10 @@ export class MissionOverlay {
   private lastUpdate: Parameters<MissionOverlay["update"]> | null = null;
   private lastLit: Parameters<MissionOverlay["lightLegs"]> = [[], []];
 
-  constructor(private map: MlMap, private opts: MissionOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: MissionOverlayOptions,
+  ) {
     if (opts.onInsert) {
       map.on("zoom", this.onZoom);
       this.reveal = revealNearMouse(map, () => this.inserts.map((s) => s.marker));
@@ -405,8 +413,7 @@ export class MissionOverlay {
    *  copter's spline waypoints; only when there is one. Kept until its inputs change: the DATA map
    *  calls update on every telemetry snapshot. */
   private flown(home: MissionItem | null, items: MissionItem[], family: Family, circles: RadiusCircle[], jumps: JumpLine[]): Visit[] {
-    const needed =
-      items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
+    const needed = items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
     // The jumps too: their targets resolve with the catalog and the first sequence number.
@@ -440,7 +447,10 @@ export class MissionOverlay {
     if (!this.ready) return null;
     const layer = `${this.opts.id}-path`;
     const hits = this.map.queryRenderedFeatures(
-      [[at.x - LEG_HIT_PX, at.y - LEG_HIT_PX], [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX]],
+      [
+        [at.x - LEG_HIT_PX, at.y - LEG_HIT_PX],
+        [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX],
+      ],
       { layers: [layer] },
     );
     let best: number | null = null;
@@ -515,7 +525,11 @@ export class MissionOverlay {
       const a = path[k];
       const b = path[k + 1];
       const lb = locksAt(b.index);
-      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
+      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc"))
+        legs.push([
+          [a.lon, a.lat],
+          [b.lon, b.lat],
+        ]);
     }
     const key = JSON.stringify(legs);
     if (key === this.lockedKey) return;
@@ -532,7 +546,10 @@ export class MissionOverlay {
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
   private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
-    const legs = path.slice(1).map((q, k) => ({ p: path[k], q })).filter(({ q }) => !skip(q.index));
+    const legs = path
+      .slice(1)
+      .map((q, k) => ({ p: path[k], q }))
+      .filter(({ q }) => !skip(q.index));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
       let slot = this.inserts[k];
@@ -637,11 +654,12 @@ export class MissionOverlay {
       marker.on("drag", () => {
         target = marker.getLngLat(); // where MapLibre just put it: the cursor
         showPoint();
-        if (!frame) frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (target) report(target, "move");
-          target = null;
-        });
+        if (!frame)
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (target) report(target, "move");
+            target = null;
+          });
       });
       marker.on("dragend", () => {
         // Solves where it was let go, including a move still waiting for its frame.

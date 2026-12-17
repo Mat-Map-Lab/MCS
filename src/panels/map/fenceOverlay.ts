@@ -46,7 +46,10 @@ export class FenceOverlay {
   /** Puts the edge ⊕s near the mouse on the map. */
   private reveal: Reveal;
 
-  constructor(private map: MlMap, private opts: FenceOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: FenceOverlayOptions,
+  ) {
     map.on("zoom", this.onZoom);
     this.reveal = revealNearMouse(map, () => this.edges.map((e) => e.marker));
     const init = () => {
@@ -110,9 +113,7 @@ export class FenceOverlay {
             return {
               type: "Feature" as const,
               properties: { inclusion: p.inclusion },
-              geometry: p.vertices.length >= 3
-                ? { type: "Polygon" as const, coordinates: [ring] }
-                : { type: "LineString" as const, coordinates: ring },
+              geometry: p.vertices.length >= 3 ? { type: "Polygon" as const, coordinates: [ring] } : { type: "LineString" as const, coordinates: ring },
             };
           }),
         ...shapes.circles
@@ -325,7 +326,10 @@ export interface RallyOverlayOptions {
 export class RallyOverlay {
   private markers: Marker[] = [];
 
-  constructor(private map: MlMap, private opts: RallyOverlayOptions) {}
+  constructor(
+    private map: MlMap,
+    private opts: RallyOverlayOptions,
+  ) {}
 
   setEditable(editable: boolean) {
     if (editable === this.opts.editable) return;

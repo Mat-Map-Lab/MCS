@@ -94,9 +94,10 @@ describe("revealNearMouse", () => {
   it("never measures a ⊕ in the DOM (that lays the page out again on every frame of a pan)", () => {
     const { map, container, canvas, move } = fakeMap();
     const ms = [fakeMarker(canvas, 10, 10), fakeMarker(canvas, 30, 10)];
-    for (const m of ms) m.getElement().getBoundingClientRect = () => {
-      throw new Error("measured a ⊕");
-    };
+    for (const m of ms)
+      m.getElement().getBoundingClientRect = () => {
+        throw new Error("measured a ⊕");
+      };
     revealNearMouse(map, () => ms);
     mouse(container, 20, 10);
     flush();
