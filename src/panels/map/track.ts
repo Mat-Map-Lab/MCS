@@ -1,16 +1,28 @@
 // Flight track per vehicle, kept outside React so it survives panel re-mounts.
 import { snapshotStore } from "../../core/telemetry";
 import { distanceM } from "../../core/fields";
+import { getSetting, subscribeSetting } from "../../core/settings";
 import { tlogStore } from "../../core/tlog";
 
-const MAX_POINTS = 5000;
+/** How many points a track keeps (oldest dropped first), on the Flight Map and the 3D Flight Map.
+ *  Mission Planner's equivalent is "Track Length" (CONFIG > Planner, in points). */
+export const TRACK_LENGTH_KEY = "map.trackLength";
+export const TRACK_LENGTHS = [50, 200, 500, 1000, 2000, 5000, 10000, 20000];
+export const DEFAULT_TRACK_LENGTH = 500;
+export const trackLength = () => {
+  const n = getSetting<number>(TRACK_LENGTH_KEY, DEFAULT_TRACK_LENGTH);
+  return Number.isFinite(n) && n >= 2 ? Math.floor(n) : DEFAULT_TRACK_LENGTH;
+};
+
 const MIN_STEP_M = 1;
 const MAX_JUMP_M = 5000;
 
 const tracks = new Map<number, [number, number][]>();
 let version = 0;
+const clearListeners = new Set<() => void>();
 
 snapshotStore.subscribe(() => {
+  const max = trackLength();
   for (const v of snapshotStore.get().vehicles) {
     if (!v.hasPosition) continue;
     let t = tracks.get(v.sysid);
@@ -25,18 +37,31 @@ snapshotStore.subscribe(() => {
       version++;
     } else if (!last || step >= MIN_STEP_M) {
       t.push([v.lon, v.lat]);
-      if (t.length > MAX_POINTS) t.splice(0, t.length - MAX_POINTS);
+      if (t.length > max) t.splice(0, t.length - max);
       version++;
     }
   }
 });
 
+// A shorter length takes effect at once, not only at the next point.
+subscribeSetting(TRACK_LENGTH_KEY, () => {
+  const max = trackLength();
+  for (const t of tracks.values()) if (t.length > max) t.splice(0, t.length - max);
+  version++;
+});
+
 export const trackStore = {
   version: () => version,
   all: () => tracks,
+  /** Clears every vehicle's track, on every map (the 3D Flight Map's trail too). */
   clear() {
     tracks.clear();
     version++;
+    clearListeners.forEach((l) => l());
+  },
+  onClear(fn: () => void): () => void {
+    clearListeners.add(fn);
+    return () => clearListeners.delete(fn);
   },
 };
 

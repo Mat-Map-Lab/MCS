@@ -23,6 +23,7 @@ import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
+import { TrackControls } from "./TrackControls";
 import { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
@@ -333,7 +334,7 @@ export function MapPanel() {
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
         </label>
         <button onClick={centerOnVehicle} title="Center on the selected vehicle">Center</button>
-        <button onClick={() => trackStore.clear()} title="Clear the flight track">Clear track</button>
+        <TrackControls />
       </div>
       <div className="map-legend">
         <span style={{ color: "#ff4040" }}>━ Heading</span>
