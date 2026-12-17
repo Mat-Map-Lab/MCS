@@ -12,6 +12,7 @@ pub mod dronecan;
 pub mod graphs;
 pub mod hub;
 pub mod link;
+pub mod link_stats;
 pub mod mission;
 pub mod firmware_version;
 pub mod ftp;

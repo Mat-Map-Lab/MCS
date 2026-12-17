@@ -59,6 +59,8 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
         .invoke_handler(tauri::generate_handler![
             super::send_command,
             super::mavlink_inspector,
+            super::link_stats,
+            super::link_stats_reset,
             super::watch_sources,
             super::graph_samples,
             super::named_values,
@@ -359,6 +361,28 @@ fn send_command_errors_reach_the_ui_as_text() {
     // Wrong argument shape (a UI bug): rejected, not sent.
     let r = invoke(&webview, "send_command", json!({ "sysid": 1, "command": 183, "params": [9, 1900] }));
     assert!(r.is_err());
+}
+
+/// Link Stats counts what the vehicle sent and what MCS sent; Reset starts over.
+#[test]
+fn link_stats_count_both_ways_and_reset() {
+    let (_app, webview, hub, port) = app();
+    let (v, _rx) = vehicle(port);
+    discovered(&hub, &v);
+    let mut snap = Value::Null;
+    let counted = wait_until(Duration::from_secs(4), || {
+        snap = invoke(&webview, "link_stats", json!({})).unwrap();
+        snap["rxPackets"].as_u64() > Some(0) && snap["txPackets"].as_u64() > Some(0) && !snap["history"].as_array().unwrap().is_empty()
+    });
+    assert!(counted, "link stats never counted both ways: {snap}");
+    assert!(snap["rxBytes"].as_u64() > Some(0));
+    assert_eq!(snap["senders"][0]["sysid"], 1);
+    // A Reset of a counting that was replaced since: refused.
+    let stale = snap["epoch"].as_u64().unwrap().wrapping_sub(1);
+    assert_eq!(invoke(&webview, "link_stats_reset", json!({ "epoch": stale })).unwrap(), json!(false));
+    assert_eq!(invoke(&webview, "link_stats_reset", json!({ "epoch": snap["epoch"] })).unwrap(), json!(true));
+    let after = invoke(&webview, "link_stats", json!({})).unwrap();
+    assert!(after["rxPackets"].as_u64() < snap["rxPackets"].as_u64(), "reset kept the counts: {after}");
 }
 
 /// The MAVLink Inspector lists what the vehicle sent and what MCS sent (its GCS identity), with

@@ -126,8 +126,7 @@ impl Inspector {
     fn record_at(&self, h: &MavHeader, m: &MavMessage, now: Instant) {
         // Classic 8-bit system ids only, as the hub.
         let Ok(sysid) = u8::try_from(h.system_id) else { return };
-        let mut payload = [0u8; 255];
-        let size = (m.ser(MavlinkVersion::V2, &mut payload) + V2_OVERHEAD) as u16;
+        let size = wire_size(m) as u16;
         let key = InspectorKey { sysid, compid: h.component_id, id: m.message_id() };
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
         if let MavMessage::HEARTBEAT(hb) = m {
@@ -195,6 +194,13 @@ impl Inspector {
         messages.sort_by(|a, b| (a.key.sysid, a.key.compid, &a.name).cmp(&(b.key.sysid, b.key.compid, &b.name)));
         InspectorSnapshot { components, messages }
     }
+}
+
+/// A message's size on the wire, bytes: MAVLink 2 framing (trailing zeros of the payload left
+/// out, as MAVLink 2 sends it), no signature.
+pub(crate) fn wire_size(m: &MavMessage) -> usize {
+    let mut payload = [0u8; 255];
+    m.ser(MavlinkVersion::V2, &mut payload) + V2_OVERHEAD
 }
 
 fn component(sysid: u8, compid: u8, mav_type: Option<&MavType>) -> InspectorComponent {
