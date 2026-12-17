@@ -1024,7 +1024,12 @@ function ListTable() {
       </>
     );
   };
-  const commands = catalog ? commandsFor(family, mode) : [];
+  const commands = useMemo(() => (catalog ? commandsFor(family, mode) : []), [catalog, family, mode]);
+  /** Every row's Command drop-down lists the same options: made once and shared (the same
+   *  elements), so a re-render of the table neither makes nor compares them again row by row (a
+   *  third of a long mission's table, and its every edit or click re-renders the whole table). */
+  const commandOptions = useMemo(() => commands.map((c) => <option key={c.id} value={c.id}>{c.name}</option>), [commands]);
+  const commandIds = useMemo(() => new Set(commands.map((c) => c.id)), [commands]);
   const altUnit = unit("alt", units).label;
   const altFactor = convert("alt", 1, units);
   /** The altitude cells' wheel step in each frame (altWheelStep; home counts as Absolute). */
@@ -1396,10 +1401,10 @@ function ListTable() {
                       title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
                       onChange={(e) => changeType(Number(e.target.value))}
                     >
-                      {!commands.some((c) => c.id === it.command) && (
+                      {!commandIds.has(it.command) && (
                         <option value={it.command}>{commandName(it.command)}{def ? " (not for this vehicle)" : ""}</option>
                       )}
-                      {commands.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      {commandOptions}
                     </select>
                   </td>
                   {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
