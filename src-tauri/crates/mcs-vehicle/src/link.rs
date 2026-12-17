@@ -151,6 +151,8 @@ impl LinkConfig {
 #[derive(Debug, Clone)]
 pub enum LinkEvent {
     Message(MavHeader, MavMessage),
+    /// A played log's message (in place of [`LinkEvent::Message`]), with what the log says of it.
+    Played(MavHeader, MavMessage, Played),
     /// The transport failed permanently (e.g. USB cable pulled). The link has stopped.
     Failed(String),
     /// A log being played jumped to another moment: forget the vehicles' state (the messages
@@ -159,6 +161,18 @@ pub enum LinkEvent {
     /// After a [`LinkEvent::Restart`]: a message from before the moment shown, for what adds up
     /// over the flight only (the state itself follows as messages).
     History(MavHeader, MavMessage),
+}
+
+/// What a played log says of a message it feeds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Played {
+    /// When it was recorded, ms after the log's start.
+    pub at_ms: f64,
+    /// Sent by a ground station (this MCS or another), not a vehicle.
+    pub from_gcs: bool,
+    /// Fed after a seek to rebuild the vehicles' state at the new moment: from before it, not
+    /// traffic of that moment.
+    pub catch_up: bool,
 }
 
 /// Told about every message MCS sends (header, message); runs on the sending thread, so it must
@@ -235,8 +249,10 @@ impl Link {
         match &self.transport {
             Transport::Live { conn, on_sent, .. } => {
                 let header = gcs_header();
-                conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))?;
-                notify_sent(on_sent, &header, msg);
+                // 0 bytes: nothing went out (a UDP listener with no peer yet), so not noted as sent.
+                if conn.send(&header, msg).map_err(|e| io::Error::other(e.to_string()))? > 0 {
+                    notify_sent(on_sent, &header, msg);
+                }
                 Ok(())
             }
             Transport::Playback(_) => Err(io::Error::other(PLAYBACK_SENDS_NOTHING)),
@@ -372,7 +388,7 @@ fn heartbeat_loop(conn: Arc<Connection<MavMessage>>, stop: Arc<AtomicBool>, on_s
     while !stop.load(Ordering::Relaxed) {
         if Instant::now() >= next {
             let header = gcs_header(); // each beat: the system id may have changed
-            if conn.send(&header, &msg).is_ok() {
+            if conn.send(&header, &msg).is_ok_and(|n| n > 0) {
                 notify_sent(&on_sent, &header, &msg);
             }
             next += Duration::from_secs(1);

@@ -13,7 +13,7 @@ export type ThemeVar =
   | "bg" | "bg-panel" | "bg-raised" | "bg-input" | "bg-bar" | "topbar-top" | "topbar-bottom"
   | "border" | "row-line"
   | "text" | "text-muted"
-  | "accent" | "accent-dim" | "danger" | "danger-dim" | "warn" | "jump" | "loiter" | "survey"
+  | "accent" | "accent-dim" | "danger" | "danger-dim" | "danger-text" | "warn" | "jump" | "loiter" | "survey"
   | "chip" | "led-off" | "connect-bg" | "disconnect-bg";
 
 export interface Theme {
@@ -41,6 +41,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "accent-dim", label: "Accent background", group: "Highlights", hint: "Primary and active buttons" },
   { key: "danger", label: "Danger", group: "Highlights", hint: "Errors, confirm-to-click buttons" },
   { key: "danger-dim", label: "Danger background", group: "Highlights", hint: "Disarm and other danger buttons" },
+  { key: "danger-text", label: "Danger text", group: "Highlights", hint: "Red text on a control, e.g. a service set to Off" },
   { key: "warn", label: "Warning", group: "Highlights" },
   { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
@@ -72,6 +73,8 @@ export const DEFAULT_THEME: Theme = {
     "accent-dim": "#5d8a26",
     "danger": "#e04040",
     "danger-dim": "#6a2020",
+    // Danger lightened to read on the controls' background (the confirm buttons' border red).
+    "danger-text": "#ff8080",
     "warn": "#f0b030",
     "jump": "#ff9f43",
     "loiter": "#e879f9",
@@ -105,6 +108,7 @@ export const SUNLIGHT_THEME: Theme = {
     "accent-dim": "#9fe39a",
     "danger": "#c00000",
     "danger-dim": "#ffb0b0",
+    "danger-text": "#c00000",
     "warn": "#8f5300",
     "jump": "#b34d00",
     "loiter": "#a21caf",

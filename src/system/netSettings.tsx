@@ -154,6 +154,8 @@ export function GroupSettingField({
         {label && <>{label} </>}
         <select
           value={value}
+          // Off stands out: a service turned off is easy to miss among the On ones.
+          className={value === "off" ? "net-setting-off" : undefined}
           disabled={locked}
           onChange={(e) => choose(e.target.value as GroupSetting)}
           aria-label={`${row.label}: downloads`}
