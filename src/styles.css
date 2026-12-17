@@ -803,6 +803,7 @@ button.big { padding: 8px 22px; font-size: 14px; font-weight: 700; }
 .flag-on { color: #9be29b; }
 .flag-off { color: var(--text-muted); }
 .clip-row { display: flex; gap: 14px; padding: 6px 0 2px; }
+.clip-recent { color: var(--danger-text); }
 
 /* ---------- LAYOUT screen ---------- */
 .layout-screen { display: flex; height: 100%; }
