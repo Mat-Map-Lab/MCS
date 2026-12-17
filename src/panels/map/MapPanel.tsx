@@ -71,7 +71,12 @@ function useGroundMarks(map: MlMap | null) {
     };
   }, [map]);
   useEffect(
-    () => markers.current?.set(marks, items.map((it, i) => ({ uid: i, x: it.x, y: it.y })), (i) => String(i + 1)),
+    () =>
+      markers.current?.set(
+        marks,
+        items.map((it, i) => ({ uid: i, x: it.x, y: it.y })),
+        (i) => String(i + 1),
+      ),
     [marks, items, map],
   );
 }
@@ -211,9 +216,7 @@ export function MapPanel() {
           el.innerHTML = vehicleSvg(v.vehicleClass, color);
           el.title = `System ${v.sysid}`;
           el.onclick = () => selectedSysidStore.set(v.sysid);
-          const marker = new Marker({ element: el, rotationAlignment: "map" })
-            .setLngLat([v.lon, v.lat])
-            .addTo(map);
+          const marker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(map);
           m = { marker, el, cls: v.vehicleClass + color };
           markers.set(v.sysid, m);
         }
@@ -332,8 +335,12 @@ export function MapPanel() {
         <label title="Keep the selected vehicle centered">
           <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
         </label>
-        <button onClick={centerOnVehicle} title="Center on the selected vehicle">Center</button>
-        <button onClick={() => trackStore.clear()} title="Clear the flight track">Clear track</button>
+        <button onClick={centerOnVehicle} title="Center on the selected vehicle">
+          Center
+        </button>
+        <button onClick={() => trackStore.clear()} title="Clear the flight track">
+          Clear track
+        </button>
       </div>
       <div className="map-legend">
         <span style={{ color: "#ff4040" }}>━ Heading</span>
@@ -344,15 +351,18 @@ export function MapPanel() {
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
       <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
-      {menu && createPortal(
-        <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-          <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>{formatPosition(menu.lat, menu.lon, 7, coords)}</div>
-          <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
-          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
-        </div>,
-        containerRef.current?.ownerDocument.body ?? document.body,
-      )}
+      {menu &&
+        createPortal(
+          <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
+            <div className="menu-coords" title={positionTitle(menu.lat, menu.lon)}>
+              {formatPosition(menu.lat, menu.lon, 7, coords)}
+            </div>
+            <FlyToMenuItems point={{ lat: menu.lat, lon: menu.lon }} onAskAlt={() => setAskAlt({ lat: menu.lat, lon: menu.lon })} done={() => setMenu(null)} />
+            <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+            <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+          </div>,
+          containerRef.current?.ownerDocument.body ?? document.body,
+        )}
       {jumpOpen && (
         <JumpToDialog
           doc={containerRef.current?.ownerDocument ?? document}

@@ -25,8 +25,24 @@ const M_PER_DEG = 111_320;
 const MAX_CARRY_PITCH = 80;
 const D2R = Math.PI / 180;
 
-interface PosSample { t: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
-interface AttSample { t: number; roll: number; pitch: number; yaw: number; p: number; q: number; r: number }
+interface PosSample {
+  t: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  vn: number;
+  ve: number;
+  vd: number;
+}
+interface AttSample {
+  t: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+  p: number;
+  q: number;
+  r: number;
+}
 
 const wrap180 = (a: number) => ((a + 540) % 360) - 180;
 
@@ -101,7 +117,8 @@ export class Motion {
     const s = this.att!;
     if (Math.abs(s.pitch) > MAX_CARRY_PITCH) return { roll: s.roll, pitch: s.pitch, yaw: s.yaw };
     const dt = Math.min(Math.max(now - s.t, 0), MAX_AHEAD_MS) / 1000;
-    const phi = s.roll * D2R, theta = s.pitch * D2R;
+    const phi = s.roll * D2R,
+      theta = s.pitch * D2R;
     const cosT = Math.cos(theta);
     const qs = s.q * Math.sin(phi) + s.r * Math.cos(phi);
     return {

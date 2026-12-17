@@ -81,7 +81,12 @@ export async function missionPoints(
   const homeAlt = home ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
-  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]), "maps") : [];
+  const ground = terrainIdx.length
+    ? await api.terrainElevations(
+        terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]),
+        "maps",
+      )
+    : [];
   const marks: Mark[] = [];
   const path: Point3[][] = [[]];
   const add = (m: Mark) => {
@@ -213,7 +218,8 @@ export function Map3dPanel() {
     trackStyleReady(map);
     const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
     map.setCenterClampedToGround(false);
-    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom]) h.disable();
+    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom])
+      h.disable();
     // Not map.isStyleLoaded() in the frame loop: it is also false while tiles download, which froze
     // the camera (zooming crawled with map imagery on) until they had all come.
     let styleLoaded = false;
@@ -399,7 +405,10 @@ export function Map3dPanel() {
         const back = CHASE_BACK_M / 111_320;
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
         // roll 0: level again after Cockpit's banked view (jumpTo keeps a roll it isn't given).
-        map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex), roll: 0 });
+        map.jumpTo({
+          ...map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex),
+          roll: 0,
+        });
       } else if (mode === "cockpit") {
         // Aimed at a point just ahead, not at the ground or the horizon: MapLibre's near clipping
         // plane is a fixed fraction of the distance to that point, and it raises the camera until
@@ -550,7 +559,11 @@ export function Map3dPanel() {
         <span className="toolbar-sep" />
         <label>
           Ground{" "}
-          <select value={ground} onChange={(e) => setGround(e.target.value as Ground)} title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)">
+          <select
+            value={ground}
+            onChange={(e) => setGround(e.target.value as Ground)}
+            title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)"
+          >
             <option value="elevation">Elevation colors</option>
             <option value="map">Map</option>
           </select>
@@ -562,7 +575,18 @@ export function Map3dPanel() {
         <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
         {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
         {note && (
-          <div style={{ position: "absolute", left: 8, top: 8, padding: "3px 8px", background: "var(--bg-panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4 }}>
+          <div
+            style={{
+              position: "absolute",
+              left: 8,
+              top: 8,
+              padding: "3px 8px",
+              background: "var(--bg-panel)",
+              color: "var(--text)",
+              border: "1px solid var(--border)",
+              borderRadius: 4,
+            }}
+          >
             {note}
           </div>
         )}

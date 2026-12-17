@@ -82,8 +82,17 @@ import { useMenuDismiss } from "../map/useMenuDismiss";
 import { overlayStore, overlayZoomStore, shapePoints } from "../../mission/overlays";
 import type { LatLonPair } from "../../mission/survey";
 import {
-  addCorner, getSurvey, getSurveys, inMission, moveCorner, newSurvey, pathOf, removeCorner, selectSurvey,
-  surveyDrawingStore, surveySelStore,
+  addCorner,
+  getSurvey,
+  getSurveys,
+  inMission,
+  moveCorner,
+  newSurvey,
+  pathOf,
+  removeCorner,
+  selectSurvey,
+  surveyDrawingStore,
+  surveySelStore,
 } from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
 import { vehicleSvg } from "../map/vehicleIcon";
@@ -113,7 +122,11 @@ type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
 const FENCE_TOOLS: { id: FenceTool; label: string; title: string }[] = [
   { id: "polyIn", label: "▱ Inclusion", title: "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)" },
   { id: "polyOut", label: "▱ Exclusion", title: "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)" },
-  { id: "circleIn", label: "◯ Inclusion", title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)" },
+  {
+    id: "circleIn",
+    label: "◯ Inclusion",
+    title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)",
+  },
   { id: "circleOut", label: "◯ Exclusion", title: "Circle the vehicle must stay out of: click the center" },
   { id: "return", label: "R Return", title: "Fence return point (ArduPlane flies here after a breach): click to place / move it" },
 ];
@@ -185,10 +198,7 @@ export function PlanMapPanel() {
       groundMarkers.current = null;
     };
   }, [map]);
-  useEffect(
-    () => groundMarkers.current?.set(groundMarks, missionPlan.items, (i) => String(i + 1)),
-    [groundMarks, missionPlan.items, map],
-  );
+  useEffect(() => groundMarkers.current?.set(groundMarks, missionPlan.items, (i) => String(i + 1)), [groundMarks, missionPlan.items, map]);
 
   // The select tools: crosshair cursor while one is picked; off in Overlay mode; Esc puts it down.
   useEffect(() => areaRef.current?.setTool(areaTool), [areaTool]);
@@ -378,7 +388,10 @@ export function PlanMapPanel() {
           });
         // As the markers are drawn: mission items with a place, fence / rally points not at 0,0.
         const shown = (it: MissionItem) => (kind === "mission" ? isPositional(it) : it.x !== 0 || it.y !== 0);
-        const uids = docStore(kind).get().items.filter((it) => shown(it) && inside(it.x, it.y)).map((it) => it.uid);
+        const uids = docStore(kind)
+          .get()
+          .items.filter((it) => shown(it) && inside(it.x, it.y))
+          .map((it) => it.uid);
         selectMany(uids, add, kind);
       },
     });
@@ -425,8 +438,7 @@ export function PlanMapPanel() {
     ];
 
     // Marker DOM events bubble into the map; clicks/drags on a marker must not add points.
-    const onMarker = (e: MapMouseEvent) =>
-      (e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker") != null;
+    const onMarker = (e: MapMouseEvent) => (e.originalEvent.target as HTMLElement | null)?.closest?.(".maplibregl-marker") != null;
     /** The mission leg a click or hover is on (Mission mode, not measuring), or null. */
     const legUnder = (e: MapMouseEvent) =>
       planModeStore.get() === "mission" && !measure.measuring && !live.current.areaTool && !onMarker(e) ? overlay.legAt(e.point) : null;
@@ -440,7 +452,10 @@ export function PlanMapPanel() {
         const s = planStore.get();
         const path = missionPath(s.home, s.items);
         const k = path.findIndex((p) => p.index === leg);
-        const ends = path.slice(Math.max(0, k - 1), k + 1).filter((p) => p.index >= 0).map((p) => s.items[p.index].uid);
+        const ends = path
+          .slice(Math.max(0, k - 1), k + 1)
+          .filter((p) => p.index >= 0)
+          .map((p) => s.items[p.index].uid);
         selectMany(ends, e.originalEvent.ctrlKey || e.originalEvent.metaKey, "mission");
         return;
       }
@@ -563,7 +578,10 @@ export function PlanMapPanel() {
         return;
       }
       if (k === "overlay") {
-        overlayStore.get().filter((o) => o.visible).forEach((o) => shapePoints(o.shapes).forEach(([lat, lon]) => add(lon, lat)));
+        overlayStore
+          .get()
+          .filter((o) => o.visible)
+          .forEach((o) => shapePoints(o.shapes).forEach(([lat, lon]) => add(lon, lat)));
         return;
       }
       if (k === "mission") {
@@ -603,10 +621,10 @@ export function PlanMapPanel() {
     const sel = selectedUids(s);
     const rows: RowKey[] = sel.length > 1 && sel.includes(it.uid) ? sel : [it.uid];
     return (
-      <button key={attr} disabled={!!disabled} title={disabled}
-        onClick={() => menuAction(() => setLock(rows, attr, !on))}>
+      <button key={attr} disabled={!!disabled} title={disabled} onClick={() => menuAction(() => setLock(rows, attr, !on))}>
         <span className="menu-check">{on ? "✓" : ""}</span>
-        Lock {label}{rows.length > 1 ? ` (${rows.length} selected)` : ""}
+        Lock {label}
+        {rows.length > 1 ? ` (${rows.length} selected)` : ""}
       </button>
     );
   };
@@ -624,9 +642,13 @@ export function PlanMapPanel() {
     const legs = nextLegs(s.home, s.items);
     const leg = from === -1 ? legs.home : legs.items[from];
     return {
-      name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`, end: menu.leg,
-      noAoc: leg?.terrain ? "This leg follows the ground (a Terrain end): its climb angle can't be locked"
-        : leg?.aoc == null ? "Can't compare these altitude frames" : undefined,
+      name: `${from === -1 ? "H" : from + 1} → ${menu.leg + 1}`,
+      end: menu.leg,
+      noAoc: leg?.terrain
+        ? "This leg follows the ground (a Terrain end): its climb angle can't be locked"
+        : leg?.aoc == null
+          ? "Can't compare these altitude frames"
+          : undefined,
     };
   })();
   return (
@@ -640,22 +662,32 @@ export function PlanMapPanel() {
         ) : (
           <MapTypeControls />
         )}
-        {mode !== "overlay" && <label title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : mode === "survey" ? "a new survey area (click for each corner, then Finish); a click on an area selects it" : "a rally point"}`}>
-          <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
-          {mode === "mission" ? "WP" : mode === "fence" ? "fence" : mode === "survey" ? "survey" : "rally point"}
-        </label>}
+        {mode !== "overlay" && (
+          <label
+            title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : mode === "survey" ? "a new survey area (click for each corner, then Finish); a click on an area selects it" : "a rally point"}`}
+          >
+            <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
+            {mode === "mission" ? "WP" : mode === "fence" ? "fence" : mode === "survey" ? "survey" : "rally point"}
+          </label>
+        )}
         {mode === "survey" && surveyDrawing !== null && (
           <span className="drawing-status">
             {surveyDrawingCorners} corner{surveyDrawingCorners === 1 ? "" : "s"}
             {surveyDrawingCorners < 3 && " (needs 3+)"}
-            <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">Finish</button>
+            <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">
+              Finish
+            </button>
           </span>
         )}
         {mode === "fence" && (
           <div className="fence-tools" role="radiogroup" aria-label="Fence shape">
             {FENCE_TOOLS.map((t) => (
-              <button key={t.id} className={`${fenceTool === t.id ? "active" : ""} ${t.id.endsWith("Out") ? "excl" : t.id === "return" ? "" : "incl"}`}
-                title={t.title} onClick={() => setFenceTool(t.id)}>
+              <button
+                key={t.id}
+                className={`${fenceTool === t.id ? "active" : ""} ${t.id.endsWith("Out") ? "excl" : t.id === "return" ? "" : "incl"}`}
+                title={t.title}
+                onClick={() => setFenceTool(t.id)}
+              >
                 {t.label}
               </button>
             ))}
@@ -665,29 +697,45 @@ export function PlanMapPanel() {
           <span className="drawing-status">
             {drawingCorners} corner{drawingCorners === 1 ? "" : "s"}
             {drawingCorners < 3 && " (needs 3+)"}
-            <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">Finish</button>
+            <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">
+              Finish
+            </button>
           </span>
         )}
         {mode !== "overlay" && mode !== "survey" && (
           <div className="area-tools map-toolbar-extra" role="group" aria-label="Select on the map">
-            <button className={areaTool === "box" ? "active" : ""} onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
-              title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down.">
+            <button
+              className={areaTool === "box" ? "active" : ""}
+              onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
+              title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
+            >
               ▭ Box
             </button>
-            <button className={areaTool === "lasso" ? "active" : ""} onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
-              title="Lasso select: draw a loop around the points to select (hold Ctrl to add to the selection). Esc puts the tool down.">
+            <button
+              className={areaTool === "lasso" ? "active" : ""}
+              onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
+              title="Lasso select: draw a loop around the points to select (hold Ctrl to add to the selection). Esc puts the tool down."
+            >
               ➰ Lasso
             </button>
           </div>
         )}
-        <button onClick={fitPlan} title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}>Fit</button>
+        <button
+          onClick={fitPlan}
+          title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}
+        >
+          Fit
+        </button>
         {PHONE && (
-          <button className={`tools-toggle ${toolsOpen ? "active" : ""}`} onClick={() => {
-            // Less hides Box and Lasso: one left picked up would act with no button to put it down.
-            if (toolsOpen) setAreaTool(null);
-            setToolsOpen(!toolsOpen);
-          }}
-            title={toolsOpen ? "Hide the map menus and select tools" : "Map type, source, overlay and select tools"}>
+          <button
+            className={`tools-toggle ${toolsOpen ? "active" : ""}`}
+            onClick={() => {
+              // Less hides Box and Lasso: one left picked up would act with no button to put it down.
+              if (toolsOpen) setAreaTool(null);
+              setToolsOpen(!toolsOpen);
+            }}
+            title={toolsOpen ? "Hide the map menus and select tools" : "Map type, source, overlay and select tools"}
+          >
             {toolsOpen ? "Less" : "More"}
           </button>
         )}
@@ -695,132 +743,174 @@ export function PlanMapPanel() {
       <CursorReadout map={map} pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
           position: fixed menu (and a popped-out map has its own document). */}
-      {menu && createPortal(
-        <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
-          {/* ---- empty map */}
-          {menu.index === null && menu.kind === "mission" && (
-            <>
-              <button onClick={() => menuAction(() => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>Add waypoint here</button>
-              <button onClick={() => menuAction(() => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>
-                Insert waypoint after selected
-              </button>
-            </>
-          )}
-          {menu.index === null && menu.kind === "fence" && (
-            <>
-              {drawing !== null && (
-                <>
-                  <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon))}>Add corner here</button>
-                  <button onClick={() => menuAction(() => setDrawing(null))}>Finish polygon</button>
-                  <hr />
-                </>
-              )}
-              <button onClick={() => menuAction(() => { setDrawing(null); live.current.drawing = null; fenceClick(menu.lat, menu.lon, "polyIn"); })}>
-                Start inclusion polygon here
-              </button>
-              <button onClick={() => menuAction(() => { setDrawing(null); live.current.drawing = null; fenceClick(menu.lat, menu.lon, "polyOut"); })}>
-                Start exclusion polygon here
-              </button>
-              <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon, "circleIn"))}>Inclusion circle here</button>
-              <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon, "circleOut"))}>Exclusion circle here</button>
-              <button onClick={() => menuAction(() => setReturnPoint(menu.lat, menu.lon))}>Set return point here</button>
-            </>
-          )}
-          {/* ---- Survey mode: a corner, or the empty map */}
-          {mode === "survey" && menu.corner && (() => {
-            const v = getSurvey(menu.corner.survey);
-            const c = menu.corner;
-            return v && (
+      {menu &&
+        createPortal(
+          <div className="context-menu" style={{ left: menu.x, top: menu.y }}>
+            {/* ---- empty map */}
+            {menu.index === null && menu.kind === "mission" && (
               <>
-                <div className="menu-coords">{v.name}, corner {c.i + 1}</div>
-                <button disabled={v.area.length <= 3} title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
-                  onClick={() => menuAction(() => removeCorner(c.survey, c.i))}>Delete this corner</button>
-                <button onClick={() => menuAction(() => { selectSurvey(c.survey); surveyDrawingStore.set(c.survey); })}>Add corners to this area</button>
+                <button onClick={() => menuAction(() => addItem(newWaypoint(menu.lat, menu.lon), true, "mission"))}>Add waypoint here</button>
+                <button onClick={() => menuAction(() => addItem(newWaypoint(menu.lat, menu.lon), false, "mission"))}>Insert waypoint after selected</button>
+              </>
+            )}
+            {menu.index === null && menu.kind === "fence" && (
+              <>
+                {drawing !== null && (
+                  <>
+                    <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon))}>Add corner here</button>
+                    <button onClick={() => menuAction(() => setDrawing(null))}>Finish polygon</button>
+                    <hr />
+                  </>
+                )}
+                <button
+                  onClick={() =>
+                    menuAction(() => {
+                      setDrawing(null);
+                      live.current.drawing = null;
+                      fenceClick(menu.lat, menu.lon, "polyIn");
+                    })
+                  }
+                >
+                  Start inclusion polygon here
+                </button>
+                <button
+                  onClick={() =>
+                    menuAction(() => {
+                      setDrawing(null);
+                      live.current.drawing = null;
+                      fenceClick(menu.lat, menu.lon, "polyOut");
+                    })
+                  }
+                >
+                  Start exclusion polygon here
+                </button>
+                <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon, "circleIn"))}>Inclusion circle here</button>
+                <button onClick={() => menuAction(() => fenceClick(menu.lat, menu.lon, "circleOut"))}>Exclusion circle here</button>
+                <button onClick={() => menuAction(() => setReturnPoint(menu.lat, menu.lon))}>Set return point here</button>
+              </>
+            )}
+            {/* ---- Survey mode: a corner, or the empty map */}
+            {mode === "survey" &&
+              menu.corner &&
+              (() => {
+                const v = getSurvey(menu.corner.survey);
+                const c = menu.corner;
+                return (
+                  v && (
+                    <>
+                      <div className="menu-coords">
+                        {v.name}, corner {c.i + 1}
+                      </div>
+                      <button
+                        disabled={v.area.length <= 3}
+                        title={v.area.length <= 3 ? "An area needs at least 3 corners" : undefined}
+                        onClick={() => menuAction(() => removeCorner(c.survey, c.i))}
+                      >
+                        Delete this corner
+                      </button>
+                      <button
+                        onClick={() =>
+                          menuAction(() => {
+                            selectSurvey(c.survey);
+                            surveyDrawingStore.set(c.survey);
+                          })
+                        }
+                      >
+                        Add corners to this area
+                      </button>
+                      <hr />
+                    </>
+                  )
+                );
+              })()}
+            {mode === "survey" && !menu.corner && (
+              <>
+                {surveyDrawing !== null && (
+                  <>
+                    <button onClick={() => menuAction(() => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</button>
+                    <button onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</button>
+                    <hr />
+                  </>
+                )}
+                <button onClick={() => menuAction(() => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</button>
+              </>
+            )}
+            {menu.index === null && menu.kind === "rally" && (
+              <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
+            )}
+            {menu.index === null && !menu.corner && <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>}
+            <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
+            <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+
+            {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
+            {menuLeg && (
+              <>
+                <hr />
+                <div className="menu-coords">Leg {menuLeg.name}</div>
+                {lockToggle(menuLeg.end, "dist", "distance")}
+                {lockToggle(menuLeg.end, "bearing", "bearing")}
+                {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
+              </>
+            )}
+
+            {/* ---- on an item */}
+            {menu.kind === "mission" && menuItem && (
+              <>
+                <hr />
+                <div className="menu-coords">Waypoint {menu.index! + 1}</div>
+                {lockToggle(menu.index!, "pos", "position")}
+                {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
                 <hr />
               </>
-            );
-          })()}
-          {mode === "survey" && !menu.corner && (
-            <>
-              {surveyDrawing !== null && (
-                <>
-                  <button onClick={() => menuAction(() => addCorner(surveyDrawing, menu.lat, menu.lon))}>Add corner here</button>
-                  <button onClick={() => menuAction(() => surveyDrawingStore.set(null))}>Finish area</button>
-                  <hr />
-                </>
-              )}
-              <button onClick={() => menuAction(() => surveyDrawingStore.set(newSurvey([[menu.lat, menu.lon]])))}>Start a survey area here</button>
-            </>
-          )}
-          {menu.index === null && menu.kind === "rally" && (
-            <button onClick={() => menuAction(() => addItem(newRallyPoint(menu.lat, menu.lon), true, "rally"))}>Add rally point here</button>
-          )}
-          {menu.index === null && !menu.corner && <button onClick={() => menuAction(() => placeHome(menu.lat, menu.lon))}>Set home here</button>}
-          <MeasureMenuItems tool={measureRef.current} state={measuring} lat={menu.lat} lon={menu.lon} done={() => setMenu(null)} />
-          <JumpToMenuItem onOpen={() => setJumpOpen(true)} done={() => setMenu(null)} />
+            )}
+            {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
+              <button onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</button>
+            )}
+            {menu.kind === "fence" && menuItem && isVertex(menuItem) && (
+              <>
+                <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete this corner</button>
+                <button onClick={() => menuAction(() => removePolygon(menuItem.uid))}>Delete polygon</button>
+                <button onClick={() => menuAction(() => setPolygonInclusion(menuItem.uid, !isInclusion(menuItem)))}>
+                  Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} polygon
+                </button>
+                <button
+                  onClick={() =>
+                    menuAction(() => {
+                      setDrawing(menuItem.poly ?? null);
+                      live.current.drawing = menuItem.poly ?? null;
+                    })
+                  }
+                >
+                  Add corners to this polygon
+                </button>
+              </>
+            )}
+            {menu.kind === "fence" && menuItem && isCircle(menuItem) && (
+              <>
+                <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete circle</button>
+                <button
+                  onClick={() =>
+                    // Both circle types keep their radius in P1 (see mission_commands.rs).
+                    menuAction(() => setFenceType(menuItem.uid, otherCircle(menuItem.command), (it, command) => ({ ...it, command, param2: 0 })))
+                  }
+                >
+                  Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} circle
+                </button>
+              </>
+            )}
+            {menu.kind === "fence" && menuItem && menuItem.command === CMD.RETURN && (
+              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete return point</button>
+            )}
+            {menu.kind === "rally" && menuItem && (
+              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</button>
+            )}
 
-          {/* ---- on a mission leg: its locks (the row of the waypoint it goes to) */}
-          {menuLeg && (
-            <>
-              <hr />
-              <div className="menu-coords">Leg {menuLeg.name}</div>
-              {lockToggle(menuLeg.end, "dist", "distance")}
-              {lockToggle(menuLeg.end, "bearing", "bearing")}
-              {lockToggle(menuLeg.end, "aoc", "climb angle", menuLeg.noAoc)}
-            </>
-          )}
-
-          {/* ---- on an item */}
-          {menu.kind === "mission" && menuItem && (
-            <>
-              <hr />
-              <div className="menu-coords">Waypoint {menu.index! + 1}</div>
-              {lockToggle(menu.index!, "pos", "position")}
-              {hasAltitude(menuItem) && lockToggle(menu.index!, "alt", "altitude")}
-              <hr />
-            </>
-          )}
-          {menu.kind === "mission" && menu.index !== null && menu.index >= 0 && (
-            <button onClick={() => menuAction(() => menuItem && removeItem(menuItem.uid, "mission"))}>Delete item {menu.index + 1}</button>
-          )}
-          {menu.kind === "fence" && menuItem && isVertex(menuItem) && (
-            <>
-              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete this corner</button>
-              <button onClick={() => menuAction(() => removePolygon(menuItem.uid))}>Delete polygon</button>
-              <button onClick={() => menuAction(() => setPolygonInclusion(menuItem.uid, !isInclusion(menuItem)))}>
-                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} polygon
-              </button>
-              <button onClick={() => menuAction(() => { setDrawing(menuItem.poly ?? null); live.current.drawing = menuItem.poly ?? null; })}>
-                Add corners to this polygon
-              </button>
-            </>
-          )}
-          {menu.kind === "fence" && menuItem && isCircle(menuItem) && (
-            <>
-              <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete circle</button>
-              <button
-                onClick={() =>
-                  // Both circle types keep their radius in P1 (see mission_commands.rs).
-                  menuAction(() => setFenceType(menuItem.uid, otherCircle(menuItem.command), (it, command) => ({ ...it, command, param2: 0 })))
-                }
-              >
-                Make it an {isInclusion(menuItem) ? "exclusion" : "inclusion"} circle
-              </button>
-            </>
-          )}
-          {menu.kind === "fence" && menuItem && menuItem.command === CMD.RETURN && (
-            <button onClick={() => menuAction(() => removeItem(menuItem.uid, "fence"))}>Delete return point</button>
-          )}
-          {menu.kind === "rally" && menuItem && (
-            <button onClick={() => menuAction(() => removeItem(menuItem.uid, "rally"))}>Delete rally point R{menu.index! + 1}</button>
-          )}
-
-          {menu.kind && menuSel.length > 1 && (
-            <button onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</button>
-          )}
-        </div>,
-        containerRef.current?.ownerDocument.body ?? document.body,
-      )}
+            {menu.kind && menuSel.length > 1 && (
+              <button onClick={() => menuAction(() => menu.kind && removeItems(menuSel, menu.kind))}>Delete the {menuSel.length} selected</button>
+            )}
+          </div>,
+          containerRef.current?.ownerDocument.body ?? document.body,
+        )}
       {jumpOpen && (
         <JumpToDialog
           doc={containerRef.current?.ownerDocument ?? document}

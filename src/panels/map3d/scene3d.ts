@@ -166,7 +166,14 @@ export class Scene3d implements CustomLayerInterface {
     const lp = this.lineProg;
     g.useProgram(lp);
     g.uniformMatrix4fv(g.getUniformLocation(lp, "u_m"), false, mo);
-    const attrs = ([["a_a", 3, 0], ["a_b", 3, 3], ["a_end", 1, 6], ["a_side", 1, 7]] as const).map(([name, size, off]) => {
+    const attrs = (
+      [
+        ["a_a", 3, 0],
+        ["a_b", 3, 3],
+        ["a_end", 1, 6],
+        ["a_side", 1, 7],
+      ] as const
+    ).map(([name, size, off]) => {
       const loc = g.getAttribLocation(lp, name);
       g.enableVertexAttribArray(loc);
       g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
@@ -175,7 +182,19 @@ export class Scene3d implements CustomLayerInterface {
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
     const lines: [number[], number[], number][] = [
       [segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX],
-      [segments([this.showVehicle || !this.pose ? this.trail.map((p) => rel(...p)) : behindCamera(this.trail.map((p) => rel(...p)), this.pose, this.pose.alt * ex * unit)]), TRAIL, LINE_PX],
+      [
+        segments([
+          this.showVehicle || !this.pose
+            ? this.trail.map((p) => rel(...p))
+            : behindCamera(
+                this.trail.map((p) => rel(...p)),
+                this.pose,
+                this.pose.alt * ex * unit,
+              ),
+        ]),
+        TRAIL,
+        LINE_PX,
+      ],
       ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
     ];
     if (this.showMarks) {
@@ -191,9 +210,22 @@ export class Scene3d implements CustomLayerInterface {
     if (this.pose) {
       const v = this.pose;
       const ground = map.queryTerrainElevation([v.lon, v.lat]);
-      if (ground !== null) lines.push([segments([[[0, 0, v.alt * ex * unit], [0, 0, ground * unit]]]), DROP, DROP_PX]);
+      if (ground !== null)
+        lines.push([
+          segments([
+            [
+              [0, 0, v.alt * ex * unit],
+              [0, 0, ground * unit],
+            ],
+          ]),
+          DROP,
+          DROP_PX,
+        ]);
     }
-    for (const [hidden, func] of [[false, g.LEQUAL], [true, g.GREATER]] as const) {
+    for (const [hidden, func] of [
+      [false, g.LEQUAL],
+      [true, g.GREATER],
+    ] as const) {
       g.depthFunc(func);
       g.depthMask(!hidden);
       for (const [verts, color, px] of lines) {
@@ -214,7 +246,12 @@ export class Scene3d implements CustomLayerInterface {
       g.uniformMatrix4fv(g.getUniformLocation(mp, "u_m"), false, mo);
       const verts = vehicleMesh(this.vehicleClass, this.pose, VEHICLE_PX * mpp, ex, unit);
       g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.DYNAMIC_DRAW);
-      const locs = ([["a_pos", 0], ["a_col", 3]] as const).map(([name, off]) => {
+      const locs = (
+        [
+          ["a_pos", 0],
+          ["a_col", 3],
+        ] as const
+      ).map(([name, off]) => {
         const loc = g.getAttribLocation(mp, name);
         g.enableVertexAttribArray(loc);
         g.vertexAttribPointer(loc, 3, g.FLOAT, false, 24, off * 4);
@@ -222,7 +259,10 @@ export class Scene3d implements CustomLayerInterface {
       });
       // The faint pass first: against the terrain only (after the full pass the model's own far
       // side would pass too and show through it).
-      for (const [hidden, func] of [[true, g.GREATER], [false, g.LEQUAL]] as const) {
+      for (const [hidden, func] of [
+        [true, g.GREATER],
+        [false, g.LEQUAL],
+      ] as const) {
         g.depthFunc(func);
         g.depthMask(!hidden);
         g.uniform1f(g.getUniformLocation(mp, "u_alpha"), hidden ? HIDDEN_ALPHA : 1);
@@ -261,8 +301,12 @@ export function segments(polylines: [number, number, number][][]): number[] {
     for (let i = 0; i + 1 < pts.length; i++) {
       const [a, b] = [pts[i], pts[i + 1]];
       const v = (end: number, side: number) => out.push(...a, ...b, end, side);
-      v(0, 1); v(0, -1); v(1, 1);
-      v(0, -1); v(1, -1); v(1, 1);
+      v(0, 1);
+      v(0, -1);
+      v(1, 1);
+      v(0, -1);
+      v(1, -1);
+      v(1, 1);
     }
   }
   return out;
@@ -283,7 +327,10 @@ function vehicleMesh(cls: VehicleClass, v: Pose, size: number, ex: number, unit:
   for (const t of vehicleModel(cls)) {
     const [a, b, c] = t.p.map(ned);
     // Face normal; either side may face the camera, so the light counts on both.
-    const [u, w] = [[b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]];
+    const [u, w] = [
+      [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+    ];
     const nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
     const len = Math.hypot(nrm[0], nrm[1], nrm[2]) || 1;
     const lit = 0.45 + 0.55 * Math.abs((nrm[0] * LIGHT[0] + nrm[1] * LIGHT[1] + nrm[2] * LIGHT[2]) / len);

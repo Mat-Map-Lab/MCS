@@ -3,7 +3,20 @@ import type { VehicleState } from "../../core/types";
 import { Motion } from "./motion";
 
 const state = (o: Partial<VehicleState>) =>
-  ({ hasPosition: true, lat: 36, lon: -112, altMsl: 2000, velocityNed: [10, 0, 0], roll: 0, pitch: 0, yaw: 0, rollRate: 0, pitchRate: 0, yawRate: 0, ...o }) as VehicleState;
+  ({
+    hasPosition: true,
+    lat: 36,
+    lon: -112,
+    altMsl: 2000,
+    velocityNed: [10, 0, 0],
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+    rollRate: 0,
+    pitchRate: 0,
+    yawRate: 0,
+    ...o,
+  }) as VehicleState;
 
 describe("Motion", () => {
   it("has no pose before a position", () => {
