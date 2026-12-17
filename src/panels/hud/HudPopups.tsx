@@ -226,16 +226,25 @@ export function VibePanel() {
             {[vb.clip0, vb.clip1, vb.clip2].map((count, i) => {
               const rise = recent?.rise[i] ?? 0;
               return (
-                <span key={i} className={count ? "bad-text" : ""} title={`IMU${i + 1}: clipped ${count} times since the vehicle started, ${rise} in the last ${seconds} s`}>
+                <span
+                  key={i}
+                  className={count ? "bad-text" : ""}
+                  title={`IMU${i + 1}: clipped ${count} times since the vehicle started, ${rise} in the last ${seconds} s`}
+                >
                   IMU{i + 1} {count}
-                  {rise > 0 && <b className="clip-recent"> +{rise} in {seconds} s</b>}
+                  {rise > 0 && (
+                    <b className="clip-recent">
+                      {" "}
+                      +{rise} in {seconds} s
+                    </b>
+                  )}
                 </span>
               );
             })}
           </div>
           <p className="muted small">
-            Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {RECENT_CLIP_MS / 1000} s
-            means that IMU is clipping now.
+            Below 30 is good, above 60 is a problem. Clipping counts are since the vehicle started and should stay at 0; +N in {RECENT_CLIP_MS / 1000} s means
+            that IMU is clipping now.
           </p>
         </>
       )}
