@@ -32,6 +32,9 @@
   --loiter: #e879f9;
   /* Survey areas (PLAN's Survey mode). */
   --survey: #ff9f43;
+  /* The Flight Map's heading and target-bearing lines (Mission Planner's red and orange). */
+  --nav-heading: #ff2020;
+  --nav-target: #ff9a00;
   --font-size: 13px;
   --font: "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -1331,6 +1334,29 @@ input[type="radio"] {
   cursor: pointer;
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.9));
   z-index: 2;
+}
+/* The icon over its lines; a block, so the marker is the icon's size and centered on it. */
+.map-vehicle svg {
+  display: block;
+  position: relative;
+}
+/* Heading / target-bearing lines (MapPanel.tsx): from the icon's center, pointing up (the marker
+   is turned to the heading; the bearing line is turned by the rest). */
+.map-nav-line {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2px;
+  height: 200px;
+  margin-left: -1px;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+.map-nav-line.heading {
+  background: var(--nav-heading);
+}
+.map-nav-line.target {
+  background: var(--nav-target);
 }
 /* ADS-B traffic (adsbOverlay.ts): under the vehicles; the label hangs under the icon. Markers set
    their own colors (the user's), the hover box uses the theme. */

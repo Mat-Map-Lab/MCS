@@ -39,14 +39,6 @@ import { Motion, TargetBearing } from "./motion";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-/** Point `distM` meters from (lat, lon) along `bearingDeg`. */
-function project(lat: number, lon: number, bearingDeg: number, distM: number): [number, number] {
-  const b = (bearingDeg * Math.PI) / 180;
-  const dLat = (distM * Math.cos(b)) / 111320;
-  const dLon = (distM * Math.sin(b)) / (111320 * Math.cos((lat * Math.PI) / 180));
-  return [lon + dLon, lat + dLat];
-}
-
 const NO_ITEMS: MissionItem[] = [];
 
 /** The ground check's marks (as on the PLAN map and in the mission table) for the selected
@@ -169,14 +161,14 @@ export function MapPanel() {
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting(followKey, false));
 
-    // `shown`: the pose the marker was last placed at, so a vehicle at rest isn't moved every frame.
-    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; cls: string; shown: string }>();
-    // Each vehicle's smoothed motion, and its last state (what its nav lines need besides the pose).
+    // The heading and target-bearing lines are inside the marker (`target`: the bearing line), so
+    // they move with the icon in the same frame (a GeoJSON layer is drawn frames later, from where
+    // the vehicle was). `shown`: what the marker was last placed at, so one at rest isn't touched.
+    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; target: HTMLDivElement; cls: string; shown: string }>();
+    // Each vehicle's smoothed motion, and its last state (what its bearing line needs besides the pose).
     const motions = new Map<number, Motion>();
     const bearings = new Map<number, TargetBearing>();
     const latest = new Map<number, VehicleState>();
-    // What the nav lines were last drawn from (the poses, the zoom): unchanged, not pushed again.
-    let navKey = "";
     // Where Follow last centered the map ("" when not following).
     let centered = "";
     const homes = new Map<number, Marker>();
@@ -194,13 +186,6 @@ export function MapPanel() {
         source: "track",
         paint: { "line-color": "#ff40ff", "line-width": 2 },
         layout: { "line-join": "round", "line-cap": "round" },
-      });
-      map.addSource("navlines", { type: "geojson", data: EMPTY });
-      map.addLayer({
-        id: "navlines",
-        type: "line",
-        source: "navlines",
-        paint: { "line-color": ["get", "color"], "line-width": 2 },
       });
       ready = true;
       dirty = true;
@@ -229,11 +214,11 @@ export function MapPanel() {
           m?.marker.remove();
           const el = document.createElement("div");
           el.className = "map-vehicle";
-          el.innerHTML = vehicleSvg(v.vehicleClass, color);
+          el.innerHTML = `<div class="map-nav-line heading"></div><div class="map-nav-line target"></div>${vehicleSvg(v.vehicleClass, color)}`;
           el.title = `System ${v.sysid}`;
           el.onclick = () => selectedSysidStore.set(v.sysid);
           const marker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(map);
-          m = { marker, el, cls: v.vehicleClass + color, shown: "" };
+          m = { marker, el, target: el.querySelector<HTMLDivElement>(".map-nav-line.target")!, cls: v.vehicleClass + color, shown: "" };
           markers.set(v.sysid, m);
         }
 
@@ -289,15 +274,10 @@ export function MapPanel() {
       }
     };
 
-    /** Every frame: each vehicle, its heading / target-bearing lines and Follow's center at the
-     *  smoothed pose, so they move together between telemetry messages. */
+    /** Every frame: each vehicle (its heading and target-bearing lines with it) and Follow's
+     *  center at the smoothed pose, so they move together between telemetry messages. */
     const place = (now: number) => {
       const selected = selectedSysidStore.get();
-      const zoom = map.getZoom();
-      // Heading/bearing lines ~100 px long whatever the zoom.
-      const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
-      const navFeatures: Feature[] = [];
-      let key = `${zoom}`;
       let follow = "";
       for (const [sysid, m] of markers) {
         const v = latest.get(sysid);
@@ -305,33 +285,20 @@ export function MapPanel() {
         if (!v || !pose) continue;
         const at = `${pose.lon},${pose.lat},${pose.yaw}`;
         const bearing = v.armed && v.wpDist > 0 ? bearings.get(sysid)?.at(pose, now) : null;
-        key += `;${at},${bearing ?? ""}`;
-        if (at !== m.shown) {
-          m.shown = at;
+        const shown = `${at},${bearing ?? ""}`;
+        if (shown !== m.shown) {
+          m.shown = shown;
           m.marker.setLngLat([pose.lon, pose.lat]).setRotation(pose.yaw);
+          // The marker is turned to the heading: the bearing line is turned by the rest.
+          m.target.style.display = bearing == null ? "none" : "";
+          if (bearing != null) m.target.style.transform = `rotate(${bearing - pose.yaw}deg)`;
         }
         if (sysid === selected && followRef.current && !firstFix.pending) {
           follow = at;
           if (at !== centered) map.setCenter([pose.lon, pose.lat]);
         }
-        const len = 100 * mpp(pose.lat);
-        navFeatures.push({
-          type: "Feature",
-          properties: { color: "#ff2020" },
-          geometry: { type: "LineString", coordinates: [[pose.lon, pose.lat], project(pose.lat, pose.lon, pose.yaw, len)] },
-        });
-        if (bearing != null) {
-          navFeatures.push({
-            type: "Feature",
-            properties: { color: "#ff9a00" },
-            geometry: { type: "LineString", coordinates: [[pose.lon, pose.lat], project(pose.lat, pose.lon, bearing, len)] },
-          });
-        }
       }
       centered = follow;
-      if (!ready || key === navKey) return;
-      navKey = key;
-      (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
     };
 
     const frame = () => {
