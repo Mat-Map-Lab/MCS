@@ -579,7 +579,7 @@ export function setReturnPoint(lat: number, lon: number) {
 
 /** Change a fence row's type. A vertex's whole polygon changes with it (inclusion ↔ exclusion);
  *  a vertex turned into anything else leaves its polygon. */
-export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem) {
+export function setFenceType(uid: number, command: number, change: (it: MissionItem, command: number) => MissionItem, record = true) {
   apply("fence", (s) => {
     const row = s.items.find((i) => i.uid === uid);
     if (!row) return {};
@@ -592,7 +592,7 @@ export function setFenceType(uid: number, command: number, change: (it: MissionI
         it.uid === uid ? { ...change(it, command), uid, poly: toVertex ? nextPoly++ : undefined } : it,
       ),
     };
-  });
+  }, record);
 }
 
 /** Turn a polygon (by any of its vertices) into an inclusion or exclusion polygon. */
