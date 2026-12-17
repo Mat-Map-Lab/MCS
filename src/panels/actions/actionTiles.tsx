@@ -486,7 +486,7 @@ function ControlTile({ tile }: TileProps) {
   const c = useStore(controlsStore).find((x) => x.id === tile.control);
   if (!c)
     return (
-      <span className="act-empty muted" title="Its button / switch was deleted (SYSTEM > Buttons & Switches)">
+      <span className="act-empty muted" title="Its button / switch was deleted (SETTINGS > Buttons & Switches)">
         Deleted button
       </span>
     );
@@ -683,7 +683,7 @@ export const TILE_DEFS: TileDef[] = [
   {
     type: "control",
     label: "Your button / switch",
-    hint: "A button or switch made on SYSTEM > Buttons & Switches",
+    hint: "A button or switch made on SETTINGS > Buttons & Switches",
     group: "Your buttons & switches",
     w: 1,
     h: 1,

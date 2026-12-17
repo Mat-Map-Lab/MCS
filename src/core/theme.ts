@@ -1,4 +1,4 @@
-// MCS color themes (SYSTEM > Settings > Theme). A theme is a set of values for the CSS variables in
+// MCS color themes (SETTINGS > General > Theme). A theme is a set of values for the CSS variables in
 // styles.css (:root), plus the light / dark scheme of native controls and the base text size.
 // Built-in themes: "MCS Default" (the original colors) and "High Contrast (Sunlight)". The user
 // can edit the colors live, save presets, and export / import a theme as a file.
@@ -27,6 +27,7 @@ export type ThemeVar =
   | "danger-dim"
   | "danger-text"
   | "warn"
+  | "mcs-accent"
   | "jump"
   | "loiter"
   | "survey"
@@ -62,6 +63,7 @@ export const THEME_VARS: { key: ThemeVar; label: string; group: string; hint?: s
   { key: "danger-dim", label: "Danger background", group: "Highlights", hint: "Disarm and other danger buttons" },
   { key: "danger-text", label: "Danger text", group: "Highlights", hint: "Red text on a control, e.g. a service set to Off" },
   { key: "warn", label: "Warning", group: "Highlights" },
+  { key: "mcs-accent", label: "SETTINGS screen", group: "Highlights", hint: "Its color, apart from VEHICLE's (the accent)" },
   { key: "jump", label: "Mission jumps", group: "Highlights", hint: "DO_JUMP legs on the Mission Graph" },
   { key: "loiter", label: "Mission loiters", group: "Highlights", hint: "Loiter circles on the Mission Graph" },
   { key: "survey", label: "Survey areas", group: "Highlights", hint: "PLAN's Survey mode: the surveys in the mission (list dot, pattern buttons)" },
@@ -95,6 +97,7 @@ export const DEFAULT_THEME: Theme = {
     // Danger lightened to read on the controls' background (the confirm buttons' border red).
     "danger-text": "#ff8080",
     warn: "#f0b030",
+    "mcs-accent": "#5fb0f0",
     jump: "#ff9f43",
     loiter: "#e879f9",
     survey: "#ff9f43",
@@ -129,6 +132,7 @@ export const SUNLIGHT_THEME: Theme = {
     "danger-dim": "#ffb0b0",
     "danger-text": "#c00000",
     warn: "#8f5300",
+    "mcs-accent": "#00529b",
     jump: "#b34d00",
     loiter: "#a21caf",
     survey: "#b34d00",
@@ -168,7 +172,7 @@ export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
 export const sameColors = (a: Theme, b: Theme) =>
   a.scheme === b.scheme && a.fontSize === b.fontSize && THEME_VARS.every((v) => a.colors[v.key] === b.colors[v.key]);
 
-/** The theme in use (edited live on SYSTEM > Settings). */
+/** The theme in use (edited live on SETTINGS > General). */
 export const themeStore = createStore<Theme>(cleanTheme(getSetting<Partial<Theme> | null>(CURRENT_KEY, DEFAULT_THEME)));
 /** The user's saved presets (built-ins aren't stored). */
 export const themePresetsStore = createStore<Theme[]>((getSetting<Partial<Theme>[]>(PRESETS_KEY, []) ?? []).map(cleanTheme));

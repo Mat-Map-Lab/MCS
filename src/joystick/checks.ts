@@ -30,7 +30,7 @@ export function vehicleChecks(p: JoystickPreset, c: JoystickConfig, get: (name: 
   if (vehicleGcs !== undefined && get("MAV_GCS_SYSID_HI") === undefined && vehicleGcs !== gcsId) {
     out.push({
       level: "error",
-      text: `The vehicle takes sticks only from ground station ${vehicleGcs} (${gcsParam}); MCS is ${gcsId} (SYSTEM > Settings > This GCS ID).`,
+      text: `The vehicle takes sticks only from ground station ${vehicleGcs} (${gcsParam}); MCS is ${gcsId} (SETTINGS > General > This GCS ID).`,
     });
   }
   if (p === "sub") {

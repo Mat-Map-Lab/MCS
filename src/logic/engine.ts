@@ -19,7 +19,7 @@ import { vehicleListStore } from "../mission/vehicleMission";
 import { MAX_HOLD_MS, MIN_HOLD_MS } from "../shell/confirmStyles";
 import { screenStore } from "../shell/navigation";
 import { validColor } from "../shell/buttonColor";
-import { screenById } from "../shell/screens";
+import { currentScreenId, screenById } from "../shell/screens";
 import { toast } from "../shell/toast";
 import { ACTION_BY_KIND, HUD_COLORS, OP_LABEL, SCREEN_CHOICES, type Action, type LogicControl, type LogicRule, type Op, inputFor, newId } from "./model";
 
@@ -140,7 +140,7 @@ function onLogic(e: LogicEvent) {
       break;
     case "screen":
       // A screen the user has deleted since: nothing to switch to.
-      if (screenById(e.screen)) screenStore.set(e.screen);
+      if (screenById(currentScreenId(e.screen))) screenStore.set(currentScreenId(e.screen));
       break;
     case "ask":
       showAsk(e);
@@ -243,7 +243,7 @@ export function describeAction(a: Action): string {
       return `${p.state === "toggle" ? "toggle" : `turn ${p.state}`} the switch "${c?.name ?? "?"}"`;
     }
     case "screen":
-      return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
+      return `switch to ${SCREEN_CHOICES().find((s) => s.value === currentScreenId(String(p.screen)))?.label ?? p.screen}`;
     default:
       return a.kind;
   }

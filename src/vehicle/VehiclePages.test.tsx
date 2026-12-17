@@ -566,23 +566,24 @@ describe("Failsafes page", () => {
 describe("where the parameter and file pages are", () => {
   const navLabels = () => [...document.querySelectorAll(".layout-nav-label")].map((e) => e.textContent);
 
-  it("VEHICLE has the parameter, CAN and file pages after the hardware pages; SYSTEM has none of them", async () => {
+  it("VEHICLE has the parameter, CAN and file pages after the hardware pages; SETTINGS has none of them", async () => {
     // jsdom has no scrolling; the parameter grid scrolls to the selected row.
     Element.prototype.scrollTo ??= () => {};
     app = await startApp();
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
     expect(navLabels()).toEqual([
+      "Preflight check",
       "Accelerometer",
       "Compass",
       "Radio Calibration",
       "Servo Output",
-      "Motor Test",
       "Failsafes",
       "Battery Monitor",
-      "Hardware ID",
+      "Motor Test",
       "Full Parameter Tree",
       "Param Groups",
+      "Hardware ID",
       "DroneCAN / UAVCAN",
       "MAVFTP",
     ]);
@@ -594,7 +595,19 @@ describe("where the parameter and file pages are", () => {
 
     const { SystemView } = await import("../shell/SystemView");
     render(<SystemView />);
-    expect(navLabels()).toEqual(["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins", "Settings"]);
+    expect(navLabels()).toEqual([
+      "Buttons & Switches",
+      "Logic Functions",
+      "Actions tab",
+      "Confirmations",
+      "AHRS / HUD",
+      "ADS-B traffic",
+      "GCS Relay",
+      "Online services",
+      "General",
+      "Profiles",
+      "Plugins",
+    ]);
     // The web demo's marks (src/demo/notInDemo.test.tsx) never show in the desktop app.
     expect(document.querySelector(".not-in-demo")).toBeNull();
   });

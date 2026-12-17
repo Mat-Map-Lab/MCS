@@ -169,7 +169,7 @@ const PLAN_LAYERS: DataLayer[] = [
   { id: "rally", label: "Rally points" },
   { id: "survey", label: "Survey areas", layers: ["plan-survey-"] },
   { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files (Overlay)" },
-  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SYSTEM > Plugins)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
 ];
 /** The data layers each PLAN mode edits (a survey makes mission items). */
 const EDITED_LAYERS: Record<PlanMode, string[]> = { mission: ["mission"], fence: ["fence"], rally: ["rally"], survey: ["survey", "mission"], overlay: ["kml"] };

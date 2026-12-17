@@ -119,7 +119,7 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
   }
   if (item.startsWith("control:")) {
     const c = controlsStore.get().find((x) => x.id === item.slice(8));
-    if (!c) return "its button / switch was deleted (SYSTEM > Buttons & Switches)";
+    if (!c) return "its button / switch was deleted (SETTINGS > Buttons & Switches)";
     // As ControlButton: it asks only when what it is about to do sends something to the vehicle.
     const next = c.type === "button" || !switchStore.get()[c.id] ? c.actions : c.offActions;
     const asks = c.confirm !== "none" && next.some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle);
@@ -203,10 +203,10 @@ export async function onPadButton(button: string, name: string, item: string, pr
     const now = drivenVehicle();
     if (!now || now.sysid !== v.sysid)
       return refuse(`${a.label}: not done, the joystick is off or drives another vehicle now`, vehicleStore.get() ?? undefined);
-    if (!allowsArmed(a.style) && now.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, now);
+    if (!allowsArmed(a.style) && now.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, now);
     a.run();
   };
-  if (!allowsArmed(a.style) && v.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, v);
+  if (!allowsArmed(a.style) && v.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, v);
   const mode = a.style.onlyArmed && !v.armed ? "none" : a.style.mode;
   if (mode === "none") return act();
   if (mode === "double") {

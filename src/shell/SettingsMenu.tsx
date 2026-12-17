@@ -57,7 +57,7 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
               openSystemPage("settings");
               setOpen(false);
             }}
-            title="SYSTEM › Settings"
+            title="SETTINGS › General"
           >
             <span>Units…</span>
             <span className="muted small">

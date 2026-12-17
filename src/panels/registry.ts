@@ -14,7 +14,6 @@ import { lazyRetry } from "../core/lazyRetry";
 import { DEMO, PLANNER } from "../core/platform";
 import { notInDemoPanel } from "../shell/NotInDemo";
 import { HudPanel } from "./hud/HudPanel";
-import { EkfPanel, PrearmPanel, VibePanel } from "./hud/HudPopups";
 import { QuickPanel } from "./quick/QuickPanel";
 import { ActionsPanel } from "./actions/ActionsPanel";
 import { MessagesPanel } from "./messages/MessagesPanel";
@@ -73,16 +72,19 @@ export const MODULE_HOMES: { id: ModuleHome; label: string }[] = [
   { id: "data", label: "Data" },
   { id: "plan", label: "Plan" },
   { id: "vehicle", label: "Vehicle" },
-  { id: "system", label: "System" },
+  { id: "system", label: "Settings" },
   { id: "sim", label: "Simulation" },
   { id: "debug", label: "Debug" },
-  { id: "log", label: "Log Review" },
+  { id: "log", label: "Review" },
 ];
 
 /** A module whose code loads with import() the first time it is shown, or once startup is over
  *  (preloadAll), not at startup; empty until then (a moment: the code is on disk). */
 const lazyModule = (load: () => Promise<FunctionComponent>): FunctionComponent => lazyRetry(load).component;
 
+const PrearmPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.PrearmPanel));
+const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPanel));
+const VibePanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.VibePanel));
 const MapPanel = lazyModule(() => import("./map/MapPanel").then((m) => m.MapPanel));
 const Map3dPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.Map3dPanel));
 const PlanMapPanel = lazyModule(() => import("./plan/PlanMapPanel").then((m) => m.PlanMapPanel));
@@ -102,7 +104,7 @@ const LinkStatsPanel = lazyModule(() => import("./linkStats/LinkStatsPanel").the
 const MavlinkInspectorPanel = lazyModule(() => import("./debug/MavlinkInspectorPanel").then((m) => m.MavlinkInspectorPanel));
 const JoystickPanel = lazyModule(() => import("./joystick/JoystickPanel").then((m) => m.JoystickPanel));
 
-/** Every module. Every workspace screen offers all of them (tab-bar right-click). LOG REVIEW's
+/** Every module. Every workspace screen offers all of them (tab-bar right-click). REVIEW's
  *  panels are not here: they belong to that page alone (logReview/LogReview.tsx). */
 export const MODULES: PanelDef[] = (
   [
@@ -136,7 +138,7 @@ export const MODULES: PanelDef[] = (
     // The mission along its route as a graph (height above terrain, altitude, climb angle, distance
     // and elevation angle from home, turns); each copy picks its own graph.
     { id: "missionGraph", title: "Mission Graph", component: MissionGraphPanel, home: "plan", multi: true },
-    // A plugin's page (SYSTEM > Plugins), listed under each plugin's name. Kept alive while hidden:
+    // A plugin's page (SETTINGS > Plugins), listed under each plugin's name. Kept alive while hidden:
     // a page can be large to reload and holds the user's work in it.
     { id: "plugin", title: "Plugin", component: PluginPanel, home: "plan", renderer: "always", multi: true, variants: pluginVariants },
     // ---- native to VEHICLE
@@ -146,7 +148,7 @@ export const MODULES: PanelDef[] = (
     // Your parameter groups (right-click a parameter → Add to …), tabs per group, editable.
     { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "vehicle" },
     // ---- native to SYSTEM
-    // Buttons / switches for logic functions (SYSTEM > Logic Functions) and their active lights.
+    // Buttons / switches for logic functions (SETTINGS > Logic Functions) and their active lights.
     { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system", notInDemo: true },
     // Drive the vehicle with a gamepad: its setup, the live sticks, On / Off (src/joystick; Rust: mcs-joystick).
     // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.

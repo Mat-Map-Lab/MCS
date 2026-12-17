@@ -1,7 +1,8 @@
 // Field search: fuzzy on names, ids, units and ArduPilot's docs; typos and like words; best first.
 import { describe, expect, it } from "vitest";
+import { fuzzy } from "../core/fuzzy";
 import type { LogDocs, ReviewMessage } from "../core/types";
-import { fuzzy, searchFields } from "./fieldSearch";
+import { searchFields } from "./fieldSearch";
 
 const msg = (name: string, kind: string, fields: [string, string?][]): ReviewMessage => ({
   name,

@@ -293,7 +293,7 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
               {c.sameSysidAsMcs && (
                 <span
                   className="relay-warn"
-                  title="It uses MCS's own system id (SYSTEM > Settings > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
+                  title="It uses MCS's own system id (SETTINGS > General > This GCS ID): the vehicle's answers to either ground station go to both. Give it another MAVLink system id in its settings."
                 >
                   {" "}
                   ⚠ same as MCS

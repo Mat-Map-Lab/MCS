@@ -10,10 +10,10 @@ untested and without the simulator. Working screens:
   live graphs of any telemetry value (Tuning) and of every onboard gyro and accelerometer compared,
   serial / UDP / TCP connections, multiple vehicles.
 - **PLAN:** mission, fence and rally editor with read/write to the vehicle and `.waypoints` files.
-- **VEHICLE:** calibrations, servo output, battery monitor, full parameter tree, parameter groups,
-  MAVFTP file browser: everything that talks to the vehicle.
-- **SYSTEM:** buttons and switches, logic functions, plugins, MCS's own settings.
-- **LAYOUT:** HUD (with your own text and value items), Actions tab and confirmation editors.
+- **VEHICLE:** the aircraft: a preflight check, calibrations, servo output, failsafes, battery
+  monitor, motor test, full parameter tree, parameter groups, MAVFTP file browser.
+- **SETTINGS:** this program: buttons and switches, logic functions, HUD (with your own text and
+  value items), Actions tab and confirmation editors, plugins, settings.
 - **SIMULATION:** runs ArduPilot's simulator (SITL) and connects to it.
 - Your own screens, built from any of the panels.
 
@@ -64,7 +64,7 @@ cargo run -p mcs-vehicle --example sim_vehicle
 - **Ctrl+Z / Ctrl+Y** undo/redo, **Delete** removes the selected item.
 - A serial / USB link that drops (the autopilot rebooted) is opened again when its port is back
   within 60 seconds; after that, press **CONNECT**. **RECONNECTING** meanwhile, click it to stop
-  (SYSTEM > Settings turns this off).
+  (SETTINGS > General turns this off).
 - When a vehicle connects, its mission is read automatically and shown on the DATA map (and in
   PLAN if you aren't already editing something).
 
@@ -101,7 +101,7 @@ the end of the simulator's command line, like Mission Planner's "Extra command l
 automatically, and the simulator always stops when MCS closes. Windows Firewall asks once per
 simulator program; "Cancel" is fine because MCS connects to it on this PC.
 
-## Logic functions (SYSTEM > Logic Functions)
+## Logic functions (SETTINGS > Logic Functions)
 
 "When all / any of these conditions are true → do these actions", e.g. "airspeed below 12 m/s for
 5 s → write ARSPD_AUTOCAL". Buttons and switches made there are pressed in the **Logic Controls**
@@ -123,7 +123,7 @@ How often they are checked, and what that costs:
   check: well under 0.1 ms, about 1 ms of work per second (~0.1 % of one CPU core), far less than
   drawing the HUD and map. These figures are estimates from the code, not a measurement.
 
-## Plugins (SYSTEM > Plugins)
+## Plugins (SETTINGS > Plugins)
 
 A plugin is a program in any language, such as an `.exe` or a Python or Node script, that MCS
 starts beside itself. A plugin can:
@@ -152,7 +152,7 @@ MCS reads map tiles and terrain from a data folder laid out like Mission Planner
 (`gmapcache\TileDBv3\…` and `srtm\*.hgt`). By default that is Mission Planner's own folder
 (`C:\ProgramData\Mission Planner`), so anywhere you have viewed in Mission Planner, or packaged
 with MPDataFetcher, works offline. Without Mission Planner it is `C:\ProgramData\MCS`. The
-installer asks which folder to use, and **SYSTEM > Settings** can change it later. While MCS is
+installer asks which folder to use, and **SETTINGS > General** can change it later. While MCS is
 online (see below), missing tiles are downloaded and saved into that folder. No map or terrain data ships
 with MCS (map providers' terms don't allow redistributing their tiles).
 
@@ -160,7 +160,7 @@ The map toolbar picks the kind of map (satellite, street map, topographic, FAA V
 and its source. The default sources are open data that may be downloaded freely: Sentinel-2
 cloudless (EOX, CC BY 4.0) and USGS imagery, OpenStreetMap, USGS topo and the FAA charts; each
 map shows its attribution. Google and Bing tiles already in the folder are shown, but MCS
-downloads new ones only if you turn that on in **SYSTEM > Online services** after reading why
+downloads new ones only if you turn that on in **SETTINGS > Online services** after reading why
 (their tile servers aren't offered to other programs; an administrator can lock it off for a PC
 with the DWORD `HKLM\Software\MCS\CommercialTileDownloads` = 0). The same page adds your own tile
 servers (your organization's imagery, a server on a closed network).
@@ -174,7 +174,7 @@ Hawaii, the Caribbean and Guam, a frame every 6-8 minutes. Play / pause and a sl
 hour, and the note under the map menus says how old the latest frame is (a caution from 15
 minutes on). Radar is kept in memory only, never saved in the data folder. It is for situational
 awareness, not a weather briefing. If a radar service refuses requests (too many), MCS leaves
-it alone for a few minutes and the note says so. A tile server added in **SYSTEM > Online services** as "Overlay
+it alone for a few minutes and the note says so. A tile server added in **SETTINGS > Online services** as "Overlay
 (static)" or "Overlay (loop)" (time-stamped frames, `{time}` in its address) appears in the same
 menu.
 
@@ -188,7 +188,7 @@ Squares with no tile on the server are ocean (0 m). Downloads follow the same ne
 map tiles, and pause for 30 s after a network failure. The server's file lists are cached in the
 `srtm` folder for a week (the `SRTM1`, `SRTM3`, `North_America`… files, shared with Mission Planner).
 
-## Online and offline (SYSTEM > Online services)
+## Online and offline (SETTINGS > Online services)
 
 Everything MCS fetches from outside the PC (map tiles, weather radar, terrain, ArduPilot's
 parameter docs, simulators and firmware) goes through one switch, shown at the top right:
@@ -196,7 +196,7 @@ parameter docs, simulators and firmware) goes through one switch, shown at the t
 or **Offline** (nothing leaves the PC; maps and terrain come from what is already on it). Vehicle links (serial, UDP, TCP, the GCS relay) never
 depend on it. While offline, links to web pages aren't opened: their address is copied instead.
 
-**SYSTEM > Online services** lists each service with its hosts, what was sent since MCS started,
+**SETTINGS > Online services** lists each service with its hosts, what was sent since MCS started,
 and its setting: **On**, **Ask first** or **Off**, by who runs it. A service can have a mirror (your
 own copy, same paths). On a metered connection, large downloads (simulators, firmware, radar
 loops) ask first. MCS uses the proxy Windows is set to (or `HTTPS_PROXY`).

@@ -34,7 +34,7 @@ export const bankItems = (controls: LogicControl[]): BankItem[] =>
         id: `control:${c.id}`,
         control: c.id,
         label: c.name || "(unnamed)",
-        hint: `Your ${c.type} (SYSTEM > Buttons & Switches)`,
+        hint: `Your ${c.type} (SETTINGS > Buttons & Switches)`,
       }));
     }
     if (!d.hasMode) return [{ ...base, id: d.type, label: d.label }];

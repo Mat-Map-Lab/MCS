@@ -1,4 +1,4 @@
-// LOG REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
+// REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
 // or a telemetry log (.tlog, what the ground station received). A toolbar (open, recent, close,
 // the log's details, its .tlog link) over a dock workspace of this page's own panels: the fields,
 // the graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or
@@ -111,7 +111,7 @@ const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const withLog = (Content: FunctionComponent): FunctionComponent =>
   function LogPanel() {
     const { summary } = useStore(docStore);
-    if (!summary) return <div className="panel-empty">No log open: open one in LOG REVIEW.</div>;
+    if (!summary) return <div className="panel-empty">No log open: open one in REVIEW.</div>;
     return (
       <div className="log-panel">
         <Content />
@@ -150,7 +150,7 @@ function MapContent() {
   );
 }
 
-/** LOG REVIEW's panels: offered by its workspace only (its add-panel menu, "Log Review" column). */
+/** REVIEW's panels: offered by its workspace only (its add-panel menu, "Review" column). */
 export const LOG_PANELS: PanelDef[] = [
   { id: "logGraph", title: "Graph", component: withLog(GraphContent), home: "log", resizePriority: "high" },
   { id: "logFields", title: "Fields", component: withLog(LogFields), home: "log", resizePriority: "low" },
@@ -178,7 +178,7 @@ function defaultLayout(api: DockviewApi) {
   api.getPanel("logMap")?.group.api.setSize({ height: Math.round(api.height / 2) });
 }
 
-export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "LOG REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
+export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
 
 // ------------------------------------------------------------------ the page
 
@@ -187,7 +187,7 @@ export function LogReview() {
   const { summary } = doc;
   const folder = useStore(tlogFolderStore);
   // Pop-out titles and "Reset … layout" carry the screen's name (it can be renamed).
-  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "LOG REVIEW";
+  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "REVIEW";
   const def = useMemo(() => ({ ...LOG_WORKSPACE, label }), [label]);
 
   return (

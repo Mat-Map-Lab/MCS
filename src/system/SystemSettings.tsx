@@ -1,4 +1,4 @@
-// SYSTEM > Settings: settings of MCS itself (not the vehicle).
+// SETTINGS > General: settings of MCS itself (not the vehicle).
 //  - Display units, chosen per quantity. They change only what is shown and typed in: missions,
 //    fences, rally points and everything else sent to the vehicle stay in its units (meters,
 //    m/s), and parameters are never converted.
@@ -44,7 +44,7 @@ export function SystemSettings() {
   const coords = useCoordFormat();
   return (
     <div className="system-settings">
-      <h2>System</h2>
+      <h2>General</h2>
       <section>
         <div className="system-head">
           <h3>Units</h3>
@@ -96,7 +96,7 @@ export function SystemSettings() {
       </section>
       <MissionPlanningSetting />
       {/* The web planner: no PC to keep awake, no data folder, no vehicle. Google / Bing, tile servers
-          and parameter dictionaries: SYSTEM > Online services. The web demo has a vehicle: its GCS ID. */}
+          and parameter dictionaries: SETTINGS > Online services. The web demo has a vehicle: its GCS ID. */}
       {!WEB && <AutoReconnectSetting />}
       {!PLANNER && <GcsSysidSetting />}
       {!WEB && (

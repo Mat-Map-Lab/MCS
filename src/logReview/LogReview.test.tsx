@@ -1,4 +1,4 @@
-// LOG REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
+// REVIEW: a .bin or .tlog picked is opened in Rust; a click plots a field on the left axis
 // and a right-click on the right (again: off); the graph asks for the fields it shows over the
 // stretch shown; a selection is fitted; the page's own dock panels (not in the registry) show the
 // parameters, what changed, and the messages by level, their severities linked from a .tlog. The
@@ -98,7 +98,7 @@ const sent = (cmd: string) =>
 /** The log open: its name in the toolbar (the recent menu names it too). */
 const opened = (name: string) => screen.findByText(name, { selector: ".log-info b" });
 
-describe("LOG REVIEW", () => {
+describe("REVIEW", () => {
   it("opens the .bin picked and lists its messages, in the page's own panels", async () => {
     await start();
     fireEvent.click(screen.getAllByRole("button", { name: "Open log…" })[0]);

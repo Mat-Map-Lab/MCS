@@ -1,6 +1,6 @@
 // The screens in the top menu: built-in ones plus screens the user adds. A workspace
 // screen is a saved dock layout (any modules, tabs, splits, pop-outs) started from a template;
-// a page screen (VEHICLE, LOG REVIEW, SYSTEM, LAYOUT) is a fixed page, shown locked for now.
+// a page screen (VEHICLE, REVIEW, SETTINGS) is a fixed page, shown locked for now.
 // Order, names and icons are saved in `screens.v1`; each workspace's layout under its own key
 // (Workspace: `layout.<workspace id>.v<n>`).
 import { PLANNER } from "../core/platform";
@@ -30,22 +30,24 @@ export interface ScreenEntry {
   hidden?: boolean;
 }
 
+/** In the default order: what is used for every flight, then what is set up once. SETTINGS isn't
+ *  called SETUP: in Mission Planner that is the vehicle's setup
+ *  (https://ardupilot.org/planner/docs/mission-planner-initial-setup.html). */
 const ALL_BUILT_IN: ScreenEntry[] = [
   { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, template: "data" },
   { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true, template: "plan" },
-  // Everything that talks to the vehicle: its setup, parameters and files.
-  { id: "vehicle", label: "VEHICLE", icon: "⚒", kind: "page", builtIn: true },
+  { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
   // ArduPilot DataFlash logs (.bin) from disk: graphs, flight paths, parameters (needs the app's
   // Rust side, so not in a browser).
-  { id: "logReview", label: "LOG REVIEW", icon: "∿", kind: "page", builtIn: true },
-  // MCS on this PC: buttons and switches, logic functions, plugins, settings.
-  { id: "system", label: "SYSTEM", icon: "☰", kind: "page", builtIn: true },
-  { id: "layout", label: "LAYOUT", icon: "▦", kind: "page", builtIn: true },
-  { id: "sim", label: "SIMULATION", icon: "◈", kind: "workspace", builtIn: true, template: "sim" },
+  { id: "logReview", label: "REVIEW", icon: "∿", kind: "page", builtIn: true },
+  // The aircraft: its setup, parameters and files.
+  { id: "vehicle", label: "VEHICLE", icon: "⚒", kind: "page", builtIn: true },
+  // This program on this PC: buttons, logic functions, the HUD and Actions tab, plugins, settings.
+  { id: "system", label: "SETTINGS", icon: "☰", kind: "page", builtIn: true },
 ];
 
-/** The web planner has PLAN and SYSTEM (its Settings page) only: the others need a vehicle or the
- *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; LOG REVIEW is listed,
+/** The web planner has PLAN and SETTINGS (its Settings page) only: the others need a vehicle or the
+ *  PC. (The web demo has them all: its SIMULATION runs the pretend plane; REVIEW is listed,
  *  marked "Not available in web demo", shell/App.tsx.) */
 const BUILT_IN = PLANNER ? ALL_BUILT_IN.filter((s) => s.id === "plan" || s.id === "system") : ALL_BUILT_IN;
 
@@ -60,6 +62,20 @@ export const SCREEN_ICONS = ["✈", "⌖", "◫", "▣", "◉", "★", "⚑", "�
 
 const KEY = "screens.v1";
 
+/** Screens that became part of another: LAYOUT's pages are on SETTINGS. Saved logic functions
+ *  and MCS_START_SCREEN may still name them. */
+const MERGED: Record<string, string> = { layout: "system" };
+
+/** The screen an id means now. */
+export const currentScreenId = (id: string) => MERGED[id] ?? id;
+
+/** A saved screen list (this PC's or a profile's) without the merged screens. One that was shown
+ *  shows the screen it is part of now, so its pages can't disappear with a hidden SYSTEM. */
+export function withoutMergedScreens(list: ScreenEntry[]): ScreenEntry[] {
+  const show = new Set(list.filter((s) => s && MERGED[s.id] && !s.hidden).map((s) => MERGED[s.id]));
+  return list.filter((s) => !s || !MERGED[s.id]).map((s) => (s && show.has(s.id) && s.hidden ? { ...s, hidden: false } : s));
+}
+
 /**
  * The workspace id a screen's layout is saved under. DATA and PLAN keep the ids they had before
  * screens were configurable ("flightData", "plan") so existing layouts carry over.
@@ -72,10 +88,11 @@ function load(): ScreenEntry[] {
   const saved = getSetting<ScreenEntry[] | null>(KEY, null);
   if (!Array.isArray(saved)) return BUILT_IN.map((s) => ({ ...s }));
   const out: ScreenEntry[] = [];
-  for (const s of saved) {
+  for (const s of withoutMergedScreens(saved)) {
     if (!s || typeof s.id !== "string") continue;
     const b = BUILT_IN.find((x) => x.id === s.id);
-    if (b) out.push({ ...b, label: s.label || b.label, icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
+    // Pages can't be renamed: always their current name.
+    if (b) out.push({ ...b, label: b.kind === "page" ? b.label : s.label || b.label, icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
     else if (s.kind === "workspace" && !s.builtIn)
       out.push({ id: s.id, label: s.label || "SCREEN", icon: s.icon || "◫", kind: "workspace", template: s.template ?? "empty" });
   }

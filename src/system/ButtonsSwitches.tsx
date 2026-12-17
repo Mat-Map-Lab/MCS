@@ -111,8 +111,8 @@ export function ButtonsSwitches() {
             <h3>Your own buttons and switches</h3>
             <p className="muted">
               A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command.
-              A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (LAYOUT ›
-              Actions tab, button bank).
+              A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS
+              › Actions tab, button bank).
             </p>
             <button className="primary" onClick={() => setShowTemplates(true)}>
               Start from an example…
@@ -156,7 +156,7 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
       <div className="ctl-row">
         <span>Ask first</span>
         <ConfirmStyleFields style={{ mode: c.confirm, holdMs: c.holdMs }} onChange={(s) => onChange({ ...c, confirm: s.mode, holdMs: s.holdMs })} />
-        <span className="muted small">only when it sends something to the vehicle (also on LAYOUT › Confirmations)</span>
+        <span className="muted small">only when it sends something to the vehicle (also on SETTINGS › Confirmations)</span>
         <AllowArmedField
           withText
           style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }}
@@ -194,7 +194,7 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
       <h4 className="ctl-sub">Where it is</h4>
       <ul className="ctl-where muted small">
         <li>The Logic Controls tab (on DATA: right-click a tab bar, Config column).</li>
-        <li>{presets.length ? `The Actions tab: ${presets.join(", ")}.` : "Not on the Actions tab: add it from the button bank on LAYOUT › Actions tab."}</li>
+        <li>{presets.length ? `The Actions tab: ${presets.join(", ")}.` : "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."}</li>
         <li>
           {watchers.length ? (
             <>Watched by {watchers.map((r) => `"${r.name}"`).join(", ")}.</>

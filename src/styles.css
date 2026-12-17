@@ -14,6 +14,8 @@
   --accent-dim: #5d8a26;
   --danger: #e04040;
   --warn: #f0b030;
+  /* SETTINGS's own color (VEHICLE has the accent). */
+  --mcs-accent: #5fb0f0;
   /* More theme colors (SYSTEM > Settings > Theme, core/theme.ts; these are "MCS Default"). */
   --bg-bar: #1b1d20;
   --topbar-top: #2c3034;
@@ -305,6 +307,11 @@ input[type="radio"] {
   color: var(--accent);
   background: rgba(140, 198, 63, 0.08);
   box-shadow: inset 0 -3px var(--accent);
+}
+.menu-item.active[data-screen="system"] {
+  color: var(--mcs-accent);
+  background: color-mix(in srgb, var(--mcs-accent) 8%, transparent);
+  box-shadow: inset 0 -3px var(--mcs-accent);
 }
 .menu-icon {
   font-size: 22px;
@@ -631,10 +638,12 @@ input[type="radio"] {
 }
 
 /* ---------- screens ---------- */
+/* clip, not hidden: focusing something below the window's edge must not scroll the top bar away. */
 .screens {
   position: relative;
   flex: 1;
   min-height: 0;
+  overflow: clip;
 }
 .screen {
   position: absolute;
@@ -2802,52 +2811,6 @@ button.big {
 }
 
 /* ---------- LAYOUT screen ---------- */
-.layout-screen {
-  display: flex;
-  height: 100%;
-}
-.layout-nav {
-  width: 210px;
-  flex: none;
-  border-right: 1px solid var(--border);
-  background: var(--bg-panel);
-  padding: 10px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.layout-nav-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 0 6px 6px;
-}
-.layout-nav-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: 2px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 4px;
-}
-.layout-nav-item.active {
-  background: rgba(140, 198, 63, 0.1);
-  border-color: var(--accent-dim);
-}
-.layout-nav-label {
-  font-weight: 700;
-}
-.layout-nav-desc {
-  font-size: 11px;
-  color: var(--text-muted);
-}
-.layout-nav-item:disabled {
-  cursor: not-allowed;
-}
 /* The web demo's mark on what it shows but can't run (core/platform.ts NOT_IN_DEMO). */
 .not-in-demo {
   font-size: 11px;
@@ -2872,10 +2835,6 @@ button.big {
   margin: 8px 0 0;
   padding-left: 18px;
   line-height: 1.7;
-}
-.layout-body {
-  flex: 1;
-  min-width: 0;
 }
 
 /* System Log panel (src/panels/debug) */
@@ -4443,17 +4402,3 @@ button.fav.on {
 }
 
 /* ---------- VEHICLE page list: each page's status (the pages' own styles: src/vehicle/setup.css) ---------- */
-.setup-nav-status {
-  font-size: 11px;
-  font-weight: 600;
-}
-.setup-nav-status.ok {
-  color: var(--accent);
-}
-.setup-nav-status.warn {
-  color: var(--warn);
-}
-.setup-nav-status.off {
-  color: var(--text-muted);
-  font-weight: 400;
-}

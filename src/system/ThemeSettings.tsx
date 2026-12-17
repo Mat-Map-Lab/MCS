@@ -53,7 +53,8 @@ export function ThemeSection() {
         <h3>Theme</h3>
       </div>
       <p className="muted small">
-        The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: LAYOUT).
+        The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: SETTINGS
+        › AHRS / HUD).
       </p>
 
       <div className="theme-row">

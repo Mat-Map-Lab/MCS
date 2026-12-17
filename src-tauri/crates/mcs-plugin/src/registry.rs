@@ -162,12 +162,12 @@ impl Registry {
             .into_iter()
             // The first with this id: a later one with the same id is listed with an error.
             .find(|p| p.manifest.as_ref().is_some_and(|m| m.id == id))
-            .ok_or_else(|| format!("no plugin \"{id}\" (SYSTEM > Plugins)"))?;
+            .ok_or_else(|| format!("no plugin \"{id}\" (SETTINGS > Plugins)"))?;
         if let Some(e) = &info.error {
             return Err(format!("{}: {e}", info.manifest.as_ref().map_or(id, |m| &m.name)));
         }
         if !info.enabled {
-            return Err(format!("{} is turned off (SYSTEM > Plugins)", info.manifest.as_ref().map_or(id, |m| &m.name)));
+            return Err(format!("{} is turned off (SETTINGS > Plugins)", info.manifest.as_ref().map_or(id, |m| &m.name)));
         }
         Ok(info)
     }

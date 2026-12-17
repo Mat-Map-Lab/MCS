@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
+import { openVehiclePage } from "../shell/navigation";
 import { useStore } from "../core/store";
 import { linkStore } from "../core/telemetry";
 import { joystickStore } from "../joystick/joystick";
@@ -28,7 +29,6 @@ const TICK_MS = 100;
 export function Failsafes() {
   const st = useSetupState(250);
   const w = useParamWriter("Failsafes");
-  const [, setPage] = useSetting<string>("vehicle.page", "accel");
   const [flash, setFlash] = useState<GroupId | null>(null);
   if (st.firmware === "Px4") return <Px4Note what="Failsafe setup" />;
 
@@ -79,7 +79,7 @@ export function Failsafes() {
             <SetupSection
               title="Battery"
               aside={
-                <button onClick={() => setPage("battery")} title="Monitor type, sensor scaling and calibration">
+                <button onClick={() => openVehiclePage("battery")} title="Monitor type, sensor scaling and calibration">
                   Battery Monitor ›
                 </button>
               }

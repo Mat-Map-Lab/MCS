@@ -810,7 +810,7 @@ const message: WidgetDef = {
 const logicText: WidgetDef = {
   id: "logicText",
   label: "Logic function text",
-  hint: "Text from active logic functions (SYSTEM > Logic Functions), stacked from the top of the box",
+  hint: "Text from active logic functions (SETTINGS > Logic Functions), stacked from the top of the box",
   defaults: { x: 0.5, y: 0.64, scale: 1, visible: true },
   size: (W, _H, k, scale) => ({ w: W * 0.7 * scale, h: 96 * k }),
   draw(ctx, w, _h, k, d) {

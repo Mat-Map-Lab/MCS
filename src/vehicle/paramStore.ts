@@ -333,7 +333,7 @@ export function describeMeta(m: MetaSet | null): { text: string; title: string; 
     case "missionPlanner":
       return {
         text: `${m.source}'s copy${vehicle ? `, not ${vehicle}` : ""}`,
-        title: `ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SYSTEM > Online services > Parameter dictionaries downloads them for offline use.${date}`,
+        title: `ArduPilot's parameter dictionary isn't on this PC and couldn't be downloaded; Mission Planner's copy is shown (it may be for another version). SETTINGS > Online services > Parameter dictionaries downloads them for offline use.${date}`,
         warn: true,
       };
   }

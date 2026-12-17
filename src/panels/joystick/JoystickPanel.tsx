@@ -568,7 +568,7 @@ export function JoystickPanel() {
       </p>
       <p className="muted js-note">
         Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the
-        active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on LAYOUT › Confirmations: "Click
+        active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: "Click
         twice" = press the button twice, "Click, then hold" = hold it.
       </p>
     </div>

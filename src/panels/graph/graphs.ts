@@ -101,7 +101,7 @@ export function buildGraph(
         ],
         needsGround: true,
         markSeries: 0,
-        note: `Ground from SRTM; the clearance line is ${caution.text} (SYSTEM > Settings), as the mission table marks it. ${ROUTE_NOTE}`,
+        note: `Ground from SRTM; the clearance line is ${caution.text} (SETTINGS > General), as the mission table marks it. ${ROUTE_NOTE}`,
       };
     case "alt": {
       const series: GraphSeries[] = [{ name: "Terrain", color: "var(--text-muted)", values: p.points.map((q) => q.ground), area: true }];
@@ -116,7 +116,7 @@ export function buildGraph(
         refs: [],
         needsGround: true,
         markSeries: series.length - 1,
-        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SYSTEM > Settings), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
+        note: `Above mean sea level; ground from SRTM.${caution.m > 0 ? ` The clearance line is ${caution.text} above it (SETTINGS > General), as the mission table marks it.` : ""} ${ROUTE_NOTE}`,
       };
     }
     case "angle": {

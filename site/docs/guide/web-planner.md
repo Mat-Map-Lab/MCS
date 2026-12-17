@@ -19,7 +19,7 @@ plan, or to fly it, use the [desktop app](/download).
 - **Maps:** the open sources (Sentinel-2 and USGS imagery, OpenStreetMap, USGS topo, the FAA VFR
   sectional). The ground height under the cursor comes from the open
   [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) data set.
-- **Units and theme:** **SYSTEM › Settings**, as in the desktop app.
+- **Units and theme:** **SETTINGS › General**, as in the desktop app.
 
 Your plan and settings stay in this browser: nothing is sent anywhere. Save the plan to a file
 to keep it or to move it to another computer.

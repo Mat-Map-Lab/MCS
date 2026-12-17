@@ -113,13 +113,13 @@ impl fmt::Display for Refusal {
             Refusal::NotItsAddress => f.write_str("not one of this service's addresses"),
             Refusal::Offline { locked: true } => f.write_str("MCS is offline (set by your organization's policy)"),
             Refusal::Offline { locked: false } => f.write_str("MCS is offline (turn it online with the network button at the top)"),
-            Refusal::NotAMirror => f.write_str("MCS uses mirrors only, and this service has none (SYSTEM > Online services)"),
+            Refusal::NotAMirror => f.write_str("MCS uses mirrors only, and this service has none (SETTINGS > Online services)"),
             Refusal::MirrorNotAllowed => f.write_str("this server is not one your organization allows"),
             Refusal::GroupOff { group, locked: true } => write!(f, "{} is off by your organization's policy", group.label()),
-            Refusal::GroupOff { group, locked: false } => write!(f, "{} is off (SYSTEM > Online services)", group.label()),
+            Refusal::GroupOff { group, locked: false } => write!(f, "{} is off (SETTINGS > Online services)", group.label()),
             Refusal::Ask { group } => write!(
                 f,
-                "{} is waiting for your answer (allow it when asked, or in SYSTEM > Online services)",
+                "{} is waiting for your answer (allow it when asked, or in SETTINGS > Online services)",
                 group.label()
             ),
             Refusal::Metered { group } => write!(f, "the connection is metered: {} downloads wait for your answer", group.label()),

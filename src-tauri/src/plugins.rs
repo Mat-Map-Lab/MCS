@@ -425,7 +425,7 @@ fn fetch_terrain(srtm: &Srtm, points: &[(f64, f64)], margin_m: f64, cancel: &Ato
     }
     if !offline.is_empty() {
         return Err(format!(
-            "Terrain {} is not on this PC and it can't be downloaded now (MCS is offline, or ArduPilot terrain is off in SYSTEM > Online services): go online, or copy the tiles into {}.",
+            "Terrain {} is not on this PC and it can't be downloaded now (MCS is offline, or ArduPilot terrain is off in SETTINGS > Online services): go online, or copy the tiles into {}.",
             offline.join(", "),
             srtm.dir().display()
         ));

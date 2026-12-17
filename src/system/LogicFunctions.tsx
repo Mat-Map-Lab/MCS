@@ -1,4 +1,4 @@
-// SYSTEM > Logic Functions: the user's "when … then …" rules (logic/model.ts, run by
+// SETTINGS > Logic Functions: the user's "when … then …" rules (logic/model.ts, run by
 // logic/engine.ts). Built to read like a sentence, with every condition showing its live value
 // and ✓ / ✗, so it is clear why a function is (or isn't) active.
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -62,6 +62,7 @@ import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
 import { toast } from "../shell/toast";
 import { openSystemPage } from "../shell/navigation";
+import { currentScreenId } from "../shell/screens";
 import { COMMON_COMMANDS, commonCommandOf } from "../logic/commonCommands";
 import "./logic.css";
 
@@ -861,7 +862,10 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
           )}
           {p.type === "number" && <NumField value={Number(a.params[p.key] ?? 0)} onChange={(n) => setParam(p.key, n)} width={p.width ?? 60} />}
           {(p.type === "select" || p.type === "screen") && (
-            <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
+            <select
+              value={p.type === "screen" ? currentScreenId(String(a.params[p.key] ?? "")) : String(a.params[p.key] ?? "")}
+              onChange={(e) => setParam(p.key, e.target.value)}
+            >
               {optionsOf(p).map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -882,7 +886,7 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
                 ))}
               </select>
             ) : (
-              <span className="muted small">Add a switch first (SYSTEM › Buttons &amp; Switches)</span>
+              <span className="muted small">Add a switch first (SETTINGS › Buttons &amp; Switches)</span>
             ))}
         </label>
       ))}

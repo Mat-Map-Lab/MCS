@@ -137,7 +137,7 @@ pub(crate) fn run<R: Runtime>(app: &AppHandle<R>, plugin: &str, cmd: PluginComma
         Err(e) => return refused(done, e),
     };
     if !info.granted.contains(&PluginPermission::Command) {
-        return refused(done, "the command permission isn't granted (SYSTEM > Plugins)".into());
+        return refused(done, "the command permission isn't granted (SETTINGS > Plugins)".into());
     }
     if cmd.kind == PluginCommandKind::WriteMission && cmd.mission.is_none() {
         return refused(done, "writeMission needs the mission to write".into());

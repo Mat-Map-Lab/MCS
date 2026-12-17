@@ -391,7 +391,7 @@ export function ActionsLayoutEditor() {
 
       <h3 className="layout-page-sub">Confirmations</h3>
       <p className="muted small layout-page-intro">
-        How the tab's risky buttons ask before acting. Every button in MCS that asks is on LAYOUT › Confirmations.
+        How the tab's risky buttons ask before acting. Every button in MCS that asks is on SETTINGS › Confirmations.
       </p>
       <ConfirmTable where="Actions tab" />
     </div>

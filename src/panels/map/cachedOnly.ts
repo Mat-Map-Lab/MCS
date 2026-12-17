@@ -49,9 +49,9 @@ function why(b: DownloadsBlocked): string {
     case "noConnection":
       return "no connection: the network seems down";
     case "groupOff":
-      return b.locked ? "downloads are off by your organization's policy" : "downloads are off (SYSTEM > Online services)";
+      return b.locked ? "downloads are off by your organization's policy" : "downloads are off (SETTINGS > Online services)";
     case "noMirror":
-      return "Mirrors only, and it has no mirror (SYSTEM > Online services)";
+      return "Mirrors only, and it has no mirror (SETTINGS > Online services)";
   }
 }
 

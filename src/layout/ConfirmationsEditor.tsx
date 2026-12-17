@@ -232,7 +232,7 @@ export function ConfirmationsEditor() {
         How each risky button asks before it acts. <b>Click twice</b>: click, then click again within 3 s. <b>Click, then hold</b>: click, then press and hold
         for the set time; letting go early cancels, so a double click or a faulty mouse button can't trigger it. <b>Confirm window</b>: a window asks Confirm or
         Cancel. <b>No confirmation</b>: runs on the first click. <b>Allow while armed</b>: unchecked buttons work only while the vehicle is disarmed.{" "}
-        <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SYSTEM › Buttons &amp;
+        <b>Ask only while armed</b> (DISCONNECT): checked, it runs on the first click while disarmed. Your own buttons and switches (SETTINGS › Buttons &amp;
         Switches) are at the end; theirs is saved with them.
       </p>
       <ConfirmTable />

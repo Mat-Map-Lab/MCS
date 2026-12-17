@@ -88,7 +88,7 @@ export function connectPage(frame: HTMLIFrameElement, pluginId: string): () => v
   };
   const allowed = (what: string, perm: PluginPermission) => {
     if (granted(pluginId).includes(perm)) return true;
-    refuse(what, `the "${perm}" permission is not granted (SYSTEM > Plugins)`);
+    refuse(what, `the "${perm}" permission is not granted (SETTINGS > Plugins)`);
     return false;
   };
 
