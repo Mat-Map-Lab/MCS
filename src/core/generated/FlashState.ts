@@ -24,7 +24,8 @@ board: BoardInfo | null,
  */
 done: number, total: number, 
 /**
- * Why it stopped, and what state the board is in.
+ * Why it stopped, and what state the board is in. While waiting: why a board found was not
+ * used (an armed autopilot).
  */
 message: string | null, 
 /**

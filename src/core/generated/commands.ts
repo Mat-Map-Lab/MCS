@@ -124,9 +124,10 @@ export interface Commands {
   firmware_cancel: { args: { }; result: void };
   firmware_dfu_devices: { args: { }; result: Array<DfuDevice> };
   firmware_file_info: { args: { path: string }; result: FirmwareFileInfo };
-  firmware_flash: { args: { path?: string | null; build?: FirmwareBuild | null; port?: string | null; sysid?: number | null; link?: number | null }; result: void };
+  firmware_flash: { args: { path?: string | null; build?: FirmwareBuild | null; sysid?: number | null; link?: number | null }; result: void };
   firmware_install_bootloader: { args: { path?: string | null; platform?: string | null }; result: void };
   firmware_state: { args: { }; result: FlashState };
+  firmware_versions: { args: { vehicle: FirmwareVehicle }; result: Array<string> };
   fly_to: { args: { sysid: number; lat: number; lon: number; alt: number; frame: number }; result: number };
   ftp_cancel: { args: { }; result: void };
   ftp_crc: { args: { sysid: number; compid?: number | null; link?: number | null; path: string }; result: number | null };

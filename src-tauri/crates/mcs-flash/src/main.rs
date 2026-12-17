@@ -25,8 +25,10 @@ Usage:
   mcs-flash ports
 
 Without --port, mcs-flash waits for a board to be plugged in (or reset) and uses the port that
-appears. Ports already there (a radio, a GPS) are never touched. Use --port for a board already
-in its bootloader, e.g. after an update that did not finish.
+appears, or a port whose USB device names itself a bootloader (its USB name ends in -BL). Other
+ports already there (a radio, a GPS) are never touched. A board with working firmware leaves its
+bootloader at once and mcs-flash does not restart it: MCS's VEHICLE > Install Firmware does. Use
+--port for any other board already in its bootloader.
 
 bootloader: installs a bootloader through the STM32 chip's own DFU mode (hold the board's BOOT
 button while plugging in its USB cable; USB 0483:DF11). Use ArduPilot's <board>_bl.bin
@@ -116,7 +118,7 @@ fn find_bootloader(o: &Opts) -> Result<(String, Box<dyn bootloader::SerialPort>)
             Where::NewPort { ignore }
         }
     };
-    let (name, port) = find::wait_for_bootloader(&place, o.wait, &AtomicBool::new(false), &mut |n| eprintln!("  trying {n}"))?;
+    let (name, port) = find::wait_for_bootloader(&place, o.wait, &AtomicBool::new(false), &mut |n| eprintln!("  trying {n}"), &mut |_| false)?;
     Ok((name, port))
 }
 
@@ -124,8 +126,11 @@ fn run(args: &[String]) -> Result<(), Fail> {
     let o = parse_args(args)?;
     match o.pos.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["ports"] => {
-            for p in find::port_names()? {
-                println!("{p}");
+            for p in find::ports()? {
+                match &p.usb_product {
+                    Some(product) => println!("{}  {product}{}", p.name, if p.names_a_bootloader() { " (bootloader)" } else { "" }),
+                    None => println!("{}", p.name),
+                }
             }
             for d in dfu_usb::devices()? {
                 let name = d.product.as_deref().unwrap_or("STM32").trim().to_string();

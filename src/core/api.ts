@@ -225,15 +225,17 @@ export const api = {
   firmwareFileInfo: (path: string) => call("firmware_file_info", { path }),
   /** ArduPilot's published .apj builds, one per board (the manifest, downloaded at most daily). */
   firmwareBuilds: (vehicle: FirmwareVehicle, release: FirmwareRelease) => call("firmware_builds", { vehicle, release }),
+  /** The stable versions ArduPilot publishes for a vehicle, newest first (each one a release
+   *  `{ version }` for `firmwareBuilds`). */
+  firmwareVersions: (vehicle: FirmwareVehicle) => call("firmware_versions", { vehicle }),
   /** Start flashing a file or a published build (downloaded first). `vehicle`: the connected
    *  vehicle, restarted into its bootloader first, only on link `vehicle.link` (`LinkStatus.link`
-   *  it was chosen on; fails once another link is open). `port`: a board already in its
-   *  bootloader; neither: wait for a board to be plugged in. */
-  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, port: string | null, vehicle: { link: number; sysid: number } | null) =>
+   *  it was chosen on; fails once another link is open). Without it, Rust scans for the board:
+   *  a bootloader, or an autopilot plugged in over USB (restarted into its bootloader). */
+  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, vehicle: { link: number; sysid: number } | null) =>
     call("firmware_flash", {
       path: "path" in from ? from.path : null,
       build: "build" in from ? from.build : null,
-      port,
       sysid: vehicle?.sysid ?? null,
       link: vehicle?.link ?? null,
     }),

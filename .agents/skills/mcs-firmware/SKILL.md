@@ -15,8 +15,10 @@ printing only) call it. Each protocol's sources are in the doc comment of `bootl
   revision 3 to 5. No "force" option. Inconsistent files are refused (`apj.rs`).
 - BOOT only after the board's CRC of the whole flash equals ours (`crc.rs`). Anything that stops
   it after the erase leaves the board in its bootloader; the message says to flash again.
-- Only a port the user named, or one that appears during the wait, is probed (`find.rs`);
-  a port list that can't be read is an error, never "no ports".
+- Probed (`find.rs`): a port named (mcs-flash), one that appears, or one whose USB product ends
+  in `-BL`. Other ports are only listened to: the app restarts a disarmed autopilot heard there
+  (`usb_autopilot`), never on a USB-serial bridge (a radio). A port list that can't be read is an
+  error, never "no ports".
 - External flash images (`extf_image`) are refused until implemented from the sources.
 - A connected vehicle is restarted into its bootloader only when disarmed and on a serial link,
   through `Hub::take_over_link` (which also stops auto-reconnect taking the port).
@@ -39,7 +41,8 @@ printing only) call it. Each protocol's sources are in the doc comment of `bootl
 Firmware and DroneCAN updates, and names bootloaders (`Tools/Bootloaders/<board>_bl.bin`).
 Downloads are its `net` feature (`mcs-net`), on only for the app and `mcs-vehicle`. A download
 comes before the vehicle is touched; a build's board id must equal the manifest's. The list is
-read only while a "published" source is chosen.
+read only while a "published" source is chosen. A release may be one stable version
+(`FirmwareRelease::Version`, manifest `STABLE-x.y.z`).
 
 ## Command-line tools
 `mcs-flash` never goes online (user decision): no `mcs-net`, not even through `mcs-firmware`

@@ -1306,20 +1306,12 @@ fn firmware_commands_check_before_starting() {
     let link = hub.link_id();
     assert_eq!(hub.snapshot().link, link, "the page pairs the vehicle with this link");
     // Chosen on another link: refused (it may have brought another vehicle with the same ID).
-    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1, "link": link + 1 })).unwrap_err();
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link + 1 })).unwrap_err();
     assert!(e.as_str().unwrap().contains("connection changed"), "{e}");
-    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1 })).unwrap_err();
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1 })).unwrap_err();
     assert!(e.as_str().unwrap().contains("no link"), "{e}");
-    // A vehicle to restart and another board's port: one would be restarted, the other written.
-    let e = invoke(
-        &webview,
-        "firmware_flash",
-        json!({ "path": path, "port": "COM_NONE", "sysid": 1, "link": link }),
-    )
-    .unwrap_err();
-    assert!(e.as_str().unwrap().contains("not both"), "{e}");
     // Connected over UDP: firmware goes over the board's USB cable.
-    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1, "link": link })).unwrap_err();
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
     assert!(e.as_str().unwrap().contains("USB"), "{e}");
     // Armed: refused first.
     let armed = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
@@ -1338,7 +1330,7 @@ fn firmware_commands_check_before_starting() {
         v.send(&header, &armed).unwrap();
         hub.vehicle_snapshot(1).is_some_and(|s| s.armed)
     }));
-    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1, "link": link })).unwrap_err();
+    let e = invoke(&webview, "firmware_flash", json!({ "path": path, "sysid": 1, "link": link })).unwrap_err();
     assert!(e.as_str().unwrap().contains("armed"), "{e}");
     // A bootloader file is checked before anything waits for a board: a firmware file is not one.
     let e = invoke(&webview, "firmware_install_bootloader", json!({ "path": path, "platform": null })).unwrap_err();

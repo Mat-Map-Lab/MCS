@@ -16,17 +16,7 @@ import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { createStore, useStore, useThrottledStore } from "../core/store";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../core/telemetry";
-import type {
-  DfuDevice,
-  FirmwareBuild,
-  FirmwareFileInfo,
-  FirmwareRelease,
-  FirmwareVehicle,
-  FlashPhase,
-  FlashState,
-  PortInfo,
-  VehicleClass,
-} from "../core/types";
+import type { DfuDevice, FirmwareBuild, FirmwareFileInfo, FirmwareRelease, FirmwareVehicle, FlashPhase, FlashState, VehicleClass } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { currentTarget, fromAutopilot, isCurrentTarget, paramStore } from "./paramStore";
@@ -39,8 +29,6 @@ const PARAM_FILTERS = [{ name: "Parameter file", extensions: ["param", "parm"] }
 const POLL_MS = 250;
 /** How often the page looks for a board in DFU mode. */
 const DFU_POLL_MS = 2000;
-/** "Wait for a board to be plugged in" in the port list. */
-const PLUG_IN = "";
 
 type Source = "published" | "file";
 
@@ -53,11 +41,15 @@ export const VEHICLES: { id: FirmwareVehicle; label: string }[] = [
   { id: "blimp", label: "Blimp" },
   { id: "antennaTracker", label: "Antenna Tracker" },
 ];
-export const RELEASES: { id: FirmwareRelease; label: string }[] = [
+export const RELEASES: { id: Exclude<FirmwareRelease, { version: string }>; label: string }[] = [
   { id: "stable", label: "Stable" },
   { id: "beta", label: "Beta" },
   { id: "dev", label: "Development (latest)" },
 ];
+/** A release as the Release list's option value: "stable", "beta", "dev", or "v4.5.7" for one
+ *  stable version (manifest STABLE-4.5.7). */
+export const releaseValue = (r: FirmwareRelease) => (typeof r === "string" ? r : `v${r.version}`);
+export const releaseFromValue = (v: string): FirmwareRelease => (v.startsWith("v") ? { version: v.slice(1) } : (v as FirmwareRelease));
 const FROM_CLASS: Partial<Record<VehicleClass, FirmwareVehicle>> = {
   plane: "plane",
   vtol: "plane",
@@ -89,7 +81,7 @@ export function flashText(s: FlashState): string {
     case "restarting":
       return "Restarting the autopilot into its bootloader…";
     case "waiting":
-      return "Waiting for the board's bootloader: plug in its USB cable (or press its reset button)…";
+      return `Looking for the board: plug in its USB cable…${s.message ? ` ${s.message}` : ""}`;
     case "identify":
       return `Checking the board${s.port ? ` on ${s.port}` : ""}…`;
     case "erase":
@@ -130,7 +122,7 @@ function bootloaderText(s: FlashState): string {
     case "boot":
       return "Starting the bootloader…";
     case "done":
-      return `Done: ${s.file ?? "the bootloader"} was written, read back and matched. Load firmware above, choosing the board's port under Board (Refresh); if it has none, unplug the board and plug it in again without holding BOOT.`;
+      return `Done: ${s.file ?? "the bootloader"} was written, read back and matched. Unplug the board and plug it in again without holding BOOT, then Load firmware above.`;
     case "failed":
     case "cancelled":
       return s.message ?? (s.phase === "failed" ? "The install failed." : "Cancelled.");
@@ -194,8 +186,6 @@ export function InstallFirmware() {
   const [builds, setBuilds] = useState<{ key: string; list: FirmwareBuild[] } | { key: string; error: string } | null>(null);
   const [platform, setPlatform] = useState<string | null>(null);
   const [file, setFile] = useState<{ path: string; info: FirmwareFileInfo } | null>(null);
-  const [ports, setPorts] = useState<PortInfo[]>([]);
-  const [port, setPort] = useState<string>(PLUG_IN);
   const [backup, setBackup] = useState(true);
   const state = useStore(flashStore);
   const starting = useStore(startingStore);
@@ -215,9 +205,13 @@ export function InstallFirmware() {
   const armed = !!vehicle?.armed;
   const paramsLoaded = fromAutopilot(params, vehicle) && params.params.length > 0;
   const vehicleKind: FirmwareVehicle = fwVehicle ?? (vehicle && FROM_CLASS[vehicle.vehicleClass]) ?? "copter";
-  const key = `${vehicleKind}/${release}`;
+  const key = `${vehicleKind}/${releaseValue(release)}`;
   const list = builds?.key === key && "list" in builds ? builds.list : null;
   const build = list?.find((b) => b.platform === platform) ?? null;
+  /** The stable versions published for the vehicle, newest first. */
+  const [versions, setVersions] = useState<{ vehicle: FirmwareVehicle; list: string[] } | null>(null);
+  const versionList = versions?.vehicle === vehicleKind ? versions.list : null;
+  const chosenVersion = typeof release === "string" ? null : release.version;
 
   const needList = source === "published" || blSource === "published";
   // ArduPilot's list of builds, only while "Published" is chosen (Rust caches the manifest a day).
@@ -233,6 +227,18 @@ export function InstallFirmware() {
       stop = true;
     };
   }, [needList, key]);
+  // The vehicle's stable versions, for the Release list (the builds' error says why if this fails).
+  useEffect(() => {
+    if (source !== "published") return;
+    let stop = false;
+    api.firmwareVersions(vehicleKind).then(
+      (l) => !stop && setVersions({ vehicle: vehicleKind, list: l }),
+      () => !stop && setVersions({ vehicle: vehicleKind, list: [] }),
+    );
+    return () => {
+      stop = true;
+    };
+  }, [source, vehicleKind]);
   // The connected board, when the list has it and nothing is picked yet.
   useEffect(() => {
     if (list && (platform === null || !list.some((b) => b.platform === platform))) setPlatform(boardFromBanner(vehicle?.board, list));
@@ -283,13 +289,6 @@ export function InstallFirmware() {
     };
   }, [running]);
 
-  const refreshPorts = () =>
-    void api
-      .listPorts()
-      .then(setPorts)
-      .catch(() => setPorts([]));
-  useEffect(refreshPorts, []);
-
   const pickFile = async () => {
     try {
       const path = await open({ filters: FW_FILTERS, multiple: false, directory: false });
@@ -323,7 +322,7 @@ export function InstallFirmware() {
         }
         await api.paramsSaveFile(path, values);
       }
-      await api.firmwareFlash(from, connected ? null : port || null, sysid === null ? null : { link, sysid });
+      await api.firmwareFlash(from, sysid === null ? null : { link, sysid });
       await readTakenJob();
     } catch (e) {
       toast(`Load firmware: ${errText(e)}`);
@@ -429,12 +428,21 @@ export function InstallFirmware() {
                 </label>
                 <label>
                   Release{" "}
-                  <select aria-label="Release" value={release} onChange={(e) => setRelease(e.target.value as FirmwareRelease)} disabled={locked}>
+                  <select aria-label="Release" value={releaseValue(release)} onChange={(e) => setRelease(releaseFromValue(e.target.value))} disabled={locked}>
                     {RELEASES.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.label}
                       </option>
                     ))}
+                    <optgroup label={versionList === null ? "Stable versions (reading…)" : "Stable versions"}>
+                      {/* The one chosen stays listed when this vehicle has no such version (no builds then). */}
+                      {chosenVersion && !versionList?.includes(chosenVersion) && <option value={`v${chosenVersion}`}>{chosenVersion}</option>}
+                      {versionList?.map((v) => (
+                        <option key={v} value={`v${v}`}>
+                          {v}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </label>
                 <label>
@@ -453,6 +461,13 @@ export function InstallFirmware() {
                 </label>
               </div>
               {builds && "error" in builds && <p className="setup-help bad-text">{builds.error}</p>}
+              {list?.length === 0 && (
+                <p className="setup-help warn-text">
+                  ArduPilot publishes no {VEHICLES.find((v) => v.id === vehicleKind)?.label} firmware for{" "}
+                  {chosenVersion ? `version ${chosenVersion}` : `the ${RELEASES.find((r) => r.id === release)?.label.toLowerCase()} release`}: choose another
+                  release.
+                </p>
+              )}
               {build && (
                 <p className="setup-help">
                   {build.platform}, version {build.version || "unknown"}, board id {build.boardId}: <span className="muted">{build.url}</span>
@@ -494,26 +509,13 @@ export function InstallFirmware() {
             </p>
           ) : (
             <>
-              <div className="fw-row">
-                <label>
-                  Bootloader port{" "}
-                  <select value={port} onChange={(e) => setPort(e.target.value)} disabled={locked}>
-                    <option value={PLUG_IN}>Wait for the board to be plugged in</option>
-                    {ports.map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name}: {p.description}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button onClick={refreshPorts} disabled={locked} title="List the serial ports again">
-                  Refresh
-                </button>
-              </div>
+              <p className="setup-help">
+                MCS looks for the board when you press Load firmware: no port to choose. Plug its USB cable in before or after. A board running ArduPilot or PX4
+                is restarted into its bootloader (only when disarmed); a board already in its bootloader is used as it is.
+              </p>
               <p className="setup-help muted">
-                {port === PLUG_IN
-                  ? "After you press Load firmware, plug in the board's USB cable (or press its reset button): MCS uses the port that appears. Ports already there are never touched."
-                  : "For a board already waiting in its bootloader, e.g. after an update that did not finish."}
+                Other devices (a telemetry radio, a joystick, a GPS) are only listened to, never sent anything, and a port on a USB-serial adapter (a telemetry
+                radio's) is never restarted: the vehicle at its other end may be far away.
               </p>
             </>
           )}

@@ -2262,6 +2262,7 @@ dependencies = [
  "serde_json",
  "serialport",
  "ts-rs",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

@@ -3,4 +3,4 @@
 /**
  * Which release.
  */
-export type FirmwareRelease = "stable" | "beta" | "dev";
+export type FirmwareRelease = "stable" | "beta" | "dev" | { "version": string };

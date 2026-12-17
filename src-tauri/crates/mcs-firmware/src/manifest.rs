@@ -2,7 +2,8 @@
 //! build. Keys and values as `Tools/scripts/generate_manifest.py` writes them: `vehicletype`
 //! (Copter, Plane, Rover, Sub, Blimp, AntennaTracker, AP_Periph), `platform` (the board),
 //! `mav-type` (HELICOPTER for a Copter heli build), `mav-firmware-version-type` (OFFICIAL from
-//! stable/, BETA, DEV from latest/, STABLE-x.y.z from versioned folders), `format` (apj, bin…),
+//! stable/, BETA, DEV from latest/, STABLE-x.y.z from versioned folders, every stable version
+//! ArduPilot still publishes), `format` (apj, bin…),
 //! `board_id` (an .apj's, as an integer), `url`, `git-sha`, `mav-firmware-version`, `brand_name`.
 //!
 //! With the `net` feature (the app; not the mcs-flash tool, which never goes online): the manifest
@@ -11,6 +12,7 @@
 //! last copy, however old, is used when offline). It is ~90 MB of JSON, so it is read as a stream,
 //! keeping only what a caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
 
+use std::collections::{HashMap, HashSet};
 use std::io::Read;
 #[cfg(feature = "net")]
 use std::path::PathBuf;
@@ -335,7 +337,7 @@ pub enum FirmwareVehicle {
 }
 
 /// Which release.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub enum FirmwareRelease {
@@ -344,6 +346,9 @@ pub enum FirmwareRelease {
     Beta,
     /// Built from the development branch (manifest "DEV", the latest/ folder).
     Dev,
+    /// One stable version, e.g. "4.5.7" (manifest "STABLE-4.5.7", the stable-4.5.7/ folder), as
+    /// [`stable_versions`] lists them.
+    Version(String),
 }
 
 /// A published autopilot build (.apj) for one board.
@@ -377,20 +382,55 @@ fn classify(e: &Entry) -> Option<(FirmwareVehicle, FirmwareRelease)> {
         "OFFICIAL" => FirmwareRelease::Stable,
         "BETA" => FirmwareRelease::Beta,
         "DEV" => FirmwareRelease::Dev,
-        _ => return None,
+        r => match r.strip_prefix("STABLE-").and_then(version_key) {
+            Some(_) => FirmwareRelease::Version(r["STABLE-".len()..].to_string()),
+            None => return None,
+        },
     };
     Some((vehicle, release))
+}
+
+/// "4.5.7" as numbers, for ordering; None unless it is numbers separated by dots.
+fn version_key(v: &str) -> Option<Vec<u32>> {
+    v.split('.').map(|n| n.parse().ok()).collect()
+}
+
+/// An .apj build MCS can offer: it has a board, a board id and a URL.
+fn offered(e: &Entry) -> bool {
+    e.format == "apj" && !e.url.is_empty() && !e.platform.is_empty() && e.board_id.is_some()
+}
+
+/// The stable versions published for each vehicle (each a [`FirmwareRelease::Version`]), newest
+/// first. Only versions with at least one .apj build are listed.
+pub fn stable_versions(scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<(), String>) -> Result<HashMap<FirmwareVehicle, Vec<String>>, String> {
+    let mut found: HashMap<FirmwareVehicle, HashSet<String>> = HashMap::new();
+    scan_fn(&mut |e| {
+        if !offered(&e) {
+            return;
+        }
+        if let Some((vehicle, FirmwareRelease::Version(v))) = classify(&e) {
+            found.entry(vehicle).or_default().insert(v);
+        }
+    })?;
+    Ok(found
+        .into_iter()
+        .map(|(vehicle, set)| {
+            let mut list: Vec<String> = set.into_iter().collect();
+            list.sort_by_cached_key(|v| std::cmp::Reverse(version_key(v)));
+            (vehicle, list)
+        })
+        .collect())
 }
 
 /// The .apj builds of `vehicle` / `release` in a manifest scan, one per board, by board name.
 pub fn autopilot_builds(
     scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<(), String>,
     vehicle: FirmwareVehicle,
-    release: FirmwareRelease,
+    release: &FirmwareRelease,
 ) -> Result<Vec<FirmwareBuild>, String> {
     let mut out: Vec<FirmwareBuild> = Vec::new();
     scan_fn(&mut |e| {
-        if e.format != "apj" || e.url.is_empty() || e.platform.is_empty() || classify(&e) != Some((vehicle, release)) {
+        if !offered(&e) || !classify(&e).is_some_and(|(v, r)| v == vehicle && r == *release) {
             return;
         }
         let Some(board_id) = e.board_id else { return };
@@ -480,7 +520,7 @@ mod tests {
     ]}"#;
 
     fn builds(v: FirmwareVehicle, r: FirmwareRelease) -> Vec<FirmwareBuild> {
-        autopilot_builds(|keep| scan(MANIFEST.as_bytes(), keep), v, r).unwrap()
+        autopilot_builds(|keep| scan(MANIFEST.as_bytes(), keep), v, &r).unwrap()
     }
 
     #[test]
@@ -516,11 +556,64 @@ mod tests {
                 Ok(())
             },
             FirmwareVehicle::Copter,
-            FirmwareRelease::Stable,
+            &FirmwareRelease::Stable,
         )
         .unwrap();
         let names: Vec<_> = got.iter().map(|b| (b.platform.as_str(), b.url.as_str())).collect();
         assert_eq!(names, [("Alpha", "d"), ("Board", "a"), ("board", "b")]);
+    }
+
+    #[test]
+    fn stable_versions_newest_first_per_vehicle() {
+        let entry = |vehicle: &str, mav_type: &str, release: &str| Entry {
+            vehicletype: vehicle.into(),
+            mav_type: mav_type.into(),
+            release: release.into(),
+            format: "apj".into(),
+            board_id: Some(1),
+            platform: "Board".into(),
+            url: "u".into(),
+            ..Entry::default()
+        };
+        let list = [
+            entry("Copter", "QUADROTOR", "STABLE-4.5.7"),
+            entry("Copter", "QUADROTOR", "STABLE-4.10.0"),
+            entry("Copter", "QUADROTOR", "STABLE-3.6.12"),
+            entry("Copter", "QUADROTOR", "STABLE-4.5.7"),
+            entry("Copter", "QUADROTOR", "OFFICIAL"),
+            entry("Copter", "HELICOPTER", "STABLE-4.4.0"),
+            entry("Plane", "FIXED_WING", "STABLE-x.y"),
+            Entry {
+                format: "hex".into(),
+                ..entry("Rover", "GROUND_ROVER", "STABLE-4.2.0")
+            },
+        ];
+        let got = stable_versions(|keep| {
+            list.iter().cloned().for_each(keep);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(got[&FirmwareVehicle::Copter], ["4.10.0", "4.5.7", "3.6.12"]);
+        assert_eq!(got[&FirmwareVehicle::Heli], ["4.4.0"]);
+        assert!(!got.contains_key(&FirmwareVehicle::Plane), "not a version: not offered");
+        assert!(!got.contains_key(&FirmwareVehicle::Rover), "no .apj: not offered");
+    }
+
+    #[test]
+    fn picks_the_builds_of_one_version() {
+        let v = builds(FirmwareVehicle::Copter, FirmwareRelease::Version("4.5.7".into()));
+        assert_eq!(v.len(), 1, "{v:?}");
+        assert!(v[0].platform == "Pixhawk1" && v[0].url.contains("stable-4.5.7"));
+        assert!(builds(FirmwareVehicle::Copter, FirmwareRelease::Version("4.5.6".into())).is_empty());
+        assert!(
+            builds(FirmwareVehicle::Copter, FirmwareRelease::Stable)
+                .iter()
+                .all(|b| b.platform != "Pixhawk1")
+        );
+        // As the UI sends it.
+        let r: FirmwareRelease = serde_json::from_str(r#"{"version":"4.5.7"}"#).unwrap();
+        assert_eq!(r, FirmwareRelease::Version("4.5.7".into()));
+        assert_eq!(serde_json::from_str::<FirmwareRelease>(r#""stable""#).unwrap(), FirmwareRelease::Stable);
     }
 
     fn gzip(data: &[u8]) -> Vec<u8> {

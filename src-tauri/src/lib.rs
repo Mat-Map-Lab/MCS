@@ -973,6 +973,7 @@ pub fn run() {
             list_ports,
             firmware::firmware_file_info,
             firmware::firmware_builds,
+            firmware::firmware_versions,
             firmware::firmware_flash,
             firmware::firmware_state,
             firmware::firmware_cancel,

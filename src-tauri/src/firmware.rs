@@ -7,8 +7,10 @@
 //! MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN with param1 = 3, "reboot autopilot and keep it in the
 //! bootloader until upgraded" (https://mavlink.io/en/messages/common.html#MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN),
 //! then lets go of the port (no auto-reconnect) and waits for the bootloader's port. Refused while
-//! armed. Without a vehicle, it waits for a board to be plugged in, or uses the port the user
-//! named (a board already in its bootloader).
+//! armed. Without a vehicle it scans (mcs-firmware's `find`): a port that appears or names itself a
+//! bootloader is probed, and an autopilot plugged in but not connected is found by listening for
+//! its heartbeat and restarted the same way (mcs-vehicle's `usb_autopilot`): only a disarmed one,
+//! and never on a USB-serial adapter (a telemetry radio's port, whose vehicle may be far away).
 //!
 //! A bootloader goes on through the chip's own USB DFU mode (`firmware_install_bootloader`,
 //! mcs-firmware's `dfu`): ArduPilot's published `<board>_bl.bin`, or a file. It runs with the same
@@ -32,6 +34,7 @@ use mcs_firmware::manifest::{self, FirmwareBuild, FirmwareRelease, FirmwareVehic
 use mcs_vehicle::hub::Hub;
 use mcs_vehicle::link::LinkConfig;
 use mcs_vehicle::mavlink::dialects::ardupilotmega::MavCmd;
+use mcs_vehicle::usb_autopilot::{self, Found};
 use serde::Serialize;
 use tauri::State;
 
@@ -41,6 +44,9 @@ use crate::AppState;
 const WAIT: Duration = Duration::from_secs(60);
 /// The autopilot's answer to the restart; it may restart before it answers.
 const RESTART_ANSWER: Duration = Duration::from_secs(3);
+/// How long a port that was already there is listened to for an autopilot's heartbeat (sent at
+/// 1 Hz).
+const LISTEN: Duration = Duration::from_millis(2500);
 
 /// What is being written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
@@ -104,7 +110,8 @@ pub struct FlashState {
     pub done: u64,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub total: u64,
-    /// Why it stopped, and what state the board is in.
+    /// Why it stopped, and what state the board is in. While waiting: why a board found was not
+    /// used (an armed autopilot).
     pub message: Option<String>,
     /// The old firmware was erased, or may have been: the board waits in its bootloader until it is flashed.
     pub erased: bool,
@@ -146,12 +153,15 @@ pub struct FirmwareFileInfo {
 
 /// Builds read from the manifest, per vehicle and release, with the manifest file's time.
 type BuildCache = HashMap<(FirmwareVehicle, FirmwareRelease), (SystemTime, Arc<Vec<FirmwareBuild>>)>;
+/// The stable versions per vehicle, with the manifest file's time.
+type VersionCache = Option<(SystemTime, Arc<HashMap<FirmwareVehicle, Vec<String>>>)>;
 
 #[derive(Default)]
 pub(crate) struct FirmwareHost {
     cancel: Arc<AtomicBool>,
     state: Arc<Mutex<FlashState>>,
     builds: Arc<Mutex<BuildCache>>,
+    versions: Arc<Mutex<VersionCache>>,
 }
 
 /// The published .apj builds of `vehicle` / `release`, one per board (ArduPilot's manifest,
@@ -165,14 +175,38 @@ pub(crate) async fn firmware_builds(
     let cache = host.builds.clone();
     tauri::async_runtime::spawn_blocking(move || {
         manifest::with_cached(|list| {
-            if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release))
+            if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release.clone()))
                 && *t == list.stamp
             {
                 return Ok(b.as_ref().clone());
             }
-            let builds = manifest::autopilot_builds(|keep| list.scan(keep), vehicle, release)?;
-            cache.lock().unwrap().insert((vehicle, release), (list.stamp, Arc::new(builds.clone())));
+            let builds = manifest::autopilot_builds(|keep| list.scan(keep), vehicle, &release)?;
+            cache.lock().unwrap().insert((vehicle, release.clone()), (list.stamp, Arc::new(builds.clone())));
             Ok(builds)
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// The stable versions ArduPilot publishes for `vehicle`, newest first (each one a
+/// `FirmwareRelease::Version` for `firmware_builds`). From the same manifest, every vehicle's
+/// read in one pass.
+#[tauri::command]
+pub(crate) async fn firmware_versions(host: State<'_, Arc<FirmwareHost>>, vehicle: FirmwareVehicle) -> Result<Vec<String>, String> {
+    let cache = host.versions.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        manifest::with_cached(|list| {
+            let cached = cache.lock().unwrap().clone();
+            let all = match cached {
+                Some((t, all)) if t == list.stamp => all,
+                _ => {
+                    let all = Arc::new(manifest::stable_versions(|keep| list.scan(keep))?);
+                    *cache.lock().unwrap() = Some((list.stamp, all.clone()));
+                    all
+                }
+            };
+            Ok(all.get(&vehicle).cloned().unwrap_or_default())
         })
     })
     .await
@@ -213,23 +247,17 @@ enum Source {
 /// Start flashing the file `path`, or the published `build` (downloaded first). `sysid`: the connected vehicle, restarted into its bootloader first
 /// (refused while armed, or when its link is not a serial port), only on link `link`
 /// (`LinkStatus.link` the vehicle was chosen and its parameters saved on: refused once another
-/// link is open, which may bring another vehicle with the same system ID). `port`: the bootloader's port
-/// (a board already in its bootloader); else the first port that appears. Not both `sysid` and
-/// `port`: one board would be restarted and another written. Progress in
-/// `firmware_state`.
+/// link is open, which may bring another vehicle with the same system ID). Without `sysid`, MCS
+/// scans for the board (see the module doc). Progress in `firmware_state`.
 #[tauri::command]
 pub(crate) async fn firmware_flash(
     state: State<'_, AppState>,
     host: State<'_, Arc<FirmwareHost>>,
     path: Option<String>,
     build: Option<FirmwareBuild>,
-    port: Option<String>,
     sysid: Option<u8>,
     link: Option<u64>,
 ) -> Result<(), String> {
-    if sysid.is_some() && port.is_some() {
-        return Err("Load firmware: choose the connected vehicle or a bootloader's port, not both.".into());
-    }
     let hub = state.hub.clone();
     let restart = match sysid {
         None => None,
@@ -267,10 +295,10 @@ pub(crate) async fn firmware_flash(
         }
         _ => return Err("Choose a firmware file or a published build.".into()),
     };
-    // The ports there before the update: never probed. Taken now, before a download, so a board
-    // plugged in while it downloads is one MCS looks at (the page says to plug it in after
-    // pressing Load firmware). With a vehicle to restart, taken just before the restart instead.
-    let ignore: HashSet<String> = if restart.is_none() && port.is_none() {
+    // The ports there before the update: never probed, unless they name themselves a bootloader
+    // (they may be listened to). Taken now, before a download, so a board plugged in while it
+    // downloads is one MCS probes. With a vehicle to restart, taken just before the restart instead.
+    let ignore: HashSet<String> = if restart.is_none() {
         find::port_names().map_err(|e| format!("MCS {e}. Nothing was written."))?.into_iter().collect()
     } else {
         HashSet::new()
@@ -295,7 +323,7 @@ pub(crate) async fn firmware_flash(
     let (cancel, shared) = (host.cancel.clone(), host.state.clone());
     let spawned = std::thread::Builder::new().name("firmware".into()).spawn(move || {
         let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
-        let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, ignore, restart, &cancel, &set)));
+        let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, ignore, restart, &cancel, &set)));
         let failed = match r {
             Ok(Ok(())) => return,
             Ok(Err(e)) => e,
@@ -344,7 +372,6 @@ struct Restart {
 fn run(
     hub: &Hub,
     source: Source,
-    port: Option<String>,
     mut ignore: HashSet<String>,
     restart: Option<Restart>,
     cancel: &AtomicBool,
@@ -366,6 +393,7 @@ fn run(
         }
     };
     let apj = &apj;
+    let restarted = restart.is_some();
     if let Some(Restart {
         sysid,
         port: vehicle_port,
@@ -404,15 +432,50 @@ fn run(
         )?;
     }
     set(&|s| s.phase = FlashPhase::Waiting);
-    let place = match port {
-        Some(p) => Where::Port(p),
-        None => Where::NewPort { ignore },
+    let scan = !restarted;
+    // Without a connected vehicle: an autopilot plugged in on a port that was already there is
+    // found by its heartbeat (nothing is sent to a port until one is heard) and restarted into its
+    // bootloader. Never a USB-serial adapter's port: a telemetry radio's vehicle may be far away.
+    let mut restart_found = |p: &find::Port| -> bool {
+        if !scan || p.behind_usb_serial_bridge() {
+            return false;
+        }
+        match usb_autopilot::restart_into_bootloader(&p.name, LISTEN) {
+            Ok(Found::Restarted { sysid, .. }) => {
+                log::info!("firmware: restarting the autopilot on {} (system id {sysid}) into its bootloader", p.name);
+                set(&|s| {
+                    s.phase = FlashPhase::Restarting;
+                    s.message = None;
+                });
+                true
+            }
+            Ok(Found::Armed { sysid }) => {
+                log::warn!("firmware: the autopilot on {} (system id {sysid}) is armed: not restarted", p.name);
+                set(&|s| s.message = Some(format!("The autopilot on {} is armed: disarm it to load firmware.", p.name)));
+                false
+            }
+            Ok(Found::Refused { sysid, answer }) => {
+                log::warn!(
+                    "firmware: the autopilot on {} (system id {sysid}) refused to restart into its bootloader ({answer:?})",
+                    p.name
+                );
+                set(&|s| s.message = Some(format!("The autopilot on {} refused to restart into its bootloader ({answer:?}).", p.name)));
+                false
+            }
+            Ok(Found::NoAutopilot) => false,
+            // Busy (another program has it) or gone: not one MCS can use.
+            Err(e) => {
+                log::info!("firmware: not listened to: {e}");
+                false
+            }
+        }
     };
-    let (name, mut serial) = find::wait_for_bootloader(&place, WAIT, cancel, &mut |n| log::info!("firmware: trying {n}")).map_err(|e| {
+    let place = Where::NewPort { ignore };
+    let (name, mut serial) = find::wait_for_bootloader(&place, WAIT, cancel, &mut |n| log::info!("firmware: trying {n}"), &mut restart_found).map_err(|e| {
         if e == "Cancelled" {
             "Cancelled. Nothing was written.".to_string()
         } else {
-            format!("{e}. Plug in the board's USB cable (or press its reset button) while MCS waits. Nothing was written.")
+            format!("{e}. Connect the board's USB cable (if it is plugged in, unplug it and plug it in again) while MCS looks for it. Nothing was written.")
         }
     })?;
     log::info!("firmware: bootloader on {name}");

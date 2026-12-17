@@ -127,6 +127,7 @@ src-tauri/crates/mcs-serve/  the web planner's container web server (docker/plan
 src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit + integration tested); re-exports
                         mcs-mission's kml / mission_commands / wpfile under their old paths
   src/link.rs           transports (serial/UDP/TCP), reader + GCS-heartbeat threads, LinkConfig
+  src/usb_autopilot.rs  an autopilot plugged in but not connected: heard by listening, restarted into its bootloader
   src/hub.rs            Hub: owns the link, per-vehicle state, commands (arm, mode, RTL…), events;
                         every component heard but ground stations (`Snapshot.components`: the
                         connection bar's vehicle list, e.g. 1-QUADROTOR, 1-ADSB), `component_target`
@@ -261,7 +262,7 @@ src-tauri/crates/mcs-firmware/  flashing flight controllers through their USB bo
   src/crc.rs            the bootloader's CRC-32 (seed 0, no final XOR) over the whole flash
   src/bootloader.rs     the protocol (sync, identify, erase, program, CRC, boot) and `flash`: checks the file
                         fits the board before erasing, never boots unless the CRCs match
-  src/find.rs           waiting for the bootloader's port: only a named port or one that appears is probed
+  src/find.rs           scanning for the bootloader's port: a named port, one that appears, or one named "-BL" is probed
   src/manifest.rs       ArduPilot's firmware manifest read as a stream (autopilot .apj builds per vehicle /
                         release / board, AP_Periph for DroneCAN); `net` feature: the daily cache, downloads
   src/fake.rs           a bootloader in memory for tests (faults: failed erase, flipped bit, pulled cable);

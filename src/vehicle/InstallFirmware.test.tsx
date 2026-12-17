@@ -36,15 +36,16 @@ afterEach(() => {
 });
 
 /** The page on "Published by ArduPilot" (its default). */
-async function openPublished(opts: { connected?: boolean; builds?: () => FirmwareBuild[] | Error } = {}) {
+async function openPublished(opts: { connected?: boolean; builds?: (args: Record<string, unknown>) => FirmwareBuild[] | Error } = {}) {
   app = await startApp({
     connected: opts.connected ?? false,
-    reply: (cmd) => {
+    reply: (cmd, args) => {
       if (cmd === "firmware_builds") {
-        const b = opts.builds?.() ?? BUILDS;
+        const b = opts.builds?.(args) ?? BUILDS;
         if (b instanceof Error) throw b;
         return b;
       }
+      if (cmd === "firmware_versions") return args.vehicle === "copter" ? ["4.7.3", "4.5.7"] : ["4.5.7"];
       if (cmd === "firmware_state") return IDLE;
       if (cmd === "list_ports") return [];
       return undefined;
@@ -110,7 +111,7 @@ describe("Install Firmware: published firmware", () => {
     fireEvent.change(screen.getByLabelText("Board"), { target: { value: "MatekH743" } });
     expect(screen.getByText(/MatekH743, version 4\.6\.2, board id 1013/)).toBeInTheDocument();
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[1], port: null, sysid: null, link: null }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[1], sysid: null, link: null }]));
 
     fireEvent.change(screen.getByLabelText("Release"), { target: { value: "beta" } });
     fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "plane" } });
@@ -124,12 +125,41 @@ describe("Install Firmware: published firmware", () => {
     );
   });
 
+  it("lists the vehicle's stable versions under the releases, and loads one version's build", async () => {
+    const old = { ...BUILDS[0], version: "4.5.7", url: "https://firmware.ardupilot.org/Copter/stable-4.5.7/CubeOrange/arducopter.apj" };
+    await openPublished({ builds: (args) => (JSON.stringify(args.release).includes("4.5.7") ? [old] : BUILDS) });
+    await waitFor(() => expect(screen.getByRole("option", { name: "4.7.3" })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Release"), { target: { value: "v4.5.7" } });
+    await waitFor(() =>
+      expect(
+        app
+          .commands()
+          .filter((c) => c.cmd === "firmware_builds")
+          .at(-1)?.args,
+      ).toEqual({ vehicle: "copter", release: { version: "4.5.7" } }),
+    );
+    await waitFor(() => expect(screen.getByRole("option", { name: "CubeOrange (CubePilot Cube Orange)" })).toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText("Board"), { target: { value: "CubeOrange" } });
+    expect(screen.getByText(/CubeOrange, version 4\.5\.7/)).toBeInTheDocument();
+    await load();
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: old, sysid: null, link: null }]));
+  });
+
+  it("a version the vehicle has none of stays chosen, and says there is no firmware for it", async () => {
+    localStorage.setItem("mcs.firmware.release", JSON.stringify({ version: "4.7.3" })); // as useSetting saves it
+    localStorage.setItem("mcs.firmware.vehicle", JSON.stringify("sub"));
+    await openPublished({ builds: () => [] });
+    await waitFor(() => expect(screen.getByText(/ArduPilot publishes no Sub firmware for version 4\.7\.3/)).toBeInTheDocument());
+    expect((screen.getByLabelText("Release") as HTMLSelectElement).value).toBe("v4.7.3");
+    expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
+  });
+
   it("picks the connected autopilot's vehicle and board (its banner)", async () => {
     await openPublished({ connected: true });
     await act(() => app.sendTelemetry(vehicle({ vehicleClass: "copter", board: "CubeOrange 0035003B 34395106 35333839" })));
     await waitFor(() => expect((screen.getByLabelText("Board") as HTMLSelectElement).value).toBe("CubeOrange"));
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[0], port: null, sysid: 1, link: 1 }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[0], sysid: 1, link: 1 }]));
   });
 
   it("offline: says why there is no list, and loads nothing", async () => {
@@ -146,15 +176,21 @@ describe("Install Firmware: published firmware", () => {
 });
 
 describe("Install Firmware: from a file", () => {
-  it("without a vehicle: waits for a board to be plugged in, or uses the port picked", async () => {
+  it("without a vehicle: no port to choose, Rust looks for the board", async () => {
     await open();
+    expect(screen.queryByLabelText(/Bootloader port/)).toBeNull();
+    expect(screen.getByText(/MCS looks for the board when you press Load firmware/)).toBeInTheDocument();
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: null, link: null }]));
-
-    fireEvent.change(screen.getByLabelText(/Bootloader port/), { target: { value: "COM7" } });
-    await load();
-    await waitFor(() => expect(flashCalls()[1]).toEqual({ path: "C:\\fw\\arducopter.apj", build: null, port: "COM7", sysid: null, link: null }));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, sysid: null, link: null }]));
     expect(app.calls.some((c) => c.cmd === "plugin:dialog|save")).toBe(false);
+    expect(app.calls.some((c) => c.cmd === "list_ports")).toBe(false);
+  });
+
+  it("while looking, says why a board found was not used", async () => {
+    const { flashText } = await import("./InstallFirmware");
+    const s: FlashState = { ...IDLE, phase: "waiting", message: "The autopilot on COM11 is armed: disarm it to load firmware." };
+    expect(flashText(s)).toBe("Looking for the board: plug in its USB cable… The autopilot on COM11 is armed: disarm it to load firmware.");
+    expect(flashText({ ...s, phase: "restarting", message: null })).toBe("Restarting the autopilot into its bootloader…");
   });
 
   it("with a vehicle: saves the parameters first, then restarts that vehicle into its bootloader", async () => {
@@ -177,7 +213,7 @@ describe("Install Firmware: from a file", () => {
     );
     await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1, link: 1 }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, sysid: 1, link: 1 }]));
     const cmds = app.commands().map((c) => c.cmd);
     expect(cmds.indexOf("params_save_file")).toBeGreaterThan(-1);
     expect(cmds.indexOf("params_save_file")).toBeLessThan(cmds.indexOf("firmware_flash"));
@@ -260,7 +296,7 @@ describe("Install Firmware: from a file", () => {
     await act(async () => {});
     expect(flashCalls()).toEqual([]);
     fireEvent.click(button());
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1, link: 2 }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, sysid: 1, link: 2 }]));
   });
 
   it("once Rust has the update, nothing else can start until its state could be read", async () => {
