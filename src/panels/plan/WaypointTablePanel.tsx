@@ -16,6 +16,7 @@ import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
 import { SurveyPanel } from "./SurveyPanel";
+import { TableRow } from "./TableRow";
 import { convertSurvey, selectSurvey, updateSurvey } from "../../mission/surveyStore";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
@@ -71,6 +72,7 @@ import {
   locksOf,
   moveItem,
   moveItems,
+  pointDragStore,
   removeItem,
   reverseItems,
   routeRun,
@@ -101,6 +103,12 @@ const SLOTS = [1, 2, 3, 4] as const;
 /** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
 const AUTO_FIELDS = new Set(["vertices"]);
 const slotKey = (s: 1 | 2 | 3 | 4) => `param${s}` as const;
+
+/** The table shows the plan's changes at most this often (ms); while a waypoint is dragged on the map,
+ *  less often, and only the rows in view: one drag can move every waypoint its locks hold (every
+ *  row), each frame, and the map needs that time to keep up with the mouse. */
+const TABLE_MS = 50;
+const TABLE_DRAG_MS = 250;
 
 /** Mouse-wheel ticks less than this apart are one change (one undo step). */
 const WHEEL_BURST_MS = 1000;
@@ -432,7 +440,8 @@ export function WaypointTablePanel() {
 
 function ListTable() {
   // The list being edited: mission, fence or rally points (PlanModeSwitch).
-  const plan = useThrottledStore(activePlanStore, 50);
+  const dragging = useStore(pointDragStore);
+  const plan = useThrottledStore(activePlanStore, dragging ? TABLE_DRAG_MS : TABLE_MS);
   const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" here (see WaypointTablePanel)
   const isMission = mode === "mission";
   const isFence = mode === "fence";
@@ -500,6 +509,7 @@ function ListTable() {
   // content, not on every render: with a vehicle connected the table re-renders with telemetry,
   // which would keep restarting the timer so it never fired.
   useEffect(() => {
+    if (dragging) return; // once it ends
     const t = window.setTimeout(() => {
       const table = tableRef.current;
       if (!table) return;
@@ -516,7 +526,7 @@ function ListTable() {
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [plan.items, plan.home, units, coords, raw, colWidths, catalog, family, mode]);
+  }, [plan.items, plan.home, units, coords, raw, colWidths, catalog, family, mode, dragging]);
   /** Width that fits a column's widest content: its header or any row's value. */
   const fitWidth = (key: string): number | null => {
     const table = tableRef.current;
@@ -576,6 +586,19 @@ function ListTable() {
   const commonFrame = frames.size === 1 ? [...frames][0] : null;
   const rowRefs = useRef(new Map<number, HTMLTableRowElement>());
   const scrollRef = useRef<HTMLDivElement>(null);
+  /** While a waypoint is dragged on the map: the rows in view (none until the browser has said). */
+  const inView = useRef(new Set<Element>());
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!dragging || !root) return;
+    const seen = inView.current;
+    const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))), { root });
+    rowRefs.current.forEach((tr) => io.observe(tr));
+    return () => {
+      io.disconnect();
+      seen.clear();
+    };
+  }, [dragging]);
   const selection = useMemo(() => new Set(selectedUids(plan)), [plan]);
   /** Selected rows as the table shows them (a survey's block is one). */
   const selRows = useMemo(() => listRows(plan.items).filter((r) => selection.has(r[0].uid)).length, [plan.items, selection]);
@@ -646,7 +669,7 @@ function ListTable() {
     }
     setHomeLeg(null);
     if (e.button !== 0) {
-      if (!selection.has(uid)) select(uid); // right-click on a row outside the selection
+      if (!live.current.selection.has(uid)) select(uid); // right-click on a row outside the selection
     } else if (e.ctrlKey || e.metaKey || e.shiftKey) {
       e.preventDefault(); // don't start editing the cell clicked, or select text
       if (e.shiftKey) selectRange(uid, e.ctrlKey || e.metaKey);
@@ -800,11 +823,16 @@ function ListTable() {
       </td>
     );
   };
+  /** What the rows' event handlers need of the latest render (a row keeps its handlers until
+   *  something it shows changes: TableRow). */
+  const live = useRef({ selection, legFrom, items: plan.items });
+  live.current = { selection, legFrom, items: plan.items };
   /** Clicking a leg selects its two waypoints (Ctrl / Shift: added to the selection). */
   const selectLeg = (i: number, add: boolean) => {
+    const { legFrom, items } = live.current;
     const from = legFrom[i];
     setHomeLeg(from === "home" && !add ? i : null);
-    const ends = [...(from !== null && from !== "home" ? [from] : []), plan.items[i].uid];
+    const ends = [...(from !== null && from !== "home" ? [from] : []), items[i].uid];
     selectMany(ends, add);
   };
   // The map lights the same legs.
@@ -867,8 +895,11 @@ function ListTable() {
   /** Lock toggle for `attr` on row `key`; on a selected row it locks / unlocks every selected row. */
   const lockFor = (key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => {
     const on = locks.includes(attr);
-    const rows: RowKey[] = key !== "home" && selection.has(key) ? [...selection] : [key];
-    return <LockBtn locked={on} what={what} onToggle={() => setLock(rows, attr, !on)} />;
+    const toggle = () => {
+      const { selection } = live.current;
+      setLock(key !== "home" && selection.has(key) ? [...selection] : [key], attr, !on);
+    };
+    return <LockBtn locked={on} what={what} onToggle={toggle} />;
   };
   /** A number cell with its lock (mission rows). */
   const locked = (input: React.ReactNode, key: RowKey, attr: LockAttr, locks: readonly LockAttr[], what: string) => (
@@ -957,7 +988,7 @@ function ListTable() {
    *  over the ground (MCS assumes terrain data on board), or with the plane's TERRAIN_ENABLE 0 the
    *  straight leg above home. Marked when steeper than the vehicle can fly; its ground check is on
    *  the waypoint's Alt (groundMarks). */
-  const terrainAngle = (ter: TerrainLegState | undefined, sloped: boolean): { node: React.ReactNode; level: Level | null } => {
+  const terrainAngle = (ter: TerrainLegState | undefined, sloped: boolean): { text: string; title: string; faint: boolean; level: Level | null } => {
     const above = ter?.aboveHome ?? null;
     let value: number | null;
     let faint: boolean;
@@ -994,14 +1025,14 @@ function ListTable() {
     }
     const shown = marks.filter((m): m is Mark => !!m);
     return {
-      node: (
-        <span className={`terrain-angle${faint ? " faint" : ""}`} title={[...shown.map((m) => m.text), ...lines].join(" ")}>
-          {value === null ? "–" : (Math.abs(value) < 0.05 ? 0 : value).toFixed(1)}
-        </span>
-      ),
+      text: value === null ? "–" : (Math.abs(value) < 0.05 ? 0 : value).toFixed(1),
+      title: [...shown.map((m) => m.text), ...lines].join(" "),
+      faint,
       level: marksLevel(shown),
     };
   };
+  /** terrainAngle of the leg to row `i`; null for a leg without a Terrain end. */
+  const terrainAngleOf = (i: number) => (arriving[i]?.terrain ? terrainAngle(terrainLegs.get(i), legIsSloped(plan.items[i])) : null);
   /** A leg value typed in: solved (the waypoint at the leg's far end moves); false if refused. */
   const typeLeg = (key: RowKey, attr: LegAttr) => (v: number, continuing?: boolean) => editLeg(key, attr, v, !continuing);
   /** Leg columns (Dist, Bearing, Angle) for the leg *to* row `i` from the previous waypoint, drawn
@@ -1028,7 +1059,7 @@ function ListTable() {
       </div>
     );
     const name = i === "home" ? null : legName[i];
-    const ter = it && leg?.terrain ? terrainAngle(terrainLegs.get(i as number), legIsSloped(it)) : null;
+    const ter = i === "home" ? null : terrainAngleOf(i);
     /** Why this leg's Angle is marked: steeper than the vehicle can fly. */
     const steep = !it || !leg || leg.terrain || !legIsSloped(it) ? null : steepLeg(leg.aoc, limits);
     const marks: Mark[] = steep ? [{ level: "warn", text: steep }] : [];
@@ -1081,7 +1112,12 @@ function ListTable() {
             {!leg
               ? ""
               : ter
-                ? at(ter.node, ter.level)
+                ? at(
+                    <span className={`terrain-angle${ter.faint ? " faint" : ""}`} title={ter.title}>
+                      {ter.text}
+                    </span>,
+                    ter.level,
+                  )
                 : at(
                     leg.aoc === null
                       ? "–"
@@ -1107,8 +1143,8 @@ function ListTable() {
   };
   const commands = useMemo(() => (catalog ? commandsFor(family, mode) : []), [catalog, family, mode]);
   /** Every row's Command drop-down lists the same options: made once and shared (the same
-   *  elements), so a re-render of the table neither makes nor compares them again row by row (a
-   *  third of a long mission's table, and its every edit or click re-renders the whole table). */
+   *  elements), so the rows made again neither make nor compare them again (a third of a long
+   *  mission's table). */
   const commandOptions = useMemo(
     () =>
       commands.map((c) => (
@@ -1270,6 +1306,27 @@ function ListTable() {
   };
 
   if (!catalog) return <div className="panel-empty">Loading command list…</div>;
+
+  /** What every row is drawn from (TableRow's `deps`). The columns by name: `visibleFields` is a new
+   *  list after every edit. */
+  const tableDeps = [
+    catalog,
+    mode,
+    family,
+    units,
+    coords,
+    raw,
+    colWidths,
+    fitWidths,
+    fields,
+    visibleFields.map((f) => f.id).join(),
+    commandOptions,
+    anyLeg,
+    anyAoc,
+    fallbacks,
+    limits,
+    terrainOff,
+  ];
 
   /** A column's name in its menu. */
   const colLabel = (key: string): string => {
@@ -1545,7 +1602,6 @@ function ListTable() {
               const def = commandDef(it.command);
               const hasLoc = def?.hasLocation ?? true;
               const hasAlt = def?.hasAlt ?? true;
-              const hidden = raw ? [] : hiddenValues(it, visibleSet, fields, family);
               const forVehicle = !def || (def.vehicles & family) !== 0;
               const edit = (fn: (x: MissionItem) => MissionItem, record = true) => updateItem(it.uid, fn, record);
               // Fence: changing a corner's type changes its whole polygon (see setFenceType).
@@ -1564,192 +1620,234 @@ function ListTable() {
               // A row with no altitude of its own (the leg home after a RETURN_TO_LAUNCH): its marks on
               // the Alt cell anyway. A DO_JUMP's are on its Jump-to cell.
               const altlessGround = ground.length && getField(it, "jumpTo", family) === undefined ? ground.map((g) => g.text).join(" ") : null;
-              const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && i === plan.items.length - 1 ? "drop-after" : "";
-              return (
-                <tr
-                  key={it.uid}
-                  ref={(el) => {
-                    if (el) rowRefs.current.set(it.uid, el);
-                    else rowRefs.current.delete(it.uid);
-                  }}
-                  className={`${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
-                  title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
-                  onMouseDown={(e) => rowMouseDown(e, it.uid)}
-                  {...rowHoverProps(it.uid)}
-                >
-                  {show("idx") && (
-                    <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)}>
-                      {i + 1}
-                      {hidden.length > 0 && (
-                        <span className="hidden-badge" title={"Values not shown in the current columns:\n" + hidden.join("\n")}>
-                          +{hidden.length}
-                        </span>
-                      )}
+              const last = i === plan.items.length - 1;
+              const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && last ? "drop-after" : "";
+              /** What the firmware uses where this row has 0 (it can come from other rows). */
+              const fieldFallbacks = new Map(
+                raw || !isMission
+                  ? []
+                  : visibleFields.flatMap((f) => {
+                      if (!mapping(it.command, f.id, family) || getField(it, f.id, family) !== 0) return [];
+                      const fb = fieldFallback(plan.items, i, plan.home, f.id, family, (n) => fallbacks.get(n));
+                      return fb ? [[f.id, fb] as const] : [];
+                    }),
+              );
+              /** What this row is drawn from, beside `tableDeps`: whatever `row` below (and the
+               *  legCells, legGap, posCells, altWheel it calls) reads belongs here. */
+              const rowDeps = [
+                it,
+                i,
+                last,
+                selection.has(it.uid),
+                legEnds.has(it.uid),
+                dropCls,
+                drag?.uids.has(it.uid) ?? false,
+                editAs?.key === it.uid ? editAs.format : null,
+                poly?.n,
+                tooSmall,
+                JSON.stringify(ground.map((g) => [g.level, g.text])),
+                JSON.stringify([...fieldFallbacks]),
+                altSteps.get(it.frame),
+                splineStopAt.has(i),
+                legs[i],
+                arriving[i]?.bearing,
+                arriving[i]?.aoc,
+                JSON.stringify(terrainAngleOf(i)),
+                legName[i],
+                legTouchesSurvey(plan.items, i),
+                selLegs.has(i),
+                hovLegs.has(i),
+                JSON.stringify(gapLines.get(i)),
+              ];
+              const row = () => {
+                const hidden = raw ? [] : hiddenValues(it, visibleSet, fields, family);
+                return (
+                  <tr
+                    ref={(el) => {
+                      if (el) rowRefs.current.set(it.uid, el);
+                      else rowRefs.current.delete(it.uid);
+                    }}
+                    className={`${selection.has(it.uid) ? "selected" : ""} ${legEnds.has(it.uid) ? "leg-end" : ""} ${tooSmall ? "warn-row" : ""} ${dropCls} ${drag?.uids.has(it.uid) ? "dragging" : ""}`}
+                    title={tooSmall ? "A fence polygon needs at least 3 corners: the vehicle will reject it" : undefined}
+                    onMouseDown={(e) => rowMouseDown(e, it.uid)}
+                    {...rowHoverProps(it.uid)}
+                  >
+                    {show("idx") && (
+                      <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)}>
+                        {i + 1}
+                        {hidden.length > 0 && (
+                          <span className="hidden-badge" title={"Values not shown in the current columns:\n" + hidden.join("\n")}>
+                            +{hidden.length}
+                          </span>
+                        )}
+                      </td>
+                    )}
+                    <td {...cell("command")}>
+                      <select
+                        className={`cmd ${forVehicle ? "" : "warn"}`}
+                        value={it.command}
+                        title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
+                        onChange={(e) => changeType(Number(e.target.value))}
+                      >
+                        {!commandIds.has(it.command) && (
+                          <option value={it.command}>
+                            {commandName(it.command)}
+                            {def ? " (not for this vehicle)" : ""}
+                          </option>
+                        )}
+                        {commandOptions}
+                      </select>
                     </td>
-                  )}
-                  <td {...cell("command")}>
-                    <select
-                      className={`cmd ${forVehicle ? "" : "warn"}`}
-                      value={it.command}
-                      title={def ? def.description : "Command not in MCS's list; parameters shown raw"}
-                      onChange={(e) => changeType(Number(e.target.value))}
-                    >
-                      {!commandIds.has(it.command) && (
-                        <option value={it.command}>
-                          {commandName(it.command)}
-                          {def ? " (not for this vehicle)" : ""}
-                        </option>
-                      )}
-                      {commandOptions}
-                    </select>
-                  </td>
-                  {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
-                  {raw
-                    ? SLOTS.map((s) => (
-                        <td key={s} {...cell(`P${s}`)}>
-                          <NumCell
-                            value={it[slotKey(s)]}
-                            decimals={6}
-                            wheelStep={1}
-                            wheelScaled
-                            onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)}
-                          />
-                        </td>
-                      ))
-                    : visibleFields.map((f) => {
-                        const m = mapping(it.command, f.id, family);
-                        if (!m)
+                    {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
+                    {raw
+                      ? SLOTS.map((s) => (
+                          <td key={s} {...cell(`P${s}`)}>
+                            <NumCell
+                              value={it[slotKey(s)]}
+                              decimals={6}
+                              wheelStep={1}
+                              wheelScaled
+                              onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)}
+                            />
+                          </td>
+                        ))
+                      : visibleFields.map((f) => {
+                          const m = mapping(it.command, f.id, family);
+                          if (!m)
+                            return (
+                              <td key={f.id} {...cell(f.id, "na")}>
+                                –
+                              </td>
+                            );
+                          // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
+                          const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
+                          const commitField = (v: number, continuing?: boolean) =>
+                            edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
+                          // 0 = the firmware decides: show what it will use (faint) when known.
+                          const fb = fieldFallbacks.get(f.id);
+                          const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
+                          // A value the firmware never reads (Plane LOITER_TIME radius: only its sign): yellow, like a steep leg.
+                          const loiterRad = fallbacks.get("WP_LOITER_RAD");
+                          const ignored = radiusIgnored(it.command, f.id, family) && loiterTimeRadiusMisleads(getField(it, f.id, family)!, loiterRad);
+                          const ignoredWhy = `ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD${loiterRad === undefined ? "" : ` (${loiterRad})`}. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction${loiterRad !== undefined && loiterRad < 0 ? " (counter-clockwise: it is negative)" : ""}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.`;
+                          /** The jump's leg against the ground (its marks, as a waypoint's Alt). */
+                          const jumpGround = f.id === "jumpTo" && ground.length ? ground.map((g) => g.text).join(" ") : null;
                           return (
-                            <td key={f.id} {...cell(f.id, "na")}>
-                              –
+                            <td
+                              key={f.id}
+                              {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}
+                            >
+                              {AUTO_FIELDS.has(f.id) ? (
+                                <span title={f.hint}>{value}</span>
+                              ) : m.choices.length ? (
+                                <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
+                              ) : (
+                                <NumCell
+                                  value={value}
+                                  decimals={3}
+                                  onCommit={commitField}
+                                  wheelStep={1}
+                                  wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
+                                  {...(ignored
+                                    ? { title: ignoredWhy }
+                                    : jumpGround
+                                      ? { title: `${jumpGround} (${f.hint})` }
+                                      : fbShown === undefined
+                                        ? { title: `${f.hint} (P${m.slot})` }
+                                        : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })}
+                                />
+                              )}
                             </td>
                           );
-                        // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
-                        const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
-                        const commitField = (v: number, continuing?: boolean) =>
-                          edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
-                        // 0 = the firmware decides: show what it will use (faint) when known.
-                        const fb = value === 0 && isMission ? fieldFallback(plan.items, i, plan.home, f.id, family, (n) => fallbacks.get(n)) : undefined;
-                        const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
-                        // A value the firmware never reads (Plane LOITER_TIME radius: only its sign): yellow, like a steep leg.
-                        const loiterRad = fallbacks.get("WP_LOITER_RAD");
-                        const ignored = radiusIgnored(it.command, f.id, family) && loiterTimeRadiusMisleads(getField(it, f.id, family)!, loiterRad);
-                        const ignoredWhy = `ArduPlane ignores a LOITER_TIME radius: it always flies WP_LOITER_RAD${loiterRad === undefined ? "" : ` (${loiterRad})`}. Only the sign is used: negative = counter-clockwise, 0 or positive = WP_LOITER_RAD's direction${loiterRad !== undefined && loiterRad < 0 ? " (counter-clockwise: it is negative)" : ""}. Enter 0 or WP_LOITER_RAD's value, negative for counter-clockwise.`;
-                        /** The jump's leg against the ground (its marks, as a waypoint's Alt). */
-                        const jumpGround = f.id === "jumpTo" && ground.length ? ground.map((g) => g.text).join(" ") : null;
-                        return (
-                          <td
-                            key={f.id}
-                            {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}
-                          >
-                            {AUTO_FIELDS.has(f.id) ? (
-                              <span title={f.hint}>{value}</span>
-                            ) : m.choices.length ? (
-                              <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
-                            ) : (
-                              <NumCell
-                                value={value}
-                                decimals={3}
-                                onCommit={commitField}
-                                wheelStep={1}
-                                wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
-                                {...(ignored
-                                  ? { title: ignoredWhy }
-                                  : jumpGround
-                                    ? { title: `${jumpGround} (${f.hint})` }
-                                    : fbShown === undefined
-                                      ? { title: `${f.hint} (P${m.slot})` }
-                                      : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })}
-                              />
-                            )}
-                          </td>
-                        );
-                      })}
-                  {isMission
-                    ? posCells(
-                        it.uid,
-                        it.x,
-                        it.y,
-                        hasLoc,
-                        (pos, record) => editPoint(it.uid, pos, record),
-                        (input) => locked(input, it.uid, "pos", locks, "the position"),
-                      )
-                    : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
-                  {altCols && (
-                    <td {...cell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
-                      {!hasAlt ? (
-                        altlessGround ? (
-                          <span title={altlessGround}>–</span>
-                        ) : (
-                          "–"
+                        })}
+                    {isMission
+                      ? posCells(
+                          it.uid,
+                          it.x,
+                          it.y,
+                          hasLoc,
+                          (pos, record) => editPoint(it.uid, pos, record),
+                          (input) => locked(input, it.uid, "pos", locks, "the position"),
                         )
-                      ) : isMission && hasLoc ? (
-                        locked(
+                      : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
+                    {altCols && (
+                      <td {...cell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
+                        {!hasAlt ? (
+                          altlessGround ? (
+                            <span title={altlessGround}>–</span>
+                          ) : (
+                            "–"
+                          )
+                        ) : isMission && hasLoc ? (
+                          locked(
+                            <NumCell
+                              value={it.z * altFactor}
+                              decimals={1}
+                              {...altWheel(it.frame)}
+                              title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
+                              onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)}
+                            />,
+                            it.uid,
+                            "alt",
+                            locks,
+                            "the altitude",
+                          )
+                        ) : (
                           <NumCell
                             value={it.z * altFactor}
                             decimals={1}
                             {...altWheel(it.frame)}
-                            title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
-                            onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)}
-                          />,
-                          it.uid,
-                          "alt",
-                          locks,
-                          "the altitude",
-                        )
-                      ) : (
-                        <NumCell
-                          value={it.z * altFactor}
-                          decimals={1}
-                          {...altWheel(it.frame)}
-                          title="Altitude"
-                          onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)}
-                        />
-                      )}
+                            title="Altitude"
+                            onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)}
+                          />
+                        )}
+                      </td>
+                    )}
+                    {altCols && (
+                      <td
+                        {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
+                        title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}
+                      >
+                        {hasAlt ? (
+                          <select
+                            className="frame"
+                            value={it.frame}
+                            title={[frameOff ? terrainOff!.text : "", splineStopAt.has(i) ? SPLINE_STOP_NOTE : ""].filter(Boolean).join(" ") || undefined}
+                            onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}
+                          >
+                            {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
+                            {ALT_FRAMES.map((f) => (
+                              <option key={f.id} value={f.id} title={f.label}>
+                                {f.short}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          "–"
+                        )}
+                      </td>
+                    )}
+                    {/* Before the leg columns: those belong between rows, these to this row. */}
+                    <td>
+                      <div className="row-actions">
+                        <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
+                          ↑
+                        </button>
+                        <button title="Move down" disabled={last} onClick={() => moveItem(it.uid, 1)}>
+                          ↓
+                        </button>
+                        <button title="Delete" onClick={() => removeItem(it.uid)}>
+                          ✕
+                        </button>
+                      </div>
                     </td>
-                  )}
-                  {altCols && (
-                    <td
-                      {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
-                      title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}
-                    >
-                      {hasAlt ? (
-                        <select
-                          className="frame"
-                          value={it.frame}
-                          title={[frameOff ? terrainOff!.text : "", splineStopAt.has(i) ? SPLINE_STOP_NOTE : ""].filter(Boolean).join(" ") || undefined}
-                          onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}
-                        >
-                          {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
-                          {ALT_FRAMES.map((f) => (
-                            <option key={f.id} value={f.id} title={f.label}>
-                              {f.short}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        "–"
-                      )}
-                    </td>
-                  )}
-                  {/* Before the leg columns: those belong between rows, these to this row. */}
-                  <td>
-                    <div className="row-actions">
-                      <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
-                        ↑
-                      </button>
-                      <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>
-                        ↓
-                      </button>
-                      <button title="Delete" onClick={() => removeItem(it.uid)}>
-                        ✕
-                      </button>
-                    </div>
-                  </td>
-                  {isMission && legGap(i)}
-                  {legCells(i, it.uid, locks)}
-                </tr>
-              );
+                    {isMission && legGap(i)}
+                    {legCells(i, it.uid, locks)}
+                  </tr>
+                );
+              };
+              const hold = dragging && !inView.current.has(rowRefs.current.get(it.uid)!);
+              return <TableRow key={it.uid} deps={[...tableDeps, ...rowDeps]} hold={hold} render={row} />;
             })}
           </tbody>
         </table>
