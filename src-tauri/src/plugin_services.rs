@@ -70,7 +70,14 @@ pub(crate) enum PluginMapChange {
         geojson: Option<serde_json::Value>,
     },
     #[serde(rename_all = "camelCase")]
-    Marker { plugin: String, id: String, lat: f64, lon: f64, label: String, draggable: bool },
+    Marker {
+        plugin: String,
+        id: String,
+        lat: f64,
+        lon: f64,
+        label: String,
+        draggable: bool,
+    },
     #[serde(rename_all = "camelCase")]
     RemoveMarker { plugin: String, id: String },
     /// Everything of this plugin's service goes (it stopped).
@@ -188,7 +195,14 @@ pub(crate) fn start<R: Runtime>(app: &AppHandle<R>, host: &PluginHost, info: &Pl
         "params": info.values,
     }));
     services.running.lock().unwrap().insert(id.clone(), running);
-    crate::emit_ui(app, PluginServiceState { plugin: id, state: ServiceState::Running, status: "Starting".into() });
+    crate::emit_ui(
+        app,
+        PluginServiceState {
+            plugin: id,
+            state: ServiceState::Running,
+            status: "Starting".into(),
+        },
+    );
     Ok(())
 }
 
@@ -222,7 +236,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
     let map_ok = || {
         let ok = r.granted.contains(&PluginPermission::Map);
         if !ok {
-            refuse(&r, "map", "the map permission isn't granted (SYSTEM > Plugins)".into());
+            refuse(&r, "map", "the map permission isn't granted (SETTINGS > Plugins)".into());
         }
         ok
     };
@@ -232,7 +246,7 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
             let allowed = |t: Topic| {
                 let ok = r.granted.contains(&t.permission());
                 if !ok {
-                    refuse(&r, "subscribe", format!("{t:?} needs the {:?} permission (SYSTEM > Plugins)", t.permission()));
+                    refuse(&r, "subscribe", format!("{t:?} needs the {:?} permission (SETTINGS > Plugins)", t.permission()));
                 }
                 ok
             };
@@ -260,21 +274,45 @@ fn on_line<R: Runtime>(app: &AppHandle<R>, id: &str, stream: Stream, line: &str,
         }
         FromPlugin::Overlay { id: oid, geojson } => {
             if map_ok() {
-                r.pending.lock().unwrap().map.insert((0, oid.clone()), PluginMapChange::Overlay { plugin: id.into(), id: oid, geojson });
+                r.pending.lock().unwrap().map.insert(
+                    (0, oid.clone()),
+                    PluginMapChange::Overlay {
+                        plugin: id.into(),
+                        id: oid,
+                        geojson,
+                    },
+                );
             }
         }
-        FromPlugin::Marker { id: mid, lat, lon, label, draggable } => {
+        FromPlugin::Marker {
+            id: mid,
+            lat,
+            lon,
+            label,
+            draggable,
+        } => {
             if map_ok() {
                 if !(lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0 && lon.abs() <= 180.0) {
                     return refuse(&r, "marker", format!("{lat}, {lon} is not a position"));
                 }
-                let change = PluginMapChange::Marker { plugin: id.into(), id: mid.clone(), lat, lon, label, draggable };
+                let change = PluginMapChange::Marker {
+                    plugin: id.into(),
+                    id: mid.clone(),
+                    lat,
+                    lon,
+                    label,
+                    draggable,
+                };
                 r.pending.lock().unwrap().map.insert((1, mid), change);
             }
         }
         FromPlugin::RemoveMarker { id: mid } => {
             if map_ok() {
-                r.pending.lock().unwrap().map.insert((1, mid.clone()), PluginMapChange::RemoveMarker { plugin: id.into(), id: mid });
+                r.pending
+                    .lock()
+                    .unwrap()
+                    .map
+                    .insert((1, mid.clone()), PluginMapChange::RemoveMarker { plugin: id.into(), id: mid });
             }
         }
         FromPlugin::Command { command } => {
@@ -312,7 +350,14 @@ fn on_exit<R: Runtime>(app: &AppHandle<R>, id: &str, exe: &Path, code: Option<i3
         log::info!("plugin {id}: its service stopped");
     }
     crate::emit_ui(app, PluginMapChange::Clear { plugin: id.into() });
-    crate::emit_ui(app, PluginServiceState { plugin: id.into(), state: if failed { ServiceState::Failed } else { ServiceState::Stopped }, status });
+    crate::emit_ui(
+        app,
+        PluginServiceState {
+            plugin: id.into(),
+            state: if failed { ServiceState::Failed } else { ServiceState::Stopped },
+            status,
+        },
+    );
 }
 
 /// Every [`PUMP_HZ`]: telemetry to the services that subscribed (when due and changed), and what
@@ -354,7 +399,14 @@ pub(crate) fn spawn_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>) {
                     }
                     let pending = std::mem::take(&mut *r.pending.lock().unwrap());
                     if let Some(status) = pending.status {
-                        crate::emit_ui(&app, PluginServiceState { plugin: id.clone(), state: ServiceState::Running, status });
+                        crate::emit_ui(
+                            &app,
+                            PluginServiceState {
+                                plugin: id.clone(),
+                                state: ServiceState::Running,
+                                status,
+                            },
+                        );
                     }
                     for change in pending.map.into_values() {
                         crate::emit_ui(&app, change);
@@ -388,7 +440,11 @@ pub async fn plugin_services(services: State<'_, Services>) -> Result<Vec<Plugin
     Ok(running
         .iter()
         .filter(|(_, r)| r.service.running())
-        .map(|(id, r)| PluginServiceState { plugin: id.clone(), state: ServiceState::Running, status: r.status.lock().unwrap().clone() })
+        .map(|(id, r)| PluginServiceState {
+            plugin: id.clone(),
+            state: ServiceState::Running,
+            status: r.status.lock().unwrap().clone(),
+        })
         .collect())
 }
 

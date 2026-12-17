@@ -212,7 +212,7 @@ const handlers: Handlers = {
   },
 
   // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations and motor test are marked
-  // "Not available in web demo": the pretend plane has no sensors to calibrate, no motors to spin).
+  // "Not available in the web demo": the pretend plane has no sensors to calibrate, no motors to spin).
   setup_command: ({ sysid, command }) => {
     if (command.kind === "motorTest" || command.kind === "motorTestStop") throw "Motor test is not available in the web demo: it needs the MCS desktop app";
     if (command.kind !== "reboot") throw "Calibration is not available in the web demo: it needs the MCS desktop app";

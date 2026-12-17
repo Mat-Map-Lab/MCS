@@ -74,7 +74,7 @@ const FLIGHT_LAYERS: DataLayer[] = [
   { id: "fence", label: "Geofence", layers: ["vfence-"], title: "The selected vehicle's geofence, as read from it" },
   { id: "rally", label: "Rally points", title: "The selected vehicle's rally points, as read from it" },
   { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the PLAN screen (Overlay)" },
-  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SYSTEM > Plugins)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SETTINGS > Plugins)" },
 ];
 
 /** The ground check's marks (as on the PLAN map and in the mission table) for the selected
@@ -395,7 +395,7 @@ export function MapPanel() {
               label="ADS-B traffic"
               checked={adsb.show}
               onChange={(show) => setAdsb({ show })}
-              title="Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in LAYOUT > ADS-B traffic)"
+              title="Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in SETTINGS > ADS-B traffic)"
             />
           </LayersSection>
         }

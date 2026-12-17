@@ -34,9 +34,9 @@ features:
     details: Mission, fence and rally editor with read and write to the vehicle and .waypoints files. Open map sources by default. Also in your browser, no install.
     link: /guide/web-planner
   - title: VEHICLE
-    details: Calibrations, servo output, battery monitor, the full parameter tree, parameter groups and the vehicle's files (MAVFTP).
-  - title: SYSTEM
-    details: Your own buttons and switches, logic functions, plugins and MCS's own settings.
+    details: The aircraft. A preflight check, calibrations, servo output, failsafes, battery monitor, the full parameter tree, parameter groups and the vehicle's files (MAVFTP).
+  - title: SETTINGS
+    details: The program. Your own buttons and switches, logic functions, HUD and Actions tab editors, plugins and settings.
   - title: SIMULATION
     details: Runs ArduPilot's simulator (SITL) and connects to it, bundled in the Windows installer.
   - title: Your own screens

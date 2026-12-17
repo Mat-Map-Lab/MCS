@@ -8,6 +8,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { GCS_SYSID_DEFAULT, GCS_SYSID_KEY, validGcsSysid } from "../core/gcsSysid";
 import { useSetting } from "../core/settings";
+import { openVehiclePage } from "../shell/navigation";
 import { useStore } from "../core/store";
 import { linkStore } from "../core/telemetry";
 import { joystickStore } from "../joystick/joystick";
@@ -28,7 +29,6 @@ const TICK_MS = 100;
 export function Failsafes() {
   const st = useSetupState(250);
   const w = useParamWriter("Failsafes");
-  const [, setPage] = useSetting<string>("vehicle.page", "accel");
   const [flash, setFlash] = useState<GroupId | null>(null);
   if (st.firmware === "Px4") return <Px4Note what="Failsafe setup" />;
 
@@ -79,12 +79,14 @@ export function Failsafes() {
             <SetupSection
               title="Battery"
               aside={
-                <button onClick={() => setPage("battery")} title="Monitor type, sensor scaling and calibration">
+                <button onClick={() => openVehiclePage("battery")} title="Monitor type, sensor scaling and calibration">
                   Battery Monitor ›
                 </button>
               }
             >
-              <div className="muted small fs-blurb">Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor).</div>
+              <div className="muted small fs-blurb">
+                Each monitor's low and critical levels and what the vehicle does at each (the same settings as on Battery Monitor).
+              </div>
               <div className="fs-batts">
                 {batts.map((m) =>
                   m.type === 0 ? (
@@ -164,7 +166,9 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
       <button
         className="fs-play"
         disabled={!timed.length}
-        title={timed.length ? `Play a lost link at ${SPEED}× speed: watch which action the radio and GCS failsafes take, and when` : "No radio or GCS failsafe is on"}
+        title={
+          timed.length ? `Play a lost link at ${SPEED}× speed: watch which action the radio and GCS failsafes take, and when` : "No radio or GCS failsafe is on"
+        }
         onClick={() => {
           if (playing) setPlaying(false);
           else {
@@ -213,7 +217,14 @@ function FailsafeFlow(props: { ls: Lane[]; get: (name: string) => number | undef
       </div>
       <div className={`fs-flow ${rehearsing ? "rehearsing" : ""}`}>
         {ls.map((lane) => (
-          <FlowLane key={lane.key} lane={lane} live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE} t={t} span={span} onJump={props.onJump} />
+          <FlowLane
+            key={lane.key}
+            lane={lane}
+            live={st.editable ? liveCheck(lane, props.get, st.vehicle, gcs) : NOT_THIS_VEHICLE}
+            t={t}
+            span={span}
+            onJump={props.onJump}
+          />
         ))}
       </div>
     </SetupSection>
@@ -240,7 +251,11 @@ function FlowLane({ lane, live, t, span, onJump }: { lane: Lane; live: Live; t: 
           lane.stages.map((s, i) => (
             <Fragment key={i}>
               <span className={`fs-arrow ${rehearsing && lane.timed && i <= now ? "done" : ""}`}>{s.when}</span>
-              <span className={`fs-stage ${i === lane.stages.length - 1 ? "last" : ""} ${i === now ? "now" : ""} ${rehearsing && lane.timed && i < now ? "past" : ""}`}>{s.action}</span>
+              <span
+                className={`fs-stage ${i === lane.stages.length - 1 ? "last" : ""} ${i === now ? "now" : ""} ${rehearsing && lane.timed && i < now ? "past" : ""}`}
+              >
+                {s.action}
+              </span>
             </Fragment>
           ))
         ) : (
@@ -254,7 +269,11 @@ function FlowLane({ lane, live, t, span, onJump }: { lane: Lane; live: Live; t: 
       </div>
       {rehearsing && lane.timed && lane.on && (
         <div className="fs-timeline" aria-hidden>
-          {lane.stages.map((s, i) => (s.at !== undefined ? <span key={i} className={`fs-tick ${i <= now ? "done" : ""}`} style={{ left: `${(s.at / span) * 100}%` }} title={`${s.action} at T+${s.at} s`} /> : null))}
+          {lane.stages.map((s, i) =>
+            s.at !== undefined ? (
+              <span key={i} className={`fs-tick ${i <= now ? "done" : ""}`} style={{ left: `${(s.at / span) * 100}%` }} title={`${s.action} at T+${s.at} s`} />
+            ) : null,
+          )}
           <span className="fs-fill" style={{ width: `${(t / span) * 100}%` }} />
         </div>
       )}

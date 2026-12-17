@@ -112,8 +112,8 @@ the link; commands go UI → Tauri command → `Hub` → link.
    - Waypoint table columns always mean the same thing; they are never relabeled per command.
    - Panels are tiled or popped out into real windows; there are no floating windows.
    - Buttons never change size when clicked; every risky button asks for confirmation the way
-     the user chose (LAYOUT > Confirmations).
-   - The Actions tab is arranged only on LAYOUT, never on the tab itself.
+     the user chose (SETTINGS > Confirmations).
+   - The Actions tab is arranged only on SETTINGS > Actions tab, never on the tab itself.
    - Anything that changes the layout respects the layout lock; colors come from the theme.
 7. **The vehicle is never surprised.** MCS never reads the full parameter list on its own (only
    on Refresh, on connect when the user ticked it, and after enabling a feature), and full reads

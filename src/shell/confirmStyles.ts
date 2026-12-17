@@ -243,7 +243,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   },
   {
     id: "gcsSysid",
-    label: "Change This GCS ID (SYSTEM > Settings, VEHICLE > Failsafes)",
+    label: "Change This GCS ID (SETTINGS > General, VEHICLE > Failsafes)",
     where: "Connection",
     hint: "The open link switches at once: a vehicle whose SYSID_MYGCS is the old id stops counting MCS's heartbeats (its GCS failsafe trips) and RC overrides",
     def: DOUBLE,
@@ -251,7 +251,7 @@ export const CONFIRMABLE: ConfirmableDef[] = [
   },
   {
     id: "relayControl",
-    label: "Give a relayed ground station control (SYSTEM > GCS Relay)",
+    label: "Give a relayed ground station control (SETTINGS > GCS Relay)",
     where: "Connection",
     hint: "Lets the ground stations on that endpoint arm, change modes, write missions and parameters",
     def: DOUBLE,

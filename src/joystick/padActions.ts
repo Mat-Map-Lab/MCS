@@ -51,7 +51,10 @@ function modesOf(v: VehicleState): Promise<ModeInfo[]> {
   const key = `${v.sysid}:${v.firmware}`;
   let p = modeCache.get(key);
   if (!p) {
-    p = api.getModes(v.sysid).then((m) => m ?? []).catch(() => []);
+    p = api
+      .getModes(v.sysid)
+      .then((m) => m ?? [])
+      .catch(() => []);
     modeCache.set(key, p);
   }
   return p;
@@ -62,7 +65,12 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
   const style = (id: string) => getConfirmStyle(id);
   if (item === "arm") {
     const on = !v.armed;
-    return { label: on ? "Arm" : "Disarm", confirmLabel: on ? "Arm?" : "Disarm?", style: style(on ? "arm" : "disarm"), run: () => void run(on ? "Arm" : "Disarm", api.arm(v.sysid, on, false)) };
+    return {
+      label: on ? "Arm" : "Disarm",
+      confirmLabel: on ? "Arm?" : "Disarm?",
+      style: style(on ? "arm" : "disarm"),
+      run: () => void run(on ? "Arm" : "Disarm", api.arm(v.sysid, on, false)),
+    };
   }
   if (item === "safety") {
     if (v.outputsActive === null) return "the vehicle doesn't report a safety switch";
@@ -75,7 +83,12 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
     };
   }
   if (item === "reboot") {
-    return { label: "Reboot Vehicle", confirmLabel: "Reboot now?", style: style("rebootVehicle"), run: () => void run("Reboot Vehicle", api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot)) };
+    return {
+      label: "Reboot Vehicle",
+      confirmLabel: "Reboot now?",
+      style: style("rebootVehicle"),
+      run: () => void run("Reboot Vehicle", api.setupCommand(v.sysid, { kind: "reboot" }).then(clearReboot)),
+    };
   }
   if (item.startsWith("mode:")) {
     const m = item.slice(5);
@@ -83,7 +96,12 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
     const mode = name ? (await modesOf(v)).find((x) => x.name.toLowerCase() === name.toLowerCase()) : undefined;
     if (!mode) return `${v.firmware} has no ${name ?? "such"} mode`;
     if (mode.name === "RTL") return { label: "RTL", confirmLabel: "RTL?", style: style("rtl"), run: () => void run("RTL", api.rtl(v.sysid)) };
-    return { label: mode.name, confirmLabel: `${mode.name}?`, style: { mode: "none", holdMs: 0 }, run: () => void run(`Set mode ${mode.name}`, api.setMode(v.sysid, mode.number)) };
+    return {
+      label: mode.name,
+      confirmLabel: `${mode.name}?`,
+      style: { mode: "none", holdMs: 0 },
+      run: () => void run(`Set mode ${mode.name}`, api.setMode(v.sysid, mode.number)),
+    };
   }
   if (item === "wpPrev" || item === "wpNext" || item === "restartMission") {
     const vm = vehicleMissionStore.get();
@@ -101,7 +119,7 @@ export async function padAction(item: string, v: VehicleState): Promise<PadActio
   }
   if (item.startsWith("control:")) {
     const c = controlsStore.get().find((x) => x.id === item.slice(8));
-    if (!c) return "its button / switch was deleted (SYSTEM > Buttons & Switches)";
+    if (!c) return "its button / switch was deleted (SETTINGS > Buttons & Switches)";
     // As ControlButton: it asks only when what it is about to do sends something to the vehicle.
     const next = c.type === "button" || !switchStore.get()[c.id] ? c.actions : c.offActions;
     const asks = c.confirm !== "none" && next.some((a) => ACTION_BY_KIND.get(a.kind)?.vehicle);
@@ -166,7 +184,8 @@ export async function onPadButton(button: string, name: string, item: string, pr
   const v = drivenVehicle();
   if (!v) {
     const shown = vehicleStore.get();
-    if (joystickStore.get().active !== null && shown?.connected) refuse(`${name}: not done, the joystick drives vehicle ${joystickStore.get().active}, not the one selected`, shown);
+    if (joystickStore.get().active !== null && shown?.connected)
+      refuse(`${name}: not done, the joystick drives vehicle ${joystickStore.get().active}, not the one selected`, shown);
     return;
   }
   const press = ++pressCount;
@@ -182,11 +201,12 @@ export async function onPadButton(button: string, name: string, item: string, pr
   if (typeof a === "string") return refuse(`${name}: not done, ${a}`, v);
   const act = () => {
     const now = drivenVehicle();
-    if (!now || now.sysid !== v.sysid) return refuse(`${a.label}: not done, the joystick is off or drives another vehicle now`, vehicleStore.get() ?? undefined);
-    if (!allowsArmed(a.style) && now.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, now);
+    if (!now || now.sysid !== v.sysid)
+      return refuse(`${a.label}: not done, the joystick is off or drives another vehicle now`, vehicleStore.get() ?? undefined);
+    if (!allowsArmed(a.style) && now.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, now);
     a.run();
   };
-  if (!allowsArmed(a.style) && v.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, v);
+  if (!allowsArmed(a.style) && v.armed) return refuse(`${a.label}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, v);
   const mode = a.style.onlyArmed && !v.armed ? "none" : a.style.mode;
   if (mode === "none") return act();
   if (mode === "double") {
@@ -204,10 +224,13 @@ export async function onPadButton(button: string, name: string, item: string, pr
     if (!heldNow) return void toast(`${name} let go: cancelled`, { severity: "info" });
     clearTimeout(holding.get(button));
     toast(`${a.confirmLabel} Keep holding ${name} for ${(a.style.holdMs / 1000).toFixed(1)} s`, { severity: "info", ms: a.style.holdMs });
-    holding.set(button, setTimeout(() => {
-      holding.delete(button);
-      act();
-    }, a.style.holdMs));
+    holding.set(
+      button,
+      setTimeout(() => {
+        holding.delete(button);
+        act();
+      }, a.style.holdMs),
+    );
     return;
   }
   const close = askInWindow(document, a.confirmLabel, a.label, () => {

@@ -113,7 +113,7 @@ function groundText(g: TerrainAt | null, zoom: number, units: ReturnType<typeof 
 function groundTitle(g: TerrainAt | null, zoom: number, terrain: TerrainSettings): string {
   if (WEB) return webGroundTitle(g, zoom);
   const tiles = (g?.dataset ?? terrain.dataset) === "terrainTiles";
-  const filling = g && g.dataset !== terrain.dataset ? " It fills a gap in the chosen terrain (SYSTEM > Settings > Map and terrain data)." : "";
+  const filling = g && g.dataset !== terrain.dataset ? " It fills a gap in the chosen terrain (SETTINGS > General > Map and terrain data)." : "";
   const base = tiles
     ? `Ground elevation under the mouse (AWS Terrain Tiles: Mapzen, from USGS, NOAA and other agencies' data; above mean sea level).${filling}`
     : `Ground elevation under the mouse (SRTM terrain, above mean sea level).${filling}`;
@@ -124,7 +124,7 @@ function groundTitle(g: TerrainAt | null, zoom: number, terrain: TerrainSettings
         ? `${base} Downloading this tile from the AWS Terrain Tiles into the data folder (terrarium).`
         : `${base} Downloading this 1° square from terrain.ardupilot.org into the terrain data folder.`;
     case "offline":
-      return `${base} Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), ${group} is off or waiting for your answer (SYSTEM > Online services), or the network failed (tried again after 30 s).`;
+      return `${base} Not in the terrain data folder, and it can't be downloaded now: MCS is offline (the network button at the top), ${group} is off or waiting for your answer (SETTINGS > Online services), or the network failed (tried again after 30 s).`;
     case "missing":
       return tileZoom(zoom) < TERRAIN_FETCH_MIN_ZOOM
         ? `${base} Not in the terrain data folder. Zoom in to download it.`

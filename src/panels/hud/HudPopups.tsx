@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../core/api";
 import { useThrottledStore } from "../../core/store";
 import { type LogMessage, messagesStore, vehicleStore } from "../../core/telemetry";
+import { openVehiclePage } from "../../shell/navigation";
+import { pageFixing } from "../../vehicle/prearmFixes";
 import { terrainNote } from "./terrainNote";
 
 /** While the panel is open, ask the autopilot to re-run its checks this often. */
@@ -44,6 +46,17 @@ export function recentPrearmFailures(messages: readonly LogMessage[], sysid: num
   return out;
 }
 
+/** Opens the VEHICLE page where a failure is fixed, when there is one. */
+function FixLink({ failure }: { failure: string }) {
+  const page = pageFixing(failure);
+  if (!page) return null;
+  return (
+    <button className="prearm-fix" onClick={() => openVehiclePage(page)} title="Open the VEHICLE page for this">
+      Fix ›
+    </button>
+  );
+}
+
 export function PrearmPanel() {
   const v = useThrottledStore(vehicleStore, 250);
   const messages = useThrottledStore(messagesStore, 250);
@@ -80,7 +93,9 @@ export function PrearmPanel() {
       <>
         <ul className="prearm-list">
           {failures.map((f) => (
-            <li key={f.text}>{f.text}</li>
+            <li key={f.text}>
+              {f.text} <FixLink failure={f.text} />
+            </li>
           ))}
         </ul>
         {terrain.map((t) => (
@@ -98,7 +113,9 @@ export function PrearmPanel() {
       toolbar={
         canCheck && (
           <>
-            <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>
+            <button onClick={recheck} title="Ask the autopilot to run its checks now">
+              Re-check
+            </button>
             <span className="muted small">Re-checks every {PREARM_RECHECK_MS / 1000} s while open</span>
           </>
         )

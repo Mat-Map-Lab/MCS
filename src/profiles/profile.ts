@@ -1,4 +1,4 @@
-// UI profiles (LAYOUT > Profiles): the user's whole MCS setup, or chosen parts of it, as one
+// UI profiles (SETTINGS > Profiles): the user's whole MCS setup, or chosen parts of it, as one
 // JSON document: screens and their layouts (with the panels' own settings), the HUD, the Actions
 // tab, confirmations, theme, units, logic functions, parameter groups… Saved as a preset on this
 // computer or as a `.mcsprofile` file for another one.
@@ -31,7 +31,7 @@ import { WIDGET_BY_ID, hudWidgets } from "../panels/hud/hudWidgets";
 import { USER_ITEMS_KEY, USER_PREFIX } from "../panels/hud/userItems";
 import { isCopy, moduleOf } from "../panels/instances";
 import { MODULE_ID_ALIASES, moduleDef } from "../panels/registry";
-import { type ScreenEntry, defaultScreens, screensStore, workspaceIdOf } from "../shell/screens";
+import { type ScreenEntry, defaultScreens, screensStore, withoutMergedScreens, workspaceIdOf } from "../shell/screens";
 import { PLAN_WORKSPACE } from "../shell/PlanView";
 import { DATA_WORKSPACE } from "../shell/FlightDataView";
 import { SIM_WORKSPACE } from "../shell/SimView";
@@ -132,7 +132,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "confirm",
     label: "Confirmations",
-    hint: "How each risky button asks (LAYOUT > Confirmations)",
+    hint: "How each risky button asks (SETTINGS > Confirmations)",
     group: "Layout and look",
     keys: ["confirm.styles.v1"],
     defaultOn: true,
@@ -172,7 +172,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "params",
     label: "Parameter groups and favorites",
-    hint: "VEHICLE parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)",
+    hint: "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)",
     group: "Settings",
     defaultOn: true,
     keys: [
@@ -262,7 +262,7 @@ export const LOGIC_PART = {
 export const PARAM_DOCS_PART = {
   id: "paramDocs",
   label: "Parameter dictionary (for offline use)",
-  hint: "The parameter dictionaries on this PC (SYSTEM > Online services), for each release; about 300 KB each",
+  hint: "The parameter dictionaries on this PC (SETTINGS > Online services), for each release; about 300 KB each",
   group: "This computer" as PartGroup,
 };
 
@@ -295,7 +295,6 @@ export const PRESETS_KEY = "profiles.presets.v1";
  *  each computer; a profile never accepts it for them). (profile.test.ts checks every setting key
  *  in the code is placed somewhere.) */
 export const NOT_IN_PROFILES = [
-  "layout.item",
   "system.page",
   "vehicle.page",
   "dronecan.tab",
@@ -318,7 +317,7 @@ export const NOT_IN_PROFILES = [
   "plan.defaultFenceRadius",
   "plan.family",
   "map.commercialTiles",
-  // The network state is Rust's (SYSTEM > Online services), this only marks the old settings handed over.
+  // The network state is Rust's (SETTINGS > Online services), this only marks the old settings handed over.
   "net.migrated.v1",
   // This PC's ports, COM ports and network addresses: not for another PC.
   "relay.config.v1",
@@ -459,7 +458,7 @@ export function buildProfile(name: string, chosen: Set<string>, app?: Profile["a
  *  mergeItems.) */
 const KEPT_BY_DEFAULTS = new Set(["theme.presets.v1", "hud.presets.v1", "actions.presets.v1", "map.customServers.v1", "params.groups", "params.favourites"]);
 
-/** The "MCS defaults" profile (LAYOUT > Profiles, built in): every built-in screen in its default
+/** The "MCS defaults" profile (SETTINGS > Profiles, built in): every built-in screen in its default
  *  layout and every setting category except "This computer" ones back to its default. It carries
  *  no values: each part only `knows` its keys, so an import puts them back to default (the same
  *  path as a profile whose writer had them at their defaults). Your own screens and logic
@@ -696,7 +695,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
     for (const [k, v] of Object.entries(settings)) {
       if (cat.keys.includes(k)) {
         if (k === "screens.v1") {
-          if (Array.isArray(v)) screenOrder = v as ScreenEntry[];
+          if (Array.isArray(v)) screenOrder = withoutMergedScreens(v as ScreenEntry[]);
           continue;
         }
         plan.writes.push([k, mergeItems(k, v, part)]);
@@ -731,7 +730,7 @@ export function planImport(p: Profile, chosen: Set<string>): ImportPlan {
       const f = order.get(s.id)?.s;
       if (!f) return s;
       return s.builtIn
-        ? { ...s, label: f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
+        ? { ...s, label: s.kind === "page" ? s.label : f.label || s.label, icon: s.kind === "page" ? s.icon : f.icon || s.icon, hidden: !!f.hidden }
         : { ...s, label: f.label || s.label, icon: f.icon || s.icon };
     });
     const rank = (s: ScreenEntry, i: number) => order.get(s.id)?.i ?? order.size + i;
