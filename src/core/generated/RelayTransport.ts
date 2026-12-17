@@ -7,4 +7,4 @@ export type RelayTransport = { "kind": "udpServer", port: number,
 /**
  * Bind to 127.0.0.1 only (programs on this PC).
  */
-localOnly: boolean, } | { "kind": "udpClient", host: string, port: number, } | { "kind": "tcpServer", port: number, localOnly: boolean, } | { "kind": "serial", port: string, baud: number, };
+localOnly: boolean, } | { "kind": "udpClient", host: string, port: number, } | { "kind": "tcpServer", port: number, localOnly: boolean, } | { "kind": "serial", port: string, baud: number, } | { "kind": "web", port: number, localOnly: boolean, };

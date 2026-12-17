@@ -1,10 +1,23 @@
-// SYSTEM > GCS Relay: other ground stations (Mission Planner, QGroundControl, MAVProxy…) on another
-// PC connect to MCS instead of the vehicle (core/relay.ts; Rust does the relaying,
-// mcs_vehicle::relay). Each endpoint decides whether its ground stations may command the vehicle,
-// and whether MCS answers their parameter and mission reads itself.
+// SYSTEM > GCS Relay: other ground stations (Mission Planner, QGroundControl, MAVProxy, another MCS…)
+// on another PC connect to MCS instead of the vehicle (core/relay.ts; Rust does the relaying,
+// mcs_vehicle::relay), and web browsers show the MCS screens (a Web browser endpoint: Rust's
+// remote module serves them). Each endpoint decides whether those on it may command the vehicle;
+// a MAVLink one also whether MCS answers their parameter and mission reads itself.
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
-import { BAUD_RATES, KIND_LABEL, RELAY_DEFAULT, RELAY_KEY, type RelayKind, describeTransport, howToConnect, newEndpoint, parseAllowedIps, setRelay } from "../core/relay";
+import {
+  BAUD_RATES,
+  KIND_LABEL,
+  RELAY_DEFAULT,
+  RELAY_KEY,
+  type RelayKind,
+  describeTransport,
+  howToConnect,
+  isServer,
+  newEndpoint,
+  parseAllowedIps,
+  setRelay,
+} from "../core/relay";
 import { useSetting } from "../core/settings";
 import type { PortInfo, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -34,7 +47,10 @@ export function GcsRelay() {
     };
     tick();
     const timer = setInterval(tick, POLL_MS);
-    api.listPorts().then((p) => live && setPorts(p)).catch(() => {});
+    api
+      .listPorts()
+      .then((p) => live && setPorts(p))
+      .catch(() => {});
     return () => {
       live = false;
       clearInterval(timer);
@@ -63,18 +79,16 @@ export function GcsRelay() {
     <div className="system-settings">
       <h2>GCS Relay</h2>
       <p className="muted">
-        Another ground station (Mission Planner, QGroundControl, MAVProxy…) on another PC connects to MCS instead of the
-        vehicle and sees everything the vehicle sends. Each endpoint decides whether the ground stations on it may command
-        the vehicle. MCS keeps its own control either way.
+        Another ground station (Mission Planner, QGroundControl, MAVProxy, another MCS…) on another PC connects to MCS instead of the vehicle and sees
+        everything the vehicle sends; a web browser on another device shows the MCS screens. Each endpoint decides whether those on it may command the vehicle.
+        MCS keeps its own control either way.
       </p>
       <div className="system-choices">
         <label className="system-choice">
           <input type="checkbox" checked={config.enabled} onChange={(e) => apply({ ...config, enabled: e.target.checked })} />
           <span className="system-choice-text">
-            <b>Share the vehicle link with other ground stations</b>
-            <span className="muted small">
-              Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.
-            </span>
+            <b>Share the vehicle link with other ground stations and web browsers</b>
+            <span className="muted small">Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.</span>
           </span>
         </label>
       </div>
@@ -118,7 +132,8 @@ function EndpointCard(props: {
   const { endpoint: e, status: s } = props;
   const t = e.transport;
   const setTransport = (patch: Partial<RelayTransport>) => props.onChange({ transport: { ...t, ...patch } as RelayTransport });
-  const server = t.kind === "udpServer" || t.kind === "tcpServer";
+  const server = isServer(t);
+  const web = t.kind === "web";
   const missing = (t.kind === "udpClient" && !t.host.trim()) || (t.kind === "serial" && !t.port);
   const [ipError, setIpError] = useState<string | null>(null);
 
@@ -159,7 +174,13 @@ function EndpointCard(props: {
         {t.kind === "udpClient" && (
           <>
             <span className="relay-label">Address</span>
-            <TextField value={t.host} placeholder="192.168.1.20" className="relay-host" label="Address" onCommit={(host) => setTransport({ host: host.trim() })} />
+            <TextField
+              value={t.host}
+              placeholder="192.168.1.20"
+              className="relay-host"
+              label="Address"
+              onCommit={(host) => setTransport({ host: host.trim() })}
+            />
             <span className="relay-label">Port</span>
             <NumberField value={t.port} onCommit={(port) => setTransport({ port })} label="Port" />
           </>
@@ -192,7 +213,11 @@ function EndpointCard(props: {
       <div className="relay-row">
         <span className="relay-label">Access</span>
         <span className="relay-access" role="group" aria-label="Access">
-          <button className={e.access === "monitor" ? "active" : ""} aria-pressed={e.access === "monitor"} onClick={() => props.onChange({ access: "monitor" })}>
+          <button
+            className={e.access === "monitor" ? "active" : ""}
+            aria-pressed={e.access === "monitor"}
+            onClick={() => props.onChange({ access: "monitor" })}
+          >
             Monitor only
           </button>
           <ConfirmButton
@@ -205,22 +230,38 @@ function EndpointCard(props: {
           />
         </span>
         <span className="muted small">
-          {e.access === "monitor"
-            ? "Nothing they send reaches the vehicle: their commands are refused at once."
-            : "Everything they send goes to the vehicle: arming, modes, missions, parameters."}
+          {web
+            ? e.access === "monitor"
+              ? "The browser shows what MCS shows; whatever would command the vehicle is refused."
+              : "The browser runs MCS as this PC does: arming, modes, missions, parameters. MCS's own settings stay on this PC."
+            : e.access === "monitor"
+              ? "Nothing they send reaches the vehicle: their commands are refused at once."
+              : "Everything they send goes to the vehicle: arming, modes, missions, parameters."}
         </span>
       </div>
 
-      <label className="system-choice">
-        <input type="checkbox" checked={e.answerReads} onChange={(ev) => props.onChange({ answerReads: ev.target.checked })} />
-        <span className="system-choice-text">
-          <span>Answer their parameter and mission reads from MCS</span>
-          <span className="muted small">
-            They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle
-            again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) {e.access === "control" ? "is asked of the vehicle." : "can't be answered."}
+      {web && s?.running && s.pairingCode && (
+        <div className="relay-row">
+          <span className="relay-label">Pairing code</span>
+          <span className="relay-code" aria-label="Pairing code">
+            {s.pairingCode.slice(0, 3)} {s.pairingCode.slice(3)}
           </span>
-        </span>
-      </label>
+          <span className="muted small">A browser enters it once. Five wrong codes in a row and it changes.</span>
+        </div>
+      )}
+
+      {!web && (
+        <label className="system-choice">
+          <input type="checkbox" checked={e.answerReads} onChange={(ev) => props.onChange({ answerReads: ev.target.checked })} />
+          <span className="system-choice-text">
+            <span>Answer their parameter and mission reads from MCS</span>
+            <span className="muted small">
+              They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't
+              read yet (read the parameters on VEHICLE first) {e.access === "control" ? "is asked of the vehicle." : "can't be answered."}
+            </span>
+          </span>
+        </label>
+      )}
 
       {server && (
         <div className="relay-row">
@@ -244,7 +285,9 @@ function EndpointCard(props: {
       )}
       {server && ipError && <p className="relay-error small">{ipError}</p>}
 
-      {s && s.clients.length > 0 && <Clients clients={s.clients} canKick={server} onKick={props.onKick} />}
+      {s &&
+        s.clients.length > 0 &&
+        (web ? <Browsers clients={s.clients} onKick={props.onKick} /> : <Clients clients={s.clients} canKick={server} onKick={props.onKick} />)}
     </section>
   );
 }
@@ -279,7 +322,7 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
                 </span>
               )}
             </td>
-            <td>{c.heardMsAgo == null ? "–" : c.heardMsAgo < 2000 ? "now" : `${Math.round(c.heardMsAgo / 1000)} s ago`}</td>
+            <td>{heard(c.heardMsAgo)}</td>
             <td>{c.toVehicle}</td>
             <td>{c.blocked}</td>
             <td>{c.answered}</td>
@@ -290,6 +333,40 @@ function Clients(props: { clients: RelayClientStatus[]; canKick: boolean; onKick
                 </button>
               </td>
             )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const heard = (ms: number | null) => (ms == null ? "–" : ms < 2000 ? "now" : `${Math.round(ms / 1000)} s ago`);
+
+/** The browsers paired with a web endpoint (the same client status as a ground station's). */
+function Browsers(props: { clients: RelayClientStatus[]; onKick: (id: number) => void }) {
+  return (
+    <table className="relay-clients">
+      <thead>
+        <tr>
+          <th>Browser</th>
+          <th>Last heard</th>
+          <th>Commands</th>
+          <th>Refused</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {props.clients.map((c) => (
+          <tr key={c.id}>
+            <td>{c.address}</td>
+            <td>{heard(c.heardMsAgo)}</td>
+            <td>{c.toVehicle}</td>
+            <td>{c.blocked}</td>
+            <td>
+              <button title="Disconnect it; its address can't connect again until the endpoint is turned off and on" onClick={() => props.onKick(c.id)}>
+                Disconnect
+              </button>
+            </td>
           </tr>
         ))}
       </tbody>

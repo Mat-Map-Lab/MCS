@@ -5,14 +5,14 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use mcs_map::srtm::Terrain;
+use mcs_map::terrain_heatmap::TerrainRange;
+use mcs_map::terrain_source::{TerrainDataset, TerrainUse};
+use mcs_vehicle::convert::LogKind;
 use mcs_vehicle::kml;
 use mcs_vehicle::mission::{self, Mission, MissionKind};
 use mcs_vehicle::mission_commands::{self, Catalog};
-use mcs_map::srtm::Terrain;
-use mcs_map::terrain_source::{TerrainDataset, TerrainUse};
-use mcs_map::terrain_heatmap::TerrainRange;
 use mcs_vehicle::missionfile::{self, ExportFormat, LoadedFile, PlanFile};
-use mcs_vehicle::convert::LogKind;
 use mcs_vehicle::qgcplan::QgcVehicle;
 use mcs_vehicle::wpfile;
 use serde::Serialize;
@@ -38,17 +38,41 @@ pub(crate) enum TransferOp {
     Upload,
 }
 
-/// Runs a mission transfer on a worker thread, one at a time, reporting progress as
-/// `mission-progress` events.
+/// How long a mission transfer waits for the one before it (a read from another screen: the
+/// MCS window and a web browser each read the vehicle's lists when it appears) before giving up.
+const TRANSFER_WAIT: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Takes the mission-transfer lock, waiting up to `wait` for the transfer holding it. Waiting
+/// (rather than refusing at once) keeps two screens reading together from refusing each other's
+/// reads over and over.
+async fn take_turn(busy: &AtomicBool, wait: std::time::Duration) -> Result<(), String> {
+    let since = std::time::Instant::now();
+    while busy.swap(true, Ordering::SeqCst) {
+        if since.elapsed() >= wait {
+            return Err("another mission transfer is in progress".into());
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    Ok(())
+}
+
+/// Runs a mission transfer on a worker thread, one at a time (waiting its turn), reporting
+/// progress as `mission-progress` events.
 async fn transfer<T: Send + 'static>(
     app: AppHandle,
     state: &AppState,
     op: TransferOp,
     kind: MissionKind,
-    f: impl FnOnce(&mcs_vehicle::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
+    f: impl FnOnce(&mcs_vehicle::hub::Hub, u64, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
-    if state.mission_busy.swap(true, Ordering::SeqCst) {
-        return Err("another mission transfer is in progress".into());
+    // The link it was asked on: another opened while it waited and the same system id may be
+    // another vehicle, so it isn't run; once running, every message goes out on that link only
+    // (`mission::download_on` / `upload_on`).
+    let link = state.hub.link_id();
+    take_turn(&state.mission_busy, TRANSFER_WAIT).await?;
+    if state.hub.link_id() != link {
+        state.mission_busy.store(false, Ordering::SeqCst);
+        return Err("the link changed while this waited for another transfer: nothing was sent".into());
     }
     let hub = state.hub.clone();
     let busy = state.mission_busy.clone();
@@ -56,7 +80,7 @@ async fn transfer<T: Send + 'static>(
         let progress = |done, total| {
             crate::emit_ui(&app, TransferProgress { op, kind, done, total });
         };
-        f(&hub, &progress)
+        f(&hub, link, &progress)
     })
     .await
     .map_err(|e| e.to_string());
@@ -70,24 +94,19 @@ pub async fn mission_catalog() -> Catalog {
 }
 
 #[tauri::command]
-pub async fn mission_download(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    sysid: u8,
-    kind: MissionKind,
-) -> Result<Mission, String> {
-    transfer(app, &state, TransferOp::Download, kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
+pub async fn mission_download(app: AppHandle, state: State<'_, AppState>, sysid: u8, kind: MissionKind) -> Result<Mission, String> {
+    transfer(app, &state, TransferOp::Download, kind, move |hub, link, p| {
+        mission::download_on(hub, link, sysid, kind, p)
+    })
+    .await
 }
 
 #[tauri::command]
-pub async fn mission_upload(
-    app: AppHandle,
-    state: State<'_, AppState>,
-    sysid: u8,
-    kind: MissionKind,
-    mission: Mission,
-) -> Result<(), String> {
-    transfer(app, &state, TransferOp::Upload, kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
+pub async fn mission_upload(app: AppHandle, state: State<'_, AppState>, sysid: u8, kind: MissionKind, mission: Mission) -> Result<(), String> {
+    transfer(app, &state, TransferOp::Upload, kind, move |hub, link, p| {
+        mission::upload_on(hub, link, sysid, kind, &mission, p)
+    })
+    .await
 }
 
 /// New target altitude only (Actions tab "Change Altitude"): meters in `frame` (3 relative to
@@ -154,7 +173,10 @@ pub(crate) fn load_log(path: &Path) -> Option<Result<LoadedFile, String>> {
             if t.mission.is_none() && t.fence.is_none() && t.rally.is_none() {
                 warnings.push("The log holds no complete mission, fence or rally point transfer.".into());
             }
-            LoadedFile::Log { mission: mcs_vehicle::convert::join_lists([t.mission, t.fence, t.rally]), warnings }
+            LoadedFile::Log {
+                mission: mcs_vehicle::convert::join_lists([t.mission, t.fence, t.rally]),
+                warnings,
+            }
         }),
     })
 }
@@ -162,11 +184,9 @@ pub(crate) fn load_log(path: &Path) -> Option<Result<LoadedFile, String>> {
 /// Save the whole plan as a `.mission` file.
 #[tauri::command]
 pub async fn plan_save_file(path: String, plan: PlanFile) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        write_whole(Path::new(&path), missionfile::write(&plan, GENERATOR).as_bytes())
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || write_whole(Path::new(&path), missionfile::write(&plan, GENERATOR).as_bytes()))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Which of these files exist (Export asks before replacing the other files of a set). Off the
@@ -234,19 +254,35 @@ pub(crate) fn restore_from(path: &Path) -> PlanRestore {
         Ok(b) => b,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return PlanRestore::default(),
         Err(e) => {
-            let problem = format!("The plan from the last run couldn't be read ({}: {e}); it is left as it is, and changes aren't kept until MCS starts again", path.display());
+            let problem = format!(
+                "The plan from the last run couldn't be read ({}: {e}); it is left as it is, and changes aren't kept until MCS starts again",
+                path.display()
+            );
             log::warn!("{problem}");
-            return PlanRestore { plan: None, problem: Some(problem), keep_off: true };
+            return PlanRestore {
+                plan: None,
+                problem: Some(problem),
+                keep_off: true,
+            };
         }
     };
-    let parsed = String::from_utf8(bytes).map_err(|_| "not a text file".to_string()).and_then(|t| missionfile::parse(&t));
+    let parsed = String::from_utf8(bytes)
+        .map_err(|_| "not a text file".to_string())
+        .and_then(|t| missionfile::parse(&t));
     match parsed {
-        Ok(plan) => PlanRestore { plan: Some(plan), problem: None, keep_off: false },
+        Ok(plan) => PlanRestore {
+            plan: Some(plan),
+            problem: None,
+            keep_off: false,
+        },
         Err(e) => {
             let aside = path.with_extension("unreadable.mission");
             let (moved, keep_off) = match std::fs::rename(path, &aside) {
                 Ok(()) => (format!("; it was moved to {}", aside.display()), false),
-                Err(m) => (format!("; it couldn't be moved aside ({m}), so it is left as it is and changes aren't kept until MCS starts again"), true),
+                Err(m) => (
+                    format!("; it couldn't be moved aside ({m}), so it is left as it is and changes aren't kept until MCS starts again"),
+                    true,
+                ),
             };
             let problem = format!("The plan from the last run couldn't be opened: {e}{moved}");
             // The reason can quote the file (its generator, say): only the user is told it.
@@ -255,7 +291,11 @@ pub(crate) fn restore_from(path: &Path) -> PlanRestore {
             } else {
                 log::warn!("The plan from the last run couldn't be opened; it was moved to plan.unreadable.mission");
             }
-            PlanRestore { plan: None, problem: Some(problem), keep_off }
+            PlanRestore {
+                plan: None,
+                problem: Some(problem),
+                keep_off,
+            }
         }
     }
 }
@@ -278,7 +318,6 @@ fn create_temp(tmp: &Path) -> std::io::Result<std::fs::File> {
     std::os::unix::fs::OpenOptionsExt::mode(&mut open, 0o600);
     open.open(tmp)
 }
-
 
 /// Write a file whole: a new file beside it, renamed over it, so a write that fails (disk
 /// full, a share gone) leaves the old file as it was, never half written.
@@ -319,7 +358,9 @@ pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[tauri::command]
 pub async fn plan_restore() -> Result<PlanRestore, String> {
     let Some(path) = autosave_path() else { return Ok(PlanRestore::default()) };
-    let r = tauri::async_runtime::spawn_blocking(move || restore_from(&path)).await.map_err(|e| e.to_string())?;
+    let r = tauri::async_runtime::spawn_blocking(move || restore_from(&path))
+        .await
+        .map_err(|e| e.to_string())?;
     KEEP_OFF.store(r.keep_off, Ordering::SeqCst);
     Ok(r)
 }
@@ -345,11 +386,15 @@ fn startup_file(args: impl Iterator<Item = PathBuf>) -> Option<String> {
 /// Keep the plan for the next run (the UI sends it a moment after each change).
 #[tauri::command]
 pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
-    let Some(path) = autosave_path() else { return Err("no folder to keep the plan in".into()) };
+    let Some(path) = autosave_path() else {
+        return Err("no folder to keep the plan in".into());
+    };
     if KEEP_OFF.load(Ordering::SeqCst) {
         return Err(format!("{} couldn't be read or moved aside, so it isn't replaced", path.display()));
     }
-    tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || autosave_to(&path, &plan))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Keep a plan beside the kept one, in a file of its own that nothing replaces
@@ -357,7 +402,9 @@ pub async fn plan_autosave(plan: PlanFile) -> Result<(), String> {
 /// when the plan kept now doesn't hold it. Returns the file's path, for the user.
 #[tauri::command]
 pub async fn plan_keep_aside(plan: PlanFile) -> Result<String, String> {
-    let Some(path) = autosave_path() else { return Err("no folder to keep the plan in".into()) };
+    let Some(path) = autosave_path() else {
+        return Err("no folder to keep the plan in".into());
+    };
     tauri::async_runtime::spawn_blocking(move || keep_aside(&path, &plan).map(|p| p.display().to_string()))
         .await
         .map_err(|e| e.to_string())?
@@ -372,7 +419,11 @@ pub(crate) fn keep_aside(kept: &Path, plan: &PlanFile) -> Result<PathBuf, String
     }
     let text = missionfile::write(plan, GENERATOR);
     for n in 1..1000 {
-        let path = kept.with_file_name(if n == 1 { "plan.older.mission".to_string() } else { format!("plan.older-{n}.mission") });
+        let path = kept.with_file_name(if n == 1 {
+            "plan.older.mission".to_string()
+        } else {
+            format!("plan.older-{n}.mission")
+        });
         let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -412,8 +463,8 @@ pub async fn kml_load_file(path: String) -> Result<Vec<kml::Shape>, String> {
         let bytes = std::fs::read(&path).map_err(|e| format!("{path}: {e}"))?;
         kml::parse_bytes(&bytes).map_err(|e| format!("{path}: {e}"))
     })
-        .await
-        .map_err(|e| e.to_string())?
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Ground elevation (m AMSL) for each point, from the terrain the user chose for `purpose`;
@@ -463,16 +514,11 @@ enum TerrainStatus {
 /// (degrees; `level`: the tile level the map shows). Missing squares in view start downloading
 /// (from level 9, while the maps are Online), and it says whether the overlay waits for any.
 #[tauri::command]
-pub async fn terrain_range(
-    state: State<'_, AppState>,
-    west: f64,
-    south: f64,
-    east: f64,
-    north: f64,
-    level: u32,
-) -> Result<TerrainRange, String> {
+pub async fn terrain_range(state: State<'_, AppState>, west: f64, south: f64, east: f64, north: f64, level: u32) -> Result<TerrainRange, String> {
     let heatmap = state.heatmap.clone();
-    tauri::async_runtime::spawn_blocking(move || heatmap.range(west, south, east, north, level)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || heatmap.range(west, south, east, north, level))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// The lowest and highest ground within 30 km of a point (the vehicle): the 3D views' color
@@ -481,7 +527,9 @@ pub async fn terrain_range(
 #[tauri::command]
 pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64, level: u32) -> Result<TerrainRange, String> {
     let heatmap = state.heatmap.clone();
-    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, level)).await.map_err(|e| e.to_string())
+    tauri::async_runtime::spawn_blocking(move || heatmap.range_around(lat, lon, level))
+        .await
+        .map_err(|e| e.to_string())
 }
 
 /// Ground elevation at one point (the map's cursor readout, a mission's home), from the terrain
@@ -490,7 +538,9 @@ pub async fn terrain_range_around(state: State<'_, AppState>, lat: f64, lon: f64
 #[tauri::command]
 pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: bool, purpose: TerrainUse) -> Result<TerrainAt, String> {
     let terrain = state.terrain.clone();
-    let t = tauri::async_runtime::spawn_blocking(move || terrain.lookup(purpose, lat, lon, fetch)).await.map_err(|e| e.to_string())?;
+    let t = tauri::async_runtime::spawn_blocking(move || terrain.lookup(purpose, lat, lon, fetch))
+        .await
+        .map_err(|e| e.to_string())?;
     let (elevation, status) = match t.terrain {
         Terrain::Height(h) => (Some(h), TerrainStatus::Ok),
         Terrain::Ocean => (Some(0.0), TerrainStatus::Ocean),
@@ -498,12 +548,34 @@ pub async fn terrain_at(state: State<'_, AppState>, lat: f64, lon: f64, fetch: b
         Terrain::Missing => (None, TerrainStatus::Missing),
         Terrain::Offline => (None, TerrainStatus::Offline),
     };
-    Ok(TerrainAt { elevation, status, dataset: t.dataset })
+    Ok(TerrainAt {
+        elevation,
+        status,
+        dataset: t.dataset,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_transfer_waits_its_turn_then_gives_up() {
+        use std::sync::Arc;
+        use std::time::Duration;
+        let busy = Arc::new(AtomicBool::new(true));
+        let b = busy.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(250)).await;
+            b.store(false, Ordering::SeqCst);
+        });
+        take_turn(&busy, Duration::from_secs(5)).await.expect("gets the lock once it is free");
+        assert!(busy.load(Ordering::SeqCst), "and holds it");
+        assert!(
+            take_turn(&busy, Duration::from_millis(300)).await.is_err(),
+            "still held: refused after the wait"
+        );
+    }
 
     #[test]
     fn startup_file_is_an_existing_mission_file() {
@@ -533,10 +605,20 @@ mod tests {
     fn a_kept_plan_comes_back() {
         let dir = scratch("back");
         let path = dir.join("sub").join("plan.mission");
-        let plan = PlanFile { name: "kept".into(), ..Default::default() };
+        let plan = PlanFile {
+            name: "kept".into(),
+            ..Default::default()
+        };
         autosave_to(&path, &plan).unwrap();
         autosave_to(&path, &plan).unwrap(); // over an existing one
-        assert_eq!(restore_from(&path), PlanRestore { plan: Some(plan), problem: None, keep_off: false });
+        assert_eq!(
+            restore_from(&path),
+            PlanRestore {
+                plan: Some(plan),
+                problem: None,
+                keep_off: false
+            }
+        );
         // No write's own file is left behind.
         assert_eq!(std::fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(dir);
@@ -546,8 +628,14 @@ mod tests {
     fn a_plan_kept_aside_never_replaces_another() {
         let dir = scratch("older");
         let kept = dir.join("plan.mission");
-        let a = PlanFile { name: "a".into(), ..Default::default() };
-        let b = PlanFile { name: "b".into(), ..Default::default() };
+        let a = PlanFile {
+            name: "a".into(),
+            ..Default::default()
+        };
+        let b = PlanFile {
+            name: "b".into(),
+            ..Default::default()
+        };
         let first = keep_aside(&kept, &a).unwrap();
         let second = keep_aside(&kept, &b).unwrap();
         assert_eq!(first, dir.join("plan.older.mission"));

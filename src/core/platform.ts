@@ -20,8 +20,16 @@ export const PLANNER: boolean = WEB && !DEMO;
  *  narrow the window (a vertical monitor with display scaling can be under 768 px). Never true in
  *  the desktop app. */
 export const PHONE: boolean =
-  PLANNER && typeof matchMedia === "function" &&
-  matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+  PLANNER && typeof matchMedia === "function" && matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+
+/** A web browser showing another PC's MCS (SYSTEM > GCS Relay > Web browser): the desktop build,
+ *  served by that MCS as remote.html, its Tauri calls carried over HTTP (src/remote/boot.ts). Set
+ *  when the page starts (not a build constant: the desktop app and its browsers share one build).
+ *  What changes MCS on that PC is refused there (src-tauri/src/remote/policy.rs); its pages say so. */
+export const REMOTE: boolean = !WEB && typeof window !== "undefined" && (window as { __MCS_REMOTE__?: unknown }).__MCS_REMOTE__ != null;
+
+/** The text of an error, or a tag's tooltip, for what is set on the MCS PC itself, not from a browser. */
+export const ON_THE_PC = "Set on the MCS PC itself: this browser shows its screens";
 
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";

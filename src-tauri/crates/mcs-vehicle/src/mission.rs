@@ -17,9 +17,7 @@
 use std::time::{Duration, Instant};
 
 use mavlink::MavHeader;
-use mavlink::dialects::ardupilotmega::{
-    self as apm, MavCmd, MavFrame, MavMessage, MavMissionResult, MavMissionType,
-};
+use mavlink::dialects::ardupilotmega::{self as apm, MavCmd, MavFrame, MavMessage, MavMissionResult, MavMissionType};
 use num_traits::FromPrimitive;
 
 use crate::hub::{Hub, Subscription};
@@ -94,10 +92,8 @@ pub(crate) fn item_from_float(m: &apm::MISSION_ITEM_DATA) -> MissionItem {
 }
 
 fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: MissionKind) -> Result<MavMessage, String> {
-    let command = MavCmd::from_u16(item.command)
-        .ok_or_else(|| format!("item {seq}: command {} is not supported", item.command))?;
-    let frame = MavFrame::from_u8(item.frame)
-        .ok_or_else(|| format!("item {seq}: frame {} is not supported", item.frame))?;
+    let command = MavCmd::from_u16(item.command).ok_or_else(|| format!("item {seq}: command {} is not supported", item.command))?;
+    let frame = MavFrame::from_u8(item.frame).ok_or_else(|| format!("item {seq}: frame {} is not supported", item.frame))?;
     let (x, y) = if is_global(item.frame) {
         ((item.x * 1e7).round() as i32, (item.y * 1e7).round() as i32)
     } else {
@@ -122,16 +118,10 @@ fn to_int_msg(item: &MissionItem, seq: u16, sysid: u8, compid: u8, kind: Mission
     }))
 }
 
-/// Send `request`, then wait for a reply `accept` recognizes; retry on timeout.
-fn request<T>(
-    hub: &Hub,
-    sub: &Subscription,
-    what: &str,
-    request: &MavMessage,
-    accept: impl Fn(&MavMessage) -> Option<T>,
-) -> Result<T, String> {
+/// Send `request` on `link`, then wait for a reply `accept` recognizes; retry on timeout.
+fn request<T>(hub: &Hub, link: u64, sub: &Subscription, what: &str, request: &MavMessage, accept: impl Fn(&MavMessage) -> Option<T>) -> Result<T, String> {
     for _ in 0..RETRIES {
-        hub.send(request)?;
+        hub.send_on(link, request)?;
         let deadline = Instant::now() + STEP_TIMEOUT;
         while let Some(left) = deadline.checked_duration_since(Instant::now()) {
             let Some((_, msg)) = sub.recv_timeout(left) else { break };
@@ -165,6 +155,8 @@ fn from_vehicle(sysid: u8) -> impl Fn(&MavHeader, &MavMessage) -> bool + Send + 
 /// the vehicle's MISSION_ACK. Don't call it during a mission transfer (it answers with a
 /// MISSION_ACK too).
 pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), String> {
+    // Sent on the link it was asked on: none once another is open.
+    let link = hub.link_id();
     if !matches!(frame, 0 | 3 | 10) {
         return Err(format!("altitude frame {frame} is not supported"));
     }
@@ -182,7 +174,7 @@ pub fn change_altitude(hub: &Hub, sysid: u8, alt: f32, frame: u8) -> Result<(), 
         mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
         ..Default::default()
     });
-    let result = request(hub, &sub, "change altitude", &msg, |m| match m {
+    let result = request(hub, link, &sub, "change altitude", &msg, |m| match m {
         MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
         _ => None,
     })?;
@@ -205,6 +197,8 @@ const MODE_SWITCH_TIMEOUT: Duration = Duration::from_secs(3);
 /// MISSION_ACK. Don't call it during a mission transfer (it answers with a MISSION_ACK too).
 /// Returns the Guided mode number (the DATA map shows the point while the vehicle stays in it).
 pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> Result<u32, String> {
+    // Sent on the link it was asked on: none once another is open.
+    let link = hub.link_id();
     if !matches!(frame, 0 | 3 | 10) {
         return Err(format!("altitude frame {frame} is not supported"));
     }
@@ -212,8 +206,7 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
         return Err(format!("{lat}, {lon} at {alt} m is not a position to fly to"));
     }
     let (compid, fw) = hub.vehicle_target(sysid)?;
-    let guided = crate::modes::guided_mode(fw)
-        .ok_or_else(|| format!("Fly To Here works with ArduPilot vehicles only for now (this one is {fw:?})"))?;
+    let guided = crate::modes::guided_mode(fw).ok_or_else(|| format!("Fly To Here works with ArduPilot vehicles only for now (this one is {fw:?})"))?;
     let mode_now = || hub.vehicle_snapshot(sysid).map(|v| v.mode_num);
     if mode_now() != Some(guided) {
         hub.set_mode(sysid, guided)?;
@@ -241,7 +234,7 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
         mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
         ..Default::default()
     });
-    let result = request(hub, &sub, "fly to", &msg, |m| match m {
+    let result = request(hub, link, &sub, "fly to", &msg, |m| match m {
         MavMessage::MISSION_ACK(a) if a.mission_type == MavMissionType::MAV_MISSION_TYPE_MISSION => Some(a.mavtype),
         _ => None,
     })?;
@@ -255,6 +248,12 @@ pub fn fly_to(hub: &Hub, sysid: u8, lat: f64, lon: f64, alt: f32, frame: u8) -> 
 /// Read the mission, fence or rally list stored on the vehicle. While a telemetry log plays: the
 /// list the log shows the vehicle had at the moment shown (empty when the log has none).
 pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
+    download_on(hub, hub.link_id(), sysid, kind, progress)
+}
+
+/// [`download`] on link `link` ([`Hub::link_id`] when it was asked for): every message goes out
+/// on it, and none once another link is open (the same system id may be another vehicle).
+pub fn download_on(hub: &Hub, link: u64, sysid: u8, kind: MissionKind, progress: Progress) -> Result<Mission, String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let epoch = hub.sources_epoch();
     if let Some(player) = hub.playback() {
@@ -276,16 +275,14 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
         target_component: compid,
         mission_type: mt,
     });
-    let count = request(hub, &sub, &format!("{} count", kind.noun()), &list, |m| match m {
+    let count = request(hub, link, &sub, &format!("{} count", kind.noun()), &list, |m| match m {
         MavMessage::MISSION_COUNT(c) if is_kind(c.mission_type) => Some(Ok(c.count)),
         // Firmware without fence/rally support over this protocol says so instead of a count.
-        MavMessage::MISSION_ACK(a) if is_kind(a.mission_type) && a.mavtype != MavMissionResult::MAV_MISSION_ACCEPTED => {
-            Some(Err(format!(
-                "vehicle refused to send its {}: {}",
-                kind.noun(),
-                format!("{:?}", a.mavtype).trim_start_matches("MAV_MISSION_")
-            )))
-        }
+        MavMessage::MISSION_ACK(a) if is_kind(a.mission_type) && a.mavtype != MavMissionResult::MAV_MISSION_ACCEPTED => Some(Err(format!(
+            "vehicle refused to send its {}: {}",
+            kind.noun(),
+            format!("{:?}", a.mavtype).trim_start_matches("MAV_MISSION_")
+        ))),
         _ => None,
     })??;
     progress(0, count as usize);
@@ -298,27 +295,38 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
             target_component: compid,
             mission_type: mt,
         });
-        let item = request(hub, &sub, &format!("item {seq} of {count}"), &req, |m| match m {
-            MavMessage::MISSION_ITEM_INT(i) if i.seq == seq && is_kind(i.mission_type) => {
-                Some(item_from_int(i))
-            }
-            MavMessage::MISSION_ITEM(i) if i.seq == seq && is_kind(i.mission_type) => {
-                Some(item_from_float(i))
-            }
+        let item = request(hub, link, &sub, &format!("item {seq} of {count}"), &req, |m| match m {
+            MavMessage::MISSION_ITEM_INT(i) if i.seq == seq && is_kind(i.mission_type) => Some(item_from_int(i)),
+            MavMessage::MISSION_ITEM(i) if i.seq == seq && is_kind(i.mission_type) => Some(item_from_float(i)),
             _ => None,
         })?;
         items.push(item);
         progress(seq as usize + 1, count as usize);
     }
 
-    hub.send(&MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
-        target_system: sysid,
-        target_component: compid,
-        mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
-        mission_type: mt,
-        opaque_id: 0,
-    }))?;
+    hub.send_on(
+        link,
+        &MavMessage::MISSION_ACK(apm::MISSION_ACK_DATA {
+            target_system: sysid,
+            target_component: compid,
+            mavtype: MavMissionResult::MAV_MISSION_ACCEPTED,
+            mission_type: mt,
+            opaque_id: 0,
+        }),
+    )?;
 
+    let Mission { home, items } = as_plan(fw, kind, items);
+    if kind == MissionKind::Mission {
+        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
+    }
+    if kind == MissionKind::Fence {
+        hub.remember_fence(epoch, sysid, &items);
+    }
+    Ok(Mission { home, items })
+}
+
+/// A list as the vehicle numbers it, as a plan holds it.
+fn as_plan(fw: Firmware, kind: MissionKind, mut items: Vec<MissionItem>) -> Mission {
     // Only ArduPilot's mission list has home as item 0.
     let home = if kind == MissionKind::Mission && fw != Firmware::Px4 && !items.is_empty() {
         Some(items.remove(0))
@@ -329,19 +337,26 @@ pub fn download(hub: &Hub, sysid: u8, kind: MissionKind, progress: Progress) -> 
     if kind == MissionKind::Mission && fw == Firmware::Px4 {
         mcs_mission::jumps_from_px4(&mut items);
     }
-    if kind == MissionKind::Mission {
-        hub.remember_mission(sysid, items.iter().map(|i| i.command).collect());
-    }
-    if kind == MissionKind::Fence {
-        hub.remember_fence(epoch, sysid, &items);
-    }
-    Ok(Mission { home, items })
+    Mission { home, items }
+}
+
+/// A vehicle's mission, fence or rally list as MCS last saw it read or written (the GCS relay's
+/// record), without asking the vehicle: what a watch-only web browser reads. None: not known.
+pub fn known(hub: &Hub, sysid: u8, kind: MissionKind) -> Option<Mission> {
+    let (_, fw) = hub.vehicle_target(sysid).ok()?;
+    let items = hub.relay().known_list(sysid, mav_type(kind))?;
+    Some(as_plan(fw, kind, items.iter().map(item_from_int).collect()))
 }
 
 /// Replace the vehicle's mission, fence or rally list.
 pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
+    upload_on(hub, hub.link_id(), sysid, kind, mission, progress)
+}
+
+/// [`upload`] on link `link` (as [`download_on`]).
+pub fn upload_on(hub: &Hub, link: u64, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
     let epoch = hub.sources_epoch();
-    upload_list(hub, sysid, kind, mission, progress)?;
+    upload_list(hub, link, sysid, kind, mission, progress)?;
     if kind == MissionKind::Mission {
         hub.remember_mission(sysid, mission.items.iter().map(|i| i.command).collect());
     }
@@ -351,7 +366,7 @@ pub fn upload(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progre
     Ok(())
 }
 
-fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
+fn upload_list(hub: &Hub, link: u64, sysid: u8, kind: MissionKind, mission: &Mission, progress: Progress) -> Result<(), String> {
     let (compid, fw) = hub.vehicle_target(sysid)?;
     let mt = mav_type(kind);
     let is_kind = |t: MavMissionType| t == mt;
@@ -391,7 +406,7 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
         mission_type: mt,
         opaque_id: 0,
     });
-    hub.send(&count_msg)?;
+    hub.send_on(link, &count_msg)?;
     progress(0, count as usize);
 
     let mut last_sent = count_msg;
@@ -406,7 +421,7 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
                     Some(s) => format!("upload stalled after item {s} of {count}"),
                 });
             }
-            hub.send(&last_sent)?;
+            hub.send_on(link, &last_sent)?;
             continue;
         };
         // Always answer with MISSION_ITEM_INT, even to the old MISSION_REQUEST (as the spec
@@ -439,7 +454,7 @@ fn upload_list(hub: &Hub, sysid: u8, kind: MissionKind, mission: &Mission, progr
         };
         timeouts = 0;
         last_sent = to_int_msg(item, seq, sysid, compid, kind)?;
-        hub.send(&last_sent)?;
+        hub.send_on(link, &last_sent)?;
         highest_sent = Some(highest_sent.map_or(seq, |h| h.max(seq)));
         progress(seq as usize + 1, count as usize);
     }
@@ -514,7 +529,11 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
             }
             Some(MavMessage::MISSION_COUNT(c)) => {
                 if let Some(k) = kind_of_type(c.mission_type) {
-                    let tr = Transfer { from, to: (c.target_system, c.target_component), items: vec![None; c.count as usize] };
+                    let tr = Transfer {
+                        from,
+                        to: (c.target_system, c.target_component),
+                        items: vec![None; c.count as usize],
+                    };
                     if c.count == 0 {
                         open[at(k)] = None;
                         done[at(k)] = Some((Vec::new(), tr.from.0, tr.to.0));
@@ -529,7 +548,9 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
             _ => continue,
         };
         let Some(k) = kind_of_type(t) else { continue };
-        let Some(tr) = open[at(k)].as_mut().filter(|tr| tr.from == from && tr.to == to) else { continue };
+        let Some(tr) = open[at(k)].as_mut().filter(|tr| tr.from == from && tr.to == to) else {
+            continue;
+        };
         if let Some(slot) = tr.items.get_mut(seq as usize) {
             *slot = Some(item);
         }
@@ -551,7 +572,11 @@ pub fn from_tlog(data: &[u8]) -> TlogMissions {
         })
     };
     let [m, fe, r] = done;
-    TlogMissions { mission: list(m, MissionKind::Mission), fence: list(fe, MissionKind::Fence), rally: list(r, MissionKind::Rally) }
+    TlogMissions {
+        mission: list(m, MissionKind::Mission),
+        fence: list(fe, MissionKind::Fence),
+        rally: list(r, MissionKind::Rally),
+    }
 }
 
 #[cfg(test)]
@@ -560,13 +585,49 @@ mod tests {
 
     #[test]
     fn missions_come_back_from_a_telemetry_log() {
-        let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
-        let item = |seq: u16, t: MavMissionType, command: u16, lat: f64| {
-            to_int_msg(&MissionItem { command, frame: if command >= 5000 { 0 } else { 3 }, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: 149.0, z: 50.0, autocontinue: true }, seq, 1, 1, kind_of_type(t).unwrap())
-                .map(|m| if let MavMessage::MISSION_ITEM_INT(mut d) = m { d.mission_type = t; MavMessage::MISSION_ITEM_INT(d) } else { m })
-                .unwrap()
+        let h = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
         };
-        let count = |n: u16, t: MavMissionType| MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: n, target_system: 1, target_component: 1, mission_type: t, opaque_id: 0 });
+        let item = |seq: u16, t: MavMissionType, command: u16, lat: f64| {
+            to_int_msg(
+                &MissionItem {
+                    command,
+                    frame: if command >= 5000 { 0 } else { 3 },
+                    param1: 0.0,
+                    param2: 0.0,
+                    param3: 0.0,
+                    param4: 0.0,
+                    x: lat,
+                    y: 149.0,
+                    z: 50.0,
+                    autocontinue: true,
+                },
+                seq,
+                1,
+                1,
+                kind_of_type(t).unwrap(),
+            )
+            .map(|m| {
+                if let MavMessage::MISSION_ITEM_INT(mut d) = m {
+                    d.mission_type = t;
+                    MavMessage::MISSION_ITEM_INT(d)
+                } else {
+                    m
+                }
+            })
+            .unwrap()
+        };
+        let count = |n: u16, t: MavMissionType| {
+            MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
+                count: n,
+                target_system: 1,
+                target_component: 1,
+                mission_type: t,
+                opaque_id: 0,
+            })
+        };
         let mt = MavMissionType::MAV_MISSION_TYPE_MISSION;
         let ft = MavMissionType::MAV_MISSION_TYPE_FENCE;
         let mut log = Vec::new();
@@ -597,12 +658,57 @@ mod tests {
 
     #[test]
     fn a_telemetry_log_keeps_each_conversation_apart() {
-        let item = |seq: u16, lat: f64| to_int_msg(&MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: 149.0, z: 50.0, autocontinue: true }, seq, 1, 1, MissionKind::Mission).unwrap();
-        let count = |n: u16| MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: n, target_system: 1, target_component: 1, mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION, opaque_id: 0 });
-        let heartbeat = |autopilot| MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot, ..Default::default() });
-        let gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
-        let other = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
-        let vehicle = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+        let item = |seq: u16, lat: f64| {
+            to_int_msg(
+                &MissionItem {
+                    command: 16,
+                    frame: 3,
+                    param1: 0.0,
+                    param2: 0.0,
+                    param3: 0.0,
+                    param4: 0.0,
+                    x: lat,
+                    y: 149.0,
+                    z: 50.0,
+                    autocontinue: true,
+                },
+                seq,
+                1,
+                1,
+                MissionKind::Mission,
+            )
+            .unwrap()
+        };
+        let count = |n: u16| {
+            MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
+                count: n,
+                target_system: 1,
+                target_component: 1,
+                mission_type: MavMissionType::MAV_MISSION_TYPE_MISSION,
+                opaque_id: 0,
+            })
+        };
+        let heartbeat = |autopilot| {
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                autopilot,
+                ..Default::default()
+            })
+        };
+        let gcs = MavHeader {
+            system_id: 255,
+            component_id: 190,
+            sequence: 0,
+        };
+        let other = MavHeader {
+            system_id: 7,
+            component_id: 1,
+            sequence: 0,
+        };
+        let vehicle = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
         let mut log = Vec::new();
         let mut t = 0;
         let mut rec = |h: &MavHeader, m: MavMessage| {
@@ -629,22 +735,71 @@ mod tests {
     fn a_px4_vehicle_is_known_by_a_heartbeat_after_its_transfer() {
         // A download from a PX4 vehicle (no home item) logged before its first HEARTBEAT: a
         // waypoint, then a jump to it (PX4's item 0).
-        let gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
-        let vehicle = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
-        let wp = MissionItem { command: 16, frame: 3, param1: 0.0, param2: 0.0, param3: 0.0, param4: 0.0, x: -35.0, y: 149.0, z: 50.0, autocontinue: true };
-        let jump = MissionItem { command: mcs_mission::DO_JUMP, frame: 2, param1: 0.0, param2: 1.0, x: 0.0, y: 0.0, z: 0.0, ..wp.clone() };
+        let gcs = MavHeader {
+            system_id: 255,
+            component_id: 190,
+            sequence: 0,
+        };
+        let vehicle = MavHeader {
+            system_id: 1,
+            component_id: 1,
+            sequence: 0,
+        };
+        let wp = MissionItem {
+            command: 16,
+            frame: 3,
+            param1: 0.0,
+            param2: 0.0,
+            param3: 0.0,
+            param4: 0.0,
+            x: -35.0,
+            y: 149.0,
+            z: 50.0,
+            autocontinue: true,
+        };
+        let jump = MissionItem {
+            command: mcs_mission::DO_JUMP,
+            frame: 2,
+            param1: 0.0,
+            param2: 1.0,
+            x: 0.0,
+            y: 0.0,
+            z: 0.0,
+            ..wp.clone()
+        };
         let mut log = Vec::new();
         let mut t = 0;
         let mut rec = |h: &MavHeader, m: MavMessage| {
             t += 1000;
             log.extend(crate::tlog::encode(t, h, &m));
         };
-        rec(&gcs, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID, ..Default::default() }));
+        rec(
+            &gcs,
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID,
+                ..Default::default()
+            }),
+        );
         let mt = MavMissionType::MAV_MISSION_TYPE_MISSION;
-        rec(&vehicle, MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA { count: 2, target_system: 255, target_component: 190, mission_type: mt, opaque_id: 0 }));
+        rec(
+            &vehicle,
+            MavMessage::MISSION_COUNT(apm::MISSION_COUNT_DATA {
+                count: 2,
+                target_system: 255,
+                target_component: 190,
+                mission_type: mt,
+                opaque_id: 0,
+            }),
+        );
         rec(&vehicle, to_int_msg(&wp, 0, 255, 190, MissionKind::Mission).unwrap());
         rec(&vehicle, to_int_msg(&jump, 1, 255, 190, MissionKind::Mission).unwrap());
-        rec(&vehicle, MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4, ..Default::default() }));
+        rec(
+            &vehicle,
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_PX4,
+                ..Default::default()
+            }),
+        );
         let m = from_tlog(&log).mission.unwrap();
         assert_eq!(m.home, None, "PX4's first item is a waypoint, not home");
         assert_eq!(m.items.len(), 2);
@@ -665,21 +820,31 @@ mod tests {
             z: 100.0,
             autocontinue: true,
         };
-        let MavMessage::MISSION_ITEM_INT(m) = to_int_msg(&wp, 3, 1, 1, MissionKind::Mission).unwrap() else { panic!() };
+        let MavMessage::MISSION_ITEM_INT(m) = to_int_msg(&wp, 3, 1, 1, MissionKind::Mission).unwrap() else {
+            panic!()
+        };
         assert_eq!(m.x, -353632621);
         assert_eq!(item_from_int(&m), wp);
 
         // DO_JUMP: non-positional, x/y are raw params.
-        let jump = MissionItem { command: 177, frame: 2, param1: 2.0, param2: 3.0, x: 0.0, y: 0.0, ..wp };
-        let MavMessage::MISSION_ITEM_INT(m) = to_int_msg(&jump, 4, 1, 1, MissionKind::Mission).unwrap() else { panic!() };
+        let jump = MissionItem {
+            command: 177,
+            frame: 2,
+            param1: 2.0,
+            param2: 3.0,
+            x: 0.0,
+            y: 0.0,
+            ..wp
+        };
+        let MavMessage::MISSION_ITEM_INT(m) = to_int_msg(&jump, 4, 1, 1, MissionKind::Mission).unwrap() else {
+            panic!()
+        };
         assert_eq!(item_from_int(&m), jump);
     }
 
     #[test]
     fn int_frames_are_normalized() {
-        let MavMessage::MISSION_ITEM_INT(mut m) =
-            to_int_msg(&MissionItem::home(1.0, 2.0, 3.0), 0, 1, 1, MissionKind::Mission).unwrap()
-        else {
+        let MavMessage::MISSION_ITEM_INT(mut m) = to_int_msg(&MissionItem::home(1.0, 2.0, 3.0), 0, 1, 1, MissionKind::Mission).unwrap() else {
             panic!()
         };
         m.frame = MavFrame::MAV_FRAME_GLOBAL_RELATIVE_ALT_INT;
@@ -696,7 +861,10 @@ mod tests {
 
     #[test]
     fn unknown_command_is_rejected_before_sending() {
-        let bad = MissionItem { command: 65000, ..MissionItem::home(0.0, 0.0, 0.0) };
+        let bad = MissionItem {
+            command: 65000,
+            ..MissionItem::home(0.0, 0.0, 0.0)
+        };
         assert!(to_int_msg(&bad, 0, 1, 1, MissionKind::Mission).is_err());
     }
 }

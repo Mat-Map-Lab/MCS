@@ -38,18 +38,21 @@ beforeEach(async () => {
 
 describe("every setting has a place", () => {
   it("each setting key in the code is in a profile part, a panel's settings, or listed as never in profiles", () => {
-    const sources = import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/test/**"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const sources = import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}", "!/src/test/**"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
     const keys = new Set<string>();
     for (const text of Object.values(sources)) {
-      for (const m of text.matchAll(/\b(?:getSetting|useSetting|setSetting|usePanelSetting|usePanelKey|isSettingSaved|subscribeSetting)(?:<[^>()]*>)?\(\s*"([^"]+)"/g)) keys.add(m[1]);
+      for (const m of text.matchAll(
+        /\b(?:getSetting|useSetting|setSetting|usePanelSetting|usePanelKey|isSettingSaved|subscribeSetting)(?:<[^>()]*>)?\(\s*"([^"]+)"/g,
+      ))
+        keys.add(m[1]);
       for (const m of text.matchAll(/\bconst [A-Z_]*KEY\s*=\s*"([^"]+)"/g)) if (m[1].includes(".") && !m[1].startsWith("mcs.")) keys.add(m[1]);
     }
     expect(keys.size).toBeGreaterThan(30); // the scan works
-    const placed = new Set([
-      ...P.CATEGORIES.flatMap((c) => c.keys),
-      ...Object.values(P.PANEL_SETTING_KEYS).flat(),
-      ...P.NOT_IN_PROFILES,
-    ]);
+    const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     // A new setting: add it to a category in profile.ts (or PANEL_SETTING_KEYS / NOT_IN_PROFILES).
     expect([...keys].filter((k) => !placed.has(k)).sort()).toEqual([]);
   });
@@ -60,31 +63,162 @@ describe("every setting has a place", () => {
     // even to American English: `params.favourites` stays). A new setting: add its key here.
     // Retiring one: read the old key once into its replacement, then move it to RETIRED below.
     const STORED = [
-      "actions.altFrame", "actions.bank.hideUsed", "actions.grid.v2", "actions.presets.v1", "adsb.display.v1",
-      "confirm.styles.v1", "conn.autoReconnect", "conn.baud", "conn.gcsSysid", "conn.host", "conn.port", "conn.pullParams", "conn.tcpPort",
-      "conn.udpPort", "controls.selected", "coords.format.v1", "data.dir", "debug.inspector.gcs", "debug.log.level", "linkStats.span", "linkStats.trend", "linkStats.view","logReview.drawer", "logReview.lastDir", "logReview.levels", "logReview.messages", "logReview.mission", "logReview.recent", "logReview.split", "logReview.view", "dronecan.checkUpdates", "dronecan.options.v1", "dronecan.port", "dronecan.tab", "hud.aoaZones.v1",
-      "hud.altSource.v1", "hud.horizon.v1", "hud.layout.v1", "hud.preset.active", "hud.presets.v1", "hud.speedBands.v1", "hud.speedSource.v1", "hud.targets.v1", "hud.userItems.v1",
-      "imu.apCheck", "imu.rate", "imu.view", "imu.window", "joystick.setups.v3", "layout.hud.grid", "layout.hud.preview",
-      "layout.hud.shape", "layout.hud.snap", "layout.item", "logic.controls.v1", "logic.rules.v1", "logic.selected",
-      "map.commercialTiles", "map.customServers.v1", "map.follow", "map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints", "map.kindSource", "map.online", "map.overlay",
-      "map.overlays", "map.sectional", "map.type", "map.view", "net.migrated.v1", "params.favourites", "params.groupTab", "params.groups",
-      "params.treeWidth", "plan.clearance", "plan.clickAdds", "plan.colWidths", "plan.columns", "plan.columns.fence", "plan.columns.overlay",
-      "plan.columns.rally", "plan.defaultAlt", "plan.defaultFenceRadius", "plan.defaultFrame", "plan.defaultWpRadius",
-      "plan.family", "plan.fenceTool", "plan.file", "plan.graph", "plan.hiddenCols", "plan.mode", "plan.rawParams", "plan.surveys.v1", "plan.view", "plugin.panel.id",
-      "profiles.presets.v1", "quick.colors", "relay.config.v1", "quick.columns", "quick.fields", "quick.rows", "screens.v1",
-      "setup.accel.autoContinue", "setup.battery.cells.v1", "setup.compass.autosave", "setup.radio.stickMode",
-      "setup.servoStepIdx", "setup.servoSteps.v1", "sim.options", "sim.view", "speech.alerts.v1", "speech.voice.v1", "system.keepAwake", "system.page", "terrain.source", "theme.current.v1",
-      "theme.presets.v1", "tlog.dir", "tlog.pauseLogic", "tlog.record",
-      "tuning.rate", "tuning.series.v1", "tuning.window", "ui.locked", "units", "units.v2", "vehicle.page",
+      "actions.altFrame",
+      "actions.bank.hideUsed",
+      "actions.grid.v2",
+      "actions.presets.v1",
+      "adsb.display.v1",
+      "confirm.styles.v1",
+      "conn.autoReconnect",
+      "conn.baud",
+      "conn.gcsSysid",
+      "conn.host",
+      "conn.port",
+      "conn.pullParams",
+      "conn.tcpPort",
+      "conn.udpPort",
+      "controls.selected",
+      "coords.format.v1",
+      "data.dir",
+      "debug.inspector.gcs",
+      "debug.log.level",
+      "linkStats.span",
+      "linkStats.trend",
+      "linkStats.view",
+      "logReview.drawer",
+      "logReview.lastDir",
+      "logReview.levels",
+      "logReview.messages",
+      "logReview.mission",
+      "logReview.recent",
+      "logReview.split",
+      "logReview.view",
+      "dronecan.checkUpdates",
+      "dronecan.options.v1",
+      "dronecan.port",
+      "dronecan.tab",
+      "hud.aoaZones.v1",
+      "hud.altSource.v1",
+      "hud.horizon.v1",
+      "hud.layout.v1",
+      "hud.preset.active",
+      "hud.presets.v1",
+      "hud.speedBands.v1",
+      "hud.speedSource.v1",
+      "hud.targets.v1",
+      "hud.userItems.v1",
+      "imu.apCheck",
+      "imu.rate",
+      "imu.view",
+      "imu.window",
+      "joystick.setups.v3",
+      "layout.hud.grid",
+      "layout.hud.preview",
+      "layout.hud.shape",
+      "layout.hud.snap",
+      "layout.item",
+      "logic.controls.v1",
+      "logic.rules.v1",
+      "logic.selected",
+      "map.commercialTiles",
+      "map.customServers.v1",
+      "map.follow",
+      "map3d.camera",
+      "map3d.exaggeration",
+      "map3d.fog",
+      "map3d.ground",
+      "map3d.hud",
+      "map3d.type",
+      "map3d.waypoints",
+      "map.kindSource",
+      "map.online",
+      "map.overlay",
+      "map.overlays",
+      "map.sectional",
+      "map.type",
+      "map.view",
+      "net.migrated.v1",
+      "params.favourites",
+      "params.groupTab",
+      "params.groups",
+      "params.treeWidth",
+      "plan.clearance",
+      "plan.clickAdds",
+      "plan.colWidths",
+      "plan.columns",
+      "plan.columns.fence",
+      "plan.columns.overlay",
+      "plan.columns.rally",
+      "plan.defaultAlt",
+      "plan.defaultFenceRadius",
+      "plan.defaultFrame",
+      "plan.defaultWpRadius",
+      "plan.family",
+      "plan.fenceTool",
+      "plan.file",
+      "plan.graph",
+      "plan.hiddenCols",
+      "plan.mode",
+      "plan.rawParams",
+      "plan.surveys.v1",
+      "plan.view",
+      "plugin.panel.id",
+      "profiles.presets.v1",
+      "quick.colors",
+      "relay.config.v1",
+      "remote.plan.aside.v1",
+      "remote.plan.v1",
+      "quick.columns",
+      "quick.fields",
+      "quick.rows",
+      "screens.v1",
+      "setup.accel.autoContinue",
+      "setup.battery.cells.v1",
+      "setup.compass.autosave",
+      "setup.radio.stickMode",
+      "setup.servoStepIdx",
+      "setup.servoSteps.v1",
+      "sim.options",
+      "sim.view",
+      "speech.alerts.v1",
+      "speech.voice.v1",
+      "system.keepAwake",
+      "system.page",
+      "terrain.source",
+      "theme.current.v1",
+      "theme.presets.v1",
+      "tlog.dir",
+      "tlog.pauseLogic",
+      "tlog.record",
+      "tuning.rate",
+      "tuning.series.v1",
+      "tuning.window",
+      "ui.locked",
+      "units",
+      "units.v2",
+      "vehicle.page",
     ];
     // The Mission table's column choice: columns now show when some item uses them. LOG REVIEW's
     // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN
     // surveys and map overlays: now part of the plan, kept in its .mission file (read once into
     // it: mission/planAutosave.ts).
-    const RETIRED: string[] = ["plan.columns", "plan.columns.fence", "plan.columns.overlay", "plan.columns.rally", "plan.hiddenCols", "logReview.drawer", "logReview.split", "map.overlays", "plan.surveys.v1"];
+    const RETIRED: string[] = [
+      "plan.columns",
+      "plan.columns.fence",
+      "plan.columns.overlay",
+      "plan.columns.rally",
+      "plan.hiddenCols",
+      "logReview.drawer",
+      "logReview.split",
+      "map.overlays",
+      "plan.surveys.v1",
+    ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);
-    expect(STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)), "keys gone: users lose these settings").toEqual([]);
+    expect(
+      STORED.filter((k) => !placed.has(k) && !RETIRED.includes(k)),
+      "keys gone: users lose these settings",
+    ).toEqual([]);
   });
 });
 
@@ -133,7 +267,14 @@ describe("export and import", () => {
     // The screen list as the first computer showed it (built-ins it hadn't saved slot in after
     // the built-in before them, so MINE ends up last there too).
     expect(get("screens.v1").map((s: { id: string; label: string }) => `${s.id}:${s.label}`)).toEqual([
-      "data:FLY", "plan:PLAN", "vehicle:VEHICLE", "logReview:LOG REVIEW", "system:SYSTEM", "layout:LAYOUT", "sim:SIMULATION", "s1:MINE",
+      "data:FLY",
+      "plan:PLAN",
+      "vehicle:VEHICLE",
+      "logReview:LOG REVIEW",
+      "system:SYSTEM",
+      "layout:LAYOUT",
+      "sim:SIMULATION",
+      "s1:MINE",
     ]);
     const sent = app.commands().filter((c) => c.cmd === "logic_set_rules");
     expect((sent[sent.length - 1].args.rules as { name: string; id: string }[]).map((x) => [x.name, x.id])).toEqual([["Low battery", r.id]]);
@@ -151,9 +292,12 @@ describe("export and import", () => {
     await importAll(saved);
     expect(get(key)).toBe("reported");
 
-    const withoutMode = { format: "mcs-ui-profile", version: 1, name: "HUD", parts: [
-      { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"] },
-    ] };
+    const withoutMode = {
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "HUD",
+      parts: [{ id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"] }],
+    };
     await boot();
     await importAll(withoutMode);
     expect(get(key)).toBe("reported");
@@ -169,10 +313,15 @@ describe("export and import", () => {
     put("hud.aoaZones.v1", { green: 0, yellow: 9, red: 13 });
     put("theme.current.v1", { name: "Mine" });
     await boot();
-    const profile = { format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": {} }, knows: ["hud.layout.v1", "hud.aoaZones.v1"] },
-      { id: "theme", label: "Theme", settings: { "theme.current.v1": { name: "Theirs" } } },
-    ] };
+    const profile = {
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [
+        { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": {} }, knows: ["hud.layout.v1", "hud.aoaZones.v1"] },
+        { id: "theme", label: "Theme", settings: { "theme.current.v1": { name: "Theirs" } } },
+      ],
+    };
     await importAll(profile, ["hud"]);
     expect(get("hud.aoaZones.v1")).toBeUndefined(); // the profile's HUD had default zones
     expect(get("theme.current.v1")).toEqual({ name: "Mine" }); // not chosen
@@ -182,9 +331,12 @@ describe("export and import", () => {
     const item = (id: string, text: string) => ({ id, text });
     put("hud.userItems.v1", [item("user:a", "mine"), item("user:b", "only here")]);
     await boot();
-    const hud = (settings: object) => ({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      { id: "hud", label: "HUD layout", settings, knows: ["hud.layout.v1", "hud.userItems.v1"] },
-    ] });
+    const hud = (settings: object) => ({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [{ id: "hud", label: "HUD layout", settings, knows: ["hud.layout.v1", "hud.userItems.v1"] }],
+    });
     await importAll(hud({ "hud.userItems.v1": [item("user:a", "theirs"), item("user:c", "new")] }), ["hud"]);
     const merged = [item("user:a", "theirs"), item("user:c", "new"), item("user:b", "only here")];
     expect(get("hud.userItems.v1")).toEqual(merged);
@@ -199,9 +351,15 @@ describe("export and import", () => {
       put("hud.layout.v1", { roll: { x: 0.1, y: 0.1, scale: 2 }, "user:b": mine });
       put("hud.userItems.v1", [{ id: "user:b", text: "only here" }]);
       await boot();
-      await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
-        { id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"], ...(knowsItems ? { knowsItems } : {}) },
-      ] }, ["hud"]);
+      await importAll(
+        {
+          format: "mcs-ui-profile",
+          version: 1,
+          name: "x",
+          parts: [{ id: "hud", label: "HUD layout", settings: {}, knows: ["hud.layout.v1"], ...(knowsItems ? { knowsItems } : {}) }],
+        },
+        ["hud"],
+      );
       expect(get("hud.layout.v1")).toEqual({ "user:b": mine });
     }
   });
@@ -210,9 +368,19 @@ describe("export and import", () => {
     put("layout.flightData.v2", layout("hud", "quick~old"));
     put("quick.fields@quick~old", ["x"]);
     await boot();
-    await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true }, settings: { "layout.flightData.v2": layout("map") } },
-    ] });
+    await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [
+        {
+          id: "screen:data",
+          label: "DATA screen",
+          screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
+          settings: { "layout.flightData.v2": layout("map") },
+        },
+      ],
+    });
     expect(get("layout.flightData.v2")).toEqual(layout("map"));
     expect(get("quick.fields@quick~old")).toBeUndefined();
   });
@@ -229,7 +397,11 @@ describe("MCS defaults (built in)", () => {
     put("units.v2", { speed: "kts" });
     put("params.groups", [{ name: "G", params: ["X"] }]);
     put("conn.port", "COM7");
-    put("screens.v1", [{ id: "plan", label: "MY PLAN", icon: "⌖", kind: "workspace", builtIn: true }, { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, hidden: true }, { id: "s1", label: "MINE", icon: "◫", kind: "workspace", template: "empty" }]);
+    put("screens.v1", [
+      { id: "plan", label: "MY PLAN", icon: "⌖", kind: "workspace", builtIn: true },
+      { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true, hidden: true },
+      { id: "s1", label: "MINE", icon: "◫", kind: "workspace", template: "empty" },
+    ]);
     await boot({ rules: [rule({ name: "Mine", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] })] });
     const plan = await importAll(P.defaultsProfile());
     expect(plan.warnings).toEqual([]);
@@ -269,10 +441,15 @@ describe("parameter dictionary", () => {
   it("an import adds the files (malformed entries left out) and says how many were new", async () => {
     app = await startApp({ reply: (cmd) => (cmd === "param_docs_import" ? 1 : undefined) });
     P = await import("./profile");
-    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      // (the label an earlier build gave the part: the applied list uses this version's)
-      { id: "paramDocs", label: "Parameter descriptions (for offline use)", paramDocs: [file, { firmware: 3 }, null] },
-    ] });
+    const plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [
+        // (the label an earlier build gave the part: the applied list uses this version's)
+        { id: "paramDocs", label: "Parameter descriptions (for offline use)", paramDocs: [file, { firmware: 3 }, null] },
+      ],
+    });
     expect(plan.warnings).toEqual([]);
     const sent = app.commands().filter((c) => c.cmd === "param_docs_import");
     expect(sent.map((c) => c.args.files)).toEqual([[file]]);
@@ -314,25 +491,46 @@ describe("Actions tab presets", () => {
     put("actions.presets.v1", presets);
     await boot();
     // Newer: a tile type this version doesn't have, inside a preset.
-    const newer = { ...presets, presets: [{ ...presets.presets[0], grid: { cols: 2, rows: 1, locked: false, tiles: [{ key: "t", type: "teleport", x: 0, y: 0, w: 1, h: 1 }] } }] };
-    let plan = await importAll({ format: "mcs-ui-profile", version: 3, name: "future", parts: [{ id: "actions", label: "Actions tab", settings: { "actions.presets.v1": newer } }] });
+    const newer = {
+      ...presets,
+      presets: [{ ...presets.presets[0], grid: { cols: 2, rows: 1, locked: false, tiles: [{ key: "t", type: "teleport", x: 0, y: 0, w: 1, h: 1 }] } }],
+    };
+    let plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 3,
+      name: "future",
+      parts: [{ id: "actions", label: "Actions tab", settings: { "actions.presets.v1": newer } }],
+    });
     expect(plan.warnings).toEqual([`Actions tab: 1 Actions tile not in this version ("teleport") left out.`]);
 
     // Older (before presets): its Main comes in, the presets here stay.
     put("actions.presets.v1", presets);
     await boot();
-    plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", parts: [
-      { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": grid("Old main") }, knows: ["actions.grid.v2", "actions.altFrame"] },
-    ] });
+    plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "old",
+      parts: [{ id: "actions", label: "Actions tab", settings: { "actions.grid.v2": grid("Old main") }, knows: ["actions.grid.v2", "actions.altFrame"] }],
+    });
     expect(plan.warnings).toEqual([]);
     expect(get("actions.grid.v2").tiles[0].text).toBe("Old main");
     expect(get("actions.presets.v1")).toEqual(presets);
 
     // Made where there were no presets (it knew the setting): none here either.
     await boot();
-    await importAll({ format: "mcs-ui-profile", version: 1, name: "none", parts: [
-      { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": grid("Only main") }, knows: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame"] },
-    ] });
+    await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "none",
+      parts: [
+        {
+          id: "actions",
+          label: "Actions tab",
+          settings: { "actions.grid.v2": grid("Only main") },
+          knows: ["actions.grid.v2", "actions.presets.v1", "actions.altFrame"],
+        },
+      ],
+    });
     expect(get("actions.presets.v1")).toBeUndefined();
   });
 });
@@ -374,22 +572,62 @@ describe("your buttons / switches on the Actions tab", () => {
 
     // With Logic functions too: the same button (same id), so the tile is it.
     expect((await importAll(both)).warnings).toEqual([]);
-    expect(app.commands().filter((c) => c.cmd === "logic_set_controls").slice(-1)[0].args.controls).toEqual([cam]);
+    expect(
+      app
+        .commands()
+        .filter((c) => c.cmd === "logic_set_controls")
+        .slice(-1)[0].args.controls,
+    ).toEqual([cam]);
   });
 });
 
 describe("profiles from another version", () => {
   it("a newer MCS's parts, settings, panels, HUD elements, tiles and buttons: the rest comes in, each is named", async () => {
     const plan = await importAll({
-      format: "mcs-ui-profile", version: 3, name: "future", app: { version: "9.0.0" },
+      format: "mcs-ui-profile",
+      version: 3,
+      name: "future",
+      app: { version: "9.0.0" },
       parts: [
         { id: "radar", label: "Weather radar", settings: { "radar.colors": [1] } },
-        { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 1, hidden: true }, warpGauge: {} }, "hud.sparkles": true } },
-        { id: "actions", label: "Actions tab", settings: { "actions.grid.v2": { cols: 2, rows: 1, locked: false, tiles: [{ key: "a", type: "arm", x: 0, y: 0, w: 1, h: 1 }, { key: "b", type: "teleport", x: 1, y: 0, w: 1, h: 1 }] } } },
-        { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "hold", holdMs: 2000 }, launchMissiles: { mode: "dialog", holdMs: 0 } } } },
+        {
+          id: "hud",
+          label: "HUD layout",
+          settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 1, hidden: true }, warpGauge: {} }, "hud.sparkles": true },
+        },
+        {
+          id: "actions",
+          label: "Actions tab",
+          settings: {
+            "actions.grid.v2": {
+              cols: 2,
+              rows: 1,
+              locked: false,
+              tiles: [
+                { key: "a", type: "arm", x: 0, y: 0, w: 1, h: 1 },
+                { key: "b", type: "teleport", x: 1, y: 0, w: 1, h: 1 },
+              ],
+            },
+          },
+        },
+        {
+          id: "confirm",
+          label: "Confirmations",
+          settings: { "confirm.styles.v1": { arm: { mode: "hold", holdMs: 2000 }, launchMissiles: { mode: "dialog", holdMs: 0 } } },
+        },
         { id: "units", label: "Units", settings: { "units.v2": { speed: "machs", alt: "ft" } } },
-        { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true }, settings: { "layout.flightData.v2": layout("hud", "radarPanel"), "radar.zoom@radarPanel~1": 3 } },
-        { id: "screen:cockpit", label: "COCKPIT screen", screen: { id: "cockpit", label: "COCKPIT", icon: "◆", kind: "workspace", builtIn: true }, settings: {} },
+        {
+          id: "screen:data",
+          label: "DATA screen",
+          screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
+          settings: { "layout.flightData.v2": layout("hud", "radarPanel"), "radar.zoom@radarPanel~1": 3 },
+        },
+        {
+          id: "screen:cockpit",
+          label: "COCKPIT screen",
+          screen: { id: "cockpit", label: "COCKPIT", icon: "◆", kind: "workspace", builtIn: true },
+          settings: {},
+        },
       ],
     });
     expect(plan.warnings).toEqual([
@@ -413,10 +651,20 @@ describe("profiles from another version", () => {
     put("actions.grid.v2", { cols: 3, rows: 3, locked: true, tiles: [] });
     put("layout.plan.v4", layout("planMap"));
     await boot();
-    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", parts: [
-      { id: "actions", label: "Actions tab", settings: { "actions.grid.v1": { cols: 4, rows: 4, tiles: [] } } },
-      { id: "screen:plan", label: "PLAN screen", screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true }, settings: { "layout.plan.v3": layout("waypoints") } },
-    ] });
+    const plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "old",
+      parts: [
+        { id: "actions", label: "Actions tab", settings: { "actions.grid.v1": { cols: 4, rows: 4, tiles: [] } } },
+        {
+          id: "screen:plan",
+          label: "PLAN screen",
+          screen: { id: "plan", label: "PLAN", icon: "⌖", kind: "workspace", builtIn: true },
+          settings: { "layout.plan.v3": layout("waypoints") },
+        },
+      ],
+    });
     expect(plan.warnings).toEqual([
       `Actions tab: "actions.grid.v1" was saved in an older format this version can't read; yours is kept.`,
       `PLAN screen: its layout was saved in an older format this version can't read; the screen keeps its current layout.`,
@@ -432,9 +680,17 @@ describe("profiles from another version", () => {
     const profile = P.buildProfile("Mine", new Set(["screen:data", "hud", "units"]));
     const part = (id: string) => profile.parts.find((p) => p.id === id)!;
     expect(part("screen:data").knows).toEqual([
-      "layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced",
-      "quick.fields", "quick.columns", "quick.rows", "quick.colors",
-      "quick.fields@quick~a1", "quick.columns@quick~a1", "quick.rows@quick~a1", "quick.colors@quick~a1",
+      "layout.flightData.v2",
+      "layout.flightData.hudAspect",
+      "layout.flightData.introduced",
+      "quick.fields",
+      "quick.columns",
+      "quick.rows",
+      "quick.colors",
+      "quick.fields@quick~a1",
+      "quick.columns@quick~a1",
+      "quick.rows@quick~a1",
+      "quick.colors@quick~a1",
     ]);
     expect(part("hud").knows).toContain("hud.aoaZones.v1");
     expect(part("hud").knowsItems?.["hud.layout.v1"]).toContain("roll");
@@ -451,19 +707,39 @@ describe("profiles from another version", () => {
     put("units.v2", { speed: "kts", alt: "ft", vspeed: "ft/min" });
     put("confirm.styles.v1", { arm: { mode: "hold", holdMs: 2000 }, safety: { mode: "none", holdMs: 0 } });
     await boot();
-    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "old", app: { version: "0.0.1" }, parts: [
-      { id: "screen:data", label: "DATA screen", screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
-        settings: { "layout.flightData.v2": layout("hud", "quick", "messages"), "quick.fields": ["speed"] },
-        knows: ["layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced", "quick.fields", "quick.columns", "quick.rows"] },
-      // That MCS knew the roll and aoa elements, not battery; it had aoa at its default place.
-      { id: "hud", label: "HUD layout", settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 3 } } },
-        knows: ["hud.layout.v1"], knowsItems: { "hud.layout.v1": ["roll", "aoa"] } },
-      // It knew speed and alt (alt in a unit this version doesn't have), not vspeed.
-      { id: "units", label: "Units", settings: { "units.v2": { speed: "mph", alt: "furlongs" } },
-        knows: ["units.v2"], knowsItems: { "units.v2": ["speed", "alt"] } },
-      // Written before profiles listed what they knew: merged item by item.
-      { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "dialog", holdMs: 0 } } } },
-    ] });
+    const plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "old",
+      app: { version: "0.0.1" },
+      parts: [
+        {
+          id: "screen:data",
+          label: "DATA screen",
+          screen: { id: "data", label: "DATA", icon: "✈", kind: "workspace", builtIn: true },
+          settings: { "layout.flightData.v2": layout("hud", "quick", "messages"), "quick.fields": ["speed"] },
+          knows: ["layout.flightData.v2", "layout.flightData.hudAspect", "layout.flightData.introduced", "quick.fields", "quick.columns", "quick.rows"],
+        },
+        // That MCS knew the roll and aoa elements, not battery; it had aoa at its default place.
+        {
+          id: "hud",
+          label: "HUD layout",
+          settings: { "hud.layout.v1": { roll: { x: 0.5, y: 0.5, scale: 3 } } },
+          knows: ["hud.layout.v1"],
+          knowsItems: { "hud.layout.v1": ["roll", "aoa"] },
+        },
+        // It knew speed and alt (alt in a unit this version doesn't have), not vspeed.
+        {
+          id: "units",
+          label: "Units",
+          settings: { "units.v2": { speed: "mph", alt: "furlongs" } },
+          knows: ["units.v2"],
+          knowsItems: { "units.v2": ["speed", "alt"] },
+        },
+        // Written before profiles listed what they knew: merged item by item.
+        { id: "confirm", label: "Confirmations", settings: { "confirm.styles.v1": { arm: { mode: "dialog", holdMs: 0 } } } },
+      ],
+    });
     expect(plan.warnings).toEqual([`Units: alt in "furlongs" isn't in this version; yours is kept.`]);
     // DATA: the profile's layout and Quick fields; the Quick colors it didn't know stay.
     expect(get("layout.flightData.v2")).toEqual(layout("hud", "quick", "messages"));
@@ -496,15 +772,34 @@ describe("profiles from another version", () => {
   });
 
   it("a logic function using an action this version lacks comes in switched off, and is named", async () => {
-    const plan = await importAll({ format: "mcs-ui-profile", version: 1, name: "x", parts: [
-      { id: "logic", label: "Logic functions", logic: { controls: [], rules: [
-        rule({ name: "Ok", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] }),
-        rule({ name: "Future", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {}), { id: "z", kind: "deployChute" as never, when: "start", params: {} }] }),
-      ] } },
-    ] });
+    const plan = await importAll({
+      format: "mcs-ui-profile",
+      version: 1,
+      name: "x",
+      parts: [
+        {
+          id: "logic",
+          label: "Logic functions",
+          logic: {
+            controls: [],
+            rules: [
+              rule({ name: "Ok", conditions: [cond("armed", "is", [true])], actions: [act("rtl", {})] }),
+              rule({
+                name: "Future",
+                conditions: [cond("armed", "is", [true])],
+                actions: [act("rtl", {}), { id: "z", kind: "deployChute" as never, when: "start", params: {} }],
+              }),
+            ],
+          },
+        },
+      ],
+    });
     expect(plan.warnings).toEqual([`Logic function "Future" uses action "deployChute", not in this version: it comes in switched off, without it.`]);
     const rules = app.engine.rulesStore.get();
-    expect(rules.map((r) => [r.name, r.enabled, r.actions.length])).toEqual([["Ok", true, 1], ["Future", false, 1]]);
+    expect(rules.map((r) => [r.name, r.enabled, r.actions.length])).toEqual([
+      ["Ok", true, 1],
+      ["Future", false, 1],
+    ]);
   });
 
   it("refuses what isn't a profile", () => {

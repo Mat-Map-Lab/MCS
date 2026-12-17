@@ -12,8 +12,9 @@ import { MODULES } from "../panels/registry";
 import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
-import { DEMO, PLANNER, WEB } from "../core/platform";
-import { notInDemoPanel } from "./NotInDemo";
+import { DEMO, PLANNER, REMOTE, WEB } from "../core/platform";
+import { RemoteBar } from "../remote/RemoteBar";
+import { notInDemoPanel, onThePcPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
@@ -41,9 +42,12 @@ const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.Vehicl
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
 const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
 // The web demo lists LOG REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
+// A browser showing a PC's MCS too: the PC has one open log (src-tauri/src/remote/policy.rs).
 const LogReview = DEMO
   ? notInDemoPanel("LOG REVIEW")
-  : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
+  : REMOTE
+    ? onThePcPanel("LOG REVIEW")
+    : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
@@ -58,7 +62,10 @@ function useAppliedProfileNote() {
     appliedNoteStore.set(note);
     setSetting("layout.item", "profiles");
     screenStore.set("layout");
-    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
+    logMessage(
+      `Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`,
+      note.warnings.length ? 4 : 6,
+    );
   }, []);
 }
 
@@ -68,8 +75,7 @@ function useUncaughtErrorLog() {
     const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
     const onError = (e: ErrorEvent) =>
       // Chromium reports a resize that took more than one frame as an error; nothing failed.
-      !/^ResizeObserver loop/.test(e.message) &&
-      write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
+      !/^ResizeObserver loop/.test(e.message) && write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
     const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
@@ -135,7 +141,10 @@ export function App() {
   }, []);
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
-    api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
+    api
+      .startupScreen()
+      .then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s))
+      .catch(() => {});
   }, []);
   // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it.
   useEffect(() => {
@@ -165,15 +174,26 @@ export function App() {
         <div className="brand">MCS</div>
         {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
-          {!WEB && <NetworkIndicator />}
+          {/* A web browser on another device: the PC's online mode is set there. */}
+          {!WEB && !REMOTE && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
-          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined} />
+          <SettingsMenu
+            workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined}
+          />
           {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
-        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
+        {PLANNER ? (
+          <WebPlannerBar />
+        ) : (
+          <>
+            {DEMO && <DemoBar />}
+            {REMOTE && <RemoteBar />}
+            <ConnectionControls />
+          </>
+        )}
       </header>
-      {!WEB && <NetworkAsk />}
+      {!WEB && !REMOTE && <NetworkAsk />}
       <main className="screens">
         {screens
           .filter((s) => s.kind === "workspace" && visited.has(s.id))
@@ -186,9 +206,7 @@ export function App() {
           .filter((id) => visited.has(id))
           .map((id) => (
             <div key={id} className="screen" style={show(id)}>
-              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>
-                {id === "system" ? <SystemView /> : <LayoutView />}
-              </PanelErrorBoundary>
+              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>{id === "system" ? <SystemView /> : <LayoutView />}</PanelErrorBoundary>
             </div>
           ))}
         {visited.has("logReview") && (
