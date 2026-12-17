@@ -30,7 +30,7 @@ use tokio::sync::{Notify, Semaphore, watch};
 use mcs_vehicle::relay::RelayAccess;
 
 use super::policy::{self, Need};
-use super::{EpShared, Session, Subscriber, watcher};
+use super::{EpShared, MAX_SESSION_FILES, Session, Subscriber, watcher};
 
 type Out = Response<BoxBody<Bytes, Infallible>>;
 
@@ -237,12 +237,16 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
     }
     if cmd == "watch_sources" {
         let ids = args.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
-        ep.host.watch_sources(&watcher(s.id), ids);
-        // Ended meanwhile (its sources were dropped then): dropped again.
-        if !s.live() {
-            ep.host.watch_sources(&watcher(s.id), Vec::new());
-        }
-        return json(200, json!({ "ok": null }));
+        return match s.while_live(|| ep.host.watch_sources(&watcher(s.id), ids)) {
+            Some(()) => json(200, json!({ "ok": null })),
+            None => json(401, json!({ "err": "not paired" })),
+        };
+    }
+    // A file written in its folder: only while it has room.
+    let text = args.get("text").and_then(Value::as_str).map_or(0, |t| t.len() as u64);
+    if policy::writes_a_file(&cmd) && !s.room_for(text) {
+        s.refused.fetch_add(1, Ordering::Relaxed);
+        return json(200, json!({ "err": "this browser's files on the MCS PC are full: download or remove some, or sign out and pair again" }));
     }
     let mut args = args;
     if need == Some(Need::Read) && ep.access() == RelayAccess::Monitor {
@@ -256,7 +260,9 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         s.commands.fetch_add(1, Ordering::Relaxed);
     }
     let (tx, rx) = tokio::sync::oneshot::channel();
-    ep.host.invoke(cmd, args, Box::new(move |r| drop(tx.send(r))));
+    if s.while_live(|| ep.host.invoke(cmd, args, Box::new(move |r| drop(tx.send(r))))).is_none() {
+        return json(401, json!({ "err": "not paired" }));
+    }
     match rx.await {
         Ok(Ok(v)) => json(200, json!({ "ok": v })),
         Ok(Err(e)) => json(200, json!({ "err": e })),
@@ -386,6 +392,7 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
     };
     let mut body = req.into_body();
     let mut written = 0u64;
+    let room = MAX_SESSION_FILES.saturating_sub(s.stored());
     loop {
         let frame = match tokio::time::timeout(UPLOAD_IDLE, body.frame()).await {
             Ok(Some(Ok(frame))) => frame,
@@ -394,8 +401,11 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         };
         if let Some(data) = frame.data_ref() {
             written += data.len() as u64;
-            if written > MAX_UPLOAD || !s.store(data.len() as u64) {
+            if written > MAX_UPLOAD {
                 return fail(413, "the file is too large for MCS to take from a browser");
+            }
+            if written > room {
+                return fail(413, "this browser's files on the MCS PC are full: download or remove some, or sign out and pair again");
             }
             if file.write_all(data).is_err() {
                 return fail(500, "MCS couldn't keep the file");

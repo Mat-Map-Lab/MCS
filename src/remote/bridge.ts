@@ -114,8 +114,18 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
    *  doesn't mark the plan saved). */
   async function downloadWritten(cmd: string, args: Args) {
     const path = args[WRITES[cmd] ?? ""];
-    const s = state.session;
-    if (typeof path !== "string" || !s || !path.startsWith(s.dir + s.sep) || path.slice(s.dir.length + 1).includes(s.sep)) return;
+    if (typeof path !== "string") return;
+    // Its folder is needed to tell: asked for now if MCS hasn't said yet (a write it can't place
+    // fails rather than passing as saved).
+    let s = state.session;
+    if (!s) {
+      try {
+        s = await askSession();
+      } catch {
+        throw "MCS wrote the file, but this browser couldn't reach it to download it: nothing was saved here";
+      }
+    }
+    if (!path.startsWith(s.dir + s.sep) || path.slice(s.dir.length + 1).includes(s.sep)) return;
     const name = path.split(/[\\/]/).pop() ?? "file";
     let blob: Blob;
     try {

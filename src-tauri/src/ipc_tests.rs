@@ -63,6 +63,7 @@ fn app() -> (App<MockRuntime>, WebviewWindow<MockRuntime>, Arc<Hub>, u16) {
             super::graph_samples,
             super::named_values,
             super::link_status,
+            super::connect,
             super::relay_configure,
             super::relay_status,
             super::arm,
@@ -583,6 +584,64 @@ fn a_web_browser_runs_the_screens_commands_through_the_ipc() {
     });
     assert!(heard, "{seen}");
     assert!(seen.contains(r#""event":"gcs-message""#), "{seen}");
+    invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
+}
+
+/// A browser with control plays back a telemetry log it sent, through the real app (not one of
+/// the PC's: a path outside its folder is refused before anything opens).
+#[test]
+fn a_web_browser_plays_back_a_log_it_sent_and_no_other() {
+    use std::io::{Read, Write};
+    let (app, webview, hub, _port) = app();
+    app.state::<Arc<super::remote::Remote>>().set_host(Arc::new(super::remote::AppHost {
+        app: app.handle().clone(),
+        tiles: Box::new(|_| tauri::http::Response::builder().status(404).body(Vec::new()).unwrap()),
+    }));
+    let config = json!({ "config": { "enabled": true, "endpoints": [{
+        "id": "w", "enabled": true, "access": "control", "answerReads": false, "allowedIps": [],
+        "transport": { "kind": "web", "port": 0, "localOnly": true },
+    }]}});
+    let status = invoke(&webview, "relay_configure", config).unwrap();
+    let web_port = status["endpoints"][0]["localPort"].as_u64().unwrap() as u16;
+    let code = status["endpoints"][0]["pairingCode"].as_str().unwrap().to_string();
+    let page = ("X-MCS-Remote", "1");
+    let (_, head, _) = http(web_port, "POST", "/mcs/pair", &[page], &json!({ "code": code }).to_string());
+    let cookie = head.lines().find_map(|l| l.strip_prefix("set-cookie: ").or_else(|| l.strip_prefix("Set-Cookie: "))).unwrap().split(';').next().unwrap().to_string();
+
+    // A short log: a plane's heartbeats, a tenth of a second apart.
+    let mut log = Vec::new();
+    let header = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
+    let beat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+        mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+        ..Default::default()
+    });
+    for i in 0..50u64 {
+        log.extend(mcs_vehicle::tlog::encode(1_700_000_000_000_000 + i * 100_000, &MavHeader { sequence: i as u8, ..header }, &beat));
+    }
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", web_port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+    write!(s, "POST /mcs/upload?name=flight.tlog HTTP/1.1\r\nHost: 127.0.0.1:{web_port}\r\nX-MCS-Remote: 1\r\nCookie: {cookie}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", log.len()).unwrap();
+    s.write_all(&log).unwrap();
+    let mut out = String::new();
+    let _ = s.read_to_string(&mut out);
+    let uploaded: Value = serde_json::from_str(out.split_once("\r\n\r\n").unwrap().1).unwrap();
+    let path = uploaded["path"].as_str().expect("the log's path on the PC").to_string();
+
+    let browser = |args: Value| {
+        let (s, _, body) = http(web_port, "POST", "/mcs/invoke", &[page, ("Cookie", &cookie)], &json!({ "cmd": "connect", "args": args }).to_string());
+        (s, serde_json::from_str::<Value>(&body).unwrap_or(Value::Null))
+    };
+    let outside = std::env::temp_dir().join(format!("mcs-ipc-private-{}.tlog", std::process::id()));
+    std::fs::write(&outside, &log).unwrap();
+    assert_eq!(browser(json!({ "config": { "kind": "tlog", "path": outside } })).0, 403, "one of the PC's logs");
+    assert!(!hub.link_status().playback);
+    let (s, answer) = browser(json!({ "config": { "kind": "tlog", "path": path } }));
+    assert_eq!((s, answer.get("err")), (200, None), "{answer}");
+    assert!(hub.link_status().playback, "the log it sent plays back");
+    assert!(wait_until(Duration::from_secs(5), || hub.vehicle_target(7).is_ok()), "the logged plane never appeared");
+    hub.disconnect();
+    let _ = std::fs::remove_file(&outside);
     invoke(&webview, "relay_configure", json!({ "config": { "enabled": false, "endpoints": [] } })).unwrap();
 }
 

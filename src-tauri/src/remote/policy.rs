@@ -120,6 +120,12 @@ pub fn refused_args(cmd: &str, args: &Value) -> Option<String> {
         .then(|| "a SITL program of your own, and extra arguments, are set on the MCS PC itself".into())
 }
 
+/// Commands that write a file (in a browser's folder, `path_args`): refused once its folder is
+/// full (`MAX_SESSION_FILES`).
+pub fn writes_a_file(cmd: &str) -> bool {
+    matches!(cmd, "plan_save_file" | "plan_export" | "mission_save_file" | "params_save_file" | "text_file_write" | "ftp_download")
+}
+
 /// Commands that never show what came from the link: the ones a browser may still run while a
 /// telemetry log plays back (it isn't shared). `link_status` is answered without the log.
 pub fn without_the_link(cmd: &str) -> bool {

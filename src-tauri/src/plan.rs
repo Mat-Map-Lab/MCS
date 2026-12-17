@@ -63,10 +63,11 @@ async fn transfer<T: Send + 'static>(
     state: &AppState,
     op: TransferOp,
     kind: MissionKind,
-    f: impl FnOnce(&mcs_vehicle::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
+    f: impl FnOnce(&mcs_vehicle::hub::Hub, u64, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
     // The link it was asked on: another opened while it waited and the same system id may be
-    // another vehicle, so it isn't run.
+    // another vehicle, so it isn't run; once running, every message goes out on that link only
+    // (`mission::download_on` / `upload_on`).
     let link = state.hub.link_id();
     take_turn(&state.mission_busy, TRANSFER_WAIT).await?;
     if state.hub.link_id() != link {
@@ -79,7 +80,7 @@ async fn transfer<T: Send + 'static>(
         let progress = |done, total| {
             crate::emit_ui(&app, TransferProgress { op, kind, done, total });
         };
-        f(&hub, &progress)
+        f(&hub, link, &progress)
     })
     .await
     .map_err(|e| e.to_string());
@@ -99,7 +100,7 @@ pub async fn mission_download(
     sysid: u8,
     kind: MissionKind,
 ) -> Result<Mission, String> {
-    transfer(app, &state, TransferOp::Download, kind, move |hub, p| mission::download(hub, sysid, kind, p)).await
+    transfer(app, &state, TransferOp::Download, kind, move |hub, link, p| mission::download_on(hub, link, sysid, kind, p)).await
 }
 
 #[tauri::command]
@@ -110,7 +111,7 @@ pub async fn mission_upload(
     kind: MissionKind,
     mission: Mission,
 ) -> Result<(), String> {
-    transfer(app, &state, TransferOp::Upload, kind, move |hub, p| mission::upload(hub, sysid, kind, &mission, p)).await
+    transfer(app, &state, TransferOp::Upload, kind, move |hub, link, p| mission::upload_on(hub, link, sysid, kind, &mission, p)).await
 }
 
 /// New target altitude only (Actions tab "Change Altitude"): meters in `frame` (3 relative to

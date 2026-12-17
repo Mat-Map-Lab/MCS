@@ -161,6 +161,22 @@ fn upload_then_download_round_trips() {
     assert_eq!(back, mission);
 }
 
+/// A transfer asked for on a link that is no longer the open one sends nothing (the same system
+/// id on the new link may be another vehicle).
+#[test]
+fn a_transfer_for_a_link_no_longer_open_sends_nothing() {
+    let (hub, lists) = setup();
+    let gone = hub.link_id().wrapping_add(1);
+    let mission = Mission { home: Some(MissionItem::home(-35.36, 149.16, 584.0)), items: vec![wp(-35.359, 149.164, 100.0)] };
+    let err = mission::upload_on(&hub, gone, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap_err();
+    assert!(err.contains("link changed"), "{err}");
+    assert!(mission::download_on(&hub, gone, SYSID, MissionKind::Mission, &|_, _| {}).unwrap_err().contains("link changed"));
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!lists.lock().unwrap().contains_key(&(MavMissionType::MAV_MISSION_TYPE_MISSION as u8)), "nothing reached the vehicle");
+    // On its own link, as before.
+    mission::upload_on(&hub, hub.link_id(), SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
+}
+
 #[test]
 fn fence_and_rally_are_separate_lists_without_home() {
     let (hub, lists) = setup();

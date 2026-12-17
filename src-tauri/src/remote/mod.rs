@@ -240,20 +240,32 @@ struct Session {
     ended: AtomicBool,
     /// Its event streams, closed when it is disconnected (each leaves the list when it ends).
     streams: Mutex<Vec<Arc<Subscriber>>>,
-    /// Bytes its uploads wrote (at most [`MAX_SESSION_FILES`]).
-    stored: AtomicU64,
+    /// Held (shared) while something it asked for is handed to MCS, and (alone) while it is
+    /// ended: so nothing it asked for runs once Disconnect has returned.
+    gate: RwLock<()>,
 }
 
 impl Session {
-    /// Not disconnected (or left): checked again just before anything it asked for runs, since
-    /// the PC may disconnect it while its request is still arriving.
+    /// Not disconnected (or left).
     fn live(&self) -> bool {
         !self.ended.load(Ordering::SeqCst)
     }
 
-    /// Room for `bytes` more of its files: taken, or false.
-    fn store(&self, bytes: u64) -> bool {
-        self.stored.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(bytes).filter(|&t| t <= MAX_SESSION_FILES)).is_ok()
+    /// `f` (handing something it asked for to MCS) if it is still live, with its end held off
+    /// meanwhile; None: it has ended (the PC may disconnect it while its request is arriving).
+    fn while_live<T>(&self, f: impl FnOnce() -> T) -> Option<T> {
+        let _held = self.gate.read().unwrap();
+        self.live().then(f)
+    }
+
+    /// What its folder holds now (its uploads and the files commands wrote for it).
+    fn stored(&self) -> u64 {
+        std::fs::read_dir(&self.dir).map(|d| d.filter_map(|e| e.ok()?.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum()).unwrap_or(0)
+    }
+
+    /// Room for `more` bytes in its folder (at most [`MAX_SESSION_FILES`] in all).
+    fn room_for(&self, more: u64) -> bool {
+        self.stored().saturating_add(more) <= MAX_SESSION_FILES
     }
 }
 
@@ -356,7 +368,7 @@ impl EpShared {
             refused: AtomicU64::new(0),
             ended: AtomicBool::new(false),
             streams: Mutex::default(),
-            stored: AtomicU64::new(0),
+            gate: RwLock::default(),
         });
         self.sessions.lock().unwrap().push(session.clone());
         log::info!("gcs relay {}: a browser paired ({:?})", self.label, self.access());
@@ -372,7 +384,11 @@ impl EpShared {
 
     /// A session over: its streams closed, its sources and files dropped.
     fn end(&self, session: &Session) {
-        session.ended.store(true, Ordering::SeqCst);
+        {
+            // Waits for anything it asked for that is being handed to MCS right now.
+            let _alone = session.gate.write().unwrap();
+            session.ended.store(true, Ordering::SeqCst);
+        }
         for s in session.streams.lock().unwrap().drain(..) {
             s.close();
         }

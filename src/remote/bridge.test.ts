@@ -164,6 +164,25 @@ describe("web browser bridge", () => {
     await expect(invoke("plan_save_file", { path, plan: {} })).rejects.toMatch(/couldn't download/);
   });
 
+  it("a file written before MCS said where its folder is: asked for then, and downloaded (or the save fails)", async () => {
+    let down = true;
+    const flaky = ((url: string, init?: RequestInit) => (down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init))) as typeof fetch;
+    installBridge(flaky, FakeEventSource as unknown as typeof EventSource);
+    await settle();
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const clicks: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      clicks.push(this.download);
+    });
+    // An uploaded file saved again (no save dialog), the session still unknown and MCS unreachable.
+    const uploaded = `${SESSION.dir}\\field.mission`;
+    await expect(invoke("plan_save_file", { path: uploaded, plan: {} })).rejects.toMatch(/nothing was saved here/);
+    down = false;
+    await invoke("plan_save_file", { path: uploaded, plan: {} });
+    expect(clicks).toEqual(["field.mission"]);
+  });
+
   it("a save dialog works once MCS answers, after a first try that didn't reach it", async () => {
     let down = true;
     const flaky = ((url: string, init?: RequestInit) => (down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init))) as typeof fetch;
