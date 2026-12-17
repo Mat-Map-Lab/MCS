@@ -24,7 +24,11 @@ fn hub_discovers_vehicle_and_sends_commands() {
     let port = listen(&hub);
 
     let vehicle = Arc::new(fake_vehicle(port));
-    let h = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 7,
+        component_id: 1,
+        sequence: 0,
+    };
 
     // Vehicle side: record what the GCS sends us.
     let received: Arc<Mutex<Vec<MavMessage>>> = Arc::default();
@@ -43,20 +47,26 @@ fn hub_discovers_vehicle_and_sends_commands() {
 
     let send_burst = || {
         vehicle
-            .send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                custom_mode: 10, // Auto
-                mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
-                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
-                system_status: apm::MavState::MAV_STATE_STANDBY,
-                mavlink_version: 3,
-            }))
+            .send(
+                &h,
+                &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                    custom_mode: 10, // Auto
+                    mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
+                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                    base_mode: MavModeFlag::MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+                    system_status: apm::MavState::MAV_STATE_STANDBY,
+                    mavlink_version: 3,
+                }),
+            )
             .unwrap();
         vehicle
-            .send(&h, &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
-                roll: 10f32.to_radians(),
-                ..Default::default()
-            }))
+            .send(
+                &h,
+                &MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
+                    roll: 10f32.to_radians(),
+                    ..Default::default()
+                }),
+            )
             .unwrap();
     };
 
@@ -86,41 +96,55 @@ fn hub_discovers_vehicle_and_sends_commands() {
     assert!(
         wait_for(Duration::from_secs(3), || {
             send_burst();
-            received.lock().unwrap().iter().any(|m| matches!(m,
+            received.lock().unwrap().iter().any(|m| {
+                matches!(m,
                 MavMessage::PARAM_REQUEST_READ(r) if r.target_system == 7 && r.param_index == -1
-                    && r.param_id.to_str().is_ok_and(|s| s == "TECS_SYNAIRSPEED")))
+                    && r.param_id.to_str().is_ok_and(|s| s == "TECS_SYNAIRSPEED"))
+            })
         }),
         "TECS_SYNAIRSPEED not asked for"
     );
     assert!(!received.lock().unwrap().iter().any(|m| matches!(m, MavMessage::PARAM_REQUEST_LIST(_))));
     let read_started = Instant::now(); // a MAVFTP read begun before the vehicle answers
     vehicle
-        .send(&h, &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
-            param_id: "TECS_SYNAIRSPEED".into(),
-            param_value: 1.0,
-            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
-            ..Default::default()
-        }))
+        .send(
+            &h,
+            &MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: "TECS_SYNAIRSPEED".into(),
+                param_value: 1.0,
+                param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+                ..Default::default()
+            }),
+        )
         .unwrap();
     vehicle.send(&h, &MavMessage::SYS_STATUS(apm::SYS_STATUS_DATA::default())).unwrap();
     assert!(
         wait_for(Duration::from_secs(2), || {
-            hub.snapshot().vehicles.iter().any(|v| v.sysid == 7 && v.airspeed_source == Some(AirspeedSource::Synthetic))
+            hub.snapshot()
+                .vehicles
+                .iter()
+                .any(|v| v.sysid == 7 && v.airspeed_source == Some(AirspeedSource::Synthetic))
         }),
         "airspeed source never became synthetic"
     );
 
     // A bulk read (MAVFTP) sets TECS_SYNAIRSPEED without a PARAM_VALUE, from the current link and autopilot only.
-    let bulk_value = || vec![apm::PARAM_VALUE_DATA {
-        param_id: "TECS_SYNAIRSPEED".into(),
-        param_value: 0.0,
-        param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
-        ..Default::default()
-    }];
+    let bulk_value = || {
+        vec![apm::PARAM_VALUE_DATA {
+            param_id: "TECS_SYNAIRSPEED".into(),
+            param_value: 0.0,
+            param_type: apm::MavParamType::MAV_PARAM_TYPE_INT8,
+            ..Default::default()
+        }]
+    };
     let link = hub.link_status().link;
     let source = || hub.snapshot().vehicles.into_iter().find(|v| v.sysid == 7).unwrap().airspeed_source;
     hub.remember_params(link, read_started, 7, 1, bulk_value());
-    assert_eq!(source(), Some(AirspeedSource::Synthetic), "a read started before the vehicle reported keeps the newer value");
+    assert_eq!(
+        source(),
+        Some(AirspeedSource::Synthetic),
+        "a read started before the vehicle reported keeps the newer value"
+    );
     hub.remember_params(link + 1, Instant::now(), 7, 1, bulk_value());
     assert_eq!(source(), Some(AirspeedSource::Synthetic), "stale link");
     hub.remember_params(link, Instant::now(), 7, 2, bulk_value());
@@ -134,42 +158,59 @@ fn hub_discovers_vehicle_and_sends_commands() {
     hub.arm(7, true, false).unwrap();
     assert!(
         wait_for(Duration::from_secs(2), || {
-            received.lock().unwrap().iter().any(|m| matches!(m,
+            received.lock().unwrap().iter().any(|m| {
+                matches!(m,
                 MavMessage::COMMAND_LONG(c) if c.command == MavCmd::MAV_CMD_COMPONENT_ARM_DISARM
-                    && c.target_system == 7 && c.param1 == 1.0))
+                    && c.target_system == 7 && c.param1 == 1.0)
+            })
         }),
         "arm command not received"
     );
 
     // Status text arrives as an event.
     vehicle
-        .send(&h, &MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
-            severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
-            text: "Hello GCS".into(),
-            ..Default::default()
-        }))
+        .send(
+            &h,
+            &MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
+                text: "Hello GCS".into(),
+                ..Default::default()
+            }),
+        )
         .unwrap();
     assert!(wait_for(Duration::from_secs(2), || {
-        events.lock().unwrap().iter().any(
-            |e| matches!(e, HubEvent::StatusText(s) if s.text == "Hello GCS" && s.severity == 4),
-        )
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, HubEvent::StatusText(s) if s.text == "Hello GCS" && s.severity == 4))
     }));
 
     // ADS-B traffic the vehicle forwards (from another component, its receiver) is kept per
     // aircraft, in SI.
-    let adsb = MavHeader { system_id: 7, component_id: 156, sequence: 0 };
+    let adsb = MavHeader {
+        system_id: 7,
+        component_id: 156,
+        sequence: 0,
+    };
     vehicle
-        .send(&adsb, &MavMessage::ADSB_VEHICLE(apm::ADSB_VEHICLE_DATA {
-            ICAO_address: 0xA46D4E,
-            lat: 398_000_000,
-            lon: -760_500_000,
-            altitude: 3_048_000,
-            flags: apm::AdsbFlags::ADSB_FLAGS_VALID_COORDS | apm::AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE,
-            ..Default::default()
-        }))
+        .send(
+            &adsb,
+            &MavMessage::ADSB_VEHICLE(apm::ADSB_VEHICLE_DATA {
+                ICAO_address: 0xA46D4E,
+                lat: 398_000_000,
+                lon: -760_500_000,
+                altitude: 3_048_000,
+                flags: apm::AdsbFlags::ADSB_FLAGS_VALID_COORDS | apm::AdsbFlags::ADSB_FLAGS_VALID_ALTITUDE,
+                ..Default::default()
+            }),
+        )
         .unwrap();
     assert!(
-        wait_for(Duration::from_secs(2), || hub.traffic().iter().any(|a| a.icao == 0xA46D4E && a.altitude == Some(3048.0))),
+        wait_for(Duration::from_secs(2), || hub
+            .traffic()
+            .iter()
+            .any(|a| a.icao == 0xA46D4E && a.altitude == Some(3048.0))),
         "ADS-B aircraft not in the hub's traffic"
     );
 
@@ -188,10 +229,26 @@ fn hub_lists_components_and_targets_their_parameters() {
     let hub = Arc::new(Hub::new(|_| {}));
     let port = listen(&hub);
     let vehicle = Arc::new(fake_vehicle(port));
-    let autopilot = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
-    let adsb = MavHeader { system_id: 1, component_id: 0, sequence: 0 };
-    let radio = MavHeader { system_id: 51, component_id: 68, sequence: 0 };
-    let other_gcs = MavHeader { system_id: 255, component_id: 190, sequence: 0 };
+    let autopilot = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
+    let adsb = MavHeader {
+        system_id: 1,
+        component_id: 0,
+        sequence: 0,
+    };
+    let radio = MavHeader {
+        system_id: 51,
+        component_id: 68,
+        sequence: 0,
+    };
+    let other_gcs = MavHeader {
+        system_id: 255,
+        component_id: 190,
+        sequence: 0,
+    };
     let heartbeat = |mavtype, autopilot| {
         MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
             mavtype,
@@ -212,7 +269,11 @@ fn hub_lists_components_and_targets_their_parameters() {
         vehicle.send(&radio, &MavMessage::RADIO_STATUS(apm::RADIO_STATUS_DATA::default())).unwrap();
     };
     let names = || -> Vec<(u8, u8, String, bool)> {
-        hub.snapshot().components.into_iter().map(|c| (c.sysid, c.compid, c.name, c.autopilot)).collect()
+        hub.snapshot()
+            .components
+            .into_iter()
+            .map(|c| (c.sysid, c.compid, c.name, c.autopilot))
+            .collect()
     };
     let want = vec![
         (1, 0, "ADSB".to_string(), false),
@@ -260,7 +321,10 @@ fn hub_lists_components_and_targets_their_parameters() {
 
     // A write started on a link that has gone since isn't sent on the one open now.
     let old_link = hub.link_id() - 1;
-    assert_eq!(mcs_vehicle::params::set(&hub, old_link, 1, Some(0), "ADSB_SQUAWK", 1300.0, 6), Err("the link changed".into()));
+    assert_eq!(
+        mcs_vehicle::params::set(&hub, old_link, 1, Some(0), "ADSB_SQUAWK", 1300.0, 6),
+        Err("the link changed".into())
+    );
 
     hub.disconnect();
     assert!(hub.snapshot().components.is_empty(), "the list is forgotten with the link");
@@ -284,7 +348,11 @@ fn command_long_ack_reports_the_vehicles_answer() {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let vehicle = Arc::new(fake_vehicle(port));
-    let h = MavHeader { system_id: 9, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 9,
+        component_id: 1,
+        sequence: 0,
+    };
     let seen: Arc<Mutex<Vec<(MavCmd, u8)>>> = Arc::default();
     {
         let vehicle = vehicle.clone();
@@ -294,7 +362,14 @@ fn command_long_ack_reports_the_vehicles_answer() {
                 let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
                 seen.lock().unwrap().push((c.command, c.confirmation));
                 let ack = |result| {
-                    let _ = vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result, ..Default::default() }));
+                    let _ = vehicle.send(
+                        &h,
+                        &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                            command: c.command,
+                            result,
+                            ..Default::default()
+                        }),
+                    );
                 };
                 match c.command {
                     MavCmd::MAV_CMD_DO_SET_MODE => ack(apm::MavResult::MAV_RESULT_ACCEPTED),
@@ -311,12 +386,15 @@ fn command_long_ack_reports_the_vehicles_answer() {
     }
     assert!(
         wait_for(Duration::from_secs(3), || {
-            let _ = vehicle.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
-                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                mavlink_version: 3,
-                ..Default::default()
-            }));
+            let _ = vehicle.send(
+                &h,
+                &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                    mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                    mavlink_version: 3,
+                    ..Default::default()
+                }),
+            );
             hub.snapshot().vehicles.iter().any(|v| v.sysid == 9)
         }),
         "hub never saw the vehicle"
@@ -326,11 +404,20 @@ fn command_long_ack_reports_the_vehicles_answer() {
     let (cmd, p) = hub.mode_command(9, 5);
     assert_eq!(hub.command_long_ack(9, cmd, p, t), Ok("accepted".into()));
     let reboot = [1., 0., 0., 0., 0., 0., 0.];
-    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, reboot, t), Err("failed".into()));
-    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION, [0.; 7], t), Ok("accepted".into()));
+    assert_eq!(
+        hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN, reboot, t),
+        Err("failed".into())
+    );
+    assert_eq!(
+        hub.command_long_ack(9, MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION, [0.; 7], t),
+        Ok("accepted".into())
+    );
 
     let start = Instant::now();
-    assert_eq!(hub.command_long_ack(9, MavCmd::MAV_CMD_DO_SET_SERVO, [9., 1900., 0., 0., 0., 0., 0.], t), Err("no answer".into()));
+    assert_eq!(
+        hub.command_long_ack(9, MavCmd::MAV_CMD_DO_SET_SERVO, [9., 1900., 0., 0., 0., 0., 0.], t),
+        Err("no answer".into())
+    );
     assert!(start.elapsed() >= t, "gave up early");
     assert!(
         wait_for(Duration::from_secs(1), || {
@@ -354,31 +441,57 @@ fn setup_calibrations() {
     let hub = Arc::new(Hub::new(|_| {}));
     let port = listen(&hub);
     let vehicle = Arc::new(fake_vehicle(port));
-    let h = MavHeader { system_id: 3, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 3,
+        component_id: 1,
+        sequence: 0,
+    };
     let armed = Arc::new(AtomicBool::new(false));
     // Positions the GCS confirmed, in order.
     let confirmed: Arc<Mutex<Vec<f32>>> = Arc::default();
     {
         let (vehicle, armed) = (vehicle.clone(), armed.clone());
-        std::thread::spawn(move || loop {
-            let base_mode = if armed.load(Ordering::Relaxed) { MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED } else { MavModeFlag::empty() };
-            let _ = vehicle.send(&h, &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
-                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
-                base_mode,
-                mavlink_version: 3,
-                ..Default::default()
-            }));
-            std::thread::sleep(Duration::from_millis(100));
+        std::thread::spawn(move || {
+            loop {
+                let base_mode = if armed.load(Ordering::Relaxed) {
+                    MavModeFlag::MAV_MODE_FLAG_SAFETY_ARMED
+                } else {
+                    MavModeFlag::empty()
+                };
+                let _ = vehicle.send(
+                    &h,
+                    &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                        mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+                        autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+                        base_mode,
+                        mavlink_version: 3,
+                        ..Default::default()
+                    }),
+                );
+                std::thread::sleep(Duration::from_millis(100));
+            }
         });
     }
     {
         let (vehicle, confirmed) = (vehicle.clone(), confirmed.clone());
         std::thread::spawn(move || {
-            let pos = |p: f32| MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA { command: MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS, param1: p, ..Default::default() });
+            let pos = |p: f32| {
+                MavMessage::COMMAND_LONG(apm::COMMAND_LONG_DATA {
+                    command: MavCmd::MAV_CMD_ACCELCAL_VEHICLE_POS,
+                    param1: p,
+                    ..Default::default()
+                })
+            };
             loop {
                 let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
-                let _ = vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, result: apm::MavResult::MAV_RESULT_ACCEPTED, ..Default::default() }));
+                let _ = vehicle.send(
+                    &h,
+                    &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                        command: c.command,
+                        result: apm::MavResult::MAV_RESULT_ACCEPTED,
+                        ..Default::default()
+                    }),
+                );
                 match c.command {
                     MavCmd::MAV_CMD_PREFLIGHT_CALIBRATION if c.param5 == 1.0 => {
                         let _ = vehicle.send(&h, &pos(1.0));
@@ -390,26 +503,35 @@ fn setup_calibrations() {
                     }
                     MavCmd::MAV_CMD_DO_START_MAG_CAL => {
                         for id in [0, 1] {
-                            let _ = vehicle.send(&h, &MavMessage::MAG_CAL_PROGRESS(apm::MAG_CAL_PROGRESS_DATA {
-                                compass_id: id,
-                                cal_status: apm::MagCalStatus::MAG_CAL_RUNNING_STEP_ONE,
-                                completion_pct: 30,
-                                ..Default::default()
-                            }));
+                            let _ = vehicle.send(
+                                &h,
+                                &MavMessage::MAG_CAL_PROGRESS(apm::MAG_CAL_PROGRESS_DATA {
+                                    compass_id: id,
+                                    cal_status: apm::MagCalStatus::MAG_CAL_RUNNING_STEP_ONE,
+                                    completion_pct: 30,
+                                    ..Default::default()
+                                }),
+                            );
                         }
-                        let _ = vehicle.send(&h, &MavMessage::MAG_CAL_REPORT(apm::MAG_CAL_REPORT_DATA {
-                            compass_id: 1,
-                            cal_status: apm::MagCalStatus::MAG_CAL_SUCCESS,
-                            fitness: 4.0,
-                            ..Default::default()
-                        }));
+                        let _ = vehicle.send(
+                            &h,
+                            &MavMessage::MAG_CAL_REPORT(apm::MAG_CAL_REPORT_DATA {
+                                compass_id: 1,
+                                cal_status: apm::MagCalStatus::MAG_CAL_SUCCESS,
+                                fitness: 4.0,
+                                ..Default::default()
+                            }),
+                        );
                     }
                     _ => {}
                 }
             }
         });
     }
-    assert!(wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == 3)), "hub never saw the vehicle");
+    assert!(
+        wait_for(Duration::from_secs(3), || hub.snapshot().vehicles.iter().any(|v| v.sysid == 3)),
+        "hub never saw the vehicle"
+    );
     let state = || hub.vehicle_snapshot(3).unwrap();
 
     // Six positions, each confirmed by the GCS once the autopilot asked for it.
@@ -426,7 +548,17 @@ fn setup_calibrations() {
     assert_eq!(*confirmed.lock().unwrap(), [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
 
     // Compass: progress for both, the result for the second.
-    assert_eq!(hub.setup_command(3, SetupCommand::CompassStart { autosave: true, retry: true, delay: 0 }), Ok("accepted".into()));
+    assert_eq!(
+        hub.setup_command(
+            3,
+            SetupCommand::CompassStart {
+                autosave: true,
+                retry: true,
+                delay: 0
+            }
+        ),
+        Ok("accepted".into())
+    );
     assert!(wait_for(Duration::from_secs(2), || {
         let m = state().mag_cal;
         m.len() == 2 && m[0].status == MagCalStatus::RunningStepOne && m[1].status == MagCalStatus::Success
@@ -439,8 +571,25 @@ fn setup_calibrations() {
     // Battery and compass readings.
     let mut voltages = [u16::MAX; 10];
     voltages[0] = 16_800;
-    let _ = vehicle.send(&h, &MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA { id: 1, voltages, current_battery: 550, current_consumed: 10, ..Default::default() }));
-    let _ = vehicle.send(&h, &MavMessage::RAW_IMU(apm::RAW_IMU_DATA { xmag: 300, ymag: 0, zmag: 400, ..Default::default() }));
+    let _ = vehicle.send(
+        &h,
+        &MavMessage::BATTERY_STATUS(apm::BATTERY_STATUS_DATA {
+            id: 1,
+            voltages,
+            current_battery: 550,
+            current_consumed: 10,
+            ..Default::default()
+        }),
+    );
+    let _ = vehicle.send(
+        &h,
+        &MavMessage::RAW_IMU(apm::RAW_IMU_DATA {
+            xmag: 300,
+            ymag: 0,
+            zmag: 400,
+            ..Default::default()
+        }),
+    );
     assert!(wait_for(Duration::from_secs(2), || {
         let v = state();
         v.batteries.len() == 1 && !v.mag_field.is_empty()
@@ -455,7 +604,16 @@ fn setup_calibrations() {
     assert!(wait_for(Duration::from_secs(2), || state().armed));
     let sent_before = confirmed.lock().unwrap().len();
     assert!(hub.setup_command(3, SetupCommand::Reboot).unwrap_err().contains("armed"));
-    assert!(hub.setup_command(3, SetupCommand::AccelPosition { position: AccelPosition::Level }).unwrap_err().contains("armed"));
+    assert!(
+        hub.setup_command(
+            3,
+            SetupCommand::AccelPosition {
+                position: AccelPosition::Level
+            }
+        )
+        .unwrap_err()
+        .contains("armed")
+    );
     assert_eq!(confirmed.lock().unwrap().len(), sent_before);
     assert_eq!(hub.setup_command(3, SetupCommand::RcFast { fast: true }), Ok("accepted".into()));
 }
@@ -467,7 +625,11 @@ fn graphs_raise_a_message_rate_and_put_it_back() {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let vehicle = fake_vehicle(port);
-    let h = MavHeader { system_id: 7, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 7,
+        component_id: 1,
+        sequence: 0,
+    };
     let heartbeat = || {
         let hb = apm::HEARTBEAT_DATA {
             mavtype: apm::MavType::MAV_TYPE_FIXED_WING,
@@ -475,9 +637,22 @@ fn graphs_raise_a_message_rate_and_put_it_back() {
             ..Default::default()
         };
         vehicle.send(&h, &MavMessage::HEARTBEAT(hb)).unwrap();
-        vehicle.send(&h, &MavMessage::RAW_IMU(apm::RAW_IMU_DATA { xgyro: 1000, ..Default::default() })).unwrap();
+        vehicle
+            .send(
+                &h,
+                &MavMessage::RAW_IMU(apm::RAW_IMU_DATA {
+                    xgyro: 1000,
+                    ..Default::default()
+                }),
+            )
+            .unwrap();
     };
-    let request = |hz| GraphRequest { sysid: 7, ids: vec!["imu1GyroX".into(), "imu1GyroY".into()], after: 0, hz };
+    let request = |hz| GraphRequest {
+        sysid: 7,
+        ids: vec!["imu1GyroX".into(), "imu1GyroY".into()],
+        after: 0,
+        hz,
+    };
     // The intervals asked of the vehicle so far (message id, µs), each accepted.
     let intervals = || {
         let mut out = Vec::new();
@@ -486,7 +661,15 @@ fn graphs_raise_a_message_rate_and_put_it_back() {
                 && c.command == MavCmd::MAV_CMD_SET_MESSAGE_INTERVAL
             {
                 out.push((c.param1 as u32, c.param2));
-                vehicle.send(&h, &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA { command: c.command, ..Default::default() })).unwrap();
+                vehicle
+                    .send(
+                        &h,
+                        &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
+                            command: c.command,
+                            ..Default::default()
+                        }),
+                    )
+                    .unwrap();
             }
         }
         out
@@ -520,7 +703,11 @@ fn a_log_that_cannot_be_read_leaves_the_link_open() {
     let hub = Hub::new(|_| {});
     let port = listen(&hub);
     let conn = fake_vehicle(port);
-    let h = MavHeader { system_id: 1, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: 1,
+        component_id: 1,
+        sequence: 0,
+    };
     let heartbeat = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
         mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
         autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
@@ -529,7 +716,11 @@ fn a_log_that_cannot_be_read_leaves_the_link_open() {
     let _ = conn.send(&h, &heartbeat);
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(1).is_ok()));
     let missing = std::env::temp_dir().join(format!("mcs-no-such-log-{}.bin", std::process::id()));
-    let err = hub.connect(mcs_vehicle::link::LinkConfig::Tlog { path: missing.display().to_string() }).unwrap_err();
+    let err = hub
+        .connect(mcs_vehicle::link::LinkConfig::Tlog {
+            path: missing.display().to_string(),
+        })
+        .unwrap_err();
     assert!(err.contains("mcs-no-such-log"), "{err}");
     let status = hub.link_status();
     assert!(status.connected && !status.playback, "{status:?}");
