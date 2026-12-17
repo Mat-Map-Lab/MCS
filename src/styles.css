@@ -1015,6 +1015,21 @@ input[type="radio"] {
   align-items: center;
   gap: 6px;
 }
+/* A layer with a small control of its own at the right of its row (the track's length). */
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.layer-row .layer-toggle {
+  flex: 1;
+  min-width: 0;
+}
+.layer-option select {
+  font-size: 11px;
+  padding: 0 2px;
+  height: 20px;
+}
 .layer-swatch {
   width: 14px;
   height: 3px;

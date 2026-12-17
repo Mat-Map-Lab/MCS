@@ -5,8 +5,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { snapshotStore } from "../../core/telemetry";
 import { setSetting } from "../../core/settings";
 import type { VehicleState } from "../../core/types";
-import { DEFAULT_TRACK_LENGTH, TRACK_LENGTH_KEY, trackStore } from "./track";
-import { ClearTrackTool, TrackLengthField } from "./TrackControls";
+import { DEFAULT_TRACK_LENGTH, MAX_TRACK_LENGTH, TRACK_LENGTH_KEY, trackLength, trackStore } from "./track";
+import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 
 /** Positions about 11 m apart heading north (each a new track point). */
 const fly = (n: number, from = 0) => {
@@ -51,7 +51,7 @@ describe("flight track", () => {
   });
 
   it("the length is chosen in the Layers panel and saved", () => {
-    render(<TrackLengthField />);
+    render(<TrackLengthOption />);
     const select = screen.getByRole("combobox", { name: "Track length" });
     expect(select).toHaveValue("500");
     fireEvent.change(select, { target: { value: "1000" } });
@@ -60,7 +60,21 @@ describe("flight track", () => {
 
   it("a saved length that is not one of the choices stays shown", () => {
     setSetting(TRACK_LENGTH_KEY, 750);
-    render(<TrackLengthField />);
+    render(<TrackLengthOption />);
     expect(screen.getByRole("combobox", { name: "Track length" })).toHaveValue("750");
+  });
+
+  it("a saved length that isn't a number (null from a profile) is the default, and the field still shows", () => {
+    setSetting(TRACK_LENGTH_KEY, null);
+    expect(trackLength()).toBe(DEFAULT_TRACK_LENGTH);
+    render(<TrackLengthOption />);
+    expect(screen.getByRole("combobox", { name: "Track length" })).toHaveValue(String(DEFAULT_TRACK_LENGTH));
+  });
+
+  it("a saved length above the largest choice keeps the largest", () => {
+    setSetting(TRACK_LENGTH_KEY, 1e9);
+    expect(trackLength()).toBe(MAX_TRACK_LENGTH);
+    render(<TrackLengthOption />);
+    expect(screen.getByRole("combobox", { name: "Track length" })).toHaveValue(String(MAX_TRACK_LENGTH));
   });
 });

@@ -26,7 +26,7 @@ import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
-import { ClearTrackTool, TrackLengthField } from "./TrackControls";
+import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 import { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
@@ -54,6 +54,9 @@ const NO_ITEMS: MissionItem[] = [];
 const HEADING_COLOR = "#ff2020";
 const BEARING_COLOR = "#ff9a00";
 const TRACK_COLOR = "#ff40ff";
+
+/** The track's length, at the right of its switch in Layers. */
+const TRACK_OPTION = { track: <TrackLengthOption /> };
 
 /** What the Flight Map draws that its Layers panel can hide (dataLayers.ts). The vehicles, their
  *  homes and where Fly To Here sent them are always drawn. */
@@ -310,23 +313,29 @@ export function MapPanel() {
 
       if (!ready) return;
       (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
-      // The track can be thousands of points: push it at most 4x a second.
+    };
+
+    // The track can be thousands of points: push it at most 4x a second. Checked every frame, not
+    // only on new telemetry: Clear track (on either map) and a shorter track length change it with
+    // no new position, and a change that came too soon after the last push still goes out.
+    const pushTrack = () => {
       const now = performance.now();
-      if (trackStore.version() !== lastTrackVersion && now - lastTrackPush > 250) {
-        lastTrackVersion = trackStore.version();
-        lastTrackPush = now;
-        const features: Feature[] = [...trackStore.all().values()]
-          .filter((pts) => pts.length > 1)
-          .map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
-        (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
-      }
+      if (!ready || trackStore.version() === lastTrackVersion || now - lastTrackPush <= 250) return;
+      lastTrackVersion = trackStore.version();
+      lastTrackPush = now;
+      const features: Feature[] = [...trackStore.all().values()]
+        .filter((pts) => pts.length > 1)
+        .map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
+      (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
     };
 
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      if (!dirty) return;
-      dirty = false;
-      update();
+      if (dirty) {
+        dirty = false;
+        update();
+      }
+      pushTrack();
     };
     raf = requestAnimationFrame(frame);
     const unsubs = [
@@ -380,8 +389,7 @@ export function MapPanel() {
         }
         layers={
           <LayersSection title="On this map">
-            <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} />
-            <TrackLengthField />
+            <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} options={TRACK_OPTION} />
             {/* The same setting as LAYOUT > ADS-B traffic's "Display on Flight Map" (every Flight Map). */}
             <LayerToggle
               label="ADS-B traffic"

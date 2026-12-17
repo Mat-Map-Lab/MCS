@@ -28,7 +28,7 @@ import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
-import { ClearTrackTool, TrackLengthField } from "../map/TrackControls";
+import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
@@ -639,6 +639,7 @@ export function Map3dPanel() {
               checked={!hidden.has("trail")}
               onChange={(on) => showLayer("trail", on)}
               title="Where the vehicle has flown (Clear track empties it)"
+              option={<TrackLengthOption />}
             />
             <LayerToggle
               label="Overlays"
@@ -646,7 +647,6 @@ export function Map3dPanel() {
               onChange={(on) => showLayer("kml", on)}
               title="The overlay files (PLAN > Overlay), on the ground and at altitude"
             />
-            <TrackLengthField />
           </LayersSection>
         }
       >

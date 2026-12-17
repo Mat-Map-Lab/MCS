@@ -221,7 +221,8 @@ export function LayersSection({ title, children }: { title: string; children: Re
   );
 }
 
-/** One switch in the Layers panel, with its legend color. */
+/** One switch in the Layers panel, with its legend color. `option`: a small control of that
+ *  layer's own, at the right of its row (the track's length). */
 export function LayerToggle({
   label,
   checked,
@@ -229,6 +230,7 @@ export function LayerToggle({
   swatch,
   title,
   disabled,
+  option,
 }: {
   label: string;
   checked: boolean;
@@ -236,13 +238,21 @@ export function LayerToggle({
   swatch?: string;
   title?: string;
   disabled?: boolean;
+  option?: ReactNode;
 }) {
-  return (
+  const toggle = (
     <label className="layer-toggle" title={title}>
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="layer-swatch" style={swatch ? { background: swatch } : undefined} />
       {label}
     </label>
+  );
+  if (!option) return toggle;
+  return (
+    <div className="layer-row">
+      {toggle}
+      <span className="layer-option">{option}</span>
+    </div>
   );
 }
 
@@ -253,11 +263,14 @@ export function DataLayerToggles({
   hidden,
   onToggle,
   locked = {},
+  options = {},
 }: {
   defs: readonly DataLayer[];
   hidden: ReadonlySet<string>;
   onToggle: (id: string, show: boolean) => void;
   locked?: Record<string, string>;
+  /** A layer's small control at the right of its row, by layer id (LayerToggle's `option`). */
+  options?: Record<string, ReactNode>;
 }) {
   return (
     <>
@@ -270,6 +283,7 @@ export function DataLayerToggles({
           checked={locked[d.id] !== undefined || !hidden.has(d.id)}
           disabled={locked[d.id] !== undefined}
           onChange={(on) => onToggle(d.id, on)}
+          option={options[d.id]}
         />
       ))}
     </>
