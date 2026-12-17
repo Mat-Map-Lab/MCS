@@ -64,16 +64,16 @@ const KEY = "screens.v1";
 
 /** Screens that became part of another: LAYOUT's pages are on SETTINGS. Saved logic functions
  *  and MCS_START_SCREEN may still name them. */
-const MERGED: Record<string, string> = { layout: "system" };
+const MERGED = new Map([["layout", "system"]]);
 
 /** The screen an id means now. */
-export const currentScreenId = (id: string) => MERGED[id] ?? id;
+export const currentScreenId = (id: string) => MERGED.get(id) ?? id;
 
 /** A saved screen list (this PC's or a profile's) without the merged screens. One that was shown
  *  shows the screen it is part of now, so its pages can't disappear with a hidden SYSTEM. */
 export function withoutMergedScreens(list: ScreenEntry[]): ScreenEntry[] {
-  const show = new Set(list.filter((s) => s && MERGED[s.id] && !s.hidden).map((s) => MERGED[s.id]));
-  return list.filter((s) => !s || !MERGED[s.id]).map((s) => (s && show.has(s.id) && s.hidden ? { ...s, hidden: false } : s));
+  const show = new Set(list.filter((s) => s && MERGED.has(s.id) && !s.hidden).map((s) => MERGED.get(s.id)));
+  return list.filter((s) => !s || !MERGED.has(s.id)).map((s) => (s && show.has(s.id) && s.hidden ? { ...s, hidden: false } : s));
 }
 
 /**

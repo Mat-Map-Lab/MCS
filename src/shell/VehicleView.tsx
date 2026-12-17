@@ -180,11 +180,12 @@ function useStatuses() {
   const ours = fromAutopilot(params, vehicle) || (!vehicle?.connected && params.component === null && params.params.length > 0);
   const get = (name: string) => params.byName.get(name)?.value;
   const items = STATUS_PAGES.map((id) => ({ id, label: LABELS.get(id) ?? id, status: ours ? pageStatus(id, get) : null }));
-  return { vehicle, items };
+  return { vehicle, items, checked: ours };
 }
 
 function PreflightCheck() {
-  return <PreflightPage items={useStatuses().items} />;
+  const { items, checked } = useStatuses();
+  return <PreflightPage items={items} checked={checked} />;
 }
 
 export function VehicleView() {

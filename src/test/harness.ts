@@ -59,6 +59,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     packetsLost: 0,
     linkQuality: 100,
     prearmOk: true,
+    prearmEnabled: true,
     outputsActive: true,
     ekf: null,
     vibration: null,

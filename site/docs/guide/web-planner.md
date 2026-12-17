@@ -1,7 +1,8 @@
 # Web planner
 
+<!-- prettier-ignore -->
 Plan missions, geofences and rally points in your browser, with nothing to install:
-**[open the web planner](/plan/){target="\_self"}**.
+**[open the web planner](../plan/){target="_self"}**.
 
 It is MCS's own PLAN screen, the same code as the latest release of the desktop app, with the same waypoint table,
 map editing, locks, undo and files. What it can't do is talk to a vehicle: to read or write a

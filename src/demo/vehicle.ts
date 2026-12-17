@@ -21,8 +21,15 @@ const G = 9.81;
 const MAX_BANK = 45;
 
 // Mission commands the plane flies (MAV_CMD).
-const WAYPOINT = 16, LOITER_UNLIM = 17, LOITER_TURNS = 18, LOITER_TIME = 19, RTL_CMD = 20, LAND = 21, TAKEOFF = 22;
-const LOITER_TO_ALT = 31, DO_JUMP = 177;
+const WAYPOINT = 16,
+  LOITER_UNLIM = 17,
+  LOITER_TURNS = 18,
+  LOITER_TIME = 19,
+  RTL_CMD = 20,
+  LAND = 21,
+  TAKEOFF = 22;
+const LOITER_TO_ALT = 31,
+  DO_JUMP = 177;
 
 /** Status text from the "autopilot": the hub sends each one to the UI. */
 type Say = (text: string, severity?: number) => void;
@@ -465,31 +472,83 @@ export class DemoPlane {
     // As Rust: targets only while armed and not in MANUAL (ArduPlane sends no NAV_CONTROLLER_OUTPUT there).
     const flyingTo = this.armed && this.mode !== MODE.MANUAL && c !== null;
     const v = {
-      sysid: SYSID, compid: COMPID, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane",
-      firmwareVersion: { major: 4, minor: 6, patch: 2, release: "official", git: null }, board: null,
-      armed: this.armed, modeNum: this.mode, modeName: modeName(this.mode), systemStatus: this.armed ? 4 : 3,
-      connected: true, msSinceHeartbeat: Math.round((this.time * 1000) % 1000),
-      roll: this.roll, pitch: this.pitch, yaw: this.heading, rollRate: 0, pitchRate: 0, yawRate: 0,
-      lat: this.lat, lon: this.lon, hasPosition: true, altMsl: this.alt, altRel: this.alt - this.home.alt,
-      heading: this.heading, groundspeed, velocityNed: [vn, ve, -this.climb], airspeed: this.airspeed, airspeedSource: "sensor", airspeedSensorFitted: true, syntheticAirspeed: this.airspeed, tecsAirspeed: this.airspeed, climb: this.climb, flightPath, throttle: Math.round(this.throttle),
-      wpDist: this.wpDist, navBearing: this.navBearing, targetBearing: this.targetBearing, xtrackError: this.xtrackError,
-      altError, aspdError,
+      sysid: SYSID,
+      compid: COMPID,
+      firmware: "ArduPlane",
+      mavType: 1,
+      vehicleClass: "plane",
+      firmwareVersion: { major: 4, minor: 6, patch: 2, release: "official", git: null },
+      board: null,
+      armed: this.armed,
+      modeNum: this.mode,
+      modeName: modeName(this.mode),
+      systemStatus: this.armed ? 4 : 3,
+      connected: true,
+      msSinceHeartbeat: Math.round((this.time * 1000) % 1000),
+      roll: this.roll,
+      pitch: this.pitch,
+      yaw: this.heading,
+      rollRate: 0,
+      pitchRate: 0,
+      yawRate: 0,
+      lat: this.lat,
+      lon: this.lon,
+      hasPosition: true,
+      altMsl: this.alt,
+      altRel: this.alt - this.home.alt,
+      heading: this.heading,
+      groundspeed,
+      velocityNed: [vn, ve, -this.climb],
+      airspeed: this.airspeed,
+      airspeedSource: "sensor",
+      airspeedSensorFitted: true,
+      syntheticAirspeed: this.airspeed,
+      tecsAirspeed: this.airspeed,
+      climb: this.climb,
+      flightPath,
+      throttle: Math.round(this.throttle),
+      wpDist: this.wpDist,
+      navBearing: this.navBearing,
+      targetBearing: this.targetBearing,
+      xtrackError: this.xtrackError,
+      altError,
+      aspdError,
       targetAltRel: flyingTo ? c.alt - this.home.alt : null,
       targetAirspeed: flyingTo ? Math.max(0, c.speed) : null,
-      currentWp: this.mode === MODE.AUTO ? this.current : 0, home: { ...this.home },
-      gpsFix: 3, gpsSats: 16, gpsHdop: 0.7,
-      batteryVoltage: cell * 4, batteryCurrent: this.current_A(), batteryRemaining: remaining,
-      packetsReceived: this.packets, packetsLost: 0, linkQuality: 100,
-      prearmOk: true, outputsActive: true,
+      currentWp: this.mode === MODE.AUTO ? this.current : 0,
+      home: { ...this.home },
+      gpsFix: 3,
+      gpsSats: 16,
+      gpsHdop: 0.7,
+      batteryVoltage: cell * 4,
+      batteryCurrent: this.current_A(),
+      batteryRemaining: remaining,
+      packetsReceived: this.packets,
+      packetsLost: 0,
+      linkQuality: 100,
+      prearmOk: true,
+      prearmEnabled: true,
+      outputsActive: true,
       ekf: { velocity: 0.05, posHoriz: 0.04, posVert: 0.06, compass: 0.03, terrain: 0, flags: 0x33f },
       vibration: { x: 4 + jitter(), y: 4 + jitter(), z: 9 + jitter(), clip0: 0, clip1: 0, clip2: 0 },
-      radio: null, wind: { ...WIND }, aoa: this.onGround ? 0 : 3 + this.pitch * 0.1, ssa: 0,
+      radio: null,
+      wind: { ...WIND },
+      aoa: this.onGround ? 0 : 3 + this.pitch * 0.1,
+      ssa: 0,
       rcChannels: [1500, 1500, 1100, 1500, 1800, 1500, 1500, 1500],
       servoOutputs: [pwm(this.roll / MAX_BANK), pwm(-this.pitch / 20), this.armed ? thr : 1000, 1500, 0, 0, 0, 0],
-      fenceBreached: null, lastWpReached: this.lastReached, landedState: this.onGround ? 1 : 2,
-      terrain: null, terrainSupply: null,
-      batteries: [{ id: 0, voltage: cell * 4, cells: [cell, cell, cell, cell], current: this.current_A(), consumed: this.usedAh * 3600, remaining, temperature: 303 }],
-      magField: [5.2e-5], accelCal: null, magCal: [], sources: {},
+      fenceBreached: null,
+      lastWpReached: this.lastReached,
+      landedState: this.onGround ? 1 : 2,
+      terrain: null,
+      terrainSupply: null,
+      batteries: [
+        { id: 0, voltage: cell * 4, cells: [cell, cell, cell, cell], current: this.current_A(), consumed: this.usedAh * 3600, remaining, temperature: 303 },
+      ],
+      magField: [5.2e-5],
+      accelCal: null,
+      magCal: [],
+      sources: {},
     } as Omit<VehicleState, "readouts">;
     return { ...v, readouts: referenceReadouts(v as VehicleState) } as VehicleState;
   }
@@ -498,8 +557,13 @@ export class DemoPlane {
 /** "WAYPOINT", as ArduPilot's "Mission: 3 WP" line names them (short). */
 function commandName(cmd: number): string {
   return (
-    { 16: "WP", 17: "LoitUnlim", 18: "LoitTurns", 19: "LoitTime", 20: "RTL", 21: "Land", 22: "Takeoff", 31: "LoitAltitude", 177: "Jump" } as Record<number, string>
-  )[cmd] ?? `Cmd ${cmd}`;
+    (
+      { 16: "WP", 17: "LoitUnlim", 18: "LoitTurns", 19: "LoitTime", 20: "RTL", 21: "Land", 22: "Takeoff", 31: "LoitAltitude", 177: "Jump" } as Record<
+        number,
+        string
+      >
+    )[cmd] ?? `Cmd ${cmd}`
+  );
 }
 
 /** Other aircraft near Meigs Field (from the plane's ADS-B receiver), flying circuits. */
@@ -509,18 +573,37 @@ export class DemoTraffic {
     this.t += dt;
   }
   list(): AdsbAircraft[] {
-    const circle = (icao: number, callsign: string, cLat: number, cLon: number, r: number, speed: number, altitude: number, category: AdsbAircraft["category"], dir = 1) => {
+    const circle = (
+      icao: number,
+      callsign: string,
+      cLat: number,
+      cLon: number,
+      r: number,
+      speed: number,
+      altitude: number,
+      category: AdsbAircraft["category"],
+      dir = 1,
+    ) => {
       const a = (dir * this.t * speed) / r;
       const p = move(cLat, cLon, deg(a), r);
       return {
-        icao, callsign, squawk: 1200, lat: p.lat, lon: p.lon, altitude, altitudeKind: "geometric",
-        heading: (deg(a) + dir * 90 + 360) % 360, speed, vspeed: 0, category, simulated: true, age: 0.5, reporter: SYSID,
+        icao,
+        callsign,
+        squawk: 1200,
+        lat: p.lat,
+        lon: p.lon,
+        altitude,
+        altitudeKind: "geometric",
+        heading: (deg(a) + dir * 90 + 360) % 360,
+        speed,
+        vspeed: 0,
+        category,
+        simulated: true,
+        age: 0.5,
+        reporter: SYSID,
       } as AdsbAircraft;
     };
-    return [
-      circle(0xa1b2c3, "N43RM", 41.88, -87.58, 2500, 50, 600, "light"),
-      circle(0xa4d5e6, "N44HC", 41.845, -87.625, 900, 30, 300, "rotorcraft", -1),
-    ];
+    return [circle(0xa1b2c3, "N43RM", 41.88, -87.58, 2500, 50, 600, "light"), circle(0xa4d5e6, "N44HC", 41.845, -87.625, 900, 30, 300, "rotorcraft", -1)];
   }
 }
 

@@ -119,6 +119,11 @@ linkQuality: number,
  */
 prearmOk: boolean | null, 
 /**
+ * The autopilot runs pre-arm checks (SYS_STATUS pre-arm bit enabled). False = `prearm_ok` says
+ * nothing about the vehicle: no check ran. None until SYS_STATUS arrives.
+ */
+prearmEnabled: boolean | null, 
+/**
  * Hardware safety switch (ArduPilot, SYS_STATUS motor outputs): true = servos / motors live
  * (safety off), false = safed; None when the vehicle doesn't report it.
  */

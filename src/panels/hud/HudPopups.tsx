@@ -85,6 +85,7 @@ export function PrearmPanel() {
 
   let body: React.ReactNode;
   if (!v) body = <p className="muted">No vehicle connected.</p>;
+  else if (!v.connected) body = <p className="muted">No data from the vehicle: whether it is ready to arm isn't known.</p>;
   else if (v.armed) body = <p className="muted">The vehicle is armed.</p>;
   else if (failures.length) {
     // "Waiting for terrain data" and the like: say what MCS knows about it.
@@ -105,7 +106,9 @@ export function PrearmPanel() {
         ))}
       </>
     );
-  } else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
+  } else if (v.prearmOk === null) body = <p className="muted">Waiting for the vehicle's pre-arm state…</p>;
+  else if (!v.prearmEnabled) body = <p className="muted">The vehicle isn't running pre-arm checks, so nothing here says it is ready.</p>;
+  else if (v.prearmOk) body = <p className="ok-text">All pre-arm checks pass.</p>;
   else body = <p className="muted">Pre-arm checks are failing. Waiting for the reasons from the vehicle…</p>;
 
   return (
