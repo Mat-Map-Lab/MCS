@@ -300,6 +300,9 @@ pub struct VehicleState {
     /// Pre-arm checks passing (SYS_STATUS pre-arm bit). None until SYS_STATUS arrives. When the
     /// autopilot doesn't run pre-arm checks at all it counts as passing (as Mission Planner does).
     pub prearm_ok: Option<bool>,
+    /// The autopilot runs pre-arm checks (SYS_STATUS pre-arm bit enabled). False = `prearm_ok` says
+    /// nothing about the vehicle: no check ran. None until SYS_STATUS arrives.
+    pub prearm_enabled: Option<bool>,
     /// Hardware safety switch (ArduPilot, SYS_STATUS motor outputs): true = servos / motors live
     /// (safety off), false = safed; None when the vehicle doesn't report it.
     pub outputs_active: Option<bool>,
@@ -463,6 +466,7 @@ impl VehicleState {
             packets_lost: 0,
             link_quality: 100.0,
             prearm_ok: None,
+            prearm_enabled: None,
             outputs_active: None,
             ekf: None,
             vibration: None,
@@ -765,7 +769,9 @@ impl VehicleState {
                 self.battery_current = if s.current_battery < 0 { -1.0 } else { s.current_battery as f32 / 100.0 };
                 self.battery_remaining = s.battery_remaining;
                 let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
-                self.prearm_ok = Some(!s.onboard_control_sensors_enabled.contains(prearm) || s.onboard_control_sensors_health.contains(prearm));
+                let enabled = s.onboard_control_sensors_enabled.contains(prearm);
+                self.prearm_enabled = Some(enabled);
+                self.prearm_ok = Some(!enabled || s.onboard_control_sensors_health.contains(prearm));
                 // ArduPilot: motor outputs "enabled" = the safety switch is off (servos live).
                 let outputs = MavSysStatusSensor::MAV_SYS_STATUS_SENSOR_MOTOR_OUTPUTS;
                 self.outputs_active = s
@@ -1562,13 +1568,15 @@ mod tests {
         let prearm = MavSysStatusSensor::MAV_SYS_STATUS_PREARM_CHECK;
         let none = MavSysStatusSensor::empty();
         let mut v = VehicleState::new(1, 1);
-        assert_eq!(v.prearm_ok, None);
+        assert_eq!((v.prearm_ok, v.prearm_enabled), (None, None));
         v.update(&MavHeader::default(), &sys_status(prearm, none));
         assert_eq!(v.prearm_ok, Some(false), "checks enabled and failing");
         v.update(&MavHeader::default(), &sys_status(prearm, prearm));
         assert_eq!(v.prearm_ok, Some(true), "checks enabled and passing");
+        assert_eq!(v.prearm_enabled, Some(true));
         v.update(&MavHeader::default(), &sys_status(none, none));
         assert_eq!(v.prearm_ok, Some(true), "checks not run counts as passing");
+        assert_eq!(v.prearm_enabled, Some(false), "but the UI can tell");
         assert!((v.battery_voltage - 12.6).abs() < 1e-4);
         assert!((v.battery_current - 1.5).abs() < 1e-4);
     }

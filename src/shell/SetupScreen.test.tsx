@@ -84,6 +84,33 @@ describe("Preflight check", () => {
     expect(title()).toBe("Compass");
     expect(screenStore.get()).toBe("vehicle");
   });
+
+  it("says ready only for checks that ran, on a vehicle still heard", async () => {
+    const app = await startApp();
+    const { PrearmPanel } = await import("../panels/hud/HudPopups");
+    await app.sendTelemetry(vehicle({ prearmOk: true }));
+    render(<PrearmPanel />);
+    const pass = () => screen.queryByText("All pre-arm checks pass.");
+    await waitFor(() => expect(pass()).toBeInTheDocument());
+    await app.sendTelemetry(vehicle({ prearmOk: true, prearmEnabled: false }));
+    await waitFor(() => expect(screen.getByText(/isn't running pre-arm checks/)).toBeInTheDocument());
+    expect(pass()).toBeNull();
+    await app.sendTelemetry(vehicle({ prearmOk: true, connected: false }));
+    await waitFor(() => expect(screen.getByText(/^No data from the vehicle/)).toBeInTheDocument());
+    expect(pass()).toBeNull();
+  });
+
+  it("doesn't say there is nothing to check when the parameters are another vehicle's", async () => {
+    const app = await startApp();
+    await app.sendTelemetry(vehicle({ sysid: 2 }));
+    const { paramStore } = await import("../vehicle/paramStore");
+    const p = { name: "BATT_MONITOR", value: 4 } as never;
+    paramStore.update((s) => ({ ...s, sysid: 1, params: [p], byName: new Map([["BATT_MONITOR", p]]) }));
+    const { VehicleView } = await import("./VehicleView");
+    render(<VehicleView />);
+    await waitFor(() => expect(screen.getByText(/^Setup not checked: these parameters weren't read/)).toBeInTheDocument());
+    expect(screen.queryByText(/Nothing to check/)).toBeNull();
+  });
 });
 
 describe("a screen list saved with LAYOUT in it", () => {
@@ -102,6 +129,7 @@ describe("a screen list saved with LAYOUT in it", () => {
     // Saved logic functions may still switch to LAYOUT.
     expect(S.currentScreenId("layout")).toBe("system");
     expect(S.currentScreenId("data")).toBe("data");
+    expect(S.currentScreenId("toString")).toBe("toString");
   });
 
   it("shows SETTINGS when LAYOUT was shown and SYSTEM hidden; hidden when both were", async () => {

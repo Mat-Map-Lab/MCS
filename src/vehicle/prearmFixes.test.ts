@@ -32,6 +32,7 @@ describe("the page that fixes a pre-arm failure", () => {
     "Fence requires position",
     "GPS positions differ by 60m",
     "Logging failed",
+    "RC not found",
   ])("none for one no setting fixes: %s", (text) => expect(pageFixing(text)).toBeNull());
 });
 
@@ -42,6 +43,10 @@ describe("Preflight check's status", () => {
   it("counts the pages that warn and failing pre-arm checks", () => {
     expect(preflightStatus([ok, warn, null], vehicle({ connected: true, armed: false, prearmOk: false }))).toEqual({ level: "warn", text: "2 to check" });
     expect(preflightStatus([warn], null)).toEqual({ level: "warn", text: "1 to check" });
+  });
+
+  it("doesn't call checks that never ran a pass", () => {
+    expect(preflightStatus([ok], vehicle({ connected: true, armed: false, prearmOk: true, prearmEnabled: false }))?.level).toBe("off");
   });
 
   it("is good only when the vehicle says its checks pass, never just for want of data", () => {

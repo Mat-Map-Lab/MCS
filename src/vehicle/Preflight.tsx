@@ -15,9 +15,17 @@ export interface PreflightItem {
   status: PageStatus | null;
 }
 
-export function Preflight({ items }: { items: PreflightItem[] }) {
+/** `checked`: the parameters are the shown vehicle's, so the statuses in `items` are about it. */
+export function Preflight({ items, checked }: { items: PreflightItem[]; checked: boolean }) {
   const st = useSetupState(250);
   const first = reading(st.vehicle, 0);
+  const unchecked = !st.s.params.length
+    ? "Read the parameters to check the setup."
+    : checked
+      ? "Nothing to check in these parameters."
+      : st.vehicle?.connected
+        ? "Setup not checked: these parameters weren't read from the connected vehicle. Refresh Params reads them."
+        : "Setup not checked: connect the vehicle these parameters are from.";
   const batteries = st.vehicle?.batteries.length ? st.vehicle.batteries : first ? [first] : [];
   return (
     <div className="param-page setup-page">
@@ -27,9 +35,7 @@ export function Preflight({ items }: { items: PreflightItem[] }) {
           <PrearmPanel />
         </SetupSection>
         <SetupSection title="Setup">
-          {!items.some((i) => i.status) && (
-            <div className="muted">{st.s.params.length ? "Nothing to check in these parameters." : "Read the parameters to check the setup."}</div>
-          )}
+          {!items.some((i) => i.status) && <div className="muted">{unchecked}</div>}
           {items.map(
             ({ id, label, status }) =>
               status && (

@@ -527,6 +527,7 @@ export class DemoPlane {
       packetsLost: 0,
       linkQuality: 100,
       prearmOk: true,
+      prearmEnabled: true,
       outputsActive: true,
       ekf: { velocity: 0.05, posHoriz: 0.04, posVert: 0.06, compass: 0.03, terrain: 0, flags: 0x33f },
       vibration: { x: 4 + jitter(), y: 4 + jitter(), z: 9 + jitter(), clip0: 0, clip1: 0, clip2: 0 },
