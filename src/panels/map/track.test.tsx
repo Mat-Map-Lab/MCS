@@ -11,7 +11,12 @@ import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 /** Positions about 11 m apart heading north (each a new track point). */
 const fly = (n: number, from = 0) => {
   for (let i = from; i < from + n; i++) {
-    snapshotStore.set({ version: i, components: [], vehicles: [{ sysid: 1, hasPosition: true, lat: 41.87 + i * 1e-4, lon: -87.61 } as VehicleState] });
+    snapshotStore.set({
+      version: i,
+      components: [],
+      playbackMs: null,
+      vehicles: [{ sysid: 1, hasPosition: true, lat: 41.87 + i * 1e-4, lon: -87.61 } as VehicleState],
+    });
   }
 };
 
