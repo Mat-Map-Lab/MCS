@@ -1,5 +1,6 @@
 // Map panel: MapLibre (GPU) map over Mission Planner's tile cache, with vehicle icons, track,
-// home and heading / target-bearing lines. Updates happen in animation frames outside React.
+// home and heading / target-bearing lines. Updates happen in animation frames outside React; the
+// vehicles and their lines move every frame, smoothed between telemetry messages (motion.ts).
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
@@ -34,6 +35,7 @@ import { GuidedTargetOverlay } from "./guidedOverlay";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
 import { firstFixTracker } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
+import { Motion, TargetBearing } from "./motion";
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -167,7 +169,16 @@ export function MapPanel() {
     // Dragging the map turns off follow, like Mission Planner.
     map.on("dragstart", () => setSetting(followKey, false));
 
-    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; cls: string }>();
+    // `shown`: the pose the marker was last placed at, so a vehicle at rest isn't moved every frame.
+    const markers = new Map<number, { marker: Marker; el: HTMLDivElement; cls: string; shown: string }>();
+    // Each vehicle's smoothed motion, and its last state (what its nav lines need besides the pose).
+    const motions = new Map<number, Motion>();
+    const bearings = new Map<number, TargetBearing>();
+    const latest = new Map<number, VehicleState>();
+    // What the nav lines were last drawn from (the poses, the zoom): unchanged, not pushed again.
+    let navKey = "";
+    // Where Follow last centered the map ("" when not following).
+    let centered = "";
     const homes = new Map<number, Marker>();
     let ready = false;
     let dirty = true;
@@ -199,14 +210,19 @@ export function MapPanel() {
       const snap = snapshotStore.get();
       const selected = selectedSysidStore.get();
       const seen = new Set<number>();
-      const navFeatures: Feature[] = [];
-      // Heading/bearing lines ~100 px long whatever the zoom.
-      const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** map.getZoom();
+      const now = performance.now();
 
       for (const v of snap.vehicles as VehicleState[]) {
         if (!v.hasPosition) continue;
         seen.add(v.sysid);
         const isSel = v.sysid === selected;
+        let motion = motions.get(v.sysid);
+        if (!motion) motions.set(v.sysid, (motion = new Motion()));
+        motion.update(v, now);
+        let tb = bearings.get(v.sysid);
+        if (!tb) bearings.set(v.sysid, (tb = new TargetBearing()));
+        tb.update(v, motion.at(now), now);
+        latest.set(v.sysid, v);
         const color = !v.connected ? "#888888" : isSel ? "#ff2020" : "#ffd000";
         let m = markers.get(v.sysid);
         if (!m || m.cls !== v.vehicleClass + color) {
@@ -217,11 +233,9 @@ export function MapPanel() {
           el.title = `System ${v.sysid}`;
           el.onclick = () => selectedSysidStore.set(v.sysid);
           const marker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(map);
-          m = { marker, el, cls: v.vehicleClass + color };
+          m = { marker, el, cls: v.vehicleClass + color, shown: "" };
           markers.set(v.sysid, m);
         }
-        m.marker.setLngLat([v.lon, v.lat]);
-        m.marker.setRotation(v.heading);
 
         if (v.home) {
           let h: Marker | undefined = homes.get(v.sysid);
@@ -236,29 +250,16 @@ export function MapPanel() {
           h.setLngLat([v.home.lon, v.home.lat]);
         }
 
-        const len = 100 * mpp(v.lat);
-        navFeatures.push({
-          type: "Feature",
-          properties: { color: "#ff2020" },
-          geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.heading, len)] },
-        });
-        if (v.armed && v.wpDist > 0) {
-          navFeatures.push({
-            type: "Feature",
-            properties: { color: "#ff9a00" },
-            geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.targetBearing, len)] },
-          });
-        }
-
-        if (isSel && (followRef.current || firstFix.pending)) {
-          if (firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
-          else map.setCenter([v.lon, v.lat]);
-        }
+        // Follow keeps it centered from then on (place()).
+        if (isSel && firstFix.pending && firstFix.take()) map.jumpTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 15) });
       }
       for (const [id, m] of markers) {
         if (!seen.has(id)) {
           m.marker.remove();
           markers.delete(id);
+          motions.delete(id);
+          bearings.delete(id);
+          latest.delete(id);
           homes.get(id)?.remove();
           homes.delete(id);
         }
@@ -277,9 +278,7 @@ export function MapPanel() {
       }
 
       if (!ready) return;
-      (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
       // The track can be thousands of points: push it at most 4x a second.
-      const now = performance.now();
       if (trackStore.version() !== lastTrackVersion && now - lastTrackPush > 250) {
         lastTrackVersion = trackStore.version();
         lastTrackPush = now;
@@ -290,11 +289,58 @@ export function MapPanel() {
       }
     };
 
+    /** Every frame: each vehicle, its heading / target-bearing lines and Follow's center at the
+     *  smoothed pose, so they move together between telemetry messages. */
+    const place = (now: number) => {
+      const selected = selectedSysidStore.get();
+      const zoom = map.getZoom();
+      // Heading/bearing lines ~100 px long whatever the zoom.
+      const mpp = (lat: number) => (156543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+      const navFeatures: Feature[] = [];
+      let key = `${zoom}`;
+      let follow = "";
+      for (const [sysid, m] of markers) {
+        const v = latest.get(sysid);
+        const pose = motions.get(sysid)?.at(now);
+        if (!v || !pose) continue;
+        const at = `${pose.lon},${pose.lat},${pose.yaw}`;
+        const bearing = v.armed && v.wpDist > 0 ? bearings.get(sysid)?.at(pose, now) : null;
+        key += `;${at},${bearing ?? ""}`;
+        if (at !== m.shown) {
+          m.shown = at;
+          m.marker.setLngLat([pose.lon, pose.lat]).setRotation(pose.yaw);
+        }
+        if (sysid === selected && followRef.current && !firstFix.pending) {
+          follow = at;
+          if (at !== centered) map.setCenter([pose.lon, pose.lat]);
+        }
+        const len = 100 * mpp(pose.lat);
+        navFeatures.push({
+          type: "Feature",
+          properties: { color: "#ff2020" },
+          geometry: { type: "LineString", coordinates: [[pose.lon, pose.lat], project(pose.lat, pose.lon, pose.yaw, len)] },
+        });
+        if (bearing != null) {
+          navFeatures.push({
+            type: "Feature",
+            properties: { color: "#ff9a00" },
+            geometry: { type: "LineString", coordinates: [[pose.lon, pose.lat], project(pose.lat, pose.lon, bearing, len)] },
+          });
+        }
+      }
+      centered = follow;
+      if (!ready || key === navKey) return;
+      navKey = key;
+      (map.getSource("navlines") as GeoJSONSource).setData({ type: "FeatureCollection", features: navFeatures });
+    };
+
     const frame = () => {
       raf = requestAnimationFrame(frame);
-      if (!dirty) return;
-      dirty = false;
-      update();
+      if (dirty) {
+        dirty = false;
+        update();
+      }
+      place(performance.now());
     };
     raf = requestAnimationFrame(frame);
     const unsubs = [

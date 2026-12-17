@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VehicleState } from "../../core/types";
-import { Motion } from "./motion";
+import { Motion, TargetBearing } from "./motion";
 
 const state = (o: Partial<VehicleState>) =>
   ({
@@ -92,5 +92,47 @@ describe("Motion", () => {
     m.update(state({}), 0);
     m.update(state({ lat: 37 }), 250);
     expect(m.at(250)!.lat).toBeCloseTo(37, 9);
+  });
+});
+
+describe("TargetBearing", () => {
+  const nav = (o: Partial<VehicleState>) => state({ targetBearing: 90, wpDist: 1000, ...o });
+  const pose = (northM: number, eastM = 0) => ({
+    lat: 36 + northM / 111_320,
+    lon: -112 + eastM / (111_320 * Math.cos(36 * (Math.PI / 180))),
+    alt: 2000,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  });
+
+  it("is the reported bearing where it was reported", () => {
+    const t = new TargetBearing();
+    t.update(nav({}), null, 0);
+    expect(t.at(pose(0), 0)).toBeCloseTo(90, 6);
+  });
+
+  it("turns toward the target as the vehicle moves between messages", () => {
+    const t = new TargetBearing();
+    t.update(nav({}), null, 0);
+    // 100 m north of where it was, the target (1 km east) is south of east.
+    expect(t.at(pose(100), 500)).toBeCloseTo(90 + (Math.atan2(100, 1000) * 180) / Math.PI, 3);
+  });
+
+  it("fades out the step a new message makes", () => {
+    const t = new TargetBearing();
+    t.update(nav({}), pose(0), 0);
+    t.update(nav({ targetBearing: 100 }), pose(0), 1000);
+    expect(t.at(pose(0), 1000)).toBeCloseTo(90, 6);
+    expect(t.at(pose(0), 1150)!).toBeGreaterThan(90);
+    expect(t.at(pose(0), 1150)!).toBeLessThan(100);
+    expect(t.at(pose(0), 1300)).toBeCloseTo(100, 6);
+  });
+
+  it("draws the reported bearing next to the target", () => {
+    const t = new TargetBearing();
+    t.update(nav({ wpDist: 20 }), null, 0);
+    // Carried on past the point (25 m east of a target 20 m east): still the reported 90°.
+    expect(t.at(pose(0, 25), 0)).toBeCloseTo(90, 6);
   });
 });
