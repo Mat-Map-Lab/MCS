@@ -52,8 +52,7 @@ export type OverlayDef =
 const RADAR_NOTE = "For situational awareness only, not a weather briefing.";
 export const IEM_ATTRIBUTION =
   'NEXRAD mosaic: <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>, Iowa State University (NWS radars)';
-export const NOAA_ATTRIBUTION =
-  'Radar: <a href="https://www.weather.gov/" target="_blank" rel="noopener">NOAA, National Weather Service</a> (MRMS)';
+export const NOAA_ATTRIBUTION = 'Radar: <a href="https://www.weather.gov/" target="_blank" rel="noopener">NOAA, National Weather Service</a> (MRMS)';
 
 export const BUILT_IN_OVERLAYS: OverlayDef[] = [
   {

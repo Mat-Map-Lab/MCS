@@ -10,7 +10,11 @@ export const NOT_IN_DEMO_TITLE = `${NOT_IN_DEMO}: needs the MCS desktop app`;
 
 /** The tag ("Not available in web demo", or `text`). */
 export function NotInDemoTag({ text = NOT_IN_DEMO }: { text?: string }) {
-  return <span className="not-in-demo" title={NOT_IN_DEMO_TITLE}>{text}</span>;
+  return (
+    <span className="not-in-demo" title={NOT_IN_DEMO_TITLE}>
+      {text}
+    </span>
+  );
 }
 
 /** The panel the web demo shows for a module it can't run: its name, the tag, where the app is. */
@@ -21,7 +25,10 @@ export const notInDemoPanel = (title: string): FunctionComponent =>
         <b>{title}</b>
         <NotInDemoTag />
         <span className="muted small">
-          It needs the MCS desktop app: <a href={DOWNLOAD_URL} target="_blank" rel="noopener">get MCS</a>
+          It needs the MCS desktop app:{" "}
+          <a href={DOWNLOAD_URL} target="_blank" rel="noopener">
+            get MCS
+          </a>
         </span>
       </div>
     );

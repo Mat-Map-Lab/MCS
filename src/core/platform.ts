@@ -20,8 +20,7 @@ export const PLANNER: boolean = WEB && !DEMO;
  *  narrow the window (a vertical monitor with display scaling can be under 768 px). Never true in
  *  the desktop app. */
 export const PHONE: boolean =
-  PLANNER && typeof matchMedia === "function" &&
-  matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+  PLANNER && typeof matchMedia === "function" && matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
 
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
