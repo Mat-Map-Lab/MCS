@@ -8,12 +8,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { distanceM } from "../../core/fields";
 import { useStore, useThrottledStore } from "../../core/store";
 import { type Units, convert, toSI, useUnits } from "../../core/units";
-import { ALT_FRAMES, catalogStore } from "../../mission/catalog";
+import { ALT_FRAMES } from "../../mission/catalog";
 import { overlayStore } from "../../mission/overlays";
 import { fenceStore, planStore, redo, requestPlanFit, undo, historyStore } from "../../mission/planStore";
 import { type SurveyPattern, type SurveySettings, type Survey, MIN_SPACING, areaM2, longestEdgeAngle, startCornerNames } from "../../mission/survey";
 import {
-  addSurveyToMission,
   fenceAreas,
   getSurvey,
   inMission,
@@ -27,7 +26,6 @@ import {
   surveySelStore,
   updateSurvey,
 } from "../../mission/surveyStore";
-import { ConfirmButton } from "../../shell/ConfirmButton";
 import { formatTotal } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { NumCell } from "./WaypointTablePanel";
@@ -98,28 +96,36 @@ export function SurveyPanel() {
             {surveys.map((v) => {
               const added = inMission(v.id, plan.items);
               return (
-                <button
-                  key={v.id}
-                  role="option"
-                  aria-selected={v.id === selId}
-                  className={v.id === selId ? "active" : ""}
-                  onClick={() => selectSurvey(v.id)}
-                  title={added ? "In the mission" : "Not in the mission yet (shown dashed on the map)"}
-                >
-                  <span className={`survey-dot ${added ? "in" : ""}`} />
-                  {v.name}
-                </button>
+                <div key={v.id} className={`survey-entry ${v.id === selId ? "active" : ""}`}>
+                  <button
+                    role="option"
+                    aria-selected={v.id === selId}
+                    onClick={() => selectSurvey(v.id)}
+                    title={added ? "In the mission" : "Not in the mission until it has a path (at least 3 corners)"}
+                  >
+                    <span className={`survey-dot ${added ? "in" : ""}`} />
+                    {v.name}
+                  </button>
+                  <button
+                    className="survey-delete"
+                    aria-label={`Delete ${v.name}`}
+                    title="Delete the survey and its waypoints (Undo brings them back)"
+                    onClick={() => removeSurvey(v.id)}
+                  >
+                    ✕
+                  </button>
+                </div>
               );
             })}
           </div>
         )}
-        {/* Keyed: a Delete asked for one survey isn't confirmed on the next. */}
+        {/* Keyed: each survey's fields start from its own values. */}
         {sel ? (
           <SurveyEditor key={sel.id} survey={sel} />
         ) : (
           <div className="panel-empty">
-            No surveys. <b>+ New survey</b> and click the map for each corner of the area, or start from a fence or KML polygon. Then pick a pattern (lines,
-            crosshatch or rings), spacing and altitude, and <b>Add to mission</b>.
+            No surveys. <b>+ New survey</b> and click the map for each corner of the area, or start from a fence or KML polygon. Once it has 3 corners it is in
+            the mission; pick a pattern (lines, crosshatch or rings), spacing and altitude.
           </div>
         )}
       </div>
@@ -149,8 +155,6 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
   const units = useUnits();
   const plan = useThrottledStore(planStore, 50);
   const drawing = useStore(surveyDrawingStore);
-  /** The command list is in (the camera commands' distance goes through it). */
-  const catalogReady = useStore(catalogStore) !== null;
   const s = v.settings;
   const set = (patch: Partial<SurveySettings>, continuing?: boolean) => updateSurvey(v.id, { settings: patch }, { record: !continuing });
   const lines = s.pattern !== "concentric";
@@ -351,28 +355,6 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
             </b>
           </span>
         )}
-      </div>
-
-      <div className="survey-actions">
-        {rows.length === 0 && (
-          <button
-            className="primary"
-            disabled={!!path.problem || !catalogReady}
-            onClick={() => addSurveyToMission(v.id)}
-            title="Put the survey in the mission after the selected row (or at the end), as one row. Waypoints and commands can go before and after it; changing the survey afterwards makes its waypoints again where it is"
-          >
-            Add to mission
-          </button>
-        )}
-        <ConfirmButton
-          confirmId="delete"
-          label="Delete survey"
-          confirmLabel="Delete it?"
-          title={
-            rows.length ? `Delete this survey and its ${rows.length} rows in the mission (Undo brings them back)` : "Delete this survey (Undo brings it back)"
-          }
-          onConfirm={() => removeSurvey(v.id)}
-        />
       </div>
     </div>
   );

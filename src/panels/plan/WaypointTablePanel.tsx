@@ -1245,7 +1245,7 @@ function ListTable() {
             <button title="Move down" disabled={last === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>
               ↓
             </button>
-            <button title="Remove the survey from the mission (it stays in Survey mode)" onClick={() => removeItem(it.uid)}>
+            <button title="Delete the survey and its waypoints (Undo brings them back)" onClick={() => removeItem(it.uid)}>
               ✕
             </button>
           </div>
