@@ -131,6 +131,11 @@ export const CONFIRMABLE: ConfirmableDef[] = [
     sample: { label: "Spin all in sequence", confirmLabel: "Spin all? Props off?", className: "danger" },
   },
   {
+    id: "spektrumBind", label: "Bind a Spektrum satellite (VEHICLE > Radio Calibration)", where: "Vehicle setup",
+    hint: "Puts the satellite receiver on the DSM port into bind mode; sent only while disarmed", def: DOUBLE,
+    sample: { label: "Bind DSMX", confirmLabel: "Bind now?" },
+  },
+  {
     id: "canRestart", label: "Restart a CAN node (VEHICLE > DroneCAN)", where: "Vehicle setup",
     hint: "The device (GPS, compass, ESC…) stops working while it restarts", def: DOUBLE,
     sample: { label: "Restart", confirmLabel: "Restart it?", className: "danger" },

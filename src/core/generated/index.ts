@@ -60,6 +60,7 @@ export type { DocsMatch } from "./DocsMatch";
 export type { DocsRelease } from "./DocsRelease";
 export type { DroneCanState } from "./DroneCanState";
 export type { DroneCanView } from "./DroneCanView";
+export type { DsmProtocol } from "./DsmProtocol";
 export type { EkfStatus } from "./EkfStatus";
 export type { ExportFormat } from "./ExportFormat";
 export type { FieldDef } from "./FieldDef";

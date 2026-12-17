@@ -182,6 +182,23 @@ describe("Radio Calibration page", () => {
     await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
   });
 
+  it("puts a Spektrum satellite into bind mode with the protocol picked, only while disarmed", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(screen.getByText("Bind DSMX").closest("button")).not.toBeDisabled());
+    expect(screen.getByText("Bind DSM2")).toBeInTheDocument();
+    expect(screen.getByText("Bind DSM8")).toBeInTheDocument();
+    const dsm8 = screen.getByText("Bind DSM8").closest("button")!;
+    fireEvent.click(dsm8);
+    expect(sent()).not.toContainEqual(expect.objectContaining({ kind: "spektrumBind" })); // asks first
+    fireEvent.click(dsm8);
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "spektrumBind", protocol: "dsmx8" }));
+
+    await app.sendTelemetry(copter({ armed: true, rcChannels: [1500, 1500, 1000, 1500, 1300, 1500] }));
+    await waitFor(() => expect(screen.getByText("Bind DSMX").closest("button")).toBeDisabled());
+  });
+
   it("shows the mode switch position", async () => {
     await start(params, rc(1500, 1500, 1000, 1500, 1555, 1500));
     const { RadioCalibration } = await import("./RadioCalibration");

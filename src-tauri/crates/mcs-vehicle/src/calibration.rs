@@ -21,6 +21,12 @@
 //! * Readings for the pages, in `VehicleState`: `batteries` (SI: consumed charge in coulombs),
 //!   `mag_field` (tesla), `accel_cal`, `mag_cal`. While VEHICLE > Radio Calibration is shown the UI
 //!   asks for RC_CHANNELS at 10 Hz (`RcFast`).
+//! * Spektrum bind (VEHICLE > Radio Calibration): MAV_CMD_START_RX_PAIR, P1 RC_TYPE_SPEKTRUM (0),
+//!   P2 RC_SUB_TYPE (DSM2 0, DSMX 1, DSMX8 2; MAVLink common.xml). Satellite receivers have no
+//!   bind button, so the autopilot puts the one on its SPKT/DSM port into bind mode
+//!   (https://ardupilot.org/copter/docs/common-spektrum-rc.html: "Bind the satellite receiver
+//!   using Mission Planner to initiate the bind … in Radio Calibration"). The docs don't say
+//!   whether it works armed: MCS refuses while armed, as for the calibrations.
 //! * Motor test: MAV_CMD_DO_MOTOR_TEST. ArduCopter (and QuadPlane) spin one motor at a time, by
 //!   test order (A, B, C… clockwise from the front), not by output number; a second test
 //!   replaces the running one, and while a test runs the autopilot reports itself armed.
@@ -263,6 +269,28 @@ impl Battery {
     }
 }
 
+/// The protocol a Spektrum satellite receiver binds with (MAVLink RC_SUB_TYPE).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub enum DsmProtocol {
+    Dsm2,
+    Dsmx,
+    /// RC_SUB_TYPE_SPEKTRUM_DSMX8 (Mission Planner's "DSM8").
+    Dsmx8,
+}
+
+impl DsmProtocol {
+    /// RC_SUB_TYPE value.
+    pub fn sub_type(self) -> f32 {
+        match self {
+            Self::Dsm2 => 0.0,
+            Self::Dsmx => 1.0,
+            Self::Dsmx8 => 2.0,
+        }
+    }
+}
+
 /// A VEHICLE setup command for the vehicle's autopilot.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -302,6 +330,9 @@ pub enum SetupCommand {
     /// Stop a running motor test now (a test of 0 s). Allowed while armed: the autopilot arms
     /// the motors itself while a test runs.
     MotorTestStop,
+    /// Put the Spektrum satellite receiver on the autopilot's DSM port into bind mode
+    /// (MAV_CMD_START_RX_PAIR), to bind the transmitter with `protocol`.
+    SpektrumBind { protocol: DsmProtocol },
 }
 
 /// ArduPilot's longest motor test, in seconds (MOTOR_TEST_TIMEOUT_SEC).
@@ -346,6 +377,8 @@ impl SetupCommand {
             // A 0 s test of one motor: the autopilot stops the test on its next loop, also in
             // the middle of a sequence (the new count of 1 replaces the old).
             Self::MotorTestStop => (MavCmd::MAV_CMD_DO_MOTOR_TEST, p([1., 0., 0., 0., 1., 0., 0.])),
+            // P1 RC_TYPE_SPEKTRUM, P2 RC_SUB_TYPE.
+            Self::SpektrumBind { protocol } => (MavCmd::MAV_CMD_START_RX_PAIR, p([0., protocol.sub_type(), 0., 0., 0., 0., 0.])),
             Self::RcFast { .. } => return None,
         })
     }
@@ -419,6 +452,15 @@ mod tests {
         assert_eq!((c, p), (MavCmd::MAV_CMD_DO_MOTOR_TEST, [1., 0., 0., 0., 1., 0., 0.]));
         assert!(!SetupCommand::MotorTestStop.needs_disarmed());
         assert!(SetupCommand::MotorTest { motor: 1, throttle: 5., duration: 2., count: 1 }.needs_disarmed());
+    }
+
+    #[test]
+    fn spektrum_bind_params() {
+        for (protocol, sub) in [(DsmProtocol::Dsm2, 0.), (DsmProtocol::Dsmx, 1.), (DsmProtocol::Dsmx8, 2.)] {
+            let (c, p) = SetupCommand::SpektrumBind { protocol }.command_long().unwrap();
+            assert_eq!((c, p), (MavCmd::MAV_CMD_START_RX_PAIR, [0., sub, 0., 0., 0., 0., 0.]));
+            assert!(SetupCommand::SpektrumBind { protocol }.needs_disarmed());
+        }
     }
 
     #[test]

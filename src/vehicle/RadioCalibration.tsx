@@ -3,7 +3,8 @@
 // switch, then the centers. Beyond Mission Planner: both sticks drawn as the pilot holds them,
 // which way each stick should move its PWM (to set Reversed right), channels that didn't move
 // left alone, checks before writing (narrow travel, uncentered trims, throttle failsafe margin),
-// the flight mode switch's position and mode, and each channel's RCn_OPTION in place.
+// the flight mode switch's position and mode, and each channel's RCn_OPTION in place. Spektrum
+// satellite bind (DSM2 / DSMX / DSM8) as on Mission Planner's page.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
@@ -28,7 +29,10 @@ import {
   validPwm,
 } from "./radioCal";
 import { barFraction } from "./servoParams";
-import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, calBlocked, useParamWriter, useSetupState, type ParamWriter } from "./setupKit";
+import type { DsmProtocol } from "../core/types";
+import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
+import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, calBlocked, useParamWriter, useSetupCommand, useSetupState, type ParamWriter } from "./setupKit";
 import "./servo.css";
 
 export const STICK_MODE_KEY = "setup.radio.stickMode";
@@ -137,6 +141,7 @@ export function RadioCalibration() {
               skip={skip}
               result={result}
             />
+            <SpektrumBind st={st} />
             {mode && <ModeSwitch st={st} w={w} channel={mode.channel} slotParam={mode.mode} pwm={modeCh ? pwm[modeCh - 1] : undefined} />}
           </div>
         </div>
@@ -187,6 +192,51 @@ export function RadioCalibration() {
             </table>
           )}
         </SetupSection>
+      </div>
+    </div>
+  );
+}
+
+const DSM_BIND: { protocol: DsmProtocol; label: string; title: string }[] = [
+  { protocol: "dsm2", label: "Bind DSM2", title: "Bind mode for a DSM2 transmitter" },
+  { protocol: "dsmx", label: "Bind DSMX", title: "Bind mode for a DSMX transmitter" },
+  { protocol: "dsmx8", label: "Bind DSM8", title: "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)" },
+];
+
+/** Spektrum satellite receivers have no bind button: the autopilot puts the one on its DSM port
+ *  into bind mode (MAV_CMD_START_RX_PAIR; https://ardupilot.org/copter/docs/common-spektrum-rc.html). */
+function SpektrumBind({ st }: { st: SetupState }) {
+  const cmd = useSetupCommand(st);
+  const box = useRef<HTMLDivElement>(null);
+  const blocked = calBlocked(st);
+  const bind = async (b: (typeof DSM_BIND)[number]) => {
+    const doc = box.current?.ownerDocument;
+    if (await cmd.run({ kind: "spektrumBind", protocol: b.protocol }, b.label))
+      toast(`${b.label}: the receiver is in bind mode. Bind the transmitter now.`, { severity: "info", doc });
+  };
+  useEffect(() => {
+    if (cmd.result && !cmd.result.ok) toast(cmd.result.text, { doc: box.current?.ownerDocument });
+  }, [cmd.result]);
+  return (
+    <div className="radio-step" ref={box}>
+      <div className="radio-step-title">Spektrum bind</div>
+      <p className="muted setup-help">
+        For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the
+        same protocol.
+      </p>
+      <div className="setup-row">
+        {DSM_BIND.map((b) => (
+          <ConfirmButton
+            key={b.protocol}
+            label={b.label}
+            confirmLabel="Bind now?"
+            confirmId="spektrumBind"
+            armed={st.vehicle?.armed}
+            disabled={!!blocked || cmd.busy !== null}
+            title={blocked ?? b.title}
+            onConfirm={() => void bind(b)}
+          />
+        ))}
       </div>
     </div>
   );
