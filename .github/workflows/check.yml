@@ -125,6 +125,30 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
         working-directory: src-tauri
 
+  # Formatting of the files a PR changes (rustfmt, Prettier: scripts/format.mjs). Advisory for now:
+  # the repository isn't formatted yet, so this job is not in `npm run check` nor in `check`'s
+  # needs below; a failure shows on the PR without blocking it. The pre-commit hook formats these
+  # files before they get here.
+  format:
+    name: Format (changed files, advisory)
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The PR's merge commit and its first parent, the base: their diff is the PR's change.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: npm ci
+      - run: npm run format -- --check --base HEAD^1
+
   check:
     name: check
     if: ${{ always() }}

@@ -1,0 +1,4 @@
+# Besides .gitignore. Written by `npm run check:contract -- --write`, which the check compares
+# byte for byte: never reformatted.
+src/core/generated/
+package-lock.json

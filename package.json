@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
+    "format": "node scripts/format.mjs",
     "check": "npm run check:agents && npm run check:contract && npm run check:notices && npm run check:bundle && npm test && npm run check:rust",
     "check:notices": "node scripts/third-party-notices.mjs --check",
     "check:bundle": "node scripts/check-bundle.mjs",
@@ -23,7 +24,8 @@
     "build:web": "node scripts/build-wasm.mjs && tsc && vite build --mode web && node -e \"for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('fs').copyFileSync(f, 'dist-web/' + f)\"",
     "dev:web": "node scripts/build-wasm.mjs && vite --mode web --port 1430",
     "build:demo": "node scripts/build-wasm.mjs && tsc && vite build --mode demo && node -e \"for (const f of ['LICENSE', 'THIRD-PARTY-NOTICES.txt']) require('fs').copyFileSync(f, 'dist-demo/' + f)\"",
-    "dev:demo": "node scripts/build-wasm.mjs && vite --mode demo --port 1431"
+    "dev:demo": "node scripts/build-wasm.mjs && vite --mode demo --port 1431",
+    "prepare": "node scripts/install-hooks.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -46,6 +48,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
+    "prettier": "3.10.3",
     "typescript": "~7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
