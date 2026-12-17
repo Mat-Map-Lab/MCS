@@ -373,7 +373,6 @@ export function SurveyEditor({ survey: v }: { survey: Survey }) {
           }
           onConfirm={() => removeSurvey(v.id)}
         />
-        {rows.length > 0 && <span className="muted">To edit its waypoints one by one, Decompose it on its row in the Mission table.</span>}
       </div>
     </div>
   );
