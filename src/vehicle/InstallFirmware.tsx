@@ -158,11 +158,22 @@ const startingStore = createStore(false);
 /** Rust's state of the update, as last read. Outside the page, so one handed over while another
  *  page was open shows as running at once. */
 const flashStore = createStore<FlashState | null>(null);
+/** Reads Rust's state into `flashStore`. An answer that comes after that of a later question is
+ *  dropped: it may be from before a job started. */
+let asked = 0;
+let answered = 0;
+async function readFlashState() {
+  const n = ++asked;
+  const s = await api.firmwareState();
+  if (n < answered) return;
+  answered = n;
+  flashStore.set(s);
+}
 /** Rust took the job: its state, read until it answers (until then, nothing else may start). */
 async function readTakenJob() {
   for (;;) {
     try {
-      return flashStore.set(await api.firmwareState());
+      return await readFlashState();
     } catch {
       await new Promise((r) => setTimeout(r, POLL_MS));
     }
@@ -187,7 +198,6 @@ export function InstallFirmware() {
   const [port, setPort] = useState<string>(PLUG_IN);
   const [backup, setBackup] = useState(true);
   const state = useStore(flashStore);
-  const setState = flashStore.set;
   const starting = useStore(startingStore);
   const { link } = useStore(linkStore);
   const [blSourceSaved, setBlSource] = useSetting<Source | null>("firmware.bootloaderSource", null);
@@ -235,10 +245,9 @@ export function InstallFirmware() {
     let told = false;
     const poll = async () => {
       try {
-        const s = await api.firmwareState();
+        await readFlashState();
         if (stop) return;
-        setState(s);
-        if (flashRunning(s.phase)) timer = setTimeout(() => void poll(), POLL_MS);
+        if (flashRunning(flashStore.get()?.phase)) timer = setTimeout(() => void poll(), POLL_MS);
       } catch (e) {
         if (stop) return;
         if (!told) toast(`Firmware update state: ${errText(e)}`);

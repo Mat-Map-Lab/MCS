@@ -59,7 +59,7 @@ async function open(
   opts: {
     connected?: boolean;
     info?: FirmwareFileInfo;
-    state?: () => FlashState;
+    state?: () => FlashState | Promise<FlashState>;
     save?: string | null | (() => Promise<string | null>);
     whileSaving?: () => void;
   } = {},
@@ -284,6 +284,31 @@ describe("Install Firmware: from a file", () => {
     s = { ...IDLE, phase: "erase", erased: true };
     await waitFor(() => expect(screen.getByText(/Erasing the old firmware/)).toBeInTheDocument());
     expect(update()).toBeDisabled();
+  });
+
+  it("an answer from before the update started doesn't hide that it runs", async () => {
+    let hold = false;
+    const answers: ((s: FlashState) => void)[] = [];
+    await open({ connected: true, state: () => (hold ? new Promise<FlashState>((r) => answers.push(r)) : IDLE) });
+    await act(() => app.sendTelemetry(vehicle()));
+    cleanup();
+    // The page opened again: its first question is still unanswered when the update starts.
+    hold = true;
+    const { InstallFirmware } = await import("./InstallFirmware");
+    render(<InstallFirmware />);
+    fireEvent.click(screen.getByText("Choose file…"));
+    await waitFor(() => expect(screen.getByText("Load firmware").closest("button")).toBeEnabled());
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await load();
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // Both answers at once, the old one last, before the page has drawn the new state. Later
+    // questions stay unanswered: no poll puts it right.
+    await act(async () => {
+      answers[1]({ ...IDLE, phase: "erase", erased: true });
+      answers[0](IDLE);
+    });
+    expect(screen.getByText(/Erasing the old firmware/)).toBeInTheDocument();
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
   });
 
   it("blocked while armed, and for a file with an external flash image", async () => {

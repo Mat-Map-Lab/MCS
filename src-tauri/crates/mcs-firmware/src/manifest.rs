@@ -6,8 +6,8 @@
 //! `board_id` (an .apj's, as an integer), `url`, `git-sha`, `mav-firmware-version`, `brand_name`.
 //!
 //! With the `net` feature (the app; not the mcs-flash tool, which never goes online): the manifest
-//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (off Windows the user's cache folder, used only
-//! when no other user can write to it; with no such folder it is kept in memory for the run; the
+//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (off Windows the user's cache folder, and only a
+//! file of the user's own is read; with no such folder it is kept in memory for the run; the
 //! last copy, however old, is used when offline). It is ~90 MB of JSON, so it is read as a stream,
 //! keeping only what a caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
 
@@ -137,9 +137,8 @@ pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> 
     }
 }
 
-/// The user's own folder for it, made if missing: the list says which firmware is offered, so it
-/// is kept only where no other user can write (off Windows there is no LOCALAPPDATA, and the temp
-/// folder is shared). None when there is no such folder: then the list is kept in memory only.
+/// The user's cache folder for it, made if missing. None when there is none: then the list is kept
+/// in memory only (never in the shared temp folder).
 #[cfg(feature = "net")]
 fn cache_dir() -> Option<PathBuf> {
     let var = |k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
@@ -148,72 +147,34 @@ fn cache_dir() -> Option<PathBuf> {
     } else {
         var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache")))
     };
-    let base = base?;
-    let dir = base.join("MCS").join("firmware");
-    let made = std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()));
-    match made.and_then(|()| private(&base)) {
+    let dir = base?.join("MCS").join("firmware");
+    match std::fs::create_dir_all(&dir) {
         Ok(()) => Some(dir),
         Err(e) => {
-            log::warn!("firmware manifest: {e}; kept in memory only");
+            log::warn!("firmware manifest: {}: {e}; kept in memory only", dir.display());
             None
         }
     }
 }
 
-/// Whether someone other than user `me` (or root) could rename what is in a folder with this owner,
-/// group and mode. Writable by others is fine with the sticky bit (/tmp: only an entry's owner may
-/// rename it). Writable by its group is fine when that is the user's own private group, which many
-/// systems make with the user's number and let write by default.
-#[cfg(all(feature = "net", unix))]
-fn others_can_swap(uid: u32, gid: u32, mode: u32, me: u32) -> bool {
-    let sticky = mode & 0o1000 != 0;
-    let shared = mode & 0o002 != 0 || (mode & 0o020 != 0 && gid != me);
-    (uid != me && uid != 0) || (shared && !sticky)
-}
-
-/// `base`/MCS and `base`/MCS/firmware are real folders of this user's that no one else can write
-/// to (a shared `XDG_CACHE_HOME` such as /tmp, where another user could have made them first and
-/// put a list there). Ones others could write to are closed to them, and a list already there is
-/// dropped (it may not be MCS's). No folder above may let another user swap them for theirs.
-#[cfg(all(feature = "net", unix))]
-fn private(base: &std::path::Path) -> Result<(), String> {
-    use std::os::unix::fs::{MetadataExt, PermissionsExt};
-    // SAFETY: geteuid has no preconditions and cannot fail.
-    let me = unsafe { libc::geteuid() };
-    let real = base.canonicalize().map_err(|e| format!("{}: {e}", base.display()))?;
-    for d in real.ancestors() {
-        let m = std::fs::metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        if others_can_swap(m.uid(), m.gid(), m.mode(), me) {
-            return Err(format!("another user could replace what is in {}", d.display()));
-        }
-    }
-    let mcs = base.join("MCS");
-    let dir = mcs.join("firmware");
-    let mut was_open = false;
-    for d in [&mcs, &dir] {
-        let m = std::fs::symlink_metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        if !m.is_dir() || m.uid() != me {
-            return Err(format!("{} is not a folder of this user's", d.display()));
-        }
-        if m.mode() & 0o022 != 0 {
-            was_open = true;
-            std::fs::set_permissions(d, std::fs::Permissions::from_mode(m.mode() & 0o7777 & !0o022)).map_err(|e| format!("{}: {e}", d.display()))?;
-        }
-    }
-    if was_open {
-        let list = dir.join(MANIFEST_FILE);
-        match std::fs::remove_file(&list) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", list.display())),
-            _ => {}
-        }
-    }
-    Ok(())
-}
-
+/// Opens the cached list, only if it is this user's own file that no one else can write to: it
+/// says which firmware is offered. The open file is checked, not its path or folders: whatever
+/// another user can do to those (a shared `XDG_CACHE_HOME`), they can't make a file this user owns.
 /// Windows: LOCALAPPDATA is the user's own (other users have no access to it).
-#[cfg(all(feature = "net", not(unix)))]
-fn private(_base: &std::path::Path) -> Result<(), String> {
-    Ok(())
+#[cfg(feature = "net")]
+fn open_own(path: &std::path::Path) -> Result<std::fs::File, String> {
+    let f = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let m = f.metadata().map_err(|e| format!("{}: {e}", path.display()))?;
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        let me = unsafe { libc::geteuid() };
+        if !m.is_file() || m.uid() != me || m.mode() & 0o022 != 0 {
+            return Err(format!("{}: not used, another user may have written it", path.display()));
+        }
+    }
+    Ok(f)
 }
 
 /// A copy of the manifest (gzip), on disk or, when there is no folder to keep it in, in memory.
@@ -237,10 +198,7 @@ impl Manifest {
     /// Reads it as a stream, keeping what `keep` asks for.
     pub fn scan(&self, keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
         match &self.copy {
-            Held::File(path) => {
-                let f = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-                scan(flate2::read::GzDecoder::new(f), keep)
-            }
+            Held::File(path) => scan(flate2::read::GzDecoder::new(open_own(path)?), keep),
             Held::Memory(gz) => scan(flate2::read::GzDecoder::new(&gz[..]), keep),
         }
     }
@@ -279,7 +237,7 @@ fn cached(refresh: bool) -> Result<Manifest, String> {
     let path = cache_dir().map(|d| d.join(MANIFEST_FILE));
     let on_disk = || {
         let p = path.as_ref()?;
-        let stamp = std::fs::metadata(p).ok()?.modified().ok()?;
+        let stamp = open_own(p).ok()?.metadata().ok()?.modified().ok()?;
         Some(Manifest {
             stamp,
             copy: Held::File(p.clone()),
@@ -339,7 +297,11 @@ fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
     for _ in 0..100 {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let tmp = path.with_extension(format!("{}-{n}.part", std::process::id()));
-        let mut f = match std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp) {
+        let mut new = std::fs::OpenOptions::new();
+        new.write(true).create_new(true);
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut new, 0o600); // as open_own asks, whatever the umask
+        let mut f = match new.open(&tmp) {
             Ok(f) => f,
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(e) => return Err(format!("{}: {e}", tmp.display())),
@@ -602,51 +564,25 @@ mod tests {
 
     #[cfg(all(feature = "net", unix))]
     #[test]
-    fn who_can_swap_the_cache_folder() {
-        let me = 1000;
-        for (uid, gid, mode, swap) in [
-            (me, me, 0o700, false),
-            (0, 0, 0o755, false),
-            (me, me, 0o775, false),  // the user's private group
-            (me, 50, 0o750, false),  // a shared group that can only read
-            (me, 50, 0o770, true),   // a shared group that can write
-            (0, 50, 0o775, true),    // the same, in root's folder
-            (me, 50, 0o1770, false), // with the sticky bit
-            (0, 0, 0o1777, false),   // /tmp
-            (0, 0, 0o777, true),
-            (1001, 1001, 0o755, true), // another user's folder
-            (1001, 1001, 0o1777, true),
-        ] {
-            assert_eq!(others_can_swap(uid, gid, mode, me), swap, "{uid} {gid} {mode:o}");
-        }
-    }
-
-    #[cfg(all(feature = "net", unix))]
-    #[test]
-    fn the_cache_folder_is_only_this_users() {
+    fn only_this_users_own_list_is_read() {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::env::temp_dir().join(format!("mcs-firmware-private-{}", std::process::id()));
-        let dir = base.join("MCS").join("firmware");
-        let mode = |p: &std::path::Path, m: u32| std::fs::set_permissions(p, std::fs::Permissions::from_mode(m)).unwrap();
+        let dir = std::env::temp_dir().join(format!("mcs-firmware-own-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for d in [&base, &base.join("MCS"), &dir] {
-            mode(d, 0o700);
+        let path = dir.join(MANIFEST_FILE);
+        replace(&path, b"ours").unwrap();
+        assert!(open_own(&path).is_ok(), "what MCS writes it can read back");
+        // Others can write to it, by group or all.
+        for mode in [0o620, 0o602, 0o666] {
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert!(open_own(&path).is_err(), "{mode:o}");
         }
-        let list = dir.join(MANIFEST_FILE);
-        std::fs::write(&list, b"ours").unwrap();
-        private(&base).unwrap();
-        assert!(list.exists(), "a folder that was closed keeps its list");
-        // Others could write there: closed to them, and what is in it is not trusted.
-        mode(&dir, 0o777);
-        private(&base).unwrap();
-        assert!(!list.exists());
-        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o755);
-        // Others could swap the whole MCS folder, unless the sticky bit stops them.
-        mode(&base, 0o777);
-        assert!(private(&base).unwrap_err().contains("another user could replace"));
-        mode(&base, 0o1777);
-        private(&base).unwrap();
-        std::fs::remove_dir_all(&base).ok();
+        // Not a file, and another user's file (root's, unless the tests run as root).
+        assert!(open_own(&dir).is_err());
+        // SAFETY: geteuid has no preconditions and cannot fail.
+        if unsafe { libc::geteuid() } != 0 {
+            assert!(open_own(std::path::Path::new("/etc/passwd")).is_err());
+        }
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[cfg(feature = "net")]

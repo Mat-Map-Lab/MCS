@@ -23,7 +23,7 @@ serialport = "4.10.1"
 # TypeScript types for the UI (src/core/generated, `npm run check:contract`).
 ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
 
-# Off Windows: the user ID, to keep the manifest cache only in a folder of the user's own.
+# Off Windows: the user ID, to read a cached manifest only from a file of the user's own.
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
