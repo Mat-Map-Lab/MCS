@@ -33,6 +33,10 @@ pub struct FakeBootloader {
     pub commands: Vec<u8>,
     /// Faults.
     pub fail_erase: bool,
+    /// The erase command gets no answer (the port failed around it).
+    pub silent_erase: bool,
+    /// The erase command is refused.
+    pub refuse_erase: bool,
     /// Flip a bit at this address before reporting the CRC (a word that read back wrong).
     pub flip_bit_at: Option<usize>,
     /// The cable comes out when this many chunks have been written.
@@ -61,6 +65,8 @@ impl FakeBootloader {
             booted: false,
             commands: Vec::new(),
             fail_erase: false,
+            silent_erase: false,
+            refuse_erase: false,
             flip_bit_at: None,
             disconnect_after_chunks: None,
             chunks: 0,
@@ -122,7 +128,10 @@ impl FakeBootloader {
                 }
             }
             0x23 => {
-                if !(self.synced && self.device_asked) {
+                if self.silent_erase {
+                    return true;
+                }
+                if self.refuse_erase || !(self.synced && self.device_asked) {
                     self.reply(0x13);
                 } else if self.fail_erase {
                     let half = self.flash.len() / 2;
@@ -195,8 +204,9 @@ impl io::Write for FakeBootloader {
         while self.step() {}
         Ok(buf.len())
     }
+    /// On a real port this waits without a timeout: the update must never call it.
     fn flush(&mut self) -> io::Result<()> {
-        Ok(())
+        Err(io::Error::other("flush can block forever"))
     }
 }
 

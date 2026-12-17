@@ -87,7 +87,7 @@ pub struct Target {
 
 impl Target {
     /// Reads the first memory region of an interface string. That is the address, then the
-    /// pages as count*size with a K or M multiplier and a type letter. Parsed with dfu-core.
+    /// pages ([`page_sizes`]).
     pub fn parse(interface: &str, transfer_size: u16) -> Result<Target, String> {
         let bad = || format!("The chip described its flash in a way MCS does not understand ({interface:?}).");
         let mut parts = interface.split('/');
@@ -98,15 +98,11 @@ impl Target {
             .and_then(|a| u32::from_str_radix(a, 16).ok())
             .ok_or_else(bad)?;
         let layout = parts.next().ok_or_else(bad)?;
-        let pages = dfu_core::memory_layout::MemoryLayout::try_from(layout.trim()).map_err(|_| bad())?;
+        let pages = page_sizes(layout.trim()).ok_or_else(bad)?;
         if pages.is_empty() || transfer_size < 2 {
             return Err(bad());
         }
-        Ok(Target {
-            address,
-            pages: pages.to_vec(),
-            transfer_size,
-        })
+        Ok(Target { address, pages, transfer_size })
     }
 
     fn size(&self) -> u64 {
@@ -131,6 +127,33 @@ impl Target {
     fn chunk(&self) -> usize {
         usize::from(self.transfer_size).min(MAX_CHUNK)
     }
+}
+
+/// Most pages a chip's flash may claim: several times any STM32's (2 MiB in 2 KiB pages is 1024).
+const MAX_PAGES: usize = 8192;
+
+/// The pages of a layout such as `04*016Kg,01*064Kg`: count*size, a multiplier (K, M or a space)
+/// and a type letter. None if it makes no sense. Not dfu-core's parser: the string comes from the
+/// device, and that one makes as many pages as it claims (up to 2^32 each) and panics on some.
+fn page_sizes(layout: &str) -> Option<Vec<u32>> {
+    let mut pages = Vec::new();
+    for part in layout.split(',') {
+        let (count, size) = part.split_once('*')?;
+        let (size, suffix) = size.split_at_checked(size.len().checked_sub(2)?)?;
+        let multiplier = match suffix.as_bytes()[0] {
+            b'K' => 1024,
+            b'M' => 1024 * 1024,
+            b' ' => 1,
+            _ => return None,
+        };
+        let size = size.parse::<u32>().ok()?.checked_mul(multiplier)?;
+        let count = count.parse::<usize>().ok()?;
+        if count > MAX_PAGES - pages.len() {
+            return None;
+        }
+        pages.extend(std::iter::repeat_n(size, count));
+    }
+    Some(pages)
 }
 
 /// The image as written: padded with erased flash (0xFF) to a multiple of 32 bytes.
@@ -294,6 +317,8 @@ impl Dfu<'_> {
 fn failure(stage: FlashStage, erased: bool, why: impl std::fmt::Display) -> Failure {
     let state = if stage == FlashStage::Boot {
         "The bootloader was written and checked; if the board does not start it, unplug it and plug it in again (without holding BOOT)."
+    } else if erased && stage == FlashStage::Erase {
+        "The bootloader area may have been erased, but the chip's DFU mode is built in and is not affected: put the board in DFU mode again and install it again."
     } else if erased {
         "The bootloader area was erased, but the chip's DFU mode is built in and is not affected: put the board in DFU mode again and install it again."
     } else {
@@ -402,6 +427,18 @@ mod tests {
         assert!(Target::parse("@Option Bytes  /0x5200201C/01*128 e", 2048).is_ok());
         assert!(Target::parse("nonsense", 2048).is_err());
         assert!(Target::parse("@Internal Flash  /08000000/04*016Kg", 2048).is_err());
+        // What a hostile device could claim: refused, without making the pages.
+        for layout in [
+            "4294967295*001Kg",
+            "8192*001Kg,01*001Kg",
+            "01*4294967295Mg",
+            "01*K",
+            "01*1\u{20ac}",
+            "01*016\u{e9}g",
+            "",
+        ] {
+            assert!(Target::parse(&format!("@Internal Flash /0x08000000/{layout}"), 2048).is_err(), "{layout}");
+        }
     }
 
     #[test]

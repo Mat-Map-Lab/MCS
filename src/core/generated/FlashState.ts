@@ -28,6 +28,6 @@ done: number, total: number,
  */
 message: string | null, 
 /**
- * The old firmware was erased: the board waits in its bootloader until it is flashed.
+ * The old firmware was erased, or may have been: the board waits in its bootloader until it is flashed.
  */
 erased: boolean, };

@@ -69,7 +69,7 @@ const CRC_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A connection to a bootloader: a serial port, or a fake in tests.
 pub trait Port: Read + Write + Send {
-    /// How long a read waits for the first byte.
+    /// How long a read waits for the first byte, and a write for room.
     fn set_timeout(&mut self, timeout: Duration) -> io::Result<()>;
     /// Drops anything received and not yet read.
     fn clear_input(&mut self) -> io::Result<()>;
@@ -140,7 +140,8 @@ pub enum Error {
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Self {
         match e.kind() {
-            io::ErrorKind::TimedOut => Error::Timeout,
+            // WriteZero: Windows ends a write that timed out with no bytes taken, and no error.
+            io::ErrorKind::TimedOut | io::ErrorKind::WriteZero => Error::Timeout,
             io::ErrorKind::BrokenPipe | io::ErrorKind::NotConnected | io::ErrorKind::ConnectionAborted | io::ErrorKind::UnexpectedEof => Error::Disconnected,
             _ => Error::Io(e),
         }
@@ -175,9 +176,13 @@ impl<'a> Bootloader<'a> {
         Bootloader { port }
     }
 
+    /// Never flushes: that waits, with no timeout, until the board has taken every byte (tcdrain,
+    /// FlushFileBuffers), so a board that stopped reading would block the update and its cancel.
+    /// The port doesn't buffer; a write that stalls ends at the timeout, and lost bytes show as
+    /// an answer that never comes.
     fn send(&mut self, bytes: &[u8]) -> Result<(), Error> {
+        self.port.set_timeout(REPLY_TIMEOUT)?;
         self.port.write_all(bytes)?;
-        self.port.flush()?;
         Ok(())
     }
 
@@ -329,8 +334,8 @@ pub fn check_fit(apj: &Apj, board: &BoardInfo) -> Result<(), String> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Failure {
     pub stage: FlashStage,
-    /// Whether the erase had been started: the old firmware is gone, and the board stays in its
-    /// bootloader until it is flashed.
+    /// Whether the old firmware is gone, or may be (the erase was sent and not refused): the board
+    /// stays in its bootloader until it is flashed.
     pub erased: bool,
     /// Why, and what state the board is in, for the user.
     pub message: String,
@@ -345,6 +350,8 @@ impl std::fmt::Display for Failure {
 fn failure(stage: FlashStage, erased: bool, why: impl std::fmt::Display) -> Failure {
     let state = if stage == FlashStage::Boot {
         "The firmware was written and checked, but the board did not confirm it started; if it does not start, flash it again."
+    } else if erased && stage == FlashStage::Erase {
+        "The erase was not confirmed, so the board's old firmware may be gone: flash it again."
     } else if erased {
         "The board's old firmware was erased and it stays in its bootloader (it cannot start a partial image): flash it again."
     } else {
@@ -382,7 +389,13 @@ pub fn flash(port: &mut dyn Port, apj: &Apj, cancel: &AtomicBool, progress: &mut
     }
 
     progress(Erase, 0, 0);
-    bl.erase().map_err(|e| failure(Erase, true, e))?;
+    // Again: the last moment a cancel leaves the old firmware.
+    if cancel.load(Ordering::Relaxed) {
+        return Err(cancelled(Erase, false));
+    }
+    // INVALID is the bootloader refusing the command before it erases anything (bl_protocol.cpp);
+    // after any other error the erase may have begun.
+    bl.erase().map_err(|e| failure(Erase, !matches!(e, Error::Invalid), e))?;
 
     let total = image.len() as u64;
     let mut done = 0u64;

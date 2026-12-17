@@ -129,8 +129,20 @@ fn failed_erase_stops() {
     let (r, _) = run(&mut fake, &apj(BOARD, 8192));
     let e = r.unwrap_err();
     assert_eq!(e.stage, FlashStage::Erase);
-    assert!(e.erased);
+    assert!(e.erased && e.message.contains("may be gone"), "{}", e.message);
     assert!(!fake.commands.contains(&0x27), "nothing programmed after a failed erase");
+
+    // No answer: it may have erased, which is said as such.
+    let mut fake = FakeBootloader::new(BOARD, FLASH);
+    fake.silent_erase = true;
+    let e = run(&mut fake, &apj(BOARD, 8192)).0.unwrap_err();
+    assert!(e.erased && e.message.contains("may be gone"), "{}", e.message);
+
+    // Refused: nothing was erased.
+    let mut fake = FakeBootloader::new(BOARD, FLASH);
+    fake.refuse_erase = true;
+    let e = run(&mut fake, &apj(BOARD, 8192)).0.unwrap_err();
+    assert!(!e.erased && e.message.contains("Nothing was written"), "{}", e.message);
 }
 
 #[test]
@@ -140,6 +152,18 @@ fn cancel_before_and_during() {
     let r = flash(&mut fake, &apj(BOARD, 8192), &AtomicBool::new(true), &mut |_, _, _| {});
     let e = r.unwrap_err();
     assert!(!e.erased && !fake.erased);
+
+    // As the erase is announced: still nothing touched.
+    let mut fake = FakeBootloader::new(BOARD, FLASH);
+    let cancel = AtomicBool::new(false);
+    let r = flash(&mut fake, &apj(BOARD, 8192), &cancel, &mut |s, _, _| {
+        if s == FlashStage::Erase {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    });
+    let e = r.unwrap_err();
+    assert!(!e.erased && e.message.contains("Nothing was written"), "{}", e.message);
+    assert!(!fake.commands.contains(&0x23), "no erase");
 
     // During: stays in its bootloader.
     let mut fake = FakeBootloader::new(BOARD, FLASH);

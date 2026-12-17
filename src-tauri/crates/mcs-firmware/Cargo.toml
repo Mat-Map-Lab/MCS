@@ -10,7 +10,7 @@ description = "MCS firmware flashing: ArduPilot / PX4 firmware files (.apj, .px4
 # Feature `net`: downloading published firmware (ArduPilot's manifest and builds) through the one
 # gate for outside requests. Off for the mcs-flash command-line tool, which never goes online.
 mcs-net = { path = "../mcs-net", optional = true }
-# STM32 DFU (installing a bootloader): dfu-core parses the DFU descriptors and memory layout;
+# STM32 DFU (installing a bootloader): dfu-core parses the DFU descriptors;
 # the DfuSe sequence is in src/dfu.rs (dfu-core's own download can't read the flash back before
 # it leaves DFU). nusb talks to the chip.
 dfu-core = { version = "0.11.1", features = ["std"] }

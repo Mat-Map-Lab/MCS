@@ -22,9 +22,11 @@ const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
 /// Probes of one port per appearance. A port that just appeared may not open or answer at once.
 pub const PROBES: u32 = 3;
 
-/// Serial ports present now, by name.
-pub fn port_names() -> Vec<String> {
-    serialport::available_ports().unwrap_or_default().into_iter().map(|p| p.port_name).collect()
+/// Serial ports present now, by name. An error is not "no ports": taken as that, every port
+/// already there would look like one that just appeared, and be probed.
+pub fn port_names() -> Result<Vec<String>, String> {
+    let ports = serialport::available_ports().map_err(|e| format!("could not list the serial ports: {e}"))?;
+    Ok(ports.into_iter().map(|p| p.port_name).collect())
 }
 
 /// Where to look.
@@ -58,15 +60,17 @@ pub fn wait_for_bootloader(
     })
 }
 
-/// [`wait_for_bootloader`] with the port list and the probe given (tests).
+/// [`wait_for_bootloader`] with the port list and the probe given (tests). A list that can't be
+/// read is tried again: what was there before stays known.
 pub fn wait_with<P>(
     place: &Where,
     timeout: Duration,
     cancel: &AtomicBool,
-    list: &mut dyn FnMut() -> Vec<String>,
+    list: &mut dyn FnMut() -> Result<Vec<String>, String>,
     probe: &mut dyn FnMut(&str) -> Result<P, String>,
 ) -> Result<(String, P), String> {
-    let deadline = Instant::now() + timeout;
+    // Compared with the time elapsed: a deadline could overflow (mcs-flash --wait takes any number).
+    let start = Instant::now();
     let mut ignore = match place {
         Where::NewPort { ignore } => ignore.clone(),
         Where::Port(_) => HashSet::new(),
@@ -77,7 +81,14 @@ pub fn wait_with<P>(
         if cancel.load(Ordering::Relaxed) {
             return Err("Cancelled".into());
         }
-        let present: HashSet<String> = list().into_iter().collect();
+        let present: HashSet<String> = match list() {
+            Ok(names) => names.into_iter().collect(),
+            Err(e) if start.elapsed() >= timeout => return Err(e),
+            Err(_) => {
+                std::thread::sleep(POLL);
+                continue;
+            }
+        };
         // A port that went away counts as new when it comes back.
         ignore.retain(|p| present.contains(p));
         tries.retain(|p, _| present.contains(p));
@@ -101,7 +112,7 @@ pub fn wait_with<P>(
                 Err(e) => last_error = Some(e),
             }
         }
-        if Instant::now() >= deadline {
+        if start.elapsed() >= timeout {
             let what = match place {
                 Where::Port(name) if !present.contains(name) => format!("{name} is not there"),
                 Where::Port(name) => format!("no bootloader answered on {name}"),
@@ -141,7 +152,7 @@ mod tests {
             &mut || {
                 let t = (*tick.borrow()).min(timeline.len() - 1);
                 *tick.borrow_mut() += 1;
-                timeline[t].iter().map(|s| s.to_string()).collect()
+                Ok(timeline[t].iter().map(|s| s.to_string()).collect())
             },
             &mut |name| {
                 probed.borrow_mut().push(name.to_string());
@@ -159,7 +170,7 @@ mod tests {
             &Where::NewPort { ignore: HashSet::new() },
             Duration::from_millis(600),
             &AtomicBool::new(false),
-            &mut || vec!["COM7".to_string()],
+            &mut || Ok(vec!["COM7".to_string()]),
             &mut |_| {
                 *probes.borrow_mut() += 1;
                 Err::<(), _>("no answer".to_string())
@@ -171,17 +182,56 @@ mod tests {
 
     #[test]
     fn named_port_and_cancel() {
-        let r = wait_with(&Where::Port("COM9".into()), Duration::ZERO, &AtomicBool::new(false), &mut Vec::new, &mut |_| {
-            Ok::<_, String>(())
-        });
+        let r = wait_with(
+            &Where::Port("COM9".into()),
+            Duration::ZERO,
+            &AtomicBool::new(false),
+            &mut || Ok(Vec::new()),
+            &mut |_| Ok::<_, String>(()),
+        );
         assert!(r.unwrap_err().contains("COM9 is not there"));
         let r = wait_with(
             &Where::Port("COM9".into()),
             Duration::from_secs(5),
             &AtomicBool::new(true),
-            &mut || vec!["COM9".into()],
+            &mut || Ok(vec!["COM9".into()]),
             &mut |_| Ok::<_, String>(()),
         );
         assert_eq!(r.unwrap_err(), "Cancelled");
+        // The longest wait there is: no overflow.
+        let r = wait_with(
+            &Where::Port("COM9".into()),
+            Duration::MAX,
+            &AtomicBool::new(false),
+            &mut || Ok(vec!["COM9".into()]),
+            &mut |_| Ok::<_, String>(()),
+        );
+        assert_eq!(r.unwrap().0, "COM9");
+    }
+
+    #[test]
+    fn a_list_that_fails_once_does_not_make_old_ports_new() {
+        let tick = RefCell::new(0);
+        let place = Where::NewPort { ignore: set(&["COM3"]) };
+        let r = wait_with(
+            &place,
+            Duration::from_millis(400),
+            &AtomicBool::new(false),
+            &mut || {
+                *tick.borrow_mut() += 1;
+                if *tick.borrow() == 1 {
+                    Err("no list".into())
+                } else {
+                    Ok(vec!["COM3".into()])
+                }
+            },
+            &mut |name| -> Result<(), String> { panic!("{name} was there before: never probed") },
+        );
+        assert!(r.unwrap_err().contains("no board's bootloader appeared"));
+        // Never readable: says so, not that no board came.
+        let r = wait_with(&place, Duration::ZERO, &AtomicBool::new(false), &mut || Err("no list".into()), &mut |_| {
+            Ok::<_, String>(())
+        });
+        assert_eq!(r.unwrap_err(), "no list");
     }
 }

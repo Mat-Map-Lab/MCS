@@ -25,6 +25,9 @@ use serde::{Deserialize, Serialize};
 use crate::apj::{Apj, MAX_IMAGE};
 
 pub const MANIFEST_URL: &str = "https://firmware.ardupilot.org/manifest.json.gz";
+/// Its name in the cache folder.
+#[cfg(feature = "net")]
+const MANIFEST_FILE: &str = "manifest.json.gz";
 /// How long a downloaded manifest is used before it is fetched again.
 #[cfg(feature = "net")]
 const FRESH: Duration = Duration::from_secs(86_400);
@@ -126,7 +129,8 @@ pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> 
         }
     }
     let mut d = serde_json::Deserializer::from_reader(std::io::BufReader::new(json));
-    match d.deserialize_map(Top(keep)) {
+    // To the end of the stream: gzip's checksum comes after the list, and is checked only there.
+    match d.deserialize_map(Top(keep)).and_then(|found| d.end().map(|()| found)) {
         Ok(true) => Ok(()),
         Ok(false) => Err("firmware manifest: no firmware list".into()),
         Err(e) => Err(format!("firmware manifest: {e}")),
@@ -144,12 +148,10 @@ fn cache_dir() -> Option<PathBuf> {
     } else {
         var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache")))
     };
-    let dir = base?.join("MCS").join("firmware");
-    if let Err(e) = std::fs::create_dir_all(&dir) {
-        log::warn!("firmware manifest: {}: {e}; kept in memory only", dir.display());
-        return None;
-    }
-    match private(&dir) {
+    let base = base?;
+    let dir = base.join("MCS").join("firmware");
+    let made = std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()));
+    match made.and_then(|()| private(&base)) {
         Ok(()) => Some(dir),
         Err(e) => {
             log::warn!("firmware manifest: {e}; kept in memory only");
@@ -158,21 +160,42 @@ fn cache_dir() -> Option<PathBuf> {
     }
 }
 
-/// `dir` and the MCS folder above it are real folders of this user's that no one else can write
+/// `base`/MCS and `base`/MCS/firmware are real folders of this user's that no one else can write
 /// to (a shared `XDG_CACHE_HOME` such as /tmp, where another user could have made them first and
-/// put a list there). Folders MCS just made are closed to others here.
+/// put a list there). Ones others could write to are closed to them, and a list already there is
+/// dropped (it may not be MCS's). No folder above may let another user swap them for theirs.
 #[cfg(all(feature = "net", unix))]
-fn private(dir: &std::path::Path) -> Result<(), String> {
+fn private(base: &std::path::Path) -> Result<(), String> {
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
     // SAFETY: geteuid has no preconditions and cannot fail.
     let me = unsafe { libc::geteuid() };
-    for d in [dir.parent().unwrap_or(dir), dir] {
+    let real = base.canonicalize().map_err(|e| format!("{}: {e}", base.display()))?;
+    for d in real.ancestors() {
+        let m = std::fs::metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        // Writable by everyone is fine only with the sticky bit (/tmp): only an entry's owner may
+        // rename it. Group write is left to the user (many systems give each user a group).
+        if (m.uid() != me && m.uid() != 0) || m.mode() & 0o1002 == 0o002 {
+            return Err(format!("another user could replace what is in {}", d.display()));
+        }
+    }
+    let mcs = base.join("MCS");
+    let dir = mcs.join("firmware");
+    let mut was_open = false;
+    for d in [&mcs, &dir] {
         let m = std::fs::symlink_metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
         if !m.is_dir() || m.uid() != me {
             return Err(format!("{} is not a folder of this user's", d.display()));
         }
         if m.mode() & 0o022 != 0 {
+            was_open = true;
             std::fs::set_permissions(d, std::fs::Permissions::from_mode(m.mode() & 0o7777 & !0o022)).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+    }
+    if was_open {
+        let list = dir.join(MANIFEST_FILE);
+        match std::fs::remove_file(&list) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(format!("{}: {e}", list.display())),
+            _ => {}
         }
     }
     Ok(())
@@ -180,7 +203,7 @@ fn private(dir: &std::path::Path) -> Result<(), String> {
 
 /// Windows: LOCALAPPDATA is the user's own (other users have no access to it).
 #[cfg(all(feature = "net", not(unix)))]
-fn private(_dir: &std::path::Path) -> Result<(), String> {
+fn private(_base: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
@@ -219,10 +242,32 @@ impl Manifest {
 static IN_MEMORY: std::sync::Mutex<Option<Manifest>> = std::sync::Mutex::new(None);
 
 #[cfg(feature = "net")]
-/// The manifest: the copy downloaded today, else downloaded now (the last copy, however old, when
-/// the download fails). Kept on disk in the user's cache folder, else in memory for this run.
-pub fn cached() -> Result<Manifest, String> {
-    let path = cache_dir().map(|d| d.join("manifest.json.gz"));
+/// What `read` makes of the manifest: the copy downloaded today, else downloaded now (the last
+/// copy, however old, when the download fails). A copy `read` can't read (a damaged file) is
+/// downloaded again at once. `read` may so run twice: it starts over each time.
+pub fn with_cached<T>(read: impl Fn(&Manifest) -> Result<T, String>) -> Result<T, String> {
+    read_or_refresh(&cached(false)?, || cached(true), read)
+}
+
+#[cfg(feature = "net")]
+fn read_or_refresh<T>(list: &Manifest, refresh: impl FnOnce() -> Result<Manifest, String>, read: impl Fn(&Manifest) -> Result<T, String>) -> Result<T, String> {
+    let error = match read(list) {
+        Ok(v) => return Ok(v),
+        Err(e) => e,
+    };
+    log::warn!("{error}; downloading it again");
+    match refresh() {
+        // The same copy: the download failed (logged).
+        Ok(new) if new.stamp != list.stamp => read(&new),
+        _ => Err(error),
+    }
+}
+
+#[cfg(feature = "net")]
+/// The manifest ([`with_cached`]), downloaded even if today's copy is there when `refresh`. Kept
+/// on disk in the user's cache folder, else in memory for this run.
+fn cached(refresh: bool) -> Result<Manifest, String> {
+    let path = cache_dir().map(|d| d.join(MANIFEST_FILE));
     let on_disk = || {
         let p = path.as_ref()?;
         let stamp = std::fs::metadata(p).ok()?.modified().ok()?;
@@ -238,7 +283,7 @@ pub fn cached() -> Result<Manifest, String> {
         (d, m) => d.or(m),
     };
     let fresh = |m: &Manifest| SystemTime::now().duration_since(m.stamp).is_ok_and(|age| age < FRESH);
-    if let Some(m) = last().filter(fresh) {
+    if let Some(m) = last().filter(|m| !refresh && fresh(m)) {
         return Ok(m);
     }
     match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
@@ -301,12 +346,6 @@ fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
         };
     }
     Err(format!("{}: no free temporary name", path.display()))
-}
-
-#[cfg(feature = "net")]
-/// Scans the cached (or downloaded) manifest.
-pub fn scan_cached(keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
-    cached()?.scan(keep)
 }
 
 /// Which firmware a flight controller runs.
@@ -393,7 +432,9 @@ pub fn autopilot_builds(
             url: e.url,
         });
     })?;
-    out.sort_by(|a, b| a.platform.to_lowercase().cmp(&b.platform.to_lowercase()).then(a.url.cmp(&b.url)));
+    // By name whatever the case, then the exact name: one board's entries are together for dedup.
+    let key = |b: &FirmwareBuild| (b.platform.to_lowercase(), b.platform.clone(), b.url.clone());
+    out.sort_by_cached_key(key);
     out.dedup_by(|a, b| a.platform == b.platform);
     Ok(out)
 }
@@ -484,6 +525,98 @@ mod tests {
             builds(FirmwareVehicle::Plane, FirmwareRelease::Stable).is_empty(),
             "a board id that is not a number counts as none"
         );
+    }
+
+    #[test]
+    fn one_build_per_board_whatever_the_case() {
+        let entry = |platform: &str, url: &str| Entry {
+            vehicletype: "Copter".into(),
+            release: "OFFICIAL".into(),
+            format: "apj".into(),
+            board_id: Some(1),
+            platform: platform.into(),
+            url: url.into(),
+            ..Entry::default()
+        };
+        let list = [entry("Board", "a"), entry("board", "b"), entry("Board", "c"), entry("Alpha", "d")];
+        let got = autopilot_builds(
+            |keep| {
+                list.iter().cloned().for_each(keep);
+                Ok(())
+            },
+            FirmwareVehicle::Copter,
+            FirmwareRelease::Stable,
+        )
+        .unwrap();
+        let names: Vec<_> = got.iter().map(|b| (b.platform.as_str(), b.url.as_str())).collect();
+        assert_eq!(names, [("Alpha", "d"), ("Board", "a"), ("board", "b")]);
+    }
+
+    fn gzip(data: &[u8]) -> Vec<u8> {
+        let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut z, data).unwrap();
+        z.finish().unwrap()
+    }
+
+    #[test]
+    fn a_manifest_with_a_bad_checksum_is_refused() {
+        let mut gz = gzip(format!("{MANIFEST}\n").as_bytes());
+        assert!(scan(flate2::read::GzDecoder::new(&gz[..]), &mut |_| {}).is_ok());
+        let crc = gz.len() - 8; // the trailer: CRC32, then the size
+        gz[crc] ^= 1;
+        assert!(scan(flate2::read::GzDecoder::new(&gz[..]), &mut |_| {}).is_err());
+    }
+
+    #[cfg(feature = "net")]
+    #[test]
+    fn a_damaged_copy_is_downloaded_again() {
+        let held = |gz: Vec<u8>, age: u64| Manifest {
+            stamp: SystemTime::UNIX_EPOCH + Duration::from_secs(age),
+            copy: Held::Memory(std::sync::Arc::new(gz)),
+        };
+        let count = |m: &Manifest| {
+            let mut n = 0;
+            m.scan(&mut |_| n += 1)?;
+            Ok(n)
+        };
+        let whole = gzip(MANIFEST.as_bytes());
+        let good = held(whole.clone(), 2);
+        let damaged = held(whole[..whole.len() / 2].to_vec(), 1);
+        let n = read_or_refresh(&good, || panic!("a copy that reads is not downloaded again"), count).unwrap();
+        assert!(n > 0);
+        assert_eq!(read_or_refresh(&damaged, || Ok(good.clone()), count), Ok(n));
+        // Offline (the last copy again, or none): the reason it can't be read.
+        for refreshed in [Ok(damaged.clone()), Err("offline".to_string())] {
+            assert!(read_or_refresh(&damaged, || refreshed, count).unwrap_err().contains("firmware manifest"));
+        }
+    }
+
+    #[cfg(all(feature = "net", unix))]
+    #[test]
+    fn the_cache_folder_is_only_this_users() {
+        use std::os::unix::fs::PermissionsExt;
+        let base = std::env::temp_dir().join(format!("mcs-firmware-private-{}", std::process::id()));
+        let dir = base.join("MCS").join("firmware");
+        let mode = |p: &std::path::Path, m: u32| std::fs::set_permissions(p, std::fs::Permissions::from_mode(m)).unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        for d in [&base, &base.join("MCS"), &dir] {
+            mode(d, 0o700);
+        }
+        let list = dir.join(MANIFEST_FILE);
+        std::fs::write(&list, b"ours").unwrap();
+        private(&base).unwrap();
+        assert!(list.exists(), "a folder that was closed keeps its list");
+        // Others could write there: closed to them, and what is in it is not trusted.
+        mode(&dir, 0o777);
+        private(&base).unwrap();
+        assert!(!list.exists());
+        assert_eq!(std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o755);
+        // Others could swap the whole MCS folder, unless the sticky bit stops them.
+        mode(&base, 0o777);
+        assert!(private(&base).unwrap_err().contains("another user could replace"));
+        mode(&base, 0o1777);
+        private(&base).unwrap();
+        std::fs::remove_dir_all(&base).ok();
     }
 
     #[cfg(feature = "net")]

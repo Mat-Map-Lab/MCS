@@ -106,7 +106,7 @@ pub struct FlashState {
     pub total: u64,
     /// Why it stopped, and what state the board is in.
     pub message: Option<String>,
-    /// The old firmware was erased: the board waits in its bootloader until it is flashed.
+    /// The old firmware was erased, or may have been: the board waits in its bootloader until it is flashed.
     pub erased: bool,
 }
 
@@ -164,15 +164,16 @@ pub(crate) async fn firmware_builds(
 ) -> Result<Vec<FirmwareBuild>, String> {
     let cache = host.builds.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let list = manifest::cached()?;
-        if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release))
-            && *t == list.stamp
-        {
-            return Ok(b.as_ref().clone());
-        }
-        let builds = manifest::autopilot_builds(|keep| list.scan(keep), vehicle, release)?;
-        cache.lock().unwrap().insert((vehicle, release), (list.stamp, Arc::new(builds.clone())));
-        Ok(builds)
+        manifest::with_cached(|list| {
+            if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release))
+                && *t == list.stamp
+            {
+                return Ok(b.as_ref().clone());
+            }
+            let builds = manifest::autopilot_builds(|keep| list.scan(keep), vehicle, release)?;
+            cache.lock().unwrap().insert((vehicle, release), (list.stamp, Arc::new(builds.clone())));
+            Ok(builds)
+        })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -213,7 +214,8 @@ enum Source {
 /// (refused while armed, or when its link is not a serial port), only on link `link`
 /// (`LinkStatus.link` the vehicle was chosen and its parameters saved on: refused once another
 /// link is open, which may bring another vehicle with the same system ID). `port`: the bootloader's port
-/// (a board already in its bootloader); else the first port that appears. Progress in
+/// (a board already in its bootloader); else the first port that appears. Not both `sysid` and
+/// `port`: one board would be restarted and another written. Progress in
 /// `firmware_state`.
 #[tauri::command]
 pub(crate) async fn firmware_flash(
@@ -225,6 +227,9 @@ pub(crate) async fn firmware_flash(
     sysid: Option<u8>,
     link: Option<u64>,
 ) -> Result<(), String> {
+    if sysid.is_some() && port.is_some() {
+        return Err("Load firmware: choose the connected vehicle or a bootloader's port, not both.".into());
+    }
     let hub = state.hub.clone();
     let restart = match sysid {
         None => None,
@@ -266,7 +271,7 @@ pub(crate) async fn firmware_flash(
     // plugged in while it downloads is one MCS looks at (the page says to plug it in after
     // pressing Load firmware). With a vehicle to restart, taken just before the restart instead.
     let ignore: HashSet<String> = if restart.is_none() && port.is_none() {
-        find::port_names().into_iter().collect()
+        find::port_names().map_err(|e| format!("MCS {e}. Nothing was written."))?.into_iter().collect()
     } else {
         HashSet::new()
     };
@@ -369,7 +374,11 @@ fn run(
     {
         // Every port but the vehicle's, which comes back as the bootloader's (often under another
         // name): taken just before the restart, so the board that appears is most likely this one.
-        ignore = find::port_names().into_iter().filter(|p| *p != vehicle_port).collect();
+        ignore = find::port_names()
+            .map_err(|e| format!("MCS {e}. Nothing was written."))?
+            .into_iter()
+            .filter(|p| *p != vehicle_port)
+            .collect();
         log::info!("firmware: restarting vehicle {sysid} on {vehicle_port} into its bootloader");
         hub.take_over_link_if(
             // Checked again, with no link change possible until the restart is sent (the download

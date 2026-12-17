@@ -129,11 +129,13 @@ fn keep_periph(e: mcs_firmware::manifest::Entry, out: &mut Vec<PeriphBuild>) {
     }
 }
 
-/// The AP_Periph builds of ArduPilot's manifest (cached a day; `mcs_firmware::manifest::cached`).
+/// The AP_Periph builds of ArduPilot's manifest (cached a day; `mcs_firmware::manifest::with_cached`).
 pub fn manifest() -> Result<Vec<PeriphBuild>, String> {
-    let mut out = Vec::new();
-    mcs_firmware::manifest::scan_cached(&mut |e| keep_periph(e, &mut out))?;
-    Ok(out)
+    mcs_firmware::manifest::with_cached(|list| {
+        let mut out = Vec::new();
+        list.scan(&mut |e| keep_periph(e, &mut out))?;
+        Ok(out)
+    })
 }
 
 /// The AP_Periph build for a node name (its platform ends the name), of release `release`.

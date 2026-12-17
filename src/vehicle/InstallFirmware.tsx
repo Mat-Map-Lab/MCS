@@ -151,6 +151,15 @@ function describeFile(f: FirmwareFileInfo): string {
  *  back still shows it running (and still holds back Load firmware, whose restart would cut it
  *  off), then its answer. */
 const blUpdateStore = createStore<{ busy: boolean; text?: string; ok?: boolean }>({ busy: false });
+/** Load firmware or Install bootloader was confirmed and Rust doesn't have it yet (the parameter
+ *  copy is being saved, the file checked). Nothing else may start meanwhile: Rust doesn't know of
+ *  it. Outside the page too. */
+const startingStore = createStore(false);
+/** Rust's state of the update, as last read. Outside the page, so one handed over while another
+ *  page was open shows as running at once. */
+const flashStore = createStore<FlashState | null>(null);
+/** Something is starting or running: asked when an action runs, not when the page was drawn. */
+const busyNow = () => startingStore.get() || blUpdateStore.get().busy || flashRunning(flashStore.get()?.phase);
 
 export function InstallFirmware() {
   const vehicle = useThrottledStore(vehicleStore, 500);
@@ -164,7 +173,10 @@ export function InstallFirmware() {
   const [ports, setPorts] = useState<PortInfo[]>([]);
   const [port, setPort] = useState<string>(PLUG_IN);
   const [backup, setBackup] = useState(true);
-  const [state, setState] = useState<FlashState | null>(null);
+  const state = useStore(flashStore);
+  const setState = flashStore.set;
+  const starting = useStore(startingStore);
+  const { link } = useStore(linkStore);
   const [blSourceSaved, setBlSource] = useSetting<Source | null>("firmware.bootloaderSource", null);
   const blSource = blSourceSaved ?? source;
   const [blFile, setBlFile] = useState<string | null>(null);
@@ -172,6 +184,10 @@ export function InstallFirmware() {
   const blUpdate = useStore(blUpdateStore);
   const setBlUpdate = blUpdateStore.set;
   const running = flashRunning(state?.phase);
+  /** The choices can't be changed: they are in use. */
+  const locked = running || starting;
+  /** Nothing else may start. */
+  const busy = locked || blUpdate.busy;
   const connected = !!vehicle?.connected;
   const armed = !!vehicle?.armed;
   const paramsLoaded = fromAutopilot(params, vehicle) && params.params.length > 0;
@@ -213,12 +229,12 @@ export function InstallFirmware() {
         if (!stop) toast(`Firmware update state: ${errText(e)}`);
       }
     };
-    if (running || state === null) void poll();
+    void poll();
     return () => {
       stop = true;
       clearTimeout(timer);
     };
-  }, [running, state === null]);
+  }, [running]);
 
   // Boards in DFU mode, while nothing runs (the install itself waits for one).
   useEffect(() => {
@@ -261,11 +277,12 @@ export function InstallFirmware() {
 
   const start = async () => {
     const from = source === "file" ? file && { path: file.path } : build && { build };
-    if (!from) return;
+    if (!from || busyNow()) return;
+    // The vehicle and the link it is on, both as shown when the button was pressed (another link
+    // makes a new button, below): Rust refuses the restart once another link is open, which may
+    // have brought another vehicle with the same system ID (and the copy saved is not its own).
     const sysid = connected ? (vehicle?.sysid ?? null) : null;
-    // The link the vehicle is chosen on: the restart is refused once another is open (a vehicle
-    // with the same system ID may have come with it, and the copy saved is not its own).
-    const link = linkStore.get().link;
+    startingStore.set(true);
     try {
       if (connected && paramsLoaded && backup) {
         // The list checked now, and its vehicle values (pending edits are not the vehicle's
@@ -284,6 +301,8 @@ export function InstallFirmware() {
       setState(await api.firmwareState());
     } catch (e) {
       toast(`Load firmware: ${errText(e)}`);
+    } finally {
+      startingStore.set(false);
     }
   };
 
@@ -298,17 +317,20 @@ export function InstallFirmware() {
 
   const installBootloader = async () => {
     const from = blSource === "file" ? blFile && { path: blFile } : platform && { platform };
-    if (!from) return;
+    if (!from || busyNow()) return;
+    startingStore.set(true);
     try {
       await api.firmwareInstallBootloader(from);
       setState(await api.firmwareState());
     } catch (e) {
       toast(`Install bootloader: ${errText(e)}`);
+    } finally {
+      startingStore.set(false);
     }
   };
 
   const updateBootloader = async () => {
-    if (!vehicle) return;
+    if (!vehicle || busyNow()) return;
     setBlUpdate({ busy: true });
     try {
       await api.setupCommand(vehicle.sysid, { kind: "flashBootloader" });
@@ -360,10 +382,10 @@ export function InstallFirmware() {
         <SetupSection title="Firmware">
           <div className="fw-row" role="radiogroup" aria-label="Firmware source">
             <label>
-              <input type="radio" checked={source === "published"} onChange={() => setSource("published")} disabled={running} /> Published by ArduPilot
+              <input type="radio" checked={source === "published"} onChange={() => setSource("published")} disabled={locked} /> Published by ArduPilot
             </label>
             <label>
-              <input type="radio" checked={source === "file"} onChange={() => setSource("file")} disabled={running} /> From a file
+              <input type="radio" checked={source === "file"} onChange={() => setSource("file")} disabled={locked} /> From a file
             </label>
           </div>
           {source === "published" ? (
@@ -371,7 +393,7 @@ export function InstallFirmware() {
               <div className="fw-row">
                 <label>
                   Vehicle{" "}
-                  <select aria-label="Vehicle" value={vehicleKind} onChange={(e) => setFwVehicle(e.target.value as FirmwareVehicle)} disabled={running}>
+                  <select aria-label="Vehicle" value={vehicleKind} onChange={(e) => setFwVehicle(e.target.value as FirmwareVehicle)} disabled={locked}>
                     {VEHICLES.map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.label}
@@ -381,7 +403,7 @@ export function InstallFirmware() {
                 </label>
                 <label>
                   Release{" "}
-                  <select aria-label="Release" value={release} onChange={(e) => setRelease(e.target.value as FirmwareRelease)} disabled={running}>
+                  <select aria-label="Release" value={release} onChange={(e) => setRelease(e.target.value as FirmwareRelease)} disabled={locked}>
                     {RELEASES.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.label}
@@ -391,7 +413,7 @@ export function InstallFirmware() {
                 </label>
                 <label>
                   Board{" "}
-                  <select aria-label="Board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={running || !list}>
+                  <select aria-label="Board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={locked || !list}>
                     <option value="">
                       {list ? "Choose the board…" : builds && "error" in builds ? "Firmware list not available" : "Reading ArduPilot's firmware list…"}
                     </option>
@@ -422,7 +444,7 @@ export function InstallFirmware() {
                 flash before anything is erased.
               </p>
               <div className="fw-row">
-                <button onClick={() => void pickFile()} disabled={running}>
+                <button onClick={() => void pickFile()} disabled={locked}>
                   Choose file…
                 </button>
                 {file ? (
@@ -449,7 +471,7 @@ export function InstallFirmware() {
               <div className="fw-row">
                 <label>
                   Bootloader port{" "}
-                  <select value={port} onChange={(e) => setPort(e.target.value)} disabled={running}>
+                  <select value={port} onChange={(e) => setPort(e.target.value)} disabled={locked}>
                     <option value={PLUG_IN}>Wait for the board to be plugged in</option>
                     {ports.map((p) => (
                       <option key={p.name} value={p.name}>
@@ -458,7 +480,7 @@ export function InstallFirmware() {
                     ))}
                   </select>
                 </label>
-                <button onClick={refreshPorts} disabled={running} title="List the serial ports again">
+                <button onClick={refreshPorts} disabled={locked} title="List the serial ports again">
                   Refresh
                 </button>
               </div>
@@ -475,7 +497,7 @@ export function InstallFirmware() {
           <SetupSection title="Parameters">
             {paramsLoaded ? (
               <label className="fw-row">
-                <input type="checkbox" checked={backup} onChange={(e) => setBackup(e.target.checked)} disabled={running} /> Save the parameters to a file first
+                <input type="checkbox" checked={backup} onChange={(e) => setBackup(e.target.checked)} disabled={locked} /> Save the parameters to a file first
               </label>
             ) : (
               <p className="setup-help muted">
@@ -489,12 +511,13 @@ export function InstallFirmware() {
         <SetupSection title="Load">
           <div className="fw-row">
             <ConfirmButton
+              key={`${link}/${connected ? vehicle?.sysid : ""}`} // another link or vehicle: a confirmation half given ends
               confirmId="firmwareFlash"
               armed={armed}
               label="Load firmware"
               confirmLabel="Load it?"
               className="danger"
-              disabled={running || blUpdate.busy || !!blockedNow}
+              disabled={busy || !!blockedNow}
               title={blockedNow ?? "Erase the board's firmware and write this file's: the board is out of action until it ends"}
               onConfirm={() => void start()}
             />
@@ -518,12 +541,13 @@ export function InstallFirmware() {
           <h4 className="fw-sub">Update the autopilot's bootloader</h4>
           <div className="fw-row">
             <ConfirmButton
+              key={`${link}/${vehicle?.sysid}`}
               confirmId="firmwareUpdateBootloader"
               armed={armed}
               label="Update bootloader"
               confirmLabel="Update it?"
               className="danger"
-              disabled={running || blUpdate.busy || !!updateBlocked}
+              disabled={busy || !!updateBlocked}
               title={updateBlocked ?? "The connected ArduPilot writes the bootloader built into its firmware; keep it powered until it answers"}
               onConfirm={() => void updateBootloader()}
             />
@@ -543,17 +567,17 @@ export function InstallFirmware() {
           </p>
           <div className="fw-row" role="radiogroup" aria-label="Bootloader source">
             <label>
-              <input type="radio" checked={blSource === "published"} onChange={() => setBlSource("published")} disabled={running} /> ArduPilot's for the board
+              <input type="radio" checked={blSource === "published"} onChange={() => setBlSource("published")} disabled={locked} /> ArduPilot's for the board
             </label>
             <label>
-              <input type="radio" checked={blSource === "file"} onChange={() => setBlSource("file")} disabled={running} /> From a .bin file
+              <input type="radio" checked={blSource === "file"} onChange={() => setBlSource("file")} disabled={locked} /> From a .bin file
             </label>
           </div>
           {blSource === "published" ? (
             <div className="fw-row">
               <label>
                 Bootloader for{" "}
-                <select aria-label="Bootloader board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={running || !list}>
+                <select aria-label="Bootloader board" value={platform ?? ""} onChange={(e) => setPlatform(e.target.value || null)} disabled={locked || !list}>
                   <option value="">
                     {list ? "Choose the board…" : builds && "error" in builds ? "Board list not available" : "Reading ArduPilot's firmware list…"}
                   </option>
@@ -568,7 +592,7 @@ export function InstallFirmware() {
             </div>
           ) : (
             <div className="fw-row">
-              <button onClick={() => void pickBootloader()} disabled={running}>
+              <button onClick={() => void pickBootloader()} disabled={locked}>
                 Choose bootloader file…
               </button>
               {blFile ? <b>{blFile.split(/[\\/]/).pop()}</b> : <span className="muted">No file chosen (the board's _bl.bin)</span>}
@@ -589,7 +613,7 @@ export function InstallFirmware() {
               label="Install bootloader"
               confirmLabel="Install it?"
               className="danger"
-              disabled={running || blUpdate.busy || !!installBlocked}
+              disabled={busy || !!installBlocked}
               title={installBlocked ?? "Erase the start of the chip's flash and write this bootloader, read back and compared"}
               onConfirm={() => void installBootloader()}
             />

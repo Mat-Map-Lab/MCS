@@ -111,7 +111,7 @@ fn find_bootloader(o: &Opts) -> Result<(String, Box<dyn bootloader::SerialPort>)
         None => {
             // Before the prompt: a board plugged in as soon as it shows must not count as one
             // that was already there.
-            let ignore = find::port_names().into_iter().collect::<HashSet<_>>();
+            let ignore = find::port_names()?.into_iter().collect::<HashSet<_>>();
             eprintln!("Plug in the board now (or reset it), within {} s...", o.wait.as_secs());
             Where::NewPort { ignore }
         }
@@ -124,7 +124,7 @@ fn run(args: &[String]) -> Result<(), Fail> {
     let o = parse_args(args)?;
     match o.pos.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
         ["ports"] => {
-            for p in find::port_names() {
+            for p in find::port_names()? {
                 println!("{p}");
             }
             for d in dfu_usb::devices()? {

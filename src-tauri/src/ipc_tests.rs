@@ -1309,6 +1309,14 @@ fn firmware_commands_check_before_starting() {
     assert!(e.as_str().unwrap().contains("connection changed"), "{e}");
     let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1 })).unwrap_err();
     assert!(e.as_str().unwrap().contains("no link"), "{e}");
+    // A vehicle to restart and another board's port: one would be restarted, the other written.
+    let e = invoke(
+        &webview,
+        "firmware_flash",
+        json!({ "path": path, "port": "COM_NONE", "sysid": 1, "link": link }),
+    )
+    .unwrap_err();
+    assert!(e.as_str().unwrap().contains("not both"), "{e}");
     // Connected over UDP: firmware goes over the board's USB cable.
     let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1, "link": link })).unwrap_err();
     assert!(e.as_str().unwrap().contains("USB"), "{e}");

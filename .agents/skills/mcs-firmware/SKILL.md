@@ -15,7 +15,8 @@ printing only) call it. Each protocol's sources are in the doc comment of `bootl
   revision 3 to 5. No "force" option. Inconsistent files are refused (`apj.rs`).
 - BOOT only after the board's CRC of the whole flash equals ours (`crc.rs`). Anything that stops
   it after the erase leaves the board in its bootloader; the message says to flash again.
-- Only a port the user named, or one that appears during the wait, is probed (`find.rs`).
+- Only a port the user named, or one that appears during the wait, is probed (`find.rs`);
+  a port list that can't be read is an error, never "no ports".
 - External flash images (`extf_image`) are refused until implemented from the sources.
 - A connected vehicle is restarted into its bootloader only when disarmed and on a serial link,
   through `Hub::take_over_link` (which also stops auto-reconnect taking the port).

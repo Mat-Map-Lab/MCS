@@ -55,13 +55,22 @@ async function openPublished(opts: { connected?: boolean; builds?: () => Firmwar
 }
 
 /** The page on "From a file", with a file chosen. */
-async function open(opts: { connected?: boolean; info?: FirmwareFileInfo; state?: () => FlashState; save?: string | null; whileSaving?: () => void } = {}) {
+async function open(
+  opts: {
+    connected?: boolean;
+    info?: FirmwareFileInfo;
+    state?: () => FlashState;
+    save?: string | null | (() => Promise<string | null>);
+    whileSaving?: () => void;
+  } = {},
+) {
   app = await startApp({
     connected: opts.connected ?? false,
     reply: (cmd) => {
       if (cmd === "plugin:dialog|open") return "C:\\fw\\arducopter.apj";
       if (cmd === "plugin:dialog|save") {
         opts.whileSaving?.();
+        if (typeof opts.save === "function") return opts.save();
         return opts.save === undefined ? "C:\\fw\\before.param" : opts.save;
       }
       if (cmd === "firmware_file_info") return opts.info ?? INFO;
@@ -204,6 +213,49 @@ describe("Install Firmware: from a file", () => {
     await act(async () => {});
     expect(app.commands().some((c) => c.cmd === "params_save_file")).toBe(false);
     expect(flashCalls()).toEqual([]);
+  });
+
+  /** The parameter list as read from the connected vehicle. */
+  const readParams = async () => {
+    const ps = await import("./paramStore");
+    const p = { name: "ARSPD_USE", value: 1 } as unknown as import("../core/types").Param;
+    act(() => ps.paramStore.set({ ...ps.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]) }));
+    await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
+  };
+
+  it("nothing else can start while the parameter copy is being saved, also after leaving the page", async () => {
+    let choose: (path: string | null) => void = () => {};
+    await open({ connected: true, save: () => new Promise<string | null>((r) => (choose = r)) });
+    await act(() => app.sendTelemetry(vehicle()));
+    await readParams();
+    expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled();
+    await load();
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled());
+    expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
+    cleanup();
+    const { InstallFirmware } = await import("./InstallFirmware");
+    render(<InstallFirmware />);
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
+    // Closing the dialog ends it.
+    await act(async () => choose(null));
+    await waitFor(() => expect(screen.getByText("Update bootloader").closest("button")).toBeEnabled());
+    expect(flashCalls()).toEqual([]);
+  });
+
+  it("another link between the first click and the confirmation: the confirmation starts over", async () => {
+    await open({ connected: true });
+    await act(() => app.sendTelemetry(vehicle()));
+    const button = () => screen.getByText("Load firmware").closest("button")!;
+    await waitFor(() => expect(button()).toBeEnabled());
+    fireEvent.click(button());
+    const { linkStore } = await import("../core/telemetry");
+    act(() => linkStore.set({ ...linkStore.get(), link: 2 }));
+    fireEvent.click(button());
+    await act(async () => {});
+    expect(flashCalls()).toEqual([]);
+    // That click was the first of a new confirmation, for the vehicle on this link.
+    fireEvent.click(button());
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1, link: 2 }]));
   });
 
   it("blocked while armed, and for a file with an external flash image", async () => {
