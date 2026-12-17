@@ -340,11 +340,12 @@ export const IconFit = () => (
     <path d="M2.5 6.5v-4h4M11.5 2.5h4v4M15.5 11.5v4h-4M6.5 15.5h-4v-4" />
   </Svg>
 );
+/** Orbit: an arrow circling a point. */
 export const IconOrbit = () => (
   <Svg>
-    <ellipse cx="9" cy="9" rx="7" ry="3.5" />
     <circle cx="9" cy="9" r="1.6" fill="currentColor" />
-    <path d="m13.5 4.4 2 1.4-2.3.7" />
+    <path d="M15.2 7.5A6.5 6.5 0 1 0 14 13" />
+    <path d="m15.6 4.3-.4 3.2-3.1-.6" />
   </Svg>
 );
 /** Behind the vehicle: an aircraft seen from behind and above. */
