@@ -2809,6 +2809,9 @@ button.big {
   gap: 14px;
   padding: 6px 0 2px;
 }
+.clip-recent {
+  color: var(--danger-text);
+}
 
 /* ---------- LAYOUT screen ---------- */
 /* The web demo's mark on what it shows but can't run (core/platform.ts NOT_IN_DEMO). */
