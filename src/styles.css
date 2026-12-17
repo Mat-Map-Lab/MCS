@@ -780,38 +780,264 @@ input[type="radio"] {
   position: absolute;
   inset: 0;
 }
-.map-toolbar {
+/* Every map's controls in the same places (panels/map/MapControls.tsx): Tools top left, with the
+   notes and the page's own status under them; View and Layers top right, under zoom. */
+.map-top-left {
   position: absolute;
   top: 8px;
   left: 8px;
+  right: 120px;
+  z-index: 2; /* over the 3D map's HUD; short of the wind */
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
-  align-items: center;
-  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
-  padding: 4px 6px;
+  pointer-events: none;
+}
+.map-top-left > * {
+  pointer-events: auto;
+}
+/* Tools: a narrow column of tools, each its icon with a short name under it; one width, so a
+   tool switched on or the corner count appearing never resizes the others. Groups are split by a
+   line. */
+.map-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 64px;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  padding: 3px;
   border-radius: 4px;
   border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
-/* Map type + the VFR chart advisory hanging just below it (doesn't change the toolbar's height). */
-.maptype-stack {
-  position: relative;
-  display: inline-flex;
+.map-tools > :is(.fence-tools, .area-tools) {
+  flex-direction: column;
+  gap: 2px;
+}
+.map-tools > * + :is(.fence-tools, .area-tools, .drawing-status, .tools-toggle) {
+  border-top: 1px solid var(--border);
+  padding-top: 3px;
+}
+.map-tools .map-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  padding: 4px 2px 3px;
+  border-color: transparent;
+  background: transparent;
+}
+.map-tools .map-tool:hover:not(:disabled) {
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+.map-tool-icon {
+  display: flex;
+  color: var(--text);
+}
+.map-tool-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.map-tool-label {
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-tools .map-tool.active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+.map-tools .map-tool.active :is(.map-tool-icon, .map-tool-label) {
+  color: #fff;
+}
+/* Fence shapes: green inclusion, red exclusion, amber return point (icon tinted, filled when on). */
+.map-tools .map-tool.incl .map-tool-icon {
+  color: #3ddc84;
+}
+.map-tools .map-tool.excl .map-tool-icon {
+  color: #ff453a;
+}
+.map-tools .fence-tools .map-tool:not(.incl):not(.excl) .map-tool-icon {
+  color: #fbbf24;
+}
+.map-tools .map-tool.incl.active {
+  background: #1f5133;
+  border-color: #3ddc84;
+}
+.map-tools .map-tool.excl.active {
+  background: #5a1f1c;
+  border-color: #ff453a;
+}
+.map-tools .fence-tools .map-tool.active:not(.incl):not(.excl) {
+  background: #6b3a0c;
+  border-color: #fbbf24;
+}
+.map-tools .drawing-status {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  font-size: 10px;
+  text-align: center;
+}
+.map-tools .drawing-status > button {
+  padding: 2px;
+  font-size: 11px;
+}
+/* A status line on the map ("waiting for position", "no positions in this log"). */
+.map-status {
+  padding: 3px 8px;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+/* Just left of the View column (MapLibre's top-right controls: 10 px in, 29 px wide). */
+.map-beside-view {
+  position: absolute;
+  top: 10px;
+  right: 47px;
+  z-index: 2;
+  pointer-events: none;
+}
+.map-beside-view > * {
+  pointer-events: auto;
+}
+.map-beside-view .wind-indicator {
+  position: static;
+}
+/* The top-right column in the theme's colors: MapLibre's zoom, compass and zoom level, then the
+   View buttons and Layers (MapControls). MapLibre's own icons are dark images: drawn again here
+   as masks filled with the text color. */
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group {
+  background: color-mix(in srgb, var(--bg-panel) 92%, transparent);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button {
+  color: var(--text);
+  background-color: transparent;
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--border);
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button:not(:disabled):hover {
+  background-color: var(--bg-raised);
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button:disabled {
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  background-image: none !important;
+  background-color: currentColor;
+  mask: center / contain no-repeat;
+}
+.maplibregl-ctrl-top-right button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2029%2029%27%3E%3Cpath%20d%3D%27M9%2014.5h11M14.5%209v11%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+}
+.maplibregl-ctrl-top-right button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2029%2029%27%3E%3Cpath%20d%3D%27M9%2014.5h11%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E");
+}
+.maplibregl-ctrl-top-right button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2029%2029%27%3E%3Cpath%20d%3D%27M14.5%206.5%2018%2014.5h-7Z%27%2F%3E%3Cpath%20d%3D%27M11%2014.5h7l-3.5%208Z%27%20opacity%3D%27.45%27%2F%3E%3C%2Fsvg%3E");
+}
+.map-view-group .map-view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group .map-view-btn.active {
+  background-color: var(--accent-dim);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.maplibregl-ctrl-top-right .maplibregl-ctrl-group .map-view-btn.active:hover:not(:disabled) {
+  background-color: var(--accent);
+}
+/* The Layers panel, beside the Layers button (on the page body: position fixed is the window's). */
+.map-layers-panel {
+  position: fixed;
+  z-index: 50;
+  width: 250px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.layers-section {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
-/* Fixed width (long tile server names are cut), so switching sources never moves the toolbar. */
-.maptype-stack select.map-source {
-  width: 180px;
+.layers-section + .layers-section {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.layers-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.layers-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: center;
+}
+.layers-fields select,
+.layers-fields input[type="range"] {
+  width: 100%;
+  min-width: 0;
   text-overflow: ellipsis;
 }
-/* Notes under the map menus: the VFR chart edition, "cached tiles only". */
+.layers-field-label {
+  color: var(--text-muted);
+}
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.layer-swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 1px;
+  flex: none;
+}
+.layers-section:not(:has(.layer-swatch[style])) .layer-swatch {
+  display: none;
+}
+/* Notes under the map tools: the VFR chart edition, a loop's age and player. "Cached tiles only"
+   is bottom right, in the map's note slot. */
+.maplibregl-ctrl-bottom-right .map-note-slot {
+  margin: 0 8px 8px 0;
+}
+.maplibregl-ctrl-bottom-right .map-note-slot:empty {
+  display: none;
+}
 .maptype-notes {
-  position: absolute;
-  top: calc(100% + 7px);
-  left: -6px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 3px;
+  pointer-events: none;
 }
 .chart-advisory {
   white-space: nowrap;
@@ -832,23 +1058,21 @@ input[type="radio"] {
   font-weight: 600;
   background: rgba(60, 44, 8, 0.92);
 }
-/* Overlay menu (sectional, radar, the user's overlays), its opacity slider and a loop's controls. */
-.map-overlay {
+/* A loop overlay's player. Fixed sizes: play / pause and the frame time never move the rest. */
+.map-loop {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  pointer-events: auto;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  border: 1px solid var(--border);
 }
-.map-overlay select {
-  max-width: 150px;
-} /* a long server name never stretches the toolbar */
-.map-overlay input[type="range"] {
-  width: 64px;
+.map-loop input.loop-frames {
+  width: 120px;
 }
-.map-overlay input.loop-frames {
-  width: 96px;
-}
-/* Fixed sizes: play / pause and the frame time never move the controls after them. */
-.map-overlay .loop-play {
+.map-loop .loop-play {
   width: 28px;
   padding-left: 0;
   padding-right: 0;
@@ -860,27 +1084,22 @@ input[type="radio"] {
   font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
-/* Mission legend, bottom right. */
-.map-legend {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  display: flex;
-  gap: 10px;
-  font-size: 11px;
-  font-weight: 600;
-  background: rgba(20, 22, 24, 0.8);
-  padding: 3px 8px;
-  border-radius: 4px;
-  text-shadow: 0 0 2px #000;
+/* Hidden data layers (dataLayers.ts: the class hide-<id> on the map's container): their markers.
+   Their style layers are hidden by MapLibre. */
+.hide-mission :is(.wp-marker, .wp-insert:not(.fence-insert, .survey-insert), .jump-label, .jump-arrow, .ground-mark, .graph-cursor-marker),
+.hide-fence :is(.fence-vertex, .fence-center, .fence-radius, .fence-return, .fence-insert),
+.hide-rally .rally-marker,
+.hide-survey :is(.survey-corner, .survey-insert),
+.hide-plugins .map-plugin-pin {
+  display: none !important;
 }
 /* Bottom-left stack (baseMap): scale, ground and coordinates boxes (CursorReadout), attribution. */
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl {
   margin: 0 0 2px 8px;
 }
-/* The attribution wraps short of the mission legend (bottom right, ~290 px wide). */
+/* The attribution wraps short of the terrain overlay's color scale (bottom right, 150 px wide). */
 .maplibregl-ctrl-bottom-left {
-  right: min(300px, 40%);
+  right: min(170px, 40%);
 }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib {
   margin-bottom: 8px;
@@ -900,12 +1119,12 @@ input[type="radio"] {
   padding: 1px 6px;
   border-radius: 3px;
 }
-/* The Terrain overlay's color scale (terrainOverlay.ts): fixed width, so it never jumps; above
-   the Flight Map's mission legend (same place on every map). */
+/* The Terrain overlay's color scale (terrainOverlay.ts): fixed width, so it never jumps; bottom
+   right on every map. */
 .maplibregl-ctrl-bottom-right .map-terrain-legend {
   width: 150px;
   box-sizing: border-box;
-  margin: 0 8px 36px 0;
+  margin: 0 8px 8px 0;
   padding: 3px 6px;
   border-radius: 3px;
   font: 11px monospace;
@@ -958,7 +1177,7 @@ input[type="radio"] {
   padding: 3px 0;
   text-align: center;
   font: 11px monospace;
-  color: #222;
+  color: var(--text);
   cursor: default;
   user-select: none;
 }
@@ -1251,10 +1470,6 @@ input[type="radio"] {
   pointer-events: auto;
   user-select: none;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
-}
-/* The VFR chart date hangs below the map toolbar: move the wind compass under it. */
-.map-panel:has(.chart-advisory) .wind-indicator {
-  top: 80px;
 }
 .wind-indicator svg {
   display: block;
@@ -3732,13 +3947,6 @@ button.fav.on {
   border-right: 1px solid var(--border);
   overflow-y: auto;
 }
-.survey-entry {
-  display: flex;
-  align-items: center;
-}
-.survey-entry.active {
-  background: var(--bg-raised);
-}
 .survey-list button {
   border: none;
   border-radius: 0;
@@ -3751,6 +3959,13 @@ button.fav.on {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.survey-entry {
+  display: flex;
+  align-items: center;
+}
+.survey-entry.active {
+  background: var(--bg-raised);
 }
 .survey-entry > button[role="option"] {
   flex: 1;
