@@ -96,6 +96,10 @@ pub struct Snapshot {
     /// Changes whenever any telemetry changed; lets the poller skip identical frames.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
+    /// The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
+    /// arrives, what the UI holds are the old link's vehicles.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub link: u64,
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
     /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
@@ -838,6 +842,9 @@ impl Hub {
     pub fn snapshot(&self) -> Snapshot {
         let player = self.playback(); // before the vehicles' lock: one lock at a time
         let vehicles = self.shared.vehicles.read().unwrap();
+        // With the vehicles' lock held: they are forgotten after a link closes and before the next
+        // one opens (each a new id), so they are never given the next link's.
+        let link = self.link_id();
         let components = self
             .shared
             .components
@@ -854,6 +861,7 @@ impl Hub {
             .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
+            link,
             vehicles: vehicles.values().map(|v| self.finish_snapshot(v.snapshot(), player.as_deref())).collect(),
             components,
         }

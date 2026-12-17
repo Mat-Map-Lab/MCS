@@ -250,12 +250,40 @@ describe("Install Firmware: from a file", () => {
     fireEvent.click(button());
     const { linkStore } = await import("../core/telemetry");
     act(() => linkStore.set({ ...linkStore.get(), link: 2 }));
-    fireEvent.click(button());
+    // The vehicle shown is the old link's until this link's is heard.
+    expect(button()).toBeDisabled();
+    expect(button()).toHaveAttribute("title", "The connection changed: waiting for the vehicle");
+    expect(screen.getByText("Update bootloader").closest("button")).toBeDisabled();
+    await act(() => app.sendTelemetry(vehicle()));
+    await waitFor(() => expect(button()).toBeEnabled());
+    fireEvent.click(button()); // the first click of a new confirmation
     await act(async () => {});
     expect(flashCalls()).toEqual([]);
-    // That click was the first of a new confirmation, for the vehicle on this link.
     fireEvent.click(button());
     await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1, link: 2 }]));
+  });
+
+  it("once Rust has the update, nothing else can start until its state could be read", async () => {
+    let s: FlashState | Error = IDLE;
+    await open({
+      connected: true,
+      state: () => {
+        if (s instanceof Error) throw s;
+        return s;
+      },
+    });
+    await act(() => app.sendTelemetry(vehicle()));
+    const update = () => screen.getByText("Update bootloader").closest("button")!;
+    await waitFor(() => expect(update()).toBeEnabled());
+    s = new Error("not now");
+    const asked = () => app.commands().filter((c) => c.cmd === "firmware_state").length;
+    const before = asked();
+    await load();
+    await waitFor(() => expect(asked()).toBeGreaterThan(before + 1)); // failed, and asked again
+    expect(update()).toBeDisabled();
+    s = { ...IDLE, phase: "erase", erased: true };
+    await waitFor(() => expect(screen.getByText(/Erasing the old firmware/)).toBeInTheDocument());
+    expect(update()).toBeDisabled();
   });
 
   it("blocked while armed, and for a file with an external flash image", async () => {

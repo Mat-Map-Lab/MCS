@@ -159,7 +159,7 @@ export async function startApp(
     const vehicles = Array.isArray(v) ? v : [v];
     const autopilots = vehicles.map((x) => ({ sysid: x.sysid, compid: x.compid, name: "AUTOPILOT", autopilot: true }));
     const components = [...autopilots, ...others].sort((a, b) => a.sysid - b.sysid || a.compid - b.compid);
-    const snap: Snapshot = { version: version++, vehicles, components };
+    const snap: Snapshot = { version: version++, link: telemetry.linkStore.get().link, vehicles, components };
     await emit("telemetry", snap);
   };
   /** What the Rust logic engine sends (the "logic" event). */

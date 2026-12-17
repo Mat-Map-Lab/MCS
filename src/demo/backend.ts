@@ -42,7 +42,7 @@ function setConnected(connected: boolean) {
     send("vehicle-found", SYSID);
     say("ArduPlane V4.6.2 (demo)");
   } else {
-    send("telemetry", { version: ++version, vehicles: [], components: [] });
+    send("telemetry", { version: ++version, link: link.link, vehicles: [], components: [] });
   }
 }
 
@@ -74,6 +74,7 @@ setInterval(() => {
   graphs.record(now, { ...snapshot.readouts, ...sensed });
   send("telemetry", {
     version: ++version,
+    link: link.link,
     vehicles: [snapshot],
     components: [{ sysid: SYSID, compid: 1, name: "FIXED_WING", autopilot: true }],
   });

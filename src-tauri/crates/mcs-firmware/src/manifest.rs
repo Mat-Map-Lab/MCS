@@ -160,6 +160,17 @@ fn cache_dir() -> Option<PathBuf> {
     }
 }
 
+/// Whether someone other than user `me` (or root) could rename what is in a folder with this owner,
+/// group and mode. Writable by others is fine with the sticky bit (/tmp: only an entry's owner may
+/// rename it). Writable by its group is fine when that is the user's own private group, which many
+/// systems make with the user's number and let write by default.
+#[cfg(all(feature = "net", unix))]
+fn others_can_swap(uid: u32, gid: u32, mode: u32, me: u32) -> bool {
+    let sticky = mode & 0o1000 != 0;
+    let shared = mode & 0o002 != 0 || (mode & 0o020 != 0 && gid != me);
+    (uid != me && uid != 0) || (shared && !sticky)
+}
+
 /// `base`/MCS and `base`/MCS/firmware are real folders of this user's that no one else can write
 /// to (a shared `XDG_CACHE_HOME` such as /tmp, where another user could have made them first and
 /// put a list there). Ones others could write to are closed to them, and a list already there is
@@ -172,9 +183,7 @@ fn private(base: &std::path::Path) -> Result<(), String> {
     let real = base.canonicalize().map_err(|e| format!("{}: {e}", base.display()))?;
     for d in real.ancestors() {
         let m = std::fs::metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
-        // Writable by everyone is fine only with the sticky bit (/tmp): only an entry's owner may
-        // rename it. Group write is left to the user (many systems give each user a group).
-        if (m.uid() != me && m.uid() != 0) || m.mode() & 0o1002 == 0o002 {
+        if others_can_swap(m.uid(), m.gid(), m.mode(), me) {
             return Err(format!("another user could replace what is in {}", d.display()));
         }
     }
@@ -588,6 +597,27 @@ mod tests {
         // Offline (the last copy again, or none): the reason it can't be read.
         for refreshed in [Ok(damaged.clone()), Err("offline".to_string())] {
             assert!(read_or_refresh(&damaged, || refreshed, count).unwrap_err().contains("firmware manifest"));
+        }
+    }
+
+    #[cfg(all(feature = "net", unix))]
+    #[test]
+    fn who_can_swap_the_cache_folder() {
+        let me = 1000;
+        for (uid, gid, mode, swap) in [
+            (me, me, 0o700, false),
+            (0, 0, 0o755, false),
+            (me, me, 0o775, false),  // the user's private group
+            (me, 50, 0o750, false),  // a shared group that can only read
+            (me, 50, 0o770, true),   // a shared group that can write
+            (0, 50, 0o775, true),    // the same, in root's folder
+            (me, 50, 0o1770, false), // with the sticky bit
+            (0, 0, 0o1777, false),   // /tmp
+            (0, 0, 0o777, true),
+            (1001, 1001, 0o755, true), // another user's folder
+            (1001, 1001, 0o1777, true),
+        ] {
+            assert_eq!(others_can_swap(uid, gid, mode, me), swap, "{uid} {gid} {mode:o}");
         }
     }
 

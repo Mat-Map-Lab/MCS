@@ -15,7 +15,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { createStore, useStore, useThrottledStore } from "../core/store";
-import { linkStore, vehicleStore } from "../core/telemetry";
+import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../core/telemetry";
 import type {
   DfuDevice,
   FirmwareBuild,
@@ -158,11 +158,24 @@ const startingStore = createStore(false);
 /** Rust's state of the update, as last read. Outside the page, so one handed over while another
  *  page was open shows as running at once. */
 const flashStore = createStore<FlashState | null>(null);
+/** Rust took the job: its state, read until it answers (until then, nothing else may start). */
+async function readTakenJob() {
+  for (;;) {
+    try {
+      return flashStore.set(await api.firmwareState());
+    } catch {
+      await new Promise((r) => setTimeout(r, POLL_MS));
+    }
+  }
+}
 /** Something is starting or running: asked when an action runs, not when the page was drawn. */
 const busyNow = () => startingStore.get() || blUpdateStore.get().busy || flashRunning(flashStore.get()?.phase);
 
 export function InstallFirmware() {
-  const vehicle = useThrottledStore(vehicleStore, 500);
+  // The vehicle and the link it was heard on, from one snapshot.
+  const shown = useThrottledStore(snapshotStore, 500);
+  const selected = useStore(selectedSysidStore);
+  const vehicle = shown.vehicles.find((v) => v.sysid === selected) ?? null;
   const params = useThrottledStore(paramStore, 500);
   const [source, setSource] = useSetting<Source>("firmware.source", "published");
   const [fwVehicle, setFwVehicle] = useSetting<FirmwareVehicle | null>("firmware.vehicle", null);
@@ -219,6 +232,7 @@ export function InstallFirmware() {
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let told = false;
     const poll = async () => {
       try {
         const s = await api.firmwareState();
@@ -226,7 +240,10 @@ export function InstallFirmware() {
         setState(s);
         if (flashRunning(s.phase)) timer = setTimeout(() => void poll(), POLL_MS);
       } catch (e) {
-        if (!stop) toast(`Firmware update state: ${errText(e)}`);
+        if (stop) return;
+        if (!told) toast(`Firmware update state: ${errText(e)}`);
+        told = true;
+        timer = setTimeout(() => void poll(), POLL_MS); // the update goes on without the page
       }
     };
     void poll();
@@ -298,7 +315,7 @@ export function InstallFirmware() {
         await api.paramsSaveFile(path, values);
       }
       await api.firmwareFlash(from, connected ? null : port || null, sysid === null ? null : { link, sysid });
-      setState(await api.firmwareState());
+      await readTakenJob();
     } catch (e) {
       toast(`Load firmware: ${errText(e)}`);
     } finally {
@@ -321,7 +338,7 @@ export function InstallFirmware() {
     startingStore.set(true);
     try {
       await api.firmwareInstallBootloader(from);
-      setState(await api.firmwareState());
+      await readTakenJob();
     } catch (e) {
       toast(`Install bootloader: ${errText(e)}`);
     } finally {
@@ -351,15 +368,15 @@ export function InstallFirmware() {
       : !build
         ? "Choose the board"
         : null;
-  const blockedNow = blocked ?? (armed ? "Disarm the vehicle first" : null);
+  // Another link opened and its vehicles aren't here yet: the one shown may not be on it.
+  const stale = connected && shown.link !== link ? "The connection changed: waiting for the vehicle" : null;
+  const blockedNow = blocked ?? stale ?? (armed ? "Disarm the vehicle first" : null);
   const ardupilot = connected && vehicle?.firmware !== "Px4" && vehicle?.firmware !== "Unknown";
   const updateBlocked = !connected
     ? "Connect to the vehicle first"
     : !ardupilot
       ? "Only ArduPilot updates its own bootloader"
-      : armed
-        ? "Disarm the vehicle first"
-        : null;
+      : (stale ?? (armed ? "Disarm the vehicle first" : null));
   const dfuProblem = dfu?.find((d) => d.problem)?.problem ?? null;
   const installBlocked = blSource === "file" ? (!blFile ? "Choose a bootloader file first" : null) : !platform ? "Choose the board" : null;
   const status = (job: FlashState["job"]) =>

@@ -9,7 +9,12 @@ export type Snapshot = {
 /**
  * Changes whenever any telemetry changed; lets the poller skip identical frames.
  */
-version: number, vehicles: Array<VehicleState>, 
+version: number, 
+/**
+ * The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
+ * arrives, what the UI holds are the old link's vehicles.
+ */
+link: number, vehicles: Array<VehicleState>, 
 /**
  * Every system / component heard on the link except ground stations, by system id then
  * component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a

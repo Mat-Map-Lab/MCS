@@ -1304,6 +1304,7 @@ fn firmware_commands_check_before_starting() {
     let (v, _rx) = vehicle(port);
     discovered(&hub, &v);
     let link = hub.link_id();
+    assert_eq!(hub.snapshot().link, link, "the page pairs the vehicle with this link");
     // Chosen on another link: refused (it may have brought another vehicle with the same ID).
     let e = invoke(&webview, "firmware_flash", json!({ "path": path, "port": null, "sysid": 1, "link": link + 1 })).unwrap_err();
     assert!(e.as_str().unwrap().contains("connection changed"), "{e}");

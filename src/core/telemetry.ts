@@ -4,7 +4,7 @@ import { api } from "./api";
 import { createStore } from "./store";
 import type { AdsbAircraft, LinkComponent, LinkStatus, Snapshot, VehicleState } from "./types";
 
-export const snapshotStore = createStore<Snapshot>({ version: 0, vehicles: [], components: [] });
+export const snapshotStore = createStore<Snapshot>({ version: 0, link: 0, vehicles: [], components: [] });
 /** ADS-B traffic the vehicles' receivers heard in the last minute (twice a second from Rust). */
 export const trafficStore = createStore<AdsbAircraft[]>([]);
 /** System id of the vehicle the UI is showing (auto-selects the first one found). */
