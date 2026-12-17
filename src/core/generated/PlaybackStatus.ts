@@ -38,6 +38,11 @@ epoch: number,
  */
 generation: number, 
 /**
+ * Seconds on the file's own clock at `position` 0 (LOG REVIEW's time axis): a DataFlash
+ * log's playback begins at its first message made, after its first record; a .tlog's: 0.
+ */
+logOffset: number, 
+/**
  * Messages in the log.
  */
 messages: number, };

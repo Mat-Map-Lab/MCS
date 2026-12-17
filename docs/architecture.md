@@ -352,8 +352,9 @@ src/                    web UI (TypeScript/React)
                         canvas outside React, controls.tsx: time shown, rate, pause
     joystick/           JoystickPanel ("Joystick", home System, lazy): each row's device, live axes, axes, buttons, checks, On / Off
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
-    tlog/               TlogPanel ("Telemetry Logs", a DATA tab): Load Log, play / pause, speed, the
-                        position slider; what is being recorded
+    tlog/               TlogPanel ("Log Playback", a DATA tab): Load Log (opens it on LOG REVIEW too), the
+                        position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
+                        back 10 s, speed, + Bookmark, Stop, the bookmarks: one set, shared with the Log Graph tab
     sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
@@ -365,7 +366,10 @@ src/                    web UI (TypeScript/React)
   logReview/            LOG REVIEW screen: reviewStore (the log open, plotted fields, view, selection, fits),
                         LogGraph (canvas: two axes, mode bands; values asked of Rust per stretch shown),
                         LogFields (fieldSearch: fuzzy over names, units, the log docs, typos and our own synonyms), LogMap (GPS / EKF paths, cursor dot, waypoints, message dots), LogParams
-                        (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level)
+                        (paramTree groups + docs); LogReview (the page, its own dock panels LOG_PANELS, messages by level);
+                        timeline (the graph as the playback's timeline: playhead, bookmarks, click to play from there,
+                        paging along; logOffset maps the player's positions to the log's axis); PlaybackGraph ("Log Graph",
+                        a DATA tab: the same graph + the playback controls; greyed out in the menu with no log)
   vehicle/              VEHICLE pages (everything that talks to the vehicle's setup): ServoOutput
                         (SERVOn_ function / reverse / min / trim / max, written straight away; live
                         SERVO_OUTPUT_RAW position), servoParams (rows, writes); AccelCalibration,

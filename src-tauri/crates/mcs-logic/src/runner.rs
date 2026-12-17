@@ -206,7 +206,7 @@ struct St {
     stop: bool,
     panicked: bool,
     /// Don't evaluate the functions while a telemetry log plays (the user's choice, DATA >
-    /// Telemetry Logs; on by default).
+    /// Log Playback; on by default).
     hold_in_playback: bool,
     /// Held now (a log plays and `hold_in_playback`).
     held: bool,

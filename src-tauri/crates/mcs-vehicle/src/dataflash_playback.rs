@@ -47,8 +47,10 @@ pub fn is_dataflash(path: &Path, data: &[u8]) -> bool {
 }
 
 /// Read a DataFlash log's bytes and turn it into a telemetry log's ([`to_tlog`]); when the log has
-/// no GPS time, it is placed so that it ends when the file was last written.
-pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
+/// no GPS time, it is placed so that it ends when the file was last written. With it: the Unix
+/// time (µs) the telemetry log gives the DataFlash log's first record (its own time zero, where
+/// LOG REVIEW's time axis starts).
+pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<(Vec<u8>, u64), String> {
     let log = Log::parse(data.to_vec())?;
     let modified = std::fs::metadata(path)
         .and_then(|m| m.modified())
@@ -56,11 +58,11 @@ pub fn read_as_tlog(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map_or_else(crate::tlog::now_us, |d| d.as_micros() as u64);
     let fallback = modified.saturating_sub((log.duration() * 1e6) as u64);
-    let (bytes, data) = convert(&log, fallback);
+    let (bytes, data, origin) = convert(&log, fallback);
     if data == 0 {
         return Err("nothing to play in this DataFlash log (no flight data)".into());
     }
-    Ok(bytes)
+    Ok((bytes, origin))
 }
 
 /// The log's messages as a telemetry log (MAVLink 2 frames, each after its time), from the vehicle
@@ -84,8 +86,9 @@ fn vehicle_sysid(records: &[Record]) -> u8 {
         .unwrap_or(if usable(1) { 1 } else { 2 })
 }
 
-/// [`to_tlog`], and how many of the messages are data (not the heartbeats MCS adds).
-fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
+/// [`to_tlog`], how many of the messages are data (not the heartbeats MCS adds), and the Unix time
+/// (µs) given to the log's first record.
+fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize, u64) {
     let records = log.records(KINDS);
     let firmware = firmware_of(log, &records);
     let sysid = vehicle_sysid(&records);
@@ -138,7 +141,7 @@ fn convert(log: &Log, fallback_start_unix_us: u64) -> (Vec<u8>, usize) {
         c.text(tt, &text);
         c.state.last_t = tt;
     }
-    (c.out, c.data)
+    (c.out, c.data, start_unix_us.max(0) as u64)
 }
 
 /// The firmware: from its banner, else from parameters only one firmware has.
@@ -863,6 +866,25 @@ mod tests {
         // Times from the log's GPS time (week 2300, February 2024), not the fallback.
         let first_unix_ms = msgs[0].0 / 1000;
         assert!((1_707_000_000_000..1_708_000_000_000).contains(&first_unix_ms), "{first_unix_ms}");
+    }
+
+    #[test]
+    fn a_played_log_knows_where_its_own_clock_starts() {
+        let bytes = flight();
+        let log = Log::parse(bytes.clone()).unwrap();
+        let path = std::env::temp_dir().join(format!("mcs-origin-{}.bin", std::process::id()));
+        std::fs::write(&path, &bytes).unwrap();
+        let file = LogFile::read(&path);
+        std::fs::remove_file(&path).ok();
+        let file = file.unwrap();
+        let origin = file.origin_us.expect("a DataFlash log's own time zero");
+        // The first ATT, as LOG REVIEW times it (from the log's first record) and as played
+        // (ATTITUDE, MAVLink id 30): the same moment.
+        let att = log.records(&["ATT"])[0].time_us() - log.start_us();
+        let played = file.entries.iter().find(|e| e.msg_id == 30).unwrap().time_us - origin;
+        assert_eq!(played as i64, att);
+        // Playback starts after the log's first record: the offset LOG REVIEW's axis needs.
+        assert!(file.entries[0].time_us >= origin);
     }
 
     #[test]

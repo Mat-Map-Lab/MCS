@@ -30,7 +30,9 @@ import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
-import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
+import { LAYER_3D, TerrainFollower, reliefRamp, retryWhile } from "./terrain3d";
+import { trackStore } from "../map/track";
+import { tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
@@ -55,9 +57,6 @@ const ORBIT_CLEAR_M = 25;
 /** A double-click is on the terrain when the point found under it projects back this close. */
 const PICK_PX = 3;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
-const TRAIL_STEP_M = 5;
-
-const TRAIL_MAX = 3000;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -258,13 +257,27 @@ export function Map3dPanel() {
       },
     });
 
-    let lastTrail: Point3 | null = null;
-    /** Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a new
-     *  one only once its own position comes, its trail on its own. */
+    /** The vehicle followed (its trail is its flight track: the Flight Map's, at its altitudes). */
+    let sysid: number | null = null;
+    let trailOf = "";
+    const syncTrail = () => {
+      const key = `${sysid}#${trackStore.version()}`;
+      if (key === trailOf) return;
+      trailOf = key;
+      scene.trail = sysid === null ? [] : trackStore.points3d(sysid);
+    };
+    /** How fast the log time runs while one plays (the smoothing carries the vehicle on at that
+     *  pace: at 50× it moves 50 times as far between two samples); 0 paused, 1 live. */
+    const syncRate = () => {
+      const p = tlogStore.get().playback;
+      motion.setRate(p ? (p.playing ? p.speed : 0) : 1, performance.now());
+    };
+    /** Another vehicle or link, or none (disconnected, or a log restarting at a seek): the old one
+     *  is no longer drawn, and a new one only once its own position comes. Its trail stays (the
+     *  flight track knows what of it a seek keeps). */
     const reset = () => {
       motion = new Motion();
-      lastTrail = null;
-      scene.trail = [];
+      syncRate();
       scene.pose = null;
       setHasPose(false);
       // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
@@ -277,17 +290,14 @@ export function Map3dPanel() {
       if (!v) return;
       const now = performance.now();
       motion.update(v, now);
-      if (v.hasPosition) {
-        const p: Point3 = [v.lon, v.lat, v.altMsl];
-        if (!lastTrail || distM([p[1], p[0]], [lastTrail[1], lastTrail[0]]) > TRAIL_STEP_M || Math.abs(p[2] - lastTrail[2]) > TRAIL_STEP_M) {
-          scene.trail.push(p);
-          if (scene.trail.length > TRAIL_MAX) scene.trail.splice(0, scene.trail.length - TRAIL_MAX);
-          lastTrail = p;
-        }
-      }
+      sysid = v.sysid;
+      syncTrail();
     };
     const unsub = vehicleStore.subscribe(onVehicle);
     const unsubLink = linkStore.subscribe(onVehicle);
+    // A seek back trims the track, Clear track empties it: drawn as it is now.
+    const unsubTrack = snapshotStore.subscribe(syncTrail);
+    const unsubRate = tlogStore.subscribe(syncRate);
     onVehicle();
 
     // Orbit's own input: MapLibre's handlers turn around its center at sea level, far below the
@@ -436,6 +446,8 @@ export function Map3dPanel() {
       stopTiles();
       unsub();
       unsubLink();
+      unsubTrack();
+      unsubRate();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);

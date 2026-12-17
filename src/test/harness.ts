@@ -87,13 +87,14 @@ export async function startApp(
   const engine = await import("../logic/engine");
   await engine.startLogic();
   let version = 1;
-  /** What the Rust telemetry pump sends (one vehicle): each vehicle's autopilot in the component
+  /** What the Rust telemetry pump sends (one vehicle; `playbackMs`: the log time shown, while one
+   *  plays): each vehicle's autopilot in the component
    *  list, plus `others` (an ADS-B receiver, a radio…). */
-  const sendTelemetry = async (v: VehicleState | VehicleState[], others: LinkComponent[] = []) => {
+  const sendTelemetry = async (v: VehicleState | VehicleState[], others: LinkComponent[] = [], playbackMs: number | null = null) => {
     const vehicles = Array.isArray(v) ? v : [v];
     const autopilots = vehicles.map((x) => ({ sysid: x.sysid, compid: x.compid, name: "AUTOPILOT", autopilot: true }));
     const components = [...autopilots, ...others].sort((a, b) => a.sysid - b.sysid || a.compid - b.compid);
-    const snap: Snapshot = { version: version++, vehicles, components };
+    const snap: Snapshot = { version: version++, vehicles, components, playbackMs };
     await emit("telemetry", snap);
   };
   /** What the Rust logic engine sends (the "logic" event). */

@@ -280,9 +280,8 @@ export function MapPanel() {
       if (trackStore.version() !== lastTrackVersion && now - lastTrackPush > 250) {
         lastTrackVersion = trackStore.version();
         lastTrackPush = now;
-        const features: Feature[] = [...trackStore.all().values()]
-          .filter((pts) => pts.length > 1)
-          .map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
+        // One line per segment (a seek forward in a log starts another, never joined to the last).
+        const features: Feature[] = trackStore.lines().map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
         (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
       }
     };

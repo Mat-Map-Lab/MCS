@@ -59,6 +59,9 @@ pub struct PlaybackStatus {
     /// Goes up when the mission lists or parameters that apply change (a transfer in the log was
     /// passed, or a seek): read them again.
     pub generation: u32,
+    /// Seconds on the file's own clock at `position` 0 (LOG REVIEW's time axis): a DataFlash
+    /// log's playback begins at its first message made, after its first record; a .tlog's: 0.
+    pub log_offset: f64,
     /// Messages in the log.
     pub messages: u32,
 }
@@ -144,6 +147,9 @@ pub struct LogFile {
     pub(crate) params: BTreeMap<(u8, u8), Vec<ParamUpdate>>,
     /// When a list or a parameter list was complete, in order.
     pub(crate) changes: Vec<u64>,
+    /// The log time (µs) of the file's own time zero, when it isn't the first message: a
+    /// DataFlash log's first record (its playback begins at the first message made from it).
+    pub(crate) origin_us: Option<u64>,
 }
 
 impl LogFile {
@@ -153,7 +159,7 @@ impl LogFile {
         let data = std::fs::read(path)?;
         if dataflash_playback::is_dataflash(path, &data) {
             let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
-                Ok(tlog) => return Ok(LogFile::from_bytes(path, tlog)),
+                Ok((tlog, origin)) => return Ok(LogFile { origin_us: Some(origin), ..LogFile::from_bytes(path, tlog) }),
                 Err(e) => e,
             };
             // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
@@ -186,7 +192,7 @@ impl LogFile {
         }
         scan.changes.sort_unstable();
         scan.split_missions();
-        LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes }
+        LogFile { path: path.to_path_buf(), data, entries, lists: scan.lists, params: scan.params, changes: scan.changes, origin_us: None }
     }
 
     pub fn path(&self) -> &Path {
@@ -591,6 +597,7 @@ impl Player {
             ended: c.ended,
             epoch: c.epoch,
             generation: c.generation,
+            log_offset: self.log.origin_us.map_or(0.0, |o| (start as f64 - o as f64) / 1e6),
             messages: self.log.len().min(u32::MAX as usize) as u32,
         }
     }
@@ -735,6 +742,13 @@ impl Player {
                 drop(c);
                 let idx = self.log.index_at(t);
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Restart)));
+                // After the restart cleared what was shown, before the catch-up shows the new
+                // moment: a look at the epoch, then the state, then the epoch again that sees no
+                // change saw the state of one moment only (the telemetry pump; see `epoch`).
+                {
+                    let mut c = self.ctl.lock().unwrap();
+                    c.epoch = c.epoch.wrapping_add(1);
+                }
                 for i in (0..idx).filter(|&i| !entries[i].from_gcs && HISTORY_IDS.contains(&entries[i].msg_id)) {
                     let Some((h, m)) = self.log.message(i) else { continue };
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));
@@ -746,7 +760,6 @@ impl Player {
                 c.next = idx;
                 c.now_us = t;
                 c.anchor = None;
-                c.epoch = c.epoch.wrapping_add(1);
                 c.generation = c.generation.wrapping_add(1);
                 c.next_change = changes.partition_point(|&x| x <= t);
                 continue;
@@ -1047,6 +1060,35 @@ mod tests {
         player.set_playing(true);
         // (-2: its history, the two heartbeats before.)
         assert_eq!((next(), next(), next(), next(), next()), (-1, -2, -2, 2, 3));
+        player.stop();
+    }
+
+    #[test]
+    fn a_seek_moves_the_epoch_before_its_catch_up_shows_the_new_moment() {
+        let l = log(&[(0, VEHICLE, hb(1)), (1000, VEHICLE, hb(2)), (2000, VEHICLE, hb(3))]);
+        let me: Arc<std::sync::OnceLock<std::sync::Weak<Player>>> = Arc::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let player = {
+            let me = me.clone();
+            Player::start(l, move |e| {
+                let p = || me.get().and_then(|w| w.upgrade());
+                match e {
+                    LinkEvent::Restart => _ = tx.send(("restart", p().map(|p| p.status().epoch))),
+                    LinkEvent::Played(_, _, played) if played.catch_up => {
+                        _ = tx.send(("catch-up", p().map(|p| p.status().epoch)))
+                    }
+                    _ => {}
+                }
+            })
+            .unwrap()
+        };
+        me.set(Arc::downgrade(&player)).unwrap();
+        player.set_playing(false);
+        player.seek(1.5);
+        let next = || rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        // The restart (clearing what was shown) still in the old run, the new moment in the new.
+        assert_eq!(next(), ("restart", Some(0)));
+        assert_eq!(next(), ("catch-up", Some(1)));
         player.stop();
     }
 

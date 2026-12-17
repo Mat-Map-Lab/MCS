@@ -5,6 +5,8 @@
 import { api } from "../core/api";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
+import { logMessage } from "../core/telemetry";
+import { loadLogPaused, logName } from "../core/tlog";
 import type { LogDocs, MetaSet, ReviewFit, ReviewSeries, ReviewSummary, TlogMatch } from "../core/types";
 
 export type Axis = "left" | "right";
@@ -185,6 +187,14 @@ export async function openLog(path: string): Promise<void> {
     docStore.set({ ...docStore.get(), opening: null, error: String(e) });
     remember(path, false); // gone or not a log: off the recent list
   }
+}
+
+/** Open a log from LOG REVIEW or at startup (Open with): shown here, and loaded, paused, on
+ *  DATA > Log Playback as well (not while a vehicle is connected). Log Playback's own Load Log
+ *  plays it and opens it here with `openLog`. */
+export function openLogForBoth(path: string): Promise<void> {
+  loadLogPaused(path).catch((err) => logMessage(`Could not load ${logName(path)} for playback: ${err}`, 3));
+  return openLog(path);
 }
 
 export function closeLog() {

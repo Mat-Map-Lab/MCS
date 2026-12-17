@@ -21,6 +21,8 @@ import { MessagesPanel } from "./messages/MessagesPanel";
 import { StatusPanel } from "./status/StatusPanel";
 import { moduleOf } from "./instances";
 import { PluginPanel, pluginVariants } from "./plugin/PluginPanel";
+// The log open (the Log Graph's availability); already loaded at startup by the shell.
+import { docStore } from "../logReview/reviewStore";
 
 /** The screen a module belongs to (its column in the tab-bar right-click menu). "log": LOG
  *  REVIEW's own panels, which are not in MODULES (logReview/LogReview.tsx: offered there only). */
@@ -48,6 +50,9 @@ export interface PanelDef {
    *  lists it in the add-panel menu marked "Not available in web demo", not added, and shows a
    *  panel saying so where a layout has it (shell/NotInDemo.tsx). */
   notInDemo?: boolean;
+  /** Why it can't be added now (the add-panel menu greys its row out, this as its tooltip), or
+   *  null. A copy already in a layout stays and says so itself. */
+  unavailable?: () => string | null;
 }
 
 /**
@@ -90,6 +95,7 @@ const SimMapPanel = lazyModule(() => import("./sim/SimMapPanel").then((m) => m.S
 const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
 const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
 const TlogPanel = lazyModule(() => import("./tlog/TlogPanel").then((m) => m.TlogPanel));
+const PlaybackGraph = lazyModule(() => import("../logReview/PlaybackGraph").then((m) => m.PlaybackGraph));
 const TuningPanel = lazyModule(() => import("./tuning/TuningPanel").then((m) => m.TuningPanel));
 const ImuPanel = lazyModule(() => import("./tuning/ImuPanel").then((m) => m.ImuPanel));
 const FullParamTree = lazyModule(() => import("../vehicle/FullParamTree").then((m) => m.FullParamTree));
@@ -114,7 +120,17 @@ export const MODULES: PanelDef[] = ([
   { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },
   { id: "status", title: "Status", component: StatusPanel, home: "data", multi: true },
   // Play back a telemetry log; what is being recorded.
-  { id: "tlog", title: "Telemetry Logs", component: TlogPanel, home: "data", notInDemo: true },
+  { id: "tlog", title: "Log Playback", component: TlogPanel, home: "data", notInDemo: true },
+  // LOG REVIEW's graph of the log loaded, as the playback's timeline (controls, bookmarks).
+  {
+    id: "playbackGraph",
+    title: "Log Graph",
+    component: PlaybackGraph,
+    home: "data",
+    resizePriority: "high",
+    notInDemo: true,
+    unavailable: () => (docStore.get().summary ? null : "Load a log (Log Playback or LOG REVIEW) to graph it"),
+  },
   // Live graphs of any of the vehicle's values; each copy picks its own.
   { id: "tuning", title: "Tuning", component: TuningPanel, home: "data", multi: true },
   // How well the telemetry link is doing: bytes, packets, losses, gaps, radio signal, with trends

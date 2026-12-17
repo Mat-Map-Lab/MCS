@@ -614,6 +614,16 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
       );
     }
     const open = api ? panelsOf(api, p.id) : [];
+    // Nothing to show yet (the Log Graph with no log): greyed out, saying why; one already open
+    // can still be shown or moved.
+    const why = !open.length ? (p.unavailable?.() ?? null) : null;
+    if (why) {
+      return (
+        <button key={p.id} className="module-row" disabled title={why}>
+          <span className="module-name">{p.title}</span>
+        </button>
+      );
+    }
     const here = !!menuGroup && open.some((x) => x.group === menuGroup);
     const badge = !open.length ? "" : p.multi ? `${open.length} open` : here ? "here" : "open";
     const hint = p.multi

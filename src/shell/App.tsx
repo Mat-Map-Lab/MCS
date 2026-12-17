@@ -24,7 +24,7 @@ import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
-import { openLog } from "../logReview/reviewStore";
+import { openLogForBoth } from "../logReview/reviewStore";
 import { NetworkAsk, NetworkIndicator } from "./NetworkIndicator";
 import { SettingsMenu } from "./SettingsMenu";
 import { VehicleTitle } from "./VehicleTitle";
@@ -137,7 +137,8 @@ export function App() {
   useEffect(() => {
     api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
   }, []);
-  // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it.
+  // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it, and DATA >
+  // Log Playback has it loaded, paused (unless a vehicle is connected).
   useEffect(() => {
     if (PLANNER || DEMO) return;
     api
@@ -146,7 +147,7 @@ export function App() {
         if (!path || !screensStore.get().some((x) => x.id === "logReview")) return;
         setScreenHidden("logReview", false);
         screenStore.set("logReview");
-        openLog(path);
+        openLogForBoth(path);
       })
       .catch(() => {});
   }, []);

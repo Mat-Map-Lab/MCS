@@ -25,17 +25,44 @@ const M_PER_DEG = 111_320;
 const MAX_CARRY_PITCH = 80;
 const D2R = Math.PI / 180;
 
-interface PosSample { t: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
-interface AttSample { t: number; roll: number; pitch: number; yaw: number; p: number; q: number; r: number }
+/** `t`: when it arrived (clock ms); `vt`: the vehicle's time then (see Motion.setRate). */
+interface PosSample { t: number; vt: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
+interface AttSample { t: number; vt: number; roll: number; pitch: number; yaw: number; p: number; q: number; r: number }
 
 const wrap180 = (a: number) => ((a + 540) % 360) - 180;
 
 export class Motion {
+  /** How fast the vehicle's time runs against the clock: 1 live, a log's playback speed while it
+   *  plays (25: 25 s of flight a second), 0 paused. Carrying on goes at this pace, and a
+   *  correction fades out as fast (a sample every frame or two at 50×: a slow fade would keep
+   *  the vehicle behind its track, cutting every turn). */
+  private rate = 1;
+  /** The vehicle's clock (ms) at clock time `t`, from when the rate last changed. */
+  private clock = { t: 0, ms: 0 };
   private pos: PosSample | null = null;
   private att: AttSample | null = null;
   /** What carrying on had reached minus the new message, faded out from `t`. */
   private posErr = { t: 0, n: 0, e: 0, u: 0 };
   private attErr = { t: 0, roll: 0, pitch: 0, yaw: 0 };
+
+  /** From `now` on, the vehicle's time runs `rate` times as fast as the clock (see `rate`). What
+   *  was carried on so far stays (pausing doesn't pull the vehicle back). */
+  setRate(rate: number, now: number) {
+    if (rate === this.rate) return;
+    this.clock = { t: now, ms: this.vehicleMs(now) };
+    this.rate = Math.max(0, rate);
+  }
+
+  /** The vehicle's clock at `now` (ms). */
+  private vehicleMs(now: number) {
+    return this.clock.ms + (now - this.clock.t) * this.rate;
+  }
+
+  /** How far past a sample (its vehicle time `vt`) the vehicle's clock is at `now` (s), at most
+   *  MAX_AHEAD_MS. */
+  private ahead(vt: number, now: number) {
+    return Math.min(Math.max(this.vehicleMs(now) - vt, 0), MAX_AHEAD_MS) / 1000;
+  }
 
   /** Feed every vehicle state; only new position / velocity or attitude / rate values count as
    *  messages. */
@@ -43,7 +70,7 @@ export class Motion {
     const [vn, ve, vd] = v.velocityNed ?? [0, 0, 0];
     const p = this.pos;
     if (v.hasPosition && (!p || v.lat !== p.lat || v.lon !== p.lon || v.altMsl !== p.alt || vn !== p.vn || ve !== p.ve || vd !== p.vd)) {
-      const next: PosSample = { t: now, lat: v.lat, lon: v.lon, alt: v.altMsl, vn, ve, vd };
+      const next: PosSample = { t: now, vt: this.vehicleMs(now), lat: v.lat, lon: v.lon, alt: v.altMsl, vn, ve, vd };
       if (this.pos) {
         // From where the vehicle is drawn, a correction still fading included.
         const was = this.shownPos(now);
@@ -57,7 +84,7 @@ export class Motion {
     }
     const a = this.att;
     if (!a || v.roll !== a.roll || v.pitch !== a.pitch || v.yaw !== a.yaw || v.rollRate !== a.p || v.pitchRate !== a.q || v.yawRate !== a.r) {
-      const next: AttSample = { t: now, roll: v.roll, pitch: v.pitch, yaw: v.yaw, p: v.rollRate, q: v.pitchRate, r: v.yawRate };
+      const next: AttSample = { t: now, vt: this.vehicleMs(now), roll: v.roll, pitch: v.pitch, yaw: v.yaw, p: v.rollRate, q: v.pitchRate, r: v.yawRate };
       if (this.att) {
         const was = this.shownAtt(now);
         this.attErr = { t: now, roll: wrap180(was.roll - next.roll), pitch: was.pitch - next.pitch, yaw: wrap180(was.yaw - next.yaw) };
@@ -76,20 +103,20 @@ export class Motion {
   /** Where the vehicle is drawn: carried on, plus what is left of the last correction. */
   private shownPos(now: number) {
     const p = this.carryPos(now);
-    const k = fade(now - this.posErr.t);
+    const k = fade((now - this.posErr.t) * Math.max(this.rate, 1));
     const cos = Math.cos(p.lat * D2R);
     return { lat: p.lat + (this.posErr.n * k) / M_PER_DEG, lon: wrap180(p.lon + (this.posErr.e * k) / (M_PER_DEG * cos)), alt: p.alt + this.posErr.u * k };
   }
 
   private shownAtt(now: number) {
     const a = this.carryAtt(now);
-    const k = fade(now - this.attErr.t);
+    const k = fade((now - this.attErr.t) * Math.max(this.rate, 1));
     return { roll: a.roll + this.attErr.roll * k, pitch: a.pitch + this.attErr.pitch * k, yaw: a.yaw + this.attErr.yaw * k };
   }
 
   private carryPos(now: number) {
     const s = this.pos!;
-    const dt = Math.min(Math.max(now - s.t, 0), MAX_AHEAD_MS) / 1000;
+    const dt = this.ahead(s.vt, now);
     const cos = Math.cos(s.lat * D2R);
     return { lat: s.lat + (s.vn * dt) / M_PER_DEG, lon: s.lon + (s.ve * dt) / (M_PER_DEG * cos), alt: s.alt - s.vd * dt };
   }
@@ -100,7 +127,7 @@ export class Motion {
   private carryAtt(now: number) {
     const s = this.att!;
     if (Math.abs(s.pitch) > MAX_CARRY_PITCH) return { roll: s.roll, pitch: s.pitch, yaw: s.yaw };
-    const dt = Math.min(Math.max(now - s.t, 0), MAX_AHEAD_MS) / 1000;
+    const dt = this.ahead(s.vt, now);
     const phi = s.roll * D2R, theta = s.pitch * D2R;
     const cosT = Math.cos(theta);
     const qs = s.q * Math.sin(phi) + s.r * Math.cos(phi);
