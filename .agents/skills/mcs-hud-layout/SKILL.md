@@ -1,28 +1,28 @@
 ---
 name: mcs-hud-layout
-description: "Use when adding or changing a HUD element, the AOA gauge, the LAYOUT screen or one of its editors, UI profiles."
+description: "Use when adding or changing a HUD element, the AOA gauge, an editor of how MCS looks, UI profiles."
 ---
 
-# HUD and the LAYOUT screen
+# HUD, the layout editors, UI profiles
 
-The HUD is a canvas of movable widgets; LAYOUT edits it and other arrangements.
+The HUD is a canvas of movable widgets; SETTINGS edits it and other arrangements.
 
 - **Adding a HUD element:** add a `WidgetDef` to `HUD_WIDGETS` in `panels/hud/hudWidgets.ts`
   (default placement = center as a fraction of the HUD + scale; draw into its own box, sizes x `k`).
   The editor and saved layouts (`hud.layout.v1`, merged over defaults) pick it up.
   Clickable widgets open a popup in `HudPanel`. The AOA gauge (Mission Planner's, from ArduPilot
-  AOA_SSA) takes its zone angles from LAYOUT (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
+  AOA_SSA) takes its zone angles from its editor (`panels/hud/aoaZones.ts`, setting `hud.aoaZones.v1`,
   defaults = MP's 0 / 15.6 / 25°; there is no AOA_CRIT parameter in ArduPilot).
   Tapes' bands, targets, sources (airspeed; alt rel / MSL / AGL): `tapeStyle.ts`; band
   params, as older ArduPlane and PX4 name them: `speedParams.ts`. `ownWidth` = separate width and height.
 - **User items** (own text + a live value, `userItems.ts`, setting `hud.userItems.v1`) are widgets too:
   list them with `hudWidgets()` / `widgetById()`, not `HUD_WIDGETS`. Their sources: the readouts, and
   Rust's `sources.rs` (a row in `build()`; only the watched ones are sent).
-- **Adding something to LAYOUT:** add an entry to `ITEMS` in `shell/LayoutView.tsx` with its editor.
-  LAYOUT has: AHRS / HUD, Actions tab (the tile grid editor), Confirmations, ADS-B traffic
+- **Adding an editor:** an entry in `shell/SystemView.tsx` (SETTINGS).
+  There are: AHRS / HUD, Actions tab (the tile grid editor), Confirmations, ADS-B traffic
   (`layout/AdsbEditor.tsx`, `panels/map/adsb.ts`), Profiles (these two loaded with `lazy()`: not
   needed at startup). The HUD editor's styles: `layout/layout.css`, not `styles.css`.
-- **UI profiles (LAYOUT > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
+- **UI profiles (SETTINGS > Profiles, `profiles/profile.ts`, `presets.ts`, `layout/ProfilesEditor.tsx`):**
   the user's setup as one JSON document (`{ format: "mcs-ui-profile" }`, file `.mcsprofile`), made of
   *parts* with stable ids and the label the writer gave them: one per workspace screen
   (`screen:<id>`: its `layout.<ws>.*` keys + the settings of the panels in its layout:
@@ -43,7 +43,7 @@ The HUD is a canvas of movable widgets; LAYOUT edits it and other arrangements.
   Known but absent = at its default there → default here; not known (newer than that MCS, or a
   profile without `knows`) → this computer's value stays. Applying: pop-outs close, logic goes to
   Rust, settings are written (`writeSettings`), `freezeSettings()` stops later writes, the main
-  window reloads and LAYOUT > Profiles shows what came in (`profiles/appliedNote.ts`). Import never
+  window reloads and SETTINGS > Profiles shows what came in (`profiles/appliedNote.ts`). Import never
   deletes a screen. **A new setting must be placed:** in a category, `PANEL_SETTING_KEYS` or
   `NOT_IN_PROFILES` (`profile.test.ts` scans the code and fails otherwise). A new HUD widget / tile /
   confirmation is picked up automatically.

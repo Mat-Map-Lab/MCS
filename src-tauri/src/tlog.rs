@@ -38,7 +38,11 @@ pub struct TlogState {
 
 /// Documents\MCS\logs (the user's Documents folder, wherever Windows keeps it).
 pub(crate) fn default_dir<R: Runtime>(app: &AppHandle<R>) -> PathBuf {
-    let base = app.path().document_dir().ok().or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
+    let base = app
+        .path()
+        .document_dir()
+        .ok()
+        .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Documents")));
     base.unwrap_or_else(std::env::temp_dir).join("MCS").join("logs")
 }
 
@@ -72,7 +76,11 @@ pub(crate) async fn set_tlog_recording<R: Runtime>(
         _ => default_dir.clone(),
     };
     state.hub.set_log_dir(enabled.then(|| dir.clone()));
-    Ok(TlogFolderInfo { dir: dir.display().to_string(), default_dir: default_dir.display().to_string(), recording: enabled })
+    Ok(TlogFolderInfo {
+        dir: dir.display().to_string(),
+        default_dir: default_dir.display().to_string(),
+        recording: enabled,
+    })
 }
 
 #[tauri::command]
@@ -122,8 +130,21 @@ impl TlogEvents {
             return None;
         }
         let only_position = match (&self.last, &now) {
-            (Some(TlogState { recording: r0, playback: Some(p0) }), TlogState { recording: r1, playback: Some(p1) }) => {
-                r0 == r1 && PlaybackStatus { position: p1.position, ..p0.clone() } == *p1
+            (
+                Some(TlogState {
+                    recording: r0,
+                    playback: Some(p0),
+                }),
+                TlogState {
+                    recording: r1,
+                    playback: Some(p1),
+                },
+            ) => {
+                r0 == r1
+                    && PlaybackStatus {
+                        position: p1.position,
+                        ..p0.clone()
+                    } == *p1
             }
             _ => false,
         };
@@ -166,7 +187,13 @@ mod tests {
         assert!(ev.next(playing(0.0, true)).is_none(), "nothing changed");
         assert!(ev.next(playing(0.05, true)).is_none(), "position only, too soon");
         assert!(ev.next(playing(0.05, false)).is_some(), "paused: sent at once");
-        assert!(ev.next(TlogState { recording: None, playback: None }).is_some());
+        assert!(
+            ev.next(TlogState {
+                recording: None,
+                playback: None
+            })
+            .is_some()
+        );
     }
 
     #[test]
@@ -179,7 +206,10 @@ mod tests {
         let mut other = a.clone();
         other.playback.as_mut().unwrap().path = "b.tlog".into();
         assert!(!same_run(&a, &other));
-        let none = TlogState { recording: None, playback: None };
+        let none = TlogState {
+            recording: None,
+            playback: None,
+        };
         assert!(!same_run(&a, &none) && same_run(&none, &none));
     }
 }

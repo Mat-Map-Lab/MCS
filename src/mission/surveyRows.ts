@@ -5,10 +5,12 @@
 // a block reordered or partly deleted is made again, and a survey whose settings changed (or
 // whose block now comes after another waypoint, for a start "nearest the waypoint before it")
 // gets its new rows where the block is. Row uids are kept in order, so selection and DO_JUMP
-// targets follow. No store: planStore runs it inside each edit (the same undo step).
+// targets follow. A survey is part of the mission while it exists (`surveysInMission`): it goes in
+// as soon as it has a path, and goes when its rows are deleted. No store: planStore runs both
+// inside each edit (the same undo step).
 import type { MissionItem } from "../core/types";
 import { type Family, catalogStore, isPositional } from "./catalog";
-import type { PlanItem } from "./planStore";
+import type { PlanItem, PlanState } from "./planStore";
 import { distanceM } from "../core/fields";
 import { type LatLonPair, type Survey, type SurveyStart, surveyItems, surveyPath } from "./survey";
 
@@ -37,11 +39,72 @@ export function surveyRowItems(v: Survey, from: LatLonPair | null, mk: Pick<RowM
 }
 
 const sameItem = (a: MissionItem, b: MissionItem) =>
-  a.command === b.command && a.frame === b.frame && a.x === b.x && a.y === b.y && a.z === b.z &&
-  a.param1 === b.param1 && a.param2 === b.param2 && a.param3 === b.param3 && a.param4 === b.param4 && a.autocontinue === b.autocontinue;
+  a.command === b.command &&
+  a.frame === b.frame &&
+  a.x === b.x &&
+  a.y === b.y &&
+  a.z === b.z &&
+  a.param1 === b.param1 &&
+  a.param2 === b.param2 &&
+  a.param3 === b.param3 &&
+  a.param4 === b.param4 &&
+  a.autocontinue === b.autocontinue;
 
 /** Home as the first point flown from, when it is on the map. */
 const homePoint = (home: MissionItem | null): LatLonPair | null => (home && (home.x !== 0 || home.y !== 0) ? [home.x, home.y] : null);
+
+/** The point flown from just before position `at` of the mission: the waypoint before it, or home. */
+export function pointBefore(s: Pick<PlanState, "home" | "items">, at: number): LatLonPair | null {
+  for (let i = Math.min(at, s.items.length) - 1; i >= 0; i--) {
+    const it = s.items[i];
+    if (isPositional(it)) return [it.x, it.y];
+  }
+  return homePoint(s.home);
+}
+
+/** Where a survey not in the mission goes: after the selected row (after its block, for a
+ *  survey's row), else at the end. */
+export function insertAt(s: Pick<PlanState, "items" | "selected">): number {
+  const sel = s.items.findIndex((i) => i.uid === s.selected);
+  if (sel < 0) return s.items.length;
+  const g = s.items[sel].survey;
+  let at = sel + 1;
+  while (g !== undefined && at < s.items.length && s.items[at].survey === g) at++;
+  return at;
+}
+
+/**
+ * Every survey as part of the mission, after an edit from `prev` to `next`: a survey whose rows
+ * the edit took away (deleted, cleared) is deleted with them, and one not in the mission that has
+ * a path now goes in (after the selected row, else at the end), selected. Not before the command
+ * list is in: the camera commands' distance goes through it. Returns `{}` when nothing changes.
+ */
+export function surveysInMission(prev: PlanState, next: PlanState, mk: RowMaker): Partial<PlanState> {
+  if (!prev.surveys?.length && !next.surveys?.length) return {};
+  const ids = (items: readonly PlanItem[]) => new Set(items.flatMap((i) => (i.survey === undefined ? [] : [i.survey])));
+  const had = ids(prev.items);
+  const has = ids(next.items);
+  const out: Partial<PlanState> = {};
+  let surveys = next.surveys ?? [];
+  const gone = surveys.filter((v) => had.has(v.id) && !has.has(v.id));
+  if (gone.length) {
+    surveys = surveys.filter((v) => !gone.includes(v));
+    out.surveys = surveys.length ? surveys : undefined;
+  }
+  if (catalogStore.get() === null) return out;
+  let items = next.items;
+  for (const v of surveys) {
+    if (has.has(v.id)) continue;
+    const at = insertAt({ items, selected: out.selected ?? next.selected });
+    const made = surveyRowItems(v, pointBefore({ home: next.home, items }, at), mk).map((w) => ({ ...mk.row(w), survey: v.id }));
+    if (!made.length) continue;
+    items = [...items.slice(0, at), ...made, ...items.slice(at)];
+    out.items = items;
+    out.selected = made[0].uid;
+    out.selection = made.map((i) => i.uid);
+  }
+  return out;
+}
 
 /** The rows of each survey in the mission, in list order. */
 export function surveyBlocks(items: readonly PlanItem[]): Map<number, PlanItem[]> {

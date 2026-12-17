@@ -66,7 +66,8 @@ export function PlaybackBar({ p, dragging = null }: { p: PlaybackStatus; draggin
         className="tlog-logic"
         title="Logic functions don't act on the recorded flight (no questions, nothing sent, no sounds or HUD texts from them). Untick to watch them run on the log as they would live; vehicle commands are still never sent."
       >
-        <input type="checkbox" checked={pauseLogic} onChange={(e) => setLogicPause(e.target.checked).catch(failed("Could not change it"))} /> Pause logic functions
+        <input type="checkbox" checked={pauseLogic} onChange={(e) => setLogicPause(e.target.checked).catch(failed("Could not change it"))} /> Pause logic
+        functions
       </label>
     </div>
   );

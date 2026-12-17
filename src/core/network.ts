@@ -5,17 +5,43 @@
 import { api } from "./api";
 import { onEvent } from "./events";
 import { WEB } from "./platform";
-import {
-  getSetting,
-  isSettingSaved,
-  removeSettings,
-  setSetting,
-} from "./settings";
+import { getSetting, isSettingSaved, removeSettings, setSetting } from "./settings";
 import { createStore } from "./store";
-import type { NetAsk, NetStatus, NetworkState } from "./types";
+import type { NetAsk, NetOverview, NetStatus, NetworkState, ServiceGroup } from "./types";
 
 /** The status Rust last sent (null until it has, and on the web). */
 export const networkStore = createStore<NetStatus | null>(null);
+/** The groups and their settings (SYSTEM > Online services shows it all); null until asked. */
+export const netOverviewStore = createStore<NetOverview | null>(null);
+
+let overviewFollowed = false;
+/** Ask for the groups' settings once, quietly (the maps' cached-only note), and again whenever
+ *  the status changes (a policy, the state). SYSTEM > Online services refreshes it itself. */
+export function followNetOverview() {
+  if (overviewFollowed || WEB) return;
+  overviewFollowed = true;
+  const ask = () =>
+    api.netOverview().then(
+      (o) => netOverviewStore.set(o),
+      () => {},
+    );
+  void ask();
+  networkStore.subscribe(() => void ask());
+}
+
+/** Why a group's downloads can't happen now (null: they can; Ask first asks, so it can). */
+export type DownloadsBlocked =
+  { why: "offline" } | { why: "noConnection" } | { why: "groupOff"; label: string; locked: boolean } | { why: "noMirror"; label: string };
+
+export function downloadsBlocked(group: ServiceGroup, status: NetStatus | null, overview: NetOverview | null): DownloadsBlocked | null {
+  if (status?.state === "off") return { why: "offline" };
+  const row = overview?.groups.find((g) => g.group === group);
+  if (row?.setting.value === "off") return { why: "groupOff", label: row.label, locked: row.setting.locked };
+  // Mirrors only: the user's tile servers are still asked (they are the user's own).
+  if (status?.state === "mirrorsOnly" && row && group !== "userServers" && !row.services.some((s) => s.mirror)) return { why: "noMirror", label: row.label };
+  if (status?.noConnection) return { why: "noConnection" };
+  return null;
+}
 /** Questions waiting for the user's answer (a group set to Ask, or a metered connection). */
 export const netAskStore = createStore<NetAsk[]>([]);
 /** Bumped each time MCS goes from Off to online (maps reload what they lacked). */
@@ -39,13 +65,7 @@ export function startNetwork() {
   if (started || WEB) return;
   started = true;
   void onEvent("net-status", adopt);
-  void onEvent("net-ask", (a) =>
-    netAskStore.update((l) =>
-      l.some((x) => x.group === a.group && x.metered === a.metered)
-        ? l
-        : [...l, a],
-    ),
-  );
+  void onEvent("net-ask", (a) => netAskStore.update((l) => (l.some((x) => x.group === a.group && x.metered === a.metered) ? l : [...l, a])));
   api.netStatus().then(adopt, (e) => console.error("network status failed", e));
   api.netPendingAsks().then(
     (l) => netAskStore.set(l),
@@ -54,9 +74,7 @@ export function startNetwork() {
 }
 
 /** Change the state (Off / Mirrors only / Online). Rejects while the policy locks it. */
-export async function setNetworkState(
-  network: NetworkState,
-): Promise<NetStatus> {
+export async function setNetworkState(network: NetworkState): Promise<NetStatus> {
   await userChoseNetwork();
   const s = await api.netSetState(network);
   adopt(s);
@@ -88,13 +106,8 @@ export function linksBlocked(): boolean {
 }
 
 /** Answer a question; it leaves the list. */
-export async function answerAsk(
-  ask: NetAsk,
-  answer: "allow" | "justThisOnce" | "notNow",
-) {
-  netAskStore.update((l) =>
-    l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)),
-  );
+export async function answerAsk(ask: NetAsk, answer: "allow" | "justThisOnce" | "notNow") {
+  netAskStore.update((l) => l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)));
   await api.netAnswer(ask.group, ask.metered, answer);
 }
 
@@ -113,17 +126,9 @@ export function migrateNetworkSettings(): Promise<void> {
     // Checked before each step: the user may choose meanwhile (their choice wins).
     const done = () => userChose || getSetting(NET_MIGRATED_KEY, false);
     if (done()) return;
-    if (
-      isSettingSaved("map.online") &&
-      getSetting<boolean>("map.online", true) === false
-    )
-      await api.netSetState("off");
+    if (isSettingSaved("map.online") && getSetting<boolean>("map.online", true) === false) await api.netSetState("off");
     if (done()) return;
-    if (
-      isSettingSaved("map.commercialTiles") &&
-      getSetting<boolean>("map.commercialTiles", false) === true
-    )
-      await api.setCommercialTiles(true);
+    if (isSettingSaved("map.commercialTiles") && getSetting<boolean>("map.commercialTiles", false) === true) await api.setCommercialTiles(true);
     setSetting(NET_MIGRATED_KEY, true);
   })().catch((e) => {
     migration = null;

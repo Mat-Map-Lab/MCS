@@ -1,4 +1,4 @@
-// DATA "Log Graph" tab: LOG REVIEW's graph of the log loaded (the same fields plotted, the same
+// DATA "Log Graph" tab: REVIEW's graph of the log loaded (the same fields plotted, the same
 // view, bar and legend: one plot for both), with the playback controls of DATA > Log Playback
 // (panels/tlog/PlaybackControls.tsx, the same set) and its bookmarks: the graph is the log's
 // timeline (the moment playing drawn, a click plays from there). Fields are picked from LOG
@@ -22,7 +22,7 @@ export function PlaybackGraph() {
   if (!summary)
     return (
       <div className="panel-empty muted">
-        {opening ? `Reading ${logName(opening)}…` : "No log loaded. Load a .tlog or .bin in Log Playback (or open one on LOG REVIEW) to graph it here."}
+        {opening ? `Reading ${logName(opening)}…` : "No log loaded. Load a .tlog or .bin in Log Playback (or open one on REVIEW) to graph it here."}
       </div>
     );
   const here = playbackHere(summary, playback);
@@ -43,7 +43,12 @@ export function PlaybackGraph() {
           </div>
         )}
         <div className="tlog-row">
-          <button className={fields ? "active" : ""} onClick={() => setFields(!fields)} title="Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis" aria-pressed={fields}>
+          <button
+            className={fields ? "active" : ""}
+            onClick={() => setFields(!fields)}
+            title="Show or hide the log's fields: click one to plot it (left axis), right-click for the right axis"
+            aria-pressed={fields}
+          >
             Fields
           </button>
           {here && <BookmarkList />}

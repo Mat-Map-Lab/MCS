@@ -276,26 +276,6 @@
   position: relative;
   flex: 1;
 }
-.log-map-legend {
-  position: absolute;
-  top: 48px; /* under the map type bar */
-  left: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 8px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  font-size: 12px;
-  z-index: 2;
-}
-.log-map-legend label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
 /* Parameters */
 .log-params {
   flex: 1;

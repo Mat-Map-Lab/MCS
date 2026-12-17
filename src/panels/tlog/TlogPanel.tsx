@@ -3,7 +3,7 @@
 // vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed, bookmarks and a position slider, whether logic
 // functions pause meanwhile (PlaybackControls.tsx, shared with the Log Graph tab); and what is
-// being recorded now. A log loaded here opens on LOG REVIEW too, and one
+// being recorded now. A log loaded here opens on REVIEW too, and one
 // opened there is loaded here, paused (logReview/reviewStore.ts). A log is a link
 // (core/tlog.ts): Stop, or DISCONNECT in the connection bar, ends it.
 import { useState } from "react";
@@ -28,13 +28,13 @@ export function TlogPanel() {
 
   const load = async (e: React.MouseEvent) => {
     const doc = e.currentTarget.ownerDocument;
-    // Opens where the last log was picked, here or on LOG REVIEW.
+    // Opens where the last log was picked, here or on REVIEW.
     const path = await pickLog();
     if (!path) return;
     setLoading(true);
     try {
       await playLog(path);
-      // On LOG REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
+      // On REVIEW as well, ready to look at (a .tlog or .bin it can't read only says so there).
       openLog(path);
     } catch (err) {
       logMessage(`Could not play ${logName(path)}: ${err}`, 3);
@@ -77,7 +77,7 @@ export function TlogPanel() {
               <span className="tlog-rec-dot">●</span> Recording {logName(tlog.recording)}
             </>
           ) : folder && !folder.recording ? (
-            "Not recording logs (SYSTEM > Settings)"
+            "Not recording logs (SETTINGS > General)"
           ) : link.connected && !link.playback ? (
             "Not recording this connection"
           ) : (

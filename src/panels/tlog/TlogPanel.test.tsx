@@ -34,7 +34,8 @@ async function start(opts: { connected?: boolean; playback?: boolean; state?: Tl
     playback: opts.playback,
     reply: (cmd) => {
       if (cmd === "tlog_state") return opts.state ?? { recording: null, playback: null };
-      if (cmd === "set_tlog_recording") return { dir: "C:\\Users\\pilot\\Documents\\MCS\\logs", defaultDir: "C:\\Users\\pilot\\Documents\\MCS\\logs", recording: true };
+      if (cmd === "set_tlog_recording")
+        return { dir: "C:\\Users\\pilot\\Documents\\MCS\\logs", defaultDir: "C:\\Users\\pilot\\Documents\\MCS\\logs", recording: true };
       if (cmd === "plugin:dialog|open") return opts.pick ?? null;
       if (cmd === "mission_download") return { home: null, items: [] };
       return undefined;
@@ -48,7 +49,11 @@ async function start(opts: { connected?: boolean; playback?: boolean; state?: Tl
   return tlog;
 }
 
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 
 afterEach(() => {
   vi.useRealTimers();
@@ -59,7 +64,7 @@ describe("Log Playback tab", () => {
     await start({ pick: "C:\\logs\\flight.tlog" });
     fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
     await waitFor(() => expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\flight.tlog" } }]));
-    // Opened on LOG REVIEW as well.
+    // Opened on REVIEW as well.
     await waitFor(() => expect(sent("review_open").map((a) => (a as { path: string }).path)).toEqual(["C:\\logs\\flight.tlog"]));
     expect(sent("tlog_set_playing")).toEqual([]); // played, not paused
     // The file dialog opened in the logs folder (no log picked yet), for .bin and .tlog files.
@@ -68,13 +73,13 @@ describe("Log Playback tab", () => {
     expect(asked.options.filters[0].extensions).toEqual(["bin", "tlog"]);
   });
 
-  it("opens Load Log where the last log was picked, here or on LOG REVIEW", async () => {
+  it("opens Load Log where the last log was picked, here or on REVIEW", async () => {
     await start({ pick: "D:\\flights\\strato\\flight.tlog" });
     fireEvent.click(screen.getByRole("button", { name: /Load Log/ }));
     await waitFor(() => expect(sent("connect")).toHaveLength(1));
     const { getSetting } = await import("../../core/settings");
     expect(getSetting("logReview.lastDir", "")).toBe("D:\\flights\\strato");
-    // LOG REVIEW's Open asks in that folder too (and the other way round: one setting).
+    // REVIEW's Open asks in that folder too (and the other way round: one setting).
     const { pickAndOpenLog } = await import("../../logReview/LogReview");
     await act(() => pickAndOpenLog());
     const asked = app.calls.filter((c) => c.cmd === "plugin:dialog|open").map((c) => (c.args as { options: { defaultPath: string } }).options.defaultPath);
@@ -136,7 +141,10 @@ describe("Log Playback tab", () => {
   it("a log MCS was started with is loaded paused, ready to play", async () => {
     const tlog = await start();
     expect(await tlog.loadLogPaused("C:\\logs\\00000004.BIN")).toBe(true);
-    const order = app.commands().map((c) => c.cmd).filter((c) => c === "connect" || c === "tlog_set_playing");
+    const order = app
+      .commands()
+      .map((c) => c.cmd)
+      .filter((c) => c === "connect" || c === "tlog_set_playing");
     expect(order).toEqual(["connect", "tlog_set_playing"]);
     expect(sent("connect")).toEqual([{ config: { kind: "tlog", path: "C:\\logs\\00000004.BIN" } }]);
     expect(sent("tlog_set_playing")).toEqual([{ playing: false }]);
@@ -165,21 +173,46 @@ describe("while a log plays", () => {
     await at(70, 41.872);
     await at(75, 41.873);
     await act(() => app.emit("tlog", playing({ position: 75 }))); // playing on: kept
-    expect(trackStore.points(1)).toEqual([[[-87.61, 41.87], [-87.61, 41.871], [-87.61, 41.872], [-87.61, 41.873]]]);
+    expect(trackStore.points(1)).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.872],
+        [-87.61, 41.873],
+      ],
+    ]);
     // Back 10 s, to 65 s: only what came after goes; the track goes on from there, joined.
     await act(() => app.emit("tlog", playing({ position: 65, epoch: 1 })));
-    expect(trackStore.points(1)).toEqual([[[-87.61, 41.87], [-87.61, 41.871]]]);
+    expect(trackStore.points(1)).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+      ],
+    ]);
     // The 3D Flight Map draws the same track, at its altitudes.
     expect(trackStore.points3d(1).map((s) => s.map(([lon, lat]) => [lon, lat]))).toEqual(trackStore.points(1));
     await at(66, 41.8715);
-    expect(trackStore.lines()).toEqual([[[-87.61, 41.87], [-87.61, 41.871], [-87.61, 41.8715]]]);
+    expect(trackStore.lines()).toEqual([
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.8715],
+      ],
+    ]);
     // Forward to 300 s: the track so far stays, the new stretch isn't joined to it.
     await act(() => app.emit("tlog", playing({ position: 300, epoch: 2 })));
     await at(300, 41.9);
     await at(301, 41.901);
     expect(trackStore.lines()).toEqual([
-      [[-87.61, 41.87], [-87.61, 41.871], [-87.61, 41.8715]],
-      [[-87.61, 41.9], [-87.61, 41.901]],
+      [
+        [-87.61, 41.87],
+        [-87.61, 41.871],
+        [-87.61, 41.8715],
+      ],
+      [
+        [-87.61, 41.9],
+        [-87.61, 41.901],
+      ],
     ]);
     // Back into the first stretch: the second goes, the first is cut there.
     await act(() => app.emit("tlog", playing({ position: 62, epoch: 3 })));

@@ -748,12 +748,19 @@ function SelectionOverlay({ width, colors }: { width: number; colors: string[] }
       )}
       <div className="log-selection-bar">
         <span>
-          {fmtTime(sel.to - sel.from, 2)} <span className="muted">({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})</span>
+          {fmtTime(sel.to - sel.from, 2)}{" "}
+          <span className="muted">
+            ({fmtTime(sel.from, 2)} – {fmtTime(sel.to, 2)})
+          </span>
         </span>
         <button onClick={() => showSpan(sel)} title="Show only the stretch selected">
           Zoom to selection
         </button>
-        <button onClick={doFit} disabled={!plotted.length || busy} title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope">
+        <button
+          onClick={doFit}
+          disabled={!plotted.length || busy}
+          title="Fit a straight line to each plotted field over the selection (least squares): min, max, mean, slope"
+        >
           Fit line
         </button>
         <button className="log-remove" onClick={() => setSelection(null)} title="Clear the selection (or click the graph)" aria-label="Clear the selection">

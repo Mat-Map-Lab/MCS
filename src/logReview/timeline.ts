@@ -1,5 +1,5 @@
-// The log graph as the playback's timeline: when the log open on LOG REVIEW is the one playing in
-// DATA > Log Playback, the graphs (LOG REVIEW's and the Log Graph tab) draw the moment playing and
+// The log graph as the playback's timeline: when the log open on REVIEW is the one playing in
+// DATA > Log Playback, the graphs (REVIEW's and the Log Graph tab) draw the moment playing and
 // the bookmarks, a click plays from there, and the view pages along while it plays. The player
 // counts from its first message; a .bin's starts after the log's first record, where the graph's
 // time axis starts: `logOffset` apart. Loaded with the graphs, not at startup.

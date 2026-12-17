@@ -141,11 +141,21 @@ pub enum LogicEvent {
     State(LogicState),
     /// A line for the Messages tab (MAV_SEVERITY: 2 alert, 3 error, 4 warning, 6 info); `popup`:
     /// also a toast.
-    Message { text: String, severity: u8, popup: bool },
-    Say { text: String },
-    Sound { sound: String },
+    Message {
+        text: String,
+        severity: u8,
+        popup: bool,
+    },
+    Say {
+        text: String,
+    },
+    Sound {
+        sound: String,
+    },
     /// Switch to this screen (if it still exists).
-    Screen { screen: String },
+    Screen {
+        screen: String,
+    },
     /// A new question (also listed in the state).
     Ask(Ask),
     AskClosed {
@@ -159,11 +169,23 @@ pub enum LogicEvent {
     },
     /// A function read the vehicle's mission: the vehicle's mission now; `plan`: show it in PLAN
     /// too (not when a plugin read it).
-    MissionRead { sysid: u8, mission: Mission, plan: bool },
+    MissionRead {
+        sysid: u8,
+        mission: Mission,
+        plan: bool,
+    },
     /// The vehicle now has this mission; `plan`: it was PLAN's (a plugin's isn't).
-    MissionWritten { sysid: u8, mission: Mission, plan: bool },
+    MissionWritten {
+        sysid: u8,
+        mission: Mission,
+        plan: bool,
+    },
     /// A function changed a parameter: the vehicle now has this value.
-    ParamWritten { sysid: u8, name: String, value: f64 },
+    ParamWritten {
+        sysid: u8,
+        name: String,
+        value: f64,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -331,7 +353,10 @@ impl Logic {
                 self.inner.wake(&mut st);
             }
             drop(st);
-            (self.inner.ui)(message(format!("Switch \"{}\": back {} (the vehicle refused)", c.name, if on { "off" } else { "on" }), 4));
+            (self.inner.ui)(message(
+                format!("Switch \"{}\": back {} (the vehicle refused)", c.name, if on { "off" } else { "on" }),
+                4,
+            ));
         }
         outcomes
     }
@@ -407,7 +432,10 @@ fn state_of(st: &St, now: Instant) -> LogicState {
         asks: st
             .asks
             .iter()
-            .map(|a| Ask { seconds_left: a.deadline.saturating_duration_since(now).as_secs_f64().ceil() as u32, ..a.ask.clone() })
+            .map(|a| Ask {
+                seconds_left: a.deadline.saturating_duration_since(now).as_secs_f64().ceil() as u32,
+                ..a.ask.clone()
+            })
             .collect(),
     }
 }
@@ -443,7 +471,10 @@ impl Inner {
                 // Keep the unreadable file for the user; start empty.
                 let keep = path.with_extension("json.unreadable");
                 let _ = std::fs::rename(path, &keep);
-                (self.ui)(message(format!("Logic functions could not be read ({e}); the file was kept as {}", keep.display()), 3));
+                (self.ui)(message(
+                    format!("Logic functions could not be read ({e}); the file was kept as {}", keep.display()),
+                    3,
+                ));
             }
         }
     }
@@ -461,7 +492,10 @@ impl Inner {
         loop {
             {
                 let st = self.lock();
-                let (mut st, _) = self.cv.wait_timeout_while(st, period, |s| !s.wake && !s.stop).unwrap_or_else(|e| e.into_inner());
+                let (mut st, _) = self
+                    .cv
+                    .wait_timeout_while(st, period, |s| !s.wake && !s.stop)
+                    .unwrap_or_else(|e| e.into_inner());
                 if st.stop {
                     return;
                 }
@@ -485,7 +519,11 @@ impl Inner {
                 v: Some(v),
             })
             .collect();
-        Vehicles { contexts, selected, none: Context::default() }
+        Vehicles {
+            contexts,
+            selected,
+            none: Context::default(),
+        }
     }
 
     fn evaluate(self: &Arc<Self>) {
@@ -554,7 +592,14 @@ impl Inner {
             None => true,
             Some((last, at)) => {
                 let shape = |s: &LogicState| {
-                    (s.active.clone(), s.switches.clone(), s.pressed.clone(), s.hud.clone(), s.asks.iter().map(|a| a.id).collect::<Vec<_>>(), s.watching.clone())
+                    (
+                        s.active.clone(),
+                        s.switches.clone(),
+                        s.pressed.clone(),
+                        s.hud.clone(),
+                        s.asks.iter().map(|a| a.id).collect::<Vec<_>>(),
+                        s.watching.clone(),
+                    )
                 };
                 if shape(last) != shape(&state) {
                     true
@@ -587,7 +632,11 @@ impl Inner {
                     "warning" => 4,
                     _ => 6,
                 };
-                (self.ui)(LogicEvent::Message { text: a.text("text"), severity, popup: a.flag("popup") });
+                (self.ui)(LogicEvent::Message {
+                    text: a.text("text"),
+                    severity,
+                    popup: a.flag("popup"),
+                });
             }
             ActionKind::Say => (self.ui)(LogicEvent::Say { text: a.text("text") }),
             ActionKind::Sound => (self.ui)(LogicEvent::Sound { sound: a.text("sound") }),
@@ -609,7 +658,11 @@ impl Inner {
     /// outcome also goes to the Messages tab.
     fn run_control(&self, c: &LogicControl, actions: &[Action]) -> Vec<ActionOutcome> {
         let controls = self.lock().engine.controls().to_vec();
-        let v = actions.iter().any(|a| catalog::action(a.kind).vehicle).then(|| self.control_vehicle()).flatten();
+        let v = actions
+            .iter()
+            .any(|a| catalog::action(a.kind).vehicle)
+            .then(|| self.control_vehicle())
+            .flatten();
         let kind = if c.kind == ControlType::Button { "Button" } else { "Switch" };
         actions
             .iter()
@@ -668,7 +721,13 @@ impl Inner {
             st.engine.begin_ask(&run.action.id);
             let id = st.next_id;
             st.next_id += 1;
-            let ask = Ask { id, from: AskFrom::Function, rule: run.rule_name.clone(), what: what.clone(), seconds_left: ASK_TIMEOUT.as_secs() as u32 };
+            let ask = Ask {
+                id,
+                from: AskFrom::Function,
+                rule: run.rule_name.clone(),
+                what: what.clone(),
+                seconds_left: ASK_TIMEOUT.as_secs() as u32,
+            };
             st.asks.push(PendingAsk {
                 ask: ask.clone(),
                 deadline: Instant::now() + ASK_TIMEOUT,
@@ -699,9 +758,20 @@ impl Inner {
             match answer {
                 Answer::Send => self.send_request(pending.rule_name, pending.action, pending.sysid, what, mission, done),
                 Answer::DontSend | Answer::TimedOut => {
-                    let detail = if answer == Answer::TimedOut { "not sent (no answer)" } else { "not sent (the user said no)" };
+                    let detail = if answer == Answer::TimedOut {
+                        "not sent (no answer)"
+                    } else {
+                        "not sent (the user said no)"
+                    };
                     (self.ui)(message(format!("Plugin \"{}\": {detail}: {what}", pending.rule_name), 4));
-                    done(ActionOutcome { what, ok: false, detail: detail.into() }, None);
+                    done(
+                        ActionOutcome {
+                            what,
+                            ok: false,
+                            detail: detail.into(),
+                        },
+                        None,
+                    );
                 }
             }
             return;
@@ -742,7 +812,11 @@ impl Inner {
         let plan = request.is_none();
         let int = |k: &str| a.number(k).round();
         let command = |(cmd, p): (MavCmd, [f32; 7])| {
-            if ack { hub.command_long_ack(sysid, cmd, p, ACK_TIMEOUT) } else { hub.command_long(sysid, cmd, p).map(|()| "sent".into()) }
+            if ack {
+                hub.command_long_ack(sysid, cmd, p, ACK_TIMEOUT)
+            } else {
+                hub.command_long(sysid, cmd, p).map(|()| "sent".into())
+            }
         };
         let mut read = None;
         let done = match a.kind {
@@ -773,7 +847,11 @@ impl Inner {
                 let link = hub.link_id();
                 let (_, ptype) = params::read_one(hub, sysid, &name)?;
                 let got = params::set(hub, link, sysid, None, &name, value, ptype)?;
-                (self.ui)(LogicEvent::ParamWritten { sysid, name: name.clone(), value: got });
+                (self.ui)(LogicEvent::ParamWritten {
+                    sysid,
+                    name: name.clone(),
+                    value: got,
+                });
                 if (got - value).abs() > 1e-4 * value.abs().max(1.0) {
                     return Err(format!("the vehicle kept {name} = {}", catalog::number_text(got)));
                 }
@@ -783,7 +861,11 @@ impl Inner {
             ActionKind::Disarm => command(Hub::arm_command(false, false)),
             ActionKind::ReadMission => {
                 let m = self.transfer(|| mission::download(hub, sysid, MissionKind::Mission, &|_, _| {}))?;
-                (self.ui)(LogicEvent::MissionRead { sysid, mission: m.clone(), plan });
+                (self.ui)(LogicEvent::MissionRead {
+                    sysid,
+                    mission: m.clone(),
+                    plan,
+                });
                 read = Some(m);
                 Ok("read".into())
             }
@@ -800,9 +882,7 @@ impl Inner {
                 (self.ui)(LogicEvent::MissionWritten { sysid, mission: m, plan });
                 Ok("written".into())
             }
-            ActionKind::HudText | ActionKind::Message | ActionKind::Say | ActionKind::Sound | ActionKind::SetSwitch | ActionKind::Screen => {
-                Ok("done".into())
-            }
+            ActionKind::HudText | ActionKind::Message | ActionKind::Say | ActionKind::Sound | ActionKind::SetSwitch | ActionKind::Screen => Ok("done".into()),
         };
         done.map(|d| (d, read))
     }
@@ -816,7 +896,14 @@ impl Inner {
         };
         let refuse = |done: RequestDone, detail: String| {
             (self.ui)(message(format!("Plugin \"{}\": not sent ({detail}): {what}", r.from), 4));
-            done(ActionOutcome { what: what.clone(), ok: false, detail }, None);
+            done(
+                ActionOutcome {
+                    what: what.clone(),
+                    ok: false,
+                    detail,
+                },
+                None,
+            );
         };
         if !catalog::action(r.action.kind).vehicle {
             return refuse(done, "not a vehicle command".into());
@@ -840,7 +927,13 @@ impl Inner {
             let mut st = self.lock();
             let id = st.next_id;
             st.next_id += 1;
-            let ask = Ask { id, from: AskFrom::Plugin, rule: r.from.clone(), what: what.clone(), seconds_left: ASK_TIMEOUT.as_secs() as u32 };
+            let ask = Ask {
+                id,
+                from: AskFrom::Plugin,
+                rule: r.from.clone(),
+                what: what.clone(),
+                seconds_left: ASK_TIMEOUT.as_secs() as u32,
+            };
             st.asks.push(PendingAsk {
                 ask: ask.clone(),
                 deadline: Instant::now() + ASK_TIMEOUT,
@@ -861,8 +954,22 @@ impl Inner {
             let r = std::panic::catch_unwind(AssertUnwindSafe(|| me.execute_full(&action, sysid, true, Some(mission.as_ref()))))
                 .unwrap_or_else(|_| Err("internal error (see crash.log)".into()));
             let (outcome, read) = match r {
-                Ok((detail, read)) => (ActionOutcome { what: what.clone(), ok: true, detail }, read),
-                Err(detail) => (ActionOutcome { what: what.clone(), ok: false, detail }, None),
+                Ok((detail, read)) => (
+                    ActionOutcome {
+                        what: what.clone(),
+                        ok: true,
+                        detail,
+                    },
+                    read,
+                ),
+                Err(detail) => (
+                    ActionOutcome {
+                        what: what.clone(),
+                        ok: false,
+                        detail,
+                    },
+                    None,
+                ),
             };
             let severity = if outcome.ok { 6 } else { 4 };
             (me.ui)(message(format!("Plugin \"{from}\": {what}: {}", outcome.detail), severity));

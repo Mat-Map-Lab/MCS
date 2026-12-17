@@ -26,8 +26,26 @@ const MAX_CARRY_PITCH = 80;
 const D2R = Math.PI / 180;
 
 /** `t`: when it arrived (clock ms); `vt`: the vehicle's time then (see Motion.setRate). */
-interface PosSample { t: number; vt: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
-interface AttSample { t: number; vt: number; roll: number; pitch: number; yaw: number; p: number; q: number; r: number }
+interface PosSample {
+  t: number;
+  vt: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  vn: number;
+  ve: number;
+  vd: number;
+}
+interface AttSample {
+  t: number;
+  vt: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+  p: number;
+  q: number;
+  r: number;
+}
 
 const wrap180 = (a: number) => ((a + 540) % 360) - 180;
 
@@ -128,7 +146,8 @@ export class Motion {
     const s = this.att!;
     if (Math.abs(s.pitch) > MAX_CARRY_PITCH) return { roll: s.roll, pitch: s.pitch, yaw: s.yaw };
     const dt = this.ahead(s.vt, now);
-    const phi = s.roll * D2R, theta = s.pitch * D2R;
+    const phi = s.roll * D2R,
+      theta = s.pitch * D2R;
     const cosT = Math.cos(theta);
     const qs = s.q * Math.sin(phi) + s.r * Math.cos(phi);
     return {

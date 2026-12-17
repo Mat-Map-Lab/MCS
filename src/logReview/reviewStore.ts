@@ -171,7 +171,11 @@ export async function openLog(path: string): Promise<void> {
     docsStore.set(null);
     fieldDocsStore.set(null);
     docStore.set({ summary, id: me, opening: null, error: null });
-    if (summary.format === "bin") api.reviewFieldDocs().then((d) => me === shown && fieldDocsStore.set(d)).catch(() => {}); // offline, none kept: names only
+    if (summary.format === "bin")
+      api
+        .reviewFieldDocs()
+        .then((d) => me === shown && fieldDocsStore.set(d))
+        .catch(() => {}); // offline, none kept: names only
     linkStore.set(NO_LINK);
     remember(path, true);
     // A .bin: look for the .tlog recorded during the same flight.
@@ -181,7 +185,10 @@ export async function openLog(path: string): Promise<void> {
         .then((found) => me === shown && linkStore.set({ ...linkStore.get(), found }))
         .catch(() => me === shown && linkStore.set({ ...linkStore.get(), found: [] }));
     if (summary.firmware !== "Unknown" && summary.params.length)
-      api.reviewParamDocs().then((d) => me === shown && docsStore.set(d)).catch(() => {}); // offline, no docs: names only
+      api
+        .reviewParamDocs()
+        .then((d) => me === shown && docsStore.set(d))
+        .catch(() => {}); // offline, no docs: names only
   } catch (e) {
     if (me !== asked) return; // a later open or close took over
     docStore.set({ ...docStore.get(), opening: null, error: String(e) });
@@ -371,7 +378,10 @@ export const missionVerb = (e: { reached: boolean }) => (e.reached ? "reached" :
 /** The flight mode at moment t. */
 export function modeAt(summary: ReviewSummary | null, t: number): string | null {
   const modes = summary?.modes ?? [];
-  const i = indexAtOrBefore(modes.map((m) => m.time), t);
+  const i = indexAtOrBefore(
+    modes.map((m) => m.time),
+    t,
+  );
   return i >= 0 ? modes[i].name : null;
 }
 

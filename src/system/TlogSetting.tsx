@@ -46,10 +46,9 @@ export function TlogSetting() {
           <span className="system-choice-text">
             <b>Record a telemetry log (.tlog) while connected</b>
             <span className="muted small">
-              Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the
-              other's logs). Each connection gets its own file, named by the time it started, filed under the vehicle
-              type and system id (e.g. <code>QUADROTOR\1\</code>) when the connection closes; a connection that heard no
-              vehicle leaves no file. Play them back on DATA &gt; Log Playback. Applies from the next connection.
+              Every MAVLink message to and from the vehicle, as Mission Planner records them (either program plays the other's logs). Each connection gets its
+              own file, named by the time it started, filed under the vehicle type and system id (e.g. <code>QUADROTOR\1\</code>) when the connection closes; a
+              connection that heard no vehicle leaves no file. Play them back on DATA &gt; Log Playback. Applies from the next connection.
             </span>
           </span>
         </label>

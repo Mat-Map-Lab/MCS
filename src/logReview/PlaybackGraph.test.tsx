@@ -1,4 +1,4 @@
-// DATA > Log Graph: LOG REVIEW's graph as the playback's timeline. The moment playing and the
+// DATA > Log Graph: REVIEW's graph as the playback's timeline. The moment playing and the
 // bookmarks are on the log's own time axis (a .bin's playback starts `logOffset` s into it), a
 // click on the graph plays from there, the graph pages along while it plays; the playback
 // controls are the same set as Log Playback's; with no log the add-panel menu greys it out.
@@ -33,7 +33,20 @@ const SUMMARY: ReviewSummary = {
 function playing(over: Partial<PlaybackStatus> = {}): TlogState {
   return {
     recording: null,
-    playback: { path: PATH, startTime: 0, position: 100, duration: 590, playing: false, speed: 1, ended: false, epoch: 0, generation: 0, logOffset: 2, messages: 50, ...over },
+    playback: {
+      path: PATH,
+      startTime: 0,
+      position: 100,
+      duration: 590,
+      playing: false,
+      speed: 1,
+      ended: false,
+      epoch: 0,
+      generation: 0,
+      logOffset: 2,
+      messages: 50,
+      ...over,
+    },
   };
 }
 
@@ -64,7 +77,11 @@ async function start(state: TlogState | null = playing()) {
   return { tlog: marks, store: { ...store, ...timeline } };
 }
 
-const sent = (cmd: string) => app.commands().filter((c) => c.cmd === cmd).map((c) => c.args);
+const sent = (cmd: string) =>
+  app
+    .commands()
+    .filter((c) => c.cmd === cmd)
+    .map((c) => c.args);
 
 describe("Log Graph", () => {
   it("is greyed out in the add-panel menu until a log is loaded", async () => {

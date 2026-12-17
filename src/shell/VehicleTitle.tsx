@@ -36,6 +36,12 @@ export function vehicleIdent(v: VehicleState | null): string | null {
   return v.board ? `${firmware || "Firmware"} on ${v.board}` : firmware;
 }
 
+/** "ArduPlane 4.7.1 · ID 1": the connected vehicle in a few words. */
+export function vehicleShort(v: VehicleState | null): string {
+  if (!v?.connected) return "No vehicle connected";
+  return `${[FIRMWARE_NAME[v.firmware] || "Vehicle", versionLabel(v.firmwareVersion)].filter(Boolean).join(" ")} · ID ${v.sysid}`;
+}
+
 /** The window title for the shown vehicle (just the app and its version without one). */
 export function windowTitle(v: VehicleState | null): string {
   const ident = vehicleIdent(v);

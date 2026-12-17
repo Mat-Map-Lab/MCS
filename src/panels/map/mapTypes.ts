@@ -72,9 +72,7 @@ export const KIND_SOURCE_KEY = "map.kindSource";
  *  else the kind's first (open) source. */
 export function typeForKind(kind: string, current: MapType, types: MapType[], remembered: Record<string, string> = {}): MapType {
   const ofKind = types.filter((t) => t.kind === kind);
-  return (
-    ofKind.find((t) => t.id === remembered[kind]) ?? ofKind.find((t) => t.source === current.source) ?? ofKind[0] ?? current
-  );
+  return ofKind.find((t) => t.id === remembered[kind]) ?? ofKind.find((t) => t.source === current.source) ?? ofKind[0] ?? current;
 }
 
 /** Google / Bing layers (their sources are reloaded when downloads are turned on). */
@@ -122,12 +120,14 @@ export function mapTypes(custom: CustomServer[] = customServersStore.get()): Map
   return [
     ...MAP_TYPES,
     // Overlay servers are in the maps' overlay menu instead (overlaySetting.ts).
-    ...custom.flatMap((c) => (isOverlayKind(c.kind) ? [] : [{ ...c, kind: c.kind }])).map((c) => ({
-      id: `custom:${c.id}`,
-      kind: c.kind,
-      source: c.name,
-      layers: c.overlay ? [...OPEN_IMAGERY, customLayerName(c)] : [customLayerName(c)],
-    })),
+    ...custom
+      .flatMap((c) => (isOverlayKind(c.kind) ? [] : [{ ...c, kind: c.kind }]))
+      .map((c) => ({
+        id: `custom:${c.id}`,
+        kind: c.kind,
+        source: c.name,
+        layers: c.overlay ? [...OPEN_IMAGERY, customLayerName(c)] : [customLayerName(c)],
+      })),
   ];
 }
 
@@ -145,7 +145,7 @@ export function shownMapTypes(
 }
 
 /** The web demo: the Google / Bing map types, listed in the menus greyed out and marked "Not
- *  available in web demo" so they are seen (never chosen: nothing is downloaded from them). */
+ *  available in the web demo" so they are seen (never chosen: nothing is downloaded from them). */
 export const notInDemoMapTypes = (): MapType[] => (DEMO ? MAP_TYPES.filter((t) => t.commercial) : []);
 
 /** The map type with this id among `shown`, else the default: a deleted custom server, or a

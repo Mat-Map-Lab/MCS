@@ -22,7 +22,24 @@ name: pages
 
 on:
   pull_request:
-    paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml", "src/**", "samples/**", "src-tauri/crates/**", "src-tauri/Cargo.toml", "src-tauri/Cargo.lock", "index.html", "public/**", "vite.config.ts", "tsconfig*.json", "package.json", "package-lock.json", "scripts/build-wasm.mjs"]
+    paths:
+      [
+        "site/**",
+        "app-icon.svg",
+        ".github/workflows/pages.yml",
+        "src/**",
+        "samples/**",
+        "src-tauri/crates/**",
+        "src-tauri/Cargo.toml",
+        "src-tauri/Cargo.lock",
+        "index.html",
+        "public/**",
+        "vite.config.ts",
+        "tsconfig*.json",
+        "package.json",
+        "package-lock.json",
+        "scripts/build-wasm.mjs",
+      ]
   push:
     branches: [main]
     paths: ["site/**", "app-icon.svg", ".github/workflows/pages.yml"]

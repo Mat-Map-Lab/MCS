@@ -46,5 +46,8 @@ function battery(get: Get): PageStatus | null {
 
 const BY_PAGE: Record<string, (get: Get) => PageStatus | null> = { accel, compass, radio, battery, failsafes: failsafeSummary };
 
+/** The pages that have a status, in the list's order. */
+export const STATUS_PAGES = ["accel", "compass", "radio", "failsafes", "battery"];
+
 /** The page's status, or null when there's nothing to say (or no parameters). */
 export const pageStatus = (page: string, get: Get): PageStatus | null => BY_PAGE[page]?.(get) ?? null;
