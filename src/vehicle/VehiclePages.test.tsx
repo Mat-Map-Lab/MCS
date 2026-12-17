@@ -573,7 +573,6 @@ describe("where the parameter and file pages are", () => {
     const { VehicleView } = await import("../shell/VehicleView");
     const setup = render(<VehicleView />);
     expect(navLabels()).toEqual([
-      "Install Firmware",
       "Accelerometer",
       "Compass",
       "Radio Calibration",
@@ -586,6 +585,7 @@ describe("where the parameter and file pages are", () => {
       "Param Groups",
       "DroneCAN / UAVCAN",
       "MAVFTP",
+      "Install Firmware",
     ]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());

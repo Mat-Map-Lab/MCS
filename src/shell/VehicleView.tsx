@@ -53,16 +53,10 @@ interface VehiclePage {
   notInDemo?: "page" | "calibration" | "motorTest";
 }
 
-// Mission Planner's order (Initial Setup > Install Firmware, Mandatory Hardware, then Optional Hardware), then the
-// pages for any vehicle (PX4 and other components too): parameters, CAN devices and files.
+// Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the pages for any vehicle
+// (PX4 and other components too): parameters, CAN devices and files. Install Firmware, first in Mission Planner, is last
+// here: rarely needed, and the one page that erases the board.
 const PAGES: VehiclePage[] = [
-  {
-    id: "firmware",
-    label: "Install Firmware",
-    description: "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB",
-    page: () => <InstallFirmware />,
-    notInDemo: "page",
-  },
   {
     id: "accel",
     label: "Accelerometer",
@@ -105,6 +99,13 @@ const PAGES: VehiclePage[] = [
     notInDemo: "page",
   },
   { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles />, notInDemo: "page" },
+  {
+    id: "firmware",
+    label: "Install Firmware",
+    description: "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB",
+    page: () => <InstallFirmware />,
+    notInDemo: "page",
+  },
 ];
 
 const closed = (p: VehiclePage) => DEMO && p.notInDemo === "page";
