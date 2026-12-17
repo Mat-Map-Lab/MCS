@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const setup = (props: Partial<Parameters<typeof NumCell>[0]> = {}) => {
-  const onCommit = vi.fn<(v: number, continuing?: boolean) => boolean | void>();
+  const onCommit = vi.fn<(v: number, continuing?: boolean, from?: number) => boolean | void>();
   const { container } = render(<NumCell value={100} decimals={1} wheelStep={1} onCommit={onCommit} {...props} />);
   const input = container.querySelector("input")!;
   return { input, onCommit };
@@ -36,11 +36,15 @@ describe("NumCell: the mouse wheel", () => {
     fireEvent.wheel(input, { deltaY: -100, shiftKey: true });
     now += 100;
     fireEvent.wheel(input, { deltaY: 100, ctrlKey: true });
-    expect(onCommit.mock.calls).toEqual([[101, false], [110, true], [109.9, true]]);
+    expect(onCommit.mock.calls).toEqual([
+      [101, false, 100],
+      [110, true, 101],
+      [109.9, true, 110],
+    ]);
     // A second later: a new edit, from the value shown.
     now += 1000;
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(101, false);
+    expect(onCommit).toHaveBeenLastCalledWith(101, false, 100);
   });
 
   it("typing, focusing again or an undo / load ends the burst; a number typed is where the wheel goes on from", () => {
@@ -50,34 +54,34 @@ describe("NumCell: the mouse wheel", () => {
     fireEvent.change(input, { target: { value: "200" } });
     now += 100;
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(201, false); // from the 200 typed, a new edit
+    expect(onCommit).toHaveBeenLastCalledWith(201, false, 200); // from the 200 typed, a new edit
     fireEvent.change(input, { target: { value: "abc" } });
     now += 100;
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(101, false); // not a number: from the value shown
+    expect(onCommit).toHaveBeenLastCalledWith(101, false, 100); // not a number: from the value shown
     act(() => input.blur());
     act(() => input.focus());
     now += 100;
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(101, false);
+    expect(onCommit).toHaveBeenLastCalledWith(101, false, 100);
     now += 100;
     act(() => loadMission({ home: null, items: [] } as never, false, "mission")); // the history jumps
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(101, false);
+    expect(onCommit).toHaveBeenLastCalledWith(101, false, 100);
   });
 
   it("scaled: the third significant figure a tick", () => {
     const { input, onCommit } = setup({ value: 4000, wheelScaled: true });
     act(() => input.focus());
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenCalledWith(4010, false);
+    expect(onCommit).toHaveBeenCalledWith(4010, false, 4000);
   });
 
   it("a value refused (validate) isn't committed", () => {
     const { input, onCommit } = setup({ value: 89.99999, decimals: 7, wheelStep: 1e-5, validate: (v) => Math.abs(v) <= 90 });
     act(() => input.focus());
     fireEvent.wheel(input, { deltaY: -100 });
-    expect(onCommit).toHaveBeenLastCalledWith(90, false);
+    expect(onCommit).toHaveBeenLastCalledWith(90, false, 89.99999);
     now += 100;
     fireEvent.wheel(input, { deltaY: -100 });
     expect(onCommit).toHaveBeenCalledTimes(1);
@@ -89,6 +93,29 @@ describe("NumCell: the mouse wheel", () => {
     fireEvent.change(input, { target: { value: "12,5" } });
     fireEvent.blur(input);
     expect(onCommit).toHaveBeenCalledWith(12.5);
+  });
+});
+
+describe("NumCell: one of several cells edited together (multi)", () => {
+  it("commits a number typed even when it is the cell's own value (the others may differ)", () => {
+    const { input, onCommit } = setup({ multi: true });
+    act(() => input.focus());
+    // Typed over the selected text: "1", "10", "100".
+    for (const t of ["1", "10", "100"]) fireEvent.change(input, { target: { value: t } });
+    fireEvent.blur(input);
+    expect(onCommit).toHaveBeenCalledWith(100);
+  });
+
+  it("but not when nothing was typed (clicking through), nor when not edited together", () => {
+    const multi = setup({ multi: true });
+    act(() => multi.input.focus());
+    fireEvent.blur(multi.input);
+    expect(multi.onCommit).not.toHaveBeenCalled();
+    const single = setup();
+    act(() => single.input.focus());
+    for (const t of ["1", "10", "100"]) fireEvent.change(single.input, { target: { value: t } });
+    fireEvent.blur(single.input);
+    expect(single.onCommit).not.toHaveBeenCalled();
   });
 });
 
