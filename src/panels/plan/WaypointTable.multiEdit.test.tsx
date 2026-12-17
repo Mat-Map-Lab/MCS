@@ -24,7 +24,16 @@ beforeEach(async () => {
     ],
   });
   const wp = (i: number, z: number, command = WAYPOINT) => ({
-    command, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41.86 + i * 0.001, y: -87.6, z, autocontinue: true,
+    command,
+    frame: 3,
+    param1: 0,
+    param2: 0,
+    param3: 0,
+    param4: 0,
+    x: 41.86 + i * 0.001,
+    y: -87.6,
+    z,
+    autocontinue: true,
   });
   act(() => {
     ps.setPlanMode("mission");
@@ -36,7 +45,8 @@ async function renderTable() {
   const { WaypointTablePanel } = await import("./WaypointTablePanel");
   const r = render(<WaypointTablePanel />);
   await waitFor(() => expect(r.container.querySelectorAll("tbody tr:not(.home-row)")).toHaveLength(5));
-  const cellOf = (row: number, col: string) => r.container.querySelectorAll("tbody tr:not(.home-row)")[row].querySelector<HTMLElement>(`td[data-col="${col}"]`)!;
+  const cellOf = (row: number, col: string) =>
+    r.container.querySelectorAll("tbody tr:not(.home-row)")[row].querySelector<HTMLElement>(`td[data-col="${col}"]`)!;
   const inputOf = (row: number, col: string) => cellOf(row, col).querySelector("input")!;
   const marked = () => [...r.container.querySelectorAll("tbody tr:not(.home-row)")].map((tr) => !!tr.querySelector("td.multi-edit"));
   return { ...r, cellOf, inputOf, marked };

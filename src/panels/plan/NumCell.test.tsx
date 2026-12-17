@@ -36,7 +36,11 @@ describe("NumCell: the mouse wheel", () => {
     fireEvent.wheel(input, { deltaY: -100, shiftKey: true });
     now += 100;
     fireEvent.wheel(input, { deltaY: 100, ctrlKey: true });
-    expect(onCommit.mock.calls).toEqual([[101, false, 100], [110, true, 101], [109.9, true, 110]]);
+    expect(onCommit.mock.calls).toEqual([
+      [101, false, 100],
+      [110, true, 101],
+      [109.9, true, 110],
+    ]);
     // A second later: a new edit, from the value shown.
     now += 1000;
     fireEvent.wheel(input, { deltaY: -100 });
