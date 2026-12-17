@@ -5,9 +5,9 @@ description: "Use when committing code, when the pre-commit hook or the Format C
 
 # Formatting
 
-Rust is formatted by rustfmt (`src-tauri/rustfmt.toml`), TS / TSX / JS / MJS by Prettier
-(`.prettierrc.json`, `.prettierignore`); both at 160 columns. Everything else (Markdown, YAML,
-JSON, CSS) is not formatted by a tool. `scripts/format.mjs` runs both, one whole file at a time.
+Rust is formatted by rustfmt (`src-tauri/rustfmt.toml`), every type Prettier knows (TS, JS, CSS,
+JSON, YAML, HTML, Markdown) by Prettier (`.prettierrc.json`); both at 160 columns.
+`scripts/format.mjs` runs both, one whole file at a time.
 
 ## Only the files you change
 The repository isn't formatted yet. It catches up file by file: a file is formatted, whole,
@@ -18,7 +18,9 @@ when a commit changes it. Rarely edited code is reformatted later in one go (`--
 - A file's first formatting can bury a small change. When the real change is small and the
   file isn't formatted yet, format it first and commit that alone ("Format <file>"), then make
   the change, so the reviewer sees each on its own.
-- `src/core/generated/` is never formatted (`npm run check:contract` compares it byte for byte).
+- `.prettierignore` leaves out what must not change: generated files (`src/core/generated/`,
+  lock files), frozen test data, and the agent Markdown (AGENTS.md, CLAUDE.md, `.agents/`):
+  Prettier pads tables, which breaks `npm run check:agents`' size limits.
 
 ## What enforces it
 - **Pre-commit hook** (`.githooks/pre-commit`, installed by `npm install` through the
@@ -37,4 +39,4 @@ when a commit changes it. Rarely edited code is reformatted later in one go (`--
 ## Changing the rules
 A new option or width changes how every file formats: change `.prettierrc.json` and
 `src-tauri/rustfmt.toml` together (same width), and say in the PR that touched files will
-reformat. A new file type to format goes in `PRETTIER_EXT` in `scripts/format.mjs`.
+reformat. To leave a file out, add it to `.prettierignore` with the reason.

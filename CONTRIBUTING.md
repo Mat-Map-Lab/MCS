@@ -43,6 +43,7 @@ cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to U
 In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if they aren't found.
 
 Environment variables for development:
+
 - `MCS_AUTOCONNECT=udp:14550` (also `udpout:host:port`, `tcp:host:port`, `serial:COM3:57600`):
   connect on startup.
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1`: the fake vehicle's destination; start it
