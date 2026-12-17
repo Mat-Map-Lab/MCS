@@ -6,7 +6,7 @@
 //!
 //! Multiple vehicles on one link are tracked by system id.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock, mpsc};
@@ -182,6 +182,30 @@ struct Shared {
     started: Instant,
     /// The vehicles' terrain requests and what was sent for them.
     terrain: TerrainServer,
+    /// Setup commands waiting for the vehicle's answer (sysid, MAV_CMD): answers name only the
+    /// command, so a second of the same kind to the same vehicle waits its turn (is refused).
+    setup_waiting: Mutex<BTreeSet<(u8, u32)>>,
+}
+
+/// A setup command waiting for its answer, in [`Shared::setup_waiting`] until dropped.
+struct SetupWaiting<'a> {
+    set: &'a Mutex<BTreeSet<(u8, u32)>>,
+    key: (u8, u32),
+}
+
+impl<'a> SetupWaiting<'a> {
+    fn take(set: &'a Mutex<BTreeSet<(u8, u32)>>, key: (u8, u32)) -> Result<Self, String> {
+        if !set.lock().unwrap_or_else(|e| e.into_inner()).insert(key) {
+            return Err("the same command to this vehicle is still waiting for its answer".into());
+        }
+        Ok(Self { set, key })
+    }
+}
+
+impl Drop for SetupWaiting<'_> {
+    fn drop(&mut self) {
+        self.set.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.key);
+    }
 }
 
 impl Shared {
@@ -338,6 +362,7 @@ impl Hub {
                 graphs: Graphs::default(),
                 started: Instant::now(),
                 terrain: TerrainServer::default(),
+                setup_waiting: Mutex::default(),
             }),
             link,
             switching: Mutex::new(()),
@@ -1121,7 +1146,8 @@ impl Hub {
 
     /// A VEHICLE setup command (calibrations, reboot, radio calibration's fast RC_CHANNELS), waiting
     /// for the autopilot's answer: blocks, call it off the UI thread. Ok = the vehicle's
-    /// "accepted"; Err = its refusal in words, or why MCS didn't send it.
+    /// "accepted" (or "in progress": started, not confirmed); Err = its refusal in words, or why
+    /// MCS didn't send it (also: the same command to this vehicle still waits for its answer).
     #[allow(deprecated)] // REQUEST_DATA_STREAM: what ArduPilot uses (see maybe_request_streams)
     pub fn setup_command(&self, sysid: u8, command: SetupCommand) -> Result<String, String> {
         let (compid, firmware, armed, accel) = {
@@ -1146,6 +1172,12 @@ impl Hub {
                 start_stop: 1,
             }))?;
             return Ok("accepted".into());
+        };
+        // One answer can't be told from another of the same command: never two waiting at once,
+        // or each could report the other's answer. The motor test's stop always goes through.
+        let _waiting = match command {
+            SetupCommand::MotorTestStop => None,
+            _ => Some(SetupWaiting::take(&self.shared.setup_waiting, (sysid, cmd as u32))?),
         };
         let set_accel = |step: Option<AccelCalStep>| {
             if let Some(v) = self.shared.vehicles.write().unwrap().get_mut(&sysid) {

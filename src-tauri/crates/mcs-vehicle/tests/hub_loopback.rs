@@ -435,7 +435,7 @@ fn command_long_ack_reports_the_vehicles_answer() {
 /// and compass readings, and commands refused while armed.
 #[test]
 fn setup_calibrations() {
-    use mcs_vehicle::calibration::{AccelCalStep, AccelPosition, MagCalStatus, SetupCommand};
+    use mcs_vehicle::calibration::{AccelCalStep, AccelPosition, DsmProtocol, MagCalStatus, SetupCommand};
     use std::sync::atomic::{AtomicBool, Ordering};
 
     let hub = Arc::new(Hub::new(|_| {}));
@@ -484,6 +484,9 @@ fn setup_calibrations() {
             };
             loop {
                 let Ok((_, MavMessage::COMMAND_LONG(c))) = vehicle.recv() else { continue };
+                if c.command == MavCmd::MAV_CMD_START_RX_PAIR {
+                    std::thread::sleep(Duration::from_millis(500)); // a slow answer
+                }
                 let _ = vehicle.send(
                     &h,
                     &MavMessage::COMMAND_ACK(apm::COMMAND_ACK_DATA {
@@ -567,6 +570,17 @@ fn setup_calibrations() {
     // Canceling forgets the calibration shown.
     assert_eq!(hub.setup_command(3, SetupCommand::CompassCancel), Ok("accepted".into()));
     assert!(state().mag_cal.is_empty());
+
+    // Spektrum bind: a second one while the first waits is refused (it would share its answer),
+    // and goes through once the first has its answer.
+    let bind = SetupCommand::SpektrumBind { protocol: DsmProtocol::Dsmx };
+    std::thread::scope(|s| {
+        let first = s.spawn(|| hub.setup_command(3, bind));
+        std::thread::sleep(Duration::from_millis(150));
+        assert!(hub.setup_command(3, bind).unwrap_err().contains("still waiting"));
+        assert_eq!(first.join().unwrap(), Ok("accepted".into()));
+    });
+    assert_eq!(hub.setup_command(3, bind), Ok("accepted".into()));
 
     // Battery and compass readings.
     let mut voltages = [u16::MAX; 10];

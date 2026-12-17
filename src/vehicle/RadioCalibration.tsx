@@ -241,8 +241,14 @@ function SpektrumBind({ st }: { st: SetupState }) {
   const blocked = calBlocked(st);
   const bind = async (b: (typeof DSM_BIND)[number]) => {
     const doc = box.current?.ownerDocument;
-    if (await cmd.run({ kind: "spektrumBind", protocol: b.protocol }, b.label))
-      toast(`${b.label}: the receiver is in bind mode. Bind the transmitter now.`, { severity: "info", doc });
+    const answer = await cmd.run({ kind: "spektrumBind", protocol: b.protocol }, b.label);
+    if (answer === "accepted") toast(`${b.label}: the receiver is in bind mode. Bind the transmitter now.`, { severity: "info", doc });
+    // Started but not confirmed: say so, so the operator checks the receiver before binding.
+    else if (answer)
+      toast(`${b.label}: the autopilot has started bind mode but hasn't confirmed it (${answer}). Check the receiver before binding the transmitter.`, {
+        severity: "warn",
+        doc,
+      });
   };
   useEffect(() => {
     if (cmd.result && !cmd.result.ok) toast(cmd.result.text, { doc: box.current?.ownerDocument });
@@ -256,7 +262,7 @@ function SpektrumBind({ st }: { st: SetupState }) {
       <div className="setup-row">
         {DSM_BIND.map((b) => (
           <ConfirmButton
-            key={b.protocol}
+            key={`${st.vehicle?.sysid}:${b.protocol}`} // another vehicle: confirm again
             label={b.label}
             confirmLabel="Bind now?"
             confirmId="spektrumBind"

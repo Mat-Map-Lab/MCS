@@ -324,8 +324,9 @@ export interface SetupCommandRunner {
   /** The last answer: accepted, or why not. */
   result: { ok: boolean; text: string } | null;
   setResult: (r: { ok: boolean; text: string } | null) => void;
-  /** Send and wait for the vehicle's answer; true when accepted. */
-  run: (command: SetupCommand, label: string) => Promise<boolean>;
+  /** Send and wait for the vehicle's answer: "accepted", "in progress" (started, not confirmed),
+   *  or null when refused or unanswered. */
+  run: (command: SetupCommand, label: string) => Promise<string | null>;
 }
 
 export function useSetupCommand(st: SetupState): SetupCommandRunner {
@@ -333,16 +334,16 @@ export function useSetupCommand(st: SetupState): SetupCommandRunner {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const sysid = st.vehicle?.sysid;
   const run = async (command: SetupCommand, label: string) => {
-    if (sysid === undefined) return false;
+    if (sysid === undefined) return null;
     setBusy(label);
     setResult(null);
     try {
       const r = await api.setupCommand(sysid, command);
       setResult({ ok: true, text: `${label}: ${r}` });
-      return true;
+      return r;
     } catch (e) {
       setResult({ ok: false, text: `${label}: ${e}` });
-      return false;
+      return null;
     } finally {
       setBusy(null);
     }
