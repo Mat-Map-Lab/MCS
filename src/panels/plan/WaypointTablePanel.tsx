@@ -648,7 +648,9 @@ function ListTable() {
   const multiRef = useRef(multi);
   multiRef.current = multi;
   useEffect(() => {
-    if (multiRef.current && multiRef.current.sel !== selKey) setMulti(null);
+    // Against the selection as it is now: the table's copy lags (throttled), and a click right
+    // after another would look like a change made elsewhere.
+    if (multiRef.current && multiRef.current.sel !== selectedUids(activePlanStore.get()).join(",")) setMulti(null);
   }, [selKey]);
   const multiCol = multi && selection.size > 1 ? multi.col : null;
   /** The text being typed in one of the cells edited together: the others show it as it is typed. */
