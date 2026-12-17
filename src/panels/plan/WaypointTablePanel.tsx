@@ -15,8 +15,8 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
-import { ConvertButton, SurveyPanel } from "./SurveyPanel";
-import { selectSurvey, updateSurvey } from "../../mission/surveyStore";
+import { SurveyPanel } from "./SurveyPanel";
+import { convertSurvey, selectSurvey, updateSurvey } from "../../mission/surveyStore";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
 import { useStore, useThrottledStore } from "../../core/store";
 import type { Choice, FieldDef, MissionItem, MissionKind } from "../../core/types";
@@ -242,7 +242,11 @@ function ChoiceCell(props: { value: number; choices: Choice[]; onCommit: (v: num
   return (
     <select className="choice" value={props.value} title={props.title} onChange={(e) => props.onCommit(Number(e.target.value))}>
       {!known && <option value={props.value}>{props.value} (unknown)</option>}
-      {props.choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+      {props.choices.map((c) => (
+        <option key={c.value} value={c.value}>
+          {c.label}
+        </option>
+      ))}
     </select>
   );
 }
@@ -305,7 +309,10 @@ function PosCell(props: {
 }
 
 const POS_HINT: Record<CoordFormat, string> = {
-  dd: "lat, lon", dms: `41°51'33.8"N 87°36'30.6"W`, utm: "16T 449494 4634344", mgrs: "16T DM 49494 34344",
+  dd: "lat, lon",
+  dms: `41°51'33.8"N 87°36'30.6"W`,
+  utm: "16T 449494 4634344",
+  mgrs: "16T DM 49494 34344",
 };
 const FORMAT_LABEL: Record<CoordFormat, string> = { dd: "Lat, Lon", dms: "DMS", utm: "UTM", mgrs: "MGRS" };
 const POS_FORMATS: CoordFormat[] = ["dd", "dms", "utm", "mgrs"];
@@ -351,9 +358,15 @@ function textWidth(el: Element, text: string): number {
  *  e.g. 328.1 ft for 100 m, would shift the stored value just by clicking in and out). */
 function DefaultNumber(props: { value: number; factor: number; onChange: (si: number) => void; min?: number }) {
   return (
-    <NumCell value={props.value * props.factor} decimals={1} wheelStep={1} wheelScaled className="default-num"
+    <NumCell
+      value={props.value * props.factor}
+      decimals={1}
+      wheelStep={1}
+      wheelScaled
+      className="default-num"
       validate={(v) => props.min === undefined || v >= props.min}
-      onCommit={(v) => props.onChange(v / props.factor)} />
+      onCommit={(v) => props.onChange(v / props.factor)}
+    />
   );
 }
 
@@ -528,8 +541,8 @@ function ListTable() {
         const cs = getComputedStyle(td);
         const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
         w = textWidth(input, input.value) + 8 + 2 + pad + (td.querySelector(".lock-btn") ? 16 : 0);
-      }
-      else if (select) w = textWidth(select, select.selectedOptions[0]?.text ?? "") + 30 + 6; // + arrow
+      } else if (select)
+        w = textWidth(select, select.selectedOptions[0]?.text ?? "") + 30 + 6; // + arrow
       // Plain text, or text plus a chip (the "+n" badge): measure the laid-out content itself
       // (covers the chip's padding; independent of the cell's current width).
       else {
@@ -545,7 +558,10 @@ function ListTable() {
    *  mission column has its whole-column padlock before the name. */
   const th = (key: string, label: React.ReactNode, cls = "num", title?: string) => (
     <th key={key} className={`${cls} resizable`} title={title} data-col={key} style={sized(key)}>
-      <span className="th-label">{headLock(key)}{label}</span>
+      <span className="th-label">
+        {headLock(key)}
+        {label}
+      </span>
       <ColResizer onResize={(w) => setColWidth(key, w)} onAutoFit={() => autoFit(key)} />
     </th>
   );
@@ -659,18 +675,12 @@ function ListTable() {
   }, [catalog, mode]);
   // A parameter column shows only while some item in the list uses it (its command maps a slot to
   // it on this vehicle type), so there is nothing to choose.
-  const visibleFields = useMemo(
-    () => fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family))),
-    [fields, plan.items, family],
-  );
+  const visibleFields = useMemo(() => fields.filter((f) => plan.items.some((it) => mapping(it.command, f.id, family))), [fields, plan.items, family]);
   const visibleSet = useMemo(() => new Set(visibleFields.map((f) => f.id)), [visibleFields]);
   // The plane's climb / descent limits (the autopilot's parameters, once read): a steeper leg's
   // Angle is marked until it is fixed.
   const params = useStore(paramStore);
-  const limits = useMemo(
-    () => (params.component === null ? climbLimits(family, (n) => params.byName.get(n)?.value) : null),
-    [params, family],
-  );
+  const limits = useMemo(() => (params.component === null ? climbLimits(family, (n) => params.byName.get(n)?.value) : null), [params, family]);
   const legs = useMemo(() => (isMission ? legDistances(plan.home, plan.items) : []), [plan.home, plan.items, isMission]);
   /** Every leg and loiter circle against the ground (mission/groundCheck.ts, as the PLAN map
    *  marks it): legs with a Terrain end (their slope over the ground) and the clearance of each
@@ -733,7 +743,8 @@ function ListTable() {
   // The home leg clicked: home isn't selectable, so its one waypoint is selected, but the leg is
   // what was picked, not that waypoint's two legs.
   const homePicked = homeLeg !== null && selection.size === 1 && legFrom[homeLeg] === "home" && selection.has(plan.items[homeLeg]?.uid);
-  if (legFocus !== null) selLegs.add(legFocus); // the leg being edited (its waypoints are selected)
+  if (legFocus !== null)
+    selLegs.add(legFocus); // the leg being edited (its waypoints are selected)
   else if (homePicked) selLegs.add(homeLeg);
   else if (selection.size === 1) legsOf([...selection][0], selLegs);
   else if (selection.size > 1) {
@@ -781,7 +792,9 @@ function ListTable() {
       <td className="leg-gap">
         {lines && (
           <svg className="leg-links" viewBox="0 0 18 100" preserveAspectRatio="none" aria-hidden>
-            {lines.map((l, k) => <path key={k} d={l.d} className={l.lit ? "lit" : "hov"} vectorEffect="non-scaling-stroke" />)}
+            {lines.map((l, k) => (
+              <path key={k} d={l.d} className={l.lit ? "lit" : "hov"} vectorEffect="non-scaling-stroke" />
+            ))}
           </svg>
         )}
       </td>
@@ -810,11 +823,13 @@ function ListTable() {
   /** Fence polygons numbered in list order, with their corner counts (for the Polygon column). */
   const polygons = useMemo(() => {
     const out = new Map<number, { n: number; corners: number }>();
-    if (isFence) for (const it of plan.items) if (isVertex(it) && it.poly !== undefined) {
-      const p = out.get(it.poly) ?? { n: out.size + 1, corners: 0 };
-      p.corners++;
-      out.set(it.poly, p);
-    }
+    if (isFence)
+      for (const it of plan.items)
+        if (isVertex(it) && it.poly !== undefined) {
+          const p = out.get(it.poly) ?? { n: out.size + 1, corners: 0 };
+          p.corners++;
+          out.set(it.poly, p);
+        }
     return out;
   }, [plan.items, isFence]);
 
@@ -886,28 +901,52 @@ function ListTable() {
       setPosMenu({
         x: Math.max(0, Math.min(e.clientX, win.innerWidth - 230)),
         y: Math.max(0, Math.min(e.clientY, win.innerHeight - (edit.length ? 430 : 300))),
-        key, lat, lon, edit,
+        key,
+        lat,
+        lon,
+        edit,
       });
     };
-    if (!hasLoc) return cols.map((c) => <td key={c} {...cell(c, "na")}>–</td>);
+    if (!hasLoc)
+      return cols.map((c) => (
+        <td key={c} {...cell(c, "na")}>
+          –
+        </td>
+      ));
     if (editAs?.key === key) {
       return (
         <td key="edit-as" colSpan={cols.length} onContextMenu={onContextMenu}>
-          {wrap(<PosCell lat={lat} lon={lon} format={editAs.format} autoEdit onCommit={(la, lo) => commit({ lat: la, lon: lo })} onDone={() => setEditAs(null)} />)}
+          {wrap(
+            <PosCell lat={lat} lon={lon} format={editAs.format} autoEdit onCommit={(la, lo) => commit({ lat: la, lon: lo })} onDone={() => setEditAs(null)} />,
+          )}
         </td>
       );
     }
     return cols.map((c) => (
       <td key={c} {...cell(c)} onContextMenu={onContextMenu}>
-        {wrap(c === "pos" ? (
-          <PosCell lat={lat} lon={lon} format={coords} onCommit={(la, lo) => commit({ lat: la, lon: lo })} />
-        ) : c === "lat" ? (
-          <NumCell value={lat} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 90} onCommit={(v, continuing) => commit({ lat: v }, !continuing)}
-            title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
-        ) : (
-          <NumCell value={lon} decimals={7} wheelStep={POS_WHEEL_DEG} validate={(v) => Math.abs(v) <= 180} onCommit={(v, continuing) => commit({ lon: v }, !continuing)}
-            title="Right-click to enter or copy the position as DMS, UTM or MGRS" />
-        ))}
+        {wrap(
+          c === "pos" ? (
+            <PosCell lat={lat} lon={lon} format={coords} onCommit={(la, lo) => commit({ lat: la, lon: lo })} />
+          ) : c === "lat" ? (
+            <NumCell
+              value={lat}
+              decimals={7}
+              wheelStep={POS_WHEEL_DEG}
+              validate={(v) => Math.abs(v) <= 90}
+              onCommit={(v, continuing) => commit({ lat: v }, !continuing)}
+              title="Right-click to enter or copy the position as DMS, UTM or MGRS"
+            />
+          ) : (
+            <NumCell
+              value={lon}
+              decimals={7}
+              wheelStep={POS_WHEEL_DEG}
+              validate={(v) => Math.abs(v) <= 180}
+              onCommit={(v, continuing) => commit({ lon: v }, !continuing)}
+              title="Right-click to enter or copy the position as DMS, UTM or MGRS"
+            />
+          ),
+        )}
       </td>
     ));
   };
@@ -941,10 +980,15 @@ function ListTable() {
       faint = slope !== "ok";
       // To a Terrain waypoint the leg follows the ground; to an Absolute / Relative one it is flown
       // straight, from the height above the ground at the (Terrain) start.
-      const how = ter?.follows === false ? "Flown straight from the previous waypoint's height above the ground" : "Follows the ground (with terrain data on board)";
-      lines = [slope === "missing" ? `${how}: no terrain data here, so its slope is unknown.`
-        : !f ? `${how}: looking up the terrain…`
-        : `${how}: ${f.aoc >= 0 ? "climbs" : "descends"} ${Math.abs(f.aoc).toFixed(1)}° from the previous waypoint${ter?.follows === false ? "" : `; steepest over ${fmtLen("dist", SLOPE_WINDOW_M)}: ${f.climb.toFixed(1)}° up, ${f.descent.toFixed(1)}° down`}. Can't be set or locked.`];
+      const how =
+        ter?.follows === false ? "Flown straight from the previous waypoint's height above the ground" : "Follows the ground (with terrain data on board)";
+      lines = [
+        slope === "missing"
+          ? `${how}: no terrain data here, so its slope is unknown.`
+          : !f
+            ? `${how}: looking up the terrain…`
+            : `${how}: ${f.aoc >= 0 ? "climbs" : "descends"} ${Math.abs(f.aoc).toFixed(1)}° from the previous waypoint${ter?.follows === false ? "" : `; steepest over ${fmtLen("dist", SLOPE_WINDOW_M)}: ${f.climb.toFixed(1)}° up, ${f.descent.toFixed(1)}° down`}. Can't be set or locked.`,
+      ];
       const steep = sloped && slope === "ok" && f ? steepTerrainLeg(f.climb, f.descent, fmtLen("dist", SLOPE_WINDOW_M), limits) : null;
       marks.push(steep ? { level: "warn", text: steep } : null);
     }
@@ -972,9 +1016,14 @@ function ListTable() {
     // A row with no position (DO_ commands…) lies inside the leg round it: no line across it.
     const cls = it && !isPositional(it) ? "dist leg leg-through" : "dist leg";
     const at = (node: React.ReactNode, level: Level | null = null) => (
-      <div className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}${level ? ` ${level}` : ""}`} data-leg={i}
-        onMouseEnter={() => typeof i === "number" && setLegHover(i)} onMouseLeave={() => setLegHover(null)}
-        onFocus={() => typeof i === "number" && setLegFocus(i)} onBlur={() => setLegFocus(null)}>
+      <div
+        className={`leg-val ${typeof i !== "number" ? "" : selLegs.has(i) ? "lit" : hovLegs.has(i) ? "hov" : ""}${level ? ` ${level}` : ""}`}
+        data-leg={i}
+        onMouseEnter={() => typeof i === "number" && setLegHover(i)}
+        onMouseLeave={() => setLegHover(null)}
+        onFocus={() => typeof i === "number" && setLegFocus(i)}
+        onBlur={() => setLegFocus(null)}
+      >
         {node}
       </div>
     );
@@ -988,37 +1037,69 @@ function ListTable() {
         {isMission && <td className={`${cls} leg-name`}>{name && at(<span>{name}</span>)}</td>}
         {show("dist") && (
           <td {...cell("dist", cls)}>
-            {dist !== null && at(lockable(
-              <NumCell value={convert("dist", dist, units)} decimals={decimalsFor("dist", 2, units)}
-                wheelStep={10 ** -decimalsFor("dist", 0, units)} wheelScaled
-                format={(v) => v.toFixed(decimalsFor("dist", 0, units))} validate={(v) => v > 0}
-                title="Distance from the previous waypoint"
-                onCommit={(v, continuing) => editLeg(key, "dist", toSI("dist", v, units), !continuing)} />,
-              "dist", "the distance from the previous waypoint",
-            ))}
+            {dist !== null &&
+              at(
+                lockable(
+                  <NumCell
+                    value={convert("dist", dist, units)}
+                    decimals={decimalsFor("dist", 2, units)}
+                    wheelStep={10 ** -decimalsFor("dist", 0, units)}
+                    wheelScaled
+                    format={(v) => v.toFixed(decimalsFor("dist", 0, units))}
+                    validate={(v) => v > 0}
+                    title="Distance from the previous waypoint"
+                    onCommit={(v, continuing) => editLeg(key, "dist", toSI("dist", v, units), !continuing)}
+                  />,
+                  "dist",
+                  "the distance from the previous waypoint",
+                ),
+              )}
           </td>
         )}
         {show("bearing") && (
           <td {...cell("bearing", cls)}>
-            {leg && at(lockable(
-              <NumCell value={leg.bearing} decimals={2} format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
-                wheelStep={1} wrap={360}
-                title="Bearing from the previous waypoint (° true)"
-                onCommit={typeLeg(key, "bearing")} />,
-              "bearing", "the bearing from the previous waypoint",
-            ))}
+            {leg &&
+              at(
+                lockable(
+                  <NumCell
+                    value={leg.bearing}
+                    decimals={2}
+                    format={(v) => String(Math.round(v) % 360).padStart(3, "0")}
+                    wheelStep={1}
+                    wrap={360}
+                    title="Bearing from the previous waypoint (° true)"
+                    onCommit={typeLeg(key, "bearing")}
+                  />,
+                  "bearing",
+                  "the bearing from the previous waypoint",
+                ),
+              )}
           </td>
         )}
         {show("aoc") && (
           <td {...cell("aoc", cls)} title={leg && leg.aoc === null && !leg.terrain ? "Can't compare these altitude frames" : undefined}>
-            {!leg ? "" : ter ? at(ter.node, ter.level) : at(leg.aoc === null ? "–" : lockable(
-              <NumCell value={leg.aoc} decimals={2} format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
-                wheelStep={0.1}
-                validate={(v) => Math.abs(v) < 89}
-                title={marks.length ? marks.map((m) => m.text).join(" ") : "Climb angle from the previous waypoint (negative = descending)"}
-                onCommit={typeLeg(key, "aoc")} />,
-              "aoc", "the climb angle from the previous waypoint",
-            ), marksLevel(marks))}
+            {!leg
+              ? ""
+              : ter
+                ? at(ter.node, ter.level)
+                : at(
+                    leg.aoc === null
+                      ? "–"
+                      : lockable(
+                          <NumCell
+                            value={leg.aoc}
+                            decimals={2}
+                            format={(v) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1)}
+                            wheelStep={0.1}
+                            validate={(v) => Math.abs(v) < 89}
+                            title={marks.length ? marks.map((m) => m.text).join(" ") : "Climb angle from the previous waypoint (negative = descending)"}
+                            onCommit={typeLeg(key, "aoc")}
+                          />,
+                          "aoc",
+                          "the climb angle from the previous waypoint",
+                        ),
+                    marksLevel(marks),
+                  )}
           </td>
         )}
       </>
@@ -1046,7 +1127,7 @@ function ListTable() {
 
   /** A survey in the mission: one row for its whole block (items i..last), its path drawn on the
    *  map. Moved, selected and deleted as one; its settings are edited in Survey mode (Edit), or it
-   *  is turned into plain rows (Convert). */
+   *  is turned into plain rows (Decompose). */
   const surveyRow = (it: PlanItem, i: number) => {
     let last = i;
     while (last + 1 < plan.items.length && plan.items[last + 1].survey === it.survey) last++;
@@ -1062,12 +1143,16 @@ function ListTable() {
     const dropCls = !drag ? "" : drag.to === i ? "drop-before" : drag.to === plan.items.length && last === plan.items.length - 1 ? "drop-after" : "";
     const pattern = st ? { lines: "Lines", crosshatch: "Crosshatch", concentric: "Concentric rings" }[st.pattern] : "";
     /** Its legs against the ground (as each waypoint row's Alt shows them): the worst, on its Alt. */
-    const ground = Array.from({ length: last - i + 1 }, (_, k) => (groundMarkMap.get(i + k) ?? []).map((g) => ({ ...g, text: `Item ${i + k + 1}: ${g.text}` }))).flat();
+    const ground = Array.from({ length: last - i + 1 }, (_, k) =>
+      (groundMarkMap.get(i + k) ?? []).map((g) => ({ ...g, text: `Item ${i + k + 1}: ${g.text}` })),
+    ).flat();
     const groundLevel = marksLevel(ground);
     const groundCls = groundLevel === "danger" ? "ground-danger" : groundLevel ? "ignored-value" : "";
     // The worst first, so a danger mark is never among the ones cut off.
     ground.sort((a, b) => Number(b.level === "danger") - Number(a.level === "danger"));
-    const groundText = ground.length ? [...ground.slice(0, 6).map((g) => g.text), ...(ground.length > 6 ? [`…and ${ground.length - 6} more`] : [])].join("\n") : null;
+    const groundText = ground.length
+      ? [...ground.slice(0, 6).map((g) => g.text), ...(ground.length > 6 ? [`…and ${ground.length - 6} more`] : [])].join("\n")
+      : null;
     return (
       <tr
         key={it.uid}
@@ -1080,7 +1165,11 @@ function ListTable() {
         {...rowHoverProps(it.uid)}
       >
         {show("idx") && (
-          <td {...cell("idx", "idx drag-handle")} {...dragHandle(it.uid)} title={`Items ${i + 1}–${last + 1} (as sent to the vehicle). Drag to move the survey.`}>
+          <td
+            {...cell("idx", "idx drag-handle")}
+            {...dragHandle(it.uid)}
+            title={`Items ${i + 1}–${last + 1} (as sent to the vehicle). Drag to move the survey.`}
+          >
             {i + 1}–{last + 1}
           </td>
         )}
@@ -1088,13 +1177,26 @@ function ListTable() {
           <span className="survey-tag">SURVEY</span>
           <b>{v?.name ?? "Survey"}</b>
           <span className="muted">
-            {" "}{pattern}, {wps} waypoints{cams ? ` + ${cams} camera commands` : ""}
+            {" "}
+            {pattern}, {wps} waypoints{cams ? ` + ${cams} camera commands` : ""}
           </span>
           {v && (
             <span className="survey-row-actions">
-              <button onClick={() => { selectSurvey(v.id); setPlanMode("survey"); }}
-                title="Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)">Edit</button>
-              <ConvertButton id={v.id} compact />
+              <button
+                onClick={() => {
+                  selectSurvey(v.id);
+                  setPlanMode("survey");
+                }}
+                title="Edit this survey's area, pattern, spacing, altitude and camera (Survey mode)"
+              >
+                Edit
+              </button>
+              <button
+                onClick={() => convertSurvey(v.id)}
+                title="Turn this survey into plain waypoints and commands, edited one by one like any other row. The survey itself is removed (Undo brings it back)"
+              >
+                Decompose
+              </button>
             </span>
           )}
         </td>
@@ -1102,28 +1204,50 @@ function ListTable() {
         {altCols && (
           <td {...cell("alt", groundCls)}>
             {v && st ? (
-              <NumCell value={st.alt * altFactor} decimals={1} {...altWheel(st.frame)} title={groundText ?? "Altitude of every survey waypoint"}
-                onCommit={(a, continuing) => updateSurvey(v.id, { settings: { alt: a / altFactor } }, { record: !continuing })} />
-            ) : "–"}
+              <NumCell
+                value={st.alt * altFactor}
+                decimals={1}
+                {...altWheel(st.frame)}
+                title={groundText ?? "Altitude of every survey waypoint"}
+                onCommit={(a, continuing) => updateSurvey(v.id, { settings: { alt: a / altFactor } }, { record: !continuing })}
+              />
+            ) : (
+              "–"
+            )}
           </td>
         )}
         {altCols && (
           <td {...cell("frame", frameOff ? "ignored-value" : "")}>
             {v && st ? (
-              <select className="frame" value={st.frame}
+              <select
+                className="frame"
+                value={st.frame}
                 title={[frameOff ? terrainOff!.text : "", "Altitude frame of every survey waypoint"].filter(Boolean).join(" ")}
-                onChange={(e) => updateSurvey(v.id, { settings: { frame: Number(e.target.value) } })}>
+                onChange={(e) => updateSurvey(v.id, { settings: { frame: Number(e.target.value) } })}
+              >
                 {!frame && <option value={st.frame}>Frame {st.frame}</option>}
-                {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
+                {ALT_FRAMES.map((f) => (
+                  <option key={f.id} value={f.id} title={f.label}>
+                    {f.short}
+                  </option>
+                ))}
               </select>
-            ) : "–"}
+            ) : (
+              "–"
+            )}
           </td>
         )}
         <td>
           <div className="row-actions">
-            <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
-            <button title="Move down" disabled={last === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
-            <button title="Remove the survey from the mission (it stays in Survey mode)" onClick={() => removeItem(it.uid)}>✕</button>
+            <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
+              ↑
+            </button>
+            <button title="Move down" disabled={last === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>
+              ↓
+            </button>
+            <button title="Remove the survey from the mission (it stays in Survey mode)" onClick={() => removeItem(it.uid)}>
+              ✕
+            </button>
           </div>
         </td>
         {legGap(i, last)}
@@ -1137,8 +1261,17 @@ function ListTable() {
   /** A column's name in its menu. */
   const colLabel = (key: string): string => {
     const named: Record<string, string> = {
-      idx: "#", command: isMission ? "Command" : "Type", polygon: "Polygon", lat: "Latitude", lon: "Longitude", pos: posLabel,
-      alt: `Alt (${altUnit})`, frame: "Frame", dist: `Dist (${distUnit})`, bearing: "Bearing (°)", aoc: "Angle (°)",
+      idx: "#",
+      command: isMission ? "Command" : "Type",
+      polygon: "Polygon",
+      lat: "Latitude",
+      lon: "Longitude",
+      pos: posLabel,
+      alt: `Alt (${altUnit})`,
+      frame: "Frame",
+      dist: `Dist (${distUnit})`,
+      bearing: "Bearing (°)",
+      aoc: "Angle (°)",
     };
     const f = fields.find((x) => x.id === key);
     return named[key] ?? (f ? fieldLabel(f, units) : key);
@@ -1181,7 +1314,13 @@ function ListTable() {
         title={all ? `Every ${name} is locked: click to unlock them all` : `Lock every ${name}${n ? ` (${n} of ${rows.length} locked)` : ""}`}
         onMouseDown={(e) => e.stopPropagation()}
         onPointerDown={(e) => e.stopPropagation()}
-        onClick={() => setLock(rows.map((it) => it.uid), attr, !all)}
+        onClick={() =>
+          setLock(
+            rows.map((it) => it.uid),
+            attr,
+            !all,
+          )
+        }
       >
         <LockIcon locked={n > 0} />
       </button>
@@ -1204,87 +1343,112 @@ function ListTable() {
       {/* Wraps onto more lines when the panel is narrow; each group stays together. */}
       <div className={`panel-toolbar wp-toolbar ${moreTools ? "more" : ""}`}>
         <div className="tb-group">
-        <PlanModeSwitch />
+          <PlanModeSwitch />
         </div>
         {/* The vehicle (Read / Write), files and editing; also from the DATA screen. */}
         <div className="tb-group tb-extra">
-        <PlanFor />
-        <MissionButtons compact show="vehicle" />
+          <PlanFor />
+          <MissionButtons compact show="vehicle" />
         </div>
         <div className="tb-group">
-        <MissionButtons compact show="file" />
+          <MissionButtons compact show="file" />
         </div>
         <div className="tb-group">
-        <EditButtons mode={mode} />
-        {PHONE && (
-          <button className={`tools-toggle ${moreTools ? "active" : ""}`} onClick={() => setMoreTools(!moreTools)}
-            title={moreTools ? "Hide the other mission tools" : "Vehicle type, Raw P1–P4, row tools and defaults for new points"}>
-            {moreTools ? "Less" : "More"}
-          </button>
-        )}
+          <EditButtons mode={mode} />
+          {PHONE && (
+            <button
+              className={`tools-toggle ${moreTools ? "active" : ""}`}
+              onClick={() => setMoreTools(!moreTools)}
+              title={moreTools ? "Hide the other mission tools" : "Vehicle type, Raw P1–P4, row tools and defaults for new points"}
+            >
+              {moreTools ? "Less" : "More"}
+            </button>
+          )}
         </div>
         <div className="tb-group tb-extra">
-        <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
-          <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
-        </label>
+          <label title="Show the raw MAVLink parameters P1-P4 exactly as they are sent to the vehicle">
+            <input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Raw P1–P4
+          </label>
         </div>
         <div className="tb-group tb-extra">
-        <button disabled={selRows < 2} onClick={() => reverseItems()}
-          title="Reverse the order of the selected rows">
-          Reverse
-        </button>
-        <button disabled={selRows !== 2} onClick={() => swapItems()} title="Swap the two selected rows">Swap</button>
-        {isMission && (
-          <button disabled={!routeRun(plan)} onClick={() => shortestRoute()}
-            title="Shortest path through the selected rows (a survey is one stop, flown from its best corner)">
-            Shortest
+          <button disabled={selRows < 2} onClick={() => reverseItems()} title="Reverse the order of the selected rows">
+            Reverse
           </button>
-        )}
-        <span className="muted sel-count">{selRows > 1 ? `${selRows} selected` : ""}</span>
-        {isMission && (
-          <button disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
-            onClick={() => clearLocks([...selection])}
-            title="Unlock the selected rows">
-            Unlock
+          <button disabled={selRows !== 2} onClick={() => swapItems()} title="Swap the two selected rows">
+            Swap
           </button>
-        )}
+          {isMission && (
+            <button
+              disabled={!routeRun(plan)}
+              onClick={() => shortestRoute()}
+              title="Shortest path through the selected rows (a survey is one stop, flown from its best corner)"
+            >
+              Shortest
+            </button>
+          )}
+          <span className="muted sel-count">{selRows > 1 ? `${selRows} selected` : ""}</span>
+          {isMission && (
+            <button
+              disabled={!plan.items.some((it) => selection.has(it.uid) && locksOf(it).length > 0)}
+              onClick={() => clearLocks([...selection])}
+              title="Unlock the selected rows"
+            >
+              Unlock
+            </button>
+          )}
         </div>
         {(isMission || isFence || altCols) && (
-        <div className="tb-group tb-extra">
-        {isMission && (
-          <label className="new-defaults" title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed.">
-            WP Radius
-            <DefaultNumber value={defaultWpRadius} factor={shortFactor} onChange={setDefaultWpRadius} min={0} />
-            <span className="muted">{shortUnit}</span>
-          </label>
-        )}
-        {isFence && (
-          <label className="new-defaults" title="Radius of new fence circles. Existing circles are not changed.">
-            Circle radius
-            <DefaultNumber value={defaultFenceRadius} factor={shortFactor} onChange={setDefaultFenceRadius} min={1 * shortFactor} />
-            <span className="muted">{shortUnit}</span>
-          </label>
-        )}
-        {altCols && (
-          <>
-            <label className="new-defaults" title={`Altitude given to new ${isMission ? "waypoints and commands" : "rally points"}. Existing ones are not changed.`}>
-              Default Alt
-              <DefaultNumber value={defaultAlt} factor={altFactor} onChange={setDefaultAlt} />
-              <span className="muted">{altUnit}</span>
-            </label>
-            <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new points">
-              {ALT_FRAMES.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-            </select>
-          </>
-        )}
-        </div>
+          <div className="tb-group tb-extra">
+            {isMission && (
+              <label
+                className="new-defaults"
+                title="Acceptance radius given to new waypoints (Plane). 0 = use the autopilot's WP_RADIUS. Existing waypoints are not changed."
+              >
+                WP Radius
+                <DefaultNumber value={defaultWpRadius} factor={shortFactor} onChange={setDefaultWpRadius} min={0} />
+                <span className="muted">{shortUnit}</span>
+              </label>
+            )}
+            {isFence && (
+              <label className="new-defaults" title="Radius of new fence circles. Existing circles are not changed.">
+                Circle radius
+                <DefaultNumber value={defaultFenceRadius} factor={shortFactor} onChange={setDefaultFenceRadius} min={1 * shortFactor} />
+                <span className="muted">{shortUnit}</span>
+              </label>
+            )}
+            {altCols && (
+              <>
+                <label
+                  className="new-defaults"
+                  title={`Altitude given to new ${isMission ? "waypoints and commands" : "rally points"}. Existing ones are not changed.`}
+                >
+                  Default Alt
+                  <DefaultNumber value={defaultAlt} factor={altFactor} onChange={setDefaultAlt} />
+                  <span className="muted">{altUnit}</span>
+                </label>
+                <select value={defaultFrame} onChange={(e) => setDefaultFrame(Number(e.target.value))} title="Altitude frame for new points">
+                  {ALT_FRAMES.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+          </div>
         )}
       </div>
       <div className="wp-table-scroll" ref={scrollRef}>
         <table className="wp-table" ref={tableRef}>
           <thead onContextMenu={openColMenu} title="Right-click a column for its menu">
             <tr>
-              {show("idx") && th("idx", "#", "num idx", "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Drag a row's number to move it (with the other selected rows).")}
+              {show("idx") &&
+                th(
+                  "idx",
+                  "#",
+                  "num idx",
+                  "Click a row to select it, Ctrl+click to add or remove one, Shift+click for a range, Ctrl+A for all. Drag a row's number to move it (with the other selected rows).",
+                )}
               {th("command", isMission ? "Command" : "Type", "")}
               {isFence && th("polygon", "Polygon", "num", "Which fence polygon this corner belongs to")}
               {(raw
@@ -1293,53 +1457,76 @@ function ListTable() {
               ).map((c) => th(c.key, c.label, "num", c.title))}
               {show("lat") && th("lat", "Lat")}
               {show("lon") && th("lon", "Lon")}
-              {show("pos") && th("pos", posLabel, "num", `Position as ${posLabel} (SYSTEM > Settings > Position). Right-click a cell to enter or copy it in another format.`)}
+              {show("pos") &&
+                th("pos", posLabel, "num", `Position as ${posLabel} (SYSTEM > Settings > Position). Right-click a cell to enter or copy it in another format.`)}
               {altCols && th("alt", `Alt (${altUnit})`)}
-              {altCols && th(
-                "frame",
-                <>
-                  Frame{" "}
-                  <select
-                    className="frame-all"
-                    value={commonFrame ?? "mixed"}
-                    disabled={!plan.items.some(hasAltitude)}
-                    title={`Change the altitude frame of every ${isMission ? "mission item" : "rally point"}`}
-                    onChange={(e) => setAllFrames(Number(e.target.value))}
-                  >
-                    {commonFrame === null && <option value="mixed" disabled>Mixed</option>}
-                    {commonFrame !== null && !ALT_FRAMES.some((f) => f.id === commonFrame) && <option value={commonFrame}>Frame {commonFrame}</option>}
-                    {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
-                  </select>
-                </>,
-                "frame-head",
-              )}
+              {altCols &&
+                th(
+                  "frame",
+                  <>
+                    Frame{" "}
+                    <select
+                      className="frame-all"
+                      value={commonFrame ?? "mixed"}
+                      disabled={!plan.items.some(hasAltitude)}
+                      title={`Change the altitude frame of every ${isMission ? "mission item" : "rally point"}`}
+                      onChange={(e) => setAllFrames(Number(e.target.value))}
+                    >
+                      {commonFrame === null && (
+                        <option value="mixed" disabled>
+                          Mixed
+                        </option>
+                      )}
+                      {commonFrame !== null && !ALT_FRAMES.some((f) => f.id === commonFrame) && <option value={commonFrame}>Frame {commonFrame}</option>}
+                      {ALT_FRAMES.map((f) => (
+                        <option key={f.id} value={f.id} title={f.label}>
+                          {f.short}
+                        </option>
+                      ))}
+                    </select>
+                  </>,
+                  "frame-head",
+                )}
               <th></th>
               {isMission && <th className="leg-gap" />}
-              {isMission && <th className="leg-head leg-name" title="The leg's two waypoints">Leg</th>}
+              {isMission && (
+                <th className="leg-head leg-name" title="The leg's two waypoints">
+                  Leg
+                </th>
+              )}
               {show("dist") && th("dist", `Dist (${distUnit})`, "num leg-head", "Distance from the previous waypoint")}
               {show("bearing") && th("bearing", "Bearing (°)", "num leg-head", "Bearing from the previous waypoint (° true)")}
               {show("aoc") && th("aoc", "Angle (°)", "num leg-head", "Climb angle from the previous waypoint (negative = descending)")}
             </tr>
           </thead>
           <tbody>
-            {isMission && <tr className={`home-row ${legEnds.has("home") ? "leg-end" : ""}`} {...rowHoverProps("home")}>
-              {show("idx") && <td {...cell("idx", "idx")}>H</td>}
-              <td {...cell("command")}>HOME</td>
-              {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => <td key={key} style={sized(key)} />)}
-              {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (pos, record) => editPoint("home", pos, record))}
-              <td {...cell("alt")}>
-                <NumCell value={(plan.home?.z ?? 0) * altFactor} decimals={1} {...altWheel(0)} title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
-                  onCommit={(v, continuing) => {
-                    // The latest home (`plan` is throttled: a position wheeled just before may not be in it yet).
-                    const h = activePlanStore.get().home;
-                    setHome(h?.x ?? 0, h?.y ?? 0, v / altFactor, !continuing);
-                  }} />
-              </td>
-              <td {...cell("frame", "na frame")}>Abs</td>
-              <td />
-              {legGap(-1)}
-              {legCells("home", "home", locksOf(plan.home))}
-            </tr>}
+            {isMission && (
+              <tr className={`home-row ${legEnds.has("home") ? "leg-end" : ""}`} {...rowHoverProps("home")}>
+                {show("idx") && <td {...cell("idx", "idx")}>H</td>}
+                <td {...cell("command")}>HOME</td>
+                {(raw ? SLOTS.map((s) => `P${s}`) : visibleFields.map((f) => f.id)).map((key) => (
+                  <td key={key} style={sized(key)} />
+                ))}
+                {posCells("home", plan.home?.x ?? 0, plan.home?.y ?? 0, true, (pos, record) => editPoint("home", pos, record))}
+                <td {...cell("alt")}>
+                  <NumCell
+                    value={(plan.home?.z ?? 0) * altFactor}
+                    decimals={1}
+                    {...altWheel(0)}
+                    title="Home altitude above sea level: the ground height there when home is moved (set on the map, dragged or its position typed)"
+                    onCommit={(v, continuing) => {
+                      // The latest home (`plan` is throttled: a position wheeled just before may not be in it yet).
+                      const h = activePlanStore.get().home;
+                      setHome(h?.x ?? 0, h?.y ?? 0, v / altFactor, !continuing);
+                    }}
+                  />
+                </td>
+                <td {...cell("frame", "na frame")}>Abs</td>
+                <td />
+                {legGap(-1)}
+                {legCells("home", "home", locksOf(plan.home))}
+              </tr>
+            )}
             {plan.items.map((it, i) => {
               if (isMission && it.survey !== undefined) return inBlock(i) ? null : surveyRow(it, i);
               const def = commandDef(it.command);
@@ -1350,9 +1537,7 @@ function ListTable() {
               const edit = (fn: (x: MissionItem) => MissionItem, record = true) => updateItem(it.uid, fn, record);
               // Fence: changing a corner's type changes its whole polygon (see setFenceType).
               const changeType = (command: number) =>
-                isFence
-                  ? setFenceType(it.uid, command, changeCommand)
-                  : edit((x) => withCreationDefaults(changeCommand(x, command)));
+                isFence ? setFenceType(it.uid, command, changeCommand) : edit((x) => withCreationDefaults(changeCommand(x, command)));
               const poly = isFence && it.poly !== undefined ? polygons.get(it.poly) : undefined;
               const locks = locksOf(it);
               const tooSmall = poly !== undefined && poly.corners < 3;
@@ -1397,25 +1582,43 @@ function ListTable() {
                       onChange={(e) => changeType(Number(e.target.value))}
                     >
                       {!commands.some((c) => c.id === it.command) && (
-                        <option value={it.command}>{commandName(it.command)}{def ? " (not for this vehicle)" : ""}</option>
+                        <option value={it.command}>
+                          {commandName(it.command)}
+                          {def ? " (not for this vehicle)" : ""}
+                        </option>
                       )}
-                      {commands.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      {commands.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
                     </select>
                   </td>
                   {isFence && <td {...cell("polygon", poly ? "" : "na")}>{poly ? poly.n : "–"}</td>}
                   {raw
                     ? SLOTS.map((s) => (
                         <td key={s} {...cell(`P${s}`)}>
-                          <NumCell value={it[slotKey(s)]} decimals={6} wheelStep={1} wheelScaled
-                            onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)} />
+                          <NumCell
+                            value={it[slotKey(s)]}
+                            decimals={6}
+                            wheelStep={1}
+                            wheelScaled
+                            onCommit={(v, continuing) => edit((x) => ({ ...x, [slotKey(s)]: v }), !continuing)}
+                          />
                         </td>
                       ))
                     : visibleFields.map((f) => {
                         const m = mapping(it.command, f.id, family);
-                        if (!m) return <td key={f.id} {...cell(f.id, "na")}>–</td>;
+                        if (!m)
+                          return (
+                            <td key={f.id} {...cell(f.id, "na")}>
+                              –
+                            </td>
+                          );
                         // Lengths / speeds in the chosen units; the item (and the vehicle) keep SI.
                         const value = fieldToDisplay(f.id, getField(it, f.id, family)!, units);
-                        const commitField = (v: number, continuing?: boolean) => edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
+                        const commitField = (v: number, continuing?: boolean) =>
+                          edit((x) => setField(x, f.id, fieldFromDisplay(f.id, v, units), family), !continuing);
                         // 0 = the firmware decides: show what it will use (faint) when known.
                         const fb = value === 0 && isMission ? fieldFallback(plan.items, i, plan.home, f.id, family, (n) => fallbacks.get(n)) : undefined;
                         const fbShown = fb === undefined ? undefined : Number(fieldToDisplay(f.id, fb.value, units).toFixed(3)).toString();
@@ -1426,60 +1629,112 @@ function ListTable() {
                         /** The jump's leg against the ground (its marks, as a waypoint's Alt). */
                         const jumpGround = f.id === "jumpTo" && ground.length ? ground.map((g) => g.text).join(" ") : null;
                         return (
-                          <td key={f.id} {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}>
+                          <td
+                            key={f.id}
+                            {...cell(f.id, `${AUTO_FIELDS.has(f.id) ? "auto" : ""}${ignored ? " ignored-value" : ""}${jumpGround ? ` ${groundCls}` : ""}`)}
+                          >
                             {AUTO_FIELDS.has(f.id) ? (
                               <span title={f.hint}>{value}</span>
                             ) : m.choices.length ? (
                               <ChoiceCell value={value} choices={m.choices} onCommit={commitField} title={f.hint} />
                             ) : (
-                              <NumCell value={value} decimals={3} onCommit={commitField} wheelStep={1} wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
+                              <NumCell
+                                value={value}
+                                decimals={3}
+                                onCommit={commitField}
+                                wheelStep={1}
+                                wheelScaled={WHEEL_SCALED_FIELDS.has(f.id)}
                                 {...(ignored
                                   ? { title: ignoredWhy }
                                   : jumpGround
-                                  ? { title: `${jumpGround} (${f.hint})` }
-                                  : fbShown === undefined
-                                  ? { title: `${f.hint} (P${m.slot})` }
-                                  : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })} />
+                                    ? { title: `${jumpGround} (${f.hint})` }
+                                    : fbShown === undefined
+                                      ? { title: `${f.hint} (P${m.slot})` }
+                                      : { title: `${f.hint} (P${m.slot}). 0: shows ${fb!.source}`, format: () => fbShown, className: "fallback" })}
+                              />
                             )}
                           </td>
                         );
                       })}
                   {isMission
-                    ? posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => editPoint(it.uid, pos, record),
-                        (input) => locked(input, it.uid, "pos", locks, "the position"))
+                    ? posCells(
+                        it.uid,
+                        it.x,
+                        it.y,
+                        hasLoc,
+                        (pos, record) => editPoint(it.uid, pos, record),
+                        (input) => locked(input, it.uid, "pos", locks, "the position"),
+                      )
                     : posCells(it.uid, it.x, it.y, hasLoc, (pos, record) => edit((x) => ({ ...x, x: pos.lat ?? x.x, y: pos.lon ?? x.y }), record))}
                   {altCols && (
                     <td {...cell("alt", !hasAlt ? `na${altlessGround ? ` ${groundCls}` : ""}` : groundCls)}>
-                      {!hasAlt ? (altlessGround ? <span title={altlessGround}>–</span> : "–") : isMission && hasLoc ? locked(
-                        <NumCell value={it.z * altFactor} decimals={1} {...altWheel(it.frame)}
-                          title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
-                          onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)} />,
-                        it.uid, "alt", locks, "the altitude",
+                      {!hasAlt ? (
+                        altlessGround ? (
+                          <span title={altlessGround}>–</span>
+                        ) : (
+                          "–"
+                        )
+                      ) : isMission && hasLoc ? (
+                        locked(
+                          <NumCell
+                            value={it.z * altFactor}
+                            decimals={1}
+                            {...altWheel(it.frame)}
+                            title={ground.length ? ground.map((g) => g.text).join(" ") : "Altitude"}
+                            onCommit={(v, continuing) => editPoint(it.uid, { alt: v / altFactor }, !continuing)}
+                          />,
+                          it.uid,
+                          "alt",
+                          locks,
+                          "the altitude",
+                        )
                       ) : (
-                        <NumCell value={it.z * altFactor} decimals={1} {...altWheel(it.frame)} title="Altitude"
-                          onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)} />
+                        <NumCell
+                          value={it.z * altFactor}
+                          decimals={1}
+                          {...altWheel(it.frame)}
+                          title="Altitude"
+                          onCommit={(v, continuing) => edit((x) => ({ ...x, z: v / altFactor }), !continuing)}
+                        />
                       )}
                     </td>
                   )}
                   {altCols && (
-                    <td {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
-                      title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}>
+                    <td
+                      {...cell("frame", `${!hasAlt ? "na" : frameOff ? "ignored-value" : ""}${hasAlt && splineStopAt.has(i) ? " has-note" : ""}`)}
+                      title={hasAlt && splineStopAt.has(i) ? SPLINE_STOP_NOTE : undefined}
+                    >
                       {hasAlt ? (
-                        <select className="frame" value={it.frame}
+                        <select
+                          className="frame"
+                          value={it.frame}
                           title={[frameOff ? terrainOff!.text : "", splineStopAt.has(i) ? SPLINE_STOP_NOTE : ""].filter(Boolean).join(" ") || undefined}
-                          onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}>
+                          onChange={(e) => edit((x) => ({ ...x, frame: Number(e.target.value) }))}
+                        >
                           {!ALT_FRAMES.some((f) => f.id === it.frame) && <option value={it.frame}>Frame {it.frame}</option>}
-                          {ALT_FRAMES.map((f) => <option key={f.id} value={f.id} title={f.label}>{f.short}</option>)}
+                          {ALT_FRAMES.map((f) => (
+                            <option key={f.id} value={f.id} title={f.label}>
+                              {f.short}
+                            </option>
+                          ))}
                         </select>
-                      ) : "–"}
+                      ) : (
+                        "–"
+                      )}
                     </td>
                   )}
                   {/* Before the leg columns: those belong between rows, these to this row. */}
                   <td>
                     <div className="row-actions">
-                      <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>↑</button>
-                      <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>↓</button>
-                      <button title="Delete" onClick={() => removeItem(it.uid)}>✕</button>
+                      <button title="Move up" disabled={i === 0} onClick={() => moveItem(it.uid, -1)}>
+                        ↑
+                      </button>
+                      <button title="Move down" disabled={i === plan.items.length - 1} onClick={() => moveItem(it.uid, 1)}>
+                        ↓
+                      </button>
+                      <button title="Delete" onClick={() => removeItem(it.uid)}>
+                        ✕
+                      </button>
                     </div>
                   </td>
                   {isMission && legGap(i)}
@@ -1491,56 +1746,111 @@ function ListTable() {
         </table>
         {posMenu && (
           <div className="context-menu panel-menu wp-pos-menu" style={{ left: posMenu.x, top: posMenu.y }}>
-            {posMenu.edit.length > 0 && (<>
-              {posMenu.edit.map((a) => (
-                // No focus on mousedown: the field keeps its selection for Cut / Copy.
-                <button key={a.label} disabled={!a.enabled} onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => { setPosMenu(null); a.run(); }}>
-                  {a.label}
-                </button>
-              ))}
-              <hr />
-            </>)}
+            {posMenu.edit.length > 0 && (
+              <>
+                {posMenu.edit.map((a) => (
+                  // No focus on mousedown: the field keeps its selection for Cut / Copy.
+                  <button
+                    key={a.label}
+                    disabled={!a.enabled}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setPosMenu(null);
+                      a.run();
+                    }}
+                  >
+                    {a.label}
+                  </button>
+                ))}
+                <hr />
+              </>
+            )}
             <div className="menu-coords">{posMenu.key === "home" ? "Home" : "Position"}</div>
             {POS_FORMATS.map((f) => (
-              <button key={`e${f}`} title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : f === "dms" ? "degrees, minutes, seconds" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
-                onClick={() => { setEditAs({ key: posMenu.key, format: f }); setPosMenu(null); }}>
+              <button
+                key={`e${f}`}
+                title={`Type the position as ${f === "dd" ? "latitude, longitude in degrees" : f === "dms" ? "degrees, minutes, seconds" : FORMAT_LABEL[f]} (e.g. ${POS_HINT[f]})`}
+                onClick={() => {
+                  setEditAs({ key: posMenu.key, format: f });
+                  setPosMenu(null);
+                }}
+              >
                 Enter as {FORMAT_LABEL[f]}…
               </button>
             ))}
             <hr />
             {POS_FORMATS.map((f) => (
-              <button key={`c${f}`} title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
-                onClick={() => { void navigator.clipboard?.writeText(formatPosition(posMenu.lat, posMenu.lon, 7, f)); setPosMenu(null); }}>
+              <button
+                key={`c${f}`}
+                title={formatPosition(posMenu.lat, posMenu.lon, 7, f)}
+                onClick={() => {
+                  void navigator.clipboard?.writeText(formatPosition(posMenu.lat, posMenu.lon, 7, f));
+                  setPosMenu(null);
+                }}
+              >
                 Copy as {FORMAT_LABEL[f]}
               </button>
             ))}
           </div>
         )}
-        {colMenu && (() => {
-          const close = (fn: () => void) => () => { fn(); setColMenu(null); };
-          return (
-            <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
-              <div className="settings-title">{colLabel(colMenu.key)}</div>
-              <button disabled={colWidths[colMenu.key] === undefined} onClick={close(() => autoFit(colMenu.key))}
-                title="This column fits its content again (or double-click its edge)">
-                Fit to content
-              </button>
-              <button onClick={close(() => setColWidths({}))} title="Every column fits its content again">Reset column widths</button>
-            </div>
-          );
-        })()}
+        {colMenu &&
+          (() => {
+            const close = (fn: () => void) => () => {
+              fn();
+              setColMenu(null);
+            };
+            return (
+              <div className="context-menu panel-menu wp-col-menu" style={{ left: colMenu.x, top: colMenu.y }}>
+                <div className="settings-title">{colLabel(colMenu.key)}</div>
+                <button
+                  disabled={colWidths[colMenu.key] === undefined}
+                  onClick={close(() => autoFit(colMenu.key))}
+                  title="This column fits its content again (or double-click its edge)"
+                >
+                  Fit to content
+                </button>
+                <button onClick={close(() => setColWidths({}))} title="Every column fits its content again">
+                  Reset column widths
+                </button>
+              </div>
+            );
+          })()}
         {/* The web planner has no Read (no vehicle). */}
         {plan.items.length === 0 && (
           <div className="panel-empty">
-            {isMission && <>Click on the map to add waypoints, or use {!PLANNER && <><b>Read</b> / </>}<b>Load file</b>.</>}
-            {isFence && (
+            {isMission && (
               <>
-                No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click),
-                or use {!PLANNER && <><b>Read</b> / </>}<b>Load</b> / <b>Load KML</b>.
+                Click on the map to add waypoints, or use{" "}
+                {!PLANNER && (
+                  <>
+                    <b>Read</b> /{" "}
+                  </>
+                )}
+                <b>Load file</b>.
               </>
             )}
-            {mode === "rally" && <>No rally points. Click on the PLAN map to add one, or use {!PLANNER && <><b>Read</b> / </>}<b>Load</b>.</>}
+            {isFence && (
+              <>
+                No fence. Pick a shape in the PLAN map's toolbar and click the map (a polygon gets a corner per click), or use{" "}
+                {!PLANNER && (
+                  <>
+                    <b>Read</b> /{" "}
+                  </>
+                )}
+                <b>Load</b> / <b>Load KML</b>.
+              </>
+            )}
+            {mode === "rally" && (
+              <>
+                No rally points. Click on the PLAN map to add one, or use{" "}
+                {!PLANNER && (
+                  <>
+                    <b>Read</b> /{" "}
+                  </>
+                )}
+                <b>Load</b>.
+              </>
+            )}
           </div>
         )}
       </div>

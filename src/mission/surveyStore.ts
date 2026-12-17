@@ -2,7 +2,7 @@
 // mission a survey is one block of rows, shown as one row in the table and as its path on the map
 // (no marker per waypoint); its rows are made from its area and settings, so a change here makes
 // them again where the block is, and rows can go before and after it but not inside it
-// (mission/surveyRows.ts). "Convert to waypoints" leaves its rows as plain, editable ones.
+// (mission/surveyRows.ts). Decompose (on its Mission table row) leaves its rows as plain, editable ones.
 // Surveys live in the mission document (PlanState.surveys), so undo / redo takes a survey back
 // with its rows, and they are kept with the plan across a restart (mission/planAutosave.ts).
 import { getSetting } from "../core/settings";
@@ -111,7 +111,14 @@ export function updateSurvey(id: number, patch: { name?: string; area?: LatLonPa
   editMission((s) => {
     const v = surveysOf(s).find((x) => x.id === id);
     if (!v) return {};
-    return { surveys: replace(s, { ...v, ...(patch.name !== undefined ? { name: patch.name } : {}), ...(patch.area ? { area: patch.area } : {}), settings: { ...v.settings, ...patch.settings } }) };
+    return {
+      surveys: replace(s, {
+        ...v,
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.area ? { area: patch.area } : {}),
+        settings: { ...v.settings, ...patch.settings },
+      }),
+    };
   }, opts.record ?? true);
 }
 
@@ -151,11 +158,13 @@ export function removeSurvey(id: number) {
     const gone = new Set(s.items.filter((i) => i.survey === id).map((i) => i.uid));
     return {
       surveys: surveysOf(s).filter((x) => x.id !== id),
-      ...(gone.size ? {
-        items: s.items.filter((i) => !gone.has(i.uid)),
-        selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
-        selection: s.selection.filter((u) => !gone.has(u)),
-      } : {}),
+      ...(gone.size
+        ? {
+            items: s.items.filter((i) => !gone.has(i.uid)),
+            selected: s.selected !== null && gone.has(s.selected) ? null : s.selected,
+            selection: s.selection.filter((u) => !gone.has(u)),
+          }
+        : {}),
     };
   });
 }
@@ -192,8 +201,8 @@ export interface AreaSource {
 
 /** The fence's polygons, as areas a survey can start from. */
 export function fenceAreas(items: PlanItem[]): AreaSource[] {
-  return fenceShapes(items).polygons
-    .filter((p) => p.vertices.length >= 3)
+  return fenceShapes(items)
+    .polygons.filter((p) => p.vertices.length >= 3)
     .map((p, k) => ({
       key: `fence:${p.key}`,
       label: `Fence ${p.inclusion ? "inclusion" : "exclusion"} polygon ${k + 1} (${p.vertices.length} corners)`,

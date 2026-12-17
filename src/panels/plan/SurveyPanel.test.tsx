@@ -24,8 +24,16 @@ beforeEach(async () => {
     fields: [],
     commands: [
       { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },
-      { id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }] },
+      {
+        id: 206,
+        name: "DO_SET_CAM_TRIGG_DIST",
+        description: "",
+        kind: "mission",
+        vehicles: ALL,
+        hasLocation: false,
+        hasAlt: false,
+        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }],
+      },
     ],
   });
 });
@@ -59,6 +67,7 @@ describe("Survey mode of the Mission panel", () => {
   });
 
   it("adds the survey to the mission, and its settings replace its waypoints there", async () => {
+    Element.prototype.scrollIntoView = () => {}; // not in jsdom: the table scrolls the selected row into view
     const { container } = await renderPanel();
     act(() => void ss.newSurvey(SQUARE));
     type(field(container, "Spacing"), "50");
@@ -70,8 +79,11 @@ describe("Survey mode of the Mission panel", () => {
     type(field(container, "Spacing"), "100");
     type(field(container, "Camera every"), "15");
     expect(ps.planStore.get().items.map((i) => i.command)).toEqual([16, 206, 16, 16, 16, 16, 16, 206]);
-    // Converted: plain rows, the survey gone.
-    fireEvent.click(screen.getByRole("button", { name: "Convert to waypoints" }));
+    // Decompose is only on the Mission table's row, not here.
+    expect(screen.queryByRole("button", { name: /Convert|Decompose/ })).toBeNull();
+    // Decomposed: plain rows, the survey gone.
+    act(() => ps.setPlanMode("mission"));
+    fireEvent.click(await screen.findByRole("button", { name: "Decompose" }));
     expect(ss.getSurveys()).toHaveLength(0);
     expect(ps.planStore.get().items).toHaveLength(8);
     expect(ps.planStore.get().items.some((i) => i.survey !== undefined)).toBe(false);
@@ -108,11 +120,15 @@ describe("Survey mode of the Mission panel", () => {
     expect(ps.planStore.get().items).toHaveLength(n);
   });
 
-  it("shows a survey in the Mission table as one row: Edit opens it, Convert makes it plain rows", async () => {
+  it("shows a survey in the Mission table as one row: Edit opens it, Decompose makes it plain rows", async () => {
     Element.prototype.scrollIntoView = () => {}; // not in jsdom: the table scrolls the selected row into view
     const { container } = await renderPanel();
     act(() => {
-      ps.loadMission({ home: null, items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0, z: 5, autocontinue: true }] }, false, "mission");
+      ps.loadMission(
+        { home: null, items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0, z: 5, autocontinue: true }] },
+        false,
+        "mission",
+      );
       const id = ss.newSurvey(SQUARE);
       ss.updateSurvey(id, { settings: { spacing: 50, camDist: 10 } });
       ss.addSurveyToMission(id);
@@ -133,9 +149,9 @@ describe("Survey mode of the Mission panel", () => {
     expect(wps.every((i) => i.z === 75 && i.frame === 10)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(ps.planModeStore.get()).toBe("survey");
-    await screen.findByRole("button", { name: "Convert to waypoints" });
+    await screen.findByRole("button", { name: /Delete survey/ });
     act(() => ps.setPlanMode("mission"));
-    fireEvent.click(await screen.findByRole("button", { name: "Convert" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Decompose" }));
     await waitFor(() => expect(container.querySelectorAll(".wp-table tbody tr")).toHaveLength(14));
     expect(container.querySelector("tr.survey-row")).toBeNull();
   });
