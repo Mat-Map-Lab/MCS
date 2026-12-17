@@ -58,7 +58,10 @@ describe("web browser bridge", () => {
     expect(state.session).toEqual(SESSION);
     expect(await invoke("link_status")).toEqual({ ran: "link_status" });
     await expect(invoke("arm", { sysid: 1, arm: true, force: false })).rejects.toBe("this browser may only watch");
-    expect(invoked()).toEqual([{ cmd: "link_status", args: {} }, { cmd: "arm", args: { sysid: 1, arm: true, force: false } }]);
+    expect(invoked()).toEqual([
+      { cmd: "link_status", args: {} },
+      { cmd: "arm", args: { sysid: 1, arm: true, force: false } },
+    ]);
     const headers = calls.find((c) => c.url === "/mcs/invoke")!.init!.headers as Record<string, string>;
     expect(headers["X-MCS-Remote"]).toBe("1");
   });
@@ -166,7 +169,8 @@ describe("web browser bridge", () => {
 
   it("a file written before MCS said where its folder is: asked for then, and downloaded (or the save fails)", async () => {
     let down = true;
-    const flaky = ((url: string, init?: RequestInit) => (down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init))) as typeof fetch;
+    const flaky = ((url: string, init?: RequestInit) =>
+      down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init)) as typeof fetch;
     installBridge(flaky, FakeEventSource as unknown as typeof EventSource);
     await settle();
     URL.createObjectURL = vi.fn(() => "blob:x");
@@ -185,7 +189,8 @@ describe("web browser bridge", () => {
 
   it("a save dialog works once MCS answers, after a first try that didn't reach it", async () => {
     let down = true;
-    const flaky = ((url: string, init?: RequestInit) => (down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init))) as typeof fetch;
+    const flaky = ((url: string, init?: RequestInit) =>
+      down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init)) as typeof fetch;
     installBridge(flaky, FakeEventSource as unknown as typeof EventSource);
     await settle();
     down = false;

@@ -5,12 +5,7 @@
 import { api } from "./api";
 import { onEvent } from "./events";
 import { REMOTE, WEB } from "./platform";
-import {
-  getSetting,
-  isSettingSaved,
-  removeSettings,
-  setSetting,
-} from "./settings";
+import { getSetting, isSettingSaved, removeSettings, setSetting } from "./settings";
 import { createStore } from "./store";
 import type { NetAsk, NetStatus, NetworkState } from "./types";
 
@@ -39,13 +34,7 @@ export function startNetwork() {
   if (started || WEB) return;
   started = true;
   void onEvent("net-status", adopt);
-  void onEvent("net-ask", (a) =>
-    netAskStore.update((l) =>
-      l.some((x) => x.group === a.group && x.metered === a.metered)
-        ? l
-        : [...l, a],
-    ),
-  );
+  void onEvent("net-ask", (a) => netAskStore.update((l) => (l.some((x) => x.group === a.group && x.metered === a.metered) ? l : [...l, a])));
   api.netStatus().then(adopt, (e) => console.error("network status failed", e));
   // The PC's own questions are answered there (a browser has none).
   if (!REMOTE) {
@@ -57,9 +46,7 @@ export function startNetwork() {
 }
 
 /** Change the state (Off / Mirrors only / Online). Rejects while the policy locks it. */
-export async function setNetworkState(
-  network: NetworkState,
-): Promise<NetStatus> {
+export async function setNetworkState(network: NetworkState): Promise<NetStatus> {
   await userChoseNetwork();
   const s = await api.netSetState(network);
   adopt(s);
@@ -91,13 +78,8 @@ export function linksBlocked(): boolean {
 }
 
 /** Answer a question; it leaves the list. */
-export async function answerAsk(
-  ask: NetAsk,
-  answer: "allow" | "justThisOnce" | "notNow",
-) {
-  netAskStore.update((l) =>
-    l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)),
-  );
+export async function answerAsk(ask: NetAsk, answer: "allow" | "justThisOnce" | "notNow") {
+  netAskStore.update((l) => l.filter((x) => !(x.group === ask.group && x.metered === ask.metered)));
   await api.netAnswer(ask.group, ask.metered, answer);
 }
 
@@ -116,17 +98,9 @@ export function migrateNetworkSettings(): Promise<void> {
     // Checked before each step: the user may choose meanwhile (their choice wins).
     const done = () => userChose || getSetting(NET_MIGRATED_KEY, false);
     if (done()) return;
-    if (
-      isSettingSaved("map.online") &&
-      getSetting<boolean>("map.online", true) === false
-    )
-      await api.netSetState("off");
+    if (isSettingSaved("map.online") && getSetting<boolean>("map.online", true) === false) await api.netSetState("off");
     if (done()) return;
-    if (
-      isSettingSaved("map.commercialTiles") &&
-      getSetting<boolean>("map.commercialTiles", false) === true
-    )
-      await api.setCommercialTiles(true);
+    if (isSettingSaved("map.commercialTiles") && getSetting<boolean>("map.commercialTiles", false) === true) await api.setCommercialTiles(true);
     setSetting(NET_MIGRATED_KEY, true);
   })().catch((e) => {
     migration = null;

@@ -5,7 +5,19 @@
 // a MAVLink one also whether MCS answers their parameter and mission reads itself.
 import { useEffect, useState } from "react";
 import { api } from "../core/api";
-import { BAUD_RATES, KIND_LABEL, RELAY_DEFAULT, RELAY_KEY, type RelayKind, describeTransport, howToConnect, isServer, newEndpoint, parseAllowedIps, setRelay } from "../core/relay";
+import {
+  BAUD_RATES,
+  KIND_LABEL,
+  RELAY_DEFAULT,
+  RELAY_KEY,
+  type RelayKind,
+  describeTransport,
+  howToConnect,
+  isServer,
+  newEndpoint,
+  parseAllowedIps,
+  setRelay,
+} from "../core/relay";
 import { useSetting } from "../core/settings";
 import type { PortInfo, RelayClientStatus, RelayConfig, RelayEndpoint, RelayEndpointStatus, RelayStatus, RelayTransport } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
@@ -35,7 +47,10 @@ export function GcsRelay() {
     };
     tick();
     const timer = setInterval(tick, POLL_MS);
-    api.listPorts().then((p) => live && setPorts(p)).catch(() => {});
+    api
+      .listPorts()
+      .then((p) => live && setPorts(p))
+      .catch(() => {});
     return () => {
       live = false;
       clearInterval(timer);
@@ -64,18 +79,16 @@ export function GcsRelay() {
     <div className="system-settings">
       <h2>GCS Relay</h2>
       <p className="muted">
-        Another ground station (Mission Planner, QGroundControl, MAVProxy, another MCS…) on another PC connects to MCS
-        instead of the vehicle and sees everything the vehicle sends; a web browser on another device shows the MCS
-        screens. Each endpoint decides whether those on it may command the vehicle. MCS keeps its own control either way.
+        Another ground station (Mission Planner, QGroundControl, MAVProxy, another MCS…) on another PC connects to MCS instead of the vehicle and sees
+        everything the vehicle sends; a web browser on another device shows the MCS screens. Each endpoint decides whether those on it may command the vehicle.
+        MCS keeps its own control either way.
       </p>
       <div className="system-choices">
         <label className="system-choice">
           <input type="checkbox" checked={config.enabled} onChange={(e) => apply({ ...config, enabled: e.target.checked })} />
           <span className="system-choice-text">
             <b>Share the vehicle link with other ground stations and web browsers</b>
-            <span className="muted small">
-              Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.
-            </span>
+            <span className="muted small">Off: no endpoint is open (they keep their settings). Telemetry logs being played back aren't shared.</span>
           </span>
         </label>
       </div>
@@ -161,7 +174,13 @@ function EndpointCard(props: {
         {t.kind === "udpClient" && (
           <>
             <span className="relay-label">Address</span>
-            <TextField value={t.host} placeholder="192.168.1.20" className="relay-host" label="Address" onCommit={(host) => setTransport({ host: host.trim() })} />
+            <TextField
+              value={t.host}
+              placeholder="192.168.1.20"
+              className="relay-host"
+              label="Address"
+              onCommit={(host) => setTransport({ host: host.trim() })}
+            />
             <span className="relay-label">Port</span>
             <NumberField value={t.port} onCommit={(port) => setTransport({ port })} label="Port" />
           </>
@@ -194,7 +213,11 @@ function EndpointCard(props: {
       <div className="relay-row">
         <span className="relay-label">Access</span>
         <span className="relay-access" role="group" aria-label="Access">
-          <button className={e.access === "monitor" ? "active" : ""} aria-pressed={e.access === "monitor"} onClick={() => props.onChange({ access: "monitor" })}>
+          <button
+            className={e.access === "monitor" ? "active" : ""}
+            aria-pressed={e.access === "monitor"}
+            onClick={() => props.onChange({ access: "monitor" })}
+          >
             Monitor only
           </button>
           <ConfirmButton
@@ -228,16 +251,16 @@ function EndpointCard(props: {
       )}
 
       {!web && (
-      <label className="system-choice">
-        <input type="checkbox" checked={e.answerReads} onChange={(ev) => props.onChange({ answerReads: ev.target.checked })} />
-        <span className="system-choice-text">
-          <span>Answer their parameter and mission reads from MCS</span>
-          <span className="muted small">
-            They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle
-            again over the radio. What MCS hasn't read yet (read the parameters on VEHICLE first) {e.access === "control" ? "is asked of the vehicle." : "can't be answered."}
+        <label className="system-choice">
+          <input type="checkbox" checked={e.answerReads} onChange={(ev) => props.onChange({ answerReads: ev.target.checked })} />
+          <span className="system-choice-text">
+            <span>Answer their parameter and mission reads from MCS</span>
+            <span className="muted small">
+              They get the parameters, mission, fence and rally points MCS has read or written, without asking the vehicle again over the radio. What MCS hasn't
+              read yet (read the parameters on VEHICLE first) {e.access === "control" ? "is asked of the vehicle." : "can't be answered."}
+            </span>
           </span>
-        </span>
-      </label>
+        </label>
       )}
 
       {server && (
@@ -262,7 +285,9 @@ function EndpointCard(props: {
       )}
       {server && ipError && <p className="relay-error small">{ipError}</p>}
 
-      {s && s.clients.length > 0 && (web ? <Browsers clients={s.clients} onKick={props.onKick} /> : <Clients clients={s.clients} canKick={server} onKick={props.onKick} />)}
+      {s &&
+        s.clients.length > 0 &&
+        (web ? <Browsers clients={s.clients} onKick={props.onKick} /> : <Clients clients={s.clients} canKick={server} onKick={props.onKick} />)}
     </section>
   );
 }

@@ -34,7 +34,11 @@ fn heartbeat() -> MavMessage {
 /// Vehicle side: stores the MISSION_ITEM_INTs it is sent (per list) and serves them back.
 fn run_fake_vehicle(port: u16, lists: Lists) {
     let conn = Arc::new(fake_vehicle(port));
-    let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: SYSID as u32,
+        component_id: 1,
+        sequence: 0,
+    };
     {
         let conn = conn.clone();
         std::thread::spawn(move || {
@@ -141,11 +145,27 @@ fn upload_then_download_round_trips() {
     let mission = Mission {
         home: Some(MissionItem::home(-35.3632621, 149.1652374, 584.0)),
         items: vec![
-            MissionItem { command: 22, param1: 15.0, x: 0.0, y: 0.0, ..wp(0.0, 0.0, 40.0) },
+            MissionItem {
+                command: 22,
+                param1: 15.0,
+                x: 0.0,
+                y: 0.0,
+                ..wp(0.0, 0.0, 40.0)
+            },
             wp(-35.359, 149.164, 100.0),
             wp(-35.361, 149.170, 100.0),
-            MissionItem { command: 177, frame: 2, param1: 2.0, param2: 3.0, ..wp(0.0, 0.0, 0.0) },
-            MissionItem { command: 20, frame: 2, ..wp(0.0, 0.0, 0.0) },
+            MissionItem {
+                command: 177,
+                frame: 2,
+                param1: 2.0,
+                param2: 3.0,
+                ..wp(0.0, 0.0, 0.0)
+            },
+            MissionItem {
+                command: 20,
+                frame: 2,
+                ..wp(0.0, 0.0, 0.0)
+            },
         ],
     };
 
@@ -167,12 +187,22 @@ fn upload_then_download_round_trips() {
 fn a_transfer_for_a_link_no_longer_open_sends_nothing() {
     let (hub, lists) = setup();
     let gone = hub.link_id().wrapping_add(1);
-    let mission = Mission { home: Some(MissionItem::home(-35.36, 149.16, 584.0)), items: vec![wp(-35.359, 149.164, 100.0)] };
+    let mission = Mission {
+        home: Some(MissionItem::home(-35.36, 149.16, 584.0)),
+        items: vec![wp(-35.359, 149.164, 100.0)],
+    };
     let err = mission::upload_on(&hub, gone, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap_err();
     assert!(err.contains("link changed"), "{err}");
-    assert!(mission::download_on(&hub, gone, SYSID, MissionKind::Mission, &|_, _| {}).unwrap_err().contains("link changed"));
+    assert!(
+        mission::download_on(&hub, gone, SYSID, MissionKind::Mission, &|_, _| {})
+            .unwrap_err()
+            .contains("link changed")
+    );
     std::thread::sleep(Duration::from_millis(300));
-    assert!(!lists.lock().unwrap().contains_key(&(MavMissionType::MAV_MISSION_TYPE_MISSION as u8)), "nothing reached the vehicle");
+    assert!(
+        !lists.lock().unwrap().contains_key(&(MavMissionType::MAV_MISSION_TYPE_MISSION as u8)),
+        "nothing reached the vehicle"
+    );
     // On its own link, as before.
     mission::upload_on(&hub, hub.link_id(), SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
 }
@@ -180,19 +210,41 @@ fn a_transfer_for_a_link_no_longer_open_sends_nothing() {
 #[test]
 fn fence_and_rally_are_separate_lists_without_home() {
     let (hub, lists) = setup();
-    let vertex = |lat, lon| MissionItem { command: 5001, frame: 0, param1: 3.0, ..wp(lat, lon, 0.0) };
+    let vertex = |lat, lon| MissionItem {
+        command: 5001,
+        frame: 0,
+        param1: 3.0,
+        ..wp(lat, lon, 0.0)
+    };
     let fence = Mission {
         home: None,
         items: vec![
             vertex(-35.36, 149.16),
             vertex(-35.37, 149.17),
             // Sent with a relative frame by mistake: fence points always go up as global.
-            MissionItem { frame: 3, ..vertex(-35.36, 149.18) },
-            MissionItem { command: 5004, frame: 0, param1: 50.0, ..wp(-35.365, 149.165, 0.0) },
+            MissionItem {
+                frame: 3,
+                ..vertex(-35.36, 149.18)
+            },
+            MissionItem {
+                command: 5004,
+                frame: 0,
+                param1: 50.0,
+                ..wp(-35.365, 149.165, 0.0)
+            },
         ],
     };
-    let rally = Mission { home: None, items: vec![MissionItem { command: 5100, ..wp(-35.35, 149.15, 80.0) }] };
-    let mission = Mission { home: Some(MissionItem::home(-35.3632621, 149.1652374, 584.0)), items: vec![wp(-35.359, 149.164, 100.0)] };
+    let rally = Mission {
+        home: None,
+        items: vec![MissionItem {
+            command: 5100,
+            ..wp(-35.35, 149.15, 80.0)
+        }],
+    };
+    let mission = Mission {
+        home: Some(MissionItem::home(-35.3632621, 149.1652374, 584.0)),
+        items: vec![wp(-35.359, 149.164, 100.0)],
+    };
 
     mission::upload(&hub, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
     mission::upload(&hub, SYSID, MissionKind::Fence, &fence, &|_, _| {}).unwrap();
@@ -201,13 +253,20 @@ fn fence_and_rally_are_separate_lists_without_home() {
         let l = lists.lock().unwrap();
         // No home item in the fence/rally lists; every fence point global.
         assert_eq!(l[&(MavMissionType::MAV_MISSION_TYPE_FENCE as u8)].len(), 4);
-        assert!(l[&(MavMissionType::MAV_MISSION_TYPE_FENCE as u8)].iter().all(|i| i.frame == apm::MavFrame::MAV_FRAME_GLOBAL));
+        assert!(
+            l[&(MavMissionType::MAV_MISSION_TYPE_FENCE as u8)]
+                .iter()
+                .all(|i| i.frame == apm::MavFrame::MAV_FRAME_GLOBAL)
+        );
         assert_eq!(l[&(MavMissionType::MAV_MISSION_TYPE_RALLY as u8)].len(), 1);
         assert_eq!(l[&(MavMissionType::MAV_MISSION_TYPE_MISSION as u8)].len(), 2, "mission untouched by the others");
     }
 
     let fence_back = mission::download(&hub, SYSID, MissionKind::Fence, &|_, _| {}).unwrap();
-    let expected = Mission { items: fence.items.iter().map(|i| MissionItem { frame: 0, ..i.clone() }).collect(), ..fence.clone() };
+    let expected = Mission {
+        items: fence.items.iter().map(|i| MissionItem { frame: 0, ..i.clone() }).collect(),
+        ..fence.clone()
+    };
     assert_eq!(fence_back, expected);
     assert_eq!(mission::download(&hub, SYSID, MissionKind::Rally, &|_, _| {}).unwrap(), rally);
     assert_eq!(mission::download(&hub, SYSID, MissionKind::Mission, &|_, _| {}).unwrap(), mission);
@@ -219,7 +278,11 @@ fn download_from_silent_vehicle_times_out_cleanly() {
     let port = listen(&hub);
     // A vehicle that only sends heartbeats and never answers mission requests.
     let conn = fake_vehicle(port);
-    let h = MavHeader { system_id: SYSID as u32, component_id: 1, sequence: 0 };
+    let h = MavHeader {
+        system_id: SYSID as u32,
+        component_id: 1,
+        sequence: 0,
+    };
     let _ = conn.send(&h, &heartbeat());
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()));
     let err = mission::download(&hub, SYSID, MissionKind::Mission, &|_, _| {}).unwrap_err();
@@ -241,7 +304,10 @@ fn a_recorded_session_plays_back() {
     assert!(wait_for(Duration::from_secs(3), || hub.vehicle_target(SYSID).is_ok()), "vehicle not found");
     let recording = hub.recording().expect("recording");
     assert_eq!(recording.parent(), Some(dir.as_path()));
-    let mission = Mission { home: Some(MissionItem::home(-35.36, 149.16, 584.0)), items: vec![wp(-35.359, 149.164, 100.0), wp(-35.361, 149.17, 120.0)] };
+    let mission = Mission {
+        home: Some(MissionItem::home(-35.36, 149.16, 584.0)),
+        items: vec![wp(-35.359, 149.164, 100.0), wp(-35.361, 149.17, 120.0)],
+    };
     mission::upload(&hub, SYSID, MissionKind::Mission, &mission, &|_, _| {}).unwrap();
     std::thread::sleep(Duration::from_millis(300)); // a few more heartbeats
     hub.disconnect();
@@ -249,13 +315,25 @@ fn a_recorded_session_plays_back() {
 
     // Filed under the vehicle type and system id, as Mission Planner does.
     let folder = dir.join("QUADROTOR").join(SYSID.to_string());
-    let log = std::fs::read_dir(&folder).unwrap().next().expect("a log in the vehicle's folder").unwrap().path();
+    let log = std::fs::read_dir(&folder)
+        .unwrap()
+        .next()
+        .expect("a log in the vehicle's folder")
+        .unwrap()
+        .path();
     assert_eq!(log.file_name(), recording.file_name());
 
     let player = Hub::new(|_| {});
-    player.connect(mcs_vehicle::link::LinkConfig::Tlog { path: log.display().to_string() }).unwrap();
+    player
+        .connect(mcs_vehicle::link::LinkConfig::Tlog {
+            path: log.display().to_string(),
+        })
+        .unwrap();
     assert!(player.link_status().playback);
-    assert!(wait_for(Duration::from_secs(5), || player.vehicle_target(SYSID).is_ok()), "the recorded vehicle never appeared");
+    assert!(
+        wait_for(Duration::from_secs(5), || player.vehicle_target(SYSID).is_ok()),
+        "the recorded vehicle never appeared"
+    );
     let back = mission::download(&player, SYSID, MissionKind::Mission, &|_, _| {}).unwrap();
     assert_eq!(back, mission);
     let refused = player.arm(SYSID, true, false).unwrap_err();

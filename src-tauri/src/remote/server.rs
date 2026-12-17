@@ -125,7 +125,10 @@ async fn handle(ep: &Arc<EpShared>, req: Request<Incoming>, peer: SocketAddr, ca
         "/index.html" if get => redirect("/"),
         "/mcs/pair" if post => pair(ep, req, peer).await,
         "/mcs/session" if get => match session(ep, &req, ip) {
-            Some(s) => json(200, json!({ "access": ep.access(), "dir": s.dir, "sep": std::path::MAIN_SEPARATOR_STR, "pc": pc_name() })),
+            Some(s) => json(
+                200,
+                json!({ "access": ep.access(), "dir": s.dir, "sep": std::path::MAIN_SEPARATOR_STR, "pc": pc_name() }),
+            ),
             None => json(401, json!({ "err": "not paired" })),
         },
         "/mcs/invoke" if post => invoke(ep, req, ip).await,
@@ -162,10 +165,15 @@ fn cookie_name(ep: &EpShared) -> String {
 }
 
 fn cookie<'a>(req: &'a Request<Incoming>, name: &str) -> Option<&'a str> {
-    req.headers().get_all(hyper::header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).find_map(|c| {
-        let (k, v) = c.trim().split_once('=')?;
-        (k == name).then_some(v)
-    })
+    req.headers()
+        .get_all(hyper::header::COOKIE)
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .flat_map(|v| v.split(';'))
+        .find_map(|c| {
+            let (k, v) = c.trim().split_once('=')?;
+            (k == name).then_some(v)
+        })
 }
 
 fn session(ep: &EpShared, req: &Request<Incoming>, ip: IpAddr) -> Option<Arc<Session>> {
@@ -189,10 +197,14 @@ async fn pair(ep: &EpShared, req: Request<Incoming>, peer: SocketAddr) -> Out {
     if !same_origin(&req) {
         return text(403, "Forbidden");
     }
-    let Some(body) = body_json(req, 4096).await else { return json(400, json!({ "err": "send the code as {\"code\": \"123456\"}" })) };
+    let Some(body) = body_json(req, 4096).await else {
+        return json(400, json!({ "err": "send the code as {\"code\": \"123456\"}" }));
+    };
     let code = body.get("code").and_then(Value::as_str).unwrap_or("");
     match ep.pair(code, peer.ip(), peer.to_string()) {
-        Ok(s) => json(200, json!({ "access": ep.access() })).with_header("Set-Cookie", format!("{}={}; Path=/; HttpOnly; SameSite=Strict", cookie_name(ep), s.token)),
+        Ok(s) => {
+            json(200, json!({ "access": ep.access() })).with_header("Set-Cookie", format!("{}={}; Path=/; HttpOnly; SameSite=Strict", cookie_name(ep), s.token))
+        }
         Err(e) => {
             tokio::time::sleep(WRONG_CODE_WAIT).await;
             json(403, json!({ "err": e }))
@@ -207,19 +219,28 @@ fn pc_name() -> String {
 // ------------------------------------------------------------------ commands
 
 async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
-    let Some(s) = session(ep, &req, ip) else { return json(401, json!({ "err": "not paired" })) };
+    let Some(s) = session(ep, &req, ip) else {
+        return json(401, json!({ "err": "not paired" }));
+    };
     if !same_origin(&req) {
         return text(403, "Forbidden");
     }
-    let Some(body) = body_json(req, MAX_COMMAND).await else { return json(400, json!({ "err": "not a command" })) };
+    let Some(body) = body_json(req, MAX_COMMAND).await else {
+        return json(400, json!({ "err": "not a command" }));
+    };
     // Disconnected while the body was arriving: nothing runs.
     if !s.live() {
         return json(401, json!({ "err": "not paired" }));
     }
-    let (Some(cmd), args) = (body.get("cmd").and_then(Value::as_str).map(str::to_string), body.get("args").cloned().unwrap_or(json!({}))) else {
+    let (Some(cmd), args) = (
+        body.get("cmd").and_then(Value::as_str).map(str::to_string),
+        body.get("args").cloned().unwrap_or(json!({})),
+    ) else {
         return json(400, json!({ "err": "not a command" }));
     };
-    let refused = policy::refusal(&cmd, ep.access()).or_else(|| policy::refused_args(&cmd, &args)).or_else(|| foreign_path(&cmd, &args, &s.dir));
+    let refused = policy::refusal(&cmd, ep.access())
+        .or_else(|| policy::refused_args(&cmd, &args))
+        .or_else(|| foreign_path(&cmd, &args, &s.dir));
     if let Some(why) = refused {
         s.refused.fetch_add(1, Ordering::Relaxed);
         return json(403, json!({ "err": why }));
@@ -236,7 +257,11 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         return json(200, json!({ "err": super::PLAYBACK_TEXT }));
     }
     if cmd == "watch_sources" {
-        let ids = args.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
+        let ids = args
+            .get("ids")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
         return match s.while_live(|| ep.host.watch_sources(&watcher(s.id), ids)) {
             Some(()) => json(200, json!({ "ok": null })),
             None => json(401, json!({ "err": "not paired" })),
@@ -244,7 +269,11 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
     }
     // A file written in its folder: one write at a time, only while it has room, and undone when
     // the file took it over the limit (its size is known only once written).
-    let written = policy::written_file(&cmd).and_then(|a| args.get(a)).and_then(Value::as_str).map(PathBuf::from).filter(|p| p.parent() == Some(s.dir.as_path()));
+    let written = policy::written_file(&cmd)
+        .and_then(|a| args.get(a))
+        .and_then(Value::as_str)
+        .map(PathBuf::from)
+        .filter(|p| p.parent() == Some(s.dir.as_path()));
     let _writing = match &written {
         Some(_) => Some(s.files.lock().await),
         None => None,
@@ -297,7 +326,11 @@ fn read(ep: &EpShared, cmd: &str, args: &mut Value) -> Option<Result<Value, Stri
         return None;
     }
     let what = if cmd == "param_read" { "parameter" } else { "list" };
-    Some(ep.host.known(cmd, args).ok_or_else(|| format!("that {what} hasn't been read on the MCS PC yet (this browser may only watch)")))
+    Some(
+        ep.host
+            .known(cmd, args)
+            .ok_or_else(|| format!("that {what} hasn't been read on the MCS PC yet (this browser may only watch)")),
+    )
 }
 
 /// Why a command's file argument is refused: it isn't in the browser's own folder.
@@ -315,7 +348,10 @@ fn foreign_path(cmd: &str, args: &Value, dir: &Path) -> Option<String> {
             Some(_) => paths.push("\0"),
         }
     }
-    paths.into_iter().any(|p| !in_dir(p, dir)).then(|| "a web browser can only use the files it sent to MCS".to_string())
+    paths
+        .into_iter()
+        .any(|p| !in_dir(p, dir))
+        .then(|| "a web browser can only use the files it sent to MCS".to_string())
 }
 
 /// `p` is `dir` itself or a file directly in it (no `..`, no hidden name).
@@ -338,7 +374,12 @@ fn events(ep: &EpShared, req: &Request<Incoming>, ip: IpAddr, cancel: Arc<Notify
         sub.close();
     }
     ep.events.add(sub.clone());
-    let body = EventBody { sub, session: s, ping: Box::pin(tokio::time::sleep(PING)), hello: Some(Bytes::from_static(b"retry: 2000\n\n")) };
+    let body = EventBody {
+        sub,
+        session: s,
+        ping: Box::pin(tokio::time::sleep(PING)),
+        hello: Some(Bytes::from_static(b"retry: 2000\n\n")),
+    };
     Response::builder()
         .header("Content-Type", "text/event-stream")
         .header("Cache-Control", "no-store")
@@ -396,12 +437,19 @@ impl Drop for EventBody {
 
 /// A file the browser picked: written to its folder under its own name (made safe, and new).
 async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
-    let Some(s) = session(ep, &req, ip) else { return json(401, json!({ "err": "not paired" })) };
+    let Some(s) = session(ep, &req, ip) else {
+        return json(401, json!({ "err": "not paired" }));
+    };
     if !same_origin(&req) {
         return text(403, "Forbidden");
     }
-    let name = query(&req, "name").map(|n| clean_name(&n)).filter(|n| !n.is_empty()).unwrap_or_else(|| "file".into());
-    let Ok((path, mut file)) = new_file(&s.dir, &name) else { return json(500, json!({ "err": "MCS couldn't keep the file" })) };
+    let name = query(&req, "name")
+        .map(|n| clean_name(&n))
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| "file".into());
+    let Ok((path, mut file)) = new_file(&s.dir, &name) else {
+        return json(500, json!({ "err": "MCS couldn't keep the file" }));
+    };
     let fail = |status, err: &str| {
         let _ = std::fs::remove_file(&path);
         json(status, json!({ "err": err }))
@@ -439,19 +487,30 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
 /// A file the browser saved (a command wrote it to its folder), to download.
 async fn download(ep: &EpShared, req: &Request<Incoming>, ip: IpAddr) -> Out {
     let Some(s) = session(ep, req, ip) else { return text(401, "Unauthorized") };
-    let Some(path) = query(req, "path").filter(|p| in_dir(p, &s.dir) && Path::new(p) != s.dir) else { return text(404, "Not Found") };
+    let Some(path) = query(req, "path").filter(|p| in_dir(p, &s.dir) && Path::new(p) != s.dir) else {
+        return text(404, "Not Found");
+    };
     let file = PathBuf::from(&path);
-    let Ok(Ok(bytes)) = tokio::task::spawn_blocking(move || std::fs::read(file)).await else { return text(404, "Not Found") };
+    let Ok(Ok(bytes)) = tokio::task::spawn_blocking(move || std::fs::read(file)).await else {
+        return text(404, "Not Found");
+    };
     let name = Path::new(&path).file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
     full(200, "application/octet-stream", bytes)
-        .with_header("Content-Disposition", format!("attachment; filename=\"{}\"; filename*=UTF-8''{}", ascii_name(&name), percent_encode(&name)))
+        .with_header(
+            "Content-Disposition",
+            format!("attachment; filename=\"{}\"; filename*=UTF-8''{}", ascii_name(&name), percent_encode(&name)),
+        )
         .with_header("Cache-Control", "no-store")
 }
 
 /// A file name with nothing that could leave the folder or name a device.
 fn clean_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or("");
-    let cleaned: String = base.chars().filter(|c| !c.is_control() && !matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|')).take(120).collect();
+    let cleaned: String = base
+        .chars()
+        .filter(|c| !c.is_control() && !matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+        .take(120)
+        .collect();
     cleaned.trim().trim_start_matches('.').trim_end_matches(['.', ' ']).to_string()
 }
 
@@ -474,17 +533,29 @@ fn new_file(dir: &Path, name: &str) -> std::io::Result<(PathBuf, std::fs::File)>
 }
 
 fn ascii_name(name: &str) -> String {
-    name.chars().map(|c| if c.is_ascii_graphic() && c != '"' && c != '\\' || c == ' ' { c } else { '_' }).collect()
+    name.chars()
+        .map(|c| if c.is_ascii_graphic() && c != '"' && c != '\\' || c == ' ' { c } else { '_' })
+        .collect()
 }
 
 fn percent_encode(s: &str) -> String {
-    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+    s.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
 }
 
 fn query(req: &Request<Incoming>, name: &str) -> Option<String> {
     req.uri().query()?.split('&').find_map(|pair| {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
-        (percent_decode(&k.replace('+', " "))? == name).then(|| percent_decode(&v.replace('+', " "))).flatten()
+        (percent_decode(&k.replace('+', " "))? == name)
+            .then(|| percent_decode(&v.replace('+', " ")))
+            .flatten()
     })
 }
 
@@ -510,7 +581,9 @@ const PAIR_PAGE: &str = r#"<!doctype html>
 
 /// The app's page for a paired browser: index.html with the bridge before its first script.
 fn app_page(ep: &EpShared) -> Out {
-    let Some((bytes, _)) = ep.host.asset("/index.html") else { return text(404, "Not Found") };
+    let Some((bytes, _)) = ep.host.asset("/index.html") else {
+        return text(404, "Not Found");
+    };
     let page = String::from_utf8_lossy(&bytes);
     let page = match page.find("<script type=\"module\"") {
         Some(at) => format!("{}{BRIDGE}\n    {}", &page[..at], &page[at..]),
@@ -531,10 +604,19 @@ fn asset(ep: &EpShared, path: &str) -> Out {
     if safe_segments(&path).is_none() {
         return text(404, "Not Found");
     }
-    let Some((bytes, mime)) = ep.host.asset(&path) else { return text(404, "Not Found") };
+    let Some((bytes, mime)) = ep.host.asset(&path) else {
+        return text(404, "Not Found");
+    };
     // Hashed build output never changes under its name; everything else is checked each time.
-    let cache = if path.starts_with("/assets/") { "public, max-age=31536000, immutable" } else { "no-cache" };
-    full(200, &mime, bytes).with_header("Cache-Control", cache).with_header("Content-Security-Policy", CSP).with_header("Referrer-Policy", "no-referrer")
+    let cache = if path.starts_with("/assets/") {
+        "public, max-age=31536000, immutable"
+    } else {
+        "no-cache"
+    };
+    full(200, &mime, bytes)
+        .with_header("Cache-Control", cache)
+        .with_header("Content-Security-Policy", CSP)
+        .with_header("Referrer-Policy", "no-referrer")
 }
 
 /// A map tile or a plugin page, as the WebView's protocols answer it (off the runtime's threads:
@@ -594,7 +676,11 @@ fn percent_decode(s: &str) -> Option<String> {
 // ------------------------------------------------------------------ responses
 
 async fn body_json(req: Request<Incoming>, max: usize) -> Option<Value> {
-    let bytes = tokio::time::timeout(BODY_TIMEOUT, Limited::new(req.into_body(), max).collect()).await.ok()?.ok()?.to_bytes();
+    let bytes = tokio::time::timeout(BODY_TIMEOUT, Limited::new(req.into_body(), max).collect())
+        .await
+        .ok()?
+        .ok()?
+        .to_bytes();
     serde_json::from_slice(&bytes).ok()
 }
 
@@ -653,7 +739,12 @@ mod tests {
         let inside = dir.join("plan.mission");
         assert!(in_dir(inside.to_str().unwrap(), &dir));
         assert!(in_dir(dir.to_str().unwrap(), &dir), "the folder itself (a download's `within`)");
-        for bad in [dir.join("..").join("8").join("x"), dir.join("sub").join("x"), dir.join(".hidden"), std::env::temp_dir().join("x.txt")] {
+        for bad in [
+            dir.join("..").join("8").join("x"),
+            dir.join("sub").join("x"),
+            dir.join(".hidden"),
+            std::env::temp_dir().join("x.txt"),
+        ] {
             assert!(!in_dir(bad.to_str().unwrap(), &dir), "{}", bad.display());
         }
         let args = json!({ "path": inside, "plan": {} });

@@ -189,8 +189,7 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
 
   // --------------------------------------------------------------- dialogs
 
-  const accept = (filters?: { extensions: string[] }[]) =>
-    (filters ?? []).flatMap((f) => f.extensions.filter((e) => e !== "*").map((e) => `.${e}`)).join(",");
+  const accept = (filters?: { extensions: string[] }[]) => (filters ?? []).flatMap((f) => f.extensions.filter((e) => e !== "*").map((e) => `.${e}`)).join(",");
 
   async function upload(file: File): Promise<string> {
     const r = await fetchImpl(`/mcs/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: PAGE_HEADER, body: file });
@@ -335,7 +334,7 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
       const s = (await r.json()) as RemoteSession;
       if (JSON.stringify(s) !== JSON.stringify(state.session)) {
         state.session = s;
-        ((w.__TAURI_INTERNALS__ as { plugins: { path: { sep: string } } }).plugins.path).sep = s.sep;
+        (w.__TAURI_INTERNALS__ as { plugins: { path: { sep: string } } }).plugins.path.sep = s.sep;
         changed();
       }
       return s;

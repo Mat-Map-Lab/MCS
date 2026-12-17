@@ -12,7 +12,11 @@ describe("GCS relay page", () => {
   it("adds an endpoint, asks before full control, and is applied again at start", async () => {
     localStorage.clear();
     let app = await startApp({ reply: (cmd) => (cmd === "relay_status" ? { endpoints: [] } : cmd === "list_ports" ? [] : undefined) });
-    const configs = () => app.commands().filter((c) => c.cmd === "relay_configure").map((c) => c.args.config as RelayConfig);
+    const configs = () =>
+      app
+        .commands()
+        .filter((c) => c.cmd === "relay_configure")
+        .map((c) => c.args.config as RelayConfig);
     const { GcsRelay } = await import("./GcsRelay");
     render(<GcsRelay />);
 
@@ -23,7 +27,13 @@ describe("GCS relay page", () => {
     expect(last.enabled).toBe(true);
     expect(last.endpoints).toHaveLength(1);
     const ep = last.endpoints[0];
-    expect(ep).toMatchObject({ enabled: true, access: "monitor", answerReads: true, allowedIps: [], transport: { kind: "udpServer", port: 14552, localOnly: false } });
+    expect(ep).toMatchObject({
+      enabled: true,
+      access: "monitor",
+      answerReads: true,
+      allowedIps: [],
+      transport: { kind: "udpServer", port: 14552, localOnly: false },
+    });
 
     // Full control takes a second click (LAYOUT > Confirmations, "relayControl").
     const card = screen.getByRole("region", { name: /UDP server, port 14552/ });
@@ -72,7 +82,12 @@ describe("GCS relay page", () => {
     const { getSetting } = await import("../core/settings");
     const a: RelayConfig = { enabled: true, endpoints: [] };
     const b: RelayConfig = { enabled: false, endpoints: [] };
-    const c: RelayConfig = { enabled: true, endpoints: [{ id: "x", enabled: true, access: "monitor", answerReads: true, allowedIps: [], transport: { kind: "udpServer", port: 14552, localOnly: false } }] };
+    const c: RelayConfig = {
+      enabled: true,
+      endpoints: [
+        { id: "x", enabled: true, access: "monitor", answerReads: true, allowedIps: [], transport: { kind: "udpServer", port: 14552, localOnly: false } },
+      ],
+    };
     const first = setRelay(a);
     const second = setRelay(b);
     await settle();
@@ -97,8 +112,14 @@ describe("GCS relay page", () => {
 
   it("keeps an allowed address that isn't one out of the settings, and can still be turned off", async () => {
     localStorage.clear();
-    const app = await startApp({ reply: (cmd) => (cmd === "relay_status" ? { endpoints: [] } : cmd === "list_ports" ? [] : cmd === "relay_configure" ? { endpoints: [] } : undefined) });
-    const configs = () => app.commands().filter((c) => c.cmd === "relay_configure").map((c) => c.args.config as RelayConfig);
+    const app = await startApp({
+      reply: (cmd) => (cmd === "relay_status" ? { endpoints: [] } : cmd === "list_ports" ? [] : cmd === "relay_configure" ? { endpoints: [] } : undefined),
+    });
+    const configs = () =>
+      app
+        .commands()
+        .filter((c) => c.cmd === "relay_configure")
+        .map((c) => c.args.config as RelayConfig);
     const { GcsRelay } = await import("./GcsRelay");
     render(<GcsRelay />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Share the vehicle link with other ground stations/ }));
@@ -143,7 +164,9 @@ describe("GCS relay page", () => {
     localStorage.clear();
     const config: RelayConfig = {
       enabled: true,
-      endpoints: [{ id: "e1", enabled: true, access: "control", answerReads: true, allowedIps: [], transport: { kind: "tcpServer", port: 14552, localOnly: false } }],
+      endpoints: [
+        { id: "e1", enabled: true, access: "control", answerReads: true, allowedIps: [], transport: { kind: "tcpServer", port: 14552, localOnly: false } },
+      ],
     };
     const status: RelayStatus = {
       endpoints: [
@@ -153,7 +176,9 @@ describe("GCS relay page", () => {
           error: null,
           localPort: 14552,
           pairingCode: null,
-          clients: [{ id: 7, address: "192.168.1.20:50000", sysid: 255, compid: 190, sameSysidAsMcs: true, heardMsAgo: 300, toVehicle: 12, blocked: 0, answered: 3 }],
+          clients: [
+            { id: 7, address: "192.168.1.20:50000", sysid: 255, compid: 190, sameSysidAsMcs: true, heardMsAgo: 300, toVehicle: 12, blocked: 0, answered: 3 },
+          ],
         },
       ],
     };
@@ -167,14 +192,23 @@ describe("GCS relay page", () => {
     expect(screen.getByText("Open")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await settle();
-    expect(app.commands().filter((c) => c.cmd === "relay_kick").map((c) => c.args)).toEqual([{ endpoint: "e1", client: 7 }]);
+    expect(
+      app
+        .commands()
+        .filter((c) => c.cmd === "relay_kick")
+        .map((c) => c.args),
+    ).toEqual([{ endpoint: "e1", client: 7 }]);
   });
 
   it("adds a web browser endpoint: the same access, addresses and disconnect, with its pairing code", async () => {
     localStorage.clear();
     let status: RelayStatus = { endpoints: [] };
     const app = await startApp({ reply: (cmd) => (cmd === "relay_status" ? status : cmd === "list_ports" ? [] : undefined) });
-    const configs = () => app.commands().filter((c) => c.cmd === "relay_configure").map((c) => c.args.config as RelayConfig);
+    const configs = () =>
+      app
+        .commands()
+        .filter((c) => c.cmd === "relay_configure")
+        .map((c) => c.args.config as RelayConfig);
     const { GcsRelay } = await import("./GcsRelay");
     render(<GcsRelay />);
     fireEvent.click(screen.getByRole("checkbox", { name: /Share the vehicle link/ }));
@@ -184,7 +218,13 @@ describe("GCS relay page", () => {
     const web = configs().at(-1)!.endpoints[1];
     // Its own first port (web and TCP servers share TCP's ports), monitor first, nothing to answer,
     // this PC only (plain HTTP).
-    expect(web).toMatchObject({ enabled: true, access: "monitor", answerReads: false, allowedIps: [], transport: { kind: "web", port: 14600, localOnly: true } });
+    expect(web).toMatchObject({
+      enabled: true,
+      access: "monitor",
+      answerReads: false,
+      allowedIps: [],
+      transport: { kind: "web", port: 14600, localOnly: true },
+    });
 
     let card = screen.getByRole("region", { name: /Web browser, port 14600/ });
     expect(within(card).queryByRole("checkbox", { name: /Answer their parameter and mission reads/ })).toBeNull();
@@ -208,7 +248,9 @@ describe("GCS relay page", () => {
           error: null,
           localPort: 14600,
           pairingCode: "123456",
-          clients: [{ id: 9, address: "192.168.1.30:51000", sysid: null, compid: null, sameSysidAsMcs: false, heardMsAgo: 100, toVehicle: 4, blocked: 1, answered: 0 }],
+          clients: [
+            { id: 9, address: "192.168.1.30:51000", sysid: null, compid: null, sameSysidAsMcs: false, heardMsAgo: 100, toVehicle: 4, blocked: 1, answered: 0 },
+          ],
         },
       ],
     };
@@ -217,6 +259,11 @@ describe("GCS relay page", () => {
     expect(within(card).getByRole("columnheader", { name: "Browser" })).toBeInTheDocument();
     fireEvent.click(within(row).getByRole("button", { name: "Disconnect" }));
     await settle();
-    expect(app.commands().filter((c) => c.cmd === "relay_kick").map((c) => c.args)).toEqual([{ endpoint: web.id, client: 9 }]);
+    expect(
+      app
+        .commands()
+        .filter((c) => c.cmd === "relay_kick")
+        .map((c) => c.args),
+    ).toEqual([{ endpoint: web.id, client: 9 }]);
   });
 });

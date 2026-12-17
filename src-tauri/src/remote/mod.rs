@@ -96,7 +96,8 @@ impl Remote {
         // Kept up to date with no browser listening too: one that connects mid-playback is told.
         let link = (name == "link-status").then(|| serde_json::to_value(payload).ok()).flatten();
         if let Some(l) = &link {
-            self.playback.store(l.get("playback").and_then(Value::as_bool).unwrap_or(false), Ordering::SeqCst);
+            self.playback
+                .store(l.get("playback").and_then(Value::as_bool).unwrap_or(false), Ordering::SeqCst);
         }
         if self.events.count.load(Ordering::Relaxed) == 0 || NOT_FORWARDED.contains(&name) {
             return;
@@ -123,7 +124,11 @@ impl Remote {
     /// whose port changed opens again, the others keep their browsers and take the new access
     /// and allowed addresses at once.
     pub fn configure(&self, config: &RelayConfig) -> Result<Vec<RelayEndpointStatus>, String> {
-        let wanted: Vec<&RelayEndpoint> = config.endpoints.iter().filter(|e| config.enabled && e.enabled && e.transport.is_web()).collect();
+        let wanted: Vec<&RelayEndpoint> = config
+            .endpoints
+            .iter()
+            .filter(|e| config.enabled && e.enabled && e.transport.is_web())
+            .collect();
         let settings: Vec<Settings> = wanted.iter().map(|e| Settings::of(e)).collect::<Result<_, _>>()?;
         let host = self.host.get().cloned();
         if host.is_none() && !wanted.is_empty() {
@@ -149,7 +154,11 @@ impl Remote {
                 }
                 None => {
                     let host = host.clone().expect("checked above");
-                    let shared = Shared { events: self.events.clone(), next_id: self.next_id.clone(), playback: self.playback.clone() };
+                    let shared = Shared {
+                        events: self.events.clone(),
+                        next_id: self.next_id.clone(),
+                        playback: self.playback.clone(),
+                    };
                     let reopen = matches!(w.transport, RelayTransport::Web { port, .. } if released.contains(&port));
                     endpoints.push(Endpoint::start(w.clone(), s, host, shared, reopen))
                 }
@@ -170,11 +179,19 @@ impl Remote {
 
     /// Disconnect a browser; its address can't connect again until the endpoint opens again.
     pub fn kick(&self, endpoint: &str, client: u64) -> Result<(), String> {
-        let ep = self.views.read().unwrap().iter().find(|ep| ep.id == endpoint).cloned().ok_or("that endpoint isn't running")?;
+        let ep = self
+            .views
+            .read()
+            .unwrap()
+            .iter()
+            .find(|ep| ep.id == endpoint)
+            .cloned()
+            .ok_or("that endpoint isn't running")?;
         let session = ep.remove_session(client).ok_or("that browser isn't connected")?;
         ep.kicked.lock().unwrap().insert(session.ip);
         ep.end(&session);
-        ep.host.notice(6, format!("GCS relay {}: disconnected the browser at {}", ep.label, session.address));
+        ep.host
+            .notice(6, format!("GCS relay {}: disconnected the browser at {}", ep.label, session.address));
         Ok(())
     }
 }
@@ -222,7 +239,10 @@ struct Settings {
 
 impl Settings {
     fn of(e: &RelayEndpoint) -> Result<Settings, String> {
-        Ok(Settings { access: e.access, allowed: relay::parse_ips(&e.allowed_ips)? })
+        Ok(Settings {
+            access: e.access,
+            allowed: relay::parse_ips(&e.allowed_ips)?,
+        })
     }
 }
 
@@ -263,7 +283,9 @@ impl Session {
 
     /// What its folder holds now (its uploads and the files commands wrote for it).
     fn stored(&self) -> u64 {
-        std::fs::read_dir(&self.dir).map(|d| d.filter_map(|e| e.ok()?.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum()).unwrap_or(0)
+        std::fs::read_dir(&self.dir)
+            .map(|d| d.filter_map(|e| e.ok()?.metadata().ok()).filter(|m| m.is_file()).map(|m| m.len()).sum())
+            .unwrap_or(0)
     }
 
     /// Room for `more` bytes in its folder (at most [`MAX_SESSION_FILES`] in all).
@@ -352,7 +374,13 @@ impl EpShared {
             if self.wrong.fetch_add(1, Ordering::SeqCst) + 1 >= WRONG_CODES {
                 self.wrong.store(0, Ordering::SeqCst);
                 *self.code.lock().unwrap() = new_code();
-                self.host.notice(4, format!("GCS relay {}: {WRONG_CODES} wrong pairing codes, the last from {address}: the code was changed", self.label));
+                self.host.notice(
+                    4,
+                    format!(
+                        "GCS relay {}: {WRONG_CODES} wrong pairing codes, the last from {address}: the code was changed",
+                        self.label
+                    ),
+                );
             }
             return Err("That isn't the code shown on the MCS PC (SYSTEM > GCS Relay).".into());
         }
@@ -376,7 +404,10 @@ impl EpShared {
         });
         self.sessions.lock().unwrap().push(session.clone());
         log::info!("gcs relay {}: a browser paired ({:?})", self.label, self.access());
-        self.host.notice(6, format!("GCS relay {}: the browser at {address} connected ({})", self.label, access_text(self.access())));
+        self.host.notice(
+            6,
+            format!("GCS relay {}: the browser at {address} connected ({})", self.label, access_text(self.access())),
+        );
         Ok(session)
     }
 
@@ -436,7 +467,9 @@ impl Endpoint {
     /// moment (it closes on its own task): tried again for up to a second.
     fn start(config: RelayEndpoint, settings: Settings, host: Arc<dyn Host>, shared: Shared, reopen: bool) -> Endpoint {
         let Shared { events, next_id, playback } = shared;
-        let RelayTransport::Web { port, local_only } = config.transport else { unreachable!("only web endpoints start here") };
+        let RelayTransport::Web { port, local_only } = config.transport else {
+            unreachable!("only web endpoints start here")
+        };
         let label = config.transport.describe();
         let bind = || TcpListener::bind((relay::bind_ip(local_only), port)).and_then(|l| l.set_nonblocking(true).map(|()| l));
         let mut opened = bind();
@@ -455,7 +488,10 @@ impl Endpoint {
         // Each opening has its own folder: one closing never takes another's files.
         static OPENED: AtomicU64 = AtomicU64::new(0);
         let n = OPENED.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join("MCS").join("remote").join(format!("{}-{n}-{}", std::process::id(), sanitize(&config.id)));
+        let dir = std::env::temp_dir()
+            .join("MCS")
+            .join("remote")
+            .join(format!("{}-{n}-{}", std::process::id(), sanitize(&config.id)));
         let shared = Arc::new(EpShared {
             id: config.id.clone(),
             label,
@@ -479,7 +515,11 @@ impl Endpoint {
                 log::info!("gcs relay {}: open ({:?})", config.transport.describe_for_log(), config.access);
             }
             Err(e) => {
-                let text = if e.kind() == std::io::ErrorKind::AddrInUse { "that port is already in use by another program".to_string() } else { e.to_string() };
+                let text = if e.kind() == std::io::ErrorKind::AddrInUse {
+                    "that port is already in use by another program".to_string()
+                } else {
+                    e.to_string()
+                };
                 log::warn!("gcs relay {}: could not open: {text}", config.transport.describe_for_log());
                 shared.host.notice(4, format!("GCS relay {}: could not open: {text}", shared.label));
                 *shared.error.lock().unwrap() = Some(text);
@@ -502,7 +542,10 @@ impl Drop for Endpoint {
 
 /// An endpoint id as a folder name.
 fn sanitize(id: &str) -> String {
-    id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).take(40).collect()
+    id.chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+        .take(40)
+        .collect()
 }
 
 /// Six digits, from the OS's random numbers.
@@ -562,7 +605,11 @@ struct SubQueue {
 
 impl Subscriber {
     fn new(cancel: Arc<Notify>) -> Subscriber {
-        Subscriber { queue: Mutex::default(), closed: AtomicBool::new(false), cancel }
+        Subscriber {
+            queue: Mutex::default(),
+            closed: AtomicBool::new(false),
+            cancel,
+        }
     }
 
     /// Queue a frame; false once the stream is closed (it is then dropped from the list).

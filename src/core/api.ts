@@ -2,7 +2,45 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Commands } from "./generated/commands";
 import { REMOTE } from "./platform";
-import type { AskAnswer, GroupSetting, NetworkState, Service, ServiceGroup, CanConnectOptions, CanParamOpcode, CanParamValue, CanPassthroughKind, CanTransferKind, CustomTileServer, DocsFile, FtpEntryKind, GraphRequest, InspectorKey, JoystickConfig, LoopSource, Firmware, LinkConfig, LogLevel, LogicControl, LogicRule, Mission, MissionKind, PlanFile, ExportFormat, QgcVehicle, PluginCommand, PluginParamValue, PluginPermission, RelayConfig, SetupCommand, SitlOptions, StartupMark, SwitchState, TerrainSettings, TerrainUse } from "./types";
+import type {
+  AskAnswer,
+  GroupSetting,
+  NetworkState,
+  Service,
+  ServiceGroup,
+  CanConnectOptions,
+  CanParamOpcode,
+  CanParamValue,
+  CanPassthroughKind,
+  CanTransferKind,
+  CustomTileServer,
+  DocsFile,
+  FtpEntryKind,
+  GraphRequest,
+  InspectorKey,
+  JoystickConfig,
+  LoopSource,
+  Firmware,
+  LinkConfig,
+  LogLevel,
+  LogicControl,
+  LogicRule,
+  Mission,
+  MissionKind,
+  PlanFile,
+  ExportFormat,
+  QgcVehicle,
+  PluginCommand,
+  PluginParamValue,
+  PluginPermission,
+  RelayConfig,
+  SetupCommand,
+  SitlOptions,
+  StartupMark,
+  SwitchState,
+  TerrainSettings,
+  TerrainUse,
+} from "./types";
 
 type Cmd = keyof Commands;
 type Args<K extends Cmd> = Commands[K]["args"];
@@ -199,7 +237,12 @@ export const api = {
   dronecanRestart: (node: number) => call("dronecan_restart", { node }),
   /** Update a node from a file or a URL; progress in the state's `update`. */
   dronecanUpdate: (node: number, from: { path: string } | { url: string; label: string }) =>
-    call("dronecan_update", { node, path: "path" in from ? from.path : null, url: "url" in from ? from.url : null, label: "label" in from ? from.label : null }),
+    call("dronecan_update", {
+      node,
+      path: "path" in from ? from.path : null,
+      url: "url" in from ? from.url : null,
+      label: "label" in from ? from.label : null,
+    }),
   dronecanUpdateCancel: () => call("dronecan_update_cancel"),
   dronecanFindUpdate: (node: number, beta: boolean) => call("dronecan_find_update", { node, beta }),
   dronecanCheckUpdates: (on: boolean) => call("dronecan_check_updates", { on }),
@@ -214,8 +257,7 @@ export const api = {
   terrainAt: (lat: number, lon: number, fetch: boolean, purpose: TerrainUse) => call("terrain_at", { lat, lon, fetch, purpose }),
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
-  terrainRange: (west: number, south: number, east: number, north: number, level: number) =>
-    call("terrain_range", { west, south, east, north, level }),
+  terrainRange: (west: number, south: number, east: number, north: number, level: number) => call("terrain_range", { west, south, east, north, level }),
   /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
   terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */
@@ -323,8 +365,4 @@ export const PLUGIN_BASE = REMOTE
 
 /** Base URL of the custom tile protocol (Windows serves custom schemes as http://<scheme>.localhost;
  *  a web browser on another device gets them from the MCS serving it). */
-export const TILE_BASE = REMOTE
-  ? `${location.origin}/mcstile`
-  : navigator.userAgent.includes("Windows")
-    ? "http://mcstile.localhost"
-    : "mcstile://localhost";
+export const TILE_BASE = REMOTE ? `${location.origin}/mcstile` : navigator.userAgent.includes("Windows") ? "http://mcstile.localhost" : "mcstile://localhost";

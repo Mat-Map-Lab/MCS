@@ -6,7 +6,21 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// HTTP client crates. A new one used anywhere goes here too.
-const CLIENTS: &[&str] = &["ureq", "reqwest", "hyper", "hyper-util", "attohttpc", "minreq", "isahc", "curl", "surf", "ehttp", "http_req", "tauri-plugin-http", "tauri-plugin-upload"];
+const CLIENTS: &[&str] = &[
+    "ureq",
+    "reqwest",
+    "hyper",
+    "hyper-util",
+    "attohttpc",
+    "minreq",
+    "isahc",
+    "curl",
+    "surf",
+    "ehttp",
+    "http_req",
+    "tauri-plugin-http",
+    "tauri-plugin-upload",
+];
 
 /// The one exception: the app's web endpoint (SYSTEM > GCS Relay > Web browser) serves HTTP with
 /// hyper. The app may depend on hyper and hyper-util without their client side (no default
@@ -16,11 +30,16 @@ const SERVER_ONLY: &[&str] = &["hyper", "hyper-util"];
 fn server_only_dependency(path: &Path, root: &Path, toml: &str, dep: &str) -> bool {
     path == root.join("Cargo.toml")
         && SERVER_ONLY.contains(&dep)
-        && toml.lines().find(|l| l.trim_start().starts_with(&format!("{dep} ="))).is_some_and(|l| l.contains("default-features = false") && !l.contains("client"))
+        && toml
+            .lines()
+            .find(|l| l.trim_start().starts_with(&format!("{dep} =")))
+            .is_some_and(|l| l.contains("default-features = false") && !l.contains("client"))
 }
 
 fn server_only_use(path: &Path, root: &Path, text: &str, client: &str) -> bool {
-    path.starts_with(root.join("src").join("remote")) && SERVER_ONLY.iter().any(|s| s.replace('-', "_") == client) && !text.contains(&format!("{client}::client"))
+    path.starts_with(root.join("src").join("remote"))
+        && SERVER_ONLY.iter().any(|s| s.replace('-', "_") == client)
+        && !text.contains(&format!("{client}::client"))
 }
 
 fn workspace() -> PathBuf {
@@ -48,7 +67,11 @@ fn dependencies(toml: &str) -> Vec<String> {
     let mut in_deps = false;
     for line in toml.lines().map(str::trim) {
         if line.starts_with('[') {
-            in_deps = line.trim_matches(['[', ']']).split('.').next_back().is_some_and(|t| t.ends_with("dependencies"));
+            in_deps = line
+                .trim_matches(['[', ']'])
+                .split('.')
+                .next_back()
+                .is_some_and(|t| t.ends_with("dependencies"));
             // `[dependencies.foo]`
             if let Some(name) = line.trim_matches(['[', ']']).split_once("dependencies.").map(|(_, n)| n.to_string()) {
                 deps.push(name);
@@ -73,7 +96,12 @@ fn only_the_gate_has_an_http_client() {
     let gate = root.join("crates").join("mcs-net");
     let mut all = Vec::new();
     files(&root, &mut all);
-    assert!(all.iter().any(|p| p.ends_with("crates/mcs-map/src/tiles.rs") || p.ends_with("crates\\mcs-map\\src\\tiles.rs")), "the scan found no sources under {}", root.display());
+    assert!(
+        all.iter()
+            .any(|p| p.ends_with("crates/mcs-map/src/tiles.rs") || p.ends_with("crates\\mcs-map\\src\\tiles.rs")),
+        "the scan found no sources under {}",
+        root.display()
+    );
 
     let mut wrong = Vec::new();
     for path in &all {

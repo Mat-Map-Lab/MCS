@@ -87,7 +87,12 @@ const FIRST_WEB_PORT = 14600;
 function freePort(kind: "udpServer" | "tcpServer" | "web", endpoints: RelayEndpoint[]): number {
   const tcp = (k: RelayKind) => k === "tcpServer" || k === "web";
   const same = (k: RelayKind) => (kind === "udpServer" ? k === "udpServer" : tcp(k));
-  const used = new Set(endpoints.map((e) => e.transport).filter((t) => same(t.kind)).map((t) => (t as { port: number }).port));
+  const used = new Set(
+    endpoints
+      .map((e) => e.transport)
+      .filter((t) => same(t.kind))
+      .map((t) => (t as { port: number }).port),
+  );
   let port = kind === "web" ? FIRST_WEB_PORT : FIRST_SERVER_PORT;
   while (used.has(port)) port++;
   return port;
@@ -137,7 +142,8 @@ export function webAddress(t: { port: number; localOnly: boolean }, pc?: string)
 export function howToConnect(t: RelayTransport): string {
   switch (t.kind) {
     case "udpServer":
-      if (t.localOnly) return `On this PC, connect by UDP to 127.0.0.1, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
+      if (t.localOnly)
+        return `On this PC, connect by UDP to 127.0.0.1, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
       return `On the other PC, connect by UDP to this PC's address, port ${t.port} (Mission Planner: UDPCl). It shows up below once it sends its first heartbeat.`;
     case "udpClient":
       return `MCS sends to that address; the ground station there listens for UDP on port ${t.port} (Mission Planner: UDP, port ${t.port}).`;

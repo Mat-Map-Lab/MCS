@@ -20,8 +20,7 @@ export const PLANNER: boolean = WEB && !DEMO;
  *  narrow the window (a vertical monitor with display scaling can be under 768 px). Never true in
  *  the desktop app. */
 export const PHONE: boolean =
-  PLANNER && typeof matchMedia === "function" &&
-  matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+  PLANNER && typeof matchMedia === "function" && matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
 
 /** A web browser showing another PC's MCS (SYSTEM > GCS Relay > Web browser): the desktop build,
  *  served by that MCS as remote.html, its Tauri calls carried over HTTP (src/remote/boot.ts). Set

@@ -32,7 +32,15 @@ pub fn need(cmd: &str) -> Option<Need> {
     Some(match cmd {
         // The link and the vehicle.
         "list_ports" | "link_status" | "get_modes" | "modes_for" | "mavlink_inspector" | "named_values" | "watch_sources" => Watch,
-        "connect" | "disconnect" | "stop_reconnecting" | "arm" | "set_mode" | "rtl" | "set_mission_current" | "run_prearm_checks" | "send_command"
+        "connect"
+        | "disconnect"
+        | "stop_reconnecting"
+        | "arm"
+        | "set_mode"
+        | "rtl"
+        | "set_mission_current"
+        | "run_prearm_checks"
+        | "send_command"
         | "setup_command" => Control,
         // Live graphs (a rate asked of the vehicle: Control only; Monitor's is dropped).
         "graph_samples" => Read,
@@ -56,8 +64,18 @@ pub fn need(cmd: &str) -> Option<Need> {
         "param_docs_download" | "param_docs_import" | "param_docs_remove" => Host,
         // DroneCAN: its session talks to the bus.
         "dronecan_state" | "dronecan_inspector" | "dronecan_stats" | "dronecan_message_types" => Watch,
-        "dronecan_connect" | "dronecan_disconnect" | "dronecan_inspect" | "dronecan_set_filter" | "dronecan_params_read" | "dronecan_params_cancel"
-        | "dronecan_param_set" | "dronecan_param_opcode" | "dronecan_restart" | "dronecan_update" | "dronecan_update_cancel" | "dronecan_find_update"
+        "dronecan_connect"
+        | "dronecan_disconnect"
+        | "dronecan_inspect"
+        | "dronecan_set_filter"
+        | "dronecan_params_read"
+        | "dronecan_params_cancel"
+        | "dronecan_param_set"
+        | "dronecan_param_opcode"
+        | "dronecan_restart"
+        | "dronecan_update"
+        | "dronecan_update_cancel"
+        | "dronecan_find_update"
         | "dronecan_check_updates" => Control,
         // A passthrough opens a TCP port on this PC.
         "dronecan_passthrough_start" | "dronecan_passthrough_stop" => Host,
@@ -82,18 +100,38 @@ pub fn need(cmd: &str) -> Option<Need> {
         "joystick_set_config" | "joystick_start" | "joystick_stop" => Host,
         // Plugins: shown and run; installed and set up on the PC.
         "plugins_list" | "plugin_services" => Watch,
-        "plugin_run" | "plugin_cancel" | "plugin_page_command" | "plugin_service_start" | "plugin_service_stop" | "plugins_mission" | "plugin_page_to_service"
+        "plugin_run"
+        | "plugin_cancel"
+        | "plugin_page_command"
+        | "plugin_service_start"
+        | "plugin_service_stop"
+        | "plugins_mission"
+        | "plugin_page_to_service"
         | "plugin_marker_moved" => Control,
-        "plugins_folder" | "plugin_add" | "plugin_remove" | "plugin_set_enabled" | "plugin_set_values" | "plugin_set_granted" | "plugin_set_autostart"
-        | "plugin_set_send_without_asking" | "plugin_set_send_without_asking_armed" => Host,
+        "plugins_folder"
+        | "plugin_add"
+        | "plugin_remove"
+        | "plugin_set_enabled"
+        | "plugin_set_values"
+        | "plugin_set_granted"
+        | "plugin_set_autostart"
+        | "plugin_set_send_without_asking"
+        | "plugin_set_send_without_asking_armed" => Host,
         // Telemetry logs: playback is shared (everyone sees the log played); recording is the PC's.
         "tlog_state" => Watch,
         "tlog_set_playing" | "tlog_seek" | "tlog_set_speed" => Control,
         "set_tlog_recording" => Host,
         // LOG REVIEW: a log the browser sent.
         // LOG REVIEW: one open log, the PC's (a browser's would mix with it): on the PC only.
-        "review_open" | "review_close" | "review_series" | "review_fit" | "review_param_docs" | "review_link_tlog" | "review_field_docs"
-        | "review_startup_file" | "review_find_tlogs" => Host,
+        "review_open"
+        | "review_close"
+        | "review_series"
+        | "review_fit"
+        | "review_param_docs"
+        | "review_link_tlog"
+        | "review_field_docs"
+        | "review_startup_file"
+        | "review_find_tlogs" => Host,
         // Tauri's own: the version for About. Dialogs, events and links are the browser's.
         "plugin:app|version" | "plugin:app|name" | "plugin:app|tauri_version" => Watch,
         _ => return None,
@@ -105,9 +143,7 @@ pub fn refusal(cmd: &str, access: RelayAccess) -> Option<String> {
     match (need(cmd), access) {
         (None, _) => Some(format!("{cmd} can't be run from a web browser")),
         (Some(Need::Host), _) => Some("that is set on the MCS PC itself, not from a web browser".into()),
-        (Some(Need::Control), RelayAccess::Monitor) => {
-            Some("this browser may only watch (SYSTEM > GCS Relay on the MCS PC gives it full control)".into())
-        }
+        (Some(Need::Control), RelayAccess::Monitor) => Some("this browser may only watch (SYSTEM > GCS Relay on the MCS PC gives it full control)".into()),
         _ => None,
     }
 }
@@ -138,11 +174,36 @@ pub fn without_the_link(cmd: &str) -> bool {
 }
 
 const WITHOUT_THE_LINK: &[&str] = &[
-    "list_ports", "watch_sources", "text_file_read", "text_file_write", "map_cache_dir", "chart_status", "loop_status", "tile_policy",
-    "terrain_elevations", "terrain_at", "terrain_range", "terrain_range_around", "net_status", "net_overview", "param_meta",
-    "param_docs_catalog", "param_docs_export", "params_load_file", "params_save_file", "mission_catalog", "kml_load_file",
-    "plan_load_file", "plan_save_file", "plan_export", "mission_save_file", "plan_files_existing", "sitl_frames", "startup_screen",
-    "plugins_list", "joystick_preset",
+    "list_ports",
+    "watch_sources",
+    "text_file_read",
+    "text_file_write",
+    "map_cache_dir",
+    "chart_status",
+    "loop_status",
+    "tile_policy",
+    "terrain_elevations",
+    "terrain_at",
+    "terrain_range",
+    "terrain_range_around",
+    "net_status",
+    "net_overview",
+    "param_meta",
+    "param_docs_catalog",
+    "param_docs_export",
+    "params_load_file",
+    "params_save_file",
+    "mission_catalog",
+    "kml_load_file",
+    "plan_load_file",
+    "plan_save_file",
+    "plan_export",
+    "mission_save_file",
+    "plan_files_existing",
+    "sitl_frames",
+    "startup_screen",
+    "plugins_list",
+    "joystick_preset",
 ];
 
 /// The arguments of `cmd` that name files on this PC: a browser may only name its own folder's
@@ -217,7 +278,11 @@ mod tests {
             if !matches!(need(cmd), Some(Need::Watch | Need::Control | Need::Read)) {
                 continue;
             }
-            for (arg, ty) in args.split(';').filter_map(|a| a.split_once(':')).map(|(a, t)| (a.trim().trim_end_matches('?'), t.trim())) {
+            for (arg, ty) in args
+                .split(';')
+                .filter_map(|a| a.split_once(':'))
+                .map(|(a, t)| (a.trim().trim_end_matches('?'), t.trim()))
+            {
                 // Files are named by strings (a type such as LoopSource isn't one).
                 let text = ty.starts_with("string") || ty.starts_with("Array<string>");
                 if text && pathlike(arg) && !on_vehicle(cmd, arg) && !path_args(cmd).contains(&arg) {
@@ -225,12 +290,22 @@ mod tests {
                 }
             }
         }
-        assert!(wrong.is_empty(), "confine these to the browser's folder (path_args), or make the command Host: {wrong:?}");
+        assert!(
+            wrong.is_empty(),
+            "confine these to the browser's folder (path_args), or make the command Host: {wrong:?}"
+        );
     }
 
     #[test]
     fn file_commands_name_their_path_arguments() {
-        for cmd in ["plan_load_file", "plan_save_file", "text_file_write", "ftp_download", "ftp_upload", "review_open"] {
+        for cmd in [
+            "plan_load_file",
+            "plan_save_file",
+            "text_file_write",
+            "ftp_download",
+            "ftp_upload",
+            "review_open",
+        ] {
             assert!(!path_args(cmd).is_empty(), "{cmd}");
         }
     }
@@ -238,7 +313,11 @@ mod tests {
     #[test]
     fn a_browser_never_picks_a_program_for_the_pc_to_run() {
         let sitl = |custom: Value, extra: &str| serde_json::json!({ "options": { "vehicle": "plane", "customBinary": custom, "extraArgs": extra } });
-        assert_eq!(refused_args("sitl_start", &sitl(Value::Null, "")), None, "the downloaded SITL: fine with control");
+        assert_eq!(
+            refused_args("sitl_start", &sitl(Value::Null, "")),
+            None,
+            "the downloaded SITL: fine with control"
+        );
         assert!(refused_args("sitl_start", &sitl("C:\\tmp\\x.exe".into(), "")).is_some());
         assert!(refused_args("sitl_start", &sitl(Value::Null, "--defaults C:\\secret.parm")).is_some());
         assert_eq!(refused_args("arm", &serde_json::json!({})), None);

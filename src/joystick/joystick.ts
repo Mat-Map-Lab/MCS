@@ -27,11 +27,16 @@ export type Setups = Partial<Record<JoystickPreset, JoystickConfig>>;
 /** Which setup a firmware uses (null: no joystick for it yet). */
 export function presetOf(firmware: Firmware | undefined): JoystickPreset | null {
   switch (firmware) {
-    case "ArduPlane": return "plane";
-    case "ArduCopter": return "copter";
-    case "ArduRover": return "rover";
-    case "ArduSub": return "sub";
-    default: return null;
+    case "ArduPlane":
+      return "plane";
+    case "ArduCopter":
+      return "copter";
+    case "ArduRover":
+      return "rover";
+    case "ArduSub":
+      return "sub";
+    default:
+      return null;
   }
 }
 
@@ -54,7 +59,8 @@ export const FIRMWARE_OF: Record<JoystickPreset, Firmware> = { plane: "ArduPlane
 function askDefault(p: JoystickPreset) {
   if (defaults.get()[p] || asking.has(p)) return;
   asking.add(p);
-  api.joystickPreset(FIRMWARE_OF[p])
+  api
+    .joystickPreset(FIRMWARE_OF[p])
     .then((c) => c && defaults.set({ ...defaults.get(), [p]: c }))
     .catch(() => {})
     .finally(() => asking.delete(p));
@@ -72,8 +78,13 @@ export function setupFor(p: JoystickPreset): JoystickConfig | null {
 /** A saved setup MCS can read (a profile can import anything): one that isn't is ignored, so MCS
  *  starts from its default instead of failing. */
 function wellFormed(c: JoystickConfig): boolean {
-  return typeof c === "object" && c !== null && Array.isArray(c.axes) && Array.isArray(c.buttons)
-    && c.axes.every((b) => typeof b === "object" && b !== null && typeof b.target === "object" && b.target !== null);
+  return (
+    typeof c === "object" &&
+    c !== null &&
+    Array.isArray(c.axes) &&
+    Array.isArray(c.buttons) &&
+    c.axes.every((b) => typeof b === "object" && b !== null && typeof b.target === "object" && b.target !== null)
+  );
 }
 
 /** Whether the user changed the setup (else it is MCS's default). */
@@ -208,7 +219,8 @@ export async function startJoystick(sysid: number): Promise<void> {
   // A mode channel MCS couldn't read can't be checked against the sticks (an unanswered read
   // looks like a missing parameter): refused, not assumed clear.
   const modeParam = MODE_CHANNEL_PARAM[p];
-  if (modeParam && autopilotParamValue(modeParam) === undefined) throw new Error(`the vehicle didn't send ${modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again`);
+  if (modeParam && autopilotParamValue(modeParam) === undefined)
+    throw new Error(`the vehicle didn't send ${modeParam} (its flight mode channel), so MCS can't check the sticks stay off it: try again`);
   const { problems } = await import("./checks").then((m) => m.vehicleChecks(p, c, autopilotParamValue));
   const blocking = problems.find((x) => x.level === "error");
   if (blocking) throw new Error(blocking.text);
