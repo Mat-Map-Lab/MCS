@@ -1,7 +1,8 @@
 # Web demo
 
+<!-- prettier-ignore -->
 Try MCS in your browser, with nothing to install and no vehicle:
-**[open the web demo](/demo/){target="_self"}**.
+**[open the web demo](../demo/){target="_self"}**.
 
 It is MCS's own UI, the same code as the latest release of the desktop app, connected to a
 simulated plane instead of a real vehicle. The plane is already flying a mission over Meigs
@@ -17,14 +18,14 @@ Field in Chicago when the page opens. Everything it reports is made up.
 - **PLAN:** edit the mission, **Read** it from the plane and **Write** it back; the plane flies
   what you write. **Load** and **Save** `.waypoints` files as in the
   [web planner](/guide/web-planner).
-- **VEHICLE:** read the plane's parameters (a few dozen, with descriptions), change them, and see
-  the setup pages.
+- **VEHICLE:** read the plane's parameters (a few dozen, with descriptions), change them, and
+  see the setup pages.
 - **SIMULATION:** the same screen as in the desktop app, running the demo plane instead of
   ArduPilot's simulator. Click the Start Position map, pick a heading and a speed-up, and
   **Restart**: the plane is on the ground there, disarmed. Arm it in Auto and it takes off and
   flies its mission. **Reset parameters** also clears its mission, fence and rally points.
   Plane only: the other vehicles need the desktop app.
-- **LAYOUT** and **SYSTEM › Settings:** your own screens, panels and tabs, units and theme.
+- **SETTINGS:** the HUD and Actions tab editors, profiles, units and theme.
 
 The simulation is simple kinematics, not a flight model, so don't judge a mission's flying by
 it: for that, use ArduPilot's own simulator (SITL) on the **SIMULATION** screen of the
@@ -38,9 +39,9 @@ A real vehicle (serial, UDP, TCP), ArduPilot's simulator (SITL), calibrations, m
 DroneCAN, MAVFTP, flight log review, telemetry logs, spoken alerts, a joystick, the GCS relay,
 online services, buttons and switches, logic functions, plugins, Google and Bing maps, weather
 radar and the terrain overlay. The demo still lists them, so you can see what the desktop app has:
-**SYSTEM** shows Buttons & Switches, Logic Functions, GCS Relay, Online services and Plugins,
-**VEHICLE** shows DroneCAN / UAVCAN, MAVFTP, the calibration pages and Motor Test, **LOG REVIEW**
-is in the top menu, **SYSTEM › Settings** names the desktop app's other settings, the add-panel
+**SETTINGS** shows Buttons & Switches, Logic Functions, GCS Relay, Online services and Plugins,
+**VEHICLE** shows DroneCAN / UAVCAN, MAVFTP, the calibration pages and Motor Test, **REVIEW**
+is in the top menu, **SETTINGS › General** names the desktop app's other settings, the add-panel
 menu lists the Telemetry Logs, Logic Controls, Joystick and MAVLink Inspector panels, and the
 map menus list Google and Bing (and Hybrid), IEM and NOAA radar and the Terrain overlay. Each is
-marked **Not available in web demo**, and the demo says so if you try one.
+marked **Not available in the web demo**, and the demo says so if you try one.

@@ -11,18 +11,74 @@ import { referenceReadouts } from "./readoutReference";
  *  computed from the result, as Rust does (unless the override gives them). */
 export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
   const v = {
-    sysid: 1, compid: 1, firmware: "ArduPlane", mavType: 1, vehicleClass: "plane", firmwareVersion: null, board: null,
-    armed: false, modeNum: 10, modeName: "Auto", systemStatus: 4, connected: true, msSinceHeartbeat: 100,
-    roll: 0, pitch: 0, yaw: 0,
-    lat: 41.87, lon: -87.61, hasPosition: true, altMsl: 200, altRel: 100, heading: 90,
-    groundspeed: 20, airspeed: 21, airspeedSource: null, airspeedSensorFitted: false, syntheticAirspeed: null, tecsAirspeed: null, climb: 0, throttle: 50,
-    wpDist: 300, navBearing: 90, targetBearing: 90, xtrackError: 0, altError: 0, aspdError: 0, currentWp: 1, home: null,
-    gpsFix: 3, gpsSats: 12, gpsHdop: 0.8,
-    batteryVoltage: 12.6, batteryCurrent: 1.5, batteryRemaining: 80,
-    packetsReceived: 0, packetsLost: 0, linkQuality: 100,
-    prearmOk: true, outputsActive: true, ekf: null, vibration: null, radio: null, wind: null, aoa: null, ssa: null,
-    rcChannels: [], servoOutputs: [], fenceBreached: null, lastWpReached: null, landedState: null, terrain: null, terrainSupply: null,
-    batteries: [], magField: [], accelCal: null, magCal: [], sources: {},
+    sysid: 1,
+    compid: 1,
+    firmware: "ArduPlane",
+    mavType: 1,
+    vehicleClass: "plane",
+    firmwareVersion: null,
+    board: null,
+    armed: false,
+    modeNum: 10,
+    modeName: "Auto",
+    systemStatus: 4,
+    connected: true,
+    msSinceHeartbeat: 100,
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+    lat: 41.87,
+    lon: -87.61,
+    hasPosition: true,
+    altMsl: 200,
+    altRel: 100,
+    heading: 90,
+    groundspeed: 20,
+    airspeed: 21,
+    airspeedSource: null,
+    airspeedSensorFitted: false,
+    syntheticAirspeed: null,
+    tecsAirspeed: null,
+    climb: 0,
+    throttle: 50,
+    wpDist: 300,
+    navBearing: 90,
+    targetBearing: 90,
+    xtrackError: 0,
+    altError: 0,
+    aspdError: 0,
+    currentWp: 1,
+    home: null,
+    gpsFix: 3,
+    gpsSats: 12,
+    gpsHdop: 0.8,
+    batteryVoltage: 12.6,
+    batteryCurrent: 1.5,
+    batteryRemaining: 80,
+    packetsReceived: 0,
+    packetsLost: 0,
+    linkQuality: 100,
+    prearmOk: true,
+    prearmEnabled: true,
+    outputsActive: true,
+    ekf: null,
+    vibration: null,
+    radio: null,
+    wind: null,
+    aoa: null,
+    ssa: null,
+    rcChannels: [],
+    servoOutputs: [],
+    fenceBreached: null,
+    lastWpReached: null,
+    landedState: null,
+    terrain: null,
+    terrainSupply: null,
+    batteries: [],
+    magField: [],
+    accelCal: null,
+    magCal: [],
+    sources: {},
     ...over,
   } as VehicleState;
   return over.readouts ? v : { ...v, readouts: referenceReadouts(v) };
@@ -38,7 +94,17 @@ export const act = (kind: ActionKind, params: Action["params"], when: Action["wh
 
 /** A button / switch (no actions of its own unless given). */
 export const control = (id: string, name: string, type: LogicControl["type"], over: Partial<LogicControl> = {}): LogicControl => ({
-  id, name, type, actions: [], offActions: [], confirm: "double", holdMs: 3000, revertOnRefusal: false, allowArmed: true, color: null, ...over,
+  id,
+  name,
+  type,
+  actions: [],
+  offActions: [],
+  confirm: "double",
+  holdMs: 3000,
+  revertOnRefusal: false,
+  allowArmed: true,
+  color: null,
+  ...over,
 });
 
 export function rule(over: Partial<LogicRule> & Pick<LogicRule, "conditions" | "actions">): LogicRule {
@@ -75,7 +141,8 @@ export async function startApp(
       calls.push({ cmd, args: a });
       const custom = opts.reply?.(cmd, a);
       if (custom !== undefined) return custom;
-      if (cmd === "link_status") return { link: 1, connected: opts.connected ?? true, description: "mock", error: null, playback: opts.playback ?? false, reconnecting: false };
+      if (cmd === "link_status")
+        return { link: 1, connected: opts.connected ?? true, description: "mock", error: null, playback: opts.playback ?? false, reconnecting: false };
       if (cmd === "logic_state") return { rules: [], controls: [], state: logicState(), stored: true, ...opts.logic };
       return null;
     },
@@ -99,8 +166,7 @@ export async function startApp(
   /** What the Rust logic engine sends (the "logic" event). */
   const sendLogic = (e: LogicEvent) => emit("logic", e);
   /** Commands the UI sent (anything but the event plumbing and status reads). */
-  const commands = () =>
-    calls.filter((c) => !c.cmd.startsWith("plugin:") && !["link_status", "logic_state", "logic_select_vehicle"].includes(c.cmd));
+  const commands = () => calls.filter((c) => !c.cmd.startsWith("plugin:") && !["link_status", "logic_state", "logic_select_vehicle"].includes(c.cmd));
   return { calls, commands, engine, telemetry, sendTelemetry, sendLogic, emit };
 }
 

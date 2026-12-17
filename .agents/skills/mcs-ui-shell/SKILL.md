@@ -9,8 +9,8 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
 
 - **Screens (`shell/screens.ts`, setting `screens.v1`):** the top menu is a list of
   workspace screens (DATA, PLAN, SIMULATION and screens the user adds with "+": a copy of a screen, or the
-  DATA / PLAN / SIMULATION / empty template) and built-in pages (VEHICLE: talks to the vehicle; SYSTEM: this PC only; LAYOUT: locked,
-  drawn with 🔒, special-cased in App). The screen buttons scroll sideways in their own
+  DATA / PLAN / SIMULATION / empty template) and built-in pages (VEHICLE, REVIEW, SETTINGS: drawn with 🔒,
+  special-cased in App). The screen buttons scroll sideways in their own
   strip when they don't fit (wheel, ‹ › arrows at an edge with more past it, ▾ lists all); +, ▾, RESET SCREENS stay
   outside it, always visible. Drag screen buttons to reorder. Right-click a screen:
   rename, icon, duplicate, delete (user screens), hide (built-ins; + menu shows them again), reset
@@ -18,15 +18,16 @@ The top menu, the dockable panels (modules) and their copies. Windows and pop-ou
   `WorkspaceDef.resettable`). A screen's layout is saved under
   its workspace id (`workspaceIdOf`: DATA is "flightData", as before). User screens mount on
   first visit. The Logic "Switch screen" action lists the screens live (`SCREEN_CHOICES()`).
-  Resets name what they reset: "⟲ RESET SCREENS" at the end of the screen buttons (emergency, two
-  clicks: built-in screens all shown, default names, default order ahead of user screens; DATA /
-  PLAN layouts to default, their pop-outs closed; user screens are never touched); "Reset <SCREEN> layout" in the window menu,
-  ⚙ menu and screen right-click menu; "Reset HUD" on LAYOUT; ⚙ > "Reset all UI…" (`resetAllUi`:
-  deletes user screens and panel-copy settings, built-ins + DATA / PLAN layouts to default; keeps
-  units, HUD, logic functions, param groups, data folder).
+  Resets name what they reset: "⟲ RESET SCREENS" at the end of the screen buttons (built-in
+  screens and their layouts to default; user screens are never touched); "Reset <SCREEN> layout" in the window menu,
+  ⚙ menu and screen right-click menu; "Reset HUD" on its editor; ⚙ > "Reset all UI…" (`resetAllUi`).
+- **Setup pages** (`shell/SetupScreen.tsx`): VEHICLE (`VehicleView.tsx`) is the aircraft, SETTINGS (not
+  "SETUP": Mission Planner's is the vehicle's)
+  (`SystemView.tsx`) this program: never mixed (user requirement). A page is an entry in a group named for
+  the user's task, with `keywords` for Find.
 - **Adding a module (panel):** create `src/panels/<name>/`, add one entry to `MODULES` in
   `panels/registry.ts` with its `home` (data / plan / vehicle / system / sim / debug: its add-panel menu column).
-  Every workspace screen offers every module (LOG REVIEW: `LOG_PANELS` only). Ids are
+  Every workspace screen offers every module (REVIEW: `LOG_PANELS` only). Ids are
   global and saved in layouts: to rename one, add the old id to `MODULE_ID_ALIASES`. Default layouts use `addModule()`: titles come from the
   registry. `resizePriority`: high (maps) / low (HUD) on window resizes.
 - **Adding panels / copies (`panels/instances.ts`):** the window menu (tab-bar ▾ or right-click)

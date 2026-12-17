@@ -6,8 +6,31 @@ import { describe, expect, it } from "vitest";
 import { SUNLIGHT_THEME, THEME_VARS, themeFromText, themeToText } from "./theme";
 
 const NAMES = [
-  "bg", "bg-panel", "bg-raised", "bg-input", "bg-bar", "topbar-top", "topbar-bottom", "text", "text-muted", "border",
-  "row-line", "accent", "accent-dim", "danger", "danger-dim", "danger-text", "warn", "jump", "loiter", "survey", "chip", "led-off", "connect-bg", "disconnect-bg",
+  "bg",
+  "bg-panel",
+  "bg-raised",
+  "bg-input",
+  "bg-bar",
+  "topbar-top",
+  "topbar-bottom",
+  "text",
+  "text-muted",
+  "border",
+  "row-line",
+  "accent",
+  "accent-dim",
+  "danger",
+  "danger-dim",
+  "danger-text",
+  "warn",
+  "mcs-accent",
+  "jump",
+  "loiter",
+  "survey",
+  "chip",
+  "led-off",
+  "connect-bg",
+  "disconnect-bg",
 ];
 
 /** A theme file as MCS wrote it (format version 1): every color, none at its default. */
@@ -42,12 +65,13 @@ describe("theme names never change", () => {
   it("a version 1 theme file reads with every color, and writes back the same", () => {
     const t = themeFromText(V1_FILE);
     expect(t).toMatchObject({ name: "Field", scheme: "light", fontSize: 15 });
-    // Colors added since the file was written ("jump", "loiter", "survey", "danger-text") come from the built-in of its scheme.
+    // Colors added since the file was written ("jump", "loiter", "survey", "danger-text", "mcs-accent") come from the built-in of its scheme.
     const added = {
       jump: SUNLIGHT_THEME.colors.jump,
       loiter: SUNLIGHT_THEME.colors.loiter,
       survey: SUNLIGHT_THEME.colors.survey,
       "danger-text": SUNLIGHT_THEME.colors["danger-text"],
+      "mcs-accent": SUNLIGHT_THEME.colors["mcs-accent"],
     };
     expect(t.colors).toEqual({ ...JSON.parse(V1_FILE).theme.colors, ...added });
     const file = JSON.parse(V1_FILE);

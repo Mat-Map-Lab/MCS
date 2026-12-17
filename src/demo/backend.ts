@@ -20,8 +20,7 @@ type Handlers = { [K in Cmd]?: (args: Commands[K]["args"]) => Promise<Commands[K
 
 const send = <K extends keyof Events>(name: K, payload: Events[K]) => void emit(name, payload);
 const say = (text: string, severity = 6) => send("status-text", statusText(text, severity));
-const ack = (command: string, accepted: boolean, result = accepted ? "ACCEPTED" : "DENIED") =>
-  send("command-ack", { sysid: SYSID, command, result, accepted });
+const ack = (command: string, accepted: boolean, result = accepted ? "ACCEPTED" : "DENIED") => send("command-ack", { sysid: SYSID, command, result, accepted });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const plane = new DemoPlane(say);
@@ -113,8 +112,12 @@ async function transfer(op: "download" | "upload", kind: MissionKind, total: num
 }
 
 const ACK_NAMES: Record<number, string> = {
-  20: "NAV_RETURN_TO_LAUNCH", 176: "DO_SET_MODE", 178: "DO_CHANGE_SPEED", 246: "PREFLIGHT_REBOOT_SHUTDOWN",
-  300: "MISSION_START", 400: "COMPONENT_ARM_DISARM",
+  20: "NAV_RETURN_TO_LAUNCH",
+  176: "DO_SET_MODE",
+  178: "DO_CHANGE_SPEED",
+  246: "PREFLIGHT_REBOOT_SHUTDOWN",
+  300: "MISSION_START",
+  400: "COMPONENT_ARM_DISARM",
 };
 
 function setMode(sysid: number, mode: number) {
@@ -208,7 +211,7 @@ const handlers: Handlers = {
   },
 
   // The Actions tab's Reboot Vehicle (the VEHICLE pages' calibrations and motor test are marked
-  // "Not available in web demo": the pretend plane has no sensors to calibrate, no motors to spin).
+  // "Not available in the web demo": the pretend plane has no sensors to calibrate, no motors to spin).
   setup_command: ({ sysid, command }) => {
     if (command.kind === "motorTest" || command.kind === "motorTestStop") throw "Motor test is not available in the web demo: it needs the MCS desktop app";
     if (command.kind !== "reboot") throw "Calibration is not available in the web demo: it needs the MCS desktop app";
@@ -265,13 +268,22 @@ const handlers: Handlers = {
     if (o.vehicle !== "plane") throw "the web demo simulates a plane only: pick Plane, or use the desktop app for the others";
     const sitl = (ev: Events["sitl-event"]) => send("sitl-event", ev);
     sitl({ kind: "status", message: "Preparing the demo plane", progress: null });
-    const ground = o.homeAlt ?? (await terrainAt(o.homeLat, o.homeLon, true).then((t) => t.elevation).catch(() => null)) ?? 0;
+    const ground =
+      o.homeAlt ??
+      (await terrainAt(o.homeLat, o.homeLon, true)
+        .then((t) => t.elevation)
+        .catch(() => null)) ??
+      0;
     await sleep(300);
     if (o.wipe) resetParams();
     plane.restart({ lat: o.homeLat, lon: o.homeLon, alt: ground }, o.heading, o.wipe);
     speedup = Math.max(1, o.speedup);
     running = true;
-    sitl({ kind: "started", pid: 1000 + Math.floor(Math.random() * 30000), command: `demo plane at ${o.homeLat.toFixed(6)}, ${o.homeLon.toFixed(6)}, ${ground.toFixed(0)} m, heading ${o.heading}°, ${speedup}× speed${o.wipe ? ", parameters reset" : ""}` });
+    sitl({
+      kind: "started",
+      pid: 1000 + Math.floor(Math.random() * 30000),
+      command: `demo plane at ${o.homeLat.toFixed(6)}, ${o.homeLon.toFixed(6)}, ${ground.toFixed(0)} m, heading ${o.heading}°, ${speedup}× speed${o.wipe ? ", parameters reset" : ""}`,
+    });
     if (!link.connected) setConnected(true);
     else say("ArduPlane V4.6.2 (demo)");
   },

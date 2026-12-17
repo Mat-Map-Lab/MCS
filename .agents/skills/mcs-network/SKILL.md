@@ -1,6 +1,6 @@
 ---
 name: mcs-network
-description: "Use when code reaches outside the PC (an HTTP download, a new service or host), or when changing online mode: the state (Online / Mirrors only / Offline), groups and their On / Ask / Off, mirrors, the proxy, metered connections, the administrator's policy, the status indicator, SYSTEM > Online services, the WebView's CSP or outside links."
+description: "Use when code reaches outside the PC (an HTTP download, a new service or host), or when changing online mode: the state (Online / Mirrors only / Offline), groups and their On / Ask / Off, mirrors, the proxy, metered connections, the administrator's policy, the status indicator, SETTINGS > Online services, the WebView's CSP or outside links."
 ---
 
 # Outside requests (RFC #148)
@@ -39,7 +39,7 @@ description: "Use when code reaches outside the PC (an HTTP download, a new serv
 ## UI
 - The app wiring is `src-tauri/src/net.rs`; the UI reads it through `src/core/network.ts`. The
   state's editor and a group's editor are in `src/system/netSettings.tsx`, used by the top bar's
-  indicator and SYSTEM > Online services (the maps have no switch of their own; the web planner
+  indicator and SETTINGS > Online services (the maps have no switch of their own; the web planner
   always downloads terrain). That page also holds Google / Bing (their groups), the user's tile
   servers (`src/system/TileServersEditor.tsx`) and the parameter dictionaries, whose downloads
   say why while blocked (`useDownloadsBlocked`).

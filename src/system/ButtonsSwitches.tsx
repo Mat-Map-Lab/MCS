@@ -76,14 +76,22 @@ export function ButtonsSwitches() {
         </div>
         {controls.map((c) => (
           <button key={c.id} className={`logic-list-item ${sel?.id === c.id ? "selected" : ""}`} onClick={() => setSelId(c.id)}>
-            <span className={`logic-control-kind ${c.type}`} title={c.type === "button" ? "Button" : "Switch"}>{c.type === "button" ? "▣" : "◉"}</span>
+            <span className={`logic-control-kind ${c.type}`} title={c.type === "button" ? "Button" : "Switch"}>
+              {c.type === "button" ? "▣" : "◉"}
+            </span>
             <span className="logic-list-name">{c.name || "(unnamed)"}</span>
           </button>
         ))}
         <div className="logic-list-buttons">
-          <button className="primary" onClick={() => addNew("button")} title="Runs its actions each time it is pressed">＋ Button</button>
-          <button onClick={() => addNew("switch")} title="Stays on or off: actions for turning on, and for turning off">＋ Switch</button>
-          <button onClick={() => setShowTemplates(!showTemplates)} className={showTemplates ? "active" : ""}>Examples…</button>
+          <button className="primary" onClick={() => addNew("button")} title="Runs its actions each time it is pressed">
+            ＋ Button
+          </button>
+          <button onClick={() => addNew("switch")} title="Stays on or off: actions for turning on, and for turning off">
+            ＋ Switch
+          </button>
+          <button onClick={() => setShowTemplates(!showTemplates)} className={showTemplates ? "active" : ""}>
+            Examples…
+          </button>
         </div>
         {showTemplates && (
           <div className="logic-examples">
@@ -102,11 +110,13 @@ export function ButtonsSwitches() {
           <div className="logic-intro">
             <h3>Your own buttons and switches</h3>
             <p className="muted">
-              A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the
-              autopilot or send any MAVLink command. A switch does one thing when turned on and another when turned off.
-              Press them in the Logic Controls tab, or put them on the Actions tab (LAYOUT › Actions tab, button bank).
+              A button can change the flight mode, go to a waypoint, set a servo or relay, change a parameter, reboot the autopilot or send any MAVLink command.
+              A switch does one thing when turned on and another when turned off. Press them in the Logic Controls tab, or put them on the Actions tab (SETTINGS
+              › Actions tab, button bank).
             </p>
-            <button className="primary" onClick={() => setShowTemplates(true)}>Start from an example…</button>
+            <button className="primary" onClick={() => setShowTemplates(true)}>
+              Start from an example…
+            </button>
           </div>
         )}
       </section>
@@ -124,17 +134,34 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
     <div className="logic-rule ctl-editor">
       <div className="logic-rule-head">
         <span className={`logic-control-kind ${c.type}`}>{isSwitch ? "◉" : "▣"}</span>
-        <input className="logic-name" value={c.name} placeholder="Name" maxLength={40} spellCheck={false} onChange={(e) => onChange({ ...c, name: e.target.value })} />
+        <input
+          className="logic-name"
+          value={c.name}
+          placeholder="Name"
+          maxLength={40}
+          spellCheck={false}
+          onChange={(e) => onChange({ ...c, name: e.target.value })}
+        />
         <span className="muted">{isSwitch ? "Switch" : "Button"}</span>
         <span className="logic-spacer" />
-        <ConfirmButton confirmId="delete" label="Delete" confirmLabel="Delete it?" onConfirm={onDelete} title={`Delete this ${isSwitch ? "switch" : "button"}`} />
+        <ConfirmButton
+          confirmId="delete"
+          label="Delete"
+          confirmLabel="Delete it?"
+          onConfirm={onDelete}
+          title={`Delete this ${isSwitch ? "switch" : "button"}`}
+        />
       </div>
 
       <div className="ctl-row">
         <span>Ask first</span>
         <ConfirmStyleFields style={{ mode: c.confirm, holdMs: c.holdMs }} onChange={(s) => onChange({ ...c, confirm: s.mode, holdMs: s.holdMs })} />
-        <span className="muted small">only when it sends something to the vehicle (also on LAYOUT › Confirmations)</span>
-        <AllowArmedField withText style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }} onChange={(s) => onChange({ ...c, allowArmed: s.allowArmed !== false })} />
+        <span className="muted small">only when it sends something to the vehicle (also on SETTINGS › Confirmations)</span>
+        <AllowArmedField
+          withText
+          style={{ mode: c.confirm, holdMs: c.holdMs, allowArmed: c.allowArmed }}
+          onChange={(s) => onChange({ ...c, allowArmed: s.allowArmed !== false })}
+        />
       </div>
 
       <ButtonColorField value={c.color} onChange={(color) => onChange({ ...c, color })} />
@@ -147,15 +174,15 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
           <span>
             Go back if the vehicle refuses
             <span className="muted small ctl-revert-hint">
-              When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on
-              sends, and back to on if it refuses turning off. When disabled, it stays where you put it; the refusal still shows on it.
+              When enabled, this switch reverts to off if the flight controller refuses (or doesn't answer) what turning it on sends, and back to on if it
+              refuses turning off. When disabled, it stays where you put it; the refusal still shows on it.
             </span>
           </span>
         </label>
       )}
       <p className="muted small">
-        Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the {isSwitch ? "switch" : "button"} and in the
-        Messages tab), sent to the vehicle selected in the connection bar.
+        Actions run in order, each waiting up to 1.5 s for the vehicle's answer (shown on the {isSwitch ? "switch" : "button"} and in the Messages tab), sent to
+        the vehicle selected in the connection bar.
       </p>
 
       <h4 className="ctl-sub">Use it</h4>
@@ -166,19 +193,17 @@ function ControlEditor({ control: c, onChange, onDelete }: { control: LogicContr
 
       <h4 className="ctl-sub">Where it is</h4>
       <ul className="ctl-where muted small">
-        <li>
-          The Logic Controls tab (on DATA: right-click a tab bar, Config column).
-        </li>
-        <li>
-          {presets.length ? `The Actions tab: ${presets.join(", ")}.` : "Not on the Actions tab: add it from the button bank on LAYOUT › Actions tab."}
-        </li>
+        <li>The Logic Controls tab (on DATA: right-click a tab bar, Config column).</li>
+        <li>{presets.length ? `The Actions tab: ${presets.join(", ")}.` : "Not on the Actions tab: add it from the button bank on SETTINGS › Actions tab."}</li>
         <li>
           {watchers.length ? (
             <>Watched by {watchers.map((r) => `"${r.name}"`).join(", ")}.</>
           ) : (
             <>No logic function watches it (a function can: "{c.name}" is one of its conditions).</>
           )}{" "}
-          <button className="ctl-where-link" onClick={() => openSystemPage("logic")}>Logic Functions…</button>
+          <button className="ctl-where-link" onClick={() => openSystemPage("logic")}>
+            Logic Functions…
+          </button>
         </li>
       </ul>
     </div>
@@ -203,7 +228,9 @@ function ActionList(props: { title: string; actions: Action[]; env: ReturnType<t
           />
         ))}
         {actions.length === 0 && (
-          <div className="muted small logic-empty">Nothing yet{props.title === "When pressed" ? " (a logic function can still watch it)" : ""}: add an action below.</div>
+          <div className="muted small logic-empty">
+            Nothing yet{props.title === "When pressed" ? " (a logic function can still watch it)" : ""}: add an action below.
+          </div>
         )}
         <select className="logic-add" value="" onChange={(e) => e.target.value && onChange([...actions, defaultAction(e.target.value as ActionKind)])}>
           <option value="">＋ Add an action…</option>

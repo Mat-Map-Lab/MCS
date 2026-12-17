@@ -89,7 +89,7 @@ describe("cached only", () => {
 
   it("a group turned off: only its data; Ask first still downloads", () => {
     const l = cachedOnly(sat, status(), overview({ iem: "off", eox: "ask" }), DOWNLOADS);
-    expect(l).toEqual([{ name: "IEM weather radar", why: "downloads are off (SYSTEM > Online services)" }]);
+    expect(l).toEqual([{ name: "IEM weather radar", why: "downloads are off (SETTINGS > Online services)" }]);
   });
 
   it("Mirrors only: the groups without a mirror; the user's servers are still asked", () => {
