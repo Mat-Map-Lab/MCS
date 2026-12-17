@@ -96,6 +96,10 @@ export class Scene3d implements CustomLayerInterface {
   onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
+  /** What the Layers panel shows (the mission line, the trail, the KML at altitude). */
+  showMission = true;
+  showTrail = true;
+  showExtra = true;
   private map: MlMap | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private meshProg: WebGLProgram | null = null;
@@ -181,21 +185,29 @@ export class Scene3d implements CustomLayerInterface {
     });
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
     const lines: [number[], number[], number][] = [
-      [segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX],
-      [
-        segments([
-          this.showVehicle || !this.pose
-            ? this.trail.map((p) => rel(...p))
-            : behindCamera(
-                this.trail.map((p) => rel(...p)),
-                this.pose,
-                this.pose.alt * ex * unit,
-              ),
-        ]),
-        TRAIL,
-        LINE_PX,
-      ],
-      ...this.extra.map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color, LINE_PX - 1]),
+      ...(this.showMission ? [[segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX] as [number[], number[], number]] : []),
+      ...(this.showTrail
+        ? [
+            [
+              segments([
+                this.showVehicle || !this.pose
+                  ? this.trail.map((p) => rel(...p))
+                  : behindCamera(
+                      this.trail.map((p) => rel(...p)),
+                      this.pose,
+                      this.pose.alt * ex * unit,
+                    ),
+              ]),
+              TRAIL,
+              LINE_PX,
+            ] as [number[], number[], number],
+          ]
+        : []),
+      ...(this.showExtra ? this.extra : []).map((x): [number[], number[], number] => [
+        segments(x.lines.map((l) => l.map((p) => rel(...p)))),
+        x.color,
+        LINE_PX - 1,
+      ]),
     ];
     if (this.showMarks) {
       const stalks: [number, number, number][][] = [];

@@ -7,7 +7,7 @@
 // a waypoint or a leg to lock / unlock what the table's padlocks do.
 // Selecting (shared with the Mission panel's table): click a marker, Ctrl+click adds / removes one, and
 // the Box / Lasso tools (or Shift+drag for a box) select every point inside what is drawn.
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker } from "maplibre-gl";
 import { PHONE } from "../../core/platform";
@@ -71,7 +71,26 @@ import {
 import { useGroundCheck } from "../../mission/groundCheck";
 import { GroundMarkers } from "../map/groundMarks";
 import { circleRing } from "../../mission/radii";
-import { MapTypeControls, createBaseMap, useMapTypeSync } from "../map/baseMap";
+import { createBaseMap, useMapTypeSync } from "../map/baseMap";
+import {
+  DataLayerToggles,
+  IconBox,
+  IconCircle,
+  IconFit,
+  IconLasso,
+  IconMore,
+  IconPolygon,
+  IconRally,
+  IconReturn,
+  IconSurvey,
+  IconWaypoint,
+  LayersSection,
+  MapControls,
+  ToolButton,
+  ViewButton,
+  useDataLayers,
+} from "../map/MapControls";
+import type { DataLayer } from "../map/dataLayers";
 import { FenceOverlay, RallyOverlay } from "../map/fenceOverlay";
 import { PluginOverlay } from "../map/pluginOverlay";
 import { MissionOverlay } from "../map/missionOverlay";
@@ -120,17 +139,42 @@ interface Menu {
 
 /** What a click on the map adds in Fence mode. */
 type FenceTool = "polyIn" | "polyOut" | "circleIn" | "circleOut" | "return";
-const FENCE_TOOLS: { id: FenceTool; label: string; title: string }[] = [
-  { id: "polyIn", label: "▱ Inclusion", title: "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)" },
-  { id: "polyOut", label: "▱ Exclusion", title: "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)" },
+const FENCE_TOOLS: { id: FenceTool; label: string; icon: ReactNode; title: string }[] = [
+  {
+    id: "polyIn",
+    label: "Inclusion",
+    icon: <IconPolygon />,
+    title: "Polygon the vehicle must stay inside: click the map for each corner, then Finish (or Esc)",
+  },
+  {
+    id: "polyOut",
+    label: "Exclusion",
+    icon: <IconPolygon crossed />,
+    title: "Polygon the vehicle must stay out of: click the map for each corner, then Finish (or Esc)",
+  },
   {
     id: "circleIn",
-    label: "◯ Inclusion",
+    label: "Incl. circle",
+    icon: <IconCircle />,
     title: "Circle the vehicle must stay inside: click the center (radius from the Circle radius default; drag its handle to change)",
   },
-  { id: "circleOut", label: "◯ Exclusion", title: "Circle the vehicle must stay out of: click the center" },
-  { id: "return", label: "R Return", title: "Fence return point (ArduPlane flies here after a breach): click to place / move it" },
+  { id: "circleOut", label: "Excl. circle", icon: <IconCircle crossed />, title: "Circle the vehicle must stay out of: click the center" },
+  { id: "return", label: "Return", icon: <IconReturn />, title: "Fence return point (ArduPlane flies here after a breach): click to place / move it" },
 ];
+
+/** What the PLAN map draws that its Layers panel can hide (dataLayers.ts); the list being edited
+ *  is always drawn. */
+const PLAN_LAYERS: DataLayer[] = [
+  { id: "mission", label: "Mission", layers: ["plan-radii", "plan-lit", "plan-locked", "plan-path", "plan-jumps"] },
+  { id: "fence", label: "Geofence", layers: ["planfence-"] },
+  { id: "rally", label: "Rally points" },
+  { id: "survey", label: "Survey areas", layers: ["plan-survey-"] },
+  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files (Overlay)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SYSTEM > Plugins)" },
+];
+/** The data layers each PLAN mode edits (a survey makes mission items). */
+const EDITED_LAYERS: Record<PlanMode, string[]> = { mission: ["mission"], fence: ["fence"], rally: ["rally"], survey: ["survey", "mission"], overlay: ["kml"] };
+const EDITED_NOTE = "Being edited: pick another list (Mission, Fence, Rally…) to hide it";
 
 export function PlanMapPanel() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -145,13 +189,22 @@ export function PlanMapPanel() {
   const drawingCorners = drawing === null ? 0 : fence.items.filter((i) => i.poly === drawing).length;
   /** Box / Lasso select tool (not remembered: with one picked, a click on the map adds nothing). */
   const [areaTool, setAreaTool] = useState<AreaTool | null>(null);
-  // The web planner on a phone: the toolbar shows one row (Click adds, Fit); the map menus and
-  // the select tools open with "More" (the same controls, folded away to keep the map clear).
+  // The web planner on a phone: the tools bar shows one row (Click adds); the select tools open
+  // with "More" (folded away to keep the map clear).
   const [toolsOpen, setToolsOpen] = useState(false);
+  const layers = useDataLayers(map, PLAN_LAYERS, "plan.hidden", EDITED_LAYERS[mode]);
   const areaRef = useRef<AreaSelect | null>(null);
   // Event handlers registered once read the latest values through refs.
   const live = useRef({ clickAdds, fenceTool, drawing, areaTool });
   live.current = { clickAdds, fenceTool, drawing, areaTool };
+  /** Pick up an add tool (Fence: which shape; undefined: this mode's one) or put it down (null).
+   *  Picking one puts Box / Lasso down. */
+  const pickAddTool = (tool: FenceTool | null | undefined) => {
+    if (tool === null) return setClickAdds(false);
+    if (tool) setFenceTool(tool);
+    setAreaTool(null);
+    setClickAdds(true);
+  };
   const [menu, setMenu] = useState<Menu | null>(null);
   /** The "Jump to" window is open (right-click menu). */
   const [jumpOpen, setJumpOpen] = useState(false);
@@ -677,92 +730,112 @@ export function PlanMapPanel() {
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
-      <div className={`map-toolbar ${PHONE && !toolsOpen ? "collapsed" : ""}`}>
-        {PHONE ? (
-          <div className="map-toolbar-extra">
-            <MapTypeControls />
-          </div>
-        ) : (
-          <MapTypeControls />
-        )}
-        {mode !== "overlay" && (
-          <label
-            title={`Left-click on the map adds ${mode === "mission" ? "a waypoint at the end of the mission" : mode === "fence" ? "a fence shape (pick it on the right)" : mode === "survey" ? "a new survey area (click for each corner, then Finish); a click on an area selects it" : "a rally point"}`}
-          >
-            <input type="checkbox" checked={clickAdds} onChange={(e) => setClickAdds(e.target.checked)} /> Click adds{" "}
-            {mode === "mission" ? "WP" : mode === "fence" ? "fence" : mode === "survey" ? "survey" : "rally point"}
-          </label>
-        )}
-        {mode === "survey" && surveyDrawing !== null && (
-          <span className="drawing-status">
-            {surveyDrawingCorners} corner{surveyDrawingCorners === 1 ? "" : "s"}
-            {surveyDrawingCorners < 3 && " (needs 3+)"}
-            <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">
-              Finish
-            </button>
-          </span>
-        )}
-        {mode === "fence" && (
-          <div className="fence-tools" role="radiogroup" aria-label="Fence shape">
-            {FENCE_TOOLS.map((t) => (
-              <button
-                key={t.id}
-                className={`${fenceTool === t.id ? "active" : ""} ${t.id.endsWith("Out") ? "excl" : t.id === "return" ? "" : "incl"}`}
-                title={t.title}
-                onClick={() => setFenceTool(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
-        {mode === "fence" && drawing !== null && (
-          <span className="drawing-status">
-            {drawingCorners} corner{drawingCorners === 1 ? "" : "s"}
-            {drawingCorners < 3 && " (needs 3+)"}
-            <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">
-              Finish
-            </button>
-          </span>
-        )}
-        {mode !== "overlay" && mode !== "survey" && (
-          <div className="area-tools map-toolbar-extra" role="group" aria-label="Select on the map">
-            <button
-              className={areaTool === "box" ? "active" : ""}
-              onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
-              title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
-            >
-              ▭ Box
-            </button>
-            <button
-              className={areaTool === "lasso" ? "active" : ""}
-              onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
-              title="Lasso select: draw a loop around the points to select (hold Ctrl to add to the selection). Esc puts the tool down."
-            >
-              ➰ Lasso
-            </button>
-          </div>
-        )}
-        <button
-          onClick={fitPlan}
-          title={`Zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}
-        >
-          Fit
-        </button>
-        {PHONE && (
-          <button
-            className={`tools-toggle ${toolsOpen ? "active" : ""}`}
-            onClick={() => {
-              // Less hides Box and Lasso: one left picked up would act with no button to put it down.
-              if (toolsOpen) setAreaTool(null);
-              setToolsOpen(!toolsOpen);
-            }}
-            title={toolsOpen ? "Hide the map menus and select tools" : "Map type, source, overlay and select tools"}
-          >
-            {toolsOpen ? "Less" : "More"}
-          </button>
-        )}
-      </div>
+      <MapControls
+        map={map}
+        toolsClass={PHONE && !toolsOpen ? "collapsed" : ""}
+        tools={
+          <>
+            {/* The add tool: on, a left-click on the map adds one (the setting plan.clickAdds). Box or
+                Lasso picked up takes the click instead, so then it isn't shown on. In Fence mode the
+                shapes are the add tools. */}
+            {(mode === "mission" || mode === "rally" || mode === "survey") && (
+              <ToolButton
+                icon={mode === "mission" ? <IconWaypoint /> : mode === "rally" ? <IconRally /> : <IconSurvey />}
+                label={mode === "mission" ? "Waypoint" : mode === "rally" ? "Rally point" : "Survey area"}
+                active={clickAdds && !areaTool}
+                onClick={() => pickAddTool(clickAdds && !areaTool ? null : undefined)}
+                title={`${mode === "mission" ? "Waypoint tool: a click on the map adds a waypoint at the end of the mission" : mode === "rally" ? "Rally point tool: a click on the map adds a rally point" : "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"}. Click again to put it down.`}
+              />
+            )}
+            {mode === "survey" && surveyDrawing !== null && (
+              <span className="drawing-status">
+                {surveyDrawingCorners} corner{surveyDrawingCorners === 1 ? "" : "s"}
+                {surveyDrawingCorners < 3 && " (needs 3+)"}
+                <button onClick={() => surveyDrawingStore.set(null)} title="Finish this survey area (Esc); drag its corners to change it">
+                  Finish
+                </button>
+              </span>
+            )}
+            {mode === "fence" && (
+              <div className="fence-tools" role="radiogroup" aria-label="Fence shape">
+                {FENCE_TOOLS.map((t) => {
+                  const on = clickAdds && !areaTool && fenceTool === t.id;
+                  return (
+                    <ToolButton
+                      key={t.id}
+                      icon={t.icon}
+                      label={t.label}
+                      active={on}
+                      className={t.id.endsWith("Out") ? "excl" : t.id === "return" ? "" : "incl"}
+                      title={`${t.title}. Click again to put the tool down.`}
+                      onClick={() => pickAddTool(on ? null : t.id)}
+                    />
+                  );
+                })}
+              </div>
+            )}
+            {mode === "fence" && drawing !== null && (
+              <span className="drawing-status">
+                {drawingCorners} corner{drawingCorners === 1 ? "" : "s"}
+                {drawingCorners < 3 && " (needs 3+)"}
+                <button onClick={() => setDrawing(null)} title="Finish this polygon (Esc); the next click starts a new one">
+                  Finish
+                </button>
+              </span>
+            )}
+            {mode !== "overlay" && mode !== "survey" && (
+              <div className="area-tools" role="group" aria-label="Select on the map">
+                <ToolButton
+                  icon={<IconBox />}
+                  label="Box"
+                  active={areaTool === "box"}
+                  onClick={() => setAreaTool(areaTool === "box" ? null : "box")}
+                  title="Box select: drag a rectangle to select the points inside it (hold Ctrl to add to the selection). Shift+drag does this without picking the tool. Esc puts the tool down."
+                />
+                <ToolButton
+                  icon={<IconLasso />}
+                  label="Lasso"
+                  active={areaTool === "lasso"}
+                  onClick={() => setAreaTool(areaTool === "lasso" ? null : "lasso")}
+                  title="Lasso select: draw a loop around the points to select (hold Ctrl to add to the selection). Esc puts the tool down."
+                />
+              </div>
+            )}
+            {PHONE && mode !== "overlay" && mode !== "survey" && (
+              <ToolButton
+                icon={<IconMore />}
+                label={toolsOpen ? "Less" : "More"}
+                active={toolsOpen}
+                className="tools-toggle"
+                onClick={() => {
+                  // Less hides Box and Lasso: one left picked up would act with no button to put it down.
+                  if (toolsOpen) setAreaTool(null);
+                  setToolsOpen(!toolsOpen);
+                }}
+                title={toolsOpen ? "Hide the select tools" : "Box and Lasso select"}
+              />
+            )}
+          </>
+        }
+        view={
+          <ViewButton
+            label="Fit"
+            icon={<IconFit />}
+            onClick={fitPlan}
+            title={`Fit: zoom to show the whole ${mode === "rally" ? "set of rally points" : mode === "survey" ? "set of survey areas" : mode}`}
+          />
+        }
+        layers={
+          <LayersSection title="On this map">
+            <DataLayerToggles
+              defs={PLAN_LAYERS}
+              hidden={layers.hidden}
+              onToggle={layers.toggle}
+              locked={Object.fromEntries(EDITED_LAYERS[mode].map((id) => [id, EDITED_NOTE]))}
+            />
+          </LayersSection>
+        }
+      />
       <CursorReadout map={map} pos={cursor} decimals={7} />
       {/* On the page body: this panel lives in a transformed dockview layer, which would shift a
           position: fixed menu (and a popped-out map has its own document). */}

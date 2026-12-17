@@ -3,24 +3,14 @@
 // group's setting (SYSTEM > Online services).
 import { useId, useState } from "react";
 import { api } from "../core/api";
-import {
-  STATE_LABELS,
-  networkStore,
-  setNetworkState,
-  userChoseNetwork,
-} from "../core/network";
-import { createStore, useStore } from "../core/store";
-import type {
-  GroupSetting,
-  NetOverview,
-  NetworkState,
-  ServiceGroup,
-} from "../core/types";
+import { STATE_LABELS, downloadsBlocked, netOverviewStore, networkStore, setNetworkState, userChoseNetwork } from "../core/network";
+import { useStore } from "../core/store";
+import type { GroupSetting, NetworkState, ServiceGroup } from "../core/types";
 import { refreshTilePolicy } from "../panels/map/tilePolicy";
 import { toast } from "../shell/toast";
 
 /** What SYSTEM > Online services shows; null until asked (refreshNetOverview). */
-export const netOverviewStore = createStore<NetOverview | null>(null);
+export { netOverviewStore };
 
 export function refreshNetOverview(): Promise<void> {
   return api.netOverview().then(
@@ -37,20 +27,18 @@ const STATE_HINTS: Record<NetworkState, string> = {
 
 /** Why a group's downloads can't happen now (null: they can, Ask first included: it asks). */
 export function useDownloadsBlocked(group: ServiceGroup): string | null {
-  const status = useStore(networkStore);
-  const overview = useStore(netOverviewStore);
-  if (status?.state === "off")
-    return "MCS is offline (the network button at the top).";
-  const row = overview?.groups.find((g) => g.group === group);
-  if (row?.setting.value === "off")
-    return `${row.label} is off${row.setting.locked ? " by your organization's policy" : " (above)"}.`;
-  if (
-    status?.state === "mirrorsOnly" &&
-    row &&
-    !row.services.some((s) => s.mirror)
-  )
-    return `Mirrors only, and ${row.label} has no mirror (above).`;
-  return null;
+  const b = downloadsBlocked(group, useStore(networkStore), useStore(netOverviewStore));
+  if (!b) return null;
+  switch (b.why) {
+    case "offline":
+      return "MCS is offline (the network button at the top).";
+    case "groupOff":
+      return `${b.label} is off${b.locked ? " by your organization's policy" : " (above)"}.`;
+    case "noMirror":
+      return `Mirrors only, and ${b.label} has no mirror (above).`;
+    case "noConnection":
+      return "No connection: the network seems down.";
+  }
 }
 
 /** Off / Mirrors only / Online. Vehicle links are never affected. */
@@ -58,8 +46,7 @@ export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
   const status = useStore(networkStore);
   // Its own radio group: the top bar's menu and SYSTEM > Online services can both be open.
   const name = useId();
-  if (!status)
-    return <div className="muted small">Network status not known yet.</div>;
+  if (!status) return <div className="muted small">Network status not known yet.</div>;
   const choose = (s: NetworkState) => {
     setNetworkState(s).then(
       () => {
@@ -72,13 +59,7 @@ export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
   return (
     <div className="net-state-choice" role="radiogroup" aria-label="Network">
       {(["online", "mirrorsOnly", "off"] as NetworkState[]).map((s) => (
-        <label
-          key={s}
-          className="system-choice"
-          title={
-            status.locked ? "Set by your organization's policy" : STATE_HINTS[s]
-          }
-        >
+        <label key={s} className="system-choice" title={status.locked ? "Set by your organization's policy" : STATE_HINTS[s]}>
           <input
             type="radio"
             name={name}
@@ -94,12 +75,8 @@ export function NetworkStateChoice({ onChanged }: { onChanged?: () => void }) {
           </span>
         </label>
       ))}
-      {status.locked && (
-        <div className="muted small">🔒 Set by your organization's policy.</div>
-      )}
-      <div className="muted small">
-        Vehicle links (serial, UDP, TCP, the GCS relay) are never affected.
-      </div>
+      {status.locked && <div className="muted small">🔒 Set by your organization's policy.</div>}
+      <div className="muted small">Vehicle links (serial, UDP, TCP, the GCS relay) are never affected.</div>
     </div>
   );
 }
@@ -114,13 +91,7 @@ const SETTING_LABELS: Record<GroupSetting, string> = {
 };
 
 /** A group's On / Ask first / Off, locked when the policy sets it. */
-export function GroupSettingField({
-  group,
-  label,
-}: {
-  group: ServiceGroup;
-  label?: string;
-}) {
+export function GroupSettingField({ group, label }: { group: ServiceGroup; label?: string }) {
   const overview = useStore(netOverviewStore);
   const row = overview?.groups.find((g) => g.group === group);
   const [notice, setNotice] = useState<GroupSetting | null>(null);
@@ -130,27 +101,13 @@ export function GroupSettingField({
     setNotice(null);
     userChoseNetwork()
       .then(() => api.netSetGroup(group, setting))
-      .then(() =>
-        Promise.all([
-          refreshNetOverview(),
-          COMMERCIAL.includes(group) ? refreshTilePolicy() : null,
-        ]),
-      )
+      .then(() => Promise.all([refreshNetOverview(), COMMERCIAL.includes(group) ? refreshTilePolicy() : null]))
       .catch((e) => toast(String(e), { severity: "warn" }));
   };
-  const choose = (setting: GroupSetting) =>
-    COMMERCIAL.includes(group) && value === "off" && setting !== "off"
-      ? setNotice(setting)
-      : save(setting);
+  const choose = (setting: GroupSetting) => (COMMERCIAL.includes(group) && value === "off" && setting !== "off" ? setNotice(setting) : save(setting));
   return (
     <span className="net-group-field">
-      <label
-        title={
-          locked
-            ? "Set by your organization's policy"
-            : `Downloads from ${row.label}`
-        }
-      >
+      <label title={locked ? "Set by your organization's policy" : `Downloads from ${row.label}`}>
         {label && <>{label} </>}
         <select
           value={value}
@@ -169,21 +126,11 @@ export function GroupSettingField({
         {locked && " 🔒"}
       </label>
       {notice && (
-        <div
-          className="system-notice"
-          role="alertdialog"
-          aria-label={row.label}
-        >
+        <div className="system-notice" role="alertdialog" aria-label={row.label}>
           <p>
-            Google and Microsoft offer their map imagery to other programs only
-            through their own paid, keyed APIs. MCS would download from the tile
-            servers their own maps use, as Mission Planner does; their terms of
-            service do not allow that.{" "}
-            <b>
-              You are responsible for complying with Google's and Microsoft's
-              terms.
-            </b>{" "}
-            These downloads may also stop working at any time.
+            Google and Microsoft offer their map imagery to other programs only through their own paid, keyed APIs. MCS would download from the tile servers
+            their own maps use, as Mission Planner does; their terms of service do not allow that.{" "}
+            <b>You are responsible for complying with Google's and Microsoft's terms.</b> These downloads may also stop working at any time.
           </p>
           <div className="system-notice-buttons">
             <button onClick={() => save(notice)}>I understand, turn on</button>
