@@ -1,0 +1,4 @@
+#!/bin/sh
+# Formats the files being committed (scripts/format.mjs --staged). Installed by `npm install`
+# (scripts/install-hooks.mjs sets core.hooksPath to .githooks). Skip once: git commit --no-verify.
+exec node scripts/format.mjs --staged
