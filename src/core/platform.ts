@@ -20,15 +20,14 @@ export const PLANNER: boolean = WEB && !DEMO;
  *  narrow the window (a vertical monitor with display scaling can be under 768 px). Never true in
  *  the desktop app. */
 export const PHONE: boolean =
-  PLANNER && typeof matchMedia === "function" &&
-  matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
+  PLANNER && typeof matchMedia === "function" && matchMedia("(pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px)").matches;
 
 /** Where the desktop app is downloaded (said wherever the web planner leaves something out). */
 export const DOWNLOAD_URL = "https://mat-map-lab.github.io/MCS/download";
 
 /** The web demo's mark on a page, tab or setting it shows but can't run (so the full app's
  *  features are still seen there). */
-export const NOT_IN_DEMO = "Not available in web demo";
+export const NOT_IN_DEMO = "Not available in the web demo";
 
 /** The text of an error for something only the desktop app does. */
 export const desktopOnly = (what: string) => `${what} needs the MCS desktop app (${DOWNLOAD_URL})`;

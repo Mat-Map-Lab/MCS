@@ -92,7 +92,7 @@ export function TlogPanel() {
               <span className="tlog-rec-dot">●</span> Recording {logName(tlog.recording)}
             </>
           ) : folder && !folder.recording ? (
-            "Not recording logs (SYSTEM > Settings)"
+            "Not recording logs (SETTINGS > General)"
           ) : link.connected && !link.playback ? (
             "Not recording this connection"
           ) : (

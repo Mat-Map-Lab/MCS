@@ -19,8 +19,7 @@ const usable = (list: PluginInfo[]) => list.filter((p) => p.manifest?.page && p.
 
 /** The plugin a panel shows: its own; a panel from before plugins were listed by name has none
  *  and shows the first usable one. */
-const shownPlugin = (chosen: string, list: PluginInfo[]) =>
-  chosen ? list.find((p) => p.manifest?.id === chosen) : usable(list)[0];
+const shownPlugin = (chosen: string, list: PluginInfo[]) => (chosen ? list.find((p) => p.manifest?.id === chosen) : usable(list)[0]);
 
 /** The add-panel menu's rows (one per usable plugin) and the panels' tab titles. */
 export const pluginVariants: PanelVariants = {
@@ -49,10 +48,10 @@ export function PluginPanel() {
       <div className="plugin-panel">
         <div className="plugin-empty muted">
           {!plugin && !chosen
-            ? "No plugin with a page is turned on. Add one, or turn one on, in SYSTEM > Plugins."
+            ? "No plugin with a page is turned on. Add one, or turn one on, in SETTINGS > Plugins."
             : !plugin
-              ? `The plugin "${chosen}" isn't in SYSTEM > Plugins any more.`
-              : `${name} is turned off or has a problem: see SYSTEM > Plugins.`}
+              ? `The plugin "${chosen}" isn't in SETTINGS > Plugins any more.`
+              : `${name} is turned off or has a problem: see SETTINGS > Plugins.`}
         </div>
       </div>
     );
@@ -63,8 +62,12 @@ export function PluginPanel() {
         <button disabled={run.running} onClick={() => void runPlugin(id)} title={`Run ${name} (on the PLAN mission when it reads one)`}>
           Run
         </button>
-        <button disabled={!run.running} onClick={() => cancelPlugin(id)}>Cancel</button>
-        <span className={run.failed ? "plugin-status plugin-failed" : "plugin-status"} title={run.status}>{run.status}</span>
+        <button disabled={!run.running} onClick={() => cancelPlugin(id)}>
+          Cancel
+        </button>
+        <span className={run.failed ? "plugin-status plugin-failed" : "plugin-status"} title={run.status}>
+          {run.status}
+        </span>
       </div>
       {run.page ? (
         <PluginFrame key={`${id} ${run.page}`} pluginId={id} src={run.page} title={name} />

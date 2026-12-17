@@ -1,4 +1,4 @@
-// LOG REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
+// REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
 // or a telemetry log (.tlog, what the ground station received). A toolbar (open, recent, close,
 // the log's details, its .tlog link) over a dock workspace of this page's own panels: the fields,
 // the graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or
@@ -111,7 +111,7 @@ const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const withLog = (Content: FunctionComponent): FunctionComponent =>
   function LogPanel() {
     const { summary } = useStore(docStore);
-    if (!summary) return <div className="panel-empty">No log open: open one in LOG REVIEW.</div>;
+    if (!summary) return <div className="panel-empty">No log open: open one in REVIEW.</div>;
     return (
       <div className="log-panel">
         <Content />
@@ -150,7 +150,7 @@ function MapContent() {
   );
 }
 
-/** LOG REVIEW's panels: offered by its workspace only (its add-panel menu, "Log Review" column). */
+/** REVIEW's panels: offered by its workspace only (its add-panel menu, "Review" column). */
 export const LOG_PANELS: PanelDef[] = [
   { id: "logGraph", title: "Graph", component: withLog(GraphContent), home: "log", resizePriority: "high" },
   { id: "logFields", title: "Fields", component: withLog(LogFields), home: "log", resizePriority: "low" },
@@ -178,7 +178,7 @@ function defaultLayout(api: DockviewApi) {
   api.getPanel("logMap")?.group.api.setSize({ height: Math.round(api.height / 2) });
 }
 
-export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "LOG REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
+export const LOG_WORKSPACE: WorkspaceDef = { id: "logReview", label: "REVIEW", panels: LOG_PANELS, defaultLayout, resettable: true };
 
 // ------------------------------------------------------------------ the page
 
@@ -187,7 +187,7 @@ export function LogReview() {
   const { summary } = doc;
   const folder = useStore(tlogFolderStore);
   // Pop-out titles and "Reset … layout" carry the screen's name (it can be renamed).
-  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "LOG REVIEW";
+  const label = useStore(screensStore).find((s) => s.id === "logReview")?.label ?? "REVIEW";
   const def = useMemo(() => ({ ...LOG_WORKSPACE, label }), [label]);
 
   return (
@@ -210,11 +210,12 @@ export function LogReview() {
           <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
           <ul className="log-kinds">
             <li>
-              <b>.bin</b>: the onboard log the vehicle writes to its SD card (download it with VEHICLE › MAVFTP), or from a simulator. Every field, at full rate.
+              <b>.bin</b>: the onboard log the vehicle writes to its SD card (download it with VEHICLE › MAVFTP), or from a simulator. Every field, at full
+              rate.
             </li>
             <li>
-              <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received, with each message&apos;s
-              severity.
+              <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received,
+              with each message&apos;s severity.
             </li>
           </ul>
           <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
@@ -273,7 +274,9 @@ function GraphBar() {
         {fmtTime(view.from)} – {fmtTime(view.to)} ({fmtTime(view.to - view.from)})
       </span>
       <span className="log-cursor-time">
-        {at === null ? "" : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionItemLabel(item)} ${missionVerb(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
+        {at === null
+          ? ""
+          : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionItemLabel(item)} ${missionVerb(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
       </span>
       {!!summary?.missionEvents.length && (
         <label title="The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map">
@@ -311,7 +314,11 @@ function LogLegend() {
         return (
           <span key={p.id} className="log-legend-item">
             <span className="log-swatch" style={{ background: colors[p.color] }} />
-            <button className="log-axis-btn" onClick={() => togglePlot(p.id, p.axis === "left" ? "right" : "left")} title={`On the ${p.axis} axis: click for the ${p.axis === "left" ? "right" : "left"}`}>
+            <button
+              className="log-axis-btn"
+              onClick={() => togglePlot(p.id, p.axis === "left" ? "right" : "left")}
+              title={`On the ${p.axis} axis: click for the ${p.axis === "left" ? "right" : "left"}`}
+            >
               {p.axis === "left" ? "L" : "R"}
             </button>
             <span className="log-legend-id">{p.id}</span>
@@ -380,7 +387,8 @@ function LogMessages() {
       </div>
       {unknown && (
         <div className="log-messages-note">
-          A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.
+          A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is
+          linked.
         </div>
       )}
       <div
@@ -393,7 +401,13 @@ function LogMessages() {
         }}
       >
         {texts.map((t, i) => (
-          <button key={i} className="log-message" onPointerEnter={() => hoverMoment(t.time)} onPointerLeave={() => hoverMoment(null)} onClick={() => showMoment(t.time)}>
+          <button
+            key={i}
+            className="log-message"
+            onPointerEnter={() => hoverMoment(t.time)}
+            onPointerLeave={() => hoverMoment(null)}
+            onClick={() => showMoment(t.time)}
+          >
             <span className="log-message-time">{fmtTime(t.time)}</span>
             <span className={`log-severity ${levelOf(t.severity)}`}>{t.severity === null ? "" : (SEVERITY_NAMES[t.severity] ?? t.severity)}</span>
             {t.text}
@@ -450,7 +464,8 @@ function LinkControl() {
         {best ? "Other .tlog…" : "Link a .tlog…"}
       </button>
       <span className={`log-status ${link.error ? "bad" : ""}`}>
-        {link.error ?? (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
+        {link.error ??
+          (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
       </span>
     </span>
   );

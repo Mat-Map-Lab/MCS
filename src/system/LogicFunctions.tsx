@@ -1,4 +1,4 @@
-// SYSTEM > Logic Functions: the user's "when … then …" rules (logic/model.ts, run by
+// SETTINGS > Logic Functions: the user's "when … then …" rules (logic/model.ts, run by
 // logic/engine.ts). Built to read like a sentence, with every condition showing its live value
 // and ✓ / ✗, so it is clear why a function is (or isn't) active.
 import { Fragment, useEffect, useMemo, useState } from "react";
@@ -10,14 +10,51 @@ import type { ConditionLive, Firmware } from "../core/types";
 import { convert, decimalsFor, unit, useUnits } from "../core/units";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import {
-  activeStore, controlsStore, describeAction, exportText, importText, liveStore, rulesStore, saveControls, saveRules,
-  switchStore, watchingStore,
+  activeStore,
+  controlsStore,
+  describeAction,
+  exportText,
+  importText,
+  liveStore,
+  rulesStore,
+  saveControls,
+  saveRules,
+  switchStore,
+  watchingStore,
 } from "../logic/engine";
 import {
-  ACTIONS, ACTION_BY_KIND, type Action, type ChoiceEnv, type Choice, type Condition, EXAMPLES, type Example, INPUTS,
-  INPUT_GROUPS, type InputDef, type LogicControl, type LogicRule, OP_LABEL, opOption, type Scalar,
-  asksFirst, controlInput, optionsOf, defaultAction, defaultCondition, inputFor, metByLive, type ActionKind, type Op, newId, newRule, opsFor, parsePoint, ruleInput,
-  VEHICLE_KINDS, vehicleWords,
+  ACTIONS,
+  ACTION_BY_KIND,
+  type Action,
+  type ChoiceEnv,
+  type Choice,
+  type Condition,
+  EXAMPLES,
+  type Example,
+  INPUTS,
+  INPUT_GROUPS,
+  type InputDef,
+  type LogicControl,
+  type LogicRule,
+  OP_LABEL,
+  opOption,
+  type Scalar,
+  asksFirst,
+  controlInput,
+  optionsOf,
+  defaultAction,
+  defaultCondition,
+  inputFor,
+  metByLive,
+  type ActionKind,
+  type Op,
+  newId,
+  newRule,
+  opsFor,
+  parsePoint,
+  ruleInput,
+  VEHICLE_KINDS,
+  vehicleWords,
 } from "../logic/model";
 import type { VehicleKind } from "../core/types";
 import { catalogStore } from "../mission/catalog";
@@ -25,6 +62,7 @@ import { ConfirmButton } from "../shell/ConfirmButton";
 import { UnitInput } from "../shell/UnitInput";
 import { toast } from "../shell/toast";
 import { openSystemPage } from "../shell/navigation";
+import { currentScreenId } from "../shell/screens";
 import { COMMON_COMMANDS, commonCommandOf } from "../logic/commonCommands";
 import "./logic.css";
 
@@ -40,8 +78,7 @@ const FIRMWARES: { fw: Firmware; label: string }[] = [
 
 let modeTables: Promise<{ fw: Firmware; label: string; names: string[] }[]> | null = null;
 /** Every firmware's mode names (asked of Rust once). */
-export const loadModes = () =>
-  (modeTables ??= Promise.all(FIRMWARES.map(async (f) => ({ ...f, names: (await api.modesFor(f.fw)).map((m) => m.name) }))));
+export const loadModes = () => (modeTables ??= Promise.all(FIRMWARES.map(async (f) => ({ ...f, names: (await api.modesFor(f.fw)).map((m) => m.name) }))));
 
 /** Modes of every firmware (the connected vehicle's first), and the mission commands. */
 export function useChoiceEnv(): ChoiceEnv {
@@ -49,7 +86,9 @@ export function useChoiceEnv(): ChoiceEnv {
   const catalog = useStore(catalogStore);
   const fw = useThrottledStore(vehicleStore, 1000)?.firmware;
   useEffect(() => {
-    loadModes().then(setTables).catch(() => {});
+    loadModes()
+      .then(setTables)
+      .catch(() => {});
   }, []);
   return useMemo(() => {
     const ordered = [...tables].sort((a, b) => (a.fw === fw ? -1 : b.fw === fw ? 1 : 0));
@@ -101,18 +140,16 @@ export function LogicFunctions() {
           <h2>Logic Functions</h2>
         </div>
         {rules.map((r) => (
-          <button
-            key={r.id}
-            className={`logic-list-item ${sel?.id === r.id ? "selected" : ""} ${r.enabled ? "" : "disabled"}`}
-            onClick={() => setSelId(r.id)}
-          >
+          <button key={r.id} className={`logic-list-item ${sel?.id === r.id ? "selected" : ""} ${r.enabled ? "" : "disabled"}`} onClick={() => setSelId(r.id)}>
             <span className={`logic-dot ${active[r.id] ? "on" : ""}`} title={active[r.id] ? "Active now" : "Not active"} />
             <span className="logic-list-name">{r.name || "(unnamed)"}</span>
             {!r.enabled && <span className="muted small">off</span>}
           </button>
         ))}
         <div className="logic-list-buttons">
-          <button className="primary" onClick={() => add(newRule())}>＋ New</button>
+          <button className="primary" onClick={() => add(newRule())}>
+            ＋ New
+          </button>
           <button onClick={() => setShowExamples(!showExamples)} className={showExamples ? "active" : ""}>
             Examples…
           </button>
@@ -170,7 +207,9 @@ function FileButtons({ rule }: { rule: LogicRule | null }) {
               const n = importText(await api.textFileRead(path));
               const added = `Added ${n.rules} function${n.rules === 1 ? "" : "s"}${n.controls ? ` and ${n.controls} button${n.controls === 1 ? "" : "s"} / switch${n.controls === 1 ? "" : "es"}` : ""}`;
               // Functions from a newer MCS that use things this version lacks come in switched off.
-              return n.disabled.length ? `${added}. Switched off (made by a newer MCS): ${n.disabled.map((d) => `"${d.name}" (${d.unknown.join(", ")})`).join("; ")}` : added;
+              return n.disabled.length
+                ? `${added}. Switched off (made by a newer MCS): ${n.disabled.map((d) => `"${d.name}" (${d.unknown.join(", ")})`).join("; ")}`
+                : added;
             })
           }
         >
@@ -180,7 +219,10 @@ function FileButtons({ rule }: { rule: LogicRule | null }) {
           Export all…
         </button>
         {rule && (
-          <button title={`Save only "${rule.name}" (and the buttons / switches it uses)`} onClick={() => exportTo([rule], rule.name.replace(/[\\/:*?"<>|]/g, "") || "logic-function")}>
+          <button
+            title={`Save only "${rule.name}" (and the buttons / switches it uses)`}
+            onClick={() => exportTo([rule], rule.name.replace(/[\\/:*?"<>|]/g, "") || "logic-function")}
+          >
             Export this…
           </button>
         )}
@@ -197,7 +239,10 @@ function ControlsLink({ controls }: { controls: LogicControl[] }) {
       <div className="logic-files-title">Buttons &amp; switches</div>
       {controls.map((c) => (
         <div key={c.id} className="logic-control-row">
-          <span className={`logic-control-kind ${c.type} ${sw[c.id] ? "on" : ""}`} title={c.type === "button" ? "Button" : sw[c.id] ? "Switch: on" : "Switch: off"}>
+          <span
+            className={`logic-control-kind ${c.type} ${sw[c.id] ? "on" : ""}`}
+            title={c.type === "button" ? "Button" : sw[c.id] ? "Switch: on" : "Switch: off"}
+          >
             {c.type === "button" ? "▣" : sw[c.id] ? "◉" : "○"}
           </span>
           <span className="logic-control-name">{c.name || "(unnamed)"}</span>
@@ -215,12 +260,13 @@ function Intro({ onAdd, onExample }: { onAdd: (r: LogicRule) => void; onExample:
     <div className="logic-intro">
       <h3>Make MCS react to what the vehicle is doing</h3>
       <p className="muted">
-        A logic function watches things like the flight mode, the mission command being flown or the battery, and
-        when its conditions are true it shows text on the HUD, speaks, plays a sound or sends a command to the vehicle.
-        Start from an example and change it, or make a new one.
+        A logic function watches things like the flight mode, the mission command being flown or the battery, and when its conditions are true it shows text on
+        the HUD, speaks, plays a sound or sends a command to the vehicle. Start from an example and change it, or make a new one.
       </p>
       <ExampleList onAdd={onExample} />
-      <button className="primary" onClick={() => onAdd(newRule())}>＋ New logic function</button>
+      <button className="primary" onClick={() => onAdd(newRule())}>
+        ＋ New logic function
+      </button>
     </div>
   );
 }
@@ -263,22 +309,16 @@ function RuleEditor(props: {
     ? { cls: "off", text: "Turned off" }
     : watching === undefined && !isDefaultVehicle(rule)
       ? { cls: "off", text: "Doesn't apply now" }
-    : props.active
-      ? { cls: "on", text: "Active now" }
-      : met && rule.holdSec > 0
-        ? { cls: "wait", text: `Conditions met, waiting ${rule.holdSec} s` }
-        : { cls: "", text: "Not active" };
+      : props.active
+        ? { cls: "on", text: "Active now" }
+        : met && rule.holdSec > 0
+          ? { cls: "wait", text: `Conditions met, waiting ${rule.holdSec} s` }
+          : { cls: "", text: "Not active" };
 
   return (
     <div className="logic-rule">
       <div className="logic-rule-head">
-        <input
-          className="logic-name"
-          value={rule.name}
-          placeholder="Name"
-          onChange={(e) => set({ name: e.target.value })}
-          spellCheck={false}
-        />
+        <input className="logic-name" value={rule.name} placeholder="Name" onChange={(e) => set({ name: e.target.value })} spellCheck={false} />
         <span className={`logic-status ${status.cls}`}>{status.text}</span>
         <label className="logic-enabled" title="Turn this logic function on or off">
           <input type="checkbox" checked={rule.enabled} onChange={(e) => set({ enabled: e.target.checked })} /> On
@@ -327,8 +367,7 @@ function RuleEditor(props: {
       </div>
       <div className="logic-hold">
         <label>
-          Wait{" "}
-          <NumField value={rule.holdSec} onChange={(n) => set({ holdSec: Math.max(0, n) })} width={52} /> seconds before it becomes active
+          Wait <NumField value={rule.holdSec} onChange={(n) => set({ holdSec: Math.max(0, n) })} width={52} /> seconds before it becomes active
         </label>
         <span className="muted small"> (the conditions must stay true that long; 0 = at once)</span>
       </div>
@@ -336,10 +375,21 @@ function RuleEditor(props: {
       <h4 className="logic-section">Then</h4>
       <div className="logic-actions">
         {rule.actions.map((a) => (
-          <ActionRow key={a.id} a={a} env={env} confirm={rule.confirm} onChange={setAction} onRemove={() => set({ actions: rule.actions.filter((x) => x.id !== a.id) })} />
+          <ActionRow
+            key={a.id}
+            a={a}
+            env={env}
+            confirm={rule.confirm}
+            onChange={setAction}
+            onRemove={() => set({ actions: rule.actions.filter((x) => x.id !== a.id) })}
+          />
         ))}
         {!rule.actions.length && <div className="muted small logic-empty">Nothing happens yet: add an action below.</div>}
-        <select className="logic-add" value="" onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value as ActionKind)] })}>
+        <select
+          className="logic-add"
+          value=""
+          onChange={(e) => e.target.value && set({ actions: [...rule.actions, defaultAction(e.target.value as ActionKind)] })}
+        >
           <option value="">＋ Add an action…</option>
           <ActionOptions />
         </select>
@@ -357,9 +407,13 @@ function VehicleLine({ rule, watching, onChange }: { rule: LogicRule; watching: 
   const ids = [...new Set([...vehicles.map((v) => v.sysid), ...(rule.vehicle.kind === "sysid" ? [rule.vehicle.sysid] : [])])].sort((a, b) => a - b);
   const kindWord = rule.vehicleKind === "fixedWing" ? "fixed-wing " : rule.vehicleKind === "multirotor" ? "multirotor " : "";
   const note =
-    watching !== undefined ? (vehicles.length > 1 || !isDefaultVehicle(rule) ? `Watching vehicle ${watching}` : "")
-    : rule.vehicle.kind === "sysid" ? `Doesn't apply: vehicle ${rule.vehicle.sysid} is not ${kindWord ? `a ${kindWord.trim()} vehicle` : "connected"}`
-    : `Doesn't apply: no ${kindWord}vehicle connected`;
+    watching !== undefined
+      ? vehicles.length > 1 || !isDefaultVehicle(rule)
+        ? `Watching vehicle ${watching}`
+        : ""
+      : rule.vehicle.kind === "sysid"
+        ? `Doesn't apply: vehicle ${rule.vehicle.sysid} is not ${kindWord ? `a ${kindWord.trim()} vehicle` : "connected"}`
+        : `Doesn't apply: no ${kindWord}vehicle connected`;
   return (
     <div className="logic-vehicle">
       <label title="Which vehicle this function watches, and sends its commands to">
@@ -370,16 +424,24 @@ function VehicleLine({ rule, watching, onChange }: { rule: LogicRule; watching: 
         >
           <option value="selected">Selected vehicle</option>
           {ids.map((id) => (
-            <option key={id} value={id}>Vehicle {id}</option>
+            <option key={id} value={id}>
+              Vehicle {id}
+            </option>
           ))}
         </select>
       </label>
-      <label title={"Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n" +
-        "it stays off, as if turned off, so one set of functions serves a plane and a copter."}>
+      <label
+        title={
+          "Which kind of vehicle this function is for. With none of that kind connected it doesn't apply:\n" +
+          "it stays off, as if turned off, so one set of functions serves a plane and a copter."
+        }
+      >
         For{" "}
         <select value={rule.vehicleKind} onChange={(e) => onChange({ vehicleKind: e.target.value as VehicleKind })}>
           {VEHICLE_KINDS.map((k) => (
-            <option key={k.value} value={k.value}>{k.label}</option>
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
           ))}
         </select>
       </label>
@@ -452,7 +514,9 @@ function InputSelect(props: { value: string; rule: LogicRule; rules: LogicRule[]
       {inputOptions(props.rule, props.rules, controls).map((g) => (
         <optgroup key={g.group} label={g.group === "Logic functions" ? "Another logic function is active" : g.group}>
           {g.inputs.map((i) => (
-            <option key={i.id} value={i.id}>{i.label}</option>
+            <option key={i.id} value={i.id}>
+              {i.label}
+            </option>
           ))}
         </optgroup>
       ))}
@@ -513,12 +577,15 @@ function ConditionRow(props: {
               onChange={(e) => {
                 const op = e.target.value as Op;
                 // Single-value comparisons keep just the first value; "between" needs two.
-                const values = op === "between" ? [c.values[0] ?? 0, c.values[1] ?? c.values[0] ?? 0] : op === "is" || op === "isNot" ? c.values : [c.values[0]];
+                const values =
+                  op === "between" ? [c.values[0] ?? 0, c.values[1] ?? c.values[0] ?? 0] : op === "is" || op === "isNot" ? c.values : [c.values[0]];
                 onChange({ ...c, op, values });
               }}
             >
               {ops.map((o) => (
-                <option key={o} value={o}>{opOption(o)}</option>
+                <option key={o} value={o}>
+                  {opOption(o)}
+                </option>
               ))}
             </select>
           ) : (
@@ -531,7 +598,9 @@ function ConditionRow(props: {
       <span className={`logic-live ${live.ok ? "ok" : ""}`} title={live.ok ? "True now" : "Not true now"}>
         now: {input ? liveText(input, live.value, env, units) : "—"} {live.ok ? "✓" : "✗"}
       </span>
-      <button className="logic-remove" title="Remove this condition" onClick={props.onRemove}>✕</button>
+      <button className="logic-remove" title="Remove this condition" onClick={props.onRemove}>
+        ✕
+      </button>
     </div>
   );
 }
@@ -678,7 +747,9 @@ function ChoiceSelect({ value, choices, onChange }: { value: Scalar; choices: Ch
   const groups = [...new Set(choices.map((c) => c.group ?? ""))];
   // Options are keyed by the lower-cased value, so a mode saved as "AUTO" matches "Auto".
   const asOption = (c: Choice) => (
-    <option key={`${c.group ?? ""}:${c.value}`} value={String(c.value).toLowerCase()}>{c.label}</option>
+    <option key={`${c.group ?? ""}:${c.value}`} value={String(c.value).toLowerCase()}>
+      {c.label}
+    </option>
   );
   return (
     <select
@@ -716,7 +787,9 @@ export function ActionOptions({ forControl = false }: { forControl?: boolean }) 
       {(["Show", "Sound", "Vehicle", "MCS"] as const).map((g) => (
         <optgroup key={g} label={forControl ? g : ACTION_GROUP_LABEL[g]}>
           {ACTIONS.filter((a) => a.group === g && !(forControl && a.whileActive)).map((a) => (
-            <option key={a.kind} value={a.kind}>{a.label}</option>
+            <option key={a.kind} value={a.kind}>
+              {a.label}
+            </option>
           ))}
         </optgroup>
       ))}
@@ -739,9 +812,13 @@ function CommonCommandPicker({ a, onChange }: { a: Action; onChange: (a: Action)
         onChange({ ...a, params: { ...a.params, command: c.command, ...Object.fromEntries(c.params.map((v, i) => [`p${i + 1}`, v])) } });
       }}
     >
-      <option value="" disabled>{Number(a.params.command) ? "Custom command" : "Common command…"}</option>
+      <option value="" disabled>
+        {Number(a.params.command) ? "Custom command" : "Common command…"}
+      </option>
       {COMMON_COMMANDS.map((c, i) => (
-        <option key={i} value={i} title={c.hint}>{c.label}</option>
+        <option key={i} value={i} title={c.hint}>
+          {c.label}
+        </option>
       ))}
     </select>
   );
@@ -757,7 +834,9 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
       <div className="logic-row">
         <span className="muted">Unknown action "{a.kind}"</span>
         <span className="logic-spacer" />
-        <button className="logic-remove" onClick={props.onRemove}>✕</button>
+        <button className="logic-remove" onClick={props.onRemove}>
+          ✕
+        </button>
       </div>
     );
   }
@@ -765,11 +844,7 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
   const switches = controls.filter((c) => c.type === "switch");
   return (
     <div className={`logic-row ${def.vehicle ? "vehicle" : ""}`}>
-      <select
-        className="logic-kind"
-        value={a.kind}
-        onChange={(e) => onChange({ ...defaultAction(e.target.value as ActionKind), id: a.id, when: a.when })}
-      >
+      <select className="logic-kind" value={a.kind} onChange={(e) => onChange({ ...defaultAction(e.target.value as ActionKind), id: a.id, when: a.when })}>
         <ActionOptions forControl={props.forControl} />
       </select>
       {a.kind === "command" && <CommonCommandPicker a={a} onChange={onChange} />}
@@ -777,13 +852,24 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
         <label key={p.key} className="logic-param" title={p.label}>
           {(p.type === "number" || p.type === "bool") && <span className="muted small">{p.label}</span>}
           {p.type === "text" && (
-            <input type="text" value={String(a.params[p.key] ?? "")} placeholder={p.placeholder} style={{ width: p.width }} onChange={(e) => setParam(p.key, e.target.value)} />
+            <input
+              type="text"
+              value={String(a.params[p.key] ?? "")}
+              placeholder={p.placeholder}
+              style={{ width: p.width }}
+              onChange={(e) => setParam(p.key, e.target.value)}
+            />
           )}
           {p.type === "number" && <NumField value={Number(a.params[p.key] ?? 0)} onChange={(n) => setParam(p.key, n)} width={p.width ?? 60} />}
           {(p.type === "select" || p.type === "screen") && (
-            <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
+            <select
+              value={p.type === "screen" ? currentScreenId(String(a.params[p.key] ?? "")) : String(a.params[p.key] ?? "")}
+              onChange={(e) => setParam(p.key, e.target.value)}
+            >
               {optionsOf(p).map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
               ))}
             </select>
           )}
@@ -794,11 +880,13 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
               <select value={String(a.params[p.key] ?? "")} onChange={(e) => setParam(p.key, e.target.value)}>
                 {!switches.some((s) => s.id === a.params[p.key]) && <option value="">Choose a switch…</option>}
                 {switches.map((s) => (
-                  <option key={s.id} value={s.id}>{s.name || "(unnamed)"}</option>
+                  <option key={s.id} value={s.id}>
+                    {s.name || "(unnamed)"}
+                  </option>
                 ))}
               </select>
             ) : (
-              <span className="muted small">Add a switch first (SYSTEM › Buttons &amp; Switches)</span>
+              <span className="muted small">Add a switch first (SETTINGS › Buttons &amp; Switches)</span>
             ))}
         </label>
       ))}
@@ -811,19 +899,25 @@ export function ActionRow(props: { a: Action; env: ChoiceEnv; confirm: boolean; 
           <option value="end">when it stops</option>
         </select>
       )}
-      {!props.forControl && def.vehicle && !def.neverAsk && (
+      {!props.forControl &&
+        def.vehicle &&
+        !def.neverAsk &&
         // Set for the whole function ("Prompt for confirmation" at the top); shown per action.
-        asksFirst({ confirm: props.confirm }, a) ? (
-          <span className="logic-ask-first" title={def.alwaysAsk ? "Arming and disarming always ask first" : "Asks Send / Don't send first (Prompt for confirmation is on)"}>
+        (asksFirst({ confirm: props.confirm }, a) ? (
+          <span
+            className="logic-ask-first"
+            title={def.alwaysAsk ? "Arming and disarming always ask first" : "Asks Send / Don't send first (Prompt for confirmation is on)"}
+          >
             asks first
           </span>
         ) : (
           <span className="logic-ask-first off" title="Sent straight away (Prompt for confirmation is off for this function)">
             sent without asking
           </span>
-        )
-      )}
-      <button className="logic-remove" title="Remove this action" onClick={props.onRemove}>✕</button>
+        ))}
+      <button className="logic-remove" title="Remove this action" onClick={props.onRemove}>
+        ✕
+      </button>
     </div>
   );
 }

@@ -23,7 +23,7 @@ import { type CSSProperties, type ReactNode, useEffect, useRef, useState, useSyn
 import { logMessage, snapshotStore } from "../core/telemetry";
 import { type ConfirmStyle, allowsArmed, useConfirmStyle } from "./confirmStyles";
 
-const DISARMED_ONLY = "Works only while the vehicle is disarmed (LAYOUT › Confirmations)";
+const DISARMED_ONLY = "Works only while the vehicle is disarmed (SETTINGS › Confirmations)";
 const plainText = (n: ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
 
 /** How long the button waits for the second click / the hold after the first click. */
@@ -105,7 +105,7 @@ export function ConfirmButton(props: {
   const run = () => {
     if (!offNow.current) return props.onConfirm();
     const name = plainText(props.label) || plainText(props.confirmLabel) || "Button";
-    logMessage(`${name}: not done, it works only while the vehicle is disarmed (LAYOUT › Confirmations)`, 4);
+    logMessage(`${name}: not done, it works only while the vehicle is disarmed (SETTINGS › Confirmations)`, 4);
   };
   const fire = () => {
     reset();
@@ -178,7 +178,9 @@ export function ConfirmButton(props: {
       {stacked ? (
         <span className="confirm-stack">
           <span className={asking ? "confirm-hidden" : ""}>{props.label}</span>
-          <span className={asking ? "" : "confirm-hidden"} aria-hidden={!asking}>{prompt}</span>
+          <span className={asking ? "" : "confirm-hidden"} aria-hidden={!asking}>
+            {prompt}
+          </span>
         </span>
       ) : asking ? (
         prompt

@@ -14,8 +14,25 @@ import { vehicleStore } from "../../core/telemetry";
 import type { AxisBinding, AxisTarget, ButtonAction, JoystickConfig, JoystickPreset, JoystickSnapshot, ManualAxis, PadInfo, PadState } from "../../core/types";
 import { vehicleChecks } from "../../joystick/checks";
 import {
-  FIRMWARE_OF, MANUAL_AXIS_LABEL, PRESET_LABEL, SETUPS_KEY, STOP_TEXT, type Setups,
-  deviceName, devicesOf, devicesStore, isSaved, joystickStore, paramsNeeded, presetOf, resetSetup, saveSetup, startJoystick, stopJoystick, useSetup, withRanges,
+  FIRMWARE_OF,
+  MANUAL_AXIS_LABEL,
+  PRESET_LABEL,
+  SETUPS_KEY,
+  STOP_TEXT,
+  type Setups,
+  deviceName,
+  devicesOf,
+  devicesStore,
+  isSaved,
+  joystickStore,
+  paramsNeeded,
+  presetOf,
+  resetSetup,
+  saveSetup,
+  startJoystick,
+  stopJoystick,
+  useSetup,
+  withRanges,
 } from "../../joystick/joystick";
 import { padItems } from "../../joystick/padActions";
 import { controlsStore } from "../../logic/engine";
@@ -35,7 +52,11 @@ function useJoystickState(): JoystickSnapshot | null {
   const [s, setS] = useState<JoystickSnapshot | null>(null);
   useEffect(() => {
     let live = true;
-    const tick = () => api.joystickState().then((x) => live && setS(x)).catch(() => {});
+    const tick = () =>
+      api
+        .joystickState()
+        .then((x) => live && setS(x))
+        .catch(() => {});
     tick();
     const id = setInterval(tick, POLL_MS);
     return () => {
@@ -47,10 +68,17 @@ function useJoystickState(): JoystickSnapshot | null {
 }
 
 const targetKey = (t: AxisTarget) => (t.kind === "channel" ? `ch:${t.channel}` : `man:${t.axis}`);
-const targetOf = (key: string): AxisTarget => (key.startsWith("ch:") ? { kind: "channel", channel: Number(key.slice(3)) } : { kind: "manual", axis: key.slice(4) as ManualAxis });
+const targetOf = (key: string): AxisTarget =>
+  key.startsWith("ch:") ? { kind: "channel", channel: Number(key.slice(3)) } : { kind: "manual", axis: key.slice(4) as ManualAxis };
 const actionKey = (a: ButtonAction | undefined) => (!a ? "" : a.kind === "bank" ? `bank:${a.item}` : a.kind === "vehicleButton" ? `vb:${a.index}` : "off");
 const actionOf = (key: string): ButtonAction | null =>
-  key === "" ? null : key === "off" ? { kind: "joystickOff" } : key.startsWith("vb:") ? { kind: "vehicleButton", index: Number(key.slice(3)) } : { kind: "bank", item: key.slice(5) };
+  key === ""
+    ? null
+    : key === "off"
+      ? { kind: "joystickOff" }
+      : key.startsWith("vb:")
+        ? { kind: "vehicleButton", index: Number(key.slice(3)) }
+        : { kind: "bank", item: key.slice(5) };
 
 /** A bank item that sets one named mode ("mode:Loiter", not a quick slot "mode:quick:n"). */
 const isFixedMode = (item: string) => item.startsWith("mode:") && !item.startsWith("mode:quick:");
@@ -94,7 +122,11 @@ export function movedAxis(before: Readings, now: Readings): [string, number] | n
 function Bar({ value, lever, reverse }: { value: number; lever: boolean; reverse: boolean }) {
   const v = Math.max(-1, Math.min(1, value));
   const travel = reverse ? (1 - v) / 2 : (v + 1) / 2;
-  const style = lever ? { left: 0, width: `${travel * 100}%` } : v >= 0 ? { left: "50%", width: `${v * 50}%` } : { left: `${50 + v * 50}%`, width: `${-v * 50}%` };
+  const style = lever
+    ? { left: 0, width: `${travel * 100}%` }
+    : v >= 0
+      ? { left: "50%", width: `${v * 50}%` }
+      : { left: `${50 + v * 50}%`, width: `${-v * 50}%` };
   return (
     <span className="js-bar" title={value.toFixed(2)}>
       {!lever && <span className="js-bar-mid" />}
@@ -197,7 +229,9 @@ export function JoystickPanel() {
   // The devices to offer: those plugged in, then any the setup uses that aren't.
   const offered: { id: string; d: PadInfo | undefined }[] = [
     ...devices.map((d) => ({ id: d.id, d })),
-    ...devicesOf(config).filter((id) => !info(id)).map((id) => ({ id, d: undefined })),
+    ...devicesOf(config)
+      .filter((id) => !info(id))
+      .map((id) => ({ id, d: undefined })),
   ];
   const on = ui.active !== null;
   const forThisVehicle = vehiclePreset === preset && !!v?.connected;
@@ -205,7 +239,10 @@ export function JoystickPanel() {
   const set = (c: JoystickConfig) => saveSetup(preset, c);
   const setAxis = (i: number, b: Partial<AxisBinding>) => set({ ...config, axes: config.axes.map((x, j) => (j === i ? { ...x, ...b } : x)) });
   const setButton = (device: string, button: number, a: ButtonAction | null) =>
-    set({ ...config, buttons: [...config.buttons.filter((b) => !(b.device === device && b.button === button)), ...(a ? [{ device, button, action: a }] : [])] });
+    set({
+      ...config,
+      buttons: [...config.buttons.filter((b) => !(b.device === device && b.button === button)), ...(a ? [{ device, button, action: a }] : [])],
+    });
   const rc = config.output === "rcOverride";
   const ranged = withRanges(config);
   const checks = forThisVehicle ? vehicleChecks(preset, config, autopilotParamValue).problems : [];
@@ -237,23 +274,37 @@ export function JoystickPanel() {
     // A fixed mode it is bound to ("mode:Loiter"; "mode:quick:n" is an Actions tab button).
     const savedMode = current?.kind === "bank" && isFixedMode(current.item) ? current.item : null;
     return (
-    <>
-      <option value="">Nothing</option>
-      <option value="off">Joystick off</option>
-      {!rc && (
-        <optgroup label="Sub: the vehicle's button (BTNn_FUNCTION)">
-          {Array.from({ length: 16 }, (_, n) => <option key={n} value={`vb:${n}`}>Vehicle button {n} (BTN{n}_FUNCTION)</option>)}
+      <>
+        <option value="">Nothing</option>
+        <option value="off">Joystick off</option>
+        {!rc && (
+          <optgroup label="Sub: the vehicle's button (BTNn_FUNCTION)">
+            {Array.from({ length: 16 }, (_, n) => (
+              <option key={n} value={`vb:${n}`}>
+                Vehicle button {n} (BTN{n}_FUNCTION)
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <optgroup label="Flight modes (set at once; RTL asks as set for it)">
+          {modes.map((m) => (
+            <option key={m} value={`bank:mode:${m}`}>
+              Mode {m}
+            </option>
+          ))}
+          {savedMode && !modes.some((m) => `mode:${m}` === savedMode) && <option value={`bank:${savedMode}`}>Mode {savedMode.slice(5)}</option>}
         </optgroup>
-      )}
-      <optgroup label="Flight modes (set at once; RTL asks as set for it)">
-        {modes.map((m) => <option key={m} value={`bank:mode:${m}`}>Mode {m}</option>)}
-        {savedMode && !modes.some((m) => `mode:${m}` === savedMode) && <option value={`bank:${savedMode}`}>Mode {savedMode.slice(5)}</option>}
-      </optgroup>
-      <optgroup label="Actions tab buttons (their confirmation applies)">
-        {items.map((it) => <option key={it.id} value={`bank:${it.id}`}>{it.label}</option>)}
-        {current?.kind === "bank" && !savedMode && !items.some((it) => it.id === current.item) && <option value={`bank:${current.item}`}>Deleted button</option>}
-      </optgroup>
-    </>
+        <optgroup label="Actions tab buttons (their confirmation applies)">
+          {items.map((it) => (
+            <option key={it.id} value={`bank:${it.id}`}>
+              {it.label}
+            </option>
+          ))}
+          {current?.kind === "bank" && !savedMode && !items.some((it) => it.id === current.item) && (
+            <option value={`bank:${current.item}`}>Deleted button</option>
+          )}
+        </optgroup>
+      </>
     );
   };
 
@@ -265,7 +316,11 @@ export function JoystickPanel() {
           <b title="The connected vehicle's kind">{PRESET_LABEL[preset]}</b>
         ) : (
           <select value={preset} onChange={(e) => setPicked(e.target.value as JoystickPreset)} title="No vehicle connected: pick the kind of vehicle to set up">
-            {PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABEL[p]}</option>)}
+            {PRESETS.map((p) => (
+              <option key={p} value={p}>
+                {PRESET_LABEL[p]}
+              </option>
+            ))}
           </select>
         )}
         <span className="muted">{rc ? "RC_CHANNELS_OVERRIDE" : "MANUAL_CONTROL"}</span>
@@ -284,7 +339,7 @@ export function JoystickPanel() {
             confirmId="joystickOn"
             armed={v?.armed}
             disabled={!forThisVehicle || !!snap?.blocked}
-            title={!forThisVehicle ? "Connect a vehicle of this kind" : snap?.blocked ?? "Start sending the sticks to the vehicle"}
+            title={!forThisVehicle ? "Connect a vehicle of this kind" : (snap?.blocked ?? "Start sending the sticks to the vehicle")}
             onConfirm={() => v && turnOn(v.sysid)}
           />
         )}
@@ -305,23 +360,34 @@ export function JoystickPanel() {
 
       {checks.length > 0 && (
         <ul className="js-checks">
-          {checks.map((c) => <li key={c.text} className={c.level}>{c.text}</li>)}
+          {checks.map((c) => (
+            <li key={c.text} className={c.level}>
+              {c.text}
+            </li>
+          ))}
         </ul>
       )}
 
       <table className="js-table">
         <thead>
           <tr>
-            <th>Device and axis</th><th>Live</th><th>Drives</th>
-            <th title="Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim.">Lever</th>
+            <th>Device and axis</th>
+            <th>Live</th>
+            <th>Drives</th>
+            <th title="Rests at one end (trigger, throttle lever, slider, pedal): idle sends the channel's minimum. Off: a stick, centered sends trim.">
+              Lever
+            </th>
             <th title="Stick: the other way. Lever: its idle end is the other one.">Reverse</th>
             <th title="-100 to 100: 0 straight, 100 gentle in the middle and fast at the edges">Expo</th>
             <th title="Percent of the travel near rest that counts as rest">Deadzone %</th>
             {on ? (
               <th title={rc ? "PWM sent (vehicle's RCn_MIN / TRIM / MAX)" : "Value sent"}>Sent</th>
             ) : (
-              <th title={`What would be sent if it were on (nothing goes out while it is off)${rc ? ": PWM in the vehicle's RCn_MIN / TRIM / MAX" : ""}`}>Preview</th>
-            )}<th />
+              <th title={`What would be sent if it were on (nothing goes out while it is off)${rc ? ": PWM in the vehicle's RCn_MIN / TRIM / MAX" : ""}`}>
+                Preview
+              </th>
+            )}
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -334,27 +400,46 @@ export function JoystickPanel() {
                     className="js-detect"
                     disabled={!editable || !snap}
                     onClick={() => detect(i)}
-                    title={detecting === i ? "Move the stick, lever or pedal this row should use (click again or Esc to cancel)" : "Then move the stick, lever or pedal this row should use, on any device"}
+                    title={
+                      detecting === i
+                        ? "Move the stick, lever or pedal this row should use (click again or Esc to cancel)"
+                        : "Then move the stick, lever or pedal this row should use, on any device"
+                    }
                   >
                     {detecting === i && editable ? "Move it…" : "Detect"}
                   </button>
-                  <select className="js-axis" value={key(b.device, b.input)} disabled={!editable} onChange={(e) => {
-                    const [device, input] = unkey(e.target.value);
-                    setAxis(i, { device, input, lever: info(device)?.axes[input]?.lever ?? b.lever });
-                  }}>
+                  <select
+                    className="js-axis"
+                    value={key(b.device, b.input)}
+                    disabled={!editable}
+                    onChange={(e) => {
+                      const [device, input] = unkey(e.target.value);
+                      setAxis(i, { device, input, lever: info(device)?.axes[input]?.lever ?? b.lever });
+                    }}
+                  >
                     {offered.map(({ id, d }) => (
                       <optgroup key={id} label={d ? d.name : `${deviceName(id)} (not plugged in)`}>
-                        {Array.from({ length: axisCount(id) }, (_, a) => <option key={a} value={key(id, a)}>{d ? `${d.name} › ${axisName(d, a)}` : `${deviceName(id)} › Axis ${a + 1}`}</option>)}
+                        {Array.from({ length: axisCount(id) }, (_, a) => (
+                          <option key={a} value={key(id, a)}>
+                            {d ? `${d.name} › ${axisName(d, a)}` : `${deviceName(id)} › Axis ${a + 1}`}
+                          </option>
+                        ))}
                       </optgroup>
                     ))}
                   </select>
                 </td>
-                <td><Bar value={pads[b.device]?.axes[b.input] ?? (b.lever ? -1 : 0)} lever={b.lever} reverse={b.reverse} /></td>
+                <td>
+                  <Bar value={pads[b.device]?.axes[b.input] ?? (b.lever ? -1 : 0)} lever={b.lever} reverse={b.reverse} />
+                </td>
                 <td>
                   <select value={targetKey(b.target)} disabled={!editable} onChange={(e) => setAxis(i, { target: targetOf(e.target.value) })}>
                     {targets.map((k) => {
                       const t = targetOf(k);
-                      return <option key={k} value={k}>{t.kind === "channel" ? `Channel ${t.channel}` : MANUAL_AXIS_LABEL[t.axis]}</option>;
+                      return (
+                        <option key={k} value={k}>
+                          {t.kind === "channel" ? `Channel ${t.channel}` : MANUAL_AXIS_LABEL[t.axis]}
+                        </option>
+                      );
                     })}
                   </select>
                   {rc && forThisVehicle && (
@@ -363,16 +448,31 @@ export function JoystickPanel() {
                     </span>
                   )}
                 </td>
-                <td><input type="checkbox" checked={b.lever} disabled={!editable} onChange={(e) => setAxis(i, { lever: e.target.checked })} /></td>
-                <td><input type="checkbox" checked={b.reverse} disabled={!editable} onChange={(e) => setAxis(i, { reverse: e.target.checked })} /></td>
-                <td><NumberCell value={b.expo} min={-100} max={100} disabled={!editable} onChange={(n) => setAxis(i, { expo: n })} /></td>
-                <td><NumberCell value={b.deadzone} min={0} max={50} disabled={!editable} onChange={(n) => setAxis(i, { deadzone: n })} /></td>
+                <td>
+                  <input type="checkbox" checked={b.lever} disabled={!editable} onChange={(e) => setAxis(i, { lever: e.target.checked })} />
+                </td>
+                <td>
+                  <input type="checkbox" checked={b.reverse} disabled={!editable} onChange={(e) => setAxis(i, { reverse: e.target.checked })} />
+                </td>
+                <td>
+                  <NumberCell value={b.expo} min={-100} max={100} disabled={!editable} onChange={(n) => setAxis(i, { expo: n })} />
+                </td>
+                <td>
+                  <NumberCell value={b.deadzone} min={0} max={50} disabled={!editable} onChange={(n) => setAxis(i, { deadzone: n })} />
+                </td>
                 <td className="js-sent">{sentFor(b.target)}</td>
                 <td>
-                  <button className="js-x" disabled={!editable} title="Remove this axis" onClick={() => {
-                    setDetecting(null);
-                    set({ ...config, axes: config.axes.filter((_, j) => j !== i) });
-                  }}>✕</button>
+                  <button
+                    className="js-x"
+                    disabled={!editable}
+                    title="Remove this axis"
+                    onClick={() => {
+                      setDetecting(null);
+                      set({ ...config, axes: config.axes.filter((_, j) => j !== i) });
+                    }}
+                  >
+                    ✕
+                  </button>
                 </td>
               </tr>
             );
@@ -380,7 +480,13 @@ export function JoystickPanel() {
         </tbody>
       </table>
       <div className="js-row">
-        <button disabled={!editable || !freeAxis} onClick={addAxis} title={!freeAxis ? "Plug a device in to see its axes" : "Then move the stick, lever or pedal it should use (or pick it in the new row)"}>+ Add axis</button>
+        <button
+          disabled={!editable || !freeAxis}
+          onClick={addAxis}
+          title={!freeAxis ? "Plug a device in to see its axes" : "Then move the stick, lever or pedal it should use (or pick it in the new row)"}
+        >
+          + Add axis
+        </button>
         <ConfirmButton
           label="Reset to MCS's default"
           confirmLabel="Reset this setup?"
@@ -397,20 +503,31 @@ export function JoystickPanel() {
 
       <table className="js-table js-buttons">
         <thead>
-          <tr><th>Device and button</th><th /><th>Does (while the joystick is on)</th><th /></tr>
+          <tr>
+            <th>Device and button</th>
+            <th />
+            <th>Does (while the joystick is on)</th>
+            <th />
+          </tr>
         </thead>
         <tbody>
           {config.buttons.map(({ device, button, action }) => (
             <tr key={key(device, button)}>
-              <td>{deviceName(device)} › {buttonName(info(device), button)}</td>
-              <td><span className={`js-led ${held.includes(key(device, button)) ? "on" : ""}`} /></td>
+              <td>
+                {deviceName(device)} › {buttonName(info(device), button)}
+              </td>
+              <td>
+                <span className={`js-led ${held.includes(key(device, button)) ? "on" : ""}`} />
+              </td>
               <td>
                 <select value={actionKey(action)} disabled={!editable} onChange={(e) => setButton(device, button, actionOf(e.target.value))}>
                   {actionOptions(action)}
                 </select>
               </td>
               <td>
-                <button className="js-x" disabled={!editable} title="Remove this button" onClick={() => setButton(device, button, null)}>✕</button>
+                <button className="js-x" disabled={!editable} title="Remove this button" onClick={() => setButton(device, button, null)}>
+                  ✕
+                </button>
               </td>
             </tr>
           ))}
@@ -439,15 +556,20 @@ export function JoystickPanel() {
         </button>
       </div>
       <p className="muted js-held">
-        Held now: {held.length ? held.map((k) => {
-          const [id, i] = unkey(k);
-          return `${deviceName(id)} › ${buttonName(info(id), i)}`;
-        }).join(", ") : "none"}
+        Held now:{" "}
+        {held.length
+          ? held
+              .map((k) => {
+                const [id, i] = unkey(k);
+                return `${deviceName(id)} › ${buttonName(info(id), i)}`;
+              })
+              .join(", ")
+          : "none"}
       </p>
       <p className="muted js-note">
-        Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS
-        isn't the active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on LAYOUT ›
-        Confirmations: "Click twice" = press the button twice, "Click, then hold" = hold it.
+        Devices: Xbox-style gamepads and every other joystick, throttle, pedals or gamepad Windows lists as a game controller, read even while MCS isn't the
+        active window. With several, the joystick turns off if any one it uses is unplugged. Actions tab buttons ask as set on SETTINGS › Confirmations: "Click
+        twice" = press the button twice, "Click, then hold" = hold it.
       </p>
     </div>
   );
@@ -457,8 +579,12 @@ export function JoystickPanel() {
  *  device, else picked) and what it does. Buttons already held when it opened (latched switches)
  *  don't count as pressed. */
 function AddButtonRow(props: {
-  devices: PadInfo[]; held: string[] | null; bound: string[]; options: ReactNode;
-  onAdd: (button: string, a: ButtonAction) => void; onCancel: () => void;
+  devices: PadInfo[];
+  held: string[] | null;
+  bound: string[];
+  options: ReactNode;
+  onAdd: (button: string, a: ButtonAction) => void;
+  onCancel: () => void;
 }) {
   const free = props.devices.flatMap((d) => d.buttons.map((_, i) => key(d.id, i)).filter((k) => !props.bound.includes(k)));
   const [pick, setPick] = useState<string | null>(null);
@@ -478,23 +604,41 @@ function AddButtonRow(props: {
     <tr className="js-add">
       <td>
         <select value={button} onChange={(e) => setPick(e.target.value)} title="Press a button on any device to pick it">
-          {props.devices.filter((d) => d.buttons.length).map((d) => (
-            <optgroup key={d.id} label={d.name}>
-              {d.buttons.map((name, i) => (props.bound.includes(key(d.id, i)) ? null : <option key={i} value={key(d.id, i)}>{d.name} › {name}</option>))}
-            </optgroup>
-          ))}
+          {props.devices
+            .filter((d) => d.buttons.length)
+            .map((d) => (
+              <optgroup key={d.id} label={d.name}>
+                {d.buttons.map((name, i) =>
+                  props.bound.includes(key(d.id, i)) ? null : (
+                    <option key={i} value={key(d.id, i)}>
+                      {d.name} › {name}
+                    </option>
+                  ),
+                )}
+              </optgroup>
+            ))}
         </select>
       </td>
-      <td><span className={`js-led ${props.held?.includes(button) ? "on" : ""}`} /></td>
       <td>
-        <select value="" onChange={(e) => {
-          const a = actionOf(e.target.value);
-          if (a) props.onAdd(button, a);
-        }} title="Give the button a job (press a button on a device to pick it first)">
+        <span className={`js-led ${props.held?.includes(button) ? "on" : ""}`} />
+      </td>
+      <td>
+        <select
+          value=""
+          onChange={(e) => {
+            const a = actionOf(e.target.value);
+            if (a) props.onAdd(button, a);
+          }}
+          title="Give the button a job (press a button on a device to pick it first)"
+        >
           {props.options}
         </select>
       </td>
-      <td><button className="js-x" title="Don't add a button" onClick={props.onCancel}>✕</button></td>
+      <td>
+        <button className="js-x" title="Don't add a button" onClick={props.onCancel}>
+          ✕
+        </button>
+      </td>
     </tr>
   );
 }

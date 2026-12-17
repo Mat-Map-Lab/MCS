@@ -46,10 +46,19 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
 
   return (
     <div className="settings" ref={ref}>
-      <button className="settings-button" onClick={() => setOpen(!open)} title="Settings">⚙</button>
+      <button className="settings-button" onClick={() => setOpen(!open)} title="Settings">
+        ⚙
+      </button>
       {open && (
         <div className="settings-menu">
-          <button className="settings-item settings-row" onClick={() => { openSystemPage("settings"); setOpen(false); }} title="SYSTEM › Settings">
+          <button
+            className="settings-item settings-row"
+            onClick={() => {
+              openSystemPage("settings");
+              setOpen(false);
+            }}
+            title="SETTINGS › General"
+          >
             <span>Units…</span>
             <span className="muted small">
               {unit("speed", units).label} · {unit("alt", units).label} · {unit("dist", units).label}
@@ -57,46 +66,69 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           </button>
           {locked && <div className="muted small">Screens are locked (🔒 under ⚙): unlock to reset layouts.</div>}
           {!locked && ws?.def.resettable && (
-            <button className="settings-item" onClick={() => { resetLayout(ws.def.id); setOpen(false); }}>
+            <button
+              className="settings-item"
+              onClick={() => {
+                resetLayout(ws.def.id);
+                setOpen(false);
+              }}
+            >
               Reset {ws.def.label ?? "screen"} layout
             </button>
           )}
-          {!locked && (<>
+          {!locked && (
+            <>
+              <hr />
+              <ConfirmButton
+                keepSize={false}
+                className="settings-item danger-text"
+                confirmId="resetAllUi"
+                label="Reset all UI…"
+                confirmLabel="Click again: deletes your screens"
+                title="Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
+                onConfirm={() => {
+                  resetAllUi();
+                  setOpen(false);
+                }}
+              />
+            </>
+          )}
           <hr />
-          <ConfirmButton
-            keepSize={false}
-            className="settings-item danger-text"
-            confirmId="resetAllUi"
-            label="Reset all UI…"
-            confirmLabel="Click again: deletes your screens"
-            title="Delete every screen you made and put the built-in screens and their layouts back to default (pop-outs close). Units, HUD layout, logic functions and parameter groups are kept."
-            onConfirm={() => {
-              resetAllUi();
+          <button
+            className="settings-item"
+            onClick={() => {
+              setReport(true);
               setOpen(false);
             }}
-          />
-          </>)}
-          <hr />
-          <button className="settings-item" onClick={() => { setReport(true); setOpen(false); }} title="A bug report with MCS's version and recent log, for GitHub">
+            title="A bug report with MCS's version and recent log, for GitHub"
+          >
             Report an issue…
           </button>
-          <button className="settings-item" onClick={() => { setAbout(true); setOpen(false); }}>
+          <button
+            className="settings-item"
+            onClick={() => {
+              setAbout(true);
+              setOpen(false);
+            }}
+          >
             About MCS…
           </button>
-          {import.meta.env.DEV && !WEB && (<>
-            <hr />
-            <button
-              className="settings-item"
-              onClick={(e) => {
-                const doc = e.currentTarget.ownerDocument;
-                setOpen(false);
-                api.openDevtools().catch((err) => toast(`Inspect: ${err}`, { severity: "bad", doc }));
-              }}
-              title="The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
-            >
-              Inspect
-            </button>
-          </>)}
+          {import.meta.env.DEV && !WEB && (
+            <>
+              <hr />
+              <button
+                className="settings-item"
+                onClick={(e) => {
+                  const doc = e.currentTarget.ownerDocument;
+                  setOpen(false);
+                  api.openDevtools().catch((err) => toast(`Inspect: ${err}`, { severity: "bad", doc }));
+                }}
+                title="The WebView's developer tools (dev builds only; WebView2's own right-click menu is off)"
+              >
+                Inspect
+              </button>
+            </>
+          )}
         </div>
       )}
       {report &&

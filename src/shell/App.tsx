@@ -1,17 +1,16 @@
 // Application shell: top menu of screens (shell/screens.ts: DATA, PLAN and the screens the user
-// adds are dock workspaces, as is SIMULATION; VEHICLE, LOG REVIEW, SYSTEM, LAYOUT are built-in pages,
-// LOG REVIEW a page with a dock workspace of its own panels) with
+// adds are dock workspaces, as is SIMULATION; VEHICLE, REVIEW, SETTINGS are built-in pages,
+// REVIEW a page with a dock workspace of its own panels) with
 // connection controls on the right. Screens stay mounted once shown, so switching is instant and
 // maps/HUD keep their state (screens the user added are mounted the first time they are shown).
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../core/api";
-import { setSetting } from "../core/settings";
 import { useStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import { MODULES } from "../panels/registry";
 import { lazyRetry, preloadAll } from "../core/lazyRetry";
 import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
-import { HOME_SCREEN, screenStore } from "./navigation";
+import { HOME_SCREEN, openSystemPage, screenStore } from "./navigation";
 import { DEMO, PLANNER, WEB } from "../core/platform";
 import { notInDemoPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
@@ -23,7 +22,7 @@ import { PLAN_WORKSPACE } from "./PlanView";
 import { SIM_WORKSPACE } from "./SimView";
 import { handlePlanKey, isPlanPanel } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
-import { type ScreenEntry, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
+import { type ScreenEntry, currentScreenId, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
 import { openLog } from "../logReview/reviewStore";
 import { NetworkAsk, NetworkIndicator } from "./NetworkIndicator";
 import { SettingsMenu } from "./SettingsMenu";
@@ -35,30 +34,31 @@ import { afterStartup, reportFirstFrame, startupMark } from "../core/startup";
 
 refuseFileDrops(window);
 
-// VEHICLE, SYSTEM and LAYOUT aren't the first screen: loaded the first time they're shown
+// VEHICLE and SETTINGS aren't the first screen: loaded the first time they're shown
 // (.agents/skills/mcs-startup/SKILL.md).
 const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.VehicleView), <div className="panel-empty">Loading…</div>).component;
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
-const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
-// The web demo lists LOG REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
+// The web demo lists REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
 const LogReview = DEMO
-  ? notInDemoPanel("LOG REVIEW")
+  ? notInDemoPanel("REVIEW")
   : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */
 afterStartup(preloadAll);
 
-/** Back on LAYOUT > Profiles after the reload that applied a profile, with what came in and
- *  what didn't (here, not in LayoutView: that isn't loaded until LAYOUT is shown). */
+/** Back on SETTINGS > Profiles after the reload that applied a profile, with what came in and
+ *  what didn't (here, not in SystemView: that isn't loaded until SETTINGS is shown). */
 function useAppliedProfileNote() {
   useEffect(() => {
     const note = takeAppliedNote();
     if (!note) return;
     appliedNoteStore.set(note);
-    setSetting("layout.item", "profiles");
-    screenStore.set("layout");
-    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
+    openSystemPage("profiles");
+    logMessage(
+      `Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (SETTINGS > Profiles)` : ""}`,
+      note.warnings.length ? 4 : 6,
+    );
   }, []);
 }
 
@@ -68,8 +68,7 @@ function useUncaughtErrorLog() {
     const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
     const onError = (e: ErrorEvent) =>
       // Chromium reports a resize that took more than one frame as an error; nothing failed.
-      !/^ResizeObserver loop/.test(e.message) &&
-      write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
+      !/^ResizeObserver loop/.test(e.message) && write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
     const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
@@ -126,7 +125,7 @@ export function App() {
   useEffect(() => {
     if (!screens.some((s) => s.id === screen)) screenStore.set(HOME_SCREEN);
   }, [screens, screen]);
-  // Startup timeline (src/core/startup.ts): a page that never lays out a screen (SYSTEM first)
+  // Startup timeline (src/core/startup.ts): a page that never lays out a screen (SETTINGS first)
   // still reports.
   useEffect(() => {
     startupMark("ui:app-mounted");
@@ -135,9 +134,15 @@ export function App() {
   }, []);
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
-    api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
+    api
+      .startupScreen()
+      .then((name) => {
+        const s = name && currentScreenId(name);
+        if (s && screensStore.get().some((x) => x.id === s)) screenStore.set(s);
+      })
+      .catch(() => {});
   }, []);
-  // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it.
+  // Started with a flight log (.bin or .tlog, Open with MCS): REVIEW opens it.
   useEffect(() => {
     if (PLANNER || DEMO) return;
     api
@@ -166,12 +171,21 @@ export function App() {
         {/* The desktop: a 2 x 2 grid, network status | ⚙ over (kept free) | lock. */}
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
           {!WEB && <NetworkIndicator />}
-          {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
-          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined} />
+          {/* REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
+          <SettingsMenu
+            workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined}
+          />
           {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
-        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
+        {PLANNER ? (
+          <WebPlannerBar />
+        ) : (
+          <>
+            {DEMO && <DemoBar />}
+            <ConnectionControls />
+          </>
+        )}
       </header>
       {!WEB && <NetworkAsk />}
       <main className="screens">
@@ -182,18 +196,16 @@ export function App() {
               <ScreenWorkspace screen={s} />
             </div>
           ))}
-        {(["system", "layout"] as const)
-          .filter((id) => visited.has(id))
-          .map((id) => (
-            <div key={id} className="screen" style={show(id)}>
-              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>
-                {id === "system" ? <SystemView /> : <LayoutView />}
-              </PanelErrorBoundary>
-            </div>
-          ))}
+        {visited.has("system") && (
+          <div className="screen" style={show("system")}>
+            <PanelErrorBoundary name="Settings">
+              <SystemView />
+            </PanelErrorBoundary>
+          </div>
+        )}
         {visited.has("logReview") && (
           <div className="screen" style={show("logReview")}>
-            <PanelErrorBoundary name="Log Review">
+            <PanelErrorBoundary name="Review">
               <LogReview />
             </PanelErrorBoundary>
           </div>
