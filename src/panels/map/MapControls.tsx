@@ -3,7 +3,7 @@
 //  - top left, Tools: a column of named tool buttons, what acts on the map (click adds, fence shapes, box / lasso, clear track);
 //    nothing on maps without tools. Under it, notes that must stay in view (MapNotes: chart
 //    edition, a radar loop's age and player) and the page's own ("waiting for position");
-//    "cached tiles only" is bottom right (the map's note slot);
+//    "cached only" is bottom right (the map's note slot);
 //  - top right, View, under zoom and the compass (the map's view slot, baseMap.tsx): buttons
 //    that move the camera (follow, center, fit; the 3D cameras), then Layers; just left of it,
 //    the Flight Map's wind;
@@ -13,7 +13,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { createPortal } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import { usePanelSetting } from "../instances";
-import { CachedTilesNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
+import { CachedOnlyNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
 import { type DataLayer, applyHiddenLayers } from "./dataLayers";
 
 export interface MapControlsProps {
@@ -81,7 +81,7 @@ export function MapControls({
           slot,
         )}
       {besideView && <div className="map-beside-view">{besideView}</div>}
-      {baseMap && noteSlot && createPortal(<CachedTilesNote typeKey={typeKey} />, noteSlot)}
+      {baseMap && noteSlot && createPortal(<CachedOnlyNote typeKey={typeKey} />, noteSlot)}
     </>
   );
 }

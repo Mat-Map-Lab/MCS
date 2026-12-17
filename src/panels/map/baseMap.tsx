@@ -11,7 +11,9 @@ import { enableDragWrap } from "./dragWrap";
 import { AttributionControl, type IControl, Map as MlMap, NavigationControl, RasterTileSource, ScaleControl } from "maplibre-gl";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { backOnlineStore, networkStore } from "../../core/network";
+import { backOnlineStore, followNetOverview, netOverviewStore, networkStore } from "../../core/network";
+import { terrainStore } from "../../core/terrainSource";
+import { cachedOnly, mapData } from "./cachedOnly";
 import { NOT_IN_DEMO, WEB } from "../../core/platform";
 import { TERRAIN_ATTRIBUTION } from "../../web/terrain";
 import { getSetting, isSettingSaved, setSetting, useSetting } from "../../core/settings";
@@ -105,7 +107,7 @@ class SlotControl implements IControl {
 const viewSlots = new WeakMap<MlMap, HTMLElement>();
 const noteSlots = new WeakMap<MlMap, HTMLElement>();
 /** Adds a map's view slot, and its note slot bottom right (under the terrain overlay's scale,
- *  added later) for "cached tiles only" (createBaseMap does; the 3D map calls it itself). */
+ *  added later) for the "cached only" note (createBaseMap does; the 3D map calls it itself). */
 export function addViewSlot(map: MlMap) {
   const slot = new SlotControl("map-view-slot");
   map.addControl(slot, "top-right");
@@ -389,10 +391,10 @@ function useMapLayerChoice(typeKey: string) {
   useEffect(() => {
     if (!tilePolicyStore.get()) applyCommercialTiles().catch(() => {});
   }, []);
-  const cachedOnly = !(policy?.commercialDownloads ?? false);
+  const commercialDownloads = policy?.commercialDownloads ?? false;
   const cached = useStore(dataDirStore).info?.mapLayers;
   // Google / Bing sources appear only with tiles in the cache or downloads on (shownMapTypes).
-  const types = shownMapTypes(custom, !cachedOnly, cached ?? []);
+  const types = shownMapTypes(custom, commercialDownloads, cached ?? []);
   const active = mapTypeOf(mapType, types);
   const setMapType = (id: string) => {
     const t = mapTypeOf(id, types);
@@ -400,7 +402,7 @@ function useMapLayerChoice(typeKey: string) {
     setMapTypeSetting(t.id);
   };
   const isChartType = active.id === SECTIONAL_TYPE;
-  return { types, active, setMapType, kindSource, online, cachedOnly, isChartType, ...useActiveOverlay(isChartType) };
+  return { types, active, setMapType, kindSource, online, isChartType, ...useActiveOverlay(isChartType) };
 }
 
 /** The base map (kind + source) and the overlay with its opacity: the "Map" part of every map's
@@ -529,17 +531,20 @@ export function MapNotes({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
   );
 }
 
-/** Bottom right on the map (MapControls puts it in the note slot): a Google / Bing map shows only
- *  the tiles already in the cache while downloading them is off. */
-export function CachedTilesNote({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
-  const { active, cachedOnly } = useMapLayerChoice(typeKey);
-  if (!(active.commercial && cachedOnly)) return null;
+/** Bottom right on the map (MapControls puts it in the note slot): the data on this map (base map,
+ *  overlay) that can't be downloaded now, so shows only what is in the cache (cachedOnly.ts). */
+export function CachedOnlyNote({ typeKey = MAP_TYPE_KEY }: { typeKey?: string }) {
+  const { active, def } = useMapLayerChoice(typeKey);
+  const status = useStore(networkStore);
+  const overview = useStore(netOverviewStore);
+  const policy = useStore(tilePolicyStore);
+  const terrain = useStore(terrainStore);
+  useEffect(followNetOverview, []);
+  const cached = cachedOnly(mapData(active, def, terrain), status, overview, policy);
+  if (cached.length === 0) return null;
   return (
-    <span
-      className="chart-advisory muted"
-      title={`Only ${active.source} tiles already in the cache are shown: downloading them is off. Turn it on in SYSTEM > Online services.`}
-    >
-      {active.source}: cached tiles only
+    <span className="chart-advisory muted" title={`Only what is already in the cache is shown for:\n${cached.map((c) => `${c.name}: ${c.why}`).join("\n")}`}>
+      {cached.map((c) => c.name).join(", ")}: cached only
     </span>
   );
 }
