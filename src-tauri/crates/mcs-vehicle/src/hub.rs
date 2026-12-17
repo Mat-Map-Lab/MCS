@@ -21,6 +21,7 @@ use crate::adsb::{AdsbAircraft, Traffic};
 use crate::calibration::{AccelCalStep, SetupCommand};
 use crate::graphs::{self, GraphRequest, GraphSamples, Graphs, RateAnswer};
 use crate::inspector::Inspector;
+use crate::link_stats::{LinkStats, LinkStatsSnapshot};
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::modes::{self, Firmware};
 use crate::params;
@@ -274,6 +275,8 @@ pub struct Hub {
     switches: AtomicU64,
     /// Every message type in and out of the link (the MAVLink Inspector).
     inspector: Arc<Inspector>,
+    /// Bytes, packets, losses and radio levels of the open link (the Link Stats panel).
+    link_stats: Arc<LinkStats>,
     /// Where telemetry logs are recorded (None: not recorded).
     log_dir: Mutex<Option<PathBuf>>,
     /// The telemetry log of the open link, while one is recorded.
@@ -331,6 +334,7 @@ impl Hub {
             switching: Mutex::new(()),
             switches: AtomicU64::new(0),
             inspector: Arc::new(Inspector::new()),
+            link_stats: Arc::new(LinkStats::new()),
             log_dir: Mutex::new(None),
             recorder: Mutex::new(None),
             reconnect: Arc::default(),
@@ -436,6 +440,18 @@ impl Hub {
         &self.inspector
     }
 
+    /// The open link's stats up to now (the log's time while one plays).
+    pub fn link_stats(&self) -> LinkStatsSnapshot {
+        let now = self.playback().map(|p| p.now_ms()).unwrap_or_else(|| self.shared.live_ms());
+        self.link_stats.snapshot(now)
+    }
+
+    /// Start the link stats over (the panel's Reset) if they are still the counting `epoch` the
+    /// panel showed; false when another started since (a newer link's numbers stay).
+    pub fn reset_link_stats(&self, epoch: u64) -> bool {
+        self.link_stats.reset(epoch)
+    }
+
     /// Open a link, replacing any existing one.
     pub fn connect(&self, config: LinkConfig) -> Result<(), String> {
         // A log is read (a .bin converted) before the link changes, not while other connects
@@ -485,6 +501,9 @@ impl Hub {
         let (inspector, sent_to) = (self.inspector.clone(), self.inspector.clone());
         // A new link starts with an empty inspector (the old one's messages stay until then).
         self.inspector.clear();
+        self.link_stats.clear();
+        let (stats_in, stats_out, stats_restart) = (self.link_stats.clone(), self.link_stats.clone(), self.link_stats.clone());
+        let clock = self.shared.clone();
         let playback = config.is_playback();
         // A log isn't recorded while one plays.
         let recorder = if playback { None } else { self.start_recording() };
@@ -501,8 +520,21 @@ impl Hub {
                         r.record(&h, &m);
                     }
                     inspector.record(&h, &m);
-                    if !playback {
-                        relay_in.from_vehicle(&h, &m);
+                    stats_in.received(&h, &m, shared.live_ms());
+                    relay_in.from_vehicle(&h, &m);
+                    handle_message(&shared, &slot, playback, &h, &m)
+                }
+                // A played log's message: neither recorded nor shared with other ground stations.
+                LinkEvent::Played(h, m, played) => {
+                    inspector.record(&h, &m);
+                    // Link Stats: the log's traffic each way, at its recorded time; not the state
+                    // a seek rebuilds from before the new moment (old, and out of order).
+                    if !played.catch_up {
+                        if played.from_gcs {
+                            stats_in.sent(&m, played.at_ms);
+                        } else {
+                            stats_in.received(&h, &m, played.at_ms);
+                        }
                     }
                     handle_message(&shared, &slot, playback, &h, &m)
                 }
@@ -513,7 +545,10 @@ impl Hub {
                         _ => *opening = Opening::Failed(err),
                     }
                 }
-                LinkEvent::Restart => clear_state(&shared),
+                LinkEvent::Restart => {
+                    stats_restart.clear();
+                    clear_state(&shared)
+                }
                 LinkEvent::History(h, m) => shared.sources.lock().unwrap().history(&h, &m),
             },
             Arc::new(move |h, m| {
@@ -521,6 +556,7 @@ impl Hub {
                     r.record(h, m);
                 }
                 relay_out.from_ground(h, m);
+                stats_out.sent(m, clock.live_ms());
                 sent_to.record(h, m)
             }),
         )
@@ -647,7 +683,10 @@ impl Hub {
             }
             let description = link.config.describe();
             let playback = link.config.is_playback();
+            // Link Stats' clock stops with the link (a played log's with its time shown).
+            let closed_at = link.player().map(|p| p.now_ms());
             link.close();
+            self.link_stats.close(closed_at.unwrap_or_else(|| self.shared.live_ms()));
             self.reconnect.take(); // it may have dropped while it closed
             self.emit_closed(description, None, playback);
         } else if let Some(lost) = waited_for {

@@ -255,3 +255,6 @@ installer are GPLv3 and come with their own notice and source links (`sitl\NOTIC
 installed program, also in About MCS): ArduPilot's repository at the exact commit, and the Cygwin
 runtime's source packages attached to each [GitHub Release](https://github.com/Mat-Map-Lab/MCS/releases). Map imagery belongs to its providers and is shown under their terms (see the
 attribution on each map). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Acknowledgements 
+Shout out to [@HighTechRedneck1232](https://github.com/HighTechRedneck1232) for being the first to fly with MCS!

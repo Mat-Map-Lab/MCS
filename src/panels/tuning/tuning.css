@@ -29,3 +29,6 @@
 .imu-spread.high { color: var(--warn); font-weight: 600; }
 .imu-grid .live-legend { column-gap: 6px; }
 .imu-grid .live-key b { min-width: 4ch; }
+.imu-check { flex: none; display: flex; flex-wrap: wrap; gap: 2px 18px; padding: 3px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.imu-check-sensor { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.imu-check .high { color: var(--warn); font-weight: 600; }

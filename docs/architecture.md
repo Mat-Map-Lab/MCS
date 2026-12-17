@@ -178,6 +178,8 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/inspector.rs      MAVLink Inspector: latest copy, rate and bandwidth of every message type per
                         component, in (reader) and out (Link's sent hook, as gcs_sysid()/190); field text
                         from the messages' serde form, only for the ones the panel has open
+  src/link_stats.rs     Link Stats: bytes, packets, losses (sequence gaps per sender), longest gap and
+                        RADIO_STATUS of the open link, second by second for 10 minutes (a played log's time)
   src/tlog.rs           telemetry logs (.tlog, Mission Planner's format: 8-byte big-endian µs + the
                         MAVLink frame): the Recorder the Hub runs per link (writer thread; filed under
                         <vehicle type>\<sysid>\ on close), the frame reader (skips damaged bytes)
@@ -364,7 +366,8 @@ src/                    web UI (TypeScript/React)
     tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Tuning": any values, one graph
                         per unit; series.ts: the lines and the sets offered) and ImuPanel ("Gyro / Accel":
                         each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
-                        from the middle one). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
+                        from the middle one, or with "ArduPilot check" ArduPilot's pre-arm rule:
+                        each sample against the primary, as a vector). samples.ts fetches from Rust's graphs.rs, LivePlot draws on a
                         canvas outside React, controls.tsx: time shown, rate, pause
     joystick/           JoystickPanel ("Joystick", home System, lazy): each row's device, live axes, axes, buttons, checks, On / Off
     plugin/             PluginPanel ("Plugin": a plugin's page in a sandboxed iframe, Run / Cancel)
