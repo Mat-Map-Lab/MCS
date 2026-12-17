@@ -40,6 +40,7 @@ function changedFiles() {
     }
   }
   const mergeBase = git("merge-base", ref, "HEAD").trim();
+  console.log(`format: files changed since ${ref} (${mergeBase.slice(0, 10)})`);
   return [...lines(git("diff", "-z", "--name-only", "--diff-filter=ACMR", mergeBase)), ...lines(git("ls-files", "-z", "--others", "--exclude-standard"))];
 }
 
@@ -93,6 +94,8 @@ files = [...new Set(files)].filter((f) => kind(f) && fs.existsSync(path.join(ROO
 const unformatted = [];
 const failed = [];
 const written = [];
+const skipped = [];
+const ok = [];
 for (const file of files) {
   // A partly staged file is checked as staged (the index's copy), never written.
   const fromIndex = staged && partly.has(file);
@@ -104,7 +107,14 @@ for (const file of files) {
     failed.push(`${file}: ${String(e.message ?? e).split("\n")[0]}`);
     continue;
   }
-  if (out === null || out === text) continue;
+  if (out === null) {
+    skipped.push(file);
+    continue;
+  }
+  if (out === text) {
+    ok.push(file);
+    continue;
+  }
   if (check || fromIndex) unformatted.push(file);
   else {
     fs.writeFileSync(path.join(ROOT, file), out);
@@ -113,7 +123,26 @@ for (const file of files) {
 }
 
 if (staged && written.length) git("add", "--", ...written);
-for (const f of written) console.log(`formatted ${f}`);
+// Every file and what happened to it, except in the hook (there only what changed), so a pass
+// says what was checked.
+if (!staged) {
+  for (const f of ok) console.log(`  ok          ${f}`);
+  for (const f of skipped) console.log(`  skipped     ${f} (ignored, or no rustfmt)`);
+}
+for (const f of written) console.log(`  formatted   ${f}`);
+const counts = [
+  [ok.length, "already formatted"],
+  [written.length, "formatted"],
+  [unformatted.length, "not formatted"],
+  [failed.length, "failed"],
+  [skipped.length, "skipped"],
+].filter(([n]) => n);
+const checked = files.length;
+if (!checked) console.log("format: no Rust or TS / JS files to check");
+else
+  console.log(
+    `format: ${checked} file${checked === 1 ? "" : "s"} (Rust, TS / JS)${counts.length ? ": " + counts.map(([n, w]) => `${n} ${w}`).join(", ") : ""}`,
+  );
 for (const f of failed) console.error(`format: could not format ${f}`);
 if (unformatted.length) {
   console.error(`format: not formatted:\n${unformatted.map((f) => `  ${f}`).join("\n")}`);
