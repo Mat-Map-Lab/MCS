@@ -8,7 +8,18 @@ import { createStore, useStore, useThrottledStore } from "../core/store";
 import { autopilotOf, messagesStore, vehicleStore } from "../core/telemetry";
 import type { Param, ParamMeta, SetupCommand, VehicleState } from "../core/types";
 import { ValueInput, fmt } from "./FullParamTree";
-import { type ParamTarget, currentTarget, fromAutopilot, isIntegerParam, listMeta, loadMeta, metaStore, paramStore, refreshParams, type ParamState } from "./paramStore";
+import {
+  type ParamTarget,
+  currentTarget,
+  fromAutopilot,
+  isIntegerParam,
+  listMeta,
+  loadMeta,
+  metaStore,
+  paramStore,
+  refreshParams,
+  type ParamState,
+} from "./paramStore";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
 import { clearReboot, rebootStore, writeSetupParam } from "./setupParams";
@@ -138,7 +149,7 @@ export function useParamWriter(title: string): ParamWriter {
     if (base === undefined) return Promise.resolve(false);
     return write(name, on ? base | (1 << bit) : base & ~(1 << bit));
   };
-  return { writing, write, toggleBit, value: (p) => (p ? writing.get(p.name) ?? p.value : undefined) };
+  return { writing, write, toggleBit, value: (p) => (p ? (writing.get(p.name) ?? p.value) : undefined) };
 }
 
 /** Refresh Params, what the page can do with the parameters it has, and the page's own tools. */
@@ -159,9 +170,15 @@ export function SetupToolbar(props: { st: SetupState; children?: ReactNode; what
   };
   let note: ReactNode;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
-  else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : `Connect a vehicle to see its ${props.what}.`}</span>;
+  else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : `Connect a vehicle to see its ${props.what}.`}</span>;
   else if (props.readOnly) note = <span className="muted">Read-only, from the parameters ({s.source}).</span>;
-  else if (!props.st.editable) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
+  else if (!props.st.editable)
+    note = (
+      <span className="warn-text">
+        These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.
+      </span>
+    );
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
   return (
     <div className="param-toolbar">
@@ -202,7 +219,12 @@ export function ParamField(props: {
   const unit = props.unit ?? meta?.units ?? "";
   const title = [meta?.displayName, meta?.description].filter(Boolean).join(": ") || name;
   let box: ReactNode;
-  if (!p || value === undefined) box = <span className="muted" title={`${name} isn't in this vehicle's parameter list`}>–</span>;
+  if (!p || value === undefined)
+    box = (
+      <span className="muted" title={`${name} isn't in this vehicle's parameter list`}>
+        –
+      </span>
+    );
   else if (props.bits && meta?.bitmask.length) {
     box = (
       <span className={`setup-bits ${w.writing.has(name) ? "pending" : ""}`} role="group" aria-label={name}>
@@ -218,7 +240,14 @@ export function ParamField(props: {
     // A float32 parameter reads back as 0.800000011920929, not the documented 0.8.
     const known = meta.values.find(([v]) => Math.abs(v - value) <= 1e-6 * Math.max(1, Math.abs(v)));
     box = (
-      <select className={`setup-select ${w.writing.has(name) ? "pending" : ""}`} aria-label={name} title={known?.[1]} value={String(known ? known[0] : value)} disabled={off} onChange={(e) => w.write(name, Number(e.target.value))}>
+      <select
+        className={`setup-select ${w.writing.has(name) ? "pending" : ""}`}
+        aria-label={name}
+        title={known?.[1]}
+        value={String(known ? known[0] : value)}
+        disabled={off}
+        onChange={(e) => w.write(name, Number(e.target.value))}
+      >
         {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
@@ -295,8 +324,9 @@ export interface SetupCommandRunner {
   /** The last answer: accepted, or why not. */
   result: { ok: boolean; text: string } | null;
   setResult: (r: { ok: boolean; text: string } | null) => void;
-  /** Send and wait for the vehicle's answer; true when accepted. */
-  run: (command: SetupCommand, label: string) => Promise<boolean>;
+  /** Send and wait for the vehicle's answer: "accepted", "in progress" (started, not confirmed),
+   *  or null when refused or unanswered. */
+  run: (command: SetupCommand, label: string) => Promise<string | null>;
 }
 
 export function useSetupCommand(st: SetupState): SetupCommandRunner {
@@ -304,16 +334,16 @@ export function useSetupCommand(st: SetupState): SetupCommandRunner {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const sysid = st.vehicle?.sysid;
   const run = async (command: SetupCommand, label: string) => {
-    if (sysid === undefined) return false;
+    if (sysid === undefined) return null;
     setBusy(label);
     setResult(null);
     try {
       const r = await api.setupCommand(sysid, command);
       setResult({ ok: true, text: `${label}: ${r}` });
-      return true;
+      return r;
     } catch (e) {
       setResult({ ok: false, text: `${label}: ${e}` });
-      return false;
+      return null;
     } finally {
       setBusy(null);
     }
@@ -333,7 +363,13 @@ export function VehicleMessages(props: { since: number | null; sysid: number | u
   const all = useStore(messagesStore);
   const { since, sysid } = props;
   const list = useMemo(
-    () => (since === null ? [] : all.filter((m) => m.source === "vehicle" && m.sysid === sysid && m.time >= since).slice(0, props.max ?? 8).reverse()),
+    () =>
+      since === null
+        ? []
+        : all
+            .filter((m) => m.source === "vehicle" && m.sysid === sysid && m.time >= since)
+            .slice(0, props.max ?? 8)
+            .reverse(),
     [all, since, sysid, props.max],
   );
   if (since === null) return null;
@@ -354,7 +390,9 @@ export function VehicleMessages(props: { since: number | null; sysid: number | u
 export function Px4Note({ what }: { what: string }) {
   return (
     <div className="param-page">
-      <div className="panel-empty">{what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree.</div>
+      <div className="panel-empty">
+        {what} is for ArduPilot vehicles. On PX4 use QGroundControl's Sensors / Radio / Power pages, or VEHICLE › Full Parameter Tree.
+      </div>
     </div>
   );
 }

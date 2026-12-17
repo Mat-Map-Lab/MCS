@@ -164,10 +164,10 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "maps",
     label: "Map settings",
-    hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the terrain source (SRTM or Terrain Tiles)",
+    hint: "Map type and source per kind, Online, the overlay (VFR sectional or radar), your tile servers, the flight track length, the terrain source (SRTM or Terrain Tiles)",
     group: "Settings",
     defaultOn: true,
-    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.customServers.v1", "terrain.source"],
+    keys: ["map.type", "map.kindSource", "map.online", "map.sectional", "map.overlay", "map.customServers.v1", "map.trackLength", "terrain.source"],
   },
   {
     id: "params",
@@ -271,18 +271,18 @@ export const PARAM_DOCS_PART = {
  *  is also every map's default (Map settings); copies keep their own. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
-  map: ["map.view", "map.follow"],
+  map: ["map.view", "map.follow", "map.hidden"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
-  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool"],
+  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool", "plan.hidden"],
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
-  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hud", "map3d.type", "map3d.waypoints"],
+  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hidden", "map3d.hud", "map3d.type", "map3d.waypoints"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 

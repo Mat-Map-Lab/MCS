@@ -3,7 +3,8 @@
 // switch, then the centers. Beyond Mission Planner: both sticks drawn as the pilot holds them,
 // which way each stick should move its PWM (to set Reversed right), channels that didn't move
 // left alone, checks before writing (narrow travel, uncentered trims, throttle failsafe margin),
-// the flight mode switch's position and mode, and each channel's RCn_OPTION in place.
+// the flight mode switch's position and mode, and each channel's RCn_OPTION in place. Spektrum
+// satellite bind (DSM2 / DSMX / DSM8) as on Mission Planner's page.
 import { useEffect, useRef, useState } from "react";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
@@ -28,7 +29,22 @@ import {
   validPwm,
 } from "./radioCal";
 import { barFraction } from "./servoParams";
-import { ParamField, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, calBlocked, useParamWriter, useSetupState, type ParamWriter } from "./setupKit";
+import type { DsmProtocol } from "../core/types";
+import { ConfirmButton } from "../shell/ConfirmButton";
+import { toast } from "../shell/toast";
+import {
+  ParamField,
+  Px4Note,
+  RebootBanner,
+  type SetupState,
+  SetupSection,
+  SetupToolbar,
+  calBlocked,
+  useParamWriter,
+  useSetupCommand,
+  useSetupState,
+  type ParamWriter,
+} from "./setupKit";
 import "./servo.css";
 
 export const STICK_MODE_KEY = "setup.radio.stickMode";
@@ -44,7 +60,7 @@ export function RadioCalibration() {
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [stickMode, setStickMode] = useSetting<1 | 2>(STICK_MODE_KEY, 2);
   const v = st.vehicle;
-  const pwm = st.live ? v?.rcChannels ?? [] : [];
+  const pwm = st.live ? (v?.rcChannels ?? []) : [];
   const sysid = v?.sysid;
   const ardupilot = st.live && v?.firmware !== "Px4";
 
@@ -92,7 +108,14 @@ export function RadioCalibration() {
   const save = async () => {
     if (!plan) return;
     const rows = plan.filter((r) => r.moved && !skip.has(r.ch));
-    const writes: [string, number][] = rows.flatMap((r) => [[`RC${r.ch}_MIN`, r.min], [`RC${r.ch}_MAX`, r.max], [`RC${r.ch}_TRIM`, r.trim]] as [string, number][]);
+    const writes: [string, number][] = rows.flatMap(
+      (r) =>
+        [
+          [`RC${r.ch}_MIN`, r.min],
+          [`RC${r.ch}_MAX`, r.max],
+          [`RC${r.ch}_TRIM`, r.trim],
+        ] as [string, number][],
+    );
     let failed = 0;
     for (let i = 0; i < writes.length; i++) {
       setPhase({ kind: "writing", done: i, total: writes.length });
@@ -114,7 +137,14 @@ export function RadioCalibration() {
         <span className="muted">Sticks</span>
         <div className="mode-switch radio-stick-mode" role="radiogroup" aria-label="Transmitter mode">
           {([1, 2] as const).map((m) => (
-            <button key={m} role="radio" aria-checked={stickMode === m} className={stickMode === m ? "active" : ""} title={m === 2 ? "Throttle and yaw on the left stick" : "Throttle and roll on the right stick"} onClick={() => setStickMode(m)}>
+            <button
+              key={m}
+              role="radio"
+              aria-checked={stickMode === m}
+              className={stickMode === m ? "active" : ""}
+              title={m === 2 ? "Throttle and yaw on the left stick" : "Throttle and roll on the right stick"}
+              onClick={() => setStickMode(m)}
+            >
               Mode {m}
             </button>
           ))}
@@ -137,6 +167,7 @@ export function RadioCalibration() {
               skip={skip}
               result={result}
             />
+            <SpektrumBind st={st} />
             {mode && <ModeSwitch st={st} w={w} channel={mode.channel} slotParam={mode.mode} pwm={modeCh ? pwm[modeCh - 1] : undefined} />}
           </div>
         </div>
@@ -148,7 +179,9 @@ export function RadioCalibration() {
               <thead>
                 <tr>
                   <th>Ch</th>
-                  <th title="Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)">Option</th>
+                  <th title="Sticks 1-4: which axis the channel is (RCMAP_*; picking one swaps the two channels). Others: what the channel does (RCn_OPTION)">
+                    Option
+                  </th>
                   <th>Input now</th>
                   <th title="Reverse this input (RCn_REVERSED)">Rev</th>
                   <th title="RCn_MIN">Min</th>
@@ -171,12 +204,14 @@ export function RadioCalibration() {
                     seen={phase.kind !== "idle" ? [cap.min[ch - 1], cap.max[ch - 1]] : null}
                     row={plan?.find((r) => r.ch === ch)}
                     included={!skip.has(ch)}
-                    onInclude={(on) => setSkip((s) => {
-                      const n = new Set(s);
-                      if (on) n.delete(ch);
-                      else n.add(ch);
-                      return n;
-                    })}
+                    onInclude={(on) =>
+                      setSkip((s) => {
+                        const n = new Set(s);
+                        if (on) n.delete(ch);
+                        else n.add(ch);
+                        return n;
+                      })
+                    }
                     get={get}
                     onRemap={async (axis) => {
                       for (const [name, value] of remapWrites(map, ch, axis)) if (!(await w.write(name, value))) break;
@@ -187,6 +222,56 @@ export function RadioCalibration() {
             </table>
           )}
         </SetupSection>
+      </div>
+    </div>
+  );
+}
+
+const DSM_BIND: { protocol: DsmProtocol; label: string; title: string }[] = [
+  { protocol: "dsm2", label: "Bind DSM2", title: "Bind mode for a DSM2 transmitter" },
+  { protocol: "dsmx", label: "Bind DSMX", title: "Bind mode for a DSMX transmitter" },
+  { protocol: "dsmx8", label: "Bind DSM8", title: "Bind mode for DSMX at 8 channels (MAVLink RC_SUB_TYPE_SPEKTRUM_DSMX8)" },
+];
+
+/** Spektrum satellite receivers have no bind button: the autopilot puts the one on its DSM port
+ *  into bind mode (MAV_CMD_START_RX_PAIR; https://ardupilot.org/copter/docs/common-spektrum-rc.html). */
+function SpektrumBind({ st }: { st: SetupState }) {
+  const cmd = useSetupCommand(st);
+  const box = useRef<HTMLDivElement>(null);
+  const blocked = calBlocked(st);
+  const bind = async (b: (typeof DSM_BIND)[number]) => {
+    const doc = box.current?.ownerDocument;
+    const answer = await cmd.run({ kind: "spektrumBind", protocol: b.protocol }, b.label);
+    if (answer === "accepted") toast(`${b.label}: the receiver is in bind mode. Bind the transmitter now.`, { severity: "info", doc });
+    // Started but not confirmed: say so, so the operator checks the receiver before binding.
+    else if (answer)
+      toast(`${b.label}: the autopilot has started bind mode but hasn't confirmed it (${answer}). Check the receiver before binding the transmitter.`, {
+        severity: "warn",
+        doc,
+      });
+  };
+  useEffect(() => {
+    if (cmd.result && !cmd.result.ok) toast(cmd.result.text, { doc: box.current?.ownerDocument });
+  }, [cmd.result]);
+  return (
+    <div className="radio-step" ref={box}>
+      <div className="radio-step-title">Spektrum bind</div>
+      <p className="muted setup-help">
+        For a Spektrum satellite receiver on the autopilot's SPKT / DSM port: puts it into bind mode, then bind the transmitter as usual with the same protocol.
+      </p>
+      <div className="setup-row">
+        {DSM_BIND.map((b) => (
+          <ConfirmButton
+            key={`${st.vehicle?.sysid}:${b.protocol}`} // another vehicle: confirm again
+            label={b.label}
+            confirmLabel="Bind now?"
+            confirmId="spektrumBind"
+            armed={st.vehicle?.armed}
+            disabled={!!blocked || cmd.busy !== null}
+            title={blocked ?? b.title}
+            onConfirm={() => void bind(b)}
+          />
+        ))}
       </div>
     </div>
   );
@@ -210,8 +295,7 @@ function CalibrationSteps(props: {
       <div className="radio-step">
         <div className="radio-step-title">Calibration</div>
         <p className="muted setup-help">
-          Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the
-          sticks.
+          Records the lowest and highest PWM of every stick and switch, then the center of each. Props off: the motors may respond to the sticks.
         </p>
         {props.noRc && <div className="warn-text">No RC input: is the transmitter on and the receiver bound?</div>}
         <button className="primary" disabled={!!props.blocked || props.noRc} title={props.blocked ?? "Start recording"} onClick={props.onStart}>
@@ -249,7 +333,12 @@ function CalibrationSteps(props: {
         </ul>
       )}
       <div className="setup-row">
-        <button className="primary" disabled={writing || !plan?.some((r) => r.moved && !props.skip.has(r.ch))} onClick={props.onSave} title="Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels">
+        <button
+          className="primary"
+          disabled={writing || !plan?.some((r) => r.moved && !props.skip.has(r.ch))}
+          onClick={props.onSave}
+          title="Write RCn_MIN, RCn_TRIM and RCn_MAX of the ticked channels"
+        >
           <span className="size-stack">
             <span className={writing ? "size-hidden" : ""}>Save calibration</span>
             <span className={writing ? "" : "size-hidden"}>{writing ? `Writing ${phase.done} / ${phase.total}` : "Writing 000 / 000"}</span>
@@ -281,7 +370,8 @@ function ChannelRow(props: {
   const { ch, st, w, axis, pwm, get } = props;
   const [min, trim, max] = [get(`RC${ch}_MIN`), get(`RC${ch}_TRIM`), get(`RC${ch}_MAX`)];
   const rev = st.s.byName.get(`RC${ch}_REVERSED`);
-  const tick = (v: number | null | undefined, cls: string) => (v ? <span className={`servo-tick ${cls}`} style={{ left: `${barFraction(v) * 100}%` }} /> : null);
+  const tick = (v: number | null | undefined, cls: string) =>
+    v ? <span className={`servo-tick ${cls}`} style={{ left: `${barFraction(v) * 100}%` }} /> : null;
   const [lo, hi] = props.seen ?? [null, null];
   return (
     <tr className={props.moving ? "radio-moving" : undefined}>
@@ -312,7 +402,9 @@ function ChannelRow(props: {
       </td>
       <td>
         <div className="servo-bar radio-bar" title={validPwm(pwm) ? `${pwm} µs` : "No signal"}>
-          {lo !== null && hi !== null && <span className="radio-seen" style={{ left: `${barFraction(lo) * 100}%`, width: `${(barFraction(hi) - barFraction(lo)) * 100}%` }} />}
+          {lo !== null && hi !== null && (
+            <span className="radio-seen" style={{ left: `${barFraction(lo) * 100}%`, width: `${(barFraction(hi) - barFraction(lo)) * 100}%` }} />
+          )}
           {validPwm(pwm) && <span className="radio-needle" style={{ left: `${barFraction(pwm) * 100}%` }} />}
           {tick(min, "min")}
           {tick(trim, "trim")}
@@ -321,7 +413,17 @@ function ChannelRow(props: {
         </div>
       </td>
       <td className="servo-rev">
-        {rev ? <input type="checkbox" aria-label={`Reverse channel ${ch}`} checked={(w.value(rev) ?? 0) !== 0} disabled={!st.editable} onChange={(e) => w.write(rev.name, e.target.checked ? 1 : 0)} /> : <span className="muted">–</span>}
+        {rev ? (
+          <input
+            type="checkbox"
+            aria-label={`Reverse channel ${ch}`}
+            checked={(w.value(rev) ?? 0) !== 0}
+            disabled={!st.editable}
+            onChange={(e) => w.write(rev.name, e.target.checked ? 1 : 0)}
+          />
+        ) : (
+          <span className="muted">–</span>
+        )}
       </td>
       <td>
         <ParamField name={`RC${ch}_MIN`} st={st} w={w} unit="" />
@@ -336,7 +438,8 @@ function ChannelRow(props: {
         <td className="radio-plan">
           {props.row.moved ? (
             <label title="Write this channel's new range and trim">
-              <input type="checkbox" checked={props.included} onChange={(e) => props.onInclude(e.target.checked)} /> {props.row.min} · {props.row.trim} · {props.row.max}
+              <input type="checkbox" checked={props.included} onChange={(e) => props.onInclude(e.target.checked)} /> {props.row.min} · {props.row.trim} ·{" "}
+              {props.row.max}
             </label>
           ) : (
             <span className="muted">not moved: unchanged</span>
@@ -355,8 +458,10 @@ function Sticks(props: { st: SetupState; map: Record<Axis, number>; get: (name: 
     return stickPos(pwm[ch - 1], get(`RC${ch}_MIN`), get(`RC${ch}_MAX`), (get(`RC${ch}_REVERSED`) ?? 0) !== 0);
   };
   // Screen y grows down: stick forward / throttle up is up. Pitch forward lowers its PWM.
-  const left = props.mode === 2 ? { x: pos("yaw"), y: -pos("throttle"), xl: "Yaw", yl: "Throttle" } : { x: pos("yaw"), y: pos("pitch"), xl: "Yaw", yl: "Pitch" };
-  const right = props.mode === 2 ? { x: pos("roll"), y: pos("pitch"), xl: "Roll", yl: "Pitch" } : { x: pos("roll"), y: -pos("throttle"), xl: "Roll", yl: "Throttle" };
+  const left =
+    props.mode === 2 ? { x: pos("yaw"), y: -pos("throttle"), xl: "Yaw", yl: "Throttle" } : { x: pos("yaw"), y: pos("pitch"), xl: "Yaw", yl: "Pitch" };
+  const right =
+    props.mode === 2 ? { x: pos("roll"), y: pos("pitch"), xl: "Roll", yl: "Pitch" } : { x: pos("roll"), y: -pos("throttle"), xl: "Roll", yl: "Throttle" };
   return (
     <div className="radio-sticks" aria-label="Sticks">
       {[left, right].map((s, i) => (

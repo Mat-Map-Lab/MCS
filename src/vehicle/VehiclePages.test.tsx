@@ -10,17 +10,20 @@ let app: App;
 
 /** `setReply`: what param_set answers (default: the value sent, as a vehicle that took it). */
 let setReply: (value: number) => number = (value) => value;
+/** What setup_command answers (default: "accepted"). */
+let setupReply: () => string = () => "accepted";
 
 async function start(params: Record<string, number>, v: VehicleState, meta: Record<string, ParamMeta> = {}) {
   const list: Param[] = Object.entries(params).map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 4 : 9, default: null }));
   setReply = (value) => value;
+  setupReply = () => "accepted";
   app = await startApp({
     reply: (cmd, a) => {
       if (cmd === "param_set") return setReply(a.value as number);
       if (cmd === "params_download") return { params: list, hasDefaults: false, via: "ftp" };
       if (cmd === "param_meta") return { source: "test", params: meta };
       if (cmd === "param_set") return a.value;
-      if (cmd === "setup_command") return "accepted";
+      if (cmd === "setup_command") return setupReply();
       return undefined;
     },
   });
@@ -241,6 +244,52 @@ describe("Radio Calibration page", () => {
     await waitFor(() => expect(screen.getByLabelText("Channel 2 stick")).toHaveValue("roll"));
     expect(screen.getByLabelText("Channel 1 stick")).toHaveValue("pitch");
     await waitFor(() => expect(screen.getByText(/Reboot needed/)).toBeInTheDocument());
+  });
+
+  it("puts a Spektrum satellite into bind mode with the protocol picked, only while disarmed", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(screen.getByText("Bind DSMX").closest("button")).not.toBeDisabled());
+    expect(screen.getByText("Bind DSM2")).toBeInTheDocument();
+    expect(screen.getByText("Bind DSM8")).toBeInTheDocument();
+    const dsm8 = screen.getByText("Bind DSM8").closest("button")!;
+    fireEvent.click(dsm8);
+    expect(sent()).not.toContainEqual(expect.objectContaining({ kind: "spektrumBind" })); // asks first
+    fireEvent.click(dsm8);
+    await waitFor(() => expect(sent()).toContainEqual({ kind: "spektrumBind", protocol: "dsmx8" }));
+
+    await app.sendTelemetry(copter({ armed: true, rcChannels: [1500, 1500, 1000, 1500, 1300, 1500] }));
+    await waitFor(() => expect(screen.getByText("Bind DSMX").closest("button")).toBeDisabled());
+  });
+
+  it("says when the autopilot has only started bind mode, not confirmed it", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    setupReply = () => "in progress";
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    const dsmx = await waitFor(() => screen.getByText("Bind DSMX").closest("button")!);
+    fireEvent.click(dsmx);
+    fireEvent.click(dsmx);
+    await waitFor(() => expect(screen.getByText(/hasn't confirmed it/)).toBeInTheDocument());
+    expect(screen.queryByText(/the receiver is in bind mode/)).not.toBeInTheDocument();
+  });
+
+  it("asks again when another vehicle is selected between the two clicks", async () => {
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500));
+    await app.sendTelemetry([
+      copter({ rcChannels: [1500, 1500, 1000, 1500, 1300, 1500] }),
+      copter({ sysid: 2, rcChannels: [1500, 1500, 1000, 1500, 1300, 1500] }),
+    ]);
+    const { RadioCalibration } = await import("./RadioCalibration");
+    const { selectedSysidStore } = await import("../core/telemetry");
+    render(<RadioCalibration />);
+    await waitFor(() => expect(screen.getByText("Bind DSMX").closest("button")).not.toBeDisabled());
+    fireEvent.click(screen.getByText("Bind DSMX").closest("button")!);
+    act(() => selectedSysidStore.set(2));
+    fireEvent.click(screen.getByText("Bind DSMX").closest("button")!); // a first click for vehicle 2
+    await wait(50);
+    expect(sent()).not.toContainEqual(expect.objectContaining({ kind: "spektrumBind" }));
   });
 
   it("shows the mode switch position", async () => {

@@ -5,12 +5,12 @@
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
 // (motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
-import { useEffect, useRef, useState } from "react";
+import { type ComponentType, useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { getSetting } from "../../core/settings";
+import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
@@ -20,12 +20,15 @@ import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { HudCanvas } from "../hud/HudCanvas";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { usePanelKey, usePanelSetting } from "../instances";
-import { MAP_TYPE_KEY, MapTypeControls, followTileChanges, useMapTypeSync } from "../map/baseMap";
+import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
+import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
 import { syncLoopLayers } from "../map/loopOverlay";
 import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
+import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
+import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
@@ -35,10 +38,10 @@ import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
 export type CameraMode = "orbit" | "chase" | "cockpit";
-const CAMERAS: { id: CameraMode; label: string }[] = [
-  { id: "orbit", label: "Orbit" },
-  { id: "chase", label: "Chase" },
-  { id: "cockpit", label: "Cockpit" },
+const CAMERAS: { id: CameraMode; label: string; title: string; icon: ComponentType }[] = [
+  { id: "orbit", label: "Orbit", title: "", icon: IconOrbit },
+  { id: "chase", label: "Chase", title: "Chase: behind and above the vehicle", icon: IconChase },
+  { id: "cockpit", label: "Cockpit", title: "Cockpit: from the vehicle, looking ahead", icon: IconCockpit },
 ];
 export const EXAGGERATIONS = [1, 1.5, 2, 3, 5];
 
@@ -56,8 +59,6 @@ const ORBIT_CLEAR_M = 25;
 const PICK_PX = 3;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
-
-const TRAIL_MAX = 3000;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -81,7 +82,12 @@ export async function missionPoints(
   const homeAlt = home ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
-  const ground = terrainIdx.length ? await api.terrainElevations(terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]), "maps") : [];
+  const ground = terrainIdx.length
+    ? await api.terrainElevations(
+        terrainIdx.map((i) => [pos[i].it.x, pos[i].it.y]),
+        "maps",
+      )
+    : [];
   const marks: Mark[] = [];
   const path: Point3[][] = [[]];
   const add = (m: Mark) => {
@@ -164,6 +170,11 @@ export function Map3dPanel() {
   const [ground, setGround] = usePanelSetting<Ground>("map3d.ground", "elevation");
   /** Numbered markers at the waypoints, each on a stalk to the ground. */
   const [showMarks, setShowMarks] = usePanelSetting<boolean>("map3d.waypoints", true);
+  /** What else the Layers panel hides: "mission" (its line), "trail", "kml". */
+  const [hiddenList, setHiddenList] = usePanelSetting<string[]>("map3d.hidden", []);
+  const hidden = new Set(hiddenList);
+  const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
+  const kmlRef = useRef<KmlLayers | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
   /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
@@ -210,10 +221,12 @@ export function Map3dPanel() {
       style,
     });
     map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+    addViewSlot(map); // top right, as on the 2D maps: the cameras and Layers (MapControls)
     trackStyleReady(map);
     const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
     map.setCenterClampedToGround(false);
-    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom]) h.disable();
+    for (const h of [map.dragPan, map.dragRotate, map.scrollZoom, map.touchZoomRotate, map.touchPitch, map.keyboard, map.doubleClickZoom, map.boxZoom])
+      h.disable();
     // Not map.isStyleLoaded() in the frame loop: it is also false while tiles download, which froze
     // the camera (zooming crawled with map imagery on) until they had all come.
     let styleLoaded = false;
@@ -241,6 +254,7 @@ export function Map3dPanel() {
     orbitRef.current = orbit;
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
+    kmlRef.current = kml;
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
@@ -281,12 +295,24 @@ export function Map3dPanel() {
         const p: Point3 = [v.lon, v.lat, v.altMsl];
         if (!lastTrail || distM([p[1], p[0]], [lastTrail[1], lastTrail[0]]) > TRAIL_STEP_M || Math.abs(p[2] - lastTrail[2]) > TRAIL_STEP_M) {
           scene.trail.push(p);
-          if (scene.trail.length > TRAIL_MAX) scene.trail.splice(0, scene.trail.length - TRAIL_MAX);
+          const max = trackLength();
+          if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
           lastTrail = p;
         }
       }
     };
     const unsub = vehicleStore.subscribe(onVehicle);
+    // Clear track (on either map) and a shorter track length apply to the trail at once.
+    const unsubClear = trackStore.onClear(() => {
+      lastTrail = null;
+      scene.trail = [];
+      map.triggerRepaint();
+    });
+    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, () => {
+      const max = trackLength();
+      if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
+      map.triggerRepaint();
+    });
     const unsubLink = linkStore.subscribe(onVehicle);
     onVehicle();
 
@@ -399,7 +425,10 @@ export function Map3dPanel() {
         const back = CHASE_BACK_M / 111_320;
         const from: [number, number] = [pose.lon - (back * Math.sin(pose.yaw * D2R)) / Math.cos(pose.lat * D2R), pose.lat - back * Math.cos(pose.yaw * D2R)];
         // roll 0: level again after Cockpit's banked view (jumpTo keeps a roll it isn't given).
-        map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex), roll: 0 });
+        map.jumpTo({
+          ...map.calculateCameraOptionsFromTo(new LngLat(from[0], from[1]), pose.alt * ex + CHASE_UP_M, new LngLat(pose.lon, pose.lat), pose.alt * ex),
+          roll: 0,
+        });
       } else if (mode === "cockpit") {
         // Aimed at a point just ahead, not at the ground or the horizon: MapLibre's near clipping
         // plane is a fixed fraction of the distance to that point, and it raises the camera until
@@ -436,6 +465,8 @@ export function Map3dPanel() {
       stopTiles();
       unsub();
       unsubLink();
+      unsubClear();
+      unsubLength();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
@@ -449,6 +480,7 @@ export function Map3dPanel() {
       map.remove();
       mapRef.current = null;
       sceneRef.current = null;
+      kmlRef.current = null;
       setMapInstance(null);
     };
   }, []);
@@ -462,6 +494,15 @@ export function Map3dPanel() {
   useEffect(() => {
     if (sceneRef.current) sceneRef.current.showMarks = showMarks;
   }, [showMarks]);
+  const hiddenKey = hiddenList.join(",");
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    scene.showMission = !hidden.has("mission");
+    scene.showTrail = !hidden.has("trail");
+    kmlRef.current?.setShown(!hidden.has("kml"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hiddenKey, mapInstance, ready]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
   useMapTypeSync(ground === "map" ? mapInstance : null, typeKey);
   useEffect(() => {
@@ -506,67 +547,111 @@ export function Map3dPanel() {
         : null;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div className="panel-toolbar">
-        {CAMERAS.map((c) => (
-          <button key={c.id} className={camera === c.id ? "active" : ""} onClick={() => setCamera(c.id)} title={c.id === "orbit" ? ORBIT_HELP : undefined}>
-            {c.label}
-          </button>
-        ))}
-        {camera === "orbit" && (
-          <button
-            disabled={following}
-            title="Orbit the vehicle again (Home)"
-            onClick={() => {
-              orbitRef.current?.moveTo(null, performance.now());
-              setFollowing(true);
-            }}
-          >
-            ⌖ Vehicle
-          </button>
-        )}
-        {camera === "cockpit" && (
-          <label title="Draw the HUD over the cockpit view">
-            <input type="checkbox" checked={showHud} onChange={(e) => setShowHud(e.target.checked)} /> HUD
-          </label>
-        )}
-        <span className="toolbar-sep" />
-        <label>
-          Exaggeration{" "}
-          <select value={exag} onChange={(e) => setExag(Number(e.target.value))}>
-            {EXAGGERATIONS.map((x) => (
-              <option key={x} value={x}>
-                {x}×
-              </option>
+    <div className="map-panel">
+      <div ref={box} className="map-canvas" />
+      <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
+      <MapControls
+        map={mapInstance}
+        typeKey={typeKey}
+        baseMap={ground === "map"}
+        tools={<ClearTrackTool />}
+        view={
+          <>
+            {CAMERAS.map((c) => (
+              <ViewButton
+                key={c.id}
+                label={c.label}
+                title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : c.title}
+                icon={<c.icon />}
+                active={camera === c.id}
+                onClick={() => setCamera(c.id)}
+              />
             ))}
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={fog} onChange={(e) => setFog(e.target.checked)} /> Fog
-        </label>
-        <label title="Numbered markers at the waypoints, each on a line down to the ground">
-          <input type="checkbox" checked={showMarks} onChange={(e) => setShowMarks(e.target.checked)} /> Waypoints
-        </label>
-        <span className="toolbar-sep" />
-        <label>
-          Ground{" "}
-          <select value={ground} onChange={(e) => setGround(e.target.value as Ground)} title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)">
-            <option value="elevation">Elevation colors</option>
-            <option value="map">Map</option>
-          </select>
-        </label>
-        {ground === "map" && <MapTypeControls typeKey={typeKey} />}
-      </div>
-      <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
-        <div ref={box} style={{ position: "absolute", inset: 0 }} />
-        <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
-        {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
-        {note && (
-          <div style={{ position: "absolute", left: 8, top: 8, padding: "3px 8px", background: "var(--bg-panel)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 4 }}>
-            {note}
-          </div>
-        )}
-      </div>
+            <ViewButton
+              label="Orbit the vehicle"
+              title={camera !== "orbit" ? "Orbit the vehicle again (Orbit camera)" : following ? "Orbiting the vehicle" : "Orbit the vehicle again (Home)"}
+              icon={<IconCenter />}
+              disabled={camera !== "orbit" || following}
+              onClick={() => {
+                orbitRef.current?.moveTo(null, performance.now());
+                setFollowing(true);
+              }}
+            />
+            <ViewButton
+              label="HUD"
+              title={camera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
+              icon={<IconHud />}
+              active={camera === "cockpit" && showHud}
+              disabled={camera !== "cockpit"}
+              onClick={() => setShowHud(!showHud)}
+            />
+          </>
+        }
+        layersTop={
+          <LayersSection title="Terrain">
+            <div className="layers-fields">
+              <span className="layers-field-label">Ground</span>
+              <select
+                value={ground}
+                onChange={(e) => setGround(e.target.value as Ground)}
+                aria-label="Ground"
+                title="What covers the terrain: colors by elevation, or a map (the map types of the 2D maps)"
+              >
+                <option value="elevation">Elevation colors</option>
+                <option value="map">Map</option>
+              </select>
+              <span className="layers-field-label">Exaggeration</span>
+              <select
+                value={exag}
+                onChange={(e) => setExag(Number(e.target.value))}
+                aria-label="Exaggeration"
+                title="How much taller the terrain is drawn than it is"
+              >
+                {EXAGGERATIONS.map((x) => (
+                  <option key={x} value={x}>
+                    {x}×
+                  </option>
+                ))}
+              </select>
+            </div>
+            <LayerToggle label="Fog" checked={fog} onChange={setFog} title="Haze toward the horizon" />
+          </LayersSection>
+        }
+        layers={
+          <LayersSection title="On this map">
+            <LayerToggle
+              label="Mission"
+              swatch="#ffe14d"
+              checked={!hidden.has("mission")}
+              onChange={(on) => showLayer("mission", on)}
+              title="The selected vehicle's mission path, at its altitudes"
+            />
+            <LayerToggle
+              label="Waypoints"
+              checked={showMarks}
+              onChange={setShowMarks}
+              title="Numbered markers at the waypoints, each on a line down to the ground"
+            />
+            <LayerToggle
+              label="Track"
+              swatch="#d933bf"
+              checked={!hidden.has("trail")}
+              onChange={(on) => showLayer("trail", on)}
+              title="Where the vehicle has flown (Clear track empties it)"
+              option={<TrackLengthOption />}
+            />
+            <LayerToggle
+              label="Overlays"
+              checked={!hidden.has("kml")}
+              onChange={(on) => showLayer("kml", on)}
+              title="The overlay files (PLAN > Overlay), on the ground and at altitude"
+            />
+          </LayersSection>
+        }
+      >
+        {note && <div className="map-status">{note}</div>}
+      </MapControls>
     </div>
   );
 }

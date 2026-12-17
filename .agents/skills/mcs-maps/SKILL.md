@@ -8,8 +8,10 @@ description: "Use when changing the maps: map types and sources, Google / Bing d
 Every map is MapLibre over tiles served by Rust (`mcstile://`). Tile cache, data folder, terrain and the FAA chart: `mcs-map-data`.
 A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/README.md`.
 
-- **Map sources (release requirement: no terms-of-service violations by default):** the map toolbar
-  picks a map kind (satellite, hybrid, street, topo, sectional, other) then, when the kind has more
+- **Map controls, same on every map** (`MapControls.tsx`): Tools top left, View + Layers top
+  right; never a new bar.
+- **Map sources (release requirement: no terms-of-service violations by default):** the Layers
+  panel picks a map kind (satellite, hybrid, street, topo, sectional, other) then, when the kind has more
   than one, its source (`MapType.kind` / `source` in `panels/map/mapTypes.ts`; the saved `map.type`
   is still one id, old ids like `google-hybrid` kept). The open
   layers (Sentinel-2 cloudless 2016 by EOX: CC BY 4.0, NOT a later year, those are non-commercial;
@@ -30,9 +32,8 @@ A new layer or overlay: its panning cost in the PR, from `scripts/map-bench/READ
   (loop)": `{time}` frames looped like the radar, `mcs-map-data`); Rust checks them
   (`CustomTileServer::check`; `{z}/{x}/{y}`, `{quadkey}` or `{bbox}`) and caches them in
   `Custom-<id>` (a loop's frames in memory only); added / removed, never edited; their
-  attribution is escaped (plain text). The
-  data folder, custom servers and the Google / Bing choice reach Rust before the first map renders
-  (main.tsx).
+  attribution is escaped (plain text). They
+  reach Rust before the first map renders (main.tsx).
 - Maps start at their saved view (`map.view` / `plan.view` / `sim.view`), else `defaultView()` in
   `panels/map/baseMap.tsx`: the last SITL start location (`sim.options`), else Meigs Field. Views at
   0,0 are never used or saved; `VehicleState.has_position` is false within 0.001° of 0,0 (what an
