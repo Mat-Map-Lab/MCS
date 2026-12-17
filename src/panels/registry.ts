@@ -44,7 +44,7 @@ export interface PanelDef {
   /** A map: when the first screen shows one, the startup timeline waits for it (ui:map-ready). */
   map?: boolean;
   /** Needs the desktop app (telemetry log files, the logic engine, the MAVLink link): the web demo
-   *  lists it in the add-panel menu marked "Not available in web demo", not added, and shows a
+   *  lists it in the add-panel menu marked "Not available in the web demo", not added, and shows a
    *  panel saying so where a layout has it (shell/NotInDemo.tsx). */
   notInDemo?: boolean;
 }

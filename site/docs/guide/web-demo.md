@@ -43,4 +43,4 @@ radar and the terrain overlay. The demo still lists them, so you can see what th
 is in the top menu, **SETTINGS › General** names the desktop app's other settings, the add-panel
 menu lists the Telemetry Logs, Logic Controls, Joystick and MAVLink Inspector panels, and the
 map menus list Google and Bing (and Hybrid), IEM and NOAA radar and the Terrain overlay. Each is
-marked **Not available in web demo**, and the demo says so if you try one.
+marked **Not available in the web demo**, and the demo says so if you try one.

@@ -12,7 +12,7 @@ export function DemoBar() {
           "Everything here runs in your browser. The vehicle is simulated: nothing is sent anywhere.\n" +
           "Not every feature is in the demo: real vehicles, ArduPilot's simulator, calibrations, MAVFTP, telemetry logs, " +
           "buttons and switches, logic functions, plugins, Google / Bing maps and weather radar need the desktop app. " +
-          'They are marked "Not available in web demo".'
+          'They are marked "Not available in the web demo".'
         }
       >
         <strong>Web demo</strong>

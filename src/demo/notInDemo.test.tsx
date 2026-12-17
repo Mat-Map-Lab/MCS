@@ -1,5 +1,5 @@
 // Component tests: the web demo lists the SYSTEM / VEHICLE pages and the settings it can't run,
-// marked "Not available in web demo" and not opened (issue #112), so the desktop app's features
+// marked "Not available in the web demo" and not opened (issue #112), so the desktop app's features
 // are still seen there.
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
@@ -35,7 +35,7 @@ describe("the web demo's pages it can't run", () => {
     ]);
     for (const label of ["Buttons & Switches", "Logic Functions", "GCS Relay", "Online services", "Plugins"]) {
       expect(navButton(label).disabled).toBe(true);
-      expect(navButton(label).textContent).toContain("Not available in web demo");
+      expect(navButton(label).textContent).toContain("Not available in the web demo");
     }
     for (const label of ["General", "Actions tab", "Confirmations", "AHRS / HUD", "ADS-B traffic", "Profiles"]) {
       expect(navButton(label).disabled).toBe(false);
@@ -74,13 +74,13 @@ describe("the web demo's pages it can't run", () => {
     ]);
     for (const label of ["DroneCAN / UAVCAN", "MAVFTP"]) {
       expect(navButton(label).disabled).toBe(true);
-      expect(navButton(label).textContent).toContain("Not available in web demo");
+      expect(navButton(label).textContent).toContain("Not available in the web demo");
     }
     expect(navButton("Motor Test").disabled).toBe(false);
-    expect(navButton("Motor Test").textContent).toContain("Motor test not available in web demo");
+    expect(navButton("Motor Test").textContent).toContain("Not available in the web demo");
     for (const label of ["Accelerometer", "Compass", "Radio Calibration"]) {
       expect(navButton(label).disabled).toBe(false);
-      expect(navButton(label).textContent).toContain("Calibration not available in web demo");
+      expect(navButton(label).textContent).toContain("Not available in the web demo");
     }
     for (const label of ["Servo Output", "Failsafes", "Hardware ID"]) expect(navButton(label).textContent).not.toContain("web demo");
   });
@@ -90,19 +90,19 @@ describe("the web demo's pages it can't run", () => {
     const { MapTypeControls } = await import("../panels/map/baseMap");
     render(<MapTypeControls />);
     const options = (label: string) => [...screen.getByLabelText<HTMLSelectElement>(label).options].map((o) => [o.text, o.disabled]);
-    expect(options("Map type")).toContainEqual(["Hybrid (Not available in web demo)", true]);
+    expect(options("Map type")).toContainEqual(["Hybrid (Not available in the web demo)", true]);
     expect(options("Map source")).toEqual([
       ["Open (Sentinel-2, USGS)", false],
-      ["Google (Not available in web demo)", true],
-      ["Bing (Not available in web demo)", true],
+      ["Google (Not available in the web demo)", true],
+      ["Bing (Not available in the web demo)", true],
     ]);
     expect(screen.getByLabelText<HTMLSelectElement>("Map source").disabled).toBe(false);
     expect(options("Map overlay")).toEqual([
       ["No overlay", false],
       ["Sectional", false],
-      ["IEM Radar (Not available in web demo)", true],
-      ["NOAA Radar (Not available in web demo)", true],
-      ["Terrain (Not available in web demo)", true],
+      ["IEM Radar (Not available in the web demo)", true],
+      ["NOAA Radar (Not available in the web demo)", true],
+      ["Terrain (Not available in the web demo)", true],
     ]);
   });
 
@@ -112,7 +112,7 @@ describe("the web demo's pages it can't run", () => {
     for (const m of MODULES.filter((m) => m.notInDemo)) {
       const { unmount } = render(<m.component />);
       expect(screen.getByText(m.title)).toBeInTheDocument();
-      expect(screen.getByText("Not available in web demo")).toBeInTheDocument();
+      expect(screen.getByText("Not available in the web demo")).toBeInTheDocument();
       unmount();
     }
     expect(MODULES.find((m) => m.id === "quick")!.component.name).not.toBe("NotInDemoPanel");

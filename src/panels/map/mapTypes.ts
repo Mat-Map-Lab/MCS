@@ -145,7 +145,7 @@ export function shownMapTypes(
 }
 
 /** The web demo: the Google / Bing map types, listed in the menus greyed out and marked "Not
- *  available in web demo" so they are seen (never chosen: nothing is downloaded from them). */
+ *  available in the web demo" so they are seen (never chosen: nothing is downloaded from them). */
 export const notInDemoMapTypes = (): MapType[] => (DEMO ? MAP_TYPES.filter((t) => t.commercial) : []);
 
 /** The map type with this id among `shown`, else the default: a deleted custom server, or a

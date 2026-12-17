@@ -104,7 +104,7 @@ export const BUILT_IN_OVERLAYS: OverlayDef[] = [
 ];
 
 /** The web demo: the overlays it can't make (the radar loops and the Terrain overlay are made by
- *  Rust), listed in the overlay menu greyed out and marked "Not available in web demo". */
+ *  Rust), listed in the overlay menu greyed out and marked "Not available in the web demo". */
 export const notInDemoOverlays = (): OverlayDef[] => (DEMO ? BUILT_IN_OVERLAYS.filter((d) => d.kind !== "static") : []);
 
 /** Every entry of the overlay menu: the built-in ones, then the user's overlay servers. The web

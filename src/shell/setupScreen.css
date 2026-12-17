@@ -92,18 +92,32 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 8px 8px;
+  padding: 0 8px 8px;
 }
+/* A dark band across the whole list (out over the list's side padding). */
 .setup-nav-group-title {
-  font-size: 10px;
+  margin: 5px -8px 3px;
+  padding: 3px 14px;
+  background: var(--bg-bar);
+  border-block: 1px solid var(--border);
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 7px 6px 2px;
+  color: var(--text);
+}
+/* The first one sits right under the Find box's line. */
+.setup-nav-list > :first-child > .setup-nav-group-title {
+  margin-top: 0;
+  border-top: 0;
+}
+/* Find results have no heading above them. */
+.setup-nav-list > .layout-nav-item:first-child {
+  margin-top: 4px;
 }
 .setup-nav-list .layout-nav-item {
   width: 100%;
+  scroll-margin-top: 30px; /* scrolled to, its heading shows too */
   padding: 3px 8px;
 }
 .setup-nav-list .layout-nav-item.active {

@@ -3,7 +3,7 @@
 // Planner's Initial Setup), every parameter and its files. Pages are entries in GROUPS, by what
 // the user is doing, shown by SetupScreen.
 import { lazyRetry } from "../core/lazyRetry";
-import { DEMO, NOT_IN_DEMO } from "../core/platform";
+import { DEMO } from "../core/platform";
 import { useSetting } from "../core/settings";
 import { useThrottledStore } from "../core/store";
 import { vehicleStore } from "../core/telemetry";
@@ -32,8 +32,7 @@ const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) 
 
 /** The web demo's mark. `closed` pages are listed, not opened (its pretend plane has no files or
  *  CAN bus); the others open, but their calibrations or motor spins need the desktop app. */
-const inDemo = (demoTag: string, closed = false) => (DEMO ? { demoTag, closed } : {});
-const NO_CALIBRATION = inDemo("Calibration not available in web demo");
+const inDemo = (closed = false) => (DEMO ? { notInDemo: true, closed } : {});
 
 const GROUPS: SetupGroup[] = [
   {
@@ -57,7 +56,7 @@ const GROUPS: SetupGroup[] = [
         description: "Six-position calibration, level, gyros, barometer",
         keywords: "imu",
         page: () => <AccelCalibration />,
-        ...NO_CALIBRATION,
+        ...inDemo(),
       },
       {
         id: "compass",
@@ -65,7 +64,7 @@ const GROUPS: SetupGroup[] = [
         description: "Priorities, orientation, onboard and large-vehicle calibration",
         keywords: "magnetometer",
         page: () => <CompassCalibration />,
-        ...NO_CALIBRATION,
+        ...inDemo(),
       },
       {
         id: "radio",
@@ -73,7 +72,7 @@ const GROUPS: SetupGroup[] = [
         description: "Stick and switch ranges, reverse, mode switch, channel options",
         keywords: "rc transmitter receiver spektrum bind",
         page: () => <RadioCalibration />,
-        ...NO_CALIBRATION,
+        ...inDemo(),
       },
     ],
   },
@@ -112,7 +111,7 @@ const GROUPS: SetupGroup[] = [
         description: "Spin each motor: order and direction, with the frame's diagram",
         keywords: "propeller esc",
         page: () => <MotorTest />,
-        ...inDemo("Motor test not available in web demo"),
+        ...inDemo(),
       },
     ],
   },
@@ -149,7 +148,7 @@ const GROUPS: SetupGroup[] = [
         label: "DroneCAN / UAVCAN",
         description: "CAN devices: node list, parameters, firmware updates, inspector",
         page: () => <DroneCan />,
-        ...inDemo(NOT_IN_DEMO, true),
+        ...inDemo(true),
       },
       {
         id: "ftp",
@@ -157,7 +156,7 @@ const GROUPS: SetupGroup[] = [
         description: "Files on the vehicle: logs, scripts, system reports",
         keywords: "download sd card",
         page: () => <VehicleFiles />,
-        ...inDemo(NOT_IN_DEMO, true),
+        ...inDemo(true),
       },
     ],
   },

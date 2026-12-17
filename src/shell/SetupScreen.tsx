@@ -21,7 +21,7 @@ export interface SetupPage {
   /** The page shows its own title and introduction. */
   ownTitle?: boolean;
   /** The web demo's mark; `closed`: listed, not opened. */
-  demoTag?: string;
+  notInDemo?: boolean;
   closed?: boolean;
 }
 
@@ -87,7 +87,7 @@ export function SetupScreen(props: {
             </span>
           )}
         </span>
-        {p.demoTag && <NotInDemoTag text={p.demoTag} />}
+        {p.notInDemo && <NotInDemoTag />}
       </button>
     );
   };

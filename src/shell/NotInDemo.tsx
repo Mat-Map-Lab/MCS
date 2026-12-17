@@ -8,11 +8,11 @@ import { DOWNLOAD_URL, NOT_IN_DEMO } from "../core/platform";
 /** Its tooltip, wherever the tag is. */
 export const NOT_IN_DEMO_TITLE = `${NOT_IN_DEMO}: needs the MCS desktop app`;
 
-/** The tag ("Not available in web demo", or `text`). */
-export function NotInDemoTag({ text = NOT_IN_DEMO }: { text?: string }) {
+/** The tag: the same words wherever it is. */
+export function NotInDemoTag() {
   return (
     <span className="not-in-demo" title={NOT_IN_DEMO_TITLE}>
-      {text}
+      {NOT_IN_DEMO}
     </span>
   );
 }

@@ -2,7 +2,7 @@
 // VehicleView): your buttons and logic functions, how the HUD and the Actions tab look, sharing
 // the link, plugins and settings. Pages are entries in ALL, shown by SetupScreen.
 import { lazyRetry } from "../core/lazyRetry";
-import { NOT_IN_DEMO, PLANNER, WEB } from "../core/platform";
+import { PLANNER, WEB } from "../core/platform";
 import { useSetting } from "../core/settings";
 import { ConfirmationsEditor } from "../layout/ConfirmationsEditor"; // Buttons & Switches uses it too
 import { ButtonsSwitches } from "../system/ButtonsSwitches";
@@ -148,7 +148,7 @@ const ALL: { label: string; pages: McsPage[] }[] = [
  *  they are seen, the ones that need the PC marked and not opened. */
 const GROUPS: SetupGroup[] = ALL.map((g) => ({
   label: g.label,
-  pages: g.pages.filter((p) => !PLANNER || !p.needs).map((p) => (WEB && p.needs === "pc" ? { ...p, closed: true, demoTag: NOT_IN_DEMO } : p)),
+  pages: g.pages.filter((p) => !PLANNER || !p.needs).map((p) => (WEB && p.needs === "pc" ? { ...p, closed: true, notInDemo: true } : p)),
 })).filter((g) => g.pages.length);
 
 export function SystemView() {
