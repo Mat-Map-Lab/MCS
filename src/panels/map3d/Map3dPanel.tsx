@@ -10,7 +10,7 @@ import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
 import { api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
-import { getSetting } from "../../core/settings";
+import { getSetting, subscribeSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
@@ -27,6 +27,8 @@ import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
+import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
+import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
 import { Motion, type Pose } from "./motion";
 import { Orbit, type Pivot } from "./orbit";
@@ -57,8 +59,6 @@ const ORBIT_CLEAR_M = 25;
 const PICK_PX = 3;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
 const TRAIL_STEP_M = 5;
-
-const TRAIL_MAX = 3000;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -295,12 +295,24 @@ export function Map3dPanel() {
         const p: Point3 = [v.lon, v.lat, v.altMsl];
         if (!lastTrail || distM([p[1], p[0]], [lastTrail[1], lastTrail[0]]) > TRAIL_STEP_M || Math.abs(p[2] - lastTrail[2]) > TRAIL_STEP_M) {
           scene.trail.push(p);
-          if (scene.trail.length > TRAIL_MAX) scene.trail.splice(0, scene.trail.length - TRAIL_MAX);
+          const max = trackLength();
+          if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
           lastTrail = p;
         }
       }
     };
     const unsub = vehicleStore.subscribe(onVehicle);
+    // Clear track (on either map) and a shorter track length apply to the trail at once.
+    const unsubClear = trackStore.onClear(() => {
+      lastTrail = null;
+      scene.trail = [];
+      map.triggerRepaint();
+    });
+    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, () => {
+      const max = trackLength();
+      if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
+      map.triggerRepaint();
+    });
     const unsubLink = linkStore.subscribe(onVehicle);
     onVehicle();
 
@@ -453,6 +465,8 @@ export function Map3dPanel() {
       stopTiles();
       unsub();
       unsubLink();
+      unsubClear();
+      unsubLength();
       ro.disconnect();
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
@@ -541,6 +555,7 @@ export function Map3dPanel() {
         map={mapInstance}
         typeKey={typeKey}
         baseMap={ground === "map"}
+        tools={<ClearTrackTool />}
         view={
           <>
             {CAMERAS.map((c) => (
@@ -619,11 +634,12 @@ export function Map3dPanel() {
               title="Numbered markers at the waypoints, each on a line down to the ground"
             />
             <LayerToggle
-              label="Trail"
+              label="Track"
               swatch="#d933bf"
               checked={!hidden.has("trail")}
               onChange={(on) => showLayer("trail", on)}
-              title="Where the vehicle has flown"
+              title="Where the vehicle has flown (Clear track empties it)"
+              option={<TrackLengthOption />}
             />
             <LayerToggle
               label="Overlays"

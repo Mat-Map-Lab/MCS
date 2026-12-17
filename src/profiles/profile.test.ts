@@ -137,6 +137,7 @@ describe("every setting has a place", () => {
       "map.overlay",
       "map.overlays",
       "map.sectional",
+      "map.trackLength",
       "map.type",
       "map.view",
       "net.migrated.v1",
