@@ -1,5 +1,5 @@
 # Runs the checks of `npm run check` (router and skills, contract, third-party notices, bundle
-# budget, UI and Rust tests) on every pull request and on pushes to main, before every release
+# budget, UI and Rust tests, formatting of changed files) on every pull request and on pushes to main, before every release
 # (release.yml calls it, unless main's head already passed it) and before every nightly build (nightly.yml). Contributors and agents
 # don't run them before opening a PR: this is where they run.
 #
@@ -125,14 +125,37 @@ jobs:
       - run: cargo test --workspace --locked --no-fail-fast
         working-directory: src-tauri
 
+  # Formatting of the files a PR changes (rustfmt, Prettier: scripts/format.mjs), the ones the
+  # pre-commit hook already formatted; the rest of the repository isn't formatted yet and isn't
+  # checked. PRs only: on pushes and in release / nightly runs it is skipped (which `check` passes).
+  format:
+    name: Format (changed files)
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The PR's merge commit and its first parent, the base: their diff is the PR's change.
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: npm ci
+      - run: npm run format -- --check --base HEAD^1
+
   check:
     name: check
     if: ${{ always() }}
-    needs: [ui, notices, contract, rust]
+    needs: [ui, notices, contract, rust, format]
     runs-on: ubuntu-latest
     steps:
       - if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: |
-          echo "Failed: see the jobs above (ui=${{ needs.ui.result }}, notices=${{ needs.notices.result }}, contract=${{ needs.contract.result }}, rust=${{ needs.rust.result }})"
+          echo "Failed: see the jobs above (ui=${{ needs.ui.result }}, notices=${{ needs.notices.result }}, contract=${{ needs.contract.result }}, rust=${{ needs.rust.result }}, format=${{ needs.format.result }})"
           exit 1
       - run: echo "All checks passed"
