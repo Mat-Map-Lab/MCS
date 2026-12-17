@@ -3960,10 +3960,28 @@ button.fav.on {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.survey-list button.active {
+.survey-entry {
+  display: flex;
+  align-items: center;
+}
+.survey-entry.active {
   background: var(--bg-raised);
+}
+.survey-entry > button[role="option"] {
+  flex: 1;
+  min-width: 0;
+}
+.survey-entry.active > button[role="option"] {
   color: var(--accent);
   font-weight: 600;
+}
+.survey-list button.survey-delete {
+  flex: none;
+  padding: 4px 6px;
+  color: var(--text-muted);
+}
+.survey-list button.survey-delete:hover {
+  color: var(--text);
 }
 .survey-dot {
   flex: none;
@@ -4013,14 +4031,6 @@ button.fav.on {
 }
 .survey-pattern button.active {
   background: var(--survey);
-}
-.survey-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
 }
 /* A survey in the Mission table: one row for its whole block of items. */
 .wp-table tr.survey-row td.survey-cell {
