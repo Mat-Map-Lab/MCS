@@ -92,7 +92,14 @@ export function airLines(s: KmlShape, ground: (i: number) => number | null): Poi
   const relative = modeOf(s) === "relativeToGround";
   if (s.type === "point") {
     const g = ground(0);
-    return g === null ? null : [[[s.lon, s.lat, g], [s.lon, s.lat, relative ? g + s.alt : s.alt]]];
+    return g === null
+      ? null
+      : [
+          [
+            [s.lon, s.lat, g],
+            [s.lon, s.lat, relative ? g + s.alt : s.alt],
+          ],
+        ];
   }
   let k = 0;
   const out: Point3[][] = [];
@@ -123,6 +130,9 @@ export class KmlLayers {
   private tries = 0;
   /** What the scene draws at altitude, by overlay (hidden ones leave at once). */
   private drawn: { id: number; lines: Point3[][]; color: number[] }[] = [];
+  /** Off: hidden from the Layers panel (draped and at altitude). */
+  private shown = true;
+  private hasDraped = false;
 
   constructor(
     private map: MlMap,
@@ -133,8 +143,21 @@ export class KmlLayers {
   add() {
     const map = this.map;
     map.addSource(SOURCE, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: "kml3d-line", type: "line", source: SOURCE, filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": ["get", "color"], "line-width": 2.5 }, layout: { "line-join": "round", "line-cap": "round" } });
-    map.addLayer({ id: "kml3d-point", type: "circle", source: SOURCE, filter: ["==", ["geometry-type"], "Point"], paint: { "circle-color": ["get", "color"], "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1 } });
+    map.addLayer({
+      id: "kml3d-line",
+      type: "line",
+      source: SOURCE,
+      filter: ["!=", ["geometry-type"], "Point"],
+      paint: { "line-color": ["get", "color"], "line-width": 2.5 },
+      layout: { "line-join": "round", "line-cap": "round" },
+    });
+    map.addLayer({
+      id: "kml3d-point",
+      type: "circle",
+      source: SOURCE,
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: { "circle-color": ["get", "color"], "circle-radius": 5, "circle-stroke-color": "#000", "circle-stroke-width": 1 },
+    });
     // Another overlay list or data folder: their ground heights again.
     const again = () => this.refresh();
     this.unsubs = [overlayStore.subscribe(again), dataDirStore.subscribe(again)];
@@ -145,6 +168,19 @@ export class KmlLayers {
   refresh() {
     this.tries = 0;
     void this.update();
+  }
+
+  /** Show or hide the KML (the Layers panel). */
+  setShown(on: boolean) {
+    this.shown = on;
+    this.scene.showExtra = on;
+    this.applyVisibility();
+  }
+
+  private applyVisibility() {
+    // No draped shapes: the layers off (even empty, they cost a texture pass per terrain tile).
+    const vis = this.shown && this.hasDraped ? "visible" : "none";
+    for (const id of ["kml3d-line", "kml3d-point"]) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", vis);
   }
 
   dispose() {
@@ -158,9 +194,8 @@ export class KmlLayers {
     const seq = ++this.seq;
     const { draped, air } = splitOverlays(overlayStore.get());
     (this.map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(draped);
-    // No draped shapes: the layers off (even empty, they cost a texture pass per terrain tile).
-    const vis = draped.features.length ? "visible" : "none";
-    for (const id of ["kml3d-line", "kml3d-point"]) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", vis);
+    this.hasDraped = draped.features.length > 0;
+    this.applyVisibility();
     // An overlay hidden or removed leaves the scene now, not once the ground below the rest is in.
     const shown = new Set(air.map(({ o }) => o.id));
     this.drawn = this.drawn.filter((d) => shown.has(d.id));

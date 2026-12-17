@@ -24,8 +24,16 @@ beforeEach(async () => {
     fields: [],
     commands: [
       { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },
-      { id: 206, name: "DO_SET_CAM_TRIGG_DIST", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }] },
+      {
+        id: 206,
+        name: "DO_SET_CAM_TRIGG_DIST",
+        description: "",
+        kind: "mission",
+        vehicles: ALL,
+        hasLocation: false,
+        hasAlt: false,
+        params: [{ field: "distance", slot: 1, vehicles: ALL, choices: [] }],
+      },
     ],
   });
 });
@@ -55,23 +63,28 @@ describe("Survey mode of the Mission panel", () => {
     expect(screen.getByText(/No surveys/)).toBeTruthy();
     act(() => void ss.newSurvey(SQUARE));
     expect(screen.getByRole("tab", { name: /Survey/ }).textContent).toBe("Survey1");
-    await screen.findByRole("button", { name: "Add to mission" });
+    // In the mission already: no Add to mission or Delete survey button, an ✕ on the list.
+    await screen.findByRole("option", { name: /Survey 1/ });
+    expect(screen.queryByRole("button", { name: /Add to mission|Delete survey/ })).toBeNull();
   });
 
-  it("adds the survey to the mission, and its settings replace its waypoints there", async () => {
+  it("is in the mission once it has a path, and its settings replace its waypoints there", async () => {
+    Element.prototype.scrollIntoView = () => {}; // not in jsdom: the table scrolls the selected row into view
     const { container } = await renderPanel();
     act(() => void ss.newSurvey(SQUARE));
     type(field(container, "Spacing"), "50");
     await waitFor(() => expect(container.querySelector(".survey-summary")!.textContent).toMatch(/10 waypoints.*5 lines/));
-    fireEvent.click(screen.getByRole("button", { name: "Add to mission" }));
     expect(ps.planStore.get().items).toHaveLength(10);
     await waitFor(() => expect(container.querySelector(".survey-summary")!.textContent).toMatch(/items 1–10/));
     // In the mission: a change replaces them; the camera adds its two commands.
     type(field(container, "Spacing"), "100");
     type(field(container, "Camera every"), "15");
     expect(ps.planStore.get().items.map((i) => i.command)).toEqual([16, 206, 16, 16, 16, 16, 16, 206]);
-    // Converted: plain rows, the survey gone.
-    fireEvent.click(screen.getByRole("button", { name: "Convert to waypoints" }));
+    // Decompose is only on the Mission table's row, not here.
+    expect(screen.queryByRole("button", { name: /Convert|Decompose/ })).toBeNull();
+    // Decomposed: plain rows, the survey gone.
+    act(() => ps.setPlanMode("mission"));
+    fireEvent.click(await screen.findByRole("button", { name: "Decompose" }));
     expect(ss.getSurveys()).toHaveLength(0);
     expect(ps.planStore.get().items).toHaveLength(8);
     expect(ps.planStore.get().items.some((i) => i.survey !== undefined)).toBe(false);
@@ -90,17 +103,12 @@ describe("Survey mode of the Mission panel", () => {
     expect(ss.getSurveys()[0].settings.rings).toBe("outward");
   });
 
-  it("deletes a survey with its waypoints (asking first); undo brings both back", async () => {
+  it("deletes a survey with its waypoints from its ✕ in the list; undo brings both back", async () => {
     await renderPanel();
-    act(() => {
-      const id = ss.newSurvey(SQUARE);
-      ss.addSurveyToMission(id);
-    });
+    act(() => void ss.newSurvey(SQUARE));
     const n = ps.planStore.get().items.length;
-    const del = await screen.findByRole("button", { name: /Delete survey/ });
-    fireEvent.click(del);
-    expect(ss.getSurveys()).toHaveLength(1); // the first click asks
-    fireEvent.click(screen.getByRole("button", { name: /Delete it\?/ }));
+    expect(n).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Survey 1" }));
     expect(ss.getSurveys()).toHaveLength(0);
     expect(ps.planStore.get().items).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: /Undo/ }));
@@ -108,14 +116,17 @@ describe("Survey mode of the Mission panel", () => {
     expect(ps.planStore.get().items).toHaveLength(n);
   });
 
-  it("shows a survey in the Mission table as one row: Edit opens it, Convert makes it plain rows", async () => {
+  it("shows a survey in the Mission table as one row: Edit opens it, Decompose makes it plain rows", async () => {
     Element.prototype.scrollIntoView = () => {}; // not in jsdom: the table scrolls the selected row into view
     const { container } = await renderPanel();
     act(() => {
-      ps.loadMission({ home: null, items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0, z: 5, autocontinue: true }] }, false, "mission");
+      ps.loadMission(
+        { home: null, items: [{ command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: LAT0 - 0.01, y: LON0, z: 5, autocontinue: true }] },
+        false,
+        "mission",
+      );
       const id = ss.newSurvey(SQUARE);
       ss.updateSurvey(id, { settings: { spacing: 50, camDist: 10 } });
-      ss.addSurveyToMission(id);
       ps.setPlanMode("mission");
     });
     await waitFor(() => expect(container.querySelector("tr.survey-row")).toBeTruthy());
@@ -133,9 +144,9 @@ describe("Survey mode of the Mission panel", () => {
     expect(wps.every((i) => i.z === 75 && i.frame === 10)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(ps.planModeStore.get()).toBe("survey");
-    await screen.findByRole("button", { name: "Convert to waypoints" });
+    await screen.findByRole("option", { name: /Survey 1/ });
     act(() => ps.setPlanMode("mission"));
-    fireEvent.click(await screen.findByRole("button", { name: "Convert" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Decompose" }));
     await waitFor(() => expect(container.querySelectorAll(".wp-table tbody tr")).toHaveLength(14));
     expect(container.querySelector("tr.survey-row")).toBeNull();
   });
