@@ -12,6 +12,7 @@ until then agents read them by path from `AGENTS.md`.
 |---|---|
 | [`mcs-features`](mcs-features/SKILL.md) | adds or changes anything shown, used or edited on more than one page (read first) |
 | [`mcs-contract`](mcs-contract/SKILL.md) | changes a Tauri command, an event or a Rust type the UI sends or receives |
+| [`mcs-format`](mcs-format/SKILL.md) | commits code, or the pre-commit hook or Format CI job complains: rustfmt, Prettier, `npm run format` |
 | [`mcs-tests`](mcs-tests/SKILL.md) | writes, places or runs tests, stress tests or the latency benchmark |
 | [`mcs-startup`](mcs-startup/SKILL.md) | touches what runs while MCS starts, adds a dependency, or sees check:bundle / check:startup fail |
 | [`mcs-vehicle-link`](mcs-vehicle-link/SKILL.md) | changes connections, the Hub, telemetry, flight modes, MAVLink handling, the GCS relay or the mavlink crate |

@@ -9,30 +9,28 @@ vars: CONTRIBUTING.md.
   actions excepted); never copy or port Mission Planner's (GPLv3) or other incompatible code:
   `.github/PULL_REQUEST_TEMPLATE.md`, `mcs-features`.
 - License texts are fetched from their official source, never written from memory;
-  `THIRD-PARTY-NOTICES.txt` is generated: `npm run check:notices`, `.agents/skills/mcs-packaging/SKILL.md`.
+  `THIRD-PARTY-NOTICES.txt` is generated: `npm run check:notices`, `mcs-packaging`.
 - Rust is the source of truth for everything that crosses to the UI; `src/core/generated/` is
   never edited by hand. The UI calls Rust only through `src/core/api.ts`, listens only through
   `src/core/events.ts`; Rust emits only with `emit_ui` after `ui_events!`: `npm run check:contract`.
 - Each Rust crate has one job: a new module goes in the crate whose name it fits, else
   ask; `mcs-vehicle` and `mcs-map` never depend on each other:
   `docs/architecture.md` ("Which crate a module goes in").
-- A closed set of values that crosses the boundary is a Rust enum, not a string:
-  `mcs-contract`.
+- A closed set of values that crosses the boundary is a Rust enum, not a string: `mcs-contract`.
 - Never crash, never block: link callbacks in `catch_unwind`, `panic = "unwind"`, every panel in
-  `PanelErrorBoundary`, blocking work off the UI thread: `.agents/skills/mcs-vehicle-link/SKILL.md`.
+  `PanelErrorBoundary`, blocking work off the UI thread: `mcs-vehicle-link`.
 - Everything internal is SI; convert only where shown or typed; parameters are never converted:
   `mcs-ui-controls`.
-- American English; never respell what isn't ours or what is stored:
-  `mcs-tests`.
+- American English; never respell what isn't ours or what is stored: `mcs-tests`.
 - Waypoint table columns have fixed meanings, never relabeled per command; params only through
   `src/mission/catalog.ts`: `mission_commands.rs` tests.
 - MCS never reads the full parameter list on its own; full reads and writes ask first while
-  armed: `.agents/skills/mcs-params/SKILL.md`.
+  armed: `mcs-params`.
 - No floating windows; buttons never change size when clicked; risky buttons are a
   `ConfirmButton` in `CONFIRMABLE`; layout-changing UI checks the layout lock; colors use theme
   variables: `mcs-ui-controls`, `mcs-windows`.
 - A feature shown or edited on several pages offers the same settings on each (one shared
-  editor), every page done in one change: `.agents/skills/mcs-features/SKILL.md`.
+  editor), every page done in one change: `mcs-features`.
 - Every outside request goes through `mcs-net`: `src-tauri/crates/mcs-net/tests/one_gate.rs`,
   `mcs-network`.
 - Maps: open sources by default, Google / Bing only if the user opts in; every layer shows its
@@ -40,12 +38,14 @@ vars: CONTRIBUTING.md.
 - Tests and benchmarks bind 127.0.0.1 only, use fake vehicles, never a port Mission Planner
   holds: `mcs-tests`.
 - Startup stays fast (window ~0.5 s, first frame ~0.75 s): `npm run check:bundle`,
-  `npm run check:startup`, `.agents/skills/mcs-startup/SKILL.md`.
+  `npm run check:startup`, `mcs-startup`.
 - A PR with a visible UI change has before / after screenshots (open map sources only) attached
-  with `gh … --attach`, never committed: `.agents/skills/drive-mcs/SKILL.md`.
+  with `gh … --attach`, never committed: `drive-mcs`.
+- Commits are formatted (rustfmt, Prettier) by the pre-commit hook, only the files you change;
+  never reformat others: `npm run format`, `mcs-format`.
 - CI runs `npm run check` on every PR: don't run it first or wait for CI unless asked; make
-  generated files yourself: `mcs-tests`. But edited AGENTS.md or a
-  skill: `npm run check:agents` passes before you push.
+  generated files yourself: `mcs-tests`. But edited AGENTS.md or a skill: `npm run check:agents`
+  passes before you push.
 
 ## Skills: read the one for your task
 | Skill (in `.agents/skills/`) | When |
@@ -56,7 +56,7 @@ vars: CONTRIBUTING.md.
 | `mcs-mission/SKILL.md` | PLAN, waypoint columns, fence / rally, KML, the mission protocol |
 | `mcs-actions/SKILL.md` | the Actions tab, its tiles, the safety switch, Fly To Here |
 | `mcs-params/SKILL.md` | parameters: reading, writing, docs; VEHICLE pages (tree, servos, calibrations, battery, Param Groups) |
-| `mcs-firmware/SKILL.md` | flashing a flight controller or its bootloader: Install Firmware, mcs-flash, the bin folder |
+| `mcs-firmware/SKILL.md` | Install Firmware, flashing, bootloaders, mcs-flash |
 | `mcs-logic/SKILL.md` | logic functions, a new readout |
 | `mcs-maps/SKILL.md` | map types and sources, Google / Bing, tile servers, MapLibre |
 | `mcs-map-data/SKILL.md` | the data folder, tile cache, FAA chart, overlays (sectional, IEM / NOAA radar loops), SRTM terrain |
@@ -68,6 +68,7 @@ vars: CONTRIBUTING.md.
 | `mcs-joystick/SKILL.md` | joystick / gamepad, RC overrides, Joystick panel |
 | `mcs-plugins/SKILL.md` | plugins: mcs-plugin, manifests, SYSTEM > Plugins, the Plugin panel, page bridges |
 | `mcs-packaging/SKILL.md` | installer, bundled SITL, licenses, notices, releases, nightlies |
+| `mcs-format/SKILL.md` | formatting, the pre-commit hook, `npm run format` |
 | `mcs-tests/SKILL.md` | tests: writing, placing, running; stress tests, latency benchmark |
 | `mcs-logging/SKILL.md` | a log line (`log::…!`, `systemLogWrite`), the system log, Report an issue |
 | `mcs-startup/SKILL.md` | Tauri setup, main.tsx, what the first screen imports, a new dependency |
