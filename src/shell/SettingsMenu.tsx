@@ -1,7 +1,7 @@
 // Small settings popover in the top bar: units, the current screen's layout, the full UI reset and
 // Report an issue and About MCS (their dialogs stay open after the menu closes), and in a dev build
 // Inspect (developer tools: WebView2's own right-click menu is off, lib.rs no_default_context_menu).
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState, type ComponentType } from "react";
 import { lazyRetry } from "../core/lazyRetry";
 import { createPortal } from "react-dom";
 import { api } from "../core/api";
@@ -10,7 +10,6 @@ import { toast } from "./toast";
 import { useStore } from "../core/store";
 import { unit, useUnits } from "../core/units";
 import { openSystemPage } from "./navigation";
-import { AboutDialog } from "./AboutDialog";
 import { ConfirmButton } from "./ConfirmButton";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { resetAllUi } from "./ScreenMenu";
@@ -20,15 +19,12 @@ import { resetLayout, workspaces } from "./Workspace";
 // Loaded once startup is over or when first opened; a failed load is tried again (Try again, or
 // Close and reopen: lazyRetry).
 const ReportIssueDialog = lazyRetry(() => import("../debug/ReportIssueDialog").then((m) => m.ReportIssueDialog)).component;
+const AboutDialog = lazyRetry(() => import("./AboutDialog").then((m) => m.AboutDialog)).component;
 
 export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
   const [open, setOpen] = useState(false);
   const [about, setAbout] = useState(false);
   const [report, setReport] = useState(false);
-  const [, setReportLoads] = useState(0);
-  const reloadReport = () => {
-    setReportLoads((n) => n + 1);
-  };
   const units = useUnits();
   const live = useStore(workspaces);
   const ws = workspaceId ? live[workspaceId] : undefined;
@@ -131,34 +127,38 @@ export function SettingsMenu({ workspaceId }: { workspaceId?: string }) {
           )}
         </div>
       )}
-      {report &&
-        createPortal(
-          <PanelErrorBoundary
-            name="Report an issue"
-            kind="dialog"
-            renderError={(e, retry) => (
-              <DialogError
-                title="Report an issue couldn't open"
-                error={e}
-                onRetry={() => {
-                  reloadReport();
-                  retry();
-                }}
-                onClose={() => {
-                  reloadReport();
-                  setReport(false);
-                }}
-              />
-            )}
-          >
-            <Suspense fallback={null}>
-              <ReportIssueDialog onClose={() => setReport(false)} />
-            </Suspense>
-          </PanelErrorBoundary>,
-          document.body,
-        )}
-      {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
+      {report && <LazyDialog name="Report an issue" dialog={ReportIssueDialog} onClose={() => setReport(false)} />}
+      {about && <LazyDialog name="About MCS" dialog={AboutDialog} onClose={() => setAbout(false)} />}
     </div>
+  );
+}
+
+/** A dialog whose code is loaded when needed; DialogError in its place when that fails. */
+function LazyDialog({ name, dialog: Dialog, onClose }: { name: string; dialog: ComponentType<{ onClose: () => void }>; onClose: () => void }) {
+  // A failed load is tried again by the next render (lazyRetry).
+  const [, setLoads] = useState(0);
+  const reload = () => setLoads((n) => n + 1);
+  return createPortal(
+    <PanelErrorBoundary
+      name={name}
+      kind="dialog"
+      renderError={(e, retry) => (
+        <DialogError
+          title={`${name} couldn't open`}
+          error={e}
+          onRetry={() => {
+            reload();
+            retry();
+          }}
+          onClose={onClose}
+        />
+      )}
+    >
+      <Suspense fallback={null}>
+        <Dialog onClose={onClose} />
+      </Suspense>
+    </PanelErrorBoundary>,
+    document.body,
   );
 }
 
