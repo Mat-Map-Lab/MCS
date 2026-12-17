@@ -243,6 +243,9 @@ struct Session {
     /// Held (shared) while something it asked for is handed to MCS, and (alone) while it is
     /// ended: so nothing it asked for runs once Disconnect has returned.
     gate: RwLock<()>,
+    /// Held while something writes in its folder (an upload, a command writing a file): one at
+    /// a time, so the room each sees is the room there is.
+    files: tokio::sync::Mutex<()>,
 }
 
 impl Session {
@@ -369,6 +372,7 @@ impl EpShared {
             ended: AtomicBool::new(false),
             streams: Mutex::default(),
             gate: RwLock::default(),
+            files: tokio::sync::Mutex::new(()),
         });
         self.sessions.lock().unwrap().push(session.clone());
         log::info!("gcs relay {}: a browser paired ({:?})", self.label, self.access());

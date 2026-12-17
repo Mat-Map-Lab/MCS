@@ -13,20 +13,62 @@ use super::{Host, Remote};
 
 #[derive(Default)]
 struct FakeHost {
-    /// What happened, in order: "hand-off …" while a command is being handed over (one with
-    /// `"hold": true` takes 300 ms, as does watching "slow"), for checking what Disconnect waits for.
+    /// What happened, in order, for checking what Disconnect waits for: a command with
+    /// `"hold": true`, and watching "slow", stay in their hand-off until `release` is sent to.
     order: Mutex<Vec<String>>,
+    release: Mutex<Option<std::sync::mpsc::Receiver<()>>>,
     invoked: Mutex<Vec<(String, Value)>>,
     watched: Mutex<Vec<(String, Vec<String>)>>,
     notices: Mutex<Vec<String>>,
 }
 
+impl FakeHost {
+    /// "<what> start", then wait for the test's release, then "<what> end".
+    fn held(&self, what: &str) {
+        self.order.lock().unwrap().push(format!("{what} start"));
+        let release = self.release.lock().unwrap().take().expect("a release channel");
+        release.recv_timeout(Duration::from_secs(10)).expect("released");
+        self.order.lock().unwrap().push(format!("{what} end"));
+    }
+
+    fn saw(&self, what: &str) -> bool {
+        self.order.lock().unwrap().iter().any(|e| e == what)
+    }
+}
+
+/// Wait (up to 10 s) for `f`.
+fn wait_for(mut f: impl FnMut() -> bool) {
+    let since = std::time::Instant::now();
+    while !f() {
+        assert!(since.elapsed() < Duration::from_secs(10), "waited too long");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// Disconnect browser `id` on a thread of its own, once something is held in its hand-off:
+/// checks that Disconnect, started, doesn't return while the hand-off is held, then releases it.
+fn disconnect_during_hand_off(web: &Arc<Served>, id: u64, release: std::sync::mpsc::Sender<()>) {
+    wait_for(|| web.host.saw("hand-off start"));
+    let kicking = {
+        let web = web.clone();
+        std::thread::spawn(move || {
+            web.host.order.lock().unwrap().push("disconnect start".into());
+            web.remote.kick("web", id).unwrap();
+            web.host.order.lock().unwrap().push("disconnected".into());
+        })
+    };
+    wait_for(|| web.host.saw("disconnect start"));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(!web.host.saw("disconnected"), "Disconnect returned during a hand-off");
+    release.send(()).unwrap();
+    kicking.join().unwrap();
+    assert_eq!(*web.host.order.lock().unwrap(), ["hand-off start", "disconnect start", "hand-off end", "disconnected"]);
+}
+
 impl Host for FakeHost {
     fn invoke(&self, cmd: String, args: Value, reply: Box<dyn FnOnce(Result<Value, Value>) + Send>) {
         if args.get("hold") == Some(&Value::Bool(true)) {
-            self.order.lock().unwrap().push("hand-off start".into());
-            std::thread::sleep(Duration::from_millis(300));
-            self.order.lock().unwrap().push("hand-off end".into());
+            self.held("hand-off");
         }
         self.invoked.lock().unwrap().push((cmd.clone(), args.clone()));
         match cmd.as_str() {
@@ -52,7 +94,7 @@ impl Host for FakeHost {
     }
     fn watch_sources(&self, who: &str, ids: Vec<String>) {
         if ids.iter().any(|i| i == "slow") {
-            std::thread::sleep(Duration::from_millis(300));
+            self.held("hand-off");
         }
         self.watched.lock().unwrap().push((who.into(), ids));
     }
@@ -519,42 +561,39 @@ fn an_endpoint_opened_again_on_the_same_port_opens() {
     assert_eq!(status[0].local_port, Some(port));
 }
 
-/// Disconnect waits for a command being handed to MCS at that moment, so nothing the browser
-/// asked for runs after it returns; and a later one isn't handed over at all.
+/// Disconnect waits for a command being handed to MCS at that moment (held there until
+/// Disconnect has started), so nothing the browser asked for runs after it returns.
 #[test]
 fn disconnect_waits_for_a_command_being_handed_over() {
     let web = Arc::new(Served::start(RelayAccess::Control));
+    let (release, held) = std::sync::mpsc::channel();
+    *web.host.release.lock().unwrap() = Some(held);
     let cookie = web.pair();
     let id = web.remote.status()[0].clients[0].id;
     let asking = {
         let (web, cookie) = (web.clone(), cookie.clone());
         std::thread::spawn(move || web.invoke(&cookie, "arm", json!({ "sysid": 1, "arm": true, "force": false, "hold": true })).status)
     };
-    let since = std::time::Instant::now();
-    while !web.host.order.lock().unwrap().iter().any(|e| e == "hand-off start") {
-        assert!(since.elapsed() < Duration::from_secs(10), "the command never reached MCS");
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    web.remote.kick("web", id).unwrap();
-    web.host.order.lock().unwrap().push("disconnected".into());
-    assert_eq!(*web.host.order.lock().unwrap(), ["hand-off start", "hand-off end", "disconnected"]);
+    disconnect_during_hand_off(&web, id, release);
     assert_eq!(asking.join().unwrap(), 200, "handed over before the disconnect: it runs");
+    assert_eq!(web.invoke(&cookie, "arm", json!({ "sysid": 1, "arm": true, "force": false })).status, 0, "nothing after it");
 }
 
 /// HUD sources being registered when the browser is disconnected never outlast it.
 #[test]
 fn disconnect_waits_for_hud_sources_being_registered() {
     let web = Arc::new(Served::start(RelayAccess::Monitor));
+    let (release, held) = std::sync::mpsc::channel();
+    *web.host.release.lock().unwrap() = Some(held);
     let cookie = web.pair();
     let id = web.remote.status()[0].clients[0].id;
-    let who = format!("browser {id}");
     let asking = {
         let (web, cookie) = (web.clone(), cookie.clone());
         std::thread::spawn(move || web.invoke(&cookie, "watch_sources", json!({ "ids": ["slow"] })).status)
     };
-    std::thread::sleep(Duration::from_millis(100)); // registering (300 ms)
-    web.remote.kick("web", id).unwrap();
+    disconnect_during_hand_off(&web, id, release);
     asking.join().unwrap();
+    let who = format!("browser {id}");
     let watched = web.host.watched.lock().unwrap();
     assert_eq!(watched.iter().rev().find(|(w, _)| *w == who).unwrap().1, Vec::<String>::new(), "cleared last: {watched:?}");
 }
@@ -577,4 +616,50 @@ fn a_browsers_files_are_bounded() {
     std::fs::remove_file(&big).unwrap();
     assert_eq!(ask(web.port, "POST", "/mcs/upload?name=b.txt", &[PAGE, ("Cookie", &cookie)], b"y").status, 200);
     assert_eq!(web.invoke(&cookie, "text_file_write", json!({ "path": std::path::Path::new(&dir).join("a.txt"), "text": "x" })).status, 200);
+}
+
+/// A command writing a file has its size known only once written: into a full folder it is
+/// refused; one that takes the folder over the limit is undone.
+#[test]
+fn a_write_that_overfills_a_browsers_folder_is_undone() {
+    let web = Served::start(RelayAccess::Monitor);
+    let cookie = web.pair();
+    let dir = std::path::PathBuf::from(web.ask("GET", "/mcs/session", &[("Cookie", &cookie)], "").json()["dir"].as_str().unwrap());
+    let big = std::fs::File::create(dir.join("big.bin")).unwrap();
+    big.set_len(super::MAX_SESSION_FILES).unwrap(); // exactly full
+    let save = |name: &str| web.invoke(&cookie, "plan_save_file", json!({ "path": dir.join(name), "plan": {} })).json();
+    assert!(save("a.mission")["err"].as_str().unwrap().contains("full"));
+    assert!(!dir.join("a.mission").exists());
+    big.set_len(super::MAX_SESSION_FILES - 5).unwrap(); // room for 5 bytes; the fake save writes 10
+    assert!(save("b.mission")["err"].as_str().unwrap().contains("full"));
+    assert!(!dir.join("b.mission").exists(), "undone");
+    big.set_len(super::MAX_SESSION_FILES - 100).unwrap();
+    assert_eq!(save("c.mission"), json!({ "ok": null }));
+    assert!(dir.join("c.mission").exists());
+}
+
+/// Two uploads at once don't both take the same room: the second waits for the first, then
+/// sees what is left.
+#[test]
+fn uploads_at_once_share_the_room_there_is() {
+    let web = Arc::new(Served::start(RelayAccess::Monitor));
+    let cookie = web.pair();
+    let dir = std::path::PathBuf::from(web.ask("GET", "/mcs/session", &[("Cookie", &cookie)], "").json()["dir"].as_str().unwrap());
+    std::fs::File::create(dir.join("big.bin")).unwrap().set_len(super::MAX_SESSION_FILES - 10).unwrap();
+    // The first: 8 bytes, half sent.
+    let mut first = TcpStream::connect(("127.0.0.1", web.port)).unwrap();
+    first.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(first, "POST /mcs/upload?name=a.bin HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-MCS-Remote: 1\r\nCookie: {cookie}\r\nContent-Length: 8\r\nConnection: close\r\n\r\n1234", web.port).unwrap();
+    wait_for(|| dir.join("a.bin").exists());
+    // The second, 6 bytes, meanwhile: it would fit in what the first leaves unsent, so it must wait.
+    let second = {
+        let (web, cookie) = (web.clone(), cookie.clone());
+        std::thread::spawn(move || ask(web.port, "POST", "/mcs/upload?name=b.bin", &[PAGE, ("Cookie", &cookie)], b"abcdef").status)
+    };
+    std::thread::sleep(Duration::from_millis(200));
+    first.write_all(b"5678").unwrap();
+    let (answer, _) = read_to(&mut first, "\"path\"");
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    assert_eq!(second.join().unwrap(), 413, "only 2 bytes were left for it");
+    assert!(!dir.join("b.bin").exists());
 }

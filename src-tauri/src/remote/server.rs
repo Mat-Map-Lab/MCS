@@ -242,11 +242,16 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
             None => json(401, json!({ "err": "not paired" })),
         };
     }
-    // A file written in its folder: only while it has room.
-    let text = args.get("text").and_then(Value::as_str).map_or(0, |t| t.len() as u64);
-    if policy::writes_a_file(&cmd) && !s.room_for(text) {
+    // A file written in its folder: one write at a time, only while it has room, and undone when
+    // the file took it over the limit (its size is known only once written).
+    let written = policy::written_file(&cmd).and_then(|a| args.get(a)).and_then(Value::as_str).map(PathBuf::from).filter(|p| p.parent() == Some(s.dir.as_path()));
+    let _writing = match &written {
+        Some(_) => Some(s.files.lock().await),
+        None => None,
+    };
+    if written.is_some() && !s.room_for(1) {
         s.refused.fetch_add(1, Ordering::Relaxed);
-        return json(200, json!({ "err": "this browser's files on the MCS PC are full: download or remove some, or sign out and pair again" }));
+        return json(200, json!({ "err": FULL }));
     }
     let mut args = args;
     if need == Some(Need::Read) && ep.access() == RelayAccess::Monitor {
@@ -263,12 +268,23 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
     if s.while_live(|| ep.host.invoke(cmd, args, Box::new(move |r| drop(tx.send(r))))).is_none() {
         return json(401, json!({ "err": "not paired" }));
     }
-    match rx.await {
+    let answer = rx.await;
+    if let Some(path) = &written
+        && !s.room_for(0)
+    {
+        let _ = std::fs::remove_file(path);
+        s.refused.fetch_add(1, Ordering::Relaxed);
+        return json(200, json!({ "err": FULL }));
+    }
+    match answer {
         Ok(Ok(v)) => json(200, json!({ "ok": v })),
         Ok(Err(e)) => json(200, json!({ "err": e })),
         Err(_) => json(500, json!({ "err": "MCS dropped the command" })),
     }
 }
+
+/// A browser's folder on the PC at its limit.
+const FULL: &str = "this browser's files on the MCS PC are full: download or remove some, or sign out and pair again";
 
 /// A watch-only browser's read, as a Monitor relay endpoint's is answered: from what MCS already
 /// heard (never asking the vehicle), and a live graph without the rate it asks for. None: run
@@ -390,6 +406,7 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         let _ = std::fs::remove_file(&path);
         json(status, json!({ "err": err }))
     };
+    let _writing = s.files.lock().await;
     let mut body = req.into_body();
     let mut written = 0u64;
     let room = MAX_SESSION_FILES.saturating_sub(s.stored());
@@ -405,7 +422,7 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
                 return fail(413, "the file is too large for MCS to take from a browser");
             }
             if written > room {
-                return fail(413, "this browser's files on the MCS PC are full: download or remove some, or sign out and pair again");
+                return fail(413, FULL);
             }
             if file.write_all(data).is_err() {
                 return fail(500, "MCS couldn't keep the file");

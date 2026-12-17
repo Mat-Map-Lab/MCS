@@ -120,10 +120,15 @@ pub fn refused_args(cmd: &str, args: &Value) -> Option<String> {
         .then(|| "a SITL program of your own, and extra arguments, are set on the MCS PC itself".into())
 }
 
-/// Commands that write a file (in a browser's folder, `path_args`): refused once its folder is
-/// full (`MAX_SESSION_FILES`).
-pub fn writes_a_file(cmd: &str) -> bool {
-    matches!(cmd, "plan_save_file" | "plan_export" | "mission_save_file" | "params_save_file" | "text_file_write" | "ftp_download")
+/// Commands that write a file (in a browser's folder, `path_args`), and the argument naming it:
+/// one at a time per browser, refused once its folder is full, and undone when the file takes
+/// it over the limit (`MAX_SESSION_FILES`).
+pub fn written_file(cmd: &str) -> Option<&'static str> {
+    match cmd {
+        "plan_save_file" | "plan_export" | "mission_save_file" | "params_save_file" | "text_file_write" => Some("path"),
+        "ftp_download" => Some("dest"),
+        _ => None,
+    }
 }
 
 /// Commands that never show what came from the link: the ones a browser may still run while a
