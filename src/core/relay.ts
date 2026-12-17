@@ -96,7 +96,8 @@ function freePort(kind: "udpServer" | "tcpServer" | "web", endpoints: RelayEndpo
 export function newEndpoint(kind: RelayKind, endpoints: RelayEndpoint[]): RelayEndpoint {
   const transport: RelayTransport =
     kind === "udpServer" || kind === "tcpServer" || kind === "web"
-      ? { kind, port: freePort(kind, endpoints), localOnly: false }
+      ? // A browser's endpoint starts on this PC only: it is plain HTTP (see howToConnect).
+        { kind, port: freePort(kind, endpoints), localOnly: kind === "web" }
       : kind === "udpClient"
         ? { kind, host: "", port: MP_UDP_PORT }
         : { kind, port: "", baud: 57600 };
@@ -147,6 +148,6 @@ export function howToConnect(t: RelayTransport): string {
       return "Connect the other PC by a serial cable or a radio pair, and open its port at the same baud rate.";
     case "web":
       if (t.localOnly) return `In a browser on this PC, open ${webAddress(t)} and enter the pairing code shown here.`;
-      return `In a browser on another device (a tablet, a phone, a PC), open ${webAddress(t)} and enter the pairing code shown here. Each browser pairs once; it stays connected until this endpoint closes or it is disconnected.`;
+      return `In a browser on another device (a tablet, a phone, a PC), open ${webAddress(t)} and enter the pairing code shown here. Each browser pairs once; it stays connected until this endpoint closes or it is disconnected. Not encrypted (plain HTTP): anyone on the network can see the code, the flight data and the commands, so use a network you trust (and Allowed below).`;
   }
 }

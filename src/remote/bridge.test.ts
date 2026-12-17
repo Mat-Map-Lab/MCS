@@ -135,20 +135,42 @@ describe("web browser bridge", () => {
     await expect(open({ directory: true })).rejects.toMatch(/folder/);
   });
 
-  it("saves into the browser's folder on the PC, then downloads what the command wrote", async () => {
+  it("saves into the browser's folder on the PC, then downloads what each write wrote", async () => {
     installBridge(fakeFetch, FakeEventSource as unknown as typeof EventSource);
+    await settle();
     const clicks: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-      clicks.push(`${this.getAttribute("href")} ${this.download}`);
+      clicks.push(this.download);
     });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    const downloads = () => calls.filter((c) => c.url.startsWith("/mcs/download")).map((c) => decodeURIComponent(c.url.split("path=")[1]));
     const path = await save({ defaultPath: "C:\\Users\\x\\field", filters: [{ name: "Plan", extensions: ["mission"] }] });
     expect(path).toBe(`${SESSION.dir}\\field.mission`);
     expect(clicks).toEqual([]);
     await invoke("plan_save_file", { path, plan: {} });
-    expect(clicks).toEqual([`/mcs/download?path=${encodeURIComponent(path!)} field.mission`]);
-    // Once only.
+    expect(downloads()).toEqual([path]);
+    expect(clicks).toEqual(["field.mission"]);
+    // Saved again (no dialog): downloaded again. The files of a Mission Planner set, each.
     await invoke("plan_save_file", { path, plan: {} });
-    expect(clicks).toHaveLength(1);
+    await invoke("mission_save_file", { path: `${SESSION.dir}\\field.fence`, mission: {} });
+    expect(clicks).toEqual(["field.mission", "field.mission", "field.fence"]);
+    // A file outside its folder (never written there) isn't asked for.
+    await invoke("plan_save_file", { path: "C:\\other\\x.mission", plan: {} });
+    expect(downloads()).toHaveLength(3);
+    // Written, but not brought here: the save fails (PLAN keeps the plan unsaved).
+    const before = answer;
+    answer = (url, init) => (url.startsWith("/mcs/download") ? new Response("", { status: 404 }) : before(url, init));
+    await expect(invoke("plan_save_file", { path, plan: {} })).rejects.toMatch(/couldn't download/);
+  });
+
+  it("a save dialog works once MCS answers, after a first try that didn't reach it", async () => {
+    let down = true;
+    const flaky = ((url: string, init?: RequestInit) => (down && url === "/mcs/session" ? Promise.reject(new Error("offline")) : fakeFetch(url, init))) as typeof fetch;
+    installBridge(flaky, FakeEventSource as unknown as typeof EventSource);
+    await settle();
+    down = false;
+    expect(await save({ defaultPath: "plan.mission" })).toBe(`${SESSION.dir}\\plan.mission`);
   });
 
   it("asks with the browser's own boxes", async () => {

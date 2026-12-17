@@ -63,6 +63,13 @@ const LATEST_ONLY: &[&str] = &["telemetry", "adsb", "tlog", "net-status", "link-
 /// Events never sent to a browser: the PC's own questions, and its joystick (a button bound to
 /// an Actions tab button runs it in the UI that hears it: a browser too would run it twice).
 const NOT_FORWARDED: &[&str] = &["net-ask", "joystick"];
+/// Events still sent while a telemetry log plays back (the log itself isn't shared, as the
+/// relay's endpoints don't share it): `link-status` goes out too, without the log's details.
+const DURING_PLAYBACK: &[&str] = &["net-status"];
+/// What a browser is told while MCS plays back a telemetry log.
+pub(crate) const PLAYBACK_TEXT: &str = "MCS is playing back a telemetry log on the PC: logs aren't shared with browsers";
+/// What one browser may keep in its folder at once (its uploads and saves), all files together.
+const MAX_SESSION_FILES: u64 = 4 * 1024 * 1024 * 1024;
 
 /// The web endpoints, and the browsers listening to events.
 #[derive(Default)]
@@ -73,6 +80,8 @@ pub struct Remote {
     views: RwLock<Vec<Arc<EpShared>>>,
     events: Arc<Events>,
     next_id: Arc<AtomicU64>,
+    /// The link is a telemetry log played back (from the last `link-status`).
+    playback: Arc<AtomicBool>,
 }
 
 impl Remote {
@@ -84,10 +93,27 @@ impl Remote {
     /// Send an event to every browser listening (nothing to do when none is: the cost of the
     /// endpoint while no browser is connected is this check).
     pub fn broadcast<T: Serialize>(&self, name: &'static str, payload: &T) {
+        // Kept up to date with no browser listening too: one that connects mid-playback is told.
+        let link = (name == "link-status").then(|| serde_json::to_value(payload).ok()).flatten();
+        if let Some(l) = &link {
+            self.playback.store(l.get("playback").and_then(Value::as_bool).unwrap_or(false), Ordering::SeqCst);
+        }
         if self.events.count.load(Ordering::Relaxed) == 0 || NOT_FORWARDED.contains(&name) {
             return;
         }
-        let Ok(json) = serde_json::to_string(payload) else { return };
+        let playback = self.playback.load(Ordering::SeqCst);
+        let json = match (name, link) {
+            ("link-status", Some(l)) if playback => playback_link(&l).to_string(),
+            _ if playback && !DURING_PLAYBACK.contains(&name) => return,
+            ("logic", _) => match for_browsers(serde_json::to_value(payload).ok()) {
+                Some(v) => v.to_string(),
+                None => return,
+            },
+            _ => match serde_json::to_string(payload) {
+                Ok(j) => j,
+                Err(_) => return,
+            },
+        };
         // serde_json never writes a raw line break: one `data:` line holds it.
         let frame = Bytes::from(format!("data: {{\"event\":\"{name}\",\"payload\":{json}}}\n\n"));
         self.events.push(name, LATEST_ONLY.contains(&name), frame);
@@ -104,7 +130,16 @@ impl Remote {
             return Err("MCS isn't ready to serve browsers yet".into());
         }
         let mut endpoints = self.endpoints.lock().unwrap();
-        endpoints.retain(|ep| ep.shared.error.lock().unwrap().is_none() && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport));
+        // Ports this configure closes: one opened again (e.g. "This PC only" changed) waits for
+        // the old listener to let go of it.
+        let mut released = HashSet::new();
+        endpoints.retain(|ep| {
+            let keep = ep.shared.error.lock().unwrap().is_none() && wanted.iter().any(|w| w.id == ep.config.id && w.transport == ep.config.transport);
+            if !keep && let RelayTransport::Web { port, .. } = ep.config.transport {
+                released.insert(port);
+            }
+            keep
+        });
         for (w, s) in wanted.into_iter().zip(settings) {
             match endpoints.iter_mut().find(|ep| ep.config.id == w.id) {
                 Some(ep) => {
@@ -114,7 +149,9 @@ impl Remote {
                 }
                 None => {
                     let host = host.clone().expect("checked above");
-                    endpoints.push(Endpoint::start(w.clone(), s, host, self.events.clone(), self.next_id.clone()))
+                    let shared = Shared { events: self.events.clone(), next_id: self.next_id.clone(), playback: self.playback.clone() };
+                    let reopen = matches!(w.transport, RelayTransport::Web { port, .. } if released.contains(&port));
+                    endpoints.push(Endpoint::start(w.clone(), s, host, shared, reopen))
                 }
             }
         }
@@ -140,6 +177,39 @@ impl Remote {
         ep.host.notice(6, format!("GCS relay {}: disconnected the browser at {}", ep.label, session.address));
         Ok(())
     }
+}
+
+/// `link-status` as a browser gets it during playback: no link, and why (the log isn't named).
+fn playback_link(l: &Value) -> Value {
+    serde_json::json!({
+        "link": l.get("link").cloned().unwrap_or(Value::from(0)),
+        "connected": false,
+        "description": "",
+        "error": PLAYBACK_TEXT,
+        "playback": false,
+        "reconnecting": false,
+    })
+}
+
+/// A logic event as browsers get it: the planned mission is the PC's PLAN's (a browser never
+/// answers for it, nor marks its own plan written or replaced); None: not sent.
+fn for_browsers(event: Option<Value>) -> Option<Value> {
+    let mut e = event?;
+    match e.get("type").and_then(Value::as_str) {
+        Some("needPlan") => return None,
+        Some("missionRead" | "missionWritten") => {
+            e["plan"] = Value::Bool(false);
+        }
+        _ => {}
+    }
+    Some(e)
+}
+
+/// What every endpoint shares with the others.
+struct Shared {
+    events: Arc<Events>,
+    next_id: Arc<AtomicU64>,
+    playback: Arc<AtomicBool>,
 }
 
 // ------------------------------------------------------------------ settings and sessions
@@ -168,8 +238,23 @@ struct Session {
     commands: AtomicU64,
     refused: AtomicU64,
     ended: AtomicBool,
-    /// Its event streams, closed when it is disconnected.
+    /// Its event streams, closed when it is disconnected (each leaves the list when it ends).
     streams: Mutex<Vec<Arc<Subscriber>>>,
+    /// Bytes its uploads wrote (at most [`MAX_SESSION_FILES`]).
+    stored: AtomicU64,
+}
+
+impl Session {
+    /// Not disconnected (or left): checked again just before anything it asked for runs, since
+    /// the PC may disconnect it while its request is still arriving.
+    fn live(&self) -> bool {
+        !self.ended.load(Ordering::SeqCst)
+    }
+
+    /// Room for `bytes` more of its files: taken, or false.
+    fn store(&self, bytes: u64) -> bool {
+        self.stored.try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(bytes).filter(|&t| t <= MAX_SESSION_FILES)).is_ok()
+    }
 }
 
 impl Session {
@@ -206,9 +291,14 @@ struct EpShared {
     host: Arc<dyn Host>,
     events: Arc<Events>,
     next_id: Arc<AtomicU64>,
+    playback: Arc<AtomicBool>,
 }
 
 impl EpShared {
+    fn playback(&self) -> bool {
+        self.playback.load(Ordering::SeqCst)
+    }
+
     fn status(&self) -> RelayEndpointStatus {
         let error = self.error.lock().unwrap().clone();
         RelayEndpointStatus {
@@ -266,6 +356,7 @@ impl EpShared {
             refused: AtomicU64::new(0),
             ended: AtomicBool::new(false),
             streams: Mutex::default(),
+            stored: AtomicU64::new(0),
         });
         self.sessions.lock().unwrap().push(session.clone());
         log::info!("gcs relay {}: a browser paired ({:?})", self.label, self.access());
@@ -321,10 +412,24 @@ struct Endpoint {
 }
 
 impl Endpoint {
-    fn start(config: RelayEndpoint, settings: Settings, host: Arc<dyn Host>, events: Arc<Events>, next_id: Arc<AtomicU64>) -> Endpoint {
+    /// `reopen`: this configure just closed the port, and its listener may still hold it for a
+    /// moment (it closes on its own task): tried again for up to a second.
+    fn start(config: RelayEndpoint, settings: Settings, host: Arc<dyn Host>, shared: Shared, reopen: bool) -> Endpoint {
+        let Shared { events, next_id, playback } = shared;
         let RelayTransport::Web { port, local_only } = config.transport else { unreachable!("only web endpoints start here") };
         let label = config.transport.describe();
-        let opened = TcpListener::bind((relay::bind_ip(local_only), port)).and_then(|l| l.set_nonblocking(true).map(|()| l));
+        let bind = || TcpListener::bind((relay::bind_ip(local_only), port)).and_then(|l| l.set_nonblocking(true).map(|()| l));
+        let mut opened = bind();
+        let tries = if reopen { 20 } else { 0 };
+        for _ in 0..tries {
+            match &opened {
+                Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    opened = bind();
+                }
+                _ => break,
+            }
+        }
         let local_port = opened.as_ref().ok().and_then(|l| l.local_addr().ok()).map(|a| a.port());
         let (stop, stopped) = watch::channel(false);
         // Each opening has its own folder: one closing never takes another's files.
@@ -346,6 +451,7 @@ impl Endpoint {
             host,
             events,
             next_id,
+            playback,
         });
         match opened {
             Ok(listener) => {
@@ -493,10 +599,13 @@ impl SourceWatch {
 
 // ------------------------------------------------------------------ the app as the host
 
+/// `mcstile://` as the app answers it.
+pub type TileFn = dyn Fn(&str) -> tauri::http::Response<Vec<u8>> + Send + Sync;
+
 /// The desktop app: its main window's command handler, its UI build, its protocols.
 pub struct AppHost<R: tauri::Runtime> {
     pub app: tauri::AppHandle<R>,
-    pub tiles: Box<dyn Fn(&str) -> tauri::http::Response<Vec<u8>> + Send + Sync>,
+    pub tiles: Box<TileFn>,
 }
 
 impl<R: tauri::Runtime> Host for AppHost<R> {

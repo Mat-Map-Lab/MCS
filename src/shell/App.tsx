@@ -14,7 +14,7 @@ import { appliedNoteStore, takeAppliedNote } from "../profiles/appliedNote";
 import { HOME_SCREEN, screenStore } from "./navigation";
 import { DEMO, PLANNER, REMOTE, WEB } from "../core/platform";
 import { RemoteBar } from "../remote/RemoteBar";
-import { notInDemoPanel } from "./NotInDemo";
+import { notInDemoPanel, onThePcPanel } from "./NotInDemo";
 import { WebPlannerBar } from "../web/WebPlannerBar";
 import { DemoBar } from "../demo/DemoBar";
 import { ConnectionControls } from "./ConnectionControls";
@@ -42,9 +42,12 @@ const VehicleView = lazyRetry(() => import("./VehicleView").then((m) => m.Vehicl
 const SystemView = lazyRetry(() => import("./SystemView").then((m) => m.SystemView), <div className="panel-empty">Loading…</div>).component;
 const LayoutView = lazyRetry(() => import("./LayoutView").then((m) => m.LayoutView), <div className="panel-empty">Loading…</div>).component;
 // The web demo lists LOG REVIEW, marked (it reads logs with the Rust side): shell/NotInDemo.tsx.
+// A browser showing a PC's MCS too: the PC has one open log (src-tauri/src/remote/policy.rs).
 const LogReview = DEMO
   ? notInDemoPanel("LOG REVIEW")
-  : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
+  : REMOTE
+    ? onThePcPanel("LOG REVIEW")
+    : lazyRetry(() => import("../logReview/LogReview").then((m) => m.LogReview), <div className="panel-empty">Loading…</div>).component;
 
 /** Once startup is over (first frame, first map): the code of everything loaded with import()
  *  (panels, pages, dialogs), so nothing waits when first opened. */

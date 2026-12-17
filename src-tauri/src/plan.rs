@@ -65,7 +65,14 @@ async fn transfer<T: Send + 'static>(
     kind: MissionKind,
     f: impl FnOnce(&mcs_vehicle::hub::Hub, &(dyn Fn(usize, usize) + Sync)) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {
+    // The link it was asked on: another opened while it waited and the same system id may be
+    // another vehicle, so it isn't run.
+    let link = state.hub.link_id();
     take_turn(&state.mission_busy, TRANSFER_WAIT).await?;
+    if state.hub.link_id() != link {
+        state.mission_busy.store(false, Ordering::SeqCst);
+        return Err("the link changed while this waited for another transfer: nothing was sent".into());
+    }
     let hub = state.hub.clone();
     let busy = state.mission_busy.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {

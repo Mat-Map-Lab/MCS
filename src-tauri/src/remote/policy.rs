@@ -8,6 +8,7 @@
 //! build for one without. A command that isn't listed is refused, so a forgotten one fails closed.
 
 use mcs_vehicle::relay::RelayAccess;
+use serde_json::Value;
 
 /// What a command needs from the browser's endpoint.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,8 +91,9 @@ pub fn need(cmd: &str) -> Option<Need> {
         "tlog_set_playing" | "tlog_seek" | "tlog_set_speed" => Control,
         "set_tlog_recording" => Host,
         // LOG REVIEW: a log the browser sent.
-        "review_open" | "review_close" | "review_series" | "review_fit" | "review_param_docs" | "review_link_tlog" | "review_field_docs" => Watch,
-        "review_startup_file" | "review_find_tlogs" => Host,
+        // LOG REVIEW: one open log, the PC's (a browser's would mix with it): on the PC only.
+        "review_open" | "review_close" | "review_series" | "review_fit" | "review_param_docs" | "review_link_tlog" | "review_field_docs"
+        | "review_startup_file" | "review_find_tlogs" => Host,
         // Tauri's own: the version for About. Dialogs, events and links are the browser's.
         "plugin:app|version" | "plugin:app|name" | "plugin:app|tauri_version" => Watch,
         _ => return None,
@@ -109,6 +111,28 @@ pub fn refusal(cmd: &str, access: RelayAccess) -> Option<String> {
         _ => None,
     }
 }
+
+/// Why `args` can't be given from a browser, even with control: a program to run on the PC is
+/// the PC's to choose (a SITL build of the user's own, or arguments that could name its files).
+pub fn refused_args(cmd: &str, args: &Value) -> Option<String> {
+    let set = |p: &str| args.pointer(p).and_then(Value::as_str).is_some_and(|s| !s.trim().is_empty());
+    (cmd == "sitl_start" && (set("/options/customBinary") || set("/options/extraArgs")))
+        .then(|| "a SITL program of your own, and extra arguments, are set on the MCS PC itself".into())
+}
+
+/// Commands that never show what came from the link: the ones a browser may still run while a
+/// telemetry log plays back (it isn't shared). `link_status` is answered without the log.
+pub fn without_the_link(cmd: &str) -> bool {
+    WITHOUT_THE_LINK.contains(&cmd)
+}
+
+const WITHOUT_THE_LINK: &[&str] = &[
+    "list_ports", "watch_sources", "text_file_read", "text_file_write", "map_cache_dir", "chart_status", "loop_status", "tile_policy",
+    "terrain_elevations", "terrain_at", "terrain_range", "terrain_range_around", "net_status", "net_overview", "param_meta",
+    "param_docs_catalog", "param_docs_export", "params_load_file", "params_save_file", "mission_catalog", "kml_load_file",
+    "plan_load_file", "plan_save_file", "plan_export", "mission_save_file", "plan_files_existing", "sitl_frames", "startup_screen",
+    "plugins_list", "joystick_preset",
+];
 
 /// The arguments of `cmd` that name files on this PC: a browser may only name its own folder's
 /// (what it uploaded, and what it saves before downloading).
@@ -197,6 +221,25 @@ mod tests {
     fn file_commands_name_their_path_arguments() {
         for cmd in ["plan_load_file", "plan_save_file", "text_file_write", "ftp_download", "ftp_upload", "review_open"] {
             assert!(!path_args(cmd).is_empty(), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn a_browser_never_picks_a_program_for_the_pc_to_run() {
+        let sitl = |custom: Value, extra: &str| serde_json::json!({ "options": { "vehicle": "plane", "customBinary": custom, "extraArgs": extra } });
+        assert_eq!(refused_args("sitl_start", &sitl(Value::Null, "")), None, "the downloaded SITL: fine with control");
+        assert!(refused_args("sitl_start", &sitl("C:\\tmp\\x.exe".into(), "")).is_some());
+        assert!(refused_args("sitl_start", &sitl(Value::Null, "--defaults C:\\secret.parm")).is_some());
+        assert_eq!(refused_args("arm", &serde_json::json!({})), None);
+    }
+
+    /// What runs during playback is a command MCS has (no typo), and one Monitor may run.
+    #[test]
+    fn playback_lists_only_known_commands() {
+        let all = registered();
+        for cmd in WITHOUT_THE_LINK {
+            assert!(all.iter().any(|c| c == cmd), "{cmd} isn't a command");
+            assert_eq!(need(cmd), Some(Need::Watch), "{cmd}");
         }
     }
 }

@@ -38,6 +38,10 @@ type Out = Response<BoxBody<Bytes, Infallible>>;
 const MAX_CONNECTIONS: usize = 128;
 /// A client that sends no request head in this long is dropped.
 const HEAD_TIMEOUT: Duration = Duration::from_secs(15);
+/// A command's or pairing's body arriving (one that never does would hold a connection slot).
+const BODY_TIMEOUT: Duration = Duration::from_secs(15);
+/// An upload with nothing more arriving for this long is given up.
+const UPLOAD_IDLE: Duration = Duration::from_secs(30);
 /// A command's arguments (a whole plan, a parameter list) at most.
 const MAX_COMMAND: usize = 32 * 1024 * 1024;
 /// A file a browser sends (a flight log for LOG REVIEW) at most.
@@ -129,10 +133,10 @@ async fn handle(ep: &Arc<EpShared>, req: Request<Incoming>, peer: SocketAddr, ca
         "/mcs/upload" if post => upload(ep, req, ip).await,
         "/mcs/download" if get => download(ep, &req, ip).await,
         "/mcs/leave" if post => {
-            if let Some(s) = session(ep, &req, ip).filter(|_| same_origin(&req)) {
-                if let Some(s) = ep.remove_session(s.id) {
-                    ep.end(&s);
-                }
+            if let Some(s) = session(ep, &req, ip).filter(|_| same_origin(&req))
+                && let Some(s) = ep.remove_session(s.id)
+            {
+                ep.end(&s);
             }
             json(200, json!({ "ok": null }))
         }
@@ -208,10 +212,14 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         return text(403, "Forbidden");
     }
     let Some(body) = body_json(req, MAX_COMMAND).await else { return json(400, json!({ "err": "not a command" })) };
+    // Disconnected while the body was arriving: nothing runs.
+    if !s.live() {
+        return json(401, json!({ "err": "not paired" }));
+    }
     let (Some(cmd), args) = (body.get("cmd").and_then(Value::as_str).map(str::to_string), body.get("args").cloned().unwrap_or(json!({}))) else {
         return json(400, json!({ "err": "not a command" }));
     };
-    let refused = policy::refusal(&cmd, ep.access()).or_else(|| foreign_path(&cmd, &args, &s.dir));
+    let refused = policy::refusal(&cmd, ep.access()).or_else(|| policy::refused_args(&cmd, &args)).or_else(|| foreign_path(&cmd, &args, &s.dir));
     if let Some(why) = refused {
         s.refused.fetch_add(1, Ordering::Relaxed);
         return json(403, json!({ "err": why }));
@@ -220,9 +228,20 @@ async fn invoke(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
     if need == Some(Need::Skip) {
         return json(200, json!({ "ok": null }));
     }
+    // A telemetry log playing back isn't shared: only what doesn't come from the link runs.
+    if ep.playback() && !policy::without_the_link(&cmd) {
+        if cmd == "link_status" {
+            return json(200, json!({ "ok": super::playback_link(&json!({})) }));
+        }
+        return json(200, json!({ "err": super::PLAYBACK_TEXT }));
+    }
     if cmd == "watch_sources" {
         let ids = args.get("ids").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default();
         ep.host.watch_sources(&watcher(s.id), ids);
+        // Ended meanwhile (its sources were dropped then): dropped again.
+        if !s.live() {
+            ep.host.watch_sources(&watcher(s.id), Vec::new());
+        }
         return json(200, json!({ "ok": null }));
     }
     let mut args = args;
@@ -262,6 +281,10 @@ fn read(ep: &EpShared, cmd: &str, args: &mut Value) -> Option<Result<Value, Stri
 /// Why a command's file argument is refused: it isn't in the browser's own folder.
 fn foreign_path(cmd: &str, args: &Value, dir: &Path) -> Option<String> {
     let mut paths = Vec::new();
+    // A telemetry log to play back: one the browser sent.
+    if cmd == "connect" && args.pointer("/config/kind").and_then(Value::as_str) == Some("tlog") {
+        paths.push(args.pointer("/config/path").and_then(Value::as_str).unwrap_or("\0"));
+    }
     for name in policy::path_args(cmd) {
         match args.get(name) {
             None | Some(Value::Null) => {}
@@ -289,11 +312,11 @@ fn events(ep: &EpShared, req: &Request<Incoming>, ip: IpAddr, cancel: Arc<Notify
     let Some(s) = session(ep, req, ip) else { return text(401, "Unauthorized") };
     let sub = Arc::new(Subscriber::new(cancel));
     s.streams.lock().unwrap().push(sub.clone());
-    if s.ended.load(Ordering::SeqCst) {
+    if !s.live() {
         sub.close();
     }
     ep.events.add(sub.clone());
-    let body = EventBody { sub, ping: Box::pin(tokio::time::sleep(PING)), hello: Some(Bytes::from_static(b"retry: 2000\n\n")) };
+    let body = EventBody { sub, session: s, ping: Box::pin(tokio::time::sleep(PING)), hello: Some(Bytes::from_static(b"retry: 2000\n\n")) };
     Response::builder()
         .header("Content-Type", "text/event-stream")
         .header("Cache-Control", "no-store")
@@ -305,6 +328,9 @@ fn events(ep: &EpShared, req: &Request<Incoming>, ip: IpAddr, cancel: Arc<Notify
 /// One browser's event stream: frames as they are queued, a ping when idle, ended when closed.
 struct EventBody {
     sub: Arc<Subscriber>,
+    /// Its browser's session: the stream leaves its list when it ends (a browser that reconnects
+    /// often never piles up old ones).
+    session: Arc<Session>,
     ping: Pin<Box<tokio::time::Sleep>>,
     hello: Option<Bytes>,
 }
@@ -339,6 +365,8 @@ impl Body for EventBody {
 impl Drop for EventBody {
     fn drop(&mut self) {
         self.sub.closed.store(true, Ordering::SeqCst);
+        self.sub.queue.lock().unwrap().items.clear();
+        self.session.streams.lock().unwrap().retain(|s| !Arc::ptr_eq(s, &self.sub));
     }
 }
 
@@ -351,22 +379,32 @@ async fn upload(ep: &EpShared, req: Request<Incoming>, ip: IpAddr) -> Out {
         return text(403, "Forbidden");
     }
     let name = query(&req, "name").map(|n| clean_name(&n)).filter(|n| !n.is_empty()).unwrap_or_else(|| "file".into());
-    let path = free_name(&s.dir, &name);
-    let Ok(mut file) = std::fs::File::create(&path) else { return json(500, json!({ "err": "MCS couldn't keep the file" })) };
+    let Ok((path, mut file)) = new_file(&s.dir, &name) else { return json(500, json!({ "err": "MCS couldn't keep the file" })) };
+    let fail = |status, err: &str| {
+        let _ = std::fs::remove_file(&path);
+        json(status, json!({ "err": err }))
+    };
     let mut body = req.into_body();
     let mut written = 0u64;
-    while let Some(frame) = body.frame().await {
-        let Ok(frame) = frame else {
-            let _ = std::fs::remove_file(&path);
-            return json(400, json!({ "err": "the file didn't arrive whole" }));
+    loop {
+        let frame = match tokio::time::timeout(UPLOAD_IDLE, body.frame()).await {
+            Ok(Some(Ok(frame))) => frame,
+            Ok(None) => break,
+            Ok(Some(Err(_))) | Err(_) => return fail(400, "the file didn't arrive whole"),
         };
         if let Some(data) = frame.data_ref() {
             written += data.len() as u64;
-            if written > MAX_UPLOAD || file.write_all(data).is_err() {
-                let _ = std::fs::remove_file(&path);
-                return json(413, json!({ "err": "the file is too large for MCS to take from a browser" }));
+            if written > MAX_UPLOAD || !s.store(data.len() as u64) {
+                return fail(413, "the file is too large for MCS to take from a browser");
+            }
+            if file.write_all(data).is_err() {
+                return fail(500, "MCS couldn't keep the file");
             }
         }
+    }
+    // Disconnected while it arrived: its folder is gone (or going), and so is the file.
+    if !s.live() {
+        return fail(401, "not paired");
     }
     json(200, json!({ "path": path }))
 }
@@ -390,17 +428,22 @@ fn clean_name(name: &str) -> String {
     cleaned.trim().trim_start_matches('.').trim_end_matches(['.', ' ']).to_string()
 }
 
-/// `name` in `dir`, or "name (2).ext"… when that is taken.
-fn free_name(dir: &Path, name: &str) -> PathBuf {
-    let first = dir.join(name);
-    if !first.exists() {
-        return first;
-    }
+/// A new file `name` in `dir`, or "name (2).ext"… when that is taken: created here, so two
+/// uploads of the same name at once never get the same file.
+fn new_file(dir: &Path, name: &str) -> std::io::Result<(PathBuf, std::fs::File)> {
     let (stem, ext) = match name.rsplit_once('.') {
         Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
         _ => (name.to_string(), String::new()),
     };
-    (2..).map(|i| dir.join(format!("{stem} ({i}){ext}"))).find(|p| !p.exists()).unwrap()
+    for i in 1..10_000 {
+        let path = if i == 1 { dir.join(name) } else { dir.join(format!("{stem} ({i}){ext}")) };
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(file) => return Ok((path, file)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other("too many files of that name"))
 }
 
 fn ascii_name(name: &str) -> String {
@@ -524,7 +567,7 @@ fn percent_decode(s: &str) -> Option<String> {
 // ------------------------------------------------------------------ responses
 
 async fn body_json(req: Request<Incoming>, max: usize) -> Option<Value> {
-    let bytes = Limited::new(req.into_body(), max).collect().await.ok()?.to_bytes();
+    let bytes = tokio::time::timeout(BODY_TIMEOUT, Limited::new(req.into_body(), max).collect()).await.ok()?.ok()?.to_bytes();
     serde_json::from_slice(&bytes).ok()
 }
 
@@ -565,6 +608,17 @@ impl WithHeader for Out {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_uploads_of_one_name_get_two_files() {
+        let dir = std::env::temp_dir().join(format!("mcs-remote-names-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (a, _fa) = new_file(&dir, "plan.mission").unwrap();
+        let (b, _fb) = new_file(&dir, "plan.mission").unwrap();
+        assert_ne!(a, b);
+        assert!(b.ends_with("plan (2).mission"), "{}", b.display());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn files_only_in_the_browsers_folder() {

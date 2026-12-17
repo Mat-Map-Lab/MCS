@@ -182,13 +182,19 @@ describe("GCS relay page", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Web browser" }));
     await settle();
     const web = configs().at(-1)!.endpoints[1];
-    // Its own first port (web and TCP servers share TCP's ports), monitor first, nothing to answer.
-    expect(web).toMatchObject({ enabled: true, access: "monitor", answerReads: false, allowedIps: [], transport: { kind: "web", port: 14600, localOnly: false } });
+    // Its own first port (web and TCP servers share TCP's ports), monitor first, nothing to answer,
+    // this PC only (plain HTTP).
+    expect(web).toMatchObject({ enabled: true, access: "monitor", answerReads: false, allowedIps: [], transport: { kind: "web", port: 14600, localOnly: true } });
 
-    const card = screen.getByRole("region", { name: /Web browser, port 14600/ });
+    let card = screen.getByRole("region", { name: /Web browser, port 14600/ });
     expect(within(card).queryByRole("checkbox", { name: /Answer their parameter and mission reads/ })).toBeNull();
     expect(within(card).getByRole("textbox", { name: "Allowed addresses" })).toBeInTheDocument();
-    expect(within(card).getByText(/open http:\/\/<this PC's address>:14600\/ and enter the pairing code/)).toBeInTheDocument();
+    expect(within(card).getByText(/In a browser on this PC, open http:\/\/127\.0\.0\.1:14600\//)).toBeInTheDocument();
+    // Opened to the network: said to be unencrypted.
+    fireEvent.click(within(card).getByRole("checkbox", { name: /This PC only/ }));
+    await settle();
+    card = screen.getByRole("region", { name: /Web browser, port 14600/ });
+    expect(within(card).getByText(/open http:\/\/<this PC's address>:14600\/ and enter the pairing code.*Not encrypted/)).toBeInTheDocument();
     fireEvent.click(within(card).getByRole("button", { name: /Full control/ }));
     fireEvent.click(within(card).getByRole("button", { name: /Allow control\?/ }));
     await settle();

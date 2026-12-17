@@ -44,6 +44,18 @@ type Fetch = typeof fetch;
 /** The header MCS wants on every request that changes something (a check against other sites). */
 export const PAGE_HEADER = { "X-MCS-Remote": "1" };
 
+/** Commands that write a file, and the argument naming it: one written in this browser's folder
+ *  (a save, an export, each file of a Mission Planner set, an uploaded file saved again) is then
+ *  downloaded, every time. */
+const WRITES: Record<string, string> = {
+  plan_save_file: "path",
+  plan_export: "path",
+  mission_save_file: "path",
+  params_save_file: "path",
+  text_file_write: "path",
+  ftp_download: "dest",
+};
+
 /** How often the session is asked for again: a change of access, or a disconnect, shows within it. */
 export const SESSION_CHECK_MS = 5000;
 
@@ -59,8 +71,6 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
   /** Event name → listener id → callback id. */
   const listeners = new Map<string, Map<number, number>>();
   let nextListener = 1;
-  /** Paths a save dialog gave out: downloaded once a command has written them. */
-  const saves = new Set<string>();
 
   const state: RemoteState = {
     session: null,
@@ -95,22 +105,35 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
     }
     const answer = (await r.json().catch(() => ({ err: `MCS answered ${r.status}` }))) as { ok?: unknown; err?: unknown };
     if ("err" in answer) throw answer.err;
-    downloadSaved(args);
+    await downloadWritten(cmd, args);
     return answer.ok ?? null;
   }
 
-  function downloadSaved(args: Args) {
-    for (const v of Object.values(args)) {
-      if (typeof v !== "string" || !saves.has(v)) continue;
-      saves.delete(v);
-      const a = document.createElement("a");
-      a.href = `/mcs/download?path=${encodeURIComponent(v)}`;
-      a.download = v.split(/[\\/]/).pop() ?? "file";
-      a.style.display = "none";
-      document.body.append(a);
-      a.click();
-      a.remove();
+  /** The file a command wrote in this browser's folder, brought here and handed to the browser
+   *  to keep. Only then has it been saved: if it can't be fetched, the command fails (so PLAN
+   *  doesn't mark the plan saved). */
+  async function downloadWritten(cmd: string, args: Args) {
+    const path = args[WRITES[cmd] ?? ""];
+    const s = state.session;
+    if (typeof path !== "string" || !s || !path.startsWith(s.dir + s.sep) || path.slice(s.dir.length + 1).includes(s.sep)) return;
+    const name = path.split(/[\\/]/).pop() ?? "file";
+    let blob: Blob;
+    try {
+      const r = await fetchImpl(`/mcs/download?path=${encodeURIComponent(path)}`);
+      if (!r.ok) throw r.status;
+      blob = await r.blob();
+    } catch {
+      throw `MCS wrote ${name}, but this browser couldn't download it: nothing was saved here`;
     }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.style.display = "none";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   function endSession() {
@@ -190,16 +213,15 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
     });
   }
 
-  /** The path the command writes to; the file is downloaded once it has. */
+  /** The path the command writes to (in this browser's folder); downloaded once it has. */
   async function saveDialog(options: { defaultPath?: string; filters?: { extensions: string[] }[] } = {}): Promise<string> {
-    const session = await sessionReady;
+    if (state.ended) throw "this browser isn't paired with MCS any more";
+    const session = state.session ?? (await askSession());
     let name = (options.defaultPath ?? "").split(/[\\/]/).pop() || "untitled";
     const ext = options.filters?.[0]?.extensions.find((e) => e !== "*");
     if (ext && !name.includes(".")) name = `${name}.${ext}`;
     const safe = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/^\.+/, "") || "untitled";
-    const path = `${session.dir}${session.sep}${safe}`;
-    saves.add(path);
-    return path;
+    return `${session.dir}${session.sep}${safe}`;
   }
 
   type Buttons = string | { OkCancelCustom: [string, string] } | { YesNoCancelCustom: [string, string, string] } | { OkCustom: string } | undefined;
@@ -308,8 +330,9 @@ export function installBridge(fetchImpl: Fetch = fetch.bind(window), EventSource
       }
       return s;
     });
-  const sessionReady: Promise<RemoteSession> = askSession();
-  sessionReady.catch(() => {});
+  // A first answer that doesn't come (the PC unreachable for a moment) is asked again below, and
+  // by a save dialog that needs it.
+  askSession().catch(() => {});
   // The endpoint's access can change on the PC at any time (it applies at once there).
   const timer = setInterval(() => {
     if (state.ended) clearInterval(timer);

@@ -72,7 +72,8 @@ src-tauri/              Tauri app + Cargo workspace root: tauri.conf.json, capab
                         with /mcs-remote.js injected; policy.rs: what Monitor / Control may run, which
                         file arguments stay in the browser's own folder). Commands run through the main
                         window's IPC (`Webview::on_message`); `emit_ui` also feeds every browser (SSE).
-                        Monitor reads come from what MCS heard (relay.rs `known_*`), as a Monitor relay's
+                        Monitor reads come from what MCS heard (relay.rs `known_*`), as a Monitor relay's;
+                        a log played back, LOG REVIEW, and programs to run (SITL builds) stay on the PC
   src/plan.rs, sim.rs   PLAN and SIMULATION commands; plan.rs: the kept plan, plan files, the .mission file
                         MCS was started with (`bundle.fileAssociations` registers .mission)
   src/ftp.rs            VEHICLE > MAVFTP commands (list, download, upload, view, delete, mkdir, rename,

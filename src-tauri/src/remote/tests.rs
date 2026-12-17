@@ -58,6 +58,11 @@ impl Host for FakeHost {
     }
 }
 
+/// A query value as a browser sends it (every byte outside the unreserved set escaped).
+fn q(s: &str) -> String {
+    s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
 fn endpoint(access: RelayAccess, allowed: &[&str]) -> RelayConfig {
     RelayConfig {
         enabled: true,
@@ -136,8 +141,9 @@ fn ask(port: u16, method: &str, path: &str, headers: &[(&str, &str)], body: &[u8
         req.push_str(&format!("{n}: {v}\r\n"));
     }
     req.push_str("\r\n");
-    s.write_all(req.as_bytes()).unwrap();
-    s.write_all(body).unwrap();
+    // A connection MCS closes at once (an address kept out) may refuse the writes: its answer,
+    // none (status 0), is still read below.
+    let _ = s.write_all(req.as_bytes()).and_then(|()| s.write_all(body));
     let mut out = Vec::new();
     let _ = s.read_to_end(&mut out);
     let text = String::from_utf8_lossy(&out).to_string();
@@ -272,10 +278,10 @@ fn a_browser_uses_only_its_own_files() {
     let dir = web.ask("GET", "/mcs/session", &[("Cookie", &cookie)], "").json()["dir"].as_str().unwrap().to_string();
     let save = std::path::Path::new(&dir).join("out.mission");
     assert_eq!(web.invoke(&cookie, "plan_save_file", json!({ "path": save, "plan": {} })).status, 200);
-    let down = web.ask("GET", &format!("/mcs/download?path={}", save.to_str().unwrap().replace('\\', "%5C").replace(' ', "%20")), &[("Cookie", &cookie)], "");
+    let down = web.ask("GET", &format!("/mcs/download?path={}", q(save.to_str().unwrap())), &[("Cookie", &cookie)], "");
     assert_eq!((down.status, down.body.as_str()), (200, "saved plan"));
     assert!(down.header("content-disposition").unwrap().contains("out.mission"));
-    let other = web.ask("GET", &format!("/mcs/download?path={}", outside.to_str().unwrap()), &[("Cookie", &cookie)], "");
+    let other = web.ask("GET", &format!("/mcs/download?path={}", q(outside.to_str().unwrap())), &[("Cookie", &cookie)], "");
     assert_eq!(other.status, 404);
 
     // Ended with the session: its folder goes.
@@ -296,17 +302,25 @@ fn hud_sources_are_kept_per_browser() {
     assert_eq!(web.host.watched.lock().unwrap().last().unwrap().1, Vec::<String>::new(), "its sources go with it");
 }
 
-/// Read an event stream until `until` shows up (or the connection ends).
+/// Read an event stream until `until` shows up (or the connection ends, or the read timeout).
 fn read_until(s: &mut TcpStream, until: &str) -> String {
+    read_to(s, until).0
+}
+
+/// What `read_until` reads, and whether the server closed the connection (false: it showed up,
+/// or the read timed out with the connection still open).
+fn read_to(s: &mut TcpStream, until: &str) -> (String, bool) {
     let mut seen = String::new();
     let mut buf = [0u8; 4096];
     while !seen.contains(until) {
         match s.read(&mut buf) {
-            Ok(0) | Err(_) => break,
+            Ok(0) => return (seen, true),
             Ok(n) => seen.push_str(&String::from_utf8_lossy(&buf[..n])),
+            Err(e) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => return (seen, false),
+            Err(_) => return (seen, true), // reset by the server: closed too
         }
     }
-    seen
+    (seen, false)
 }
 
 #[test]
@@ -321,16 +335,20 @@ fn events_reach_the_browser_and_end_when_it_is_disconnected() {
 
     web.remote.broadcast("net-ask", &json!({ "group": "maps" }));
     web.remote.broadcast("joystick", &json!({ "kind": "button", "pressed": true }));
+    web.remote.broadcast("logic", &json!({ "type": "needPlan", "request": 7 }));
+    web.remote.broadcast("logic", &json!({ "type": "missionWritten", "sysid": 1, "mission": { "home": null, "items": [] }, "plan": true }));
     web.remote.broadcast("status-text", &json!({ "text": "hello" }));
     let got = read_until(&mut s, "hello");
+    assert!(!got.contains("needPlan"), "the PC's PLAN answers for the planned mission, never a browser's");
+    assert!(got.contains(r#""type":"missionWritten""#) && got.contains(r#""plan":false"#), "a browser's own plan isn't marked written: {got}");
     assert!(got.contains(r#"data: {"event":"status-text","payload":{"text":"hello"}}"#), "{got}");
     assert!(!got.contains("net-ask"), "the PC's own questions stay on the PC");
     assert!(!got.contains("joystick"), "the PC's joystick buttons run their actions once, there");
 
     let id = web.remote.status()[0].clients[0].id;
     web.remote.kick("web", id).unwrap();
-    let rest = read_until(&mut s, "never");
-    assert!(!rest.contains("never"));
+    let (_, closed) = read_to(&mut s, "never");
+    assert!(closed, "the stream is closed, not left open");
     // Kept out: a new connection from the address is closed at once.
     assert_eq!(web.ask("GET", "/", &[], "").status, 0);
     assert_eq!(web.invoke(&cookie, "link_status", json!({})).status, 0);
@@ -378,4 +396,114 @@ fn off_closes_the_endpoint() {
     assert!(web.remote.configure(&off).unwrap().is_empty());
     std::thread::sleep(Duration::from_millis(200));
     assert!(TcpStream::connect(("127.0.0.1", web.port)).is_err() || web.ask("GET", "/", &[], "").status == 0);
+}
+
+/// A command whose body was still arriving when the PC disconnected the browser never runs.
+#[test]
+fn a_command_sent_while_being_disconnected_never_runs() {
+    let web = Served::start(RelayAccess::Control);
+    let cookie = web.pair();
+    let body = json!({ "cmd": "arm", "args": { "sysid": 1, "arm": true, "force": false } }).to_string();
+    let mut s = TcpStream::connect(("127.0.0.1", web.port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(s, "POST /mcs/invoke HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-MCS-Remote: 1\r\nCookie: {cookie}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", web.port, body.len()).unwrap();
+    s.write_all(&body.as_bytes()[..10]).unwrap();
+    std::thread::sleep(Duration::from_millis(300));
+    let id = web.remote.status()[0].clients[0].id;
+    web.remote.kick("web", id).unwrap();
+    s.write_all(&body.as_bytes()[10..]).unwrap();
+    let (answer, _) = read_to(&mut s, "not paired");
+    assert!(answer.starts_with("HTTP/1.1 401"), "{answer}");
+    assert!(web.host.invoked.lock().unwrap().is_empty(), "arm never ran");
+}
+
+/// Control is the vehicle's, not the PC's: a browser never picks a program for it to run, nor a
+/// file of its own to play back.
+#[test]
+fn control_never_runs_a_program_or_opens_a_file_on_the_pc() {
+    let web = Served::start(RelayAccess::Control);
+    let cookie = web.pair();
+    let sitl = |custom: Value| json!({ "options": { "vehicle": "plane", "customBinary": custom, "extraArgs": "" } });
+    assert_eq!(web.invoke(&cookie, "sitl_start", sitl("C:\\Users\\x\\uploaded.exe".into())).status, 403);
+    assert_eq!(web.invoke(&cookie, "sitl_start", sitl(Value::Null)).status, 200, "the downloaded SITL is fine");
+    let outside = std::env::temp_dir().join("private.tlog");
+    assert_eq!(web.invoke(&cookie, "connect", json!({ "config": { "kind": "tlog", "path": outside } })).status, 403);
+    let up = ask(web.port, "POST", "/mcs/upload?name=flight.tlog", &[PAGE, ("Cookie", &cookie)], b"log");
+    let path = up.json()["path"].as_str().unwrap().to_string();
+    assert_eq!(web.invoke(&cookie, "connect", json!({ "config": { "kind": "tlog", "path": path } })).status, 200, "one it sent");
+    assert_eq!(web.invoke(&cookie, "connect", json!({ "config": { "kind": "udpIn", "port": 14550 } })).status, 200);
+    assert_eq!(web.invoke(&cookie, "review_series", json!({})).status, 403, "LOG REVIEW's open log is the PC's");
+    let ran: Vec<String> = web.host.invoked.lock().unwrap().iter().map(|(c, _)| c.clone()).collect();
+    assert_eq!(ran, ["sitl_start", "connect", "connect"]);
+}
+
+/// As the relay's endpoints: a telemetry log played back on the PC isn't shared.
+#[test]
+fn a_log_played_back_is_not_shared() {
+    let web = Served::start(RelayAccess::Control);
+    let cookie = web.pair();
+    let mut s = TcpStream::connect(("127.0.0.1", web.port)).unwrap();
+    s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+    write!(s, "GET /mcs/events HTTP/1.1\r\nHost: x\r\nCookie: {cookie}\r\n\r\n").unwrap();
+    read_until(&mut s, "retry: 2000");
+
+    let playing = json!({ "link": 4, "connected": true, "description": "C:\\logs\\secret flight.tlog", "error": null, "playback": true, "reconnecting": false });
+    web.remote.broadcast("link-status", &playing);
+    web.remote.broadcast("telemetry", &json!({ "lat": 41.9 }));
+    web.remote.broadcast("status-text", &json!({ "text": "from the log" }));
+    web.remote.broadcast("net-status", &json!({ "state": "online" }));
+    let got = read_until(&mut s, "online");
+    assert!(got.contains("logs aren't shared") && !got.contains("secret flight") && !got.contains("41.9") && !got.contains("from the log"), "{got}");
+
+    let status = web.invoke(&cookie, "link_status", json!({})).json();
+    assert_eq!(status["ok"]["connected"], false);
+    assert!(web.invoke(&cookie, "arm", json!({ "sysid": 1, "arm": true, "force": false })).json()["err"].as_str().unwrap().contains("aren't shared"));
+    assert_eq!(web.invoke(&cookie, "mission_catalog", json!({})).json(), json!({ "ok": { "ran": "mission_catalog" } }));
+    assert_eq!(web.host.invoked.lock().unwrap().len(), 1, "only the catalog ran");
+
+    web.remote.broadcast("link-status", &json!({ "link": 5, "connected": true, "description": "UDP", "error": null, "playback": false, "reconnecting": false }));
+    web.remote.broadcast("status-text", &json!({ "text": "live again" }));
+    assert!(read_until(&mut s, "live again").contains("live again"));
+}
+
+/// A browser that reconnects its event stream leaves no old ones behind.
+#[test]
+fn an_ended_event_stream_leaves_its_session() {
+    let web = Served::start(RelayAccess::Monitor);
+    let cookie = web.pair();
+    let streams = || web.remote.views.read().unwrap()[0].sessions.lock().unwrap()[0].streams.lock().unwrap().len();
+    for _ in 0..3 {
+        let mut s = TcpStream::connect(("127.0.0.1", web.port)).unwrap();
+        s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+        write!(s, "GET /mcs/events HTTP/1.1\r\nHost: x\r\nCookie: {cookie}\r\n\r\n").unwrap();
+        read_until(&mut s, "retry: 2000");
+    } // each closed by the browser
+    let mut left = streams();
+    for _ in 0..100 {
+        if left == 0 {
+            break;
+        }
+        web.remote.broadcast("status-text", &json!({ "text": "x" })); // a write notices the close
+        std::thread::sleep(Duration::from_millis(50));
+        left = streams();
+    }
+    assert_eq!(left, 0);
+}
+
+/// An endpoint opened again on the port this configure closed waits for the old one to let go.
+/// (A port below the OS's ephemeral range: one picked by the OS could be handed to another test
+/// as soon as it is free.)
+#[test]
+fn an_endpoint_opened_again_on_the_same_port_opens() {
+    let port = (23_000..24_000).find(|p| std::net::TcpListener::bind(("127.0.0.1", *p)).is_ok()).expect("a free port");
+    let remote = Remote::default();
+    remote.set_host(Arc::new(FakeHost::default()));
+    let mut first = endpoint(RelayAccess::Monitor, &[]);
+    first.endpoints[0].transport = RelayTransport::Web { port, local_only: true };
+    assert!(remote.configure(&first).unwrap()[0].running);
+    let mut again = first.clone();
+    again.endpoints[0].id = "web2".into();
+    let status = remote.configure(&again).unwrap();
+    assert!(status[0].running, "{:?}", status[0].error);
+    assert_eq!(status[0].local_port, Some(port));
 }
