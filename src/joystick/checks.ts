@@ -28,24 +28,42 @@ export function vehicleChecks(p: JoystickPreset, c: JoystickConfig, get: (name: 
   // Newer firmware may take a range of ids (MAV_GCS_SYSID_HI): no verdict from the id then
   // (as the GCS failsafe check, failsafeFlow.ts).
   if (vehicleGcs !== undefined && get("MAV_GCS_SYSID_HI") === undefined && vehicleGcs !== gcsId) {
-    out.push({ level: "error", text: `The vehicle takes sticks only from ground station ${vehicleGcs} (${gcsParam}); MCS is ${gcsId} (SYSTEM > Settings > This GCS ID).` });
+    out.push({
+      level: "error",
+      text: `The vehicle takes sticks only from ground station ${vehicleGcs} (${gcsParam}); MCS is ${gcsId} (SYSTEM > Settings > This GCS ID).`,
+    });
   }
   if (p === "sub") {
     const fs = get("FS_PILOT_INPUT");
     const t = get("FS_PILOT_TIMEOUT");
-    if (fs === 0) out.push({ level: "warn", text: "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else." });
-    else if (fs !== undefined) out.push({ level: "ok", text: `If the sticks stop arriving for ${t ?? "?"} s (FS_PILOT_TIMEOUT), the vehicle ${FS_PILOT_ACTION[fs] ?? `does action ${fs}`} (FS_PILOT_INPUT).` });
+    if (fs === 0)
+      out.push({
+        level: "warn",
+        text: "Pilot input failsafe is off (FS_PILOT_INPUT 0): if MCS stops sending, the thrusters stop but the vehicle does nothing else.",
+      });
+    else if (fs !== undefined)
+      out.push({
+        level: "ok",
+        text: `If the sticks stop arriving for ${t ?? "?"} s (FS_PILOT_TIMEOUT), the vehicle ${FS_PILOT_ACTION[fs] ?? `does action ${fs}`} (FS_PILOT_INPUT).`,
+      });
     return { problems: out };
   }
   const t = get("RC_OVERRIDE_TIME");
   if (t === 0) out.push({ level: "error", text: "The vehicle ignores RC overrides: RC_OVERRIDE_TIME is 0." });
   else if (t !== undefined && t < 0) {
-    out.push({ level: "warn", text: "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back." });
+    out.push({
+      level: "warn",
+      text: "RC_OVERRIDE_TIME is -1: overrides never time out. If the link drops, the vehicle keeps the last stick positions until it comes back.",
+    });
   } else if (t !== undefined) {
-    out.push({ level: "ok", text: `If MCS stops sending, the vehicle goes back to its RC radio after ${t} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can.` });
+    out.push({
+      level: "ok",
+      text: `If MCS stops sending, the vehicle goes back to its RC radio after ${t} s (RC_OVERRIDE_TIME); MCS hands the channels back at once when it can.`,
+    });
   }
   const opts = get("RC_OPTIONS");
-  if (opts !== undefined && (opts & 2) !== 0) out.push({ level: "error", text: "The vehicle ignores RC overrides: RC_OPTIONS has \"Ignore MAVLink Overrides\" (bit 1)." });
+  if (opts !== undefined && (opts & 2) !== 0)
+    out.push({ level: "error", text: 'The vehicle ignores RC overrides: RC_OPTIONS has "Ignore MAVLink Overrides" (bit 1).' });
   const modeParam = MODE_CHANNEL_PARAM[p];
   const modeCh = modeParam ? get(modeParam) : undefined;
   if (modeCh !== undefined && channelsOf(c).includes(modeCh)) {

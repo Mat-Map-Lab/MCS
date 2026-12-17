@@ -98,7 +98,9 @@ export function PrearmPanel() {
       toolbar={
         canCheck && (
           <>
-            <button onClick={recheck} title="Ask the autopilot to run its checks now">Re-check</button>
+            <button onClick={recheck} title="Ask the autopilot to run its checks now">
+              Re-check
+            </button>
             <span className="muted small">Re-checks every {PREARM_RECHECK_MS / 1000} s while open</span>
           </>
         )

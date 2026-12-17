@@ -157,7 +157,10 @@ export async function writeParamNow(sysid: number, name: string, value: number, 
   const got = await api.paramSet(target.link, sysid, null, name, value, p.ptype);
   if (isCurrentTarget(target)) {
     const cur = paramStore.get();
-    setParams(cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)), {});
+    setParams(
+      cur.params.map((x) => (x.name === name ? { ...x, value: got } : x)),
+      {},
+    );
   }
   if (Math.abs(got - value) > 1e-4 * Math.max(1, Math.abs(value))) throw new Error(`the vehicle kept ${name} = ${got}`);
   return got;
@@ -209,7 +212,10 @@ export function noteParamWritten(sysid: number, name: string, value: number) {
   if (one.sysid === sysid && one.values.has(name)) singleParamStore.set({ sysid, values: new Map(one.values).set(name, value) });
   const cur = paramStore.get();
   if (cur.sysid !== sysid || cur.component !== null || !cur.params.some((x) => x.name === name)) return;
-  setParams(cur.params.map((x) => (x.name === name ? { ...x, value } : x)), {});
+  setParams(
+    cur.params.map((x) => (x.name === name ? { ...x, value } : x)),
+    {},
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -303,7 +309,11 @@ export function describeMeta(m: MetaSet | null): { text: string; title: string; 
   const date = m.fileDate ? ` Downloaded ${m.fileDate}.` : "";
   switch (m.docsMatch) {
     case "exact":
-      return { text: `${m.source} (matches the vehicle)`, title: `ArduPilot's parameter dictionary for release ${m.docsVersion}, the firmware the vehicle runs.${date}`, warn: false };
+      return {
+        text: `${m.source} (matches the vehicle)`,
+        title: `ArduPilot's parameter dictionary for release ${m.docsVersion}, the firmware the vehicle runs.${date}`,
+        warn: false,
+      };
     case "closest":
       return {
         text: `${m.source} (closest to ${vehicle})`,
@@ -451,7 +461,17 @@ export async function loadFile(path: string): Promise<FileLoadResult> {
     const file = path.split(/[\\/]/).pop() ?? path;
     setParams(
       entries.map(([name, value]) => ({ name, value, ptype: Number.isInteger(value) ? 6 : 9, default: null })),
-      { generation: s.generation + 1, sysid: null, compid: null, component: null, firmware: s.firmware, hasDefaults: false, source: `file ${file}`, pending: new Map(), error: null },
+      {
+        generation: s.generation + 1,
+        sysid: null,
+        compid: null,
+        component: null,
+        firmware: s.firmware,
+        hasDefaults: false,
+        source: `file ${file}`,
+        pending: new Map(),
+        error: null,
+      },
     );
     return { changed: 0, unchanged: entries.length, unknown: [] };
   }
@@ -472,7 +492,10 @@ export async function loadFile(path: string): Promise<FileLoadResult> {
 /** Save the shown values (vehicle values with pending edits applied). */
 export async function saveFile(path: string) {
   const s = paramStore.get();
-  await api.paramsSaveFile(path, s.params.map((p) => [p.name, shownValue(p, s.pending)]));
+  await api.paramsSaveFile(
+    path,
+    s.params.map((p) => [p.name, shownValue(p, s.pending)]),
+  );
 }
 
 export interface CompareRow {

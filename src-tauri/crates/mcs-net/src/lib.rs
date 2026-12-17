@@ -69,7 +69,13 @@ fn agent() -> &'static ureq::Agent {
     // "Online and offline"). Nothing is checked while a request is refused: no connection is made.
     AGENT.get_or_init(|| {
         let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-        ureq::Agent::config_builder().http_status_as_error(false).max_redirects(0).proxy(None).tls_config(tls).build().into()
+        ureq::Agent::config_builder()
+            .http_status_as_error(false)
+            .max_redirects(0)
+            .proxy(None)
+            .tls_config(tls)
+            .build()
+            .into()
     })
 }
 
@@ -111,7 +117,11 @@ impl fmt::Display for Refusal {
             Refusal::MirrorNotAllowed => f.write_str("this server is not one your organization allows"),
             Refusal::GroupOff { group, locked: true } => write!(f, "{} is off by your organization's policy", group.label()),
             Refusal::GroupOff { group, locked: false } => write!(f, "{} is off (SYSTEM > Online services)", group.label()),
-            Refusal::Ask { group } => write!(f, "{} is waiting for your answer (allow it when asked, or in SYSTEM > Online services)", group.label()),
+            Refusal::Ask { group } => write!(
+                f,
+                "{} is waiting for your answer (allow it when asked, or in SYSTEM > Online services)",
+                group.label()
+            ),
             Refusal::Metered { group } => write!(f, "the connection is metered: {} downloads wait for your answer", group.label()),
             Refusal::RefusedByServer { left } => write!(f, "waiting: the server limits requests (again in {} s)", secs(left)),
             Refusal::NoConnection { left } => write!(f, "no connection (trying again in {} s)", secs(left)),
@@ -234,7 +244,16 @@ pub fn answer(group: ServiceGroup, metered: bool, answer: AskAnswer) -> Result<(
 
 /// Questions not answered yet (a window that opens later shows them too).
 pub fn pending_asks() -> Vec<NetAsk> {
-    PENDING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|&(group, metered)| NetAsk { group, label: group.label(), metered }).collect()
+    PENDING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .map(|&(group, metered)| NetAsk {
+            group,
+            label: group.label(),
+            metered,
+        })
+        .collect()
 }
 
 fn services_of(group: ServiceGroup) -> Vec<Service> {
@@ -257,7 +276,11 @@ fn after_refusal(service: Service, r: Refusal) {
         };
         if new {
             if let Some(hook) = ASK_HOOK.get() {
-                hook(NetAsk { group, label: group.label(), metered });
+                hook(NetAsk {
+                    group,
+                    label: group.label(),
+                    metered,
+                });
             }
         }
     }
@@ -279,7 +302,10 @@ fn after_refusal(service: Service, r: Refusal) {
             log::error!("{}: a request to an address not its own was refused (a bug)", service.info().label);
         } else if kind == 8 {
             // Not its value: it may hold a password.
-            log::error!("{}: requests refused: the proxy in the policy can't be used (not an http, https, socks4 or socks5 address)", service.info().label);
+            log::error!(
+                "{}: requests refused: the proxy in the policy can't be used (not an http, https, socks4 or socks5 address)",
+                service.info().label
+            );
         } else {
             log::info!("{}: requests held back: {r}", service.info().label);
         }
@@ -430,9 +456,18 @@ pub fn overview() -> NetOverview {
     let (proxy, proxy_source) = match proxy::proxy_for("https://terrain.ardupilot.org/", policy.proxy.as_deref(), s.state != NetworkState::Off) {
         Ok((p, from)) => (p.map(|p| format!("{}:{}", p.host(), p.port())), from),
         // Not its value: it may hold a password.
-        Err(_) => (Some("the policy's proxy can't be used: requests are refused".to_string()), proxy::ProxySource::Policy),
+        Err(_) => (
+            Some("the policy's proxy can't be used: requests are refused".to_string()),
+            proxy::ProxySource::Policy,
+        ),
     };
-    NetOverview { status: s, groups, mirror_hosts: policy.mirror_hosts, proxy, proxy_source }
+    NetOverview {
+        status: s,
+        groups,
+        mirror_hosts: policy.mirror_hosts,
+        proxy,
+        proxy_source,
+    }
 }
 
 /// Counts per service, for Report an issue: `OpenStreetMap 12 (1 failed)`; services held back say
@@ -447,7 +482,13 @@ pub fn report() -> String {
         if s.metered { ", metered" } else { "" }
     )];
     for (service, st) in stats() {
-        lines.push(format!("  {}: {} sent, {} failed, {} held back", service.info().label, st.requests, st.failed, st.refused));
+        lines.push(format!(
+            "  {}: {} sent, {} failed, {} held back",
+            service.info().label,
+            st.requests,
+            st.failed,
+            st.refused
+        ));
     }
     lines.join("\n")
 }
@@ -456,7 +497,12 @@ pub fn report() -> String {
 
 /// A GET for `service` (send it with [`Request::bytes`], [`Request::text`] or [`Request::stream`]).
 pub fn get(service: Service, url: impl Into<String>) -> Request {
-    Request { service, url: url.into(), limit: DEFAULT_LIMIT, key: None }
+    Request {
+        service,
+        url: url.into(),
+        limit: DEFAULT_LIMIT,
+        key: None,
+    }
 }
 
 /// Is there something at `url`? A HEAD request for `service`.
@@ -511,14 +557,22 @@ impl Request {
 
     pub fn text(self) -> Result<String, NetError> {
         let mut resp = send(self.service, &self.url, self.key.as_deref(), false)?;
-        resp.body_mut().with_config().limit(self.limit).lossy_utf8(true).read_to_string().map_err(|e| self.failed(e))
+        resp.body_mut()
+            .with_config()
+            .limit(self.limit)
+            .lossy_utf8(true)
+            .read_to_string()
+            .map_err(|e| self.failed(e))
     }
 
     /// The body as it arrives (large downloads with progress). No limit: the caller stops reading.
     pub fn stream(self) -> Result<Download, NetError> {
         let resp = send(self.service, &self.url, self.key.as_deref(), false)?;
         let len = resp.body().content_length();
-        Ok(Download { len, body: Box::new(resp.into_body().into_with_config().limit(u64::MAX).reader()) })
+        Ok(Download {
+            len,
+            body: Box::new(resp.into_body().into_with_config().limit(u64::MAX).reader()),
+        })
     }
 
     fn failed(&self, e: ureq::Error) -> NetError {
@@ -546,7 +600,9 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
     let policy_proxy = config::policy_proxy();
     let mut target = target;
     for hop in 0..=MAX_REDIRECTS {
-        let Some(authority) = authority_of(&target) else { return Err(NetError::BadUrl) };
+        let Some(authority) = authority_of(&target) else {
+            return Err(NetError::BadUrl);
+        };
         let key = key.unwrap_or(&authority);
         if let Err(r) = backoff::check(service, key, &authority) {
             return refused(r);
@@ -560,9 +616,27 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
             s.last_request_ms = SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as i64);
         });
         let result = if head {
-            agent().head(&target).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).proxy(proxy).build().header("User-Agent", &ua).call()
+            agent()
+                .head(&target)
+                .config()
+                .timeout_connect(t.connect)
+                .timeout_global(t.global)
+                .timeout_per_read(t.per_read)
+                .proxy(proxy)
+                .build()
+                .header("User-Agent", &ua)
+                .call()
         } else {
-            agent().get(&target).config().timeout_connect(t.connect).timeout_global(t.global).timeout_per_read(t.per_read).proxy(proxy).build().header("User-Agent", &ua).call()
+            agent()
+                .get(&target)
+                .config()
+                .timeout_connect(t.connect)
+                .timeout_global(t.global)
+                .timeout_per_read(t.per_read)
+                .proxy(proxy)
+                .build()
+                .header("User-Agent", &ua)
+                .call()
         };
         let resp = result.map_err(|e| {
             count(service, |s| s.failed += 1);
@@ -576,7 +650,11 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
         let status = resp.status().as_u16();
         if matches!(status, 301 | 302 | 303 | 307 | 308) && hop < MAX_REDIRECTS {
             // Followed here, not by ureq: the new address goes through the gate like the first.
-            let next = resp.headers().get("location").and_then(|v| v.to_str().ok()).and_then(|l| resolve_location(&target, l));
+            let next = resp
+                .headers()
+                .get("location")
+                .and_then(|v| v.to_str().ok())
+                .and_then(|l| resolve_location(&target, l));
             let Some(next) = next else {
                 count(service, |s| s.failed += 1);
                 return Err(NetError::Status(status));
@@ -590,7 +668,11 @@ fn send(service: Service, url: &str, key: Option<&str>, head: bool) -> Result<ur
         if status >= 300 {
             count(service, |s| s.failed += 1);
             if backoff::is_refusal(service, status) {
-                let retry_after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| backoff::parse_retry_after(v, SystemTime::now()));
+                let retry_after = resp
+                    .headers()
+                    .get("retry-after")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| backoff::parse_retry_after(v, SystemTime::now()));
                 backoff::note_refused(service, key, status, retry_after);
             }
             return Err(NetError::Status(status));
@@ -641,9 +723,17 @@ mod tests {
     #[test]
     fn an_untrusted_certificate_says_what_to_do() {
         // As the user's log showed it: rustls's error inside an I/O error.
-        let io = ureq::Error::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, invalid(rustls::CertificateError::UnknownIssuer)));
-        let NetError::Network(text) = NetError::from(io) else { panic!("not a network error") };
-        assert!(text.starts_with("this computer doesn't trust the server's certificate (UnknownIssuer)"), "{text}");
+        let io = ureq::Error::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            invalid(rustls::CertificateError::UnknownIssuer),
+        ));
+        let NetError::Network(text) = NetError::from(io) else {
+            panic!("not a network error")
+        };
+        assert!(
+            text.starts_with("this computer doesn't trust the server's certificate (UnknownIssuer)"),
+            "{text}"
+        );
         assert!(text.contains("antivirus HTTPS scanning"), "{text}");
         // Still a network failure: the server is held back as before.
         assert!(NetError::Network(text).is_network());
@@ -689,7 +779,11 @@ mod tests {
                 }
                 lines.push(line.trim_end().to_string());
             }
-            let _ = write!(s, "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            let _ = write!(
+                s,
+                "HTTP/1.1 {status} X\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
             lines
         });
         (url, h)
@@ -705,7 +799,10 @@ mod tests {
         h2.join().unwrap();
         // To a host that isn't the service's: refused, nothing sent there.
         let (start, h) = serve_with(302, "Location: http://elsewhere.example/x\r\n".into(), "");
-        assert!(matches!(get(Service::ParamDocs, &start).text(), Err(NetError::Refused(Refusal::RedirectedElsewhere))));
+        assert!(matches!(
+            get(Service::ParamDocs, &start).text(),
+            Err(NetError::Refused(Refusal::RedirectedElsewhere))
+        ));
         h.join().unwrap();
     }
 

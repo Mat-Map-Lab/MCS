@@ -6,8 +6,30 @@ import { describe, expect, it } from "vitest";
 import { SUNLIGHT_THEME, THEME_VARS, themeFromText, themeToText } from "./theme";
 
 const NAMES = [
-  "bg", "bg-panel", "bg-raised", "bg-input", "bg-bar", "topbar-top", "topbar-bottom", "text", "text-muted", "border",
-  "row-line", "accent", "accent-dim", "danger", "danger-dim", "danger-text", "warn", "jump", "loiter", "survey", "chip", "led-off", "connect-bg", "disconnect-bg",
+  "bg",
+  "bg-panel",
+  "bg-raised",
+  "bg-input",
+  "bg-bar",
+  "topbar-top",
+  "topbar-bottom",
+  "text",
+  "text-muted",
+  "border",
+  "row-line",
+  "accent",
+  "accent-dim",
+  "danger",
+  "danger-dim",
+  "danger-text",
+  "warn",
+  "jump",
+  "loiter",
+  "survey",
+  "chip",
+  "led-off",
+  "connect-bg",
+  "disconnect-bg",
 ];
 
 /** A theme file as MCS wrote it (format version 1): every color, none at its default. */

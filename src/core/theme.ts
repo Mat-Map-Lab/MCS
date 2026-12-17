@@ -10,11 +10,30 @@ import { getSetting, setSetting } from "./settings";
 import { createStore } from "./store";
 
 export type ThemeVar =
-  | "bg" | "bg-panel" | "bg-raised" | "bg-input" | "bg-bar" | "topbar-top" | "topbar-bottom"
-  | "border" | "row-line"
-  | "text" | "text-muted"
-  | "accent" | "accent-dim" | "danger" | "danger-dim" | "danger-text" | "warn" | "jump" | "loiter" | "survey"
-  | "chip" | "led-off" | "connect-bg" | "disconnect-bg";
+  | "bg"
+  | "bg-panel"
+  | "bg-raised"
+  | "bg-input"
+  | "bg-bar"
+  | "topbar-top"
+  | "topbar-bottom"
+  | "border"
+  | "row-line"
+  | "text"
+  | "text-muted"
+  | "accent"
+  | "accent-dim"
+  | "danger"
+  | "danger-dim"
+  | "danger-text"
+  | "warn"
+  | "jump"
+  | "loiter"
+  | "survey"
+  | "chip"
+  | "led-off"
+  | "connect-bg"
+  | "disconnect-bg";
 
 export interface Theme {
   name: string;
@@ -58,28 +77,28 @@ export const DEFAULT_THEME: Theme = {
   scheme: "dark",
   fontSize: 13,
   colors: {
-    "bg": "#1e2022",
+    bg: "#1e2022",
     "bg-panel": "#26292c",
     "bg-raised": "#30343a",
     "bg-input": "#1a1c1e",
     "bg-bar": "#1b1d20",
     "topbar-top": "#2c3034",
     "topbar-bottom": "#212427",
-    "border": "#3c4148",
+    border: "#3c4148",
     "row-line": "#2c3034",
-    "text": "#e4e6e8",
+    text: "#e4e6e8",
     "text-muted": "#9aa0a6",
-    "accent": "#8cc63f",
+    accent: "#8cc63f",
     "accent-dim": "#5d8a26",
-    "danger": "#e04040",
+    danger: "#e04040",
     "danger-dim": "#6a2020",
     // Danger lightened to read on the controls' background (the confirm buttons' border red).
     "danger-text": "#ff8080",
-    "warn": "#f0b030",
-    "jump": "#ff9f43",
-    "loiter": "#e879f9",
-    "survey": "#ff9f43",
-    "chip": "#34383e",
+    warn: "#f0b030",
+    jump: "#ff9f43",
+    loiter: "#e879f9",
+    survey: "#ff9f43",
+    chip: "#34383e",
     "led-off": "#4a4f56",
     "connect-bg": "#3a2020",
     "disconnect-bg": "#2b3a1c",
@@ -93,27 +112,27 @@ export const SUNLIGHT_THEME: Theme = {
   scheme: "light",
   fontSize: 14,
   colors: {
-    "bg": "#d9d9d9",
+    bg: "#d9d9d9",
     "bg-panel": "#ffffff",
     "bg-raised": "#ececec",
     "bg-input": "#ffffff",
     "bg-bar": "#c4c4c4",
     "topbar-top": "#ffffff",
     "topbar-bottom": "#d0d0d0",
-    "border": "#1a1a1a",
+    border: "#1a1a1a",
     "row-line": "#8c8c8c",
-    "text": "#000000",
+    text: "#000000",
     "text-muted": "#2a2a2a",
-    "accent": "#006b00",
+    accent: "#006b00",
     "accent-dim": "#9fe39a",
-    "danger": "#c00000",
+    danger: "#c00000",
     "danger-dim": "#ffb0b0",
     "danger-text": "#c00000",
-    "warn": "#8f5300",
-    "jump": "#b34d00",
-    "loiter": "#a21caf",
-    "survey": "#b34d00",
-    "chip": "#c8c8c8",
+    warn: "#8f5300",
+    jump: "#b34d00",
+    loiter: "#a21caf",
+    survey: "#b34d00",
+    chip: "#c8c8c8",
     "led-off": "#7a7a7a",
     "connect-bg": "#ffcccc",
     "disconnect-bg": "#c4ecbf",
@@ -131,8 +150,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
  *  the theme was saved) come from the built-in theme of the same name, else from the built-in of
  *  the same light / dark scheme, so a saved light theme never gets dark gaps. */
 export function cleanTheme(t: Partial<Theme> | null | undefined): Theme {
-  const base =
-    BUILTIN_THEMES.find((b) => b.name === t?.name) ?? (t?.scheme === "light" ? SUNLIGHT_THEME : DEFAULT_THEME);
+  const base = BUILTIN_THEMES.find((b) => b.name === t?.name) ?? (t?.scheme === "light" ? SUNLIGHT_THEME : DEFAULT_THEME);
   const colors = { ...base.colors };
   for (const v of THEME_VARS) {
     const c = t?.colors?.[v.key];
@@ -153,9 +171,7 @@ export const sameColors = (a: Theme, b: Theme) =>
 /** The theme in use (edited live on SYSTEM > Settings). */
 export const themeStore = createStore<Theme>(cleanTheme(getSetting<Partial<Theme> | null>(CURRENT_KEY, DEFAULT_THEME)));
 /** The user's saved presets (built-ins aren't stored). */
-export const themePresetsStore = createStore<Theme[]>(
-  (getSetting<Partial<Theme>[]>(PRESETS_KEY, []) ?? []).map(cleanTheme),
-);
+export const themePresetsStore = createStore<Theme[]>((getSetting<Partial<Theme>[]>(PRESETS_KEY, []) ?? []).map(cleanTheme));
 
 export function setTheme(t: Theme) {
   const clean = cleanTheme(t);

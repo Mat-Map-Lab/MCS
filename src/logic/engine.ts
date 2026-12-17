@@ -208,27 +208,44 @@ export async function startLogic() {
 export function describeAction(a: Action): string {
   const p = a.params;
   switch (a.kind) {
-    case "hudText": return `show "${p.text}" on the HUD`;
-    case "message": return `show the message "${p.text}"`;
-    case "say": return `say "${p.text}"`;
-    case "sound": return `play the ${p.sound} sound`;
-    case "setMode": return `change mode to ${p.mode || "?"}`;
-    case "rtl": return "return to launch (RTL)";
-    case "gotoWp": return `go to waypoint ${p.seq}`;
-    case "command": return `send MAV_CMD ${p.command} (${[1, 2, 3, 4, 5, 6, 7].map((i) => p[`p${i}`] ?? 0).join(", ")})`;
-    case "setServo": return `set servo ${p.servo} to ${p.pwm} µs`;
-    case "setRelay": return `turn relay ${p.relay} ${p.state}`;
-    case "setParam": return `set parameter ${p.name || "?"} to ${p.value}`;
-    case "arm": return "ARM the vehicle";
-    case "disarm": return "DISARM the vehicle";
-    case "readMission": return "read the mission from the vehicle";
-    case "writeMission": return "write the mission to the vehicle";
+    case "hudText":
+      return `show "${p.text}" on the HUD`;
+    case "message":
+      return `show the message "${p.text}"`;
+    case "say":
+      return `say "${p.text}"`;
+    case "sound":
+      return `play the ${p.sound} sound`;
+    case "setMode":
+      return `change mode to ${p.mode || "?"}`;
+    case "rtl":
+      return "return to launch (RTL)";
+    case "gotoWp":
+      return `go to waypoint ${p.seq}`;
+    case "command":
+      return `send MAV_CMD ${p.command} (${[1, 2, 3, 4, 5, 6, 7].map((i) => p[`p${i}`] ?? 0).join(", ")})`;
+    case "setServo":
+      return `set servo ${p.servo} to ${p.pwm} µs`;
+    case "setRelay":
+      return `turn relay ${p.relay} ${p.state}`;
+    case "setParam":
+      return `set parameter ${p.name || "?"} to ${p.value}`;
+    case "arm":
+      return "ARM the vehicle";
+    case "disarm":
+      return "DISARM the vehicle";
+    case "readMission":
+      return "read the mission from the vehicle";
+    case "writeMission":
+      return "write the mission to the vehicle";
     case "setSwitch": {
       const c = controlsStore.get().find((x) => x.id === p.control);
       return `${p.state === "toggle" ? "toggle" : `turn ${p.state}`} the switch "${c?.name ?? "?"}"`;
     }
-    case "screen": return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
-    default: return a.kind;
+    case "screen":
+      return `switch to ${SCREEN_CHOICES().find((s) => s.value === p.screen)?.label ?? p.screen}`;
+    default:
+      return a.kind;
   }
 }
 
@@ -238,10 +255,12 @@ const FILE_FORMAT = "mcs-logic-functions";
 
 /** The given functions (all by default) and every button / switch, as a file's text. */
 export function exportText(rules = rulesStore.get()): string {
-  const used = new Set(rules.flatMap((r) => [
-    ...r.conditions.filter((c) => c.input.startsWith("ctrl:")).map((c) => c.input.slice(5)),
-    ...r.actions.filter((a) => a.kind === "setSwitch").map((a) => String(a.params.control)),
-  ]));
+  const used = new Set(
+    rules.flatMap((r) => [
+      ...r.conditions.filter((c) => c.input.startsWith("ctrl:")).map((c) => c.input.slice(5)),
+      ...r.actions.filter((a) => a.kind === "setSwitch").map((a) => String(a.params.control)),
+    ]),
+  );
   const controls = rules === rulesStore.get() ? controlsStore.get() : controlsStore.get().filter((c) => used.has(c.id));
   return JSON.stringify({ format: FILE_FORMAT, version: 1, rules, controls }, null, 2);
 }
@@ -313,9 +332,11 @@ export function cleanLogic(d: { rules?: unknown; controls?: unknown }, newIds: b
   const raw = (Array.isArray(d.rules) ? d.rules : []) as Partial<LogicRule>[];
   for (const r of raw) ruleIds.set(String(r.id), idFor(r.id));
   const remap = (input: string) =>
-    input.startsWith("rule:") ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input.startsWith("ctrl:") ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
-    : input;
+    input.startsWith("rule:")
+      ? `rule:${ruleIds.get(input.slice(5)) ?? input.slice(5)}`
+      : input.startsWith("ctrl:")
+        ? `ctrl:${ctrlIds.get(input.slice(5)) ?? input.slice(5)}`
+        : input;
   const disabled: CleanLogic["disabled"] = [];
   const rules: LogicRule[] = raw.map((r) => {
     const unknown: string[] = [];
@@ -382,7 +403,6 @@ export function importText(text: string): { rules: number; controls: number; dis
   saveRules([...rulesStore.get(), ...rules]);
   return { rules: rules.length, controls: controls.length, disabled, leftOut };
 }
-
 
 // ------------------------------------------------------------------ questions
 

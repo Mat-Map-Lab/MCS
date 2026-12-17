@@ -50,8 +50,7 @@ function themeMessage(t: Theme) {
   return { scheme: t.scheme, fontSize: t.fontSize, colors: { ...t.colors } };
 }
 
-const granted = (pluginId: string): PluginPermission[] =>
-  pluginsStore.get().list.find((p) => p.manifest?.id === pluginId)?.granted ?? [];
+const granted = (pluginId: string): PluginPermission[] => pluginsStore.get().list.find((p) => p.manifest?.id === pluginId)?.granted ?? [];
 
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const sizeOf = (v: unknown) => JSON.stringify(v ?? null).length;
@@ -162,8 +161,13 @@ export function connectPage(frame: HTMLIFrameElement, pluginId: string): () => v
           return refuse("marker", "needs an id, lat (±90) and lon (±180)");
         }
         applyMapChange("page", {
-          change: "marker", plugin: pluginId, id: m.id, lat: m.lat, lon: m.lon,
-          label: typeof m.label === "string" ? m.label.slice(0, 200) : "", draggable: m.draggable === true,
+          change: "marker",
+          plugin: pluginId,
+          id: m.id,
+          lat: m.lat,
+          lon: m.lon,
+          label: typeof m.label === "string" ? m.label.slice(0, 200) : "",
+          draggable: m.draggable === true,
         });
         break;
       case "command": {

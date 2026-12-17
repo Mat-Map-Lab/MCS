@@ -210,11 +210,12 @@ export function LogReview() {
           <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
           <ul className="log-kinds">
             <li>
-              <b>.bin</b>: the onboard log the vehicle writes to its SD card (download it with VEHICLE › MAVFTP), or from a simulator. Every field, at full rate.
+              <b>.bin</b>: the onboard log the vehicle writes to its SD card (download it with VEHICLE › MAVFTP), or from a simulator. Every field, at full
+              rate.
             </li>
             <li>
-              <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received, with each message&apos;s
-              severity.
+              <b>.tlog</b>: the telemetry log MCS records of every connection, in {folder?.dir ?? "Documents\\MCS\\logs"}. What the ground station received,
+              with each message&apos;s severity.
             </li>
           </ul>
           <p className="log-hint">Opened a .bin? Link the .tlog of the same flight to give its messages their severities: MCS looks for it.</p>
@@ -273,7 +274,9 @@ function GraphBar() {
         {fmtTime(view.from)} – {fmtTime(view.to)} ({fmtTime(view.to - view.from)})
       </span>
       <span className="log-cursor-time">
-        {at === null ? "" : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionItemLabel(item)} ${missionVerb(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
+        {at === null
+          ? ""
+          : `${fmtTime(at, 2)}${mode ? ` · ${mode}` : ""}${item ? ` · ${missionItemLabel(item)} ${missionVerb(item)}` : ""}${text ? ` · ${text.text}` : ""}`}
       </span>
       {!!summary?.missionEvents.length && (
         <label title="The mission items as they started (.bin) or were reached (.tlog) on the graph, and the mission on the map">
@@ -311,7 +314,11 @@ function LogLegend() {
         return (
           <span key={p.id} className="log-legend-item">
             <span className="log-swatch" style={{ background: colors[p.color] }} />
-            <button className="log-axis-btn" onClick={() => togglePlot(p.id, p.axis === "left" ? "right" : "left")} title={`On the ${p.axis} axis: click for the ${p.axis === "left" ? "right" : "left"}`}>
+            <button
+              className="log-axis-btn"
+              onClick={() => togglePlot(p.id, p.axis === "left" ? "right" : "left")}
+              title={`On the ${p.axis} axis: click for the ${p.axis === "left" ? "right" : "left"}`}
+            >
               {p.axis === "left" ? "L" : "R"}
             </button>
             <span className="log-legend-id">{p.id}</span>
@@ -380,7 +387,8 @@ function LogMessages() {
       </div>
       {unknown && (
         <div className="log-messages-note">
-          A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is linked.
+          A .bin records how serious its errors (ERR) and events (EV) are, not its text messages: those count as Info until the .tlog of the same flight is
+          linked.
         </div>
       )}
       <div
@@ -393,7 +401,13 @@ function LogMessages() {
         }}
       >
         {texts.map((t, i) => (
-          <button key={i} className="log-message" onPointerEnter={() => hoverMoment(t.time)} onPointerLeave={() => hoverMoment(null)} onClick={() => showMoment(t.time)}>
+          <button
+            key={i}
+            className="log-message"
+            onPointerEnter={() => hoverMoment(t.time)}
+            onPointerLeave={() => hoverMoment(null)}
+            onClick={() => showMoment(t.time)}
+          >
             <span className="log-message-time">{fmtTime(t.time)}</span>
             <span className={`log-severity ${levelOf(t.severity)}`}>{t.severity === null ? "" : (SEVERITY_NAMES[t.severity] ?? t.severity)}</span>
             {t.text}
@@ -450,7 +464,8 @@ function LinkControl() {
         {best ? "Other .tlog…" : "Link a .tlog…"}
       </button>
       <span className={`log-status ${link.error ? "bad" : ""}`}>
-        {link.error ?? (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
+        {link.error ??
+          (link.found === null ? "Looking for this flight's .tlog…" : best ? "A .tlog recorded during this flight" : "No .tlog of this flight found")}
       </span>
     </span>
   );

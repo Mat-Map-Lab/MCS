@@ -14,13 +14,25 @@ import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 // Not needed at startup: loaded when the page is first opened.
 const ServoOutput = lazyRetry(() => import("../vehicle/ServoOutput").then((m) => m.ServoOutput), <div className="panel-empty">Loading…</div>).component;
-const AccelCalibration = lazyRetry(() => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration), <div className="panel-empty">Loading…</div>).component;
-const CompassCalibration = lazyRetry(() => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration), <div className="panel-empty">Loading…</div>).component;
-const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration), <div className="panel-empty">Loading…</div>).component;
+const AccelCalibration = lazyRetry(
+  () => import("../vehicle/AccelCalibration").then((m) => m.AccelCalibration),
+  <div className="panel-empty">Loading…</div>,
+).component;
+const CompassCalibration = lazyRetry(
+  () => import("../vehicle/CompassCalibration").then((m) => m.CompassCalibration),
+  <div className="panel-empty">Loading…</div>,
+).component;
+const RadioCalibration = lazyRetry(
+  () => import("../vehicle/RadioCalibration").then((m) => m.RadioCalibration),
+  <div className="panel-empty">Loading…</div>,
+).component;
 const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), <div className="panel-empty">Loading…</div>).component;
 const MotorTest = lazyRetry(() => import("../vehicle/MotorTest").then((m) => m.MotorTest), <div className="panel-empty">Loading…</div>).component;
 const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), <div className="panel-empty">Loading…</div>).component;
-const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), <div className="panel-empty">Loading…</div>).component;
+const BatteryMonitor = lazyRetry(
+  () => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor),
+  <div className="panel-empty">Loading…</div>,
+).component;
 import { FullParamTree } from "../vehicle/FullParamTree"; // shared with the Parameters module (panels/registry)
 import { ParamGroupsPanel } from "../vehicle/ParamGroupsPanel"; // shared with the Param Groups module
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), <div className="panel-empty">Loading…</div>).component;
@@ -40,17 +52,47 @@ interface VehiclePage {
 // Mission Planner's order (Initial Setup > Mandatory Hardware, then Optional Hardware), then the
 // pages for any vehicle (PX4 and other components too): parameters, CAN devices and files.
 const PAGES: VehiclePage[] = [
-  { id: "accel", label: "Accelerometer", description: "Six-position calibration, level, gyros, barometer", page: () => <AccelCalibration />, notInDemo: "calibration" },
-  { id: "compass", label: "Compass", description: "Priorities, orientation, onboard and large-vehicle calibration", page: () => <CompassCalibration />, notInDemo: "calibration" },
-  { id: "radio", label: "Radio Calibration", description: "Stick and switch ranges, reverse, mode switch, channel options", page: () => <RadioCalibration />, notInDemo: "calibration" },
+  {
+    id: "accel",
+    label: "Accelerometer",
+    description: "Six-position calibration, level, gyros, barometer",
+    page: () => <AccelCalibration />,
+    notInDemo: "calibration",
+  },
+  {
+    id: "compass",
+    label: "Compass",
+    description: "Priorities, orientation, onboard and large-vehicle calibration",
+    page: () => <CompassCalibration />,
+    notInDemo: "calibration",
+  },
+  {
+    id: "radio",
+    label: "Radio Calibration",
+    description: "Stick and switch ranges, reverse, mode switch, channel options",
+    page: () => <RadioCalibration />,
+    notInDemo: "calibration",
+  },
   { id: "servo", label: "Servo Output", description: "Each output's function, reverse, min / trim / max, live position", page: () => <ServoOutput /> },
-  { id: "motors", label: "Motor Test", description: "Spin each motor: order and direction, with the frame's diagram", page: () => <MotorTest />, notInDemo: "motorTest" },
+  {
+    id: "motors",
+    label: "Motor Test",
+    description: "Spin each motor: order and direction, with the frame's diagram",
+    page: () => <MotorTest />,
+    notInDemo: "motorTest",
+  },
   { id: "failsafes", label: "Failsafes", description: "Radio, GCS, EKF, battery and geofence: what trips each, what happens", page: () => <Failsafes /> },
   { id: "battery", label: "Battery Monitor", description: "Monitor type, sensor scaling and calibration, failsafes", page: () => <BatteryMonitor /> },
   { id: "hwid", label: "Hardware ID", description: "Sensors found: chip, protocol, bus, address, device id", page: () => <HardwareId /> },
   { id: "params", label: "Full Parameter Tree", description: "Every parameter, grouped by prefix", page: () => <FullParamTree /> },
   { id: "paramGroups", label: "Param Groups", description: "Your own parameter groups, to tune together", page: () => <ParamGroupsPanel /> },
-  { id: "dronecan", label: "DroneCAN / UAVCAN", description: "CAN devices: node list, parameters, firmware updates, inspector", page: () => <DroneCan />, notInDemo: "page" },
+  {
+    id: "dronecan",
+    label: "DroneCAN / UAVCAN",
+    description: "CAN devices: node list, parameters, firmware updates, inspector",
+    page: () => <DroneCan />,
+    notInDemo: "page",
+  },
   { id: "ftp", label: "MAVFTP", description: "Files on the vehicle: logs, scripts, system reports", page: () => <VehicleFiles />, notInDemo: "page" },
 ];
 
@@ -97,5 +139,10 @@ export function VehicleView() {
 
 function NavStatus({ status }: { status: PageStatus | null }) {
   if (!status) return null;
-  return <span className={`setup-nav-status ${status.level}`}>{status.level === "ok" ? "✓ " : status.level === "warn" ? "⚠ " : ""}{status.text}</span>;
+  return (
+    <span className={`setup-nav-status ${status.level}`}>
+      {status.level === "ok" ? "✓ " : status.level === "warn" ? "⚠ " : ""}
+      {status.text}
+    </span>
+  );
 }

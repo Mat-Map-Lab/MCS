@@ -22,11 +22,35 @@ interface SystemPage {
 }
 
 const ALL_PAGES: SystemPage[] = [
-  { id: "controls", label: "Buttons & Switches", description: "Your own buttons and switches: modes, commands, reboot…", page: ButtonsSwitches, desktopOnly: true },
+  {
+    id: "controls",
+    label: "Buttons & Switches",
+    description: "Your own buttons and switches: modes, commands, reboot…",
+    page: ButtonsSwitches,
+    desktopOnly: true,
+  },
   { id: "logic", label: "Logic Functions", description: "When … then …: HUD text, speech, sounds, commands", page: LogicFunctions, desktopOnly: true },
-  { id: "relay", label: "GCS Relay", description: "Share the vehicle link with other ground stations, with or without control", page: GcsRelay, desktopOnly: true },
-  { id: "net", label: "Online services", description: "Online, mirrors only or offline; each outside service, its mirror and what was sent", page: OnlineServices, desktopOnly: true },
-  { id: "plugins", label: "Plugins", description: "Programs that add to MCS: add their folder, set them up, run them", page: PluginsSettings, desktopOnly: true },
+  {
+    id: "relay",
+    label: "GCS Relay",
+    description: "Share the vehicle link with other ground stations, with or without control",
+    page: GcsRelay,
+    desktopOnly: true,
+  },
+  {
+    id: "net",
+    label: "Online services",
+    description: "Online, mirrors only or offline; each outside service, its mirror and what was sent",
+    page: OnlineServices,
+    desktopOnly: true,
+  },
+  {
+    id: "plugins",
+    label: "Plugins",
+    description: "Programs that add to MCS: add their folder, set them up, run them",
+    page: PluginsSettings,
+    desktopOnly: true,
+  },
   { id: "settings", label: "Settings", description: "MCS settings: units, map and terrain data, theme", page: SystemSettings },
 ];
 

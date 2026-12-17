@@ -14,9 +14,29 @@ import { DEMO_VEHICLE } from "../panels/hud/hudDemo";
 import { controlsStore, saveControls } from "../logic/engine";
 import { ActionsGridView } from "../panels/actions/ActionsPanel";
 import {
-  type ActionsGrid, type ActionsPresets, DEFAULT_GRID, type GridTile, MAIN, MAX_COLS, MAX_PRESETS, MAX_ROWS, PRESET_VEHICLES, addPreset,
-  deletePreset, dropSpot, fits, freeSpot, getPresetGrid, newTileKey, presetFor, presetName, renamePreset, setPresetGrid, setPresetVehicle,
-  usePresets, vehiclesOf,
+  type ActionsGrid,
+  type ActionsPresets,
+  DEFAULT_GRID,
+  type GridTile,
+  MAIN,
+  MAX_COLS,
+  MAX_PRESETS,
+  MAX_ROWS,
+  PRESET_VEHICLES,
+  addPreset,
+  deletePreset,
+  dropSpot,
+  fits,
+  freeSpot,
+  getPresetGrid,
+  newTileKey,
+  presetFor,
+  presetName,
+  renamePreset,
+  setPresetGrid,
+  setPresetVehicle,
+  usePresets,
+  vehiclesOf,
 } from "../panels/actions/actionsGrid";
 import { QUICK_MODES, QUICK_SLOTS, TILE_BY_TYPE, tileName, useModes } from "../panels/actions/actionTiles";
 import { ButtonColorField } from "../shell/ColorPicker";
@@ -42,7 +62,9 @@ const DRAG_START = 4;
 function useAllModes() {
   const [tables, setTables] = useState<Awaited<ReturnType<typeof loadModes>>>([]);
   useEffect(() => {
-    loadModes().then(setTables).catch(() => {});
+    loadModes()
+      .then(setTables)
+      .catch(() => {});
   }, []);
   return tables;
 }
@@ -82,7 +104,14 @@ interface BankDrag {
 
 /** The firmware a vehicle type's sample preview runs (for its quick modes). */
 const FIRMWARE_OF: Record<VehicleClass, Firmware> = {
-  plane: "ArduPlane", vtol: "ArduPlane", copter: "ArduCopter", heli: "ArduCopter", rover: "ArduRover", boat: "ArduRover", sub: "ArduSub", other: "ArduPlane",
+  plane: "ArduPlane",
+  vtol: "ArduPlane",
+  copter: "ArduCopter",
+  heli: "ArduCopter",
+  rover: "ArduRover",
+  boat: "ArduRover",
+  sub: "ArduSub",
+  other: "ArduPlane",
 };
 
 const typeNames = (ids: VehicleClass[]) => ids.map((c) => PRESET_VEHICLES.find((p) => p.id === c)?.label ?? c).join(", ");
@@ -183,16 +212,17 @@ export function ActionsLayoutEditor() {
           confirmLabel="Replace with the default?"
           title="Replace this preset's grid with the built-in one"
           disabled={locked || !changed}
-          onConfirm={() => { save({ ...structuredClone(DEFAULT_GRID), locked }); setSelected(null); }}
+          onConfirm={() => {
+            save({ ...structuredClone(DEFAULT_GRID), locked });
+            setSelected(null);
+          }}
         />
       </div>
       <p className="muted small layout-page-intro">
-        The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for
-        the vehicle types ticked on it; {presets.mainName} is used for every other type. Changes go straight into the
-        preset shown. Drag a button from the bank onto a free cell to add it,
-        drag a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile
-        back onto the bank to remove it. On the tab the grid always fits the panel: the tiles and their text get smaller
-        or larger with it, so there is never a scroll bar.
+        The Actions tab is a grid of tiles, arranged only here. Each preset is a grid of its own, used automatically for the vehicle types ticked on it;{" "}
+        {presets.mainName} is used for every other type. Changes go straight into the preset shown. Drag a button from the bank onto a free cell to add it, drag
+        a tile to move it and drag its corner to make it span more cells; it can only go on free cells. Drag a tile back onto the bank to remove it. On the tab
+        the grid always fits the panel: the tiles and their text get smaller or larger with it, so there is never a scroll bar.
       </p>
 
       <PresetBar presets={presets} editing={editing} liveId={liveId} locked={locked} grid={grid} onChoose={choose} />
@@ -201,18 +231,36 @@ export function ActionsLayoutEditor() {
         <label>
           Columns{" "}
           <select value={grid.cols} disabled={locked} onChange={(e) => resize(Number(e.target.value), grid.rows)}>
-            {Array.from({ length: MAX_COLS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+            {Array.from({ length: MAX_COLS }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           Rows{" "}
           <select value={grid.rows} disabled={locked} onChange={(e) => resize(grid.cols, Number(e.target.value))}>
-            {Array.from({ length: MAX_ROWS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+            {Array.from({ length: MAX_ROWS }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
           </select>
         </label>
         <span className="logic-spacer" />
-        <label className={`act-lock ${locked ? "on" : ""}`} title="Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked">
-          <input type="checkbox" checked={locked} onChange={(e) => { save({ ...grid, locked: e.target.checked }); setSelected(null); }} />
+        <label
+          className={`act-lock ${locked ? "on" : ""}`}
+          title="Freeze every preset: no moving, resizing, adding or removing tiles, and no preset changes, until unlocked"
+        >
+          <input
+            type="checkbox"
+            checked={locked}
+            onChange={(e) => {
+              save({ ...grid, locked: e.target.checked });
+              setSelected(null);
+            }}
+          />
           {locked ? "🔒 Grid locked" : "Lock grid"}
         </label>
       </div>
@@ -263,7 +311,11 @@ export function ActionsLayoutEditor() {
                       </optgroup>
                       {allModes.map((t) => (
                         <optgroup key={t.fw} label={`Always this mode: ${t.label}`}>
-                          {t.names.map((m) => <option key={m} value={m}>{m}</option>)}
+                          {t.names.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
                         </optgroup>
                       ))}
                       {sel.mode && !sel.mode.startsWith("quick:") && !allModes.some((t) => t.names.includes(sel.mode!)) && (
@@ -275,12 +327,15 @@ export function ActionsLayoutEditor() {
                 {sel.type === "heading" && (
                   <>
                     <label className="act-detail-row">
-                      Text{" "}
-                      <input value={sel.text ?? ""} maxLength={60} disabled={locked} onChange={(e) => update({ ...sel, text: e.target.value })} />
+                      Text <input value={sel.text ?? ""} maxLength={60} disabled={locked} onChange={(e) => update({ ...sel, text: e.target.value })} />
                     </label>
                     <label className="act-detail-row">
                       Also show{" "}
-                      <select value={sel.info ?? ""} disabled={locked} onChange={(e) => update({ ...sel, info: (e.target.value || undefined) as GridTile["info"] })}>
+                      <select
+                        value={sel.info ?? ""}
+                        disabled={locked}
+                        onChange={(e) => update({ ...sel, info: (e.target.value || undefined) as GridTile["info"] })}
+                      >
                         <option value="">Nothing</option>
                         <option value="mode">The current flight mode</option>
                         <option value="mission">The current mission item</option>
@@ -289,7 +344,12 @@ export function ActionsLayoutEditor() {
                   </>
                 )}
                 {TILE_BY_TYPE.get(sel.type)?.color && (
-                  <ButtonColorField value={sel.color} defaultColor={TILE_BY_TYPE.get(sel.type)?.defaultColor} disabled={locked} onChange={(c) => update({ ...sel, color: c ?? undefined })} />
+                  <ButtonColorField
+                    value={sel.color}
+                    defaultColor={TILE_BY_TYPE.get(sel.type)?.defaultColor}
+                    disabled={locked}
+                    onChange={(c) => update({ ...sel, color: c ?? undefined })}
+                  />
                 )}
                 {/* The button's own color, the same wherever it is pressed (SYSTEM > Buttons & Switches). */}
                 {selControl && (
@@ -314,9 +374,8 @@ export function ActionsLayoutEditor() {
                   : "Click a tile to choose its options or remove it. Drag a button from the bank to add it (or double-click it: it goes in the first free place)."}
                 <br />
                 <br />
-                Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL,
-                AltHold…). A cell stays empty when the vehicle has no such mode. For a button that is always one mode, add a
-                quick mode button and pick the mode in its options.
+                Quick mode buttons show the vehicle type's usual modes (Plane: Auto, Loiter, RTL…; Copter: Auto, Loiter, RTL, AltHold…). A cell stays empty when
+                the vehicle has no such mode. For a button that is always one mode, add a quick mode button and pick the mode in its options.
               </div>
             )}
           </aside>
@@ -360,7 +419,14 @@ function PresetBar(props: {
       <div className="act-presets-row">
         <label>
           Preset{" "}
-          <select value={editing} onChange={(e) => { setDraft(null); props.onChoose(e.target.value); }} title="The preset shown below (and changed)">
+          <select
+            value={editing}
+            onChange={(e) => {
+              setDraft(null);
+              props.onChoose(e.target.value);
+            }}
+            title="The preset shown below (and changed)"
+          >
             {[MAIN, ...presets.presets.map((p) => p.id)].map((id) => {
               const types = vehiclesOf(id, presets);
               return (
@@ -401,7 +467,11 @@ function PresetBar(props: {
           label="Delete preset"
           confirmId="delete"
           confirmLabel="Delete it?"
-          title={editing === MAIN ? `${presets.mainName} can't be deleted: it is used for every vehicle type no other preset has` : `Delete ${name}; its vehicle types go back to ${presets.mainName}`}
+          title={
+            editing === MAIN
+              ? `${presets.mainName} can't be deleted: it is used for every vehicle type no other preset has`
+              : `Delete ${name}; its vehicle types go back to ${presets.mainName}`
+          }
           disabled={locked || editing === MAIN}
           onConfirm={() => {
             deletePreset(editing);
@@ -415,8 +485,7 @@ function PresetBar(props: {
         <span className="muted">Used for</span>
         {editing === MAIN ? (
           <span>
-            {mainTypes.length ? typeNames(mainTypes) : "no vehicle type"}{" "}
-            <span className="muted small">(every vehicle type not ticked on another preset)</span>
+            {mainTypes.length ? typeNames(mainTypes) : "no vehicle type"} <span className="muted small">(every vehicle type not ticked on another preset)</span>
           </span>
         ) : (
           PRESET_VEHICLES.map((t) => {
@@ -426,7 +495,13 @@ function PresetBar(props: {
               <label
                 key={t.id}
                 className="act-preset-type"
-                title={owner === editing ? `Untick: ${t.label} goes back to ${presets.mainName}` : elsewhere ? `Now on ${presetName(owner, presets)}: ticking moves it here` : `Now on ${presets.mainName}`}
+                title={
+                  owner === editing
+                    ? `Untick: ${t.label} goes back to ${presets.mainName}`
+                    : elsewhere
+                      ? `Now on ${presetName(owner, presets)}: ticking moves it here`
+                      : `Now on ${presets.mainName}`
+                }
               >
                 <input type="checkbox" checked={owner === editing} disabled={locked} onChange={(e) => setPresetVehicle(editing, t.id, e.target.checked)} />
                 {t.label}
@@ -623,7 +698,12 @@ function GridStage(props: {
 
   const targetFits = drag ? fits(grid, drag.target) : true;
   return (
-    <div ref={props.stageRef} className={`act-stage ${locked ? "locked" : ""}`} style={{ width: STAGE_W, height: H }} onPointerDown={() => props.onSelect(null)}>
+    <div
+      ref={props.stageRef}
+      className={`act-stage ${locked ? "locked" : ""}`}
+      style={{ width: STAGE_W, height: H }}
+      onPointerDown={() => props.onSelect(null)}
+    >
       {/* Cell guides under the preview, so they show only in empty cells. */}
       <div className="act-stage-layer act-stage-cells">
         {Array.from({ length: grid.rows * grid.cols }, (_, i) => (

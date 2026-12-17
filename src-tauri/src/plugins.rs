@@ -186,11 +186,7 @@ pub async fn plugin_set_send_without_asking_armed(host: State<'_, PluginHost>, d
 
 /// The user's param values (SI); a param left out goes back to its default.
 #[tauri::command]
-pub async fn plugin_set_values(
-    host: State<'_, PluginHost>,
-    dir: String,
-    values: BTreeMap<String, PluginParamValue>,
-) -> Result<(), String> {
+pub async fn plugin_set_values(host: State<'_, PluginHost>, dir: String, values: BTreeMap<String, PluginParamValue>) -> Result<(), String> {
     host.registry.set_values(Path::new(&dir), values)
 }
 
@@ -199,12 +195,7 @@ pub async fn plugin_set_values(
 /// Run plugin `id`. `mission`: the PLAN mission (unsaved edits included), for a plugin whose
 /// inputs include it. Progress comes as `plugin-progress` events.
 #[tauri::command]
-pub async fn plugin_run<R: Runtime>(
-    app: AppHandle<R>,
-    state: State<'_, AppState>,
-    id: String,
-    mission: Option<Mission>,
-) -> Result<PluginRunResult, String> {
+pub async fn plugin_run<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, id: String, mission: Option<Mission>) -> Result<PluginRunResult, String> {
     let host = app.state::<PluginHost>();
     let info = host.registry.find(&id)?;
     let cancel = Arc::new(AtomicBool::new(false));
@@ -255,7 +246,14 @@ fn run<R: Runtime>(
     let m = info.manifest.as_ref().expect("registry.find gives working plugins");
     let id = m.id.as_str();
     let say = |kind: PluginLineKind, line: &str| {
-        crate::emit_ui(app, PluginProgress { plugin: id.to_string(), kind, line: line.to_string() });
+        crate::emit_ui(
+            app,
+            PluginProgress {
+                plugin: id.to_string(),
+                kind,
+                line: line.to_string(),
+            },
+        );
     };
     let mcs = |line: &str| say(PluginLineKind::Mcs, line);
     mcs("Preparing");
@@ -277,7 +275,9 @@ fn run<R: Runtime>(
     let mut ocean = false;
     let points = mission.map(nav_points).unwrap_or_default();
     if m.inputs.contains(&PluginInput::Mission) {
-        let mission = mission.filter(|_| points.len() >= 2).ok_or("This plugin needs a mission with a home position and at least one waypoint (PLAN).")?;
+        let mission = mission
+            .filter(|_| points.len() >= 2)
+            .ok_or("This plugin needs a mission with a home position and at least one waypoint (PLAN).")?;
         let wp = dir.join("mission.waypoints");
         std::fs::write(&wp, wpfile::write(mission)).map_err(|e| format!("{}: {e}", wp.display()))?;
         builtin.insert("mission", path_arg(&wp));
@@ -367,7 +367,13 @@ fn nav_points(mission: &Mission) -> Vec<(f64, f64)> {
         // MAV_CMD_NAV_* (16-95) in a global frame, not 0,0 ("here" on TAKEOFF).
         (16..=95).contains(&i.command) && GLOBAL_FRAMES.contains(&i.frame) && (i.x != 0.0 || i.y != 0.0)
     };
-    mission.home.iter().chain(mission.items.iter()).filter(|i| positional(i)).map(|i| (i.x, i.y)).collect()
+    mission
+        .home
+        .iter()
+        .chain(mission.items.iter())
+        .filter(|i| positional(i))
+        .map(|i| (i.x, i.y))
+        .collect()
 }
 
 /// The 1° terrain squares around `points` (with `margin_m`), downloaded first when missing and the

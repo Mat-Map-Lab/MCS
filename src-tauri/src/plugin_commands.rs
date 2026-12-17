@@ -122,7 +122,13 @@ static NEXT: AtomicU64 = AtomicU64::new(1);
 pub(crate) fn run<R: Runtime>(app: &AppHandle<R>, plugin: &str, cmd: PluginCommand, done: impl FnOnce(PluginCommandResult) + Send + 'static) {
     let refused = |done: Box<dyn FnOnce(PluginCommandResult) + Send>, detail: String| {
         log::warn!("plugin {plugin}: command {:?} refused: {detail}", cmd.kind);
-        done(PluginCommandResult { id: cmd.id.clone(), what: format!("{:?}", cmd.kind), ok: false, detail, mission: None });
+        done(PluginCommandResult {
+            id: cmd.id.clone(),
+            what: format!("{:?}", cmd.kind),
+            ok: false,
+            detail,
+            mission: None,
+        });
     };
     let done: Box<dyn FnOnce(PluginCommandResult) + Send> = Box::new(done);
     // Its permissions now (not as they were when its service started).
@@ -152,19 +158,36 @@ pub(crate) fn run<R: Runtime>(app: &AppHandle<R>, plugin: &str, cmd: PluginComma
         when: When::Start,
         params: cmd.params,
     };
-    log::info!("plugin {plugin}: command {:?} ({})", cmd.kind, match (info.send_without_asking, info.send_without_asking_armed) {
+    log::info!(
+        "plugin {plugin}: command {:?} ({})",
+        cmd.kind,
+        match (info.send_without_asking, info.send_without_asking_armed) {
             (false, _) => "asks first",
             (true, false) => "sent without asking unless armed",
             (true, true) => "sent without asking",
-        });
+        }
+    );
     let (app2, plugin2, id) = (app.clone(), plugin.to_string(), cmd.id);
     app.state::<LogicApp>().0.request(
-        Request { from: name, action, sysid: cmd.sysid, ask: !info.send_without_asking, ask_when_armed: !info.send_without_asking_armed, mission: cmd.mission },
+        Request {
+            from: name,
+            action,
+            sysid: cmd.sysid,
+            ask: !info.send_without_asking,
+            ask_when_armed: !info.send_without_asking_armed,
+            mission: cmd.mission,
+        },
         move |o, mission| {
             if let Some(c) = app2.state::<InFlight>().0.lock().unwrap().get_mut(&plugin2) {
                 *c = c.saturating_sub(1);
             }
-            done(PluginCommandResult { id, what: o.what, ok: o.ok, detail: o.detail, mission });
+            done(PluginCommandResult {
+                id,
+                what: o.what,
+                ok: o.ok,
+                detail: o.detail,
+                mission,
+            });
         },
     );
 }

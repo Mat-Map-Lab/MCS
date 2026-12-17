@@ -76,11 +76,14 @@ function load(): ScreenEntry[] {
     if (!s || typeof s.id !== "string") continue;
     const b = BUILT_IN.find((x) => x.id === s.id);
     if (b) out.push({ ...b, label: s.label || b.label, icon: b.kind === "page" ? b.icon : s.icon || b.icon, hidden: !!s.hidden });
-    else if (s.kind === "workspace" && !s.builtIn) out.push({ id: s.id, label: s.label || "SCREEN", icon: s.icon || "◫", kind: "workspace", template: s.template ?? "empty" });
+    else if (s.kind === "workspace" && !s.builtIn)
+      out.push({ id: s.id, label: s.label || "SCREEN", icon: s.icon || "◫", kind: "workspace", template: s.template ?? "empty" });
   }
   BUILT_IN.forEach((b, i) => {
     if (out.some((s) => s.id === b.id)) return;
-    const prev = BUILT_IN.slice(0, i).reverse().find((p) => out.some((s) => s.id === p.id));
+    const prev = BUILT_IN.slice(0, i)
+      .reverse()
+      .find((p) => out.some((s) => s.id === p.id));
     out.splice(prev ? out.findIndex((s) => s.id === prev.id) + 1 : 0, 0, { ...b });
   });
   return out;

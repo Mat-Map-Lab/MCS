@@ -25,20 +25,27 @@ export interface BankItem {
 }
 
 /** Every entry, with these buttons / switches of the user's. */
-export const bankItems = (controls: LogicControl[]): BankItem[] => TILE_DEFS.flatMap((d): BankItem[] => {
-  const base = { type: d.type, hint: d.hint, group: d.group, w: d.w, h: d.h, repeatable: d.type === "heading" };
-  if (d.perControl) {
-    return controls.map((c) => ({ ...base, id: `control:${c.id}`, control: c.id, label: c.name || "(unnamed)", hint: `Your ${c.type} (SYSTEM > Buttons & Switches)` }));
-  }
-  if (!d.hasMode) return [{ ...base, id: d.type, label: d.label }];
-  return Array.from({ length: QUICK_SLOTS }, (_, i) => ({
-    ...base,
-    id: `mode:quick:${i}`,
-    mode: `quick:${i}`,
-    label: `Quick mode ${i + 1}`,
-    hint: `The vehicle type's quick mode ${i + 1} (pick a fixed mode instead in the tile's options)`,
-  }));
-});
+export const bankItems = (controls: LogicControl[]): BankItem[] =>
+  TILE_DEFS.flatMap((d): BankItem[] => {
+    const base = { type: d.type, hint: d.hint, group: d.group, w: d.w, h: d.h, repeatable: d.type === "heading" };
+    if (d.perControl) {
+      return controls.map((c) => ({
+        ...base,
+        id: `control:${c.id}`,
+        control: c.id,
+        label: c.name || "(unnamed)",
+        hint: `Your ${c.type} (SYSTEM > Buttons & Switches)`,
+      }));
+    }
+    if (!d.hasMode) return [{ ...base, id: d.type, label: d.label }];
+    return Array.from({ length: QUICK_SLOTS }, (_, i) => ({
+      ...base,
+      id: `mode:quick:${i}`,
+      mode: `quick:${i}`,
+      label: `Quick mode ${i + 1}`,
+      hint: `The vehicle type's quick mode ${i + 1} (pick a fixed mode instead in the tile's options)`,
+    }));
+  });
 
 export const BANK_GROUPS = [...new Set(TILE_DEFS.map((d) => d.group))];
 
@@ -46,7 +53,8 @@ export const BANK_GROUPS = [...new Set(TILE_DEFS.map((d) => d.group))];
 export function tilesOf(grid: ActionsGrid, item: BankItem): GridTile[] {
   if (item.repeatable) return [];
   return grid.tiles.filter(
-    (t) => t.type === item.type && (item.mode === undefined || (t.mode ?? "quick:0") === item.mode) && (item.control === undefined || t.control === item.control),
+    (t) =>
+      t.type === item.type && (item.mode === undefined || (t.mode ?? "quick:0") === item.mode) && (item.control === undefined || t.control === item.control),
   );
 }
 

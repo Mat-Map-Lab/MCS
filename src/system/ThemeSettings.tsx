@@ -5,8 +5,21 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useStore } from "../core/store";
 import {
-  BUILTIN_THEMES, DEFAULT_THEME, THEME_VARS, type Theme, type ThemeVar, allPresets, deletePreset, isBuiltin,
-  sameColors, savePreset, setTheme, themeFromText, themePresetsStore, themeStore, themeToText,
+  BUILTIN_THEMES,
+  DEFAULT_THEME,
+  THEME_VARS,
+  type Theme,
+  type ThemeVar,
+  allPresets,
+  deletePreset,
+  isBuiltin,
+  sameColors,
+  savePreset,
+  setTheme,
+  themeFromText,
+  themePresetsStore,
+  themeStore,
+  themeToText,
 } from "../core/theme";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
@@ -40,8 +53,7 @@ export function ThemeSection() {
         <h3>Theme</h3>
       </div>
       <p className="muted small">
-        The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps
-        keep their own colors (HUD colors: LAYOUT).
+        The colors of MCS's windows, menus and panels. Changes show straight away and are kept. The HUD and the maps keep their own colors (HUD colors: LAYOUT).
       </p>
 
       <div className="theme-row">
@@ -56,13 +68,17 @@ export function ThemeSection() {
           {!preset && <option value="">{theme.name}</option>}
           <optgroup label="Built-in">
             {BUILTIN_THEMES.map((p) => (
-              <option key={p.name} value={p.name}>{p.name}</option>
+              <option key={p.name} value={p.name}>
+                {p.name}
+              </option>
             ))}
           </optgroup>
           {presets.length > 0 && (
             <optgroup label="Your themes">
               {presets.map((p) => (
-                <option key={p.name} value={p.name}>{p.name}</option>
+                <option key={p.name} value={p.name}>
+                  {p.name}
+                </option>
               ))}
             </optgroup>
           )}
@@ -73,7 +89,9 @@ export function ThemeSection() {
           </span>
         )}
         {edited && preset && (
-          <button onClick={() => setTheme(preset)} title={`Back to the colors of "${preset.name}"`}>Undo changes</button>
+          <button onClick={() => setTheme(preset)} title={`Back to the colors of "${preset.name}"`}>
+            Undo changes
+          </button>
         )}
       </div>
 
@@ -175,7 +193,9 @@ export function ThemeSection() {
         <span className="theme-label theme-label-right">Text size</span>
         <select value={theme.fontSize} onChange={(e) => setTheme({ ...theme, fontSize: Number(e.target.value) })}>
           {[12, 13, 14, 15, 16].map((n) => (
-            <option key={n} value={n}>{n} px{n === DEFAULT_THEME.fontSize ? " (default)" : ""}</option>
+            <option key={n} value={n}>
+              {n} px{n === DEFAULT_THEME.fontSize ? " (default)" : ""}
+            </option>
           ))}
         </select>
       </div>

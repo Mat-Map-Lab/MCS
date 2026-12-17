@@ -1,7 +1,7 @@
 # Web demo
 
 Try MCS in your browser, with nothing to install and no vehicle:
-**[open the web demo](/demo/){target="_self"}**.
+**[open the web demo](/demo/){target="\_self"}**.
 
 It is MCS's own UI, the same code as the latest release of the desktop app, connected to a
 simulated plane instead of a real vehicle. The plane is already flying a mission over Meigs

@@ -13,14 +13,30 @@ const msg = (name: string, kind: string, fields: [string, string?][]): ReviewMes
 
 const MESSAGES = [
   msg("AETR", "AETR", [["Ail"], ["Elev"], ["Thr"]]),
-  msg("AHR2", "AHR2", [["Roll", "deg"], ["Alt", "m"], ["Lat", "deglatitude"]]),
-  msg("CTUN", "CTUN", [["NavRoll", "deg"], ["As", "m/s"]]),
-  msg("GPS[0]", "GPS", [["Alt", "m"], ["Spd", "m/s"]]),
+  msg("AHR2", "AHR2", [
+    ["Roll", "deg"],
+    ["Alt", "m"],
+    ["Lat", "deglatitude"],
+  ]),
+  msg("CTUN", "CTUN", [
+    ["NavRoll", "deg"],
+    ["As", "m/s"],
+  ]),
+  msg("GPS[0]", "GPS", [
+    ["Alt", "m"],
+    ["Spd", "m/s"],
+  ]),
 ];
 const DOCS: LogDocs = {
   messages: {
-    AETR: { description: "Normalised pre-mixer control surface outputs", fields: { Elev: "Pre-mixer value for elevator output (between -4500 and 4500)", Thr: "Throttle output" } },
-    CTUN: { description: "Control Tuning information", fields: { As: "Airspeed estimate (or measurement if airspeed sensor healthy and ARSPD_USE>0)", NavRoll: "desired roll" } },
+    AETR: {
+      description: "Normalised pre-mixer control surface outputs",
+      fields: { Elev: "Pre-mixer value for elevator output (between -4500 and 4500)", Thr: "Throttle output" },
+    },
+    CTUN: {
+      description: "Control Tuning information",
+      fields: { As: "Airspeed estimate (or measurement if airspeed sensor healthy and ARSPD_USE>0)", NavRoll: "desired roll" },
+    },
   },
 };
 

@@ -89,7 +89,11 @@ impl Registry {
             }),
             Err(_) => Stored::default(),
         };
-        Self { file, plugins_dir, stored: Mutex::new(stored) }
+        Self {
+            file,
+            plugins_dir,
+            stored: Mutex::new(stored),
+        }
     }
 
     /// Every plugin: the user's (in the order added), then installed ones not already listed.
@@ -177,7 +181,12 @@ impl Registry {
                 s.enabled = true;
             } else {
                 let added = !same_dir(dir.parent().unwrap_or(dir), &self.plugins_dir);
-                stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), added, enabled: true, ..Default::default() });
+                stored.plugins.push(StoredPlugin {
+                    dir: dir.to_path_buf(),
+                    added,
+                    enabled: true,
+                    ..Default::default()
+                });
             }
             self.save(&stored)?;
         }
@@ -192,7 +201,10 @@ impl Registry {
         let before = stored.plugins.len();
         stored.plugins.retain(|s| !(s.added && same_dir(&s.dir, dir)));
         if stored.plugins.len() == before {
-            return Err(format!("{} is not a plugin you added (installed plugins can only be turned off)", dir.display()));
+            return Err(format!(
+                "{} is not a plugin you added (installed plugins can only be turned off)",
+                dir.display()
+            ));
         }
         self.save(&stored)
     }
@@ -252,7 +264,10 @@ impl Registry {
         }
         let mut stored = self.stored.lock().unwrap();
         if !stored.plugins.iter().any(|s| same_dir(&s.dir, dir)) {
-            stored.plugins.push(StoredPlugin { dir: dir.to_path_buf(), ..Default::default() });
+            stored.plugins.push(StoredPlugin {
+                dir: dir.to_path_buf(),
+                ..Default::default()
+            });
         }
         f(stored.plugins.iter_mut().find(|s| same_dir(&s.dir, dir)).unwrap());
         self.save(&stored)
@@ -315,8 +330,12 @@ mod tests {
         let two = r.add(&t.0.join("dev").join("two")).unwrap();
         assert!(two.enabled && !two.installed);
         r.set_enabled(&installed.join("one"), true).unwrap();
-        r.set_values(&t.0.join("dev").join("two"), [("h".to_string(), PluginParamValue::Number(7.0))].into()).unwrap();
-        assert!(r.set_values(&t.0.join("dev").join("two"), [("h".to_string(), PluginParamValue::Flag(true))].into()).is_err());
+        r.set_values(&t.0.join("dev").join("two"), [("h".to_string(), PluginParamValue::Number(7.0))].into())
+            .unwrap();
+        assert!(
+            r.set_values(&t.0.join("dev").join("two"), [("h".to_string(), PluginParamValue::Flag(true))].into())
+                .is_err()
+        );
 
         // Read back from the file.
         let r = Registry::open(file, installed.clone());

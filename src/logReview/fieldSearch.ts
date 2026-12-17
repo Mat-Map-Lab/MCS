@@ -146,7 +146,11 @@ function edits(a: string, b: string, max: number): number {
   return d[a.length][b.length];
 }
 const typos = (n: number) => (n >= 8 ? 2 : n >= 4 ? 1 : 0);
-const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const words = (s: string) =>
+  s
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
 
 /** A field's texts to match, each with how much a match there counts. */
 interface Haystack {
@@ -212,7 +216,12 @@ export function searchFields(messages: ReviewMessage[], docs: LogDocs | null, qu
   const docOf = (m: ReviewMessage) => docs?.messages[m.kind];
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (!terms.length)
-    return withFields.map((m) => ({ m, doc: docOf(m)?.description, fields: m.fields.map((f) => ({ ...f, doc: docOf(m)?.fields[f.name], byDoc: false, score: 0 })), score: 0 }));
+    return withFields.map((m) => ({
+      m,
+      doc: docOf(m)?.description,
+      fields: m.fields.map((f) => ({ ...f, doc: docOf(m)?.fields[f.name], byDoc: false, score: 0 })),
+      score: 0,
+    }));
   const out: MessageHit[] = [];
   for (const m of withFields) {
     const md = docOf(m);

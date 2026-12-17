@@ -58,7 +58,10 @@ function useAppliedProfileNote() {
     appliedNoteStore.set(note);
     setSetting("layout.item", "profiles");
     screenStore.set("layout");
-    logMessage(`Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`, note.warnings.length ? 4 : 6);
+    logMessage(
+      `Profile "${note.name}" applied${note.warnings.length ? `; ${note.warnings.length} thing${note.warnings.length === 1 ? "" : "s"} could not be imported (LAYOUT > Profiles)` : ""}`,
+      note.warnings.length ? 4 : 6,
+    );
   }, []);
 }
 
@@ -68,8 +71,7 @@ function useUncaughtErrorLog() {
     const write = (text: string) => api.systemLogWrite("error", text).catch(() => {});
     const onError = (e: ErrorEvent) =>
       // Chromium reports a resize that took more than one frame as an error; nothing failed.
-      !/^ResizeObserver loop/.test(e.message) &&
-      write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
+      !/^ResizeObserver loop/.test(e.message) && write(`Uncaught: ${e.message}${e.filename ? ` (${e.filename}:${e.lineno})` : ""}`);
     const onRejection = (e: PromiseRejectionEvent) => write(`Unhandled promise rejection: ${e.reason instanceof Error ? e.reason.message : String(e.reason)}`);
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
@@ -135,7 +137,10 @@ export function App() {
   }, []);
   // MCS_START_SCREEN (dev/automation) picks the opening screen.
   useEffect(() => {
-    api.startupScreen().then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s)).catch(() => {});
+    api
+      .startupScreen()
+      .then((s) => s && screensStore.get().some((x) => x.id === s) && screenStore.set(s))
+      .catch(() => {});
   }, []);
   // Started with a flight log (.bin or .tlog, Open with MCS): LOG REVIEW opens it.
   useEffect(() => {
@@ -167,11 +172,20 @@ export function App() {
         <div className={WEB ? "topbar-tools" : "topbar-tools topbar-grid"}>
           {!WEB && <NetworkIndicator />}
           {/* LOG REVIEW is a page with a workspace of its own panels: its layout resets here too. */}
-          <SettingsMenu workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined} />
+          <SettingsMenu
+            workspaceId={current?.kind === "workspace" ? workspaceIdOf(current.id) : current?.id === "logReview" && !DEMO ? "logReview" : undefined}
+          />
           {!WEB && <span className="topbar-reserved" aria-hidden />}
           <LockButton />
         </div>
-        {PLANNER ? <WebPlannerBar /> : <>{DEMO && <DemoBar />}<ConnectionControls /></>}
+        {PLANNER ? (
+          <WebPlannerBar />
+        ) : (
+          <>
+            {DEMO && <DemoBar />}
+            <ConnectionControls />
+          </>
+        )}
       </header>
       {!WEB && <NetworkAsk />}
       <main className="screens">
@@ -186,9 +200,7 @@ export function App() {
           .filter((id) => visited.has(id))
           .map((id) => (
             <div key={id} className="screen" style={show(id)}>
-              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>
-                {id === "system" ? <SystemView /> : <LayoutView />}
-              </PanelErrorBoundary>
+              <PanelErrorBoundary name={id === "system" ? "System" : "Layout"}>{id === "system" ? <SystemView /> : <LayoutView />}</PanelErrorBoundary>
             </div>
           ))}
         {visited.has("logReview") && (

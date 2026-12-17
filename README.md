@@ -5,6 +5,7 @@ Mission Planner so it feels familiar.
 
 **Status:** early development, made for Windows; Linux packages and a macOS app are built too,
 untested and without the simulator. Working screens:
+
 - **DATA:** HUD, map (with the vehicle's mission), Quick / Actions / Messages / Status tabs,
   live graphs of any telemetry value (Tuning) and of every onboard gyro and accelerometer compared,
   serial / UDP / TCP connections, multiple vehicles.
@@ -34,6 +35,7 @@ npm run tauri dev
 ```
 
 Then pick a port at the top right and press **CONNECT**:
+
 - **COMx** + baud rate for a telemetry radio or USB.
 - **UDP** + port to listen for a vehicle / SITL / telemetry bridge (14550 is the usual port; if
   Mission Planner is open it may already be using it).
@@ -70,6 +72,7 @@ cargo run -p mcs-vehicle --example sim_vehicle
 
 The **Mission | Fence | Rally | Overlay** switch (Mission panel toolbar, on PLAN and the DATA
 screen's Mission tab) picks which list you are editing; the other two stay on the map, faded.
+
 - **Fence:** pick a shape in the map toolbar (inclusion / exclusion polygon or circle, return
   point) and click the map. A polygon gets a corner per click until **Finish** (or Esc); drag
   corners, circle centers and the radius handle; **+** on an edge inserts a corner; right-click
@@ -256,5 +259,6 @@ installed program, also in About MCS): ArduPilot's repository at the exact commi
 runtime's source packages attached to each [GitHub Release](https://github.com/Mat-Map-Lab/MCS/releases). Map imagery belongs to its providers and is shown under their terms (see the
 attribution on each map). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Acknowledgements 
+## Acknowledgements
+
 Shout out to [@HighTechRedneck1232](https://github.com/HighTechRedneck1232) for being the first to fly with MCS!

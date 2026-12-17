@@ -178,7 +178,9 @@ export function ConfirmButton(props: {
       {stacked ? (
         <span className="confirm-stack">
           <span className={asking ? "confirm-hidden" : ""}>{props.label}</span>
-          <span className={asking ? "" : "confirm-hidden"} aria-hidden={!asking}>{prompt}</span>
+          <span className={asking ? "" : "confirm-hidden"} aria-hidden={!asking}>
+            {prompt}
+          </span>
         </span>
       ) : asking ? (
         prompt
