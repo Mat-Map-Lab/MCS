@@ -150,22 +150,14 @@ pub(crate) struct FirmwareHost {
 pub(crate) async fn firmware_builds(host: State<'_, Arc<FirmwareHost>>, vehicle: FirmwareVehicle, release: FirmwareRelease) -> Result<Vec<FirmwareBuild>, String> {
     let cache = host.builds.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let path = manifest::cached()?;
-        let stamp = std::fs::metadata(&path).and_then(|m| m.modified()).map_err(|e| format!("{}: {e}", path.display()))?;
+        let list = manifest::cached()?;
         if let Some((t, b)) = cache.lock().unwrap().get(&(vehicle, release))
-            && *t == stamp
+            && *t == list.stamp
         {
             return Ok(b.as_ref().clone());
         }
-        let builds = manifest::autopilot_builds(
-            |keep| {
-                let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-                manifest::scan(flate2::read::GzDecoder::new(f), keep)
-            },
-            vehicle,
-            release,
-        )?;
-        cache.lock().unwrap().insert((vehicle, release), (stamp, Arc::new(builds.clone())));
+        let builds = manifest::autopilot_builds(|keep| list.scan(keep), vehicle, release)?;
+        cache.lock().unwrap().insert((vehicle, release), (list.stamp, Arc::new(builds.clone())));
         Ok(builds)
     })
     .await
@@ -201,7 +193,9 @@ enum Source {
 }
 
 /// Start flashing the file `path`, or the published `build` (downloaded first). `sysid`: the connected vehicle, restarted into its bootloader first
-/// (refused while armed, or when its link is not a serial port). `port`: the bootloader's port
+/// (refused while armed, or when its link is not a serial port), only on link `link`
+/// (`LinkStatus.link` the vehicle was chosen and its parameters saved on: refused once another
+/// link is open, which may bring another vehicle with the same system ID). `port`: the bootloader's port
 /// (a board already in its bootloader); else the first port that appears. Progress in
 /// `firmware_state`.
 #[tauri::command]
@@ -212,13 +206,18 @@ pub(crate) async fn firmware_flash(
     build: Option<FirmwareBuild>,
     port: Option<String>,
     sysid: Option<u8>,
+    link: Option<u64>,
 ) -> Result<(), String> {
     let hub = state.hub.clone();
     let restart = match sysid {
         None => None,
         // Checked on one link (no link change while checking): the restart is refused later if
         // another has replaced it by then.
-        Some(sysid) => Some(hub.with_steady_link(|link| {
+        Some(sysid) => Some(hub.with_steady_link(|now| {
+            let link = link.ok_or("Load firmware: no link given for the vehicle.")?;
+            if now != link {
+                return Err("The connection changed after the vehicle was chosen: nothing was loaded. Start again.".into());
+            }
             vehicle_ready(&hub, sysid)?;
             match hub.link_config() {
                 Some(LinkConfig::Serial { port, .. }) => Ok(Restart { sysid, port, link }),

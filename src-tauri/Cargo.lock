@@ -2254,6 +2254,7 @@ version = "0.1.0"
 dependencies = [
  "dfu-core",
  "flate2",
+ "libc",
  "log",
  "mcs-net",
  "nusb",

@@ -15,7 +15,7 @@ import { open, save } from "@tauri-apps/plugin-dialog";
 import { api } from "../core/api";
 import { useSetting } from "../core/settings";
 import { createStore, useStore, useThrottledStore } from "../core/store";
-import { vehicleStore } from "../core/telemetry";
+import { linkStore, vehicleStore } from "../core/telemetry";
 import type { DfuDevice, FirmwareBuild, FirmwareFileInfo, FirmwareRelease, FirmwareVehicle, FlashPhase, FlashState, PortInfo, VehicleClass } from "../core/types";
 import { ConfirmButton } from "../shell/ConfirmButton";
 import { toast } from "../shell/toast";
@@ -218,6 +218,9 @@ export function InstallFirmware() {
     const from = source === "file" ? (file && { path: file.path }) : build && { build };
     if (!from) return;
     const sysid = connected ? (vehicle?.sysid ?? null) : null;
+    // The link the vehicle is chosen on: the restart is refused once another is open (a vehicle
+    // with the same system ID may have come with it, and the copy saved is not its own).
+    const link = linkStore.get().link;
     try {
       if (connected && paramsLoaded && backup) {
         // The list checked now, and its vehicle values (pending edits are not the vehicle's
@@ -226,13 +229,13 @@ export function InstallFirmware() {
         const values: [string, number][] = paramStore.get().params.map((p) => [p.name, p.value]);
         const path = await save({ filters: PARAM_FILTERS, defaultPath: "before-firmware.param", title: "Save the parameters before loading firmware" });
         if (!path) return; // the user closed the dialog: no update without the copy they asked for
-        if (!target || target.sysid !== sysid || !isCurrentTarget(target) || vehicleStore.get()?.sysid !== sysid) {
+        if (!target || target.sysid !== sysid || target.link !== link || !isCurrentTarget(target) || vehicleStore.get()?.sysid !== sysid) {
           toast("Load firmware: the connection or the parameter list changed while the file was chosen. Nothing was saved or loaded: start again.");
           return;
         }
         await api.paramsSaveFile(path, values);
       }
-      await api.firmwareFlash(from, connected ? null : port || null, sysid);
+      await api.firmwareFlash(from, connected ? null : port || null, sysid === null ? null : { link, sysid });
       setState(await api.firmwareState());
     } catch (e) {
       toast(`Load firmware: ${errText(e)}`);

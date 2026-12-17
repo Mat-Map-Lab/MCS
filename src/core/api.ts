@@ -184,11 +184,12 @@ export const api = {
   firmwareFileInfo: (path: string) => call("firmware_file_info", { path }),
   /** ArduPilot's published .apj builds, one per board (the manifest, downloaded at most daily). */
   firmwareBuilds: (vehicle: FirmwareVehicle, release: FirmwareRelease) => call("firmware_builds", { vehicle, release }),
-  /** Start flashing a file or a published build (downloaded first). `sysid`: the connected
-   *  vehicle, restarted into its bootloader first. `port`: a board already in its bootloader;
-   *  neither: wait for a board to be plugged in. */
-  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, port: string | null, sysid: number | null) =>
-    call("firmware_flash", { path: "path" in from ? from.path : null, build: "build" in from ? from.build : null, port, sysid }),
+  /** Start flashing a file or a published build (downloaded first). `vehicle`: the connected
+   *  vehicle, restarted into its bootloader first, only on link `vehicle.link` (`LinkStatus.link`
+   *  it was chosen on; fails once another link is open). `port`: a board already in its
+   *  bootloader; neither: wait for a board to be plugged in. */
+  firmwareFlash: (from: { path: string } | { build: FirmwareBuild }, port: string | null, vehicle: { link: number; sysid: number } | null) =>
+    call("firmware_flash", { path: "path" in from ? from.path : null, build: "build" in from ? from.build : null, port, sysid: vehicle?.sysid ?? null, link: vehicle?.link ?? null }),
   firmwareState: () => call("firmware_state"),
   firmwareCancel: () => call("firmware_cancel"),
   /** Boards in the STM32 chip's own DFU mode now, with what keeps MCS from using each. */

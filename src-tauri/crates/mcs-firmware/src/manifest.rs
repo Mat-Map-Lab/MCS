@@ -6,10 +6,10 @@
 //! `board_id` (an .apj's, as an integer), `url`, `git-sha`, `mav-firmware-version`, `brand_name`.
 //!
 //! With the `net` feature (the app; not the mcs-flash tool, which never goes online): the manifest
-//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (off Windows the user's cache folder, never a
-//! shared one; the cached copy, however old,
-//! is used when offline). It is ~90 MB of JSON, so it is read as a stream, keeping only what a
-//! caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
+//! is cached a day in `%LOCALAPPDATA%\MCS\firmware` (off Windows the user's cache folder, used only
+//! when no other user can write to it; with no such folder it is kept in memory for the run; the
+//! last copy, however old, is used when offline). It is ~90 MB of JSON, so it is read as a stream,
+//! keeping only what a caller asks for. Shared by flight-controller flashing and DroneCAN node updates.
 
 use std::io::Read;
 #[cfg(feature = "net")]
@@ -133,41 +133,136 @@ pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> 
     }
 }
 
-/// The user's own folder for it: the list says which firmware is offered, so it never goes in a
-/// folder other users can write to (off Windows there is no LOCALAPPDATA, and the temp folder is
-/// shared). None when there is no such folder: then nothing is cached.
+/// The user's own folder for it, made if missing: the list says which firmware is offered, so it
+/// is kept only where no other user can write (off Windows there is no LOCALAPPDATA, and the temp
+/// folder is shared). None when there is no such folder: then the list is kept in memory only.
 #[cfg(feature = "net")]
 fn cache_dir() -> Option<PathBuf> {
     let var = |k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
     let base = if cfg!(windows) { var("LOCALAPPDATA") } else { var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache"))) };
-    Some(base?.join("MCS").join("firmware"))
+    let dir = base?.join("MCS").join("firmware");
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+        log::warn!("firmware manifest: {}: {e}; kept in memory only", dir.display());
+        return None;
+    }
+    match private(&dir) {
+        Ok(()) => Some(dir),
+        Err(e) => {
+            log::warn!("firmware manifest: {e}; kept in memory only");
+            None
+        }
+    }
+}
+
+/// `dir` and the MCS folder above it are real folders of this user's that no one else can write
+/// to (a shared `XDG_CACHE_HOME` such as /tmp, where another user could have made them first and
+/// put a list there). Folders MCS just made are closed to others here.
+#[cfg(all(feature = "net", unix))]
+fn private(dir: &std::path::Path) -> Result<(), String> {
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+    // SAFETY: geteuid has no preconditions and cannot fail.
+    let me = unsafe { libc::geteuid() };
+    for d in [dir.parent().unwrap_or(dir), dir] {
+        let m = std::fs::symlink_metadata(d).map_err(|e| format!("{}: {e}", d.display()))?;
+        if !m.is_dir() || m.uid() != me {
+            return Err(format!("{} is not a folder of this user's", d.display()));
+        }
+        if m.mode() & 0o022 != 0 {
+            std::fs::set_permissions(d, std::fs::Permissions::from_mode(m.mode() & 0o7777 & !0o022)).map_err(|e| format!("{}: {e}", d.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Windows: LOCALAPPDATA is the user's own (other users have no access to it).
+#[cfg(all(feature = "net", not(unix)))]
+fn private(_dir: &std::path::Path) -> Result<(), String> {
+    Ok(())
+}
+
+/// A copy of the manifest (gzip), on disk or, when there is no folder to keep it in, in memory.
+#[cfg(feature = "net")]
+#[derive(Clone)]
+pub struct Manifest {
+    /// When it was downloaded: changes only when another copy replaces it.
+    pub stamp: SystemTime,
+    copy: Held,
 }
 
 #[cfg(feature = "net")]
-/// The manifest file (gzip): the copy cached today, else downloaded (the cached copy, however
-/// old, when the download fails).
-pub fn cached() -> Result<PathBuf, String> {
-    let path = cache_dir().ok_or("ArduPilot firmware manifest: no folder of the user's to keep it in (LOCALAPPDATA, or HOME off Windows)")?.join("manifest.json.gz");
-    let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < FRESH);
-    if fresh {
-        return Ok(path);
+#[derive(Clone)]
+enum Held {
+    File(PathBuf),
+    Memory(std::sync::Arc<Vec<u8>>),
+}
+
+#[cfg(feature = "net")]
+impl Manifest {
+    /// Reads it as a stream, keeping what `keep` asks for.
+    pub fn scan(&self, keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
+        match &self.copy {
+            Held::File(path) => {
+                let f = std::fs::File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+                scan(flate2::read::GzDecoder::new(f), keep)
+            }
+            Held::Memory(gz) => scan(flate2::read::GzDecoder::new(&gz[..]), keep),
+        }
+    }
+}
+
+/// The copy downloaded this run when it could not be kept on disk.
+#[cfg(feature = "net")]
+static IN_MEMORY: std::sync::Mutex<Option<Manifest>> = std::sync::Mutex::new(None);
+
+#[cfg(feature = "net")]
+/// The manifest: the copy downloaded today, else downloaded now (the last copy, however old, when
+/// the download fails). Kept on disk in the user's cache folder, else in memory for this run.
+pub fn cached() -> Result<Manifest, String> {
+    let path = cache_dir().map(|d| d.join("manifest.json.gz"));
+    let on_disk = || {
+        let p = path.as_ref()?;
+        let stamp = std::fs::metadata(p).ok()?.modified().ok()?;
+        Some(Manifest { stamp, copy: Held::File(p.clone()) })
+    };
+    let in_memory = || IN_MEMORY.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    // The newest of the two (memory holds one only when the disk copy could not be written).
+    let last = || match (on_disk(), in_memory()) {
+        (Some(d), Some(m)) => Some(if m.stamp > d.stamp { m } else { d }),
+        (d, m) => d.or(m),
+    };
+    let fresh = |m: &Manifest| SystemTime::now().duration_since(m.stamp).is_ok_and(|age| age < FRESH);
+    if let Some(m) = last().filter(fresh) {
+        return Ok(m);
     }
     match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
         Ok(gz) => {
-            // Keep it only if it reads (a captive portal page must not replace a good copy).
+            // Used only if it reads (a captive portal page must not replace a good copy).
             let mut n = 0usize;
             if scan(flate2::read::GzDecoder::new(&gz[..]), &mut |_| n += 1).is_ok() && n > 0 {
-                if let Err(e) = replace(&path, &gz) {
-                    log::warn!("firmware manifest: could not cache it ({e})");
+                if let Some(p) = &path {
+                    match replace(p, &gz) {
+                        Ok(()) => {
+                            if let Some(m) = on_disk() {
+                                return Ok(m);
+                            }
+                        }
+                        Err(e) => log::warn!("firmware manifest: could not cache it ({e}); kept in memory only"),
+                    }
                 }
-            } else if !path.exists() {
-                return Err("ArduPilot firmware manifest: the download is not a firmware list".into());
+                let m = Manifest { stamp: SystemTime::now(), copy: Held::Memory(std::sync::Arc::new(gz.to_vec())) };
+                *IN_MEMORY.lock().unwrap_or_else(|p| p.into_inner()) = Some(m.clone());
+                return Ok(m);
             }
+            last().ok_or_else(|| "ArduPilot firmware manifest: the download is not a firmware list".into())
         }
-        Err(e) if !path.exists() => return Err(format!("ArduPilot firmware manifest: {e}")),
-        Err(e) => log::warn!("firmware manifest: {e}; using the cached copy"),
+        Err(e) => match last() {
+            Some(m) => {
+                log::warn!("firmware manifest: {e}; using the last copy");
+                Ok(m)
+            }
+            None => Err(format!("ArduPilot firmware manifest: {e}")),
+        },
     }
-    Ok(path)
 }
 
 #[cfg(feature = "net")]
@@ -176,9 +271,6 @@ pub fn cached() -> Result<PathBuf, String> {
 /// downloads at once never write into the same file.
 fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
     use std::io::Write;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    }
     static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     for _ in 0..100 {
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -204,9 +296,7 @@ fn replace(path: &std::path::Path, data: &[u8]) -> Result<(), String> {
 #[cfg(feature = "net")]
 /// Scans the cached (or downloaded) manifest.
 pub fn scan_cached(keep: &mut dyn FnMut(Entry)) -> Result<(), String> {
-    let path = cached()?;
-    let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    scan(flate2::read::GzDecoder::new(f), keep)
+    cached()?.scan(keep)
 }
 
 /// Which firmware a flight controller runs.

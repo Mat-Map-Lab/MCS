@@ -79,7 +79,7 @@ describe("Install Firmware: published firmware", () => {
     fireEvent.change(screen.getByLabelText("Board"), { target: { value: "MatekH743" } });
     expect(screen.getByText(/MatekH743, version 4\.6\.2, board id 1013/)).toBeInTheDocument();
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[1], port: null, sysid: null }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[1], port: null, sysid: null, link: null }]));
 
     fireEvent.change(screen.getByLabelText("Release"), { target: { value: "beta" } });
     fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "plane" } });
@@ -91,7 +91,7 @@ describe("Install Firmware: published firmware", () => {
     await act(() => app.sendTelemetry(vehicle({ vehicleClass: "copter", board: "CubeOrange 0035003B 34395106 35333839" })));
     await waitFor(() => expect((screen.getByLabelText("Board") as HTMLSelectElement).value).toBe("CubeOrange"));
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[0], port: null, sysid: 1 }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: null, build: BUILDS[0], port: null, sysid: 1, link: 1 }]));
   });
 
   it("offline: says why there is no list, and loads nothing", async () => {
@@ -111,11 +111,11 @@ describe("Install Firmware: from a file", () => {
   it("without a vehicle: waits for a board to be plugged in, or uses the port picked", async () => {
     await open();
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: null }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: null, link: null }]));
 
     fireEvent.change(screen.getByLabelText(/Bootloader port/), { target: { value: "COM7" } });
     await load();
-    await waitFor(() => expect(flashCalls()[1]).toEqual({ path: "C:\\fw\\arducopter.apj", build: null, port: "COM7", sysid: null }));
+    await waitFor(() => expect(flashCalls()[1]).toEqual({ path: "C:\\fw\\arducopter.apj", build: null, port: "COM7", sysid: null, link: null }));
     expect(app.calls.some((c) => c.cmd === "plugin:dialog|save")).toBe(false);
   });
 
@@ -130,7 +130,7 @@ describe("Install Firmware: from a file", () => {
     );
     await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
     await load();
-    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1 }]));
+    await waitFor(() => expect(flashCalls()).toEqual([{ path: "C:\\fw\\arducopter.apj", build: null, port: null, sysid: 1, link: 1 }]));
     const cmds = app.commands().map((c) => c.cmd);
     expect(cmds.indexOf("params_save_file")).toBeGreaterThan(-1);
     expect(cmds.indexOf("params_save_file")).toBeLessThan(cmds.indexOf("firmware_flash"));
