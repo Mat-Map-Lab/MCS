@@ -179,6 +179,21 @@ async fn mavlink_inspector(
     Ok(state.hub.inspector().snapshot(&open))
 }
 
+/// The Link Stats panel: bytes, packets, losses, gaps and radio levels of the open link, with
+/// the last minutes second by second. Polled while the panel is open.
+#[tauri::command]
+async fn link_stats(state: State<'_, AppState>) -> Result<mcs_vehicle::link_stats::LinkStatsSnapshot, String> {
+    Ok(state.hub.link_stats())
+}
+
+/// Start the link stats over (the panel's Reset; a new link starts over by itself): the counting
+/// `epoch` the panel shows, so a newer link's numbers are never cleared. False: not cleared (it
+/// was already replaced).
+#[tauri::command]
+async fn link_stats_reset(state: State<'_, AppState>, epoch: u64) -> Result<bool, String> {
+    Ok(state.hub.reset_link_stats(epoch))
+}
+
 /// The extra value sources telemetry carries from now on (VehicleState.sources): the ones the
 /// HUD's user items show.
 #[tauri::command]
@@ -978,6 +993,8 @@ pub fn run() {
             send_command,
             setup_command,
             mavlink_inspector,
+            link_stats,
+            link_stats_reset,
             watch_sources,
             named_values,
             graph_samples,

@@ -20,7 +20,7 @@ Needs Rust (rustup, with the Visual Studio C++ build tools) and Node.js LTS. npm
 from the repository root, cargo commands from `src-tauri/` (the Cargo workspace).
 
 ```sh
-npm install                            # first time
+npm install                            # first time (also installs the pre-commit hook)
 npm run tauri dev                      # run MCS (UI hot reload; rebuilds Rust on change)
 npm run tauri build                    # release installer in src-tauri/target/release/bundle/nsis/
 npm run check                          # everything CI runs: contract, notices, bundle, tests
@@ -29,6 +29,7 @@ npm run dev:demo / npm run build:demo  # the web demo, a pretend vehicle (port 1
 npx tsc --noEmit                       # type-check the UI
 npx tsc --noEmit -p tsconfig.test.json # type-check the UI tests (only they get Node's types)
 npm test                               # UI tests (Vitest)
+npm run format                         # format the files you changed (rustfmt, Prettier)
 # from src-tauri/
 cargo test --workspace                 # every crate (what CI runs)
 cargo test -p mcs-vehicle              # vehicle unit + loopback tests
@@ -42,6 +43,7 @@ cargo run -p mcs-vehicle --example sim_vehicle   # a fake ArduPlane sending to U
 In Git Bash, add `$HOME/.cargo/bin` and `/c/Program Files/nodejs` to PATH if they aren't found.
 
 Environment variables for development:
+
 - `MCS_AUTOCONNECT=udp:14550` (also `udpout:host:port`, `tcp:host:port`, `serial:COM3:57600`):
   connect on startup.
 - `MCS_SIM_TARGET=127.0.0.1:14560`, `MCS_SIM_ARMED=1`: the fake vehicle's destination; start it
@@ -145,6 +147,9 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
 - CI runs the checks of `npm run check` for every pull request, as parallel jobs (the Rust tests
   on Windows, Linux and macOS); you don't need to run it before pushing (handy locally when a check
   fails).
+- Formatting: the pre-commit hook formats each file you commit, whole (rustfmt, Prettier, 160
+  columns); files you don't touch stay as they are for now. CI checks the files a pull request
+  changes. Details: `.agents/skills/mcs-format/SKILL.md`.
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
 ### Signing off (optional)
