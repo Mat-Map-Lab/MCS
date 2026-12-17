@@ -15,7 +15,10 @@ import type { MissionItem } from "../../core/types";
 import { useGroundCheck } from "../../mission/groundCheck";
 import { firstSeq, usePlanFamily } from "../../mission/planStore";
 import { GroundMarkers } from "./groundMarks";
-import { MAP_TYPE_KEY, MapTypeControls, createBaseMap, useMapTypeSync } from "./baseMap";
+import { MAP_TYPE_KEY, createBaseMap, useMapTypeSync } from "./baseMap";
+import { DataLayerToggles, IconCenter, IconFollow, LayerToggle, LayersSection, MapControls, ViewButton, useDataLayers } from "./MapControls";
+import type { DataLayer } from "./dataLayers";
+import { setAdsb, useAdsb } from "./adsb";
 import { usePanelKey } from "../instances";
 import { FenceOverlay, RallyOverlay } from "./fenceOverlay";
 import { PluginOverlay } from "./pluginOverlay";
@@ -23,7 +26,7 @@ import { MissionOverlay } from "./missionOverlay";
 import { OverlayLayer } from "./overlayLayer";
 import { overlayZoomStore } from "../../mission/overlays";
 import { trackStore } from "./track";
-import { TrackControls } from "./TrackControls";
+import { ClearTrackTool, TrackLengthField } from "./TrackControls";
 import { MeasureTool } from "./measure";
 import { MeasureMenuItems } from "./MeasureMenuItems";
 import { useMenuDismiss } from "./useMenuDismiss";
@@ -47,6 +50,29 @@ function project(lat: number, lon: number, bearingDeg: number, distM: number): [
 }
 
 const NO_ITEMS: MissionItem[] = [];
+
+const HEADING_COLOR = "#ff2020";
+const BEARING_COLOR = "#ff9a00";
+const TRACK_COLOR = "#ff40ff";
+
+/** What the Flight Map draws that its Layers panel can hide (dataLayers.ts). The vehicles, their
+ *  homes and where Fly To Here sent them are always drawn. */
+const FLIGHT_LAYERS: DataLayer[] = [
+  { id: "track", label: "Track", swatch: TRACK_COLOR, layers: ["track"], title: "Where the vehicles have flown (Clear track empties it)" },
+  { id: "heading", label: "Heading", swatch: HEADING_COLOR, layers: ["nav-heading"], title: "A line ahead of each vehicle along its heading" },
+  {
+    id: "bearing",
+    label: "Target bearing",
+    swatch: BEARING_COLOR,
+    layers: ["nav-bearing"],
+    title: "A line toward the waypoint each armed vehicle is flying to",
+  },
+  { id: "mission", label: "Mission", swatch: "#ffe14d", layers: ["vmission-"], title: "The selected vehicle's mission, as read from it" },
+  { id: "fence", label: "Geofence", layers: ["vfence-"], title: "The selected vehicle's geofence, as read from it" },
+  { id: "rally", label: "Rally points", title: "The selected vehicle's rally points, as read from it" },
+  { id: "kml", label: "Overlays", layers: ["kml-overlays-"], title: "The overlay files loaded on the PLAN screen (Overlay)" },
+  { id: "plugins", label: "Plugin drawings", layers: ["plugin-overlay-"], title: "What plugins with the map permission draw (SYSTEM > Plugins)" },
+];
 
 /** The ground check's marks (as on the PLAN map and in the mission table) for the selected
  *  vehicle's mission as read from it. Hover says why; there is no row to select here. */
@@ -108,6 +134,8 @@ export function MapPanel() {
   followRef.current = follow;
   useMapTypeSync(mapInstance, typeKey);
   useGroundMarks(mapInstance);
+  const layers = useDataLayers(mapInstance, FLIGHT_LAYERS, "map.hidden");
+  const adsb = useAdsb();
 
   // Create the map once.
   useEffect(() => {
@@ -182,16 +210,19 @@ export function MapPanel() {
         id: "track",
         type: "line",
         source: "track",
-        paint: { "line-color": "#ff40ff", "line-width": 2 },
+        paint: { "line-color": TRACK_COLOR, "line-width": 2 },
         layout: { "line-join": "round", "line-cap": "round" },
       });
       map.addSource("navlines", { type: "geojson", data: EMPTY });
-      map.addLayer({
-        id: "navlines",
-        type: "line",
-        source: "navlines",
-        paint: { "line-color": ["get", "color"], "line-width": 2 },
-      });
+      // One layer per kind of line, so each can be hidden (Layers).
+      for (const kind of ["heading", "bearing"])
+        map.addLayer({
+          id: `nav-${kind}`,
+          type: "line",
+          source: "navlines",
+          filter: ["==", ["get", "kind"], kind],
+          paint: { "line-color": ["get", "color"], "line-width": 2 },
+        });
       ready = true;
       dirty = true;
     });
@@ -240,13 +271,13 @@ export function MapPanel() {
         const len = 100 * mpp(v.lat);
         navFeatures.push({
           type: "Feature",
-          properties: { color: "#ff2020" },
+          properties: { color: HEADING_COLOR, kind: "heading" },
           geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.heading, len)] },
         });
         if (v.armed && v.wpDist > 0) {
           navFeatures.push({
             type: "Feature",
-            properties: { color: "#ff9a00" },
+            properties: { color: BEARING_COLOR, kind: "bearing" },
             geometry: { type: "LineString", coordinates: [[v.lon, v.lat], project(v.lat, v.lon, v.targetBearing, len)] },
           });
         }
@@ -331,24 +362,38 @@ export function MapPanel() {
   return (
     <div className="map-panel">
       <div ref={containerRef} className="map-canvas" />
-      <div className="map-toolbar">
-        <MapTypeControls typeKey={typeKey} />
-        <label title="Keep the selected vehicle centered">
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} /> Follow
-        </label>
-        <button onClick={centerOnVehicle} title="Center on the selected vehicle">
-          Center
-        </button>
-        <TrackControls />
-      </div>
-      <div className="map-legend">
-        <span style={{ color: "#ff4040" }}>━ Heading</span>
-        <span style={{ color: "#ff9a00" }}>━ Target bearing</span>
-        <span style={{ color: "#ff40ff" }}>━ Track</span>
-        <span style={{ color: "#ffe14d" }}>━ Mission</span>
-      </div>
+      <MapControls
+        map={mapInstance}
+        typeKey={typeKey}
+        tools={<ClearTrackTool />}
+        view={
+          <>
+            <ViewButton
+              label="Follow"
+              title="Follow: keep the selected vehicle centered (dragging the map stops it)"
+              icon={<IconFollow />}
+              active={follow}
+              onClick={() => setFollow(!follow)}
+            />
+            <ViewButton label="Center" title="Center on the selected vehicle" icon={<IconCenter />} onClick={centerOnVehicle} />
+          </>
+        }
+        layers={
+          <LayersSection title="On this map">
+            <DataLayerToggles defs={FLIGHT_LAYERS} hidden={layers.hidden} onToggle={layers.toggle} />
+            <TrackLengthField />
+            {/* The same setting as LAYOUT > ADS-B traffic's "Display on Flight Map" (every Flight Map). */}
+            <LayerToggle
+              label="ADS-B traffic"
+              checked={adsb.show}
+              onChange={(show) => setAdsb({ show })}
+              title="Aircraft from the vehicles' ADS-B receivers, on every Flight Map (more in LAYOUT > ADS-B traffic)"
+            />
+          </LayersSection>
+        }
+        besideView={<WindIndicator />}
+      />
       <CursorReadout map={mapInstance} pos={cursor} decimals={6} />
-      <WindIndicator />
       {/* On the page body: the map lives in a transformed dockview layer (see .agents/skills/mcs-windows/SKILL.md). */}
       {menu &&
         createPortal(

@@ -6,7 +6,7 @@ import { snapshotStore } from "../../core/telemetry";
 import { setSetting } from "../../core/settings";
 import type { VehicleState } from "../../core/types";
 import { DEFAULT_TRACK_LENGTH, TRACK_LENGTH_KEY, trackStore } from "./track";
-import { TrackControls } from "./TrackControls";
+import { ClearTrackTool, TrackLengthField } from "./TrackControls";
 
 /** Positions about 11 m apart heading north (each a new track point). */
 const fly = (n: number, from = 0) => {
@@ -43,15 +43,15 @@ describe("flight track", () => {
     fly(5);
     let told = 0;
     const off = trackStore.onClear(() => told++);
-    render(<TrackControls />);
+    render(<ClearTrackTool />);
     fireEvent.click(screen.getByRole("button", { name: "Clear track" }));
     expect(trackStore.all().size).toBe(0);
     expect(told).toBe(1);
     off();
   });
 
-  it("the length is chosen in the toolbar and saved", () => {
-    render(<TrackControls />);
+  it("the length is chosen in the Layers panel and saved", () => {
+    render(<TrackLengthField />);
     const select = screen.getByRole("combobox", { name: "Track length" });
     expect(select).toHaveValue("500");
     fireEvent.change(select, { target: { value: "1000" } });
@@ -60,7 +60,7 @@ describe("flight track", () => {
 
   it("a saved length that is not one of the choices stays shown", () => {
     setSetting(TRACK_LENGTH_KEY, 750);
-    render(<TrackControls />);
+    render(<TrackLengthField />);
     expect(screen.getByRole("combobox", { name: "Track length" })).toHaveValue("750");
   });
 });

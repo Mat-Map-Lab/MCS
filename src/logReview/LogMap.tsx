@@ -12,7 +12,8 @@ import { useSetting } from "../core/settings";
 import { themeStore } from "../core/theme";
 import { useStore } from "../core/store";
 import type { ReviewPath } from "../core/types";
-import { MapTypeControls, createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
+import { createBaseMap, useMapTypeSync } from "../panels/map/baseMap";
+import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapControls";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import {
   ALL_LEVELS,
@@ -87,7 +88,13 @@ export function LogMap() {
     const m = createBaseMap(container.current!, VIEW_KEY);
     m.on("load", () => {
       m.addSource("log-paths", { type: "geojson", data: EMPTY });
-      m.addLayer({ id: "log-paths", type: "line", source: "log-paths", paint: { "line-color": ["get", "color"], "line-width": 2.5 }, layout: { "line-join": "round", "line-cap": "round" } });
+      m.addLayer({
+        id: "log-paths",
+        type: "line",
+        source: "log-paths",
+        paint: { "line-color": ["get", "color"], "line-width": 2.5 },
+        layout: { "line-join": "round", "line-cap": "round" },
+      });
       m.addSource("log-mission", { type: "geojson", data: EMPTY });
       m.addLayer({ id: "log-mission", type: "line", source: "log-mission", paint: { "line-color": MISSION_COLOR, "line-width": 2, "line-dasharray": [2, 2] } });
       m.addSource("log-texts", { type: "geojson", data: EMPTY });
@@ -235,7 +242,8 @@ export function LogMap() {
     const route = items.filter((i) => !i.home);
     (map.getSource("log-mission") as GeoJSONSource | undefined)?.setData({
       type: "FeatureCollection",
-      features: route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
+      features:
+        route.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route.map((i) => [i.lon!, i.lat!]) } }] : [],
     });
     const doc = map.getContainer().ownerDocument;
     // By time (a .bin keeps file order, which can step back after a clock reset); equal times
@@ -261,7 +269,10 @@ export function LogMap() {
       const name = i.home ? "Home" : missionItemLabel(i);
       if (times.length) {
         const verb = missionVerb(events.find((e) => e.seq === i.seq)!);
-        el.title = `${name} (the mission as stored), ${verb} at ${times.slice(0, 8).map((t) => fmtTime(t)).join(", ")}${times.length > 8 ? ", …" : ""}${times.length > 1 ? "\nClick: each time in turn" : ""}`;
+        el.title = `${name} (the mission as stored), ${verb} at ${times
+          .slice(0, 8)
+          .map((t) => fmtTime(t))
+          .join(", ")}${times.length > 8 ? ", …" : ""}${times.length > 1 ? "\nClick: each time in turn" : ""}`;
         pointable(el, () => times.find((t) => t > (keptMoment() ?? -Infinity)) ?? times[0]);
         itemEls.set(i.seq, el);
       } else el.title = `${name} (the mission as stored)${i.home ? "" : ", never started in this log"}`;
@@ -312,7 +323,11 @@ export function LogMap() {
       const at = levels[level] ? positionAt(summary, t.time) : null;
       if (!at) continue;
       const severity = t.severity === null ? "" : String(SEVERITY_NAMES[t.severity] ?? t.severity);
-      features.push({ type: "Feature", properties: { color: color(level), time: t.time, severity, level, text: t.text }, geometry: { type: "Point", coordinates: at } });
+      features.push({
+        type: "Feature",
+        properties: { color: color(level), time: t.time, severity, level, text: t.text },
+        geometry: { type: "Point", coordinates: at },
+      });
     }
     setTip(null);
     (map.getSource("log-texts") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
@@ -350,9 +365,6 @@ export function LogMap() {
   return (
     <div className="map-panel log-map">
       <div ref={container} className="map-canvas" />
-      <div className="map-toolbar">
-        <MapTypeControls />
-      </div>
       {tip && (
         <div
           className="log-map-tip"
@@ -373,29 +385,33 @@ export function LogMap() {
           {tip.more > 0 && <div className="log-map-tip-more">and {tip.more} more</div>}
         </div>
       )}
-      {paths.length > 0 ? (
-        <div className="log-map-legend">
-          {paths.map((p, i) => (
-            <label key={p.name} title={`${p.time.length.toLocaleString()} points`}>
-              <input
-                type="checkbox"
-                checked={!hidden.has(p.name)}
-                onChange={() =>
-                  setHidden((h) => {
-                    const n = new Set(h);
-                    if (!n.delete(p.name)) n.add(p.name);
-                    return n;
-                  })
-                }
-              />
-              <span className="log-swatch" style={{ background: pathColor(paths, i, colors) }} />
-              {p.label}
-            </label>
-          ))}
-        </div>
-      ) : (
-        summary && <div className="log-map-legend">No positions in this log</div>
-      )}
+      <MapControls
+        map={map}
+        layers={
+          paths.length > 0 && (
+            <LayersSection title="Log tracks">
+              {paths.map((p, i) => (
+                <LayerToggle
+                  key={p.name}
+                  label={p.label}
+                  swatch={pathColor(paths, i, colors)}
+                  title={`${p.time.length.toLocaleString()} points`}
+                  checked={!hidden.has(p.name)}
+                  onChange={() =>
+                    setHidden((h) => {
+                      const n = new Set(h);
+                      if (!n.delete(p.name)) n.add(p.name);
+                      return n;
+                    })
+                  }
+                />
+              ))}
+            </LayersSection>
+          )
+        }
+      >
+        {summary && paths.length === 0 && <div className="map-status">No positions in this log</div>}
+      </MapControls>
     </div>
   );
 }
