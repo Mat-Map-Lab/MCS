@@ -149,7 +149,7 @@ bind 127.0.0.1 only and never touch a real vehicle. Tests against real ArduPilot
   fails).
 - Formatting: the pre-commit hook formats each file you commit, whole (rustfmt, Prettier, 160
   columns); files you don't touch stay as they are for now. CI checks the files a pull request
-  changes, without blocking it yet. Details: `.agents/skills/mcs-format/SKILL.md`.
+  changes. Details: `.agents/skills/mcs-format/SKILL.md`.
 - New dependencies: say which and why in the pull request, and regenerate the notices.
 
 ### Signing off (optional)

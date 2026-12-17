@@ -27,9 +27,9 @@ when a commit changes it. Rarely edited code is reformatted later in one go (`--
   `prepare` script, `scripts/install-hooks.mjs`): formats the staged files and stages the
   result. A partly staged file is only checked (formatting it would stage the rest): stage it
   whole, or format it and stage again. Don't bypass it with `--no-verify` unless the user asks.
-- **CI** (`.github/workflows/check.yml`, job Format): checks the files the PR changes.
-  Advisory for now: it is not in `npm run check` nor required by the `check` job. When it
-  fails, run `npm run format` and push the result.
+- **CI** (`.github/workflows/check.yml`, job Format, required through `check`): checks the
+  files the PR changes; `npm run check:format` does the same locally. When it fails, run
+  `npm run format` and push the result.
 
 ## Commands
 - `npm run format`: files changed against origin/main, committed or not.
