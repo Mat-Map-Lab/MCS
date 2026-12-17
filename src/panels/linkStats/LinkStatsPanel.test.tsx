@@ -12,7 +12,7 @@ let Panel: typeof import("./LinkStatsPanel").LinkStatsPanel;
 const second = (over: Partial<LinkSecond> = {}): LinkSecond => ({ rxBytes: 1500, rxPackets: 50, lost: 0, txBytes: 30, txPackets: 1, maxGapMs: 60, radio: null, ...over });
 
 const snap = (over: Partial<LinkStatsSnapshot> = {}): LinkStatsSnapshot => ({
-  countedMs: 125_000, rxBytes: 32_250, rxPackets: 1068, lost: 13, txBytes: 815, txPackets: 40,
+  epoch: 7, closed: false, countedMs: 125_000, rxBytes: 32_250, rxPackets: 1068, lost: 13, txBytes: 815, txPackets: 40,
   rxBytesPerSec: 1560, rxPacketsPerSec: 51, txBytesPerSec: 23, txPacketsPerSec: 1,
   quality: 98, qualityTotal: 98.8, maxGapMs: 248, silenceMs: 20,
   radio: null,
@@ -73,7 +73,26 @@ describe("Link Stats panel", () => {
     expect(screen.getByText(/No telemetry radio report/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
     await settle();
-    expect(app.calls.some((c) => c.cmd === "link_stats_reset")).toBe(true);
+    // The counting shown, so a newer link's isn't cleared.
+    expect(app.calls.find((c) => c.cmd === "link_stats_reset")?.args).toEqual({ epoch: 7 });
+  });
+
+  it("a stored trend, span or layout it doesn't know (an imported profile) reads as the default", async () => {
+    localStorage.setItem("mcs.linkStats.trend", JSON.stringify("unknown"));
+    localStorage.setItem("mcs.linkStats.span", JSON.stringify(0));
+    localStorage.setItem("mcs.linkStats.view", JSON.stringify("tiny"));
+    render(<Panel />);
+    await settle();
+    expect(screen.getByLabelText("quality trend")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "5 min" })).toHaveClass("active");
+    expect(screen.getByRole("tab", { name: "Full" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("says when the link closed", async () => {
+    answer = snap({ closed: true });
+    render(<Panel />);
+    await settle();
+    expect(screen.getByText("Link closed")).toBeInTheDocument();
   });
 
   it("Compact shows just the main numbers, and is kept", async () => {
@@ -113,5 +132,11 @@ describe("link stats helpers", () => {
     const { series } = trendSeries("quality", [second({ rxPackets: 45, lost: 5 }), second({ rxPackets: 0, lost: 0 })], ["a", "b"]);
     const received = series.find((s) => s.label === "Received")!;
     expect(received.values).toEqual([90, null]);
+  });
+
+  it("draws signal under the noise below 0 dB (no fixed floor)", () => {
+    const r = trendSeries("signal", [second({ radio: { rssi: 10, remrssi: 10, noise: 20, remnoise: 20 } })], ["a", "b"]);
+    expect(r.min).toBeUndefined();
+    expect(r.series[0].values[0]).toBeLessThan(0);
   });
 });

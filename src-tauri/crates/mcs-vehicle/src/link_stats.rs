@@ -17,7 +17,8 @@
 //! of component, its gaps are counted on the system's sequence ([`System`]).
 //!
 //! Time is given by the caller in ms: the hub's clock on a live link, the log's time while one
-//! plays (so a log played fast or paused reads as it was recorded).
+//! plays (so a log played fast or paused reads as it was recorded). When the link closes its
+//! clock stops with it ([`LinkStats::close`]): the totals stay to be read, as of that moment.
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
@@ -110,6 +111,12 @@ pub struct LinkSender {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "camelCase")]
 pub struct LinkStatsSnapshot {
+    /// Which counting this is: a new link, a seek in a played log or a Reset starts another.
+    /// The panel's Reset names the one it shows, so it never clears a newer one.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub epoch: u64,
+    /// The link was closed: what it counted until then (the clock stopped with it).
+    pub closed: bool,
     /// Ms counted (since the link opened or Reset).
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub counted_ms: u64,
@@ -183,6 +190,9 @@ fn gap(last: u8, seq: u8) -> u32 {
 
 #[derive(Default)]
 struct State {
+    epoch: u64,
+    /// When the link closed, ms (its clock stopped there); None: open.
+    closed_ms: Option<f64>,
     /// When counting started, ms; None: nothing counted yet.
     start_ms: Option<f64>,
     seconds: VecDeque<(u64, LinkSecond)>,
@@ -249,7 +259,8 @@ impl LinkStats {
                 let g = gap(sys.last_seq, h.sequence);
                 if sys.last_compid != h.component_id {
                     sys.switches += 1;
-                    sys.continued += u32::from(g == 0);
+                    // Only the very next number counts (gap() is also 0 for a step back).
+                    sys.continued += u32::from(h.sequence == sys.last_seq.wrapping_add(1));
                     // The recent past decides: halve both now and then.
                     if sys.switches >= 64 {
                         sys.switches /= 2;
@@ -342,15 +353,35 @@ impl LinkStats {
         second.tx_packets += 1;
     }
 
-    /// Start counting again (a new link, a log played from elsewhere, or the user's Reset).
+    /// Start counting again (a new link, or a log played from elsewhere): another epoch.
     pub fn clear(&self) {
-        *self.state.lock().unwrap_or_else(|e| e.into_inner()) = State::default();
+        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        *st = State { epoch: st.epoch.wrapping_add(1), ..State::default() };
     }
 
-    /// The link up to `now_ms` (on the clock the messages were given with).
+    /// The user's Reset of the counting `epoch` (the one a panel shows): false, and nothing
+    /// cleared, when another has started since (a new link must not lose what it counted).
+    pub fn reset(&self, epoch: u64) -> bool {
+        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if st.epoch != epoch {
+            return false;
+        }
+        // A closed link stays closed: its clock doesn't start again.
+        *st = State { epoch: st.epoch.wrapping_add(1), closed_ms: st.closed_ms, ..State::default() };
+        true
+    }
+
+    /// The link closed at `at_ms` (on its own clock): its totals stay, read as of then.
+    pub fn close(&self, at_ms: f64) {
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).closed_ms = Some(at_ms);
+    }
+
+    /// The link up to `now_ms` (on the clock the messages were given with), or to when it closed.
     pub fn snapshot(&self, now_ms: f64) -> LinkStatsSnapshot {
         let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        let Some(start_ms) = st.start_ms else { return LinkStatsSnapshot::default() };
+        let (epoch, closed) = (st.epoch, st.closed_ms.is_some());
+        let Some(start_ms) = st.start_ms else { return LinkStatsSnapshot { epoch, closed, ..Default::default() } };
+        let now_ms = st.closed_ms.unwrap_or(now_ms);
         let now_s = sec(now_ms);
         let first_s = sec(start_ms);
         // Whole seconds only: [from, now_s).
@@ -403,6 +434,8 @@ impl LinkStats {
         });
 
         LinkStatsSnapshot {
+            epoch,
+            closed,
             counted_ms: (now_ms - start_ms).max(0.0) as u64,
             rx_bytes: st.rx_bytes,
             rx_packets: st.rx_packets,
@@ -524,10 +557,65 @@ mod tests {
     }
 
     #[test]
+    fn components_with_their_own_counters_stepping_back_are_not_one_counter() {
+        // Two components, own counters, interleaved so each change of component steps one back
+        // (gap() 0, but not the next number): never taken for one counter, nothing lost.
+        let stats = LinkStats::new();
+        let mut t = 0.0;
+        let mut feed = |compid: u8, seq: u8| {
+            stats.received(&hdr(1, compid, seq), &hb(), t);
+            t += 10.0;
+        };
+        for i in 0..4 {
+            feed(1, i);
+            feed(2, i);
+        }
+        for i in 4..14 {
+            feed(1, i);
+        }
+        feed(2, 4);
+        feed(1, 14);
+        assert_eq!(stats.snapshot(1000.0).lost, 0);
+    }
+
+    #[test]
     fn clear_starts_over() {
         let stats = LinkStats::new();
         stats.received(&hdr(1, 1, 0), &hb(), 0.0);
         stats.clear();
-        assert_eq!(stats.snapshot(5000.0), LinkStatsSnapshot::default());
+        let s = stats.snapshot(5000.0);
+        assert_eq!(s, LinkStatsSnapshot { epoch: 1, ..Default::default() });
+    }
+
+    #[test]
+    fn a_closed_link_reads_as_of_when_it_closed() {
+        let stats = LinkStats::new();
+        stats.received(&hdr(1, 1, 0), &hb(), 0.0);
+        stats.received(&hdr(1, 1, 1), &hb(), 120_000.0);
+        stats.close(120_500.0);
+        // Asked later on another clock (a played log's time gone back to the app's): unchanged.
+        let s = stats.snapshot(10_000.0);
+        assert!(s.closed);
+        assert_eq!((s.counted_ms, s.silence_ms, s.rx_packets), (120_500, Some(500), 2));
+        assert_eq!(stats.snapshot(900_000.0), s);
+    }
+
+    #[test]
+    fn reset_clears_only_the_counting_it_names() {
+        let stats = LinkStats::new();
+        stats.received(&hdr(1, 1, 0), &hb(), 0.0);
+        let shown = stats.snapshot(1000.0).epoch;
+        // A new link meanwhile: a Reset of the old one's numbers leaves it alone.
+        stats.clear();
+        stats.received(&hdr(2, 1, 0), &hb(), 0.0);
+        assert!(!stats.reset(shown));
+        assert_eq!(stats.snapshot(1000.0).rx_packets, 1);
+        let shown = stats.snapshot(1000.0).epoch;
+        assert!(stats.reset(shown));
+        assert_eq!(stats.snapshot(1000.0).rx_packets, 0);
+        // Reset after the link closed: still closed.
+        stats.close(2000.0);
+        assert!(stats.reset(stats.snapshot(3000.0).epoch));
+        assert!(stats.snapshot(3000.0).closed);
     }
 }

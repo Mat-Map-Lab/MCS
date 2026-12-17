@@ -446,9 +446,10 @@ impl Hub {
         self.link_stats.snapshot(now)
     }
 
-    /// Start the link stats over (the panel's Reset).
-    pub fn reset_link_stats(&self) {
-        self.link_stats.clear();
+    /// Start the link stats over (the panel's Reset) if they are still the counting `epoch` the
+    /// panel showed; false when another started since (a newer link's numbers stay).
+    pub fn reset_link_stats(&self, epoch: u64) -> bool {
+        self.link_stats.reset(epoch)
     }
 
     /// Open a link, replacing any existing one.
@@ -519,17 +520,21 @@ impl Hub {
                         r.record(&h, &m);
                     }
                     inspector.record(&h, &m);
-                    // Timed as handle_message times it: the log's time while one plays.
-                    let at = if playback {
-                        slot.lock().unwrap().as_ref().and_then(|l| l.player().map(|p| p.message_ms()))
-                    } else {
-                        Some(shared.live_ms())
-                    };
-                    if let Some(at) = at {
-                        stats_in.received(&h, &m, at);
-                    }
-                    if !playback {
-                        relay_in.from_vehicle(&h, &m);
+                    stats_in.received(&h, &m, shared.live_ms());
+                    relay_in.from_vehicle(&h, &m);
+                    handle_message(&shared, &slot, playback, &h, &m)
+                }
+                // A played log's message: neither recorded nor shared with other ground stations.
+                LinkEvent::Played(h, m, played) => {
+                    inspector.record(&h, &m);
+                    // Link Stats: the log's traffic each way, at its recorded time; not the state
+                    // a seek rebuilds from before the new moment (old, and out of order).
+                    if !played.catch_up {
+                        if played.from_gcs {
+                            stats_in.sent(&m, played.at_ms);
+                        } else {
+                            stats_in.received(&h, &m, played.at_ms);
+                        }
                     }
                     handle_message(&shared, &slot, playback, &h, &m)
                 }
@@ -670,7 +675,10 @@ impl Hub {
             }
             let description = link.config.describe();
             let playback = link.config.is_playback();
+            // Link Stats' clock stops with the link (a played log's with its time shown).
+            let closed_at = link.player().map(|p| p.now_ms());
             link.close();
+            self.link_stats.close(closed_at.unwrap_or_else(|| self.shared.live_ms()));
             self.reconnect.take(); // it may have dropped while it closed
             self.emit_closed(description, None, playback);
         } else if let Some(lost) = waited_for {

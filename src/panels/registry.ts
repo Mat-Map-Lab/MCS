@@ -118,8 +118,9 @@ export const MODULES: PanelDef[] = ([
   // Live graphs of any of the vehicle's values; each copy picks its own.
   { id: "tuning", title: "Tuning", component: TuningPanel, home: "data", multi: true },
   // How well the telemetry link is doing: bytes, packets, losses, gaps, radio signal, with trends
-  // (mcs-vehicle link_stats.rs); each copy picks its own graph.
-  { id: "linkStats", title: "Link Stats", component: LinkStatsPanel, home: "data", multi: true, notInDemo: true },
+  // (mcs-vehicle link_stats.rs); each copy picks its own graph. Desktop only: the browser planner
+  // has no link (nor link_stats); the web demo lists it, marked.
+  ...(PLANNER ? [] : [{ id: "linkStats", title: "Link Stats", component: LinkStatsPanel, home: "data", multi: true, notInDemo: true } satisfies PanelDef]),
   // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.
   { id: "imu", title: "Gyro / Accel", component: ImuPanel, home: "data" },
   // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).

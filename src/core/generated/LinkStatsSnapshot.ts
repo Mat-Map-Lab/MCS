@@ -8,6 +8,15 @@ import type { LinkSender } from "./LinkSender";
  */
 export type LinkStatsSnapshot = { 
 /**
+ * Which counting this is: a new link, a seek in a played log or a Reset starts another.
+ * The panel's Reset names the one it shows, so it never clears a newer one.
+ */
+epoch: number, 
+/**
+ * The link was closed: what it counted until then (the clock stopped with it).
+ */
+closed: boolean, 
+/**
  * Ms counted (since the link opened or Reset).
  */
 countedMs: number, rxBytes: number, rxPackets: number, lost: number, txBytes: number, txPackets: number, 

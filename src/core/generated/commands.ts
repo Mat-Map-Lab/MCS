@@ -133,7 +133,7 @@ export interface Commands {
   joystick_stop: { args: { }; result: void };
   kml_load_file: { args: { path: string }; result: Array<Shape> };
   link_stats: { args: { }; result: LinkStatsSnapshot };
-  link_stats_reset: { args: { }; result: void };
+  link_stats_reset: { args: { epoch: number }; result: boolean };
   link_status: { args: { }; result: LinkStatus };
   list_ports: { args: { }; result: Array<PortInfo> };
   logic_answer: { args: { id: number; send: boolean }; result: void };

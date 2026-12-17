@@ -25,9 +25,11 @@ const TRENDS: { id: TrendKind; label: string; tip: string }[] = [
   { id: "signal", label: "Signal", tip: "Telemetry radio signal over noise, dB, at the ground and at the vehicle (RADIO_STATUS)" },
 ];
 const SPANS = [60, 300, 600];
+/** A stored setting (a profile may bring any value) if it is one of these, else the default. */
+const oneOf = <T,>(value: T, allowed: readonly T[], fallback: T): T => (allowed.includes(value) ? value : fallback);
 
 const EMPTY: LinkStatsSnapshot = {
-  countedMs: 0, rxBytes: 0, rxPackets: 0, lost: 0, txBytes: 0, txPackets: 0,
+  epoch: 0, closed: false, countedMs: 0, rxBytes: 0, rxPackets: 0, lost: 0, txBytes: 0, txPackets: 0,
   rxBytesPerSec: 0, rxPacketsPerSec: 0, txBytesPerSec: 0, txPacketsPerSec: 0,
   quality: null, qualityTotal: null, maxGapMs: 0, silenceMs: null, radio: null, senders: [], history: [],
 };
@@ -48,7 +50,8 @@ export function durationText(ms: number): string {
 
 /** How the link reads now: a word for it and its color class. */
 export function health(s: LinkStatsSnapshot): { level: "good" | "fair" | "poor" | "none"; text: string } {
-  if (s.rxPackets === 0) return { level: "none", text: "Waiting for packets" };
+  if (s.rxPackets === 0) return { level: "none", text: s.closed ? "Link closed" : "Waiting for packets" };
+  if (s.closed) return { level: "none", text: "Link closed" };
   if (s.silenceMs !== null && s.silenceMs >= SILENT_MS) return { level: "poor", text: `No packets for ${(s.silenceMs / 1000).toFixed(1)} s` };
   const q = s.quality ?? 100;
   if (q >= 95) return { level: "good", text: "Good link" };
@@ -93,10 +96,12 @@ const VIEWS: { id: LinkStatsView; label: string; tip: string }[] = [
 
 export function LinkStatsPanel() {
   const [snap, pollNow] = usePoll();
-  const [view, setView] = usePanelSetting<LinkStatsView>("linkStats.view", "full");
+  const [storedView, setView] = usePanelSetting<LinkStatsView>("linkStats.view", "full");
+  const view = oneOf(storedView, VIEWS.map((v) => v.id), "full");
   const reset = async () => {
     try {
-      await api.linkStatsReset();
+      // The counting shown: one that a new link replaced meanwhile isn't cleared.
+      await api.linkStatsReset(snap.epoch);
     } finally {
       pollNow();
     }
@@ -168,8 +173,10 @@ function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
 
 /** Full: every total, the radio's report, a trend and each sender. */
 function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
-  const [trend, setTrend] = usePanelSetting<TrendKind>("linkStats.trend", "quality");
-  const [span, setSpan] = usePanelSetting<number>("linkStats.span", 300);
+  const [storedTrend, setTrend] = usePanelSetting<TrendKind>("linkStats.trend", "quality");
+  const [storedSpan, setSpan] = usePanelSetting<number>("linkStats.span", 300);
+  const trend = oneOf(storedTrend, TRENDS.map((t) => t.id), "quality");
+  const span = oneOf(storedSpan, SPANS, 300);
   const r = snap.radio;
 
   return (
@@ -305,8 +312,8 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
       };
     case "signal": {
       if (!history.some((h) => h.radio)) return { series: [], empty: "No telemetry radio report (RADIO_STATUS) in this time" };
+      // No fixed floor: signal under the noise is below 0 dB.
       return {
-        min: 0,
         series: [
           { label: "Ground", color: colors[0], unit: "dB", values: history.map((h) => (h.radio ? snr(h.radio.rssi, h.radio.noise) : null)), format: (v) => `${v.toFixed(0)} dB` },
           { label: "Vehicle", color: colors[1], unit: "dB", values: history.map((h) => (h.radio ? snr(h.radio.remrssi, h.radio.remnoise) : null)), format: (v) => `${v.toFixed(0)} dB` },

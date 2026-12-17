@@ -377,7 +377,10 @@ fn link_stats_count_both_ways_and_reset() {
     assert!(counted, "link stats never counted both ways: {snap}");
     assert!(snap["rxBytes"].as_u64() > Some(0));
     assert_eq!(snap["senders"][0]["sysid"], 1);
-    invoke(&webview, "link_stats_reset", json!({})).unwrap();
+    // A Reset of a counting that was replaced since: refused.
+    let stale = snap["epoch"].as_u64().unwrap().wrapping_sub(1);
+    assert_eq!(invoke(&webview, "link_stats_reset", json!({ "epoch": stale })).unwrap(), json!(false));
+    assert_eq!(invoke(&webview, "link_stats_reset", json!({ "epoch": snap["epoch"] })).unwrap(), json!(true));
     let after = invoke(&webview, "link_stats", json!({})).unwrap();
     assert!(after["rxPackets"].as_u64() < snap["rxPackets"].as_u64(), "reset kept the counts: {after}");
 }

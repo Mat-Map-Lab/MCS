@@ -275,8 +275,8 @@ export const api = {
   mavlinkInspector: (open: InspectorKey[]) => call("mavlink_inspector", { open }),
   /** Link Stats: bytes, packets, losses, gaps and radio levels of the open link, with history. */
   linkStats: () => call("link_stats"),
-  /** Start the link stats over. */
-  linkStatsReset: () => call("link_stats_reset"),
+  /** Start the link stats over, if they are still the counting `epoch` shown (false: not cleared). */
+  linkStatsReset: (epoch: number) => call("link_stats_reset", { epoch }),
 
   // Plugins (src-tauri/src/plugins.rs, crates/mcs-plugin)
   /** Every plugin: the user's (SYSTEM > Plugins) and the ones in MCS's plugins folder. */

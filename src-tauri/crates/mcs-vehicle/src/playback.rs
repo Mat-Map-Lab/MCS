@@ -28,7 +28,7 @@ use serde::Serialize;
 
 use crate::dataflash_playback;
 use crate::ftp;
-use crate::link::LinkEvent;
+use crate::link::{LinkEvent, Played};
 use crate::mission::{self, Mission, MissionItem, MissionKind};
 use crate::modes::Firmware;
 use crate::params::{self, Param, ParamSet, ParamSource};
@@ -699,9 +699,10 @@ impl Player {
         self.log.param_at(sysid, compid, name, t)
     }
 
-    fn feed<F: FnMut(LinkEvent)>(&self, i: usize, on_event: &mut F) {
+    /// Feed message `i`; `catch_up`: rebuilding the state after a seek.
+    fn feed<F: FnMut(LinkEvent)>(&self, i: usize, catch_up: bool, on_event: &mut F) {
         let Some((h, m)) = self.log.message(i) else { return };
-        let (sysid, time_us) = (self.log.entries[i].sysid, self.log.entries[i].time_us);
+        let Entry { sysid, time_us, from_gcs, .. } = self.log.entries[i];
         self.feeding_us.store(time_us, Ordering::Relaxed);
         match m {
             MavMessage::HEARTBEAT(_) => _ = self.heartbeats.lock().unwrap().insert(sysid, time_us),
@@ -713,7 +714,8 @@ impl Player {
             _ => {}
         }
         // Like the link's reader: a panic in a handler skips the message, not the log.
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Message(h, m))));
+        let played = Played { at_ms: self.since_start_ms(time_us), from_gcs, catch_up };
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::Played(h, m, played))));
     }
 
     fn run<F: FnMut(LinkEvent)>(&self, mut on_event: F) {
@@ -738,7 +740,7 @@ impl Player {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_event(LinkEvent::History(h, m))));
                 }
                 for i in self.log.catch_up(idx) {
-                    self.feed(i, &mut on_event);
+                    self.feed(i, true, &mut on_event);
                 }
                 let mut c = self.ctl.lock().unwrap();
                 c.next = idx;
@@ -763,7 +765,7 @@ impl Player {
             }
             drop(c);
             for i in start..end {
-                self.feed(i, &mut on_event);
+                self.feed(i, false, &mut on_event);
             }
             let mut c = self.ctl.lock().unwrap();
             if c.seek.is_some() || !c.playing || c.anchor.is_none() {
@@ -1023,7 +1025,7 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel();
         let player = Player::start(l, move |e| {
             let _ = tx.send(match e {
-                LinkEvent::Message(_, MavMessage::HEARTBEAT(h)) => h.custom_mode as i32,
+                LinkEvent::Played(_, MavMessage::HEARTBEAT(h), _) => h.custom_mode as i32,
                 LinkEvent::Restart => -1,
                 _ => -2,
             });
@@ -1061,7 +1063,7 @@ mod tests {
         let player = {
             let me = me.clone();
             Player::start(l, move |e| {
-                if let LinkEvent::Message(_, MavMessage::HEARTBEAT(_)) = e {
+                if let LinkEvent::Played(_, MavMessage::HEARTBEAT(_), _) = e {
                     // Hold the feed until the test has the player (and has set the speed).
                     let deadline = Instant::now() + Duration::from_secs(5);
                     while me.get().is_none() && Instant::now() < deadline {
@@ -1129,7 +1131,7 @@ mod tests {
         let player = {
             let me = me.clone();
             Player::start(l, move |e| {
-                if let LinkEvent::Message(_, MavMessage::NAV_CONTROLLER_OUTPUT(_)) = e {
+                if let LinkEvent::Played(_, MavMessage::NAV_CONTROLLER_OUTPUT(_), _) = e {
                     let deadline = Instant::now() + Duration::from_secs(5);
                     while me.get().is_none() && Instant::now() < deadline {
                         std::thread::sleep(Duration::from_millis(1));
