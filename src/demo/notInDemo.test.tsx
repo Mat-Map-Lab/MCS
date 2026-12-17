@@ -43,8 +43,19 @@ describe("the web demo's pages it can't run", () => {
     const { VehicleView } = await import("../shell/VehicleView");
     render(<VehicleView />);
     expect(navLabels()).toEqual([
-      "Install Firmware", "Accelerometer", "Compass", "Radio Calibration", "Servo Output", "Motor Test", "Failsafes", "Battery Monitor",
-      "Hardware ID", "Full Parameter Tree", "Param Groups", "DroneCAN / UAVCAN", "MAVFTP",
+      "Install Firmware",
+      "Accelerometer",
+      "Compass",
+      "Radio Calibration",
+      "Servo Output",
+      "Motor Test",
+      "Failsafes",
+      "Battery Monitor",
+      "Hardware ID",
+      "Full Parameter Tree",
+      "Param Groups",
+      "DroneCAN / UAVCAN",
+      "MAVFTP",
     ]);
     for (const label of ["Install Firmware", "DroneCAN / UAVCAN", "MAVFTP"]) {
       expect(navButton(label).disabled).toBe(true);

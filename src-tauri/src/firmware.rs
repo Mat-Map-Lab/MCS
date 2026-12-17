@@ -112,7 +112,17 @@ pub struct FlashState {
 
 impl Default for FlashState {
     fn default() -> Self {
-        FlashState { job: FlashJob::Firmware, phase: FlashPhase::Idle, file: None, port: None, board: None, done: 0, total: 0, message: None, erased: false }
+        FlashState {
+            job: FlashJob::Firmware,
+            phase: FlashPhase::Idle,
+            file: None,
+            port: None,
+            board: None,
+            done: 0,
+            total: 0,
+            message: None,
+            erased: false,
+        }
     }
 }
 
@@ -147,7 +157,11 @@ pub(crate) struct FirmwareHost {
 /// The published .apj builds of `vehicle` / `release`, one per board (ArduPilot's manifest,
 /// downloaded at most once a day).
 #[tauri::command]
-pub(crate) async fn firmware_builds(host: State<'_, Arc<FirmwareHost>>, vehicle: FirmwareVehicle, release: FirmwareRelease) -> Result<Vec<FirmwareBuild>, String> {
+pub(crate) async fn firmware_builds(
+    host: State<'_, Arc<FirmwareHost>>,
+    vehicle: FirmwareVehicle,
+    release: FirmwareRelease,
+) -> Result<Vec<FirmwareBuild>, String> {
     let cache = host.builds.clone();
     tauri::async_runtime::spawn_blocking(move || {
         let list = manifest::cached()?;
@@ -165,7 +179,10 @@ pub(crate) async fn firmware_builds(host: State<'_, Arc<FirmwareHost>>, vehicle:
 }
 
 fn file_name(path: &str) -> String {
-    Path::new(path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.to_string())
+    Path::new(path)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.to_string())
 }
 
 /// What a firmware file (.apj / .px4) is for.
@@ -229,11 +246,18 @@ pub(crate) async fn firmware_flash(
     let (source, label) = match (path, build) {
         (Some(path), None) => {
             let p = path.clone();
-            let apj = tauri::async_runtime::spawn_blocking(move || Apj::load(Path::new(&p))).await.map_err(|e| e.to_string())??;
+            let apj = tauri::async_runtime::spawn_blocking(move || Apj::load(Path::new(&p)))
+                .await
+                .map_err(|e| e.to_string())??;
             (Source::File(apj), file_name(&path))
         }
         (None, Some(b)) => {
-            let label = format!("{} {}{}", b.platform, b.version, b.url.rsplit('/').next().map(|f| format!(" ({f})")).unwrap_or_default());
+            let label = format!(
+                "{} {}{}",
+                b.platform,
+                b.version,
+                b.url.rsplit('/').next().map(|f| format!(" ({f})")).unwrap_or_default()
+            );
             (Source::Published(b), label)
         }
         _ => return Err("Choose a firmware file or a published build.".into()),
@@ -241,7 +265,11 @@ pub(crate) async fn firmware_flash(
     // The ports there before the update: never probed. Taken now, before a download, so a board
     // plugged in while it downloads is one MCS looks at (the page says to plug it in after
     // pressing Load firmware). With a vehicle to restart, taken just before the restart instead.
-    let ignore: HashSet<String> = if restart.is_none() && port.is_none() { find::port_names().into_iter().collect() } else { HashSet::new() };
+    let ignore: HashSet<String> = if restart.is_none() && port.is_none() {
+        find::port_names().into_iter().collect()
+    } else {
+        HashSet::new()
+    };
     {
         let mut s = host.state.lock().unwrap();
         if s.phase.running() {
@@ -252,27 +280,29 @@ pub(crate) async fn firmware_flash(
             (_, Some(_)) => FlashPhase::Restarting,
             _ => FlashPhase::Waiting,
         };
-        *s = FlashState { phase, file: Some(label), ..FlashState::default() };
+        *s = FlashState {
+            phase,
+            file: Some(label),
+            ..FlashState::default()
+        };
     }
     host.cancel.store(false, Ordering::Relaxed);
     let (cancel, shared) = (host.cancel.clone(), host.state.clone());
-    let spawned = std::thread::Builder::new()
-        .name("firmware".into())
-        .spawn(move || {
-            let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
-            let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, ignore, restart, &cancel, &set)));
-            let failed = match r {
-                Ok(Ok(())) => return,
-                Ok(Err(e)) => e,
-                Err(_) => "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again.".into(),
-            };
-            log::warn!("firmware: {failed}");
-            let cancelled = cancel.load(Ordering::Relaxed);
-            set(&|s| {
-                s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
-                s.message = Some(failed.clone());
-            });
+    let spawned = std::thread::Builder::new().name("firmware".into()).spawn(move || {
+        let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
+        let r = catch_unwind(AssertUnwindSafe(|| run(&hub, source, port, ignore, restart, &cancel, &set)));
+        let failed = match r {
+            Ok(Ok(())) => return,
+            Ok(Err(e)) => e,
+            Err(_) => "MCS hit an internal error during the update (see the system log). If the board does not start, flash it again.".into(),
+        };
+        log::warn!("firmware: {failed}");
+        let cancelled = cancel.load(Ordering::Relaxed);
+        set(&|s| {
+            s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
+            s.message = Some(failed.clone());
         });
+    });
     not_started(&host.state, spawned)
 }
 
@@ -331,7 +361,12 @@ fn run(
         }
     };
     let apj = &apj;
-    if let Some(Restart { sysid, port: vehicle_port, link }) = restart {
+    if let Some(Restart {
+        sysid,
+        port: vehicle_port,
+        link,
+    }) = restart
+    {
         // Every port but the vehicle's, which comes back as the bootloader's (often under another
         // name): taken just before the restart, so the board that appears is most likely this one.
         ignore = find::port_names().into_iter().filter(|p| *p != vehicle_port).collect();
@@ -345,7 +380,9 @@ fn run(
                     return Err("Cancelled. Nothing was written.".into());
                 }
                 if hub.link_id() != link {
-                    return Err("The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into());
+                    return Err(
+                        "The connection changed while the firmware downloaded: connect to the vehicle again and start over. Nothing was written.".into(),
+                    );
                 }
                 vehicle_ready(hub, sysid).map_err(|e| format!("{e} Nothing was written."))
             },
@@ -362,8 +399,13 @@ fn run(
         Some(p) => Where::Port(p),
         None => Where::NewPort { ignore },
     };
-    let (name, mut serial) = find::wait_for_bootloader(&place, WAIT, cancel, &mut |n| log::info!("firmware: trying {n}"))
-        .map_err(|e| if e == "Cancelled" { "Cancelled. Nothing was written.".to_string() } else { format!("{e}. Plug in the board's USB cable (or press its reset button) while MCS waits. Nothing was written.") })?;
+    let (name, mut serial) = find::wait_for_bootloader(&place, WAIT, cancel, &mut |n| log::info!("firmware: trying {n}")).map_err(|e| {
+        if e == "Cancelled" {
+            "Cancelled. Nothing was written.".to_string()
+        } else {
+            format!("{e}. Plug in the board's USB cable (or press its reset button) while MCS waits. Nothing was written.")
+        }
+    })?;
     log::info!("firmware: bootloader on {name}");
     set(&|s| s.port = Some(name.clone()));
     let r = bootloader::flash(&mut serial, apj, cancel, &mut |stage, done, total| progress(set, stage, done, total));
@@ -436,27 +478,32 @@ pub(crate) async fn firmware_install_bootloader(host: State<'_, Arc<FirmwareHost
             return Err("A firmware update is already running.".into());
         }
         let phase = if source.is_ok() { FlashPhase::Waiting } else { FlashPhase::Downloading };
-        *s = FlashState { job: FlashJob::Bootloader, phase, file: Some(label), ..FlashState::default() };
+        *s = FlashState {
+            job: FlashJob::Bootloader,
+            phase,
+            file: Some(label),
+            ..FlashState::default()
+        };
     }
     host.cancel.store(false, Ordering::Relaxed);
     let (cancel, shared) = (host.cancel.clone(), host.state.clone());
-    let spawned = std::thread::Builder::new()
-        .name("bootloader".into())
-        .spawn(move || {
-            let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
-            let r = catch_unwind(AssertUnwindSafe(|| run_dfu(source, &cancel, &set)));
-            let failed = match r {
-                Ok(Ok(())) => return,
-                Ok(Err(e)) => e,
-                Err(_) => "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again.".into(),
-            };
-            log::warn!("bootloader: {failed}");
-            let cancelled = cancel.load(Ordering::Relaxed);
-            set(&|s| {
-                s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
-                s.message = Some(failed.clone());
-            });
+    let spawned = std::thread::Builder::new().name("bootloader".into()).spawn(move || {
+        let set = |f: &dyn Fn(&mut FlashState)| f(&mut shared.lock().unwrap());
+        let r = catch_unwind(AssertUnwindSafe(|| run_dfu(source, &cancel, &set)));
+        let failed = match r {
+            Ok(Ok(())) => return,
+            Ok(Err(e)) => e,
+            Err(_) => {
+                "MCS hit an internal error (see the system log). The chip's DFU mode is built in: put the board in DFU mode again and install it again.".into()
+            }
+        };
+        log::warn!("bootloader: {failed}");
+        let cancelled = cancel.load(Ordering::Relaxed);
+        set(&|s| {
+            s.phase = if cancelled { FlashPhase::Cancelled } else { FlashPhase::Failed };
+            s.message = Some(failed.clone());
         });
+    });
     not_started(&host.state, spawned)
 }
 
@@ -485,7 +532,9 @@ fn run_dfu(source: Result<Vec<u8>, String>, cancel: &AtomicBool, set: &dyn Fn(&d
             break;
         }
         if start.elapsed() > WAIT {
-            return Err("No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written.".into());
+            return Err(
+                "No board in DFU mode appeared. Hold the board's BOOT button while plugging in its USB cable, then try again. Nothing was written.".into(),
+            );
         }
         std::thread::sleep(Duration::from_millis(500));
     }

@@ -74,7 +74,11 @@ const fn secs(s: u64) -> Option<Duration> {
 }
 
 /// A map tile or a small answer for the map: shown now, or not at all.
-const MAP: Timeouts = Timeouts { connect: None, global: secs(8), per_read: None };
+const MAP: Timeouts = Timeouts {
+    connect: None,
+    global: secs(8),
+    per_read: None,
+};
 
 /// One entry of [`SERVICES`].
 #[derive(Debug, Clone, Copy)]
@@ -145,7 +149,12 @@ pub static SERVICES: &[ServiceInfo] = &[
         service: Service::BingMaps,
         group: ServiceGroup::Bing,
         label: "Bing Maps",
-        hosts: &["ecn.t0.tiles.virtualearth.net", "ecn.t1.tiles.virtualearth.net", "ecn.t2.tiles.virtualearth.net", "ecn.t3.tiles.virtualearth.net"],
+        hosts: &[
+            "ecn.t0.tiles.virtualearth.net",
+            "ecn.t1.tiles.virtualearth.net",
+            "ecn.t2.tiles.virtualearth.net",
+            "ecn.t3.tiles.virtualearth.net",
+        ],
         timeouts: MAP,
         reveals_location: true,
         commercial: true,
@@ -201,7 +210,11 @@ pub static SERVICES: &[ServiceInfo] = &[
         group: ServiceGroup::ArduPilotTerrain,
         label: "SRTM terrain (ArduPilot)",
         hosts: &["terrain.ardupilot.org"],
-        timeouts: Timeouts { connect: secs(10), global: secs(600), per_read: None },
+        timeouts: Timeouts {
+            connect: secs(10),
+            global: secs(600),
+            per_read: None,
+        },
         reveals_location: true,
         commercial: false,
         large_download: false,
@@ -228,7 +241,11 @@ pub static SERVICES: &[ServiceInfo] = &[
         group: ServiceGroup::ArduPilotDownloads,
         label: "ArduPilot parameter docs",
         hosts: &["autotest.ardupilot.org"],
-        timeouts: Timeouts { connect: secs(10), global: secs(60), per_read: None },
+        timeouts: Timeouts {
+            connect: secs(10),
+            global: secs(60),
+            per_read: None,
+        },
         reveals_location: false,
         commercial: false,
         large_download: false,
@@ -239,7 +256,11 @@ pub static SERVICES: &[ServiceInfo] = &[
         group: ServiceGroup::ArduPilotDownloads,
         label: "ArduPilot simulator downloads",
         hosts: &["firmware.ardupilot.org", "raw.githubusercontent.com"],
-        timeouts: Timeouts { connect: secs(15), global: None, per_read: secs(30) },
+        timeouts: Timeouts {
+            connect: secs(15),
+            global: None,
+            per_read: secs(30),
+        },
         reveals_location: false,
         commercial: false,
         large_download: true,
@@ -250,7 +271,11 @@ pub static SERVICES: &[ServiceInfo] = &[
         group: ServiceGroup::ArduPilotDownloads,
         label: "ArduPilot firmware (flight controllers, DroneCAN)",
         hosts: &["firmware.ardupilot.org"],
-        timeouts: Timeouts { connect: secs(10), global: secs(120), per_read: None },
+        timeouts: Timeouts {
+            connect: secs(10),
+            global: secs(120),
+            per_read: None,
+        },
         reveals_location: false,
         commercial: false,
         large_download: true,
@@ -261,7 +286,11 @@ pub static SERVICES: &[ServiceInfo] = &[
         group: ServiceGroup::CubePilot,
         label: "CubePilot firmware (DroneCAN)",
         hosts: &["firmware.cubepilot.org"],
-        timeouts: Timeouts { connect: secs(10), global: secs(120), per_read: None },
+        timeouts: Timeouts {
+            connect: secs(10),
+            global: secs(120),
+            per_read: None,
+        },
         reveals_location: false,
         commercial: false,
         large_download: false,
@@ -330,7 +359,11 @@ pub fn host_of(url: &str) -> Option<String> {
     let rest = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://"))?;
     let authority = rest.split(['/', '?', '#']).next()?;
     let hostport = authority.rsplit('@').next()?;
-    let host = if let Some(v6) = hostport.strip_prefix('[') { v6.split(']').next()? } else { hostport.split(':').next()? };
+    let host = if let Some(v6) = hostport.strip_prefix('[') {
+        v6.split(']').next()?
+    } else {
+        hostport.split(':').next()?
+    };
     (!host.is_empty()).then(|| host.to_string())
 }
 

@@ -65,7 +65,11 @@ struct Opts {
 }
 
 fn parse_args(args: &[String]) -> Result<Opts, Fail> {
-    let mut o = Opts { pos: Vec::new(), port: None, wait: Duration::from_secs(60) };
+    let mut o = Opts {
+        pos: Vec::new(),
+        port: None,
+        wait: Duration::from_secs(60),
+    };
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut value = |name: &str| it.next().cloned().ok_or_else(|| Fail(format!("{name} needs a value"), 2));
@@ -158,25 +162,23 @@ fn flash_apj(apj: &Apj, o: &Opts) -> Result<(), Fail> {
     let (name, mut port) = find_bootloader(o)?;
     eprintln!("Bootloader on {name}");
     let mut last_tenth = None;
-    let r = bootloader::flash(&mut port, apj, &AtomicBool::new(false), &mut |stage, done, total| {
-        match stage {
-            FlashStage::Identify => eprintln!("Checking the board..."),
-            FlashStage::Erase => eprintln!("Erasing (up to 30 s)..."),
-            FlashStage::Program if total > 0 => {
-                let tenth = done * 10 / total;
-                if last_tenth != Some(tenth) {
-                    last_tenth = Some(tenth);
-                    eprint!("\rWriting {:>3}%", tenth * 10);
-                    let _ = std::io::stderr().flush();
-                    if done == total {
-                        eprintln!();
-                    }
+    let r = bootloader::flash(&mut port, apj, &AtomicBool::new(false), &mut |stage, done, total| match stage {
+        FlashStage::Identify => eprintln!("Checking the board..."),
+        FlashStage::Erase => eprintln!("Erasing (up to 30 s)..."),
+        FlashStage::Program if total > 0 => {
+            let tenth = done * 10 / total;
+            if last_tenth != Some(tenth) {
+                last_tenth = Some(tenth);
+                eprint!("\rWriting {:>3}%", tenth * 10);
+                let _ = std::io::stderr().flush();
+                if done == total {
+                    eprintln!();
                 }
             }
-            FlashStage::Program => {}
-            FlashStage::Verify => eprintln!("Verifying..."),
-            FlashStage::Boot => eprintln!("Starting the new firmware..."),
         }
+        FlashStage::Program => {}
+        FlashStage::Verify => eprintln!("Verifying..."),
+        FlashStage::Boot => eprintln!("Starting the new firmware..."),
     });
     match r {
         Ok(b) => {
@@ -191,7 +193,10 @@ fn install_bootloader(file: &str, o: &Opts) -> Result<(), Fail> {
     let image = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
     dfu::check_image(&image).map_err(|e| format!("{file}: {e}"))?;
     eprintln!("Bootloader: {file}, {} bytes", image.len());
-    eprintln!("Put the board in DFU mode now (hold BOOT while plugging it in), within {} s...", o.wait.as_secs());
+    eprintln!(
+        "Put the board in DFU mode now (hold BOOT while plugging it in), within {} s...",
+        o.wait.as_secs()
+    );
     let start = Instant::now();
     loop {
         let found = dfu_usb::devices()?;

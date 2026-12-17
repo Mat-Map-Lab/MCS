@@ -139,7 +139,11 @@ pub fn scan(json: impl Read, keep: &mut dyn FnMut(Entry)) -> Result<(), String> 
 #[cfg(feature = "net")]
 fn cache_dir() -> Option<PathBuf> {
     let var = |k| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    let base = if cfg!(windows) { var("LOCALAPPDATA") } else { var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache"))) };
+    let base = if cfg!(windows) {
+        var("LOCALAPPDATA")
+    } else {
+        var("XDG_CACHE_HOME").or_else(|| var("HOME").map(|h| h.join(".cache")))
+    };
     let dir = base?.join("MCS").join("firmware");
     if let Err(e) = std::fs::create_dir_all(&dir) {
         log::warn!("firmware manifest: {}: {e}; kept in memory only", dir.display());
@@ -222,7 +226,10 @@ pub fn cached() -> Result<Manifest, String> {
     let on_disk = || {
         let p = path.as_ref()?;
         let stamp = std::fs::metadata(p).ok()?.modified().ok()?;
-        Some(Manifest { stamp, copy: Held::File(p.clone()) })
+        Some(Manifest {
+            stamp,
+            copy: Held::File(p.clone()),
+        })
     };
     let in_memory = || IN_MEMORY.lock().unwrap_or_else(|p| p.into_inner()).clone();
     // The newest of the two (memory holds one only when the disk copy could not be written).
@@ -249,7 +256,10 @@ pub fn cached() -> Result<Manifest, String> {
                         Err(e) => log::warn!("firmware manifest: could not cache it ({e}); kept in memory only"),
                     }
                 }
-                let m = Manifest { stamp: SystemTime::now(), copy: Held::Memory(std::sync::Arc::new(gz.to_vec())) };
+                let m = Manifest {
+                    stamp: SystemTime::now(),
+                    copy: Held::Memory(std::sync::Arc::new(gz.to_vec())),
+                };
                 *IN_MEMORY.lock().unwrap_or_else(|p| p.into_inner()) = Some(m.clone());
                 return Ok(m);
             }
@@ -363,14 +373,25 @@ fn classify(e: &Entry) -> Option<(FirmwareVehicle, FirmwareRelease)> {
 }
 
 /// The .apj builds of `vehicle` / `release` in a manifest scan, one per board, by board name.
-pub fn autopilot_builds(scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<(), String>, vehicle: FirmwareVehicle, release: FirmwareRelease) -> Result<Vec<FirmwareBuild>, String> {
+pub fn autopilot_builds(
+    scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<(), String>,
+    vehicle: FirmwareVehicle,
+    release: FirmwareRelease,
+) -> Result<Vec<FirmwareBuild>, String> {
     let mut out: Vec<FirmwareBuild> = Vec::new();
     scan_fn(&mut |e| {
         if e.format != "apj" || e.url.is_empty() || e.platform.is_empty() || classify(&e) != Some((vehicle, release)) {
             return;
         }
         let Some(board_id) = e.board_id else { return };
-        out.push(FirmwareBuild { platform: e.platform, board_id, brand_name: e.brand_name, version: e.version, git_sha: e.git_sha, url: e.url });
+        out.push(FirmwareBuild {
+            platform: e.platform,
+            board_id,
+            brand_name: e.brand_name,
+            version: e.version,
+            git_sha: e.git_sha,
+            url: e.url,
+        });
     })?;
     out.sort_by(|a, b| a.platform.to_lowercase().cmp(&b.platform.to_lowercase()).then(a.url.cmp(&b.url)));
     out.dedup_by(|a, b| a.platform == b.platform);
@@ -380,10 +401,16 @@ pub fn autopilot_builds(scan_fn: impl FnOnce(&mut dyn FnMut(Entry)) -> Result<()
 #[cfg(feature = "net")]
 /// Downloads a published .apj and checks it is the build the manifest described (its board id).
 pub fn download(build: &FirmwareBuild) -> Result<Apj, String> {
-    let data = net::get(Service::ArduPilotFirmware, &build.url).limit(MAX_IMAGE * 2).bytes().map_err(|e| format!("{}: {e}", build.url))?;
+    let data = net::get(Service::ArduPilotFirmware, &build.url)
+        .limit(MAX_IMAGE * 2)
+        .bytes()
+        .map_err(|e| format!("{}: {e}", build.url))?;
     let apj = Apj::parse(&data).map_err(|e| format!("{}: {e}", build.url))?;
     if apj.board_id != build.board_id {
-        return Err(format!("{}: the file is for board id {}, the firmware list says {}", build.url, apj.board_id, build.board_id));
+        return Err(format!(
+            "{}: the file is for board id {}, the firmware list says {}",
+            build.url, apj.board_id, build.board_id
+        ));
     }
     Ok(apj)
 }
@@ -417,8 +444,14 @@ mod tests {
 
     #[test]
     fn bootloader_urls() {
-        assert_eq!(bootloader_url("CubeOrange").as_deref(), Some("https://firmware.ardupilot.org/Tools/Bootloaders/CubeOrange_bl.bin"));
-        assert_eq!(bootloader_url("AET-H743-Basic").as_deref(), Some("https://firmware.ardupilot.org/Tools/Bootloaders/AET-H743-Basic_bl.bin"));
+        assert_eq!(
+            bootloader_url("CubeOrange").as_deref(),
+            Some("https://firmware.ardupilot.org/Tools/Bootloaders/CubeOrange_bl.bin")
+        );
+        assert_eq!(
+            bootloader_url("AET-H743-Basic").as_deref(),
+            Some("https://firmware.ardupilot.org/Tools/Bootloaders/AET-H743-Basic_bl.bin")
+        );
         assert!(bootloader_url("../x").is_none());
         assert!(bootloader_url("").is_none());
     }
@@ -447,7 +480,10 @@ mod tests {
         assert!(h.len() == 1 && h[0].url.contains("-heli"), "{h:?}");
         let b = builds(FirmwareVehicle::Copter, FirmwareRelease::Beta);
         assert_eq!(b[0].platform, "MatekH743");
-        assert!(builds(FirmwareVehicle::Plane, FirmwareRelease::Stable).is_empty(), "a board id that is not a number counts as none");
+        assert!(
+            builds(FirmwareVehicle::Plane, FirmwareRelease::Stable).is_empty(),
+            "a board id that is not a number counts as none"
+        );
     }
 
     #[cfg(feature = "net")]

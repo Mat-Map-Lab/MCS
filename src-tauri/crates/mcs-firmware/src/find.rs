@@ -46,7 +46,12 @@ pub fn probe(name: &str) -> Result<Box<dyn serialport::SerialPort>, String> {
 }
 
 /// Waits up to `timeout` for a bootloader. `on_probe` is told each port name as it is probed.
-pub fn wait_for_bootloader(place: &Where, timeout: Duration, cancel: &AtomicBool, on_probe: &mut dyn FnMut(&str)) -> Result<(String, Box<dyn serialport::SerialPort>), String> {
+pub fn wait_for_bootloader(
+    place: &Where,
+    timeout: Duration,
+    cancel: &AtomicBool,
+    on_probe: &mut dyn FnMut(&str),
+) -> Result<(String, Box<dyn serialport::SerialPort>), String> {
     wait_with(place, timeout, cancel, &mut port_names, &mut |name| {
         on_probe(name);
         probe(name)
@@ -126,7 +131,9 @@ mod tests {
         let timeline = [vec!["COM3", "COM5"], vec!["COM3"], vec!["COM3", "COM5"]];
         let tick = RefCell::new(0usize);
         let probed = RefCell::new(Vec::new());
-        let place = Where::NewPort { ignore: set(&["COM3", "COM5"]) };
+        let place = Where::NewPort {
+            ignore: set(&["COM3", "COM5"]),
+        };
         let r = wait_with(
             &place,
             Duration::from_secs(5),
@@ -164,9 +171,17 @@ mod tests {
 
     #[test]
     fn named_port_and_cancel() {
-        let r = wait_with(&Where::Port("COM9".into()), Duration::ZERO, &AtomicBool::new(false), &mut Vec::new, &mut |_| Ok::<_, String>(()));
+        let r = wait_with(&Where::Port("COM9".into()), Duration::ZERO, &AtomicBool::new(false), &mut Vec::new, &mut |_| {
+            Ok::<_, String>(())
+        });
         assert!(r.unwrap_err().contains("COM9 is not there"));
-        let r = wait_with(&Where::Port("COM9".into()), Duration::from_secs(5), &AtomicBool::new(true), &mut || vec!["COM9".into()], &mut |_| Ok::<_, String>(()));
+        let r = wait_with(
+            &Where::Port("COM9".into()),
+            Duration::from_secs(5),
+            &AtomicBool::new(true),
+            &mut || vec!["COM9".into()],
+            &mut |_| Ok::<_, String>(()),
+        );
         assert_eq!(r.unwrap_err(), "Cancelled");
     }
 }

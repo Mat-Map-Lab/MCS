@@ -92,13 +92,21 @@ impl Target {
         let bad = || format!("The chip described its flash in a way MCS does not understand ({interface:?}).");
         let mut parts = interface.split('/');
         let _name = parts.next();
-        let address = parts.next().and_then(|a| a.trim().strip_prefix("0x")).and_then(|a| u32::from_str_radix(a, 16).ok()).ok_or_else(bad)?;
+        let address = parts
+            .next()
+            .and_then(|a| a.trim().strip_prefix("0x"))
+            .and_then(|a| u32::from_str_radix(a, 16).ok())
+            .ok_or_else(bad)?;
         let layout = parts.next().ok_or_else(bad)?;
         let pages = dfu_core::memory_layout::MemoryLayout::try_from(layout.trim()).map_err(|_| bad())?;
         if pages.is_empty() || transfer_size < 2 {
             return Err(bad());
         }
-        Ok(Target { address, pages: pages.to_vec(), transfer_size })
+        Ok(Target {
+            address,
+            pages: pages.to_vec(),
+            transfer_size,
+        })
     }
 
     fn size(&self) -> u64 {
@@ -163,7 +171,9 @@ pub fn check_image(image: &[u8]) -> Result<(), String> {
     let target = u64::from(reset & !1);
     let start = u64::from(FLASH_BASE);
     if reset & 1 == 0 || target < start || target >= start + image.len() as u64 {
-        return Err(format!("This file's start address (0x{reset:08x}) is not inside it at 0x{FLASH_BASE:08x}: it is not a bootloader for the start of flash."));
+        return Err(format!(
+            "This file's start address (0x{reset:08x}) is not inside it at 0x{FLASH_BASE:08x}: it is not a bootloader for the start of flash."
+        ));
     }
     Ok(())
 }
@@ -179,7 +189,9 @@ struct GetStatus {
 /// What a DfuSe error status means for the user.
 fn status_words(status: Status) -> String {
     match status {
-        Status::ErrVendor => "The chip's flash is read-protected (the ROM refuses to change it; MCS does not remove protection, which erases the whole chip)".into(),
+        Status::ErrVendor => {
+            "The chip's flash is read-protected (the ROM refuses to change it; MCS does not remove protection, which erases the whole chip)".into()
+        }
         Status::ErrTarget => "The chip refused the address (this file or this chip is not what MCS expected)".into(),
         Status::ErrErase | Status::ErrCheckErased => "The chip could not erase its flash".into(),
         Status::ErrWrite | Status::ErrProg => "The chip could not write its flash".into(),
@@ -198,7 +210,11 @@ impl Dfu<'_> {
             return Err(format!("The chip's status was too short ({} bytes)", b.len()));
         }
         let poll = u64::from(b[1]) | u64::from(b[2]) << 8 | u64::from(b[3]) << 16;
-        Ok(GetStatus { status: Status::from(b[0]), poll: Duration::from_millis(poll).min(MAX_POLL), state: State::from(b[4]) })
+        Ok(GetStatus {
+            status: Status::from(b[0]),
+            poll: Duration::from_millis(poll).min(MAX_POLL),
+            state: State::from(b[4]),
+        })
     }
 
     /// To dfuIDLE, from an error (CLRSTATUS) or an upload or download in progress (ABORT).
@@ -283,7 +299,11 @@ fn failure(stage: FlashStage, erased: bool, why: impl std::fmt::Display) -> Fail
     } else {
         "Nothing was written: the board is as it was."
     };
-    Failure { stage, erased, message: format!("{why}. {state}") }
+    Failure {
+        stage,
+        erased,
+        message: format!("{why}. {state}"),
+    }
 }
 
 /// Installs the bootloader `image` at the start of flash through the chip's DFU mode on `usb`,
@@ -296,7 +316,14 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
     progress(Identify, 0, 0);
     check_image(image).map_err(|e| failure(Identify, false, e.trim_end_matches('.')))?;
     if target.address != FLASH_BASE {
-        return Err(failure(Identify, false, format!("This chip's flash starts at 0x{:08x}, not 0x{FLASH_BASE:08x}: it is not an STM32 MCS knows", target.address)));
+        return Err(failure(
+            Identify,
+            false,
+            format!(
+                "This chip's flash starts at 0x{:08x}, not 0x{FLASH_BASE:08x}: it is not an STM32 MCS knows",
+                target.address
+            ),
+        ));
     }
     let data = padded(image);
     if data.len() as u64 > target.size() {
@@ -315,7 +342,8 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
             // Before the first page's erase, nothing has changed.
             return Err(cancelled(Erase, i > 0));
         }
-        dfu.command(CMD_ERASE, page).map_err(|e| failure(Erase, true, format!("{e} (page 0x{page:08x})")))?;
+        dfu.command(CMD_ERASE, page)
+            .map_err(|e| failure(Erase, true, format!("{e} (page 0x{page:08x})")))?;
     }
 
     let total = data.len() as u64;
@@ -326,7 +354,8 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
             return Err(cancelled(Program, true));
         }
         let at = (i * chunk) as u64;
-        dfu.write(FLASH_BASE + at as u32, part).map_err(|e| failure(Program, true, format!("{e} at byte {at}")))?;
+        dfu.write(FLASH_BASE + at as u32, part)
+            .map_err(|e| failure(Program, true, format!("{e} at byte {at}")))?;
         progress(Program, at + part.len() as u64, total);
     }
 
@@ -336,7 +365,9 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
             return Err(cancelled(Verify, true));
         }
         let at = i * chunk;
-        let got = dfu.read(FLASH_BASE + at as u32, part.len()).map_err(|e| failure(Verify, true, format!("{e} reading back byte {at}")))?;
+        let got = dfu
+            .read(FLASH_BASE + at as u32, part.len())
+            .map_err(|e| failure(Verify, true, format!("{e} reading back byte {at}")))?;
         if let Some(j) = got.iter().zip(part).position(|(a, b)| a != b) {
             return Err(failure(Verify, true, format!("The chip's flash does not match the file at byte {}", at + j)));
         }
@@ -345,7 +376,10 @@ pub fn install(usb: &mut dyn Usb, target: &Target, image: &[u8], cancel: &Atomic
 
     progress(Boot, 0, 0);
     dfu.leave(FLASH_BASE).map_err(|e| failure(Boot, true, e))?;
-    log::info!("firmware: bootloader of {} bytes written at 0x{FLASH_BASE:08x} through DFU, read back and matched", image.len());
+    log::info!(
+        "firmware: bootloader of {} bytes written at 0x{FLASH_BASE:08x} through DFU, read back and matched",
+        image.len()
+    );
     Ok(())
 }
 

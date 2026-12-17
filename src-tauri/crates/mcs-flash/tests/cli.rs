@@ -83,7 +83,10 @@ fn never_depends_on_the_network_crate() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let own = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
     assert!(!own.contains("mcs-net"), "mcs-flash depends on mcs-net");
-    assert!(own.contains("mcs-firmware = { path = \"../mcs-firmware\" }"), "mcs-flash turns on a mcs-firmware feature: {own}");
+    assert!(
+        own.contains("mcs-firmware = { path = \"../mcs-firmware\" }"),
+        "mcs-flash turns on a mcs-firmware feature: {own}"
+    );
     let firmware = std::fs::read_to_string(dir.join("../mcs-firmware/Cargo.toml")).unwrap();
     let line = firmware.lines().find(|l| l.starts_with("mcs-net")).unwrap();
     assert!(line.contains("optional = true"), "mcs-firmware's mcs-net must stay optional: {line}");

@@ -28,7 +28,9 @@ fn install(chip: &mut FakeDfu, image: &[u8]) -> Result<Vec<FlashStage>, mcs_firm
 }
 
 fn wrote_anything(chip: &FakeDfu) -> bool {
-    chip.log.iter().any(|l| l.starts_with("erase") || l.starts_with("write") || l.starts_with("mass"))
+    chip.log
+        .iter()
+        .any(|l| l.starts_with("erase") || l.starts_with("write") || l.starts_with("mass"))
 }
 
 #[test]
@@ -62,11 +64,14 @@ fn refuses_before_touching_the_chip() {
         (b":020000040800F2".to_vec(), "HEX"),
         (br#"{"board_id": 140}"#.to_vec(), ".apj"),
         (bootloader(MAX_BOOTLOADER + 64), "larger"),
-        ({
-            let mut v = bootloader(4096);
-            v[4..8].copy_from_slice(&0x0802_0201u32.to_le_bytes());
-            v
-        }, "start address"),
+        (
+            {
+                let mut v = bootloader(4096);
+                v[4..8].copy_from_slice(&0x0802_0201u32.to_le_bytes());
+                v
+            },
+            "start address",
+        ),
     ] {
         let mut chip = FakeDfu::new();
         let e = install(&mut chip, &image).unwrap_err();
@@ -152,7 +157,11 @@ fn starts_from_an_error_state_and_cancels() {
         }
     })
     .unwrap_err();
-    assert!(!e.erased && e.stage == FlashStage::Erase && e.message.contains("Nothing was written"), "{}", e.message);
+    assert!(
+        !e.erased && e.stage == FlashStage::Erase && e.message.contains("Nothing was written"),
+        "{}",
+        e.message
+    );
     assert!(!wrote_anything(&chip));
 
     // Cancelled while writing: erased, stays in DFU.

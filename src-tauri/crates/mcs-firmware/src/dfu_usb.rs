@@ -127,7 +127,11 @@ pub fn open() -> Result<(UsbDfu, Target), String> {
     let found = find()?;
     let info = match found.as_slice() {
         [] => {
-            let hint = if cfg!(windows) { " On Windows it also needs the WinUSB driver (install it once with Zadig)." } else { "" };
+            let hint = if cfg!(windows) {
+                " On Windows it also needs the WinUSB driver (install it once with Zadig)."
+            } else {
+                ""
+            };
             return Err(format!(
                 "No board in DFU mode was found. Hold the board's BOOT button while plugging in its USB cable (USB ID 0483:DF11).{hint}"
             ));
@@ -144,7 +148,10 @@ pub fn open() -> Result<(UsbDfu, Target), String> {
         .map(|i| i.interface_number())
         .ok_or("The board has no DFU interface")?;
     let device = info.open().wait().map_err(|e| format!("Could not open the board: {e}"))?;
-    let interface = device.claim_interface(number).wait().map_err(|e| format!("Could not use the board's DFU interface: {e}"))?;
+    let interface = device
+        .claim_interface(number)
+        .wait()
+        .map_err(|e| format!("Could not use the board's DFU interface: {e}"))?;
 
     let lang = device
         .get_string_descriptor_supported_languages(TIMEOUT)
@@ -158,7 +165,11 @@ pub fn open() -> Result<(UsbDfu, Target), String> {
     let mut functional = None;
     for alt in interface.descriptors() {
         if functional.is_none() {
-            functional = alt.descriptors().find(|d| d.descriptor_type() == FUNCTIONAL).and_then(|d| dfu_core::functional_descriptor::FunctionalDescriptor::from_bytes(&d)).and_then(Result::ok);
+            functional = alt
+                .descriptors()
+                .find(|d| d.descriptor_type() == FUNCTIONAL)
+                .and_then(|d| dfu_core::functional_descriptor::FunctionalDescriptor::from_bytes(&d))
+                .and_then(Result::ok);
         }
         let Some(index) = alt.string_index() else { continue };
         let name = device.get_string_descriptor(index, lang, TIMEOUT).wait().unwrap_or_default();
@@ -171,7 +182,10 @@ pub fn open() -> Result<(UsbDfu, Target), String> {
     if functional.dfu_version != DFUSE_VERSION {
         return Err("This DFU device is not an STM32's own DFU mode (it does not speak DfuSe).".into());
     }
-    interface.set_alt_setting(alt).wait().map_err(|e| format!("Could not select the board's internal flash: {e}"))?;
+    interface
+        .set_alt_setting(alt)
+        .wait()
+        .map_err(|e| format!("Could not select the board's internal flash: {e}"))?;
     let target = Target::parse(&name, functional.transfer_size)?;
     log::info!("firmware: DFU device {name:?}, transfer size {}", functional.transfer_size);
     Ok((UsbDfu { interface }, target))

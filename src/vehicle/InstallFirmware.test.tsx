@@ -11,8 +11,22 @@ const INFO: FirmwareFileInfo = { boardId: 140, boardRevision: 0, summary: "CubeO
 const IDLE: FlashState = { job: "firmware", phase: "idle", file: null, port: null, board: null, done: 0, total: 0, message: null, erased: false };
 
 const BUILDS: FirmwareBuild[] = [
-  { platform: "CubeOrange", boardId: 140, brandName: "CubePilot Cube Orange", version: "4.6.2", gitSha: "abc", url: "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.apj" },
-  { platform: "MatekH743", boardId: 1013, brandName: null, version: "4.6.2", gitSha: "abc", url: "https://firmware.ardupilot.org/Copter/stable/MatekH743/arducopter.apj" },
+  {
+    platform: "CubeOrange",
+    boardId: 140,
+    brandName: "CubePilot Cube Orange",
+    version: "4.6.2",
+    gitSha: "abc",
+    url: "https://firmware.ardupilot.org/Copter/stable/CubeOrange/arducopter.apj",
+  },
+  {
+    platform: "MatekH743",
+    boardId: 1013,
+    brandName: null,
+    version: "4.6.2",
+    gitSha: "abc",
+    url: "https://firmware.ardupilot.org/Copter/stable/MatekH743/arducopter.apj",
+  },
 ];
 
 let app: App;
@@ -52,7 +66,11 @@ async function open(opts: { connected?: boolean; info?: FirmwareFileInfo; state?
       }
       if (cmd === "firmware_file_info") return opts.info ?? INFO;
       if (cmd === "firmware_state") return opts.state?.() ?? IDLE;
-      if (cmd === "list_ports") return [{ name: "COM3", description: "SiK radio" }, { name: "COM7", description: "CubeOrange-BL" }];
+      if (cmd === "list_ports")
+        return [
+          { name: "COM3", description: "SiK radio" },
+          { name: "COM7", description: "CubeOrange-BL" },
+        ];
       return undefined;
     },
   });
@@ -68,7 +86,11 @@ const load = async () => {
   fireEvent.click(button);
   fireEvent.click(button); // the confirmation's second click
 };
-const flashCalls = () => app.commands().filter((c) => c.cmd === "firmware_flash").map((c) => c.args);
+const flashCalls = () =>
+  app
+    .commands()
+    .filter((c) => c.cmd === "firmware_flash")
+    .map((c) => c.args);
 
 describe("Install Firmware: published firmware", () => {
   it("lists the boards for the vehicle and release, then loads the build picked", async () => {
@@ -83,7 +105,14 @@ describe("Install Firmware: published firmware", () => {
 
     fireEvent.change(screen.getByLabelText("Release"), { target: { value: "beta" } });
     fireEvent.change(screen.getByLabelText("Vehicle"), { target: { value: "plane" } });
-    await waitFor(() => expect(app.commands().filter((c) => c.cmd === "firmware_builds").at(-1)?.args).toEqual({ vehicle: "plane", release: "beta" }));
+    await waitFor(() =>
+      expect(
+        app
+          .commands()
+          .filter((c) => c.cmd === "firmware_builds")
+          .at(-1)?.args,
+      ).toEqual({ vehicle: "plane", release: "beta" }),
+    );
   });
 
   it("picks the connected autopilot's vehicle and board (its banner)", async () => {
@@ -100,7 +129,7 @@ describe("Install Firmware: published firmware", () => {
     expect(screen.getByText("Load firmware").closest("button")).toBeDisabled();
   });
 
-  it("a page left on \"From a file\" never reads the firmware list", async () => {
+  it('a page left on "From a file" never reads the firmware list', async () => {
     localStorage.setItem("mcs.firmware.source", JSON.stringify("file")); // as useSetting saves it
     await open();
     expect(app.commands().some((c) => c.cmd === "firmware_builds")).toBe(false);
@@ -126,7 +155,16 @@ describe("Install Firmware: from a file", () => {
     const p = { name: "ARSPD_USE", value: 1, paramType: 9, index: 0, count: 1 } as unknown as import("../core/types").Param;
     // An edit not sent yet: the copy keeps the vehicle's value, and the edit stays pending.
     act(() =>
-      ps.paramStore.set({ ...ps.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]), pending: new Map([["ARSPD_USE", 0]]) }),
+      ps.paramStore.set({
+        ...ps.paramStore.get(),
+        sysid: 1,
+        compid: 1,
+        link: 1,
+        component: null,
+        params: [p],
+        byName: new Map([["ARSPD_USE", p]]),
+        pending: new Map([["ARSPD_USE", 0]]),
+      }),
     );
     await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
     await load();
@@ -157,7 +195,9 @@ describe("Install Firmware: from a file", () => {
     const fresh = await import("./paramStore"); // the app's (startApp loads the modules again)
     replaceList = () => fresh.paramStore.set({ ...fresh.paramStore.get(), generation: fresh.paramStore.get().generation + 1 });
     const p = { name: "ARSPD_USE", value: 1 } as unknown as import("../core/types").Param;
-    act(() => fresh.paramStore.set({ ...fresh.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]) }));
+    act(() =>
+      fresh.paramStore.set({ ...fresh.paramStore.get(), sysid: 1, compid: 1, link: 1, component: null, params: [p], byName: new Map([["ARSPD_USE", p]]) }),
+    );
     await waitFor(() => expect(screen.getByText("Save the parameters to a file first")).toBeInTheDocument());
     await load();
     await waitFor(() => expect(app.calls.some((c) => c.cmd === "plugin:dialog|save")).toBe(true));
@@ -184,7 +224,12 @@ describe("Install Firmware: from a file", () => {
     await load();
     await waitFor(() => expect(screen.getByText("Writing… 50%")).toBeInTheDocument());
     expect(screen.getByText("Cancel")).toBeInTheDocument();
-    s = { ...s, phase: "failed", message: "The board's flash does not match the file. The board's old firmware was erased and it stays in its bootloader (it cannot start a partial image): flash it again." };
+    s = {
+      ...s,
+      phase: "failed",
+      message:
+        "The board's flash does not match the file. The board's old firmware was erased and it stays in its bootloader (it cannot start a partial image): flash it again.",
+    };
     await waitFor(() => expect(screen.getByText(/stays in its bootloader/)).toHaveClass("bad-text"));
     expect(screen.queryByText("Cancel")).toBeNull();
   });
@@ -291,7 +336,9 @@ describe("Install Firmware: bootloader", () => {
     await waitFor(() => expect(screen.getByText("CubeOrange_bl.bin")).toBeInTheDocument());
     s = { ...IDLE, job: "bootloader", phase: "verify", file: "CubeOrange_bl.bin", done: 20_000, total: 40_000, erased: true };
     twice("Install bootloader");
-    await waitFor(() => expect(app.commands().find((c) => c.cmd === "firmware_install_bootloader")?.args).toEqual({ path: "C:\\fw\\CubeOrange_bl.bin", platform: null }));
+    await waitFor(() =>
+      expect(app.commands().find((c) => c.cmd === "firmware_install_bootloader")?.args).toEqual({ path: "C:\\fw\\CubeOrange_bl.bin", platform: null }),
+    );
     await waitFor(() => expect(screen.getByText(/Reading it back: comparing the chip's flash with the file… 50%/)).toBeInTheDocument());
     // The firmware section shows nothing of it.
     expect(screen.queryByText(/Writing…/)).toBeNull();

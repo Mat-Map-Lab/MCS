@@ -203,7 +203,12 @@ impl io::Write for FakeBootloader {
 impl io::Read for FakeBootloader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if self.output.is_empty() {
-            return Err(if self.disconnected { io::ErrorKind::BrokenPipe } else { io::ErrorKind::TimedOut }.into());
+            return Err(if self.disconnected {
+                io::ErrorKind::BrokenPipe
+            } else {
+                io::ErrorKind::TimedOut
+            }
+            .into());
         }
         let n = buf.len().min(self.output.len());
         for b in buf.iter_mut().take(n) {

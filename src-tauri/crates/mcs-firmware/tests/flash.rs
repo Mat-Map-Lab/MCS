@@ -23,7 +23,13 @@ fn apj(board_id: u32, len: usize) -> Apj {
     }
 }
 
-fn run(fake: &mut FakeBootloader, apj: &Apj) -> (Result<mcs_firmware::bootloader::BoardInfo, mcs_firmware::bootloader::Failure>, Vec<(FlashStage, u64, u64)>) {
+fn run(
+    fake: &mut FakeBootloader,
+    apj: &Apj,
+) -> (
+    Result<mcs_firmware::bootloader::BoardInfo, mcs_firmware::bootloader::Failure>,
+    Vec<(FlashStage, u64, u64)>,
+) {
     let mut seen = Vec::new();
     let r = flash(fake, apj, &AtomicBool::new(false), &mut |s, d, t| seen.push((s, d, t)));
     (r, seen)
@@ -72,7 +78,10 @@ fn refuses_before_erasing() {
         (Box::new(|f| f.bl_rev = 6), apj(BOARD, 4096), "revision 6"),
         (
             Box::new(|_| {}),
-            Apj { extf_image: Some(vec![1, 2, 3, 4]), ..apj(BOARD, 4096) },
+            Apj {
+                extf_image: Some(vec![1, 2, 3, 4]),
+                ..apj(BOARD, 4096)
+            },
             "external flash",
         ),
     ];

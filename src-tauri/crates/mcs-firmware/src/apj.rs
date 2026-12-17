@@ -67,7 +67,10 @@ pub fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
 fn unpack(b64: &str, what: &str) -> Result<Vec<u8>, String> {
     let z = base64_decode(b64).map_err(|e| format!("the {what} is damaged ({e})"))?;
     let mut out = Vec::new();
-    flate2::read::ZlibDecoder::new(&z[..]).take(MAX_IMAGE + 1).read_to_end(&mut out).map_err(|e| format!("the {what} is damaged ({e})"))?;
+    flate2::read::ZlibDecoder::new(&z[..])
+        .take(MAX_IMAGE + 1)
+        .read_to_end(&mut out)
+        .map_err(|e| format!("the {what} is damaged ({e})"))?;
     if out.len() as u64 > MAX_IMAGE {
         return Err(format!("the {what} is larger than any board's flash"));
     }
@@ -77,7 +80,11 @@ fn unpack(b64: &str, what: &str) -> Result<Vec<u8>, String> {
 fn u32_field(j: &serde_json::Value, key: &str) -> Result<Option<u32>, String> {
     match j.get(key) {
         None | Some(serde_json::Value::Null) => Ok(None),
-        Some(v) => v.as_u64().and_then(|n| u32::try_from(n).ok()).map(Some).ok_or_else(|| format!("its {key} is not a number")),
+        Some(v) => v
+            .as_u64()
+            .and_then(|n| u32::try_from(n).ok())
+            .map(Some)
+            .ok_or_else(|| format!("its {key} is not a number")),
     }
 }
 
@@ -112,7 +119,10 @@ impl Apj {
         if let Some(size) = u32_field(&j, "image_size")?
             && size as usize != image.len()
         {
-            return Err(format!("the file is inconsistent: image_size says {size} bytes, the image is {} bytes", image.len()));
+            return Err(format!(
+                "the file is inconsistent: image_size says {size} bytes, the image is {} bytes",
+                image.len()
+            ));
         }
         // Checked whether or not the image is there: a size with no image is a damaged file, not
         // one without an external flash image.
@@ -125,7 +135,10 @@ impl Apj {
         if let Some(size) = extf_size
             && size as usize != extf.len()
         {
-            return Err(format!("the file is inconsistent: extf_image_size says {size} bytes, the external flash image is {} bytes", extf.len()));
+            return Err(format!(
+                "the file is inconsistent: extf_image_size says {size} bytes, the external flash image is {} bytes",
+                extf.len()
+            ));
         }
         let extf_image = (!extf.is_empty()).then_some(extf);
         Ok(Apj {

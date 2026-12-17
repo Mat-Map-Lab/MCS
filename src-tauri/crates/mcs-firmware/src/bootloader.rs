@@ -157,7 +157,10 @@ impl std::fmt::Display for Error {
             Error::Failed => write!(f, "the bootloader reported a failure"),
             Error::Invalid => write!(f, "the bootloader refused the command"),
             Error::BadSiliconRev => write!(f, "this board's chip revision has a flash erratum; the bootloader refuses to flash it"),
-            Error::Unsupported(rev) => write!(f, "bootloader protocol revision {rev} is not supported (MCS speaks {BL_REV_MIN} to {BL_REV_MAX})"),
+            Error::Unsupported(rev) => write!(
+                f,
+                "bootloader protocol revision {rev} is not supported (MCS speaks {BL_REV_MIN} to {BL_REV_MAX})"
+            ),
         }
     }
 }
@@ -248,7 +251,13 @@ impl<'a> Bootloader<'a> {
         let board_id = self.info(INFO_BOARD_ID)?;
         let board_rev = self.info(INFO_BOARD_REV)?;
         let flash_size = self.info(INFO_FLASH_SIZE)?;
-        Ok(BoardInfo { bl_rev, board_id, board_rev, flash_size, extf_size })
+        Ok(BoardInfo {
+            bl_rev,
+            board_id,
+            board_rev,
+            flash_size,
+            extf_size,
+        })
     }
 
     /// Erases the firmware area; answers when the flash reads back blank.
@@ -298,14 +307,20 @@ pub fn padded_image(image: &[u8]) -> Vec<u8> {
 pub fn check_fit(apj: &Apj, board: &BoardInfo) -> Result<(), String> {
     if apj.board_id != board.board_id {
         let name = apj.summary.as_deref().map(|s| format!(" ({s})")).unwrap_or_default();
-        return Err(format!("This firmware is for board id {}{name}; the connected board's id is {}.", apj.board_id, board.board_id));
+        return Err(format!(
+            "This firmware is for board id {}{name}; the connected board's id is {}.",
+            apj.board_id, board.board_id
+        ));
     }
     if apj.extf_image.is_some() {
         return Err("This firmware has an image for the board's external flash; MCS cannot flash those yet.".into());
     }
     let size = padded_image(&apj.image).len();
     if size as u64 > board.flash_size as u64 {
-        return Err(format!("This firmware ({size} bytes) is larger than the board's flash ({} bytes).", board.flash_size));
+        return Err(format!(
+            "This firmware ({size} bytes) is larger than the board's flash ({} bytes).",
+            board.flash_size
+        ));
     }
     Ok(())
 }
@@ -335,7 +350,11 @@ fn failure(stage: FlashStage, erased: bool, why: impl std::fmt::Display) -> Fail
     } else {
         "Nothing was written: the board still has its old firmware."
     };
-    Failure { stage, erased, message: format!("{why}. {state}") }
+    Failure {
+        stage,
+        erased,
+        message: format!("{why}. {state}"),
+    }
 }
 
 /// Flashes `apj` through the bootloader on `port`: identify, check the file fits, erase, program,
@@ -347,7 +366,13 @@ pub fn flash(port: &mut dyn Port, apj: &Apj, cancel: &AtomicBool, progress: &mut
     let mut bl = Bootloader::new(port);
     progress(Identify, 0, 0);
     let board = bl.identify().map_err(|e| failure(Identify, false, e))?;
-    log::info!("firmware: bootloader rev {}, board id {} rev {}, flash {} bytes", board.bl_rev, board.board_id, board.board_rev, board.flash_size);
+    log::info!(
+        "firmware: bootloader rev {}, board id {} rev {}, flash {} bytes",
+        board.bl_rev,
+        board.board_id,
+        board.board_rev,
+        board.flash_size
+    );
     check_fit(apj, &board).map_err(|e| failure(Identify, false, e.trim_end_matches('.')))?;
     let image = padded_image(&apj.image);
     let expected = crc::flash_crc(&image, board.flash_size as usize);
@@ -374,7 +399,11 @@ pub fn flash(port: &mut dyn Port, apj: &Apj, cancel: &AtomicBool, progress: &mut
     progress(Verify, 0, 0);
     let got = bl.crc().map_err(|e| failure(Verify, true, e))?;
     if got != expected {
-        return Err(failure(Verify, true, format!("The board's flash does not match the file (CRC 0x{got:08x}, expected 0x{expected:08x})")));
+        return Err(failure(
+            Verify,
+            true,
+            format!("The board's flash does not match the file (CRC 0x{got:08x}, expected 0x{expected:08x})"),
+        ));
     }
     if cancel.load(Ordering::Relaxed) {
         return Err(cancelled(Verify, true));
