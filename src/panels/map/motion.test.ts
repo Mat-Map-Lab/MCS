@@ -9,6 +9,7 @@ const state = (o: Partial<VehicleState>) =>
     lon: -112,
     altMsl: 2000,
     velocityNed: [10, 0, 0],
+    groundspeed: 10,
     roll: 0,
     pitch: 0,
     yaw: 0,
@@ -122,11 +123,36 @@ describe("TargetBearing", () => {
   it("fades out the step a new message makes", () => {
     const t = new TargetBearing();
     t.update(nav({}), pose(0), 0);
-    t.update(nav({ targetBearing: 100 }), pose(0), 1000);
+    t.update(nav({ targetBearing: 92 }), pose(0), 1000);
     expect(t.at(pose(0), 1000)).toBeCloseTo(90, 6);
     expect(t.at(pose(0), 1150)!).toBeGreaterThan(90);
-    expect(t.at(pose(0), 1150)!).toBeLessThan(100);
-    expect(t.at(pose(0), 1300)).toBeCloseTo(100, 6);
+    expect(t.at(pose(0), 1150)!).toBeLessThan(92);
+    expect(t.at(pose(0), 1300)).toBeCloseTo(92, 6);
+  });
+
+  it("switches to a new waypoint at once", () => {
+    const t = new TargetBearing();
+    t.update(nav({ currentWp: 2 }), pose(0), 0);
+    t.update(nav({ currentWp: 3, targetBearing: 92 }), pose(0), 1000);
+    expect(t.at(pose(0), 1000)).toBeCloseTo(92, 6);
+  });
+
+  it("shows a moved target at once", () => {
+    const t = new TargetBearing();
+    t.update(nav({}), pose(0), 0);
+    // The point 1 km east moves ~1 km: a new Guided target.
+    t.update(nav({ targetBearing: 180 }), pose(0), 1000);
+    expect(t.at(pose(0), 1000)).toBeCloseTo(180, 6);
+  });
+
+  it("doesn't jump near the target when the bearing and the position disagree", () => {
+    const t = new TargetBearing();
+    t.update(nav({ wpDist: 40 }), pose(0), 0);
+    // Reported 97° from 5 m north of where the vehicle is drawn: the same point (within a meter),
+    // so the line stays on it instead of jumping 7°.
+    t.update(nav({ wpDist: 40, lat: 36 + 5 / 111_320, targetBearing: 97 }), pose(0), 250);
+    expect(t.at(pose(0), 250)).toBeCloseTo(90, 6);
+    expect(Math.abs(t.at(pose(0), 550)! - 90)).toBeLessThan(1);
   });
 
   it("draws the reported bearing next to the target", () => {

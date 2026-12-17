@@ -129,32 +129,48 @@ export class Motion {
   }
 }
 
-/** Nearer the target than this, the reported bearing is drawn: the pose carried on may have
- *  passed the point worked out from it, which would turn the line around. */
+/** Nearer the target than this (meters, or seconds at the ground speed), the reported bearing
+ *  is drawn as it is: the pose is carried on up to MAX_AHEAD_MS, and could pass the point worked
+ *  out from the message and turn the line around. */
 const TARGET_NEAR_M = 10;
+const TARGET_NEAR_S = 1;
+/** The point worked out from a message moving more than this (meters, or seconds at the ground
+ *  speed, plus degrees seen from the vehicle) is a new target (a moved Guided target), not the
+ *  old one worked out again: shown at once. Less is the error of working it out (the position
+ *  and the bearing come in different messages, the bearing is whole degrees, the distance whole
+ *  meters), faded out. */
+const TARGET_MOVED_M = 15;
+const TARGET_MOVED_S = 1;
+const TARGET_MOVED_DEG = 2;
 
 /** The bearing to the vehicle's target (NAV_CONTROLLER_OUTPUT's target_bearing and wp_dist), for
  *  a smoothed pose. Each message gives a fixed point (the bearing and distance from where the
  *  vehicle was), and between messages the line is aimed at it from where the vehicle is drawn,
- *  so it turns as the vehicle moves; the step a new message makes (the bearing is whole degrees)
- *  is faded out over BLEND_MS. */
+ *  so it turns as the vehicle moves. The small step a new message makes is faded out over
+ *  BLEND_MS; a new waypoint, or a target that moved (TARGET_MOVED_M), is shown at once, as the
+ *  autopilot reports it. */
 export class TargetBearing {
-  private msg: { bearing: number; dist: number } | null = null;
+  private msg: { bearing: number; wp: number; speed: number } | null = null;
   private target: { lat: number; lon: number } | null = null;
+  private dist = 0;
   private err = { t: 0, deg: 0 };
 
-  /** Feed every vehicle state with the pose drawn at `now`; only a new bearing or distance
-   *  counts as a message. */
+  /** Feed every vehicle state with the pose drawn at `now`; only a new bearing, distance or
+   *  waypoint counts as a message. */
   update(v: VehicleState, pose: Pose | null, now: number) {
     const m = this.msg;
-    if (m && m.bearing === v.targetBearing && m.dist === v.wpDist) return;
+    if (m && m.bearing === v.targetBearing && this.dist === v.wpDist && m.wp === v.currentWp) return;
     const was = pose ? this.at(pose, now) : null;
-    this.msg = { bearing: v.targetBearing, dist: v.wpDist };
+    const old = this.target;
     const b = v.targetBearing * D2R;
     const cos = Math.cos(v.lat * D2R);
     this.target = { lat: v.lat + (v.wpDist * Math.cos(b)) / M_PER_DEG, lon: wrap180(v.lon + (v.wpDist * Math.sin(b)) / (M_PER_DEG * cos)) };
+    this.msg = { bearing: v.targetBearing, wp: v.currentWp, speed: v.groundspeed };
+    this.dist = v.wpDist;
     this.err = { t: 0, deg: 0 };
-    if (was !== null && pose) this.err = { t: now, deg: wrap180(was - this.at(pose, now)!) };
+    const moved = old ? Math.hypot((this.target.lat - old.lat) * M_PER_DEG, wrap180(this.target.lon - old.lon) * M_PER_DEG * cos) : Infinity;
+    const newTarget = !m || m.wp !== v.currentWp || moved > Math.max(TARGET_MOVED_M, v.groundspeed * TARGET_MOVED_S) + v.wpDist * TARGET_MOVED_DEG * D2R;
+    if (!newTarget && was !== null && pose) this.err = { t: now, deg: wrap180(was - this.at(pose, now)!) };
   }
 
   /** Degrees, 0 = north, clockwise; null before the first message. */
@@ -163,7 +179,8 @@ export class TargetBearing {
     const cos = Math.cos(pose.lat * D2R);
     const n = (this.target.lat - pose.lat) * M_PER_DEG;
     const e = wrap180(this.target.lon - pose.lon) * M_PER_DEG * cos;
-    const raw = Math.hypot(n, e) < TARGET_NEAR_M ? this.msg.bearing : Math.atan2(e, n) / D2R;
+    const near = Math.hypot(n, e) < Math.max(TARGET_NEAR_M, this.msg.speed * TARGET_NEAR_S);
+    const raw = near ? this.msg.bearing : Math.atan2(e, n) / D2R;
     return (raw + this.err.deg * fade(now - this.err.t) + 720) % 360;
   }
 }
