@@ -167,3 +167,6 @@
 .net-mirror { display: flex; gap: 4px; }
 .net-mirror input { flex: 1; min-width: 0; }
 .net-group-field { display: inline-flex; flex-direction: column; gap: 6px; margin-right: 16px; }
+/* Color only (bold would widen the select). */
+.net-group-field select.net-setting-off { border-color: var(--danger); color: var(--danger); }
+.net-group-field select.net-setting-off option { color: var(--text); }
