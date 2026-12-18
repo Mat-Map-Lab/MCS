@@ -1712,27 +1712,37 @@ input[type="radio"] {
   overflow: auto;
   flex: 1;
 }
+/* Each box is a size container: label and number scale with it (cqh / cqw are its height and
+   width). The height part is multiplied by "Text size…" (--quick-scale, on .quick-grid); the
+   width part divides by the text's length (--chars per value; --label-chars, on .quick-grid,
+   the longest label, so all labels match) so it never spills out. */
 .quick-cell {
+  container-type: size;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   text-align: center;
-  padding: 6px 4px;
+  padding: 2px 4px;
   border-bottom: 1px solid #33373c;
 }
 .quick-label {
-  color: var(--text-muted);
-  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+  line-height: 1.2;
+  font-size: max(10px, min(calc(14cqh * var(--quick-scale, 1)), 28cqh, calc(165cqw / var(--label-chars, 16) * min(var(--quick-scale, 1), 1))));
 }
 .quick-label span {
-  font-size: 11px;
+  font-size: 0.9em;
 }
 .quick-value {
-  font-size: clamp(22px, 3.2vw, 40px);
+  white-space: nowrap;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
+  line-height: 1.1;
+  font-size: max(14px, min(calc(56cqh * var(--quick-scale, 1)), 72cqh, calc(148cqw / var(--chars, 4) * min(var(--quick-scale, 1), 1))));
 }
 .quick-edit {
   display: flex;
@@ -1752,7 +1762,7 @@ input[type="radio"] {
   flex: 1;
 }
 .quick-stepper input {
-  width: 44px;
+  width: 52px;
   text-align: center;
 }
 

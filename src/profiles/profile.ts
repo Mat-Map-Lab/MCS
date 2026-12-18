@@ -270,7 +270,7 @@ export const PARAM_DOCS_PART = {
  *  showing it), other copies `<key>@<copy id>`. The first Flight Map's type is `map.type`, which
  *  is also every map's default (Map settings); copies keep their own. */
 export const PANEL_SETTING_KEYS: Record<string, string[]> = {
-  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors"],
+  quick: ["quick.fields", "quick.columns", "quick.rows", "quick.colors", "quick.textScale"],
   map: ["map.view", "map.follow", "map.hidden"],
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
