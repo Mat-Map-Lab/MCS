@@ -111,9 +111,7 @@ export function QuickPanel() {
         <button className={editing ? "active" : ""} onClick={() => setEditing(!editing)} title="Choose readouts">
           ✎
         </button>
-        {editing && (
-          <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>Reset readouts</button>
-        )}
+        {editing && <button onClick={() => setFieldIds(fillTo(DEFAULT_FIELDS, count))}>Reset readouts</button>}
       </div>
       <div
         className="quick-grid"
@@ -129,7 +127,11 @@ export function QuickPanel() {
               {editing ? (
                 <div className="quick-edit">
                   <select value={f.id} onChange={(e) => setField(i, e.target.value)}>
-                    {FIELDS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    {FIELDS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               ) : (
@@ -168,12 +170,7 @@ export function QuickPanel() {
           )}
 
           {menu.view === "color" && menu.cell !== null && (
-            <ColorPicker
-              swatches={SWATCHES}
-              value={colorOf(menu.cell)}
-              onPick={(c) => setColor(menu.cell!, c)}
-              onDefault={() => setColor(menu.cell!, null)}
-            />
+            <ColorPicker swatches={SWATCHES} value={colorOf(menu.cell)} onPick={(c) => setColor(menu.cell!, c)} onDefault={() => setColor(menu.cell!, null)} />
           )}
         </div>
       )}
@@ -186,9 +183,13 @@ function GridStepper(props: { label: string; value: number; max: number; onChang
   return (
     <div className="quick-stepper">
       <span>{label}</span>
-      <button onClick={() => onChange(value - 1)} disabled={value <= 1} title={`Fewer ${label.toLowerCase()}`}>−</button>
+      <button onClick={() => onChange(value - 1)} disabled={value <= 1} title={`Fewer ${label.toLowerCase()}`}>
+        −
+      </button>
       <input type="number" min={1} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
-      <button onClick={() => onChange(value + 1)} disabled={value >= max} title={`More ${label.toLowerCase()}`}>+</button>
+      <button onClick={() => onChange(value + 1)} disabled={value >= max} title={`More ${label.toLowerCase()}`}>
+        +
+      </button>
     </div>
   );
 }
