@@ -586,6 +586,7 @@ describe("where the parameter and file pages are", () => {
       "Hardware ID",
       "DroneCAN / UAVCAN",
       "MAVFTP",
+      "Install Firmware",
     ]);
     fireEvent.click(screen.getByText("MAVFTP"));
     await waitFor(() => expect(screen.getByText("Connect a vehicle to see its files.")).toBeInTheDocument());

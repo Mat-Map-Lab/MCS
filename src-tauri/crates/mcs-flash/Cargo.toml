@@ -1,0 +1,18 @@
+[package]
+name = "mcs-flash"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "Command-line flasher for ArduPilot / PX4 flight controllers through their USB bootloader (.apj, .px4)"
+
+[[bin]]
+name = "mcs-flash"
+path = "src/main.rs"
+
+[dependencies]
+mcs-firmware = { path = "../mcs-firmware" }
+
+[dev-dependencies]
+# tests/cli.rs writes .apj files.
+flate2 = "1"

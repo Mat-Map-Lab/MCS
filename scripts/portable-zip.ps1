@@ -2,7 +2,7 @@
 # src-tauri/target/release/bundle/portable/MCS_<version>_x64-portable.zip, one folder holding
 # mcs.exe and what the installer puts beside it, as `bundle.resources` in tauri.conf.json:
 # LICENSE.txt, THIRD-PARTY-NOTICES.txt (they must ship with every copy), sitl\ (the bundled
-# simulators, found in the exe's own folder) and convert\ (mcs-convert, scripts/build-convert.mjs). Like the installer: binaries only, no source.
+# simulators, found in the exe's own folder) and bin\ (the command-line tools mcs-convert and mcs-flash, scripts/build-tools.mjs). Like the installer: binaries only, no source.
 # Also mcs-policy.json (mcs-net's policy.rs): the portable build starts offline (RFC #148), which
 # the user may change; an administrator may edit the file to set or lock more.
 $ErrorActionPreference = "Stop"
@@ -19,7 +19,7 @@ Copy-Item (Join-Path $release "mcs.exe") $stage
 Copy-Item (Join-Path $root "LICENSE") (Join-Path $stage "LICENSE.txt")
 Copy-Item (Join-Path $root "THIRD-PARTY-NOTICES.txt") $stage
 Copy-Item (Join-Path $root "src-tauri\sitl-bundle") (Join-Path $stage "sitl") -Recurse
-Copy-Item (Join-Path $root "src-tauri\convert-bundle") (Join-Path $stage "convert") -Recurse
+Copy-Item (Join-Path $root "src-tauri\bin-bundle") (Join-Path $stage "bin") -Recurse
 # UTF-8 without a BOM (Set-Content -Encoding utf8 adds one in Windows PowerShell).
 $policy = '{ "network": { "value": "off", "locked": false } }' + "`n"
 [IO.File]::WriteAllText((Join-Path $stage "mcs-policy.json"), $policy, (New-Object Text.UTF8Encoding $false))

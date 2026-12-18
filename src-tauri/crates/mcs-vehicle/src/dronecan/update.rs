@@ -15,10 +15,10 @@
 
 use std::collections::HashMap;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant};
 
 use mcs_net::{self as net, Service};
 use serde::Serialize;
@@ -28,8 +28,10 @@ use super::session::{CanMode, CanUpdatePhase, CanUpdateState, Session};
 
 /// The app descriptor signatures AP_Periph images carry (two byte orders), followed by the
 /// image CRC-64.
-const APP_DESCRIPTORS: [[u8; 8]; 2] = [[0xd7, 0xe4, 0xf7, 0xba, 0xd0, 0x0f, 0x9b, 0xee], [0x40, 0xa2, 0xe4, 0xf1, 0x64, 0x68, 0x91, 0x06]];
-const MANIFEST_URL: &str = "https://firmware.ardupilot.org/manifest.json.gz";
+const APP_DESCRIPTORS: [[u8; 8]; 2] = [
+    [0xd7, 0xe4, 0xf7, 0xba, 0xd0, 0x0f, 0x9b, 0xee],
+    [0x40, 0xa2, 0xe4, 0xf1, 0x64, 0x68, 0x91, 0x06],
+];
 /// Largest image accepted.
 const MAX_IMAGE: u64 = 16 << 20;
 
@@ -42,33 +44,6 @@ pub fn image_crc(image: &[u8]) -> Option<u64> {
         }
     }
     None
-}
-
-fn base64_decode(s: &str) -> Result<Vec<u8>, String> {
-    let val = |c: u8| -> Option<u32> {
-        Some(match c {
-            b'A'..=b'Z' => c - b'A',
-            b'a'..=b'z' => c - b'a' + 26,
-            b'0'..=b'9' => c - b'0' + 52,
-            b'+' | b'-' => 62,
-            b'/' | b'_' => 63,
-            _ => return None,
-        } as u32)
-    };
-    let mut out = Vec::with_capacity(s.len() * 3 / 4);
-    let (mut acc, mut bits) = (0u32, 0);
-    for c in s.bytes() {
-        if c == b'=' || c.is_ascii_whitespace() {
-            continue;
-        }
-        acc = (acc << 6) | val(c).ok_or("bad base64")?;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((acc >> bits) as u8);
-        }
-    }
-    Ok(out)
 }
 
 /// The firmware image in a file: a `.bin` as it is, an `.apj` (JSON, the image zlib-compressed
@@ -84,24 +59,31 @@ pub fn load_image(path: &Path) -> Result<Vec<u8>, String> {
     Ok(data)
 }
 
+/// The image in an `.apj` (shared with flight-controller flashing: `mcs_firmware::apj`).
 pub fn apj_image(data: &[u8]) -> Result<Vec<u8>, String> {
-    let j: serde_json::Value = serde_json::from_slice(data).map_err(|e| format!("not an .apj file ({e})"))?;
-    let b64 = j.get("image").and_then(|v| v.as_str()).ok_or("the .apj has no image")?;
-    let z = base64_decode(b64)?;
-    let mut out = Vec::new();
-    flate2::read::ZlibDecoder::new(&z[..]).take(MAX_IMAGE).read_to_end(&mut out).map_err(|e| format!("the .apj image is damaged ({e})"))?;
-    Ok(out)
+    mcs_firmware::apj::Apj::parse(data).map(|a| a.image)
 }
 
 /// The service a firmware address belongs to: CubePilot's server, else ArduPilot's (the offers
 /// come from [`find_update`]; the gate refuses any other host).
 fn firmware_service(url: &str) -> Service {
-    if net::host_of(url).is_some_and(|h| Service::CubePilotFirmware.info().hosts.contains(&h.as_str())) { Service::CubePilotFirmware } else { Service::ArduPilotFirmware }
+    if net::host_of(url).is_some_and(|h| Service::CubePilotFirmware.info().hosts.contains(&h.as_str())) {
+        Service::CubePilotFirmware
+    } else {
+        Service::ArduPilotFirmware
+    }
 }
 
 pub fn download(url: &str) -> Result<Vec<u8>, String> {
-    let data = net::get(firmware_service(url), url).limit(MAX_IMAGE).bytes().map_err(|e| format!("{url}: {e}"))?;
-    if url.to_ascii_lowercase().ends_with(".apj") { apj_image(&data) } else { Ok(data) }
+    let data = net::get(firmware_service(url), url)
+        .limit(MAX_IMAGE)
+        .bytes()
+        .map_err(|e| format!("{url}: {e}"))?;
+    if url.to_ascii_lowercase().ends_with(".apj") {
+        apj_image(&data)
+    } else {
+        Ok(data)
+    }
 }
 
 /// Published firmware for a node.
@@ -128,121 +110,68 @@ pub struct PeriphBuild {
 }
 
 /// The AP_Periph `.bin` builds of a manifest (`manifest.json`, already unpacked), read as a
-/// stream: the whole manifest is ~90 MB of JSON.
+/// stream (`mcs_firmware::manifest`).
 pub fn periph_builds(json: impl Read) -> Result<Vec<PeriphBuild>, String> {
-    use serde::Deserialize;
-    use serde::de::{self, Deserializer, MapAccess, SeqAccess, Visitor};
-
-    #[derive(Deserialize)]
-    struct Entry {
-        #[serde(default)]
-        vehicletype: String,
-        #[serde(default)]
-        platform: String,
-        #[serde(default, rename = "git-sha")]
-        git_sha: String,
-        #[serde(default)]
-        url: String,
-        #[serde(default)]
-        format: String,
-        #[serde(default, rename = "mav-type")]
-        mav_type: String,
-        #[serde(default, rename = "mav-firmware-version-type")]
-        release: String,
-        #[serde(default, rename = "mav-firmware-version")]
-        version: String,
-    }
-    struct Builds(Vec<PeriphBuild>);
-    impl<'de> Visitor<'de> for Builds {
-        type Value = Vec<PeriphBuild>;
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("a list of firmware")
-        }
-        fn visit_seq<A: SeqAccess<'de>>(mut self, mut seq: A) -> Result<Self::Value, A::Error> {
-            while let Some(e) = seq.next_element::<Entry>()? {
-                if e.vehicletype == "AP_Periph" && e.format == "bin" && e.mav_type == "CAN_PERIPHERAL" {
-                    self.0.push(PeriphBuild { platform: e.platform, git_sha: e.git_sha, url: e.url, version: e.version, release: e.release });
-                }
-            }
-            Ok(self.0)
-        }
-    }
-    struct Firmware;
-    impl<'de> de::DeserializeSeed<'de> for Firmware {
-        type Value = Vec<PeriphBuild>;
-        fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-            d.deserialize_seq(Builds(Vec::new()))
-        }
-    }
-    struct Top;
-    impl<'de> Visitor<'de> for Top {
-        type Value = Vec<PeriphBuild>;
-        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("a firmware manifest")
-        }
-        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
-            let mut out = Vec::new();
-            while let Some(k) = map.next_key::<String>()? {
-                if k == "firmware" {
-                    out = map.next_value_seed(Firmware)?;
-                } else {
-                    map.next_value::<de::IgnoredAny>()?;
-                }
-            }
-            Ok(out)
-        }
-    }
-    let mut d = serde_json::Deserializer::from_reader(std::io::BufReader::new(json));
-    d.deserialize_map(Top).map_err(|e| format!("firmware manifest: {e}"))
+    let mut out = Vec::new();
+    mcs_firmware::manifest::scan(json, &mut |e| keep_periph(e, &mut out))?;
+    Ok(out)
 }
 
-fn cache_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("MCS").join("firmware")
+fn keep_periph(e: mcs_firmware::manifest::Entry, out: &mut Vec<PeriphBuild>) {
+    if e.vehicletype == "AP_Periph" && e.format == "bin" && e.mav_type == "CAN_PERIPHERAL" {
+        out.push(PeriphBuild {
+            platform: e.platform,
+            git_sha: e.git_sha,
+            url: e.url,
+            version: e.version,
+            release: e.release,
+        });
+    }
 }
 
-/// The AP_Periph builds of ArduPilot's manifest: the copy cached today, else downloaded (the
-/// cached copy, however old, when offline).
+/// The AP_Periph builds of ArduPilot's manifest (cached a day; `mcs_firmware::manifest::with_cached`).
 pub fn manifest() -> Result<Vec<PeriphBuild>, String> {
-    let path = cache_dir().join("manifest.json.gz");
-    let fresh = std::fs::metadata(&path).ok().and_then(|m| m.modified().ok()).and_then(|t| SystemTime::now().duration_since(t).ok()).is_some_and(|age| age < Duration::from_secs(86_400));
-    if !fresh {
-        match net::get(Service::ArduPilotFirmware, MANIFEST_URL).limit(64 << 20).bytes() {
-            Ok(gz) => {
-                // Keep it only if it reads (a captive portal page must not replace a good copy).
-                if periph_builds(flate2::read::GzDecoder::new(&gz[..])).is_ok_and(|b| !b.is_empty()) {
-                    let _ = std::fs::create_dir_all(cache_dir());
-                    let tmp = path.with_extension("part");
-                    if std::fs::write(&tmp, &gz).is_ok() {
-                        let _ = std::fs::rename(&tmp, &path);
-                    }
-                }
-            }
-            Err(e) if !path.exists() => return Err(format!("ArduPilot firmware manifest: {e}")),
-            Err(e) => log::warn!("firmware manifest: {e}; using the cached copy"),
-        }
-    }
-    let f = std::fs::File::open(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-    periph_builds(flate2::read::GzDecoder::new(f))
+    mcs_firmware::manifest::with_cached(|list| {
+        let mut out = Vec::new();
+        list.scan(&mut |e| keep_periph(e, &mut out))?;
+        Ok(out)
+    })
 }
 
 /// The AP_Periph build for a node name (its platform ends the name), of release `release`.
 pub fn periph_build_for<'a>(builds: &'a [PeriphBuild], name: &str, release: &str) -> Option<&'a PeriphBuild> {
-    builds.iter().filter(|b| b.release == release && !b.platform.is_empty() && name.ends_with(&b.platform)).max_by_key(|b| b.platform.len())
+    builds
+        .iter()
+        .filter(|b| b.release == release && !b.platform.is_empty() && name.ends_with(&b.platform))
+        .max_by_key(|b| b.platform.len())
 }
 
 /// Published firmware for node `name` (hardware version `hw`, "2.1"), the beta when `beta`.
 pub fn find_update(name: &str, hw: &str, beta: bool) -> Result<Option<CanFirmwareOffer>, String> {
     if name.contains("com.cubepilot.") || name.contains("com.hex.") {
-        let server = if beta { "https://firmware.cubepilot.org/UAVCAN/beta/" } else { "https://firmware.cubepilot.org/UAVCAN/" };
+        let server = if beta {
+            "https://firmware.cubepilot.org/UAVCAN/beta/"
+        } else {
+            "https://firmware.cubepilot.org/UAVCAN/"
+        };
         let hw = hw.parse::<f64>().map(|v| format!("{v:.1}")).unwrap_or_else(|_| hw.to_string());
         let url = format!("{server}{name}/{hw}/firmware.bin");
         if net::exists(Service::CubePilotFirmware, &url).is_ok() {
-            return Ok(Some(CanFirmwareOffer { url, version: if beta { "beta".into() } else { "latest".into() }, source: "CubePilot".into() }));
+            return Ok(Some(CanFirmwareOffer {
+                url,
+                version: if beta { "beta".into() } else { "latest".into() },
+                source: "CubePilot".into(),
+            }));
         }
     }
     let builds = manifest()?;
-    Ok(periph_build_for(&builds, name, if beta { "BETA" } else { "OFFICIAL" })
-        .map(|b| CanFirmwareOffer { url: b.url.clone(), version: b.version.clone(), source: "ArduPilot".into() }))
+    Ok(
+        periph_build_for(&builds, name, if beta { "BETA" } else { "OFFICIAL" }).map(|b| CanFirmwareOffer {
+            url: b.url.clone(),
+            version: b.version.clone(),
+            source: "ArduPilot".into(),
+        }),
+    )
 }
 
 /// Nodes with newer official AP_Periph firmware than they run: node id → version.
@@ -262,7 +191,14 @@ pub fn updates_available(builds: &[PeriphBuild], nodes: &[(u8, String, String, O
 pub fn run(session: &Session, node: u8, image: Arc<Vec<u8>>, label: &str, cancel: &AtomicBool) -> Result<(), String> {
     let total = image.len() as u64;
     let report = |phase: CanUpdatePhase, sent: u64, message: Option<String>| {
-        session.set_update(Some(CanUpdateState { node, file: label.to_string(), phase, sent, total, message }));
+        session.set_update(Some(CanUpdateState {
+            node,
+            file: label.to_string(),
+            phase,
+            sent,
+            total,
+            message,
+        }));
     };
     let fail = |phase: CanUpdatePhase, msg: String| -> Result<(), String> {
         report(phase, 0, Some(msg.clone()));
@@ -272,19 +208,30 @@ pub fn run(session: &Session, node: u8, image: Arc<Vec<u8>>, label: &str, cancel
     if let (Some(a), Some(b)) = (image_crc(&image), node_crc)
         && a == b
     {
-        report(CanUpdatePhase::AlreadyCurrent, total, Some(format!("Node {node} already runs this firmware (CRC {a:016X}).")));
+        report(
+            CanUpdatePhase::AlreadyCurrent,
+            total,
+            Some(format!("Node {node} already runs this firmware (CRC {a:016X}).")),
+        );
         return Ok(());
     }
     session.serve_file("fw.bin", image.clone());
     session.serve_file("fw.bi", image.clone());
     report(CanUpdatePhase::Starting, 0, None);
     if info.mode != CanMode::SoftwareUpdate {
-        let req = Value::record([("source_node_id", Value::UInt(session.local_node() as u64)), ("image_file_remote_path", Value::record([("path", Value::bytes(b"fw.bin"))]))]);
+        let req = Value::record([
+            ("source_node_id", Value::UInt(session.local_node() as u64)),
+            ("image_file_remote_path", Value::record([("path", Value::bytes(b"fw.bin"))])),
+        ]);
         match session.call(node, "uavcan.protocol.file.BeginFirmwareUpdate", &req, Duration::from_secs(1), 5) {
             Ok(r) => {
                 let err = r.get("error").and_then(Value::as_u64).unwrap_or(0);
                 if err != 0 && err != 2 {
-                    let why = r.get("optional_error_message").and_then(Value::as_text).filter(|s| !s.is_empty()).unwrap_or_else(|| format!("error {err}"));
+                    let why = r
+                        .get("optional_error_message")
+                        .and_then(Value::as_text)
+                        .filter(|s| !s.is_empty())
+                        .unwrap_or_else(|| format!("error {err}"));
                     return fail(CanUpdatePhase::Failed, format!("Node {node} refused the update: {why}"));
                 }
             }
@@ -296,7 +243,10 @@ pub fn run(session: &Session, node: u8, image: Arc<Vec<u8>>, label: &str, cancel
     loop {
         std::thread::sleep(Duration::from_millis(100));
         if cancel.load(Ordering::Relaxed) {
-            return fail(CanUpdatePhase::Cancelled, format!("Cancelled. Node {node} may wait in its bootloader: update it again."));
+            return fail(
+                CanUpdatePhase::Cancelled,
+                format!("Cancelled. Node {node} may wait in its bootloader: update it again."),
+            );
         }
         if !session.is_running() {
             return fail(CanUpdatePhase::Failed, "DroneCAN disconnected".into());
@@ -322,7 +272,15 @@ pub fn run(session: &Session, node: u8, image: Arc<Vec<u8>>, label: &str, cancel
                 let back = session.node(node).is_some_and(|(n, _)| n.online && n.mode != CanMode::SoftwareUpdate);
                 if back || t.elapsed() > Duration::from_secs(60) {
                     session.refresh_info(node);
-                    report(CanUpdatePhase::Done, total, Some(if back { format!("Node {node} updated.") } else { format!("Sent; node {node} has not come back yet.") }));
+                    report(
+                        CanUpdatePhase::Done,
+                        total,
+                        Some(if back {
+                            format!("Node {node} updated.")
+                        } else {
+                            format!("Sent; node {node} has not come back yet.")
+                        }),
+                    );
                     return Ok(());
                 }
             }
@@ -375,7 +333,10 @@ mod tests {
         // The longest platform that ends the name wins.
         assert_eq!(periph_build_for(&b, "org.ardupilot.MatekL431-GPS", "OFFICIAL").unwrap().url, "u1");
         assert!(periph_build_for(&b, "org.ardupilot.MatekL431-GPS", "BETA").is_none());
-        let nodes = vec![(10, "org.ardupilot.MatekL431-GPS".to_string(), "1.0".to_string(), Some(0xabcdef01)), (11, "org.ardupilot.MatekL431-GPS".to_string(), String::new(), Some(0x12345678))];
+        let nodes = vec![
+            (10, "org.ardupilot.MatekL431-GPS".to_string(), "1.0".to_string(), Some(0xabcdef01)),
+            (11, "org.ardupilot.MatekL431-GPS".to_string(), String::new(), Some(0x12345678)),
+        ];
         let up = updates_available(&b, &nodes);
         assert_eq!(up.get(&11).map(String::as_str), Some("1.6.0"));
         assert!(!up.contains_key(&10));

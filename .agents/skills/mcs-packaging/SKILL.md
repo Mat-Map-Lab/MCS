@@ -22,8 +22,8 @@ NSIS (`bundle.windows.nsis` in `src-tauri/tauri.conf.json`): install mode `both`
 and terrain data" folder page (after the files are installed: hooks can only add a page at
 `NSIS_HOOK_PREFINISHPAGE`) and records it in SHCTX `Software\MCS` `DataFolder`; written against
 tauri-cli 2.13's installer.nsi. It ships `LICENSE.txt` and
-`THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`), and `convert\mcs-convert.exe`
-(`scripts/build-convert.mjs`, in `beforeBuildCommand`; every OS). **No map tiles or terrain** (user
+`THIRD-PARTY-NOTICES.txt` beside mcs.exe (`bundle.resources`), and the command-line tools in
+`bin\` (`mcs-firmware` skill; every OS). **No map tiles or terrain** (user
 decision). **WebView2 is NOT included** (`webviewInstallMode:
 embedBootstrapper`: setup downloads it if the PC lacks it, needing internet there). Offline installer (`offlineInstaller`, +130 MB): user decided against it
 for now.

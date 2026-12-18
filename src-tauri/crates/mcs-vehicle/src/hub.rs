@@ -96,6 +96,10 @@ pub struct Snapshot {
     /// Changes whenever any telemetry changed; lets the poller skip identical frames.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub version: u64,
+    /// The link the vehicles were heard on (`LinkStatus.link`): until a snapshot of a new link
+    /// arrives, what the UI holds are the old link's vehicles.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub link: u64,
     pub vehicles: Vec<VehicleState>,
     /// Every system / component heard on the link except ground stations, by system id then
     /// component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
@@ -668,7 +672,15 @@ impl Hub {
     /// [`with_steady_link`](Self::with_steady_link) start in between: nothing starts sending
     /// after the hook ran and before the port stops being MAVLink.
     pub fn take_over_link<T>(&self, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
+        self.take_over_link_if(|_| Ok(()), f)
+    }
+
+    /// [`take_over_link`](Self::take_over_link), only if `check` passes: it runs first, with no
+    /// link change possible, before the closing hook (which stops what sends on the link, such as
+    /// the joystick), so a refused takeover leaves the link as it was.
+    pub fn take_over_link_if<T>(&self, check: impl FnOnce(&Hub) -> Result<(), String>, f: impl FnOnce(&Hub) -> Result<T, String>) -> Result<T, String> {
         let _one = self.switching.lock().unwrap_or_else(|e| e.into_inner());
+        check(self)?;
         self.run_closing_hook();
         let out = f(self)?;
         self.disconnect_now();
@@ -834,6 +846,9 @@ impl Hub {
     pub fn snapshot(&self) -> Snapshot {
         let player = self.playback(); // before the vehicles' lock: one lock at a time
         let vehicles = self.shared.vehicles.read().unwrap();
+        // With the vehicles' lock held: they are forgotten after a link closes and before the next
+        // one opens (each a new id), so they are never given the next link's.
+        let link = self.link_id();
         let components = self
             .shared
             .components
@@ -850,6 +865,7 @@ impl Hub {
             .collect();
         Snapshot {
             version: self.shared.version.load(Ordering::Relaxed),
+            link,
             vehicles: vehicles.values().map(|v| self.finish_snapshot(v.snapshot(), player.as_deref())).collect(),
             components,
             playback_ms: player.as_deref().map(Player::now_ms),
@@ -1163,6 +1179,9 @@ impl Hub {
         if armed && command.needs_disarmed() {
             return Err("the vehicle is armed: disarm it first".into());
         }
+        if command == SetupCommand::FlashBootloader && matches!(firmware, Firmware::Px4 | Firmware::Unknown) {
+            return Err("only ArduPilot can update its own bootloader".into());
+        }
         let Some((cmd, p)) = command.command_long() else {
             // RcFast: ArduPilot's RC_CHANNELS stream rate (PX4 streams them already).
             let SetupCommand::RcFast { fast } = command else { unreachable!() };
@@ -1196,7 +1215,12 @@ impl Hub {
             SetupCommand::CompassStart { .. } => self.clear_mag_cal(sysid),
             _ => {}
         }
-        let result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        let mut result = self.command_ack(sysid, cmd, p, command.timeout(), false);
+        // ArduPilot answers the bootloader write only when it is over: "in progress" as the last
+        // word is no result, and the page must not say it is done (the board may still be writing).
+        if command == SetupCommand::FlashBootloader && result.as_deref() == Ok("in progress") {
+            result = Err("it was still writing when MCS stopped waiting: keep the board powered for a minute, then check its messages".into());
+        }
         match (command, &result) {
             (SetupCommand::AccelFull, Err(_)) => set_accel(accel),
             (SetupCommand::AccelPosition { position }, Ok(_)) => {

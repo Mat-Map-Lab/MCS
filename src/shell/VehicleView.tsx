@@ -28,10 +28,11 @@ const MotorTest = lazyRetry(() => import("../vehicle/MotorTest").then((m) => m.M
 const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), loading).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), loading).component;
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), loading).component;
+const InstallFirmware = lazyRetry(() => import("../vehicle/InstallFirmware").then((m) => m.InstallFirmware), loading).component;
 const VehicleFiles = lazyRetry(() => import("../vehicle/VehicleFiles").then((m) => m.VehicleFiles), loading).component;
 
-/** The web demo's mark. `closed` pages are listed, not opened (its pretend plane has no files or
- *  CAN bus); the others open, but their calibrations or motor spins need the desktop app. */
+/** The web demo's mark. `closed` pages are listed, not opened (its pretend plane has no files,
+ *  CAN bus or USB port); the others open, but their calibrations or motor spins need the desktop app. */
 const inDemo = (closed = false) => (DEMO ? { notInDemo: true, closed } : {});
 
 const GROUPS: SetupGroup[] = [
@@ -156,6 +157,15 @@ const GROUPS: SetupGroup[] = [
         description: "Files on the vehicle: logs, scripts, system reports",
         keywords: "download sd card",
         page: () => <VehicleFiles />,
+        ...inDemo(true),
+      },
+      // Last: rarely needed, and the one page that erases the board.
+      {
+        id: "firmware",
+        label: "Install Firmware",
+        description: "ArduPilot's published firmware, or an .apj / .px4 file, onto the flight controller over USB",
+        keywords: "flash bootloader dfu update apj px4",
+        page: () => <InstallFirmware />,
         ...inDemo(true),
       },
     ],

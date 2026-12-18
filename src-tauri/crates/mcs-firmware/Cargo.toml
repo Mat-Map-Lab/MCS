@@ -1,0 +1,36 @@
+[package]
+name = "mcs-firmware"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Mat-Map-Lab/MCS"
+description = "MCS firmware flashing: ArduPilot / PX4 firmware files (.apj, .px4), the boards' USB bootloader protocol, and STM32 DFU for installing a bootloader"
+
+[dependencies]
+# Feature `net`: downloading published firmware (ArduPilot's manifest and builds) through the one
+# gate for outside requests. Off for the mcs-flash command-line tool, which never goes online.
+mcs-net = { path = "../mcs-net", optional = true }
+# STM32 DFU (installing a bootloader): dfu-core parses the DFU descriptors;
+# the DfuSe sequence is in src/dfu.rs (dfu-core's own download can't read the flash back before
+# it leaves DFU). nusb talks to the chip.
+dfu-core = { version = "0.11.1", features = ["std"] }
+flate2 = "1"
+log = "0.4"
+nusb = "0.2.9"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+serialport = "4.10.1"
+# TypeScript types for the UI (src/core/generated, `npm run check:contract`).
+ts-rs = { version = "12", optional = true, features = ["no-serde-warnings"] }
+
+# Windows: the USB devices' own product names of the serial ports (find.rs: a bootloader's ends in "-BL").
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation", "Win32_System_Registry"] }
+
+# Off Windows: the user ID, to read a cached manifest only from a file of the user's own.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[features]
+net = ["dep:mcs-net"]
+ts = ["dep:ts-rs", "mcs-net?/ts"]

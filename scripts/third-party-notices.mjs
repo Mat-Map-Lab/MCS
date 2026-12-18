@@ -13,7 +13,23 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "THIRD-PARTY-NOTICES.txt");
 const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense|copyright)([-._].*)?$/i;
-const OWN = new Set(["mcs", "mcs-util", "mcs-net", "mcs-mission", "mcs-web", "mcs-convert", "mcs-serve", "mcs-vehicle", "mcs-map", "mcs-logic", "mcs-plugin", "mcs-dataflash", "mcs-joystick"]);
+const OWN = new Set([
+  "mcs",
+  "mcs-util",
+  "mcs-net",
+  "mcs-mission",
+  "mcs-web",
+  "mcs-convert",
+  "mcs-serve",
+  "mcs-vehicle",
+  "mcs-map",
+  "mcs-logic",
+  "mcs-plugin",
+  "mcs-dataflash",
+  "mcs-joystick",
+  "mcs-firmware",
+  "mcs-flash",
+]);
 
 const opts = (cwd) => ({ cwd, encoding: "utf8", maxBuffer: 1 << 28 });
 // npm is a .cmd on Windows: run it through the shell (fixed arguments only).
@@ -33,10 +49,13 @@ const TARGETS = ["x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu", "aarch64-
 const cargoDir = path.join(ROOT, "src-tauri");
 const meta = JSON.parse(run("cargo", ["metadata", "--format-version", "1", "--locked"], cargoDir));
 const built = new Set(
-  TARGETS.flatMap((t) =>
-    run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", "--workspace"], cargoDir).split("\n"),
-  )
-    .map((l) => l.replace(/ \(\*\)$/, "").replace(/ \(.*\)$/, "").trim())
+  TARGETS.flatMap((t) => run("cargo", ["tree", "--locked", "-e", "normal", "--target", t, "--prefix", "none", "--workspace"], cargoDir).split("\n"))
+    .map((l) =>
+      l
+        .replace(/ \(\*\)$/, "")
+        .replace(/ \(.*\)$/, "")
+        .trim(),
+    )
     .filter(Boolean),
 );
 const rust = meta.packages
@@ -95,7 +114,9 @@ const vendored = VENDORED.map(({ name, dir }) => {
   };
 });
 
-const all = [...rust, ...npmPkgs.values(), ...vendored].sort((a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version));
+const all = [...rust, ...npmPkgs.values(), ...vendored].sort(
+  (a, b) => a.eco.localeCompare(b.eco) || a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
+);
 
 // Identical license texts are printed once.
 const texts = new Map();
@@ -145,6 +166,8 @@ if (process.argv.includes("--check")) {
   console.log("THIRD-PARTY-NOTICES.txt is up to date");
 } else {
   fs.writeFileSync(OUT, result);
-  console.log(`${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`);
+  console.log(
+    `${all.length} packages (${rust.length} Rust, ${npmPkgs.size} npm, ${vendored.length} vendored), ${texts.size} distinct license texts, ${missing.length} without a license file`,
+  );
 }
 for (const p of missing) console.log(`  no license file: ${p.name} ${p.version} (${p.license})`);
