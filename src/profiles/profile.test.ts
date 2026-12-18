@@ -177,6 +177,7 @@ describe("every setting has a place", () => {
       "quick.columns",
       "quick.fields",
       "quick.rows",
+      "quick.textScale",
       "screens.v1",
       "setup.accel.autoContinue",
       "setup.battery.cells.v1",
@@ -711,10 +712,12 @@ describe("profiles from another version", () => {
       "quick.columns",
       "quick.rows",
       "quick.colors",
+      "quick.textScale",
       "quick.fields@quick~a1",
       "quick.columns@quick~a1",
       "quick.rows@quick~a1",
       "quick.colors@quick~a1",
+      "quick.textScale@quick~a1",
     ]);
     expect(part("hud").knows).toContain("hud.aoaZones.v1");
     expect(part("hud").knowsItems?.["hud.layout.v1"]).toContain("roll");
