@@ -20,4 +20,10 @@ link: number, vehicles: Array<VehicleState>,
  * component id: the connection bar's vehicle list (an autopilot, its ADS-B receiver, a
  * MAVLink radio such as mLRS…), whose parameters VEHICLE can read.
  */
-components: Array<LinkComponent>, };
+components: Array<LinkComponent>, 
+/**
+ * While a log plays: the moment shown, ms after the log's start (the player's position, as
+ * `PlaybackStatus::position` but read with this snapshot: the flight track times its points
+ * by it, so a seek back takes off only what came after). None on a live link.
+ */
+playbackMs: number | null, };

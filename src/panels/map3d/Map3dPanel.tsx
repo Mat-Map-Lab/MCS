@@ -4,7 +4,7 @@
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
-// (motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
+// (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
@@ -27,13 +27,14 @@ import { syncTerrainOverlay } from "../map/terrainOverlay";
 import { CursorWrap } from "../map/dragWrap";
 import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
-import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
+import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
-import { Motion, type Pose } from "./motion";
+import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
-import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
+import { LAYER_3D, TerrainFollower, reliefRamp, retryWhile } from "./terrain3d";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
@@ -58,7 +59,6 @@ const ORBIT_CLEAR_M = 25;
 /** A double-click is on the terrain when the point found under it projects back this close. */
 const PICK_PX = 3;
 const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
-const TRAIL_STEP_M = 5;
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -272,13 +272,24 @@ export function Map3dPanel() {
       },
     });
 
-    let lastTrail: Point3 | null = null;
-    /** Another vehicle or link, or none (disconnected): the old one is no longer drawn, and a new
-     *  one only once its own position comes, its trail on its own. */
+    /** The vehicle followed (its trail is its flight track: the Flight Map's, at its altitudes). */
+    let sysid: number | null = null;
+    let trailOf = "";
+    const syncTrail = () => {
+      const key = `${sysid}#${trackStore.version()}`;
+      if (key === trailOf) return;
+      trailOf = key;
+      scene.trail = sysid === null ? [] : trackStore.points3d(sysid);
+    };
+    /** How fast the log time runs while one plays (the smoothing carries the vehicle on at that
+     *  pace: at 50× it moves 50 times as far between two samples); 0 paused, 1 live. */
+    const syncRate = () => motion.setRate(playbackRate(), performance.now());
+    /** Another vehicle or link, or none (disconnected, or a log restarting at a seek): the old one
+     *  is no longer drawn, and a new one only once its own position comes. Its trail stays (the
+     *  flight track knows what of it a seek keeps). */
     const reset = () => {
       motion = new Motion();
-      lastTrail = null;
-      scene.trail = [];
+      syncRate();
       scene.pose = null;
       setHasPose(false);
       // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
@@ -291,29 +302,21 @@ export function Map3dPanel() {
       if (!v) return;
       const now = performance.now();
       motion.update(v, now);
-      if (v.hasPosition) {
-        const p: Point3 = [v.lon, v.lat, v.altMsl];
-        if (!lastTrail || distM([p[1], p[0]], [lastTrail[1], lastTrail[0]]) > TRAIL_STEP_M || Math.abs(p[2] - lastTrail[2]) > TRAIL_STEP_M) {
-          scene.trail.push(p);
-          const max = trackLength();
-          if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
-          lastTrail = p;
-        }
-      }
+      sysid = v.sysid;
+      syncTrail();
     };
     const unsub = vehicleStore.subscribe(onVehicle);
-    // Clear track (on either map) and a shorter track length apply to the trail at once.
-    const unsubClear = trackStore.onClear(() => {
-      lastTrail = null;
-      scene.trail = [];
+    // Clear track (on either map) and a shorter track length show at once, even paused.
+    const redrawTrail = () => {
+      syncTrail();
       map.triggerRepaint();
-    });
-    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, () => {
-      const max = trackLength();
-      if (scene.trail.length > max) scene.trail.splice(0, scene.trail.length - max);
-      map.triggerRepaint();
-    });
+    };
+    const unsubClear = trackStore.onClear(redrawTrail);
+    const unsubLength = subscribeSetting(TRACK_LENGTH_KEY, redrawTrail);
     const unsubLink = linkStore.subscribe(onVehicle);
+    // A seek back trims the track, Clear track empties it: drawn as it is now.
+    const unsubTrack = snapshotStore.subscribe(syncTrail);
+    const unsubRate = tlogStore.subscribe(syncRate);
     onVehicle();
 
     // Orbit's own input: MapLibre's handlers turn around its center at sea level, far below the
@@ -465,6 +468,8 @@ export function Map3dPanel() {
       stopTiles();
       unsub();
       unsubLink();
+      unsubTrack();
+      unsubRate();
       unsubClear();
       unsubLength();
       ro.disconnect();

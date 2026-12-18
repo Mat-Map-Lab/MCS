@@ -109,7 +109,14 @@ describe("the web demo's pages it can't run", () => {
 
   it("modules that need the desktop app show a panel saying so; the others are themselves", async () => {
     const { MODULES } = await import("../panels/registry");
-    expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual(["tlog", "linkStats", "logicControls", "joystick", "mavlinkInspector"]);
+    expect(MODULES.filter((m) => m.notInDemo).map((m) => m.id)).toEqual([
+      "tlog",
+      "playbackGraph",
+      "linkStats",
+      "logicControls",
+      "joystick",
+      "mavlinkInspector",
+    ]);
     for (const m of MODULES.filter((m) => m.notInDemo)) {
       const { unmount } = render(<m.component />);
       expect(screen.getByText(m.title)).toBeInTheDocument();

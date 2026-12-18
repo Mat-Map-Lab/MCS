@@ -11,7 +11,13 @@ import { ClearTrackTool, TrackLengthOption } from "./TrackControls";
 /** Positions about 11 m apart heading north (each a new track point). */
 const fly = (n: number, from = 0) => {
   for (let i = from; i < from + n; i++) {
-    snapshotStore.set({ version: i, link: 1, components: [], vehicles: [{ sysid: 1, hasPosition: true, lat: 41.87 + i * 1e-4, lon: -87.61 } as VehicleState] });
+    snapshotStore.set({
+      version: i,
+      link: 1,
+      components: [],
+      playbackMs: null,
+      vehicles: [{ sysid: 1, hasPosition: true, lat: 41.87 + i * 1e-4, lon: -87.61 } as VehicleState],
+    });
   }
 };
 
@@ -25,7 +31,7 @@ describe("flight track", () => {
   it("keeps at most the chosen number of points, the newest", () => {
     setSetting(TRACK_LENGTH_KEY, 200);
     fly(250);
-    const t = trackStore.all().get(1)!;
+    const t = trackStore.points(1).flat();
     expect(t.length).toBe(200);
     expect(t[t.length - 1][1]).toBeCloseTo(41.87 + 249e-4, 6);
   });
@@ -35,7 +41,7 @@ describe("flight track", () => {
     fly(300);
     const before = trackStore.version();
     setSetting(TRACK_LENGTH_KEY, 200);
-    expect(trackStore.all().get(1)!.length).toBe(200);
+    expect(trackStore.count(1)).toBe(200);
     expect(trackStore.version()).not.toBe(before);
   });
 
@@ -45,7 +51,7 @@ describe("flight track", () => {
     const off = trackStore.onClear(() => told++);
     render(<ClearTrackTool />);
     fireEvent.click(screen.getByRole("button", { name: "Clear track" }));
-    expect(trackStore.all().size).toBe(0);
+    expect(trackStore.size()).toBe(0);
     expect(told).toBe(1);
     off();
   });

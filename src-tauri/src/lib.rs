@@ -508,12 +508,20 @@ fn spawn_telemetry_pump<R: Runtime>(app: AppHandle<R>, hub: Arc<Hub>, keep_awake
             let mut tlog_events = tlog::TlogEvents::default();
             loop {
                 let started = Instant::now();
-                if let Some(state) = tlog_events.next(tlog::state(&hub)) {
+                // The playback looked at before and after the snapshot, and sent before it: a
+                // snapshot is sent only when no seek finished meanwhile (the player moves the
+                // epoch between clearing the old moment and showing the new one), so the UI
+                // always knows which run of the log it is of (a seek never joins the flight
+                // track to where the vehicle was before it). Otherwise it goes next time.
+                let before = tlog::state(&hub);
+                let snap = hub.snapshot();
+                let after = tlog::state(&hub);
+                let one_run = tlog::same_run(&before, &after);
+                if let Some(state) = tlog_events.next(after) {
                     emit_ui(&app, state);
                 }
-                let snap = hub.snapshot();
                 keep_awake.update(snap.vehicles.iter().any(|v| v.connected));
-                if snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500) {
+                if one_run && (snap.version != last_version || last_sent.elapsed() > Duration::from_millis(500)) {
                     last_version = snap.version;
                     last_sent = Instant::now();
                     emit_ui(&app, snap);
