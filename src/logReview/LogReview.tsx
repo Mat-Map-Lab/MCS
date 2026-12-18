@@ -9,9 +9,10 @@
 import { type FunctionComponent, useEffect, useMemo, useRef, useState } from "react";
 import type { DockviewApi } from "dockview-react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { getSetting, setSetting, useSetting } from "../core/settings";
+import { getSetting, useSetting } from "../core/settings";
 import { useStore } from "../core/store";
-import { tlogFolderStore } from "../core/tlog";
+import { tlogFolderStore, tlogStore } from "../core/tlog";
+import { LAST_LOG_DIR_KEY, dirOf, pickLog } from "../core/logPicker";
 import { lazyRetry } from "../core/lazyRetry";
 import type { PanelDef } from "../panels/registry";
 import { useLineColors } from "../panels/tuning/LivePlot";
@@ -42,7 +43,7 @@ import {
   missionItemLabel,
   missionVerb,
   modeAt,
-  openLog,
+  openLogForBoth,
   plotStore,
   RECENT_KEY,
   removePlot,
@@ -57,17 +58,14 @@ import {
   viewStore,
   zoomAt,
 } from "./reviewStore";
+import { playbackHere } from "./timeline";
 import "./logReview.css";
 
 // MapLibre is large: loaded when the map is first shown.
 const LogMap = lazyRetry(() => import("./LogMap").then((m) => m.LogMap), <div className="panel-empty">Loading map…</div>).component;
 
-const LAST_DIR_KEY = "logReview.lastDir";
-
 /** Bytes skipped worth a warning. */
 const SKIPPED_WARN = 4096;
-
-const dirOf = (p: string) => p.replace(/[\\/][^\\/]*$/, "");
 
 /** Ask for a file: its path, or null. */
 async function pickFile(title: string, filters: { name: string; extensions: string[] }[], defaultPath: string | undefined): Promise<string | null> {
@@ -75,20 +73,10 @@ async function pickFile(title: string, filters: { name: string; extensions: stri
   return typeof path === "string" ? path : null;
 }
 
-/** Open a log picked (starting where the last one was). */
+/** Open a log picked (starting where the last one was, here or on Log Playback). */
 export async function pickAndOpenLog() {
-  const path = await pickFile(
-    "Open a flight log",
-    [
-      { name: "Flight logs (.bin, .tlog)", extensions: ["bin", "tlog"] },
-      { name: "Onboard logs (.bin)", extensions: ["bin"] },
-      { name: "Telemetry logs (.tlog)", extensions: ["tlog"] },
-    ],
-    getSetting<string | undefined>(LAST_DIR_KEY, undefined),
-  );
-  if (!path) return;
-  setSetting(LAST_DIR_KEY, dirOf(path));
-  await openLog(path);
+  const path = await pickLog();
+  if (path) await openLogForBoth(path);
 }
 
 /** Link a .tlog picked (starting in the telemetry log folder) to the open .bin. */
@@ -97,7 +85,7 @@ async function pickAndLinkTlog() {
   const path = await pickFile(
     "Link the telemetry log (.tlog) of the same flight",
     [{ name: "Telemetry logs (.tlog)", extensions: ["tlog"] }],
-    found ? dirOf(found) : (tlogFolderStore.get()?.dir ?? getSetting<string | undefined>(LAST_DIR_KEY, undefined)),
+    found ? dirOf(found) : (tlogFolderStore.get()?.dir ?? getSetting<string | undefined>(LAST_LOG_DIR_KEY, undefined)),
   );
   if (path) await linkTlog(path);
 }
@@ -256,13 +244,15 @@ function LogInfo() {
 }
 
 /** The time shown and the zoom buttons. */
-function GraphBar() {
+export function GraphBar() {
   const view = useStore(viewStore);
   const at = useStore(cursorStore);
   const { summary } = useStore(docStore);
   const [mission, setMission] = useSetting(MISSION_KEY, true);
   const [messages, setMessages] = useSetting(MESSAGES_KEY, true);
   const [levels] = useSetting(LEVELS_KEY, ALL_LEVELS);
+  // This log is the one in Log Playback: the graph is its timeline.
+  const timeline = !!playbackHere(summary, useStore(tlogStore).playback);
   const mode = at === null ? null : modeAt(summary, at);
   // A waypoint or message line under the pointer (within about 1/150 of the graph).
   const near = (view.to - view.from) / 150;
@@ -288,7 +278,7 @@ function GraphBar() {
           <input type="checkbox" checked={messages} onChange={(e) => setMessages(e.target.checked)} /> Messages
         </label>
       )}
-      <span className="log-graph-help">Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all</span>
+      <span className="log-graph-help">{timeline ? "Click: play from there · " : ""}Drag: select · Shift+drag: pan · Wheel: zoom · Double-click: all</span>
       <button onClick={() => zoomAt((view.from + view.to) / 2, 2)} title="Show twice as much">
         Zoom out
       </button>
@@ -300,7 +290,7 @@ function GraphBar() {
 }
 
 /** Each plotted field: its color, axis (click to move it to the other), value at the cursor. */
-function LogLegend() {
+export function LogLegend() {
   const plotted = useStore(plotStore);
   const series = useStore(seriesStore);
   const at = useStore(cursorStore);
@@ -481,7 +471,7 @@ function RecentList() {
       <h4>Recent</h4>
       {recent.map((p) => (
         <div key={p} className="log-recent-row">
-          <button className="log-recent-open" onClick={() => openLog(p)} disabled={!!doc.opening} title={p}>
+          <button className="log-recent-open" onClick={() => openLogForBoth(p)} disabled={!!doc.opening} title={p}>
             <span className="log-recent-kind">{p.toLowerCase().endsWith(".tlog") ? ".tlog" : ".bin"}</span>
             <b>{fileName(p)}</b>
             <span className="log-recent-dir">{dirOf(p)}</span>
@@ -505,7 +495,7 @@ function RecentMenu() {
       className="log-recent-menu"
       value=""
       disabled={!!doc.opening}
-      onChange={(e) => e.target.value && openLog(e.target.value)}
+      onChange={(e) => e.target.value && openLogForBoth(e.target.value)}
       aria-label="Open a recent log"
       title="Open a recent log"
     >

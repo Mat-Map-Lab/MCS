@@ -8,6 +8,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
@@ -234,7 +235,10 @@ export function MapPanel() {
         seen.add(v.sysid);
         const isSel = v.sysid === selected;
         let motion = motions.get(v.sysid);
-        if (!motion) motions.set(v.sysid, (motion = new Motion()));
+        if (!motion) {
+          motions.set(v.sysid, (motion = new Motion()));
+          motion.setRate(playbackRate(), now);
+        }
         motion.update(v, now);
         let tb = bearings.get(v.sysid);
         if (!tb) bearings.set(v.sysid, (tb = new TargetBearing()));
@@ -303,9 +307,8 @@ export function MapPanel() {
       if (!ready || trackStore.version() === lastTrackVersion || now - lastTrackPush <= 250) return;
       lastTrackVersion = trackStore.version();
       lastTrackPush = now;
-      const features: Feature[] = [...trackStore.all().values()]
-        .filter((pts) => pts.length > 1)
-        .map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
+      // One line per segment (a seek forward in a log starts another, never joined to the last).
+      const features: Feature[] = trackStore.lines().map((pts) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts } }));
       (map.getSource("track") as GeoJSONSource).setData({ type: "FeatureCollection", features });
     };
 
@@ -350,6 +353,11 @@ export function MapPanel() {
       snapshotStore.subscribe(() => (dirty = true)),
       selectedSysidStore.subscribe(() => (dirty = true)),
       vehicleMissionStore.subscribe(() => (dirty = true)),
+      // A log played fast carries the vehicles on at its pace; paused, they stay where drawn.
+      tlogStore.subscribe(() => {
+        const now = performance.now();
+        for (const m of motions.values()) m.setRate(playbackRate(), now);
+      }),
     ];
 
     return () => {

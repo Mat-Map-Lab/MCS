@@ -94,6 +94,30 @@ describe("Motion", () => {
     m.update(state({ lat: 37 }), 250);
     expect(m.at(250)!.lat).toBeCloseTo(37, 9);
   });
+
+  it("a log played fast: carried on at its pace, a correction faded as fast", () => {
+    const m = new Motion();
+    m.setRate(25, 0);
+    m.update(state({}), 0);
+    // 10 m/s north, 25 s of flight a second: 40 ms later it has flown 10 m.
+    expect((m.at(40)!.lat - 36) * 111_320).toBeCloseTo(10, 3);
+    // The next sample (40 ms later, 10 m on, turned east): followed within a few frames, not
+    // 300 ms (by then, at 25×, the vehicle is 7.5 s further on).
+    m.update(state({ lat: 36 + 10 / 111_320, velocityNed: [0, 10, 0] }), 40);
+    const p = m.at(60)!;
+    expect((p.lat - 36) * 111_320).toBeCloseTo(10, 3);
+    expect((p.lon + 112) * 111_320 * Math.cos(36 * (Math.PI / 180))).toBeCloseTo(5, 1);
+  });
+
+  it("paused, the vehicle stays where it was drawn (not pulled back, not carried on)", () => {
+    const m = new Motion();
+    m.update(state({}), 0);
+    m.setRate(0, 500); // carried 5 m on by then
+    expect((m.at(500)!.lat - 36) * 111_320).toBeCloseTo(5, 3);
+    expect((m.at(3000)!.lat - 36) * 111_320).toBeCloseTo(5, 3);
+    m.setRate(1, 3000); // playing again: on from there
+    expect((m.at(3200)!.lat - 36) * 111_320).toBeCloseTo(7, 3);
+  });
 });
 
 describe("TargetBearing", () => {

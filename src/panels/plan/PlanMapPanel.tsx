@@ -14,6 +14,7 @@ import { PHONE } from "../../core/platform";
 import { getSetting, useSetting } from "../../core/settings";
 import { useStore, useThrottledStore } from "../../core/store";
 import { vehicleStore } from "../../core/telemetry";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import type { MissionItem, MissionKind } from "../../core/types";
 import { isPositional, setField } from "../../mission/catalog";
 import { fenceShapes } from "../../mission/fence";
@@ -575,6 +576,7 @@ export function PlanMapPanel() {
       // Another vehicle selected: its own motion, not a fade from the last one's.
       if (v.sysid !== motionSysid) {
         motion = new Motion();
+        motion.setRate(playbackRate(), performance.now());
         motionSysid = v.sysid;
       }
       motion.update(v, performance.now());
@@ -589,11 +591,14 @@ export function PlanMapPanel() {
       }
       if (!raf) raf = requestAnimationFrame(placeVehicle);
     });
+    // A log played fast carries the vehicle on at its pace; paused, it stays where drawn.
+    const unsubRate = tlogStore.subscribe(() => motion.setRate(playbackRate(), performance.now()));
 
     return () => {
       unsubs.forEach((u) => u());
       cursorMarker.remove();
       unsubVehicle();
+      unsubRate();
       cancelAnimationFrame(raf);
       overlay.remove();
       fenceOverlay.remove();
