@@ -34,7 +34,7 @@ import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, reliefRamp, retryWhile } from "./terrain3d";
-import { tlogStore } from "../../core/tlog";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
 
@@ -283,10 +283,7 @@ export function Map3dPanel() {
     };
     /** How fast the log time runs while one plays (the smoothing carries the vehicle on at that
      *  pace: at 50× it moves 50 times as far between two samples); 0 paused, 1 live. */
-    const syncRate = () => {
-      const p = tlogStore.get().playback;
-      motion.setRate(p ? (p.playing ? p.speed : 0) : 1, performance.now());
-    };
+    const syncRate = () => motion.setRate(playbackRate(), performance.now());
     /** Another vehicle or link, or none (disconnected, or a log restarting at a seek): the old one
      *  is no longer drawn, and a new one only once its own position comes. Its trail stays (the
      *  flight track knows what of it a seek keeps). */

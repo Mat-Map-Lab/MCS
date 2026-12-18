@@ -8,6 +8,7 @@ import type { Feature, FeatureCollection } from "geojson";
 import { setSetting, useSetting } from "../../core/settings";
 import { formatPosition, positionTitle, useCoordFormat } from "../../core/coords";
 import { selectedSysidStore, snapshotStore } from "../../core/telemetry";
+import { playbackRate, tlogStore } from "../../core/tlog";
 import type { VehicleState } from "../../core/types";
 import { wrapLon } from "../../mission/greatCircle";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
@@ -234,7 +235,10 @@ export function MapPanel() {
         seen.add(v.sysid);
         const isSel = v.sysid === selected;
         let motion = motions.get(v.sysid);
-        if (!motion) motions.set(v.sysid, (motion = new Motion()));
+        if (!motion) {
+          motions.set(v.sysid, (motion = new Motion()));
+          motion.setRate(playbackRate(), now);
+        }
         motion.update(v, now);
         let tb = bearings.get(v.sysid);
         if (!tb) bearings.set(v.sysid, (tb = new TargetBearing()));
@@ -349,6 +353,11 @@ export function MapPanel() {
       snapshotStore.subscribe(() => (dirty = true)),
       selectedSysidStore.subscribe(() => (dirty = true)),
       vehicleMissionStore.subscribe(() => (dirty = true)),
+      // A log played fast carries the vehicles on at its pace; paused, they stay where drawn.
+      tlogStore.subscribe(() => {
+        const now = performance.now();
+        for (const m of motions.values()) m.setRate(playbackRate(), now);
+      }),
     ];
 
     return () => {

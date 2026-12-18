@@ -41,6 +41,13 @@ export const tlogFolderStore = createStore<TlogFolderInfo | null>(null);
 /** Playback speeds offered. */
 export const PLAYBACK_SPEEDS = [0.25, 0.5, 1, 2, 5, 10, 25, 50];
 
+/** How fast the vehicle's time runs against the clock (the maps' smoothing, Motion.setRate):
+ *  the playback speed while a log plays, 0 paused, 1 live. */
+export function playbackRate(): number {
+  const p = tlogStore.get().playback;
+  return p ? (p.playing ? p.speed : 0) : 1;
+}
+
 export const tlogRecordSetting = () => getSetting(TLOG_RECORD_KEY, TLOG_RECORD_DEFAULT);
 export const tlogDirSetting = () => getSetting(TLOG_DIR_KEY, "");
 
