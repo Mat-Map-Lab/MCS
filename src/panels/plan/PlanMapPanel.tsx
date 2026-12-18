@@ -115,6 +115,7 @@ import {
 } from "../../mission/surveyStore";
 import { SurveyOverlay } from "../map/surveyOverlay";
 import { vehicleSvg } from "../map/vehicleIcon";
+import { Motion } from "../map/motion";
 import { type CursorPos, CursorReadout } from "../map/CursorReadout";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "../map/JumpTo";
 import { type AreaTool, AreaSelect, type Pt, pointInPolygon } from "../map/areaSelect";
@@ -547,9 +548,23 @@ export function PlanMapPanel() {
     m.on("mouseout", () => m.getContainer().classList.remove("over-leg"));
     m.on("movestart", () => setMenu(null));
 
-    // Live vehicle position, as on Mission Planner's plan screen.
+    // Live vehicle position, as on Mission Planner's plan screen; moved every frame, smoothed
+    // between telemetry messages as on the Flight Map (motion.ts).
     let vehicleMarker: Marker | null = null;
     let vehicleKey = "";
+    let motion = new Motion();
+    let motionSysid = -1;
+    let shown = "";
+    let raf = 0;
+    const placeVehicle = () => {
+      raf = vehicleMarker ? requestAnimationFrame(placeVehicle) : 0;
+      const pose = motion.at(performance.now());
+      if (!vehicleMarker || !pose) return;
+      const at = `${pose.lon},${pose.lat},${pose.yaw}`;
+      if (at === shown) return;
+      shown = at;
+      vehicleMarker.setLngLat([pose.lon, pose.lat]).setRotation(pose.yaw);
+    };
     const unsubVehicle = vehicleStore.subscribe(() => {
       const v = vehicleStore.get();
       if (!v?.hasPosition) {
@@ -557,6 +572,12 @@ export function PlanMapPanel() {
         vehicleMarker = null;
         return;
       }
+      // Another vehicle selected: its own motion, not a fade from the last one's.
+      if (v.sysid !== motionSysid) {
+        motion = new Motion();
+        motionSysid = v.sysid;
+      }
+      motion.update(v, performance.now());
       if (!vehicleMarker || vehicleKey !== v.vehicleClass) {
         vehicleMarker?.remove();
         const el = document.createElement("div");
@@ -564,14 +585,16 @@ export function PlanMapPanel() {
         el.innerHTML = vehicleSvg(v.vehicleClass, "#ff2020");
         vehicleMarker = new Marker({ element: el, rotationAlignment: "map" }).setLngLat([v.lon, v.lat]).addTo(m);
         vehicleKey = v.vehicleClass;
+        shown = "";
       }
-      vehicleMarker.setLngLat([v.lon, v.lat]).setRotation(v.heading);
+      if (!raf) raf = requestAnimationFrame(placeVehicle);
     });
 
     return () => {
       unsubs.forEach((u) => u());
       cursorMarker.remove();
       unsubVehicle();
+      cancelAnimationFrame(raf);
       overlay.remove();
       fenceOverlay.remove();
       overlayLayer.remove();

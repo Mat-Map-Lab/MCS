@@ -6,7 +6,7 @@
 import { type CustomLayerInterface, type CustomRenderMethodInput, type Map as MlMap, MercatorCoordinate } from "maplibre-gl";
 import type { VehicleClass } from "../../core/types";
 import { vehicleModel } from "./models3d";
-import type { Pose } from "./motion";
+import type { Pose } from "../map/motion";
 import { project } from "./waypoints3d";
 
 /** lon, lat, m AMSL */
