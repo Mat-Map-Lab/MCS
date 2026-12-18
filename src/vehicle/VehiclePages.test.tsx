@@ -298,6 +298,34 @@ describe("Radio Calibration page", () => {
     render(<RadioCalibration />);
     await waitFor(() => expect(document.querySelector(".radio-modes li.active .radio-mode-n")?.textContent).toBe("4"));
   });
+
+  it("lists each flight mode and channel option with its number beside its name", async () => {
+    const doc = (vs: [number, string][]): ParamMeta => ({
+      displayName: "",
+      description: "",
+      units: "",
+      range: null,
+      increment: null,
+      values: vs,
+      bitmask: [],
+      readOnly: false,
+      rebootRequired: false,
+      user: "Standard",
+    });
+    const modes = doc([
+      [0, "Stabilize"],
+      [5, "Loiter"],
+      [6, "RTL"],
+    ]);
+    const meta: Record<string, ParamMeta> = { RC6_OPTION: doc([[0, "Do Nothing"]]) };
+    for (let n = 1; n <= 6; n++) meta[`FLTMODE${n}`] = modes;
+    await start(params, rc(1500, 1500, 1000, 1500, 1300, 1500), meta);
+    const { RadioCalibration } = await import("./RadioCalibration");
+    render(<RadioCalibration />);
+    const mode1 = await waitFor(() => screen.getByLabelText("FLTMODE1"));
+    expect(within(mode1).getByRole("option", { name: "Loiter - 5" })).toBeInTheDocument();
+    expect(within(screen.getByLabelText("RC6_OPTION")).getByRole("option", { name: "Do Nothing - 0" })).toBeInTheDocument();
+  });
 });
 
 describe("Battery Monitor page", () => {

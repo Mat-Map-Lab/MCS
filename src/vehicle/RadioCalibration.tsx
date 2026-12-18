@@ -397,7 +397,7 @@ function ChannelRow(props: {
             Mode switch
           </span>
         ) : (
-          <ParamField name={`RC${ch}_OPTION`} st={st} w={w} />
+          <ParamField name={`RC${ch}_OPTION`} st={st} w={w} showValue />
         )}
       </td>
       <td>
@@ -495,7 +495,7 @@ function ModeSwitch(props: { st: SetupState; w: ParamWriter; channel: string; sl
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <li key={n} className={slot === n ? "active" : ""}>
             <span className="radio-mode-n">{n}</span>
-            <ParamField name={props.slotParam(n)} st={st} w={w} />
+            <ParamField name={props.slotParam(n)} st={st} w={w} showValue />
             <span className="muted small">{["≤1230", "1231-1360", "1361-1490", "1491-1620", "1621-1749", "≥1750"][n - 1]}</span>
           </li>
         ))}
