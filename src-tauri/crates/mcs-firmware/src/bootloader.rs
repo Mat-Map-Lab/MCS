@@ -320,6 +320,11 @@ pub fn check_fit(apj: &Apj, board: &BoardInfo) -> Result<(), String> {
     if apj.extf_image.is_some() {
         return Err("This firmware has an image for the board's external flash; MCS cannot flash those yet.".into());
     }
+    // The first word is the application's vector (its stack pointer): erased flash there is no
+    // firmware the bootloader can start, though its CRC would match after the erase.
+    if apj.image.len() < 4 || apj.image[..4] == [0xFF; 4] {
+        return Err("This firmware's image does not start with a program (its first word is empty).".into());
+    }
     let size = padded_image(&apj.image).len();
     if size as u64 > board.flash_size as u64 {
         return Err(format!(

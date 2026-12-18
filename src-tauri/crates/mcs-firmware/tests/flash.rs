@@ -84,6 +84,14 @@ fn refuses_before_erasing() {
             },
             "external flash",
         ),
+        (
+            Box::new(|_| {}),
+            Apj {
+                image: vec![0xFF; 4096],
+                ..apj(BOARD, 4096)
+            },
+            "first word is empty",
+        ),
     ];
     for (setup, file, why) in cases {
         let mut fake = FakeBootloader::new(BOARD, FLASH);

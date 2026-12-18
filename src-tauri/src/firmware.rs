@@ -276,6 +276,18 @@ pub(crate) async fn firmware_flash(
             }
         })?),
     };
+    // The restart keeps the board in its bootloader until it is flashed, and MCS flashes over the
+    // board's own USB port: never over a telemetry radio (a USB-serial adapter), whose vehicle may
+    // be far away, nor a port that cannot be shown to be a board's USB port.
+    if let Some(r) = &restart {
+        let port = r.port.clone();
+        let ports = tauri::async_runtime::spawn_blocking(find::ports).await.map_err(|e| e.to_string())?;
+        let found = ports
+            .map_err(|e| format!("MCS {e}. Nothing was written."))?
+            .into_iter()
+            .find(|p| p.name == port);
+        usb_port_check(&port, found.as_ref())?;
+    }
     let (source, label) = match (path, build) {
         (Some(path), None) => {
             let p = path.clone();
@@ -361,6 +373,21 @@ fn vehicle_ready(hub: &Hub, sysid: u8) -> Result<(), String> {
 }
 
 /// The connected vehicle to restart into its bootloader, as checked when the update started.
+/// Whether the vehicle's serial port `name` (`port` as listed now) is a board's own USB port, the
+/// only kind firmware is loaded over after restarting the vehicle into its bootloader.
+fn usb_port_check(name: &str, port: Option<&find::Port>) -> Result<(), String> {
+    const CONNECT: &str =
+        "Firmware is loaded over the board's USB cable: connect to the vehicle over USB, or disconnect and plug the board in. Nothing was written.";
+    match port {
+        Some(p) if p.behind_usb_serial_bridge() => Err(format!(
+            "{name} is a USB-serial adapter (a telemetry radio, most likely), not the board's own USB port. {CONNECT}"
+        )),
+        Some(p) if p.vid.is_some() => Ok(()),
+        Some(_) => Err(format!("{name} is not a USB port. {CONNECT}")),
+        None => Err(format!("{name} is no longer there. {CONNECT}")),
+    }
+}
+
 struct Restart {
     sysid: u8,
     /// Its serial port.
@@ -440,7 +467,7 @@ fn run(
         if !scan || p.behind_usb_serial_bridge() {
             return false;
         }
-        match usb_autopilot::restart_into_bootloader(&p.name, LISTEN) {
+        match usb_autopilot::restart_into_bootloader(&p.name, LISTEN, cancel) {
             Ok(Found::Restarted { sysid, .. }) => {
                 log::info!("firmware: restarting the autopilot on {} (system id {sysid}) into its bootloader", p.name);
                 set(&|s| {
@@ -638,4 +665,23 @@ pub(crate) async fn firmware_state(host: State<'_, Arc<FirmwareHost>>) -> Result
 pub(crate) async fn firmware_cancel(host: State<'_, Arc<FirmwareHost>>) -> Result<(), String> {
     host.cancel.store(true, Ordering::Relaxed);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_vehicle_is_restarted_only_over_a_boards_own_usb_port() {
+        let port = |vid| find::Port {
+            name: "COM9".into(),
+            vid,
+            usb_product: None,
+        };
+        assert!(usb_port_check("COM9", Some(&port(Some(0x2DAE)))).is_ok(), "CubePilot's USB");
+        let radio = usb_port_check("COM9", Some(&port(Some(0x0403)))).unwrap_err();
+        assert!(radio.contains("telemetry radio") && radio.contains("Nothing was written"), "{radio}");
+        assert!(usb_port_check("COM9", Some(&port(None))).unwrap_err().contains("not a USB port"));
+        assert!(usb_port_check("COM9", None).unwrap_err().contains("no longer there"));
+    }
 }

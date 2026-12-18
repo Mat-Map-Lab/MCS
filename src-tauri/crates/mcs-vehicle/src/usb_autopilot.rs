@@ -12,7 +12,9 @@
 //! autopilot is left alone. Which ports may be tried at all (not a telemetry radio's) is the
 //! caller's choice (`mcs_firmware::find::Port::behind_usb_serial_bridge`).
 
+use std::cell::Cell;
 use std::io::{Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use mavlink::dialects::ardupilotmega::{self as apm, MavMessage};
@@ -39,25 +41,49 @@ pub enum Found {
     Refused { sysid: u8, answer: apm::MavResult },
 }
 
+/// A reader that stops at a deadline, or once `cancel` is set: every read after then is a timeout.
+/// One `read_any_message` keeps reading while it looks for a frame, so a device that never stops
+/// sending bytes that are not MAVLink (a GPS) would otherwise keep it past any deadline.
+struct Until<'a, R> {
+    inner: R,
+    deadline: &'a Cell<Instant>,
+    cancel: &'a AtomicBool,
+}
+
+impl<R: Read> Read for Until<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if self.cancel.load(Ordering::Relaxed) || Instant::now() >= self.deadline.get() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.inner.read(buf)
+    }
+}
+
 /// Opens serial port `name` and restarts the autopilot there into its bootloader, if one is heard
 /// within `listen` ([`restart_if_autopilot`]).
-pub fn restart_into_bootloader(name: &str, listen: Duration) -> Result<Found, String> {
+pub fn restart_into_bootloader(name: &str, listen: Duration, cancel: &AtomicBool) -> Result<Found, String> {
     // Native USB ports ignore the baud rate; a short timeout keeps the deadline.
     let port = serialport::new(name, 115_200)
         .timeout(Duration::from_millis(100))
         .open()
         .map_err(|e| format!("{name}: {e}"))?;
     let mut writer = port.try_clone().map_err(|e| format!("{name}: {e}"))?;
-    restart_if_autopilot(port, &mut writer, listen)
+    restart_if_autopilot(port, &mut writer, listen, cancel)
 }
 
 /// [`restart_into_bootloader`] on any stream (tests). Reads until an autopilot's heartbeat or
-/// `listen` has passed, writing nothing until then.
-pub fn restart_if_autopilot(reader: impl Read, writer: &mut impl Write, listen: Duration) -> Result<Found, String> {
-    let mut reader = MavlinkReader::new(reader);
+/// `listen` has passed, writing nothing until then. Cancelled before a heartbeat: [`Found::NoAutopilot`];
+/// after the restart was sent, the answer is no longer waited for.
+pub fn restart_if_autopilot(reader: impl Read, writer: &mut impl Write, listen: Duration, cancel: &AtomicBool) -> Result<Found, String> {
     let start = Instant::now();
+    let deadline = Cell::new(start + listen);
+    let mut reader = MavlinkReader::new(Until {
+        inner: reader,
+        deadline: &deadline,
+        cancel,
+    });
     let (header, armed) = loop {
-        if start.elapsed() >= listen {
+        if cancel.load(Ordering::Relaxed) || start.elapsed() >= listen {
             return Ok(Found::NoAutopilot);
         }
         match reader.read_any_message::<MavMessage>() {
@@ -91,7 +117,8 @@ pub fn restart_if_autopilot(reader: impl Read, writer: &mut impl Write, listen: 
     mavlink::write_versioned_msg(writer, MavlinkVersion::V2, ours, &command).map_err(|e| e.to_string())?;
     writer.flush().map_err(|e| e.to_string())?;
     let sent = Instant::now();
-    while sent.elapsed() < ANSWER {
+    deadline.set(sent + ANSWER);
+    while sent.elapsed() < ANSWER && !cancel.load(Ordering::Relaxed) {
         match reader.read_any_message::<MavMessage>() {
             Ok((h, MavMessage::COMMAND_ACK(ack))) if h.system_id as u8 == sysid && ack.command == apm::MavCmd::MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN => {
                 log::info!("vehicle {sysid}: COMMAND_ACK MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN {:?}", ack.result);
@@ -164,7 +191,7 @@ mod tests {
         input.extend(frame(7, AUTOPILOT_COMPID, &heartbeat(apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, false)));
         input.extend(frame(7, AUTOPILOT_COMPID, &ack(apm::MavResult::MAV_RESULT_ACCEPTED)));
         let mut out = Vec::new();
-        let found = restart_if_autopilot(&input[..], &mut out, Duration::from_secs(5)).unwrap();
+        let found = restart_if_autopilot(&input[..], &mut out, Duration::from_secs(5), &AtomicBool::new(false)).unwrap();
         assert_eq!(
             found,
             Found::Restarted {
@@ -194,7 +221,7 @@ mod tests {
         ] {
             let mut out = Vec::new();
             // An empty stream reads as the end: it stops at the deadline.
-            let r = restart_if_autopilot(&input[..], &mut out, Duration::from_millis(200));
+            let r = restart_if_autopilot(&input[..], &mut out, Duration::from_millis(200), &AtomicBool::new(false));
             assert_eq!(r.unwrap_or(Found::NoAutopilot), want);
             assert!(out.is_empty(), "nothing written for {want:?}");
         }
@@ -204,7 +231,7 @@ mod tests {
     fn a_refusal_is_reported() {
         let mut input = frame(1, AUTOPILOT_COMPID, &heartbeat(apm::MavAutopilot::MAV_AUTOPILOT_PX4, false));
         input.extend(frame(1, AUTOPILOT_COMPID, &ack(apm::MavResult::MAV_RESULT_DENIED)));
-        let found = restart_if_autopilot(&input[..], &mut Vec::new(), Duration::from_secs(5)).unwrap();
+        let found = restart_if_autopilot(&input[..], &mut Vec::new(), Duration::from_secs(5), &AtomicBool::new(false)).unwrap();
         assert_eq!(
             found,
             Found::Refused {
@@ -212,5 +239,27 @@ mod tests {
                 answer: apm::MavResult::MAV_RESULT_DENIED
             }
         );
+    }
+
+    /// A device that never stops sending bytes that are not MAVLink (a GPS).
+    struct Chatter;
+    impl Read for Chatter {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            buf.fill(b'$');
+            Ok(buf.len())
+        }
+    }
+
+    #[test]
+    fn endless_bytes_that_are_not_mavlink_stop_at_the_deadline_and_on_cancel() {
+        let start = Instant::now();
+        let r = restart_if_autopilot(Chatter, &mut Vec::new(), Duration::from_millis(200), &AtomicBool::new(false));
+        assert_eq!(r.unwrap(), Found::NoAutopilot);
+        assert!(start.elapsed() < Duration::from_secs(2), "took {:?}", start.elapsed());
+
+        let start = Instant::now();
+        let r = restart_if_autopilot(Chatter, &mut Vec::new(), Duration::from_secs(60), &AtomicBool::new(true));
+        assert_eq!(r.unwrap(), Found::NoAutopilot);
+        assert!(start.elapsed() < Duration::from_secs(2), "took {:?}", start.elapsed());
     }
 }

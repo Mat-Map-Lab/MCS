@@ -13,7 +13,8 @@
 //!
 //! Every other port that was already there (a telemetry radio, a GPS, a running autopilot) is never
 //! probed. The caller may listen on each once (`restart`, which the app uses to restart a running
-//! autopilot into its bootloader); at most one is restarted per wait.
+//! autopilot into its bootloader), and on a new port once its probes went unanswered (a running
+//! autopilot plugged in after the wait began); at most one is restarted per wait.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -111,8 +112,8 @@ pub fn probe(name: &str) -> Result<Box<dyn serialport::SerialPort>, String> {
 
 /// Waits up to `timeout` for a bootloader. `on_probe` is told each port name as it is probed.
 /// `restart` (with [`Where::NewPort`]): called once per appearance for each port that was already
-/// there and is not probed; true when it restarted an autopilot there into its bootloader, after
-/// which no other port is offered to it.
+/// there and is not probed, and for each new port after its [`PROBES`] went unanswered; true when
+/// it restarted an autopilot there into its bootloader, after which no other port is offered to it.
 pub fn wait_for_bootloader(
     place: &Where,
     timeout: Duration,
@@ -202,7 +203,12 @@ pub fn wait_with<P>(
         if matches!(place, Where::NewPort { .. }) && restarted.is_none() {
             let mut old: Vec<&Port> = present
                 .values()
-                .filter(|p| ignore.contains(&p.name) && !p.names_a_bootloader() && !listened.contains(&p.name))
+                // Already there, or new and not a bootloader (its probes are used up): a running
+                // autopilot plugged in after the wait began.
+                .filter(|p| {
+                    let unanswered = tries.get(&p.name).is_some_and(|n| *n >= PROBES);
+                    (ignore.contains(&p.name) || unanswered) && !p.names_a_bootloader() && !listened.contains(&p.name)
+                })
                 .collect();
             old.sort_by(|a, b| a.name.cmp(&b.name));
             for p in old {
@@ -494,6 +500,48 @@ mod tests {
         );
         assert!(r.unwrap_err().contains("no board's bootloader appeared"));
         assert_eq!(*probes.borrow(), PROBES);
+    }
+
+    #[test]
+    fn a_running_autopilot_plugged_in_after_the_wait_began_is_restarted() {
+        // COM3 was there. COM11 (a running autopilot) appears; it does not answer a probe, so it
+        // is listened to, restarted, and its bootloader comes back as COM20.
+        let tick = RefCell::new(0usize);
+        let restarted_at = RefCell::new(None::<usize>);
+        let offered = RefCell::new(Vec::new());
+        let probed = RefCell::new(Vec::new());
+        let r = wait_with(
+            &Where::NewPort { ignore: set(&["COM3"]) },
+            Duration::from_secs(10),
+            &AtomicBool::new(false),
+            &mut || {
+                *tick.borrow_mut() += 1;
+                let t = *tick.borrow();
+                Ok(match *restarted_at.borrow() {
+                    Some(at) if t > at + 2 => ports(&["COM3", "COM20"]),
+                    Some(at) if t > at => ports(&["COM3"]),
+                    _ if t > 2 => ports(&["COM3", "COM11"]),
+                    _ => ports(&["COM3"]),
+                })
+            },
+            &mut |name| {
+                probed.borrow_mut().push(name.to_string());
+                if name == "COM20" { Ok(()) } else { Err("no answer".to_string()) }
+            },
+            &mut |p| {
+                offered.borrow_mut().push(p.name.clone());
+                let hit = p.name == "COM11";
+                if hit {
+                    *restarted_at.borrow_mut() = Some(*tick.borrow());
+                }
+                hit
+            },
+        );
+        assert_eq!(r.unwrap().0, "COM20");
+        // COM3 is offered first (it was there); COM11 once its probes went unanswered.
+        assert_eq!(*offered.borrow(), ["COM3", "COM11"]);
+        let com11 = probed.borrow().iter().filter(|n| *n == "COM11").count();
+        assert_eq!(com11 as u32, PROBES);
     }
 
     #[test]
