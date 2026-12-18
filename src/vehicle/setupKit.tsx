@@ -210,6 +210,8 @@ export function ParamField(props: {
   number?: boolean;
   /** A bitmask: one check box per documented bit (a number box when undocumented). */
   bits?: boolean;
+  /** Each drop-down option shows its number beside its name ("Loiter - 5"). */
+  showValue?: boolean;
 }) {
   const { st, w, name } = props;
   const p = st.s.byName.get(name);
@@ -251,7 +253,7 @@ export function ParamField(props: {
         {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
         {meta.values.map(([v, label]) => (
           <option key={v} value={String(v)}>
-            {label}
+            {props.showValue ? `${label} - ${v}` : label}
           </option>
         ))}
       </select>

@@ -10,9 +10,19 @@ import type { Param, ParamMeta } from "../core/types";
 import { ValueInput, fmt, stepValue } from "./FullParamTree";
 import { toast } from "../shell/toast";
 import { fromAutopilot, listMeta, loadMeta, metaStore, paramStore, refreshParams } from "./paramStore";
-import { DEFAULT_STEPS, MAX_STEP, STEP_INDEX_KEY, STEPS_KEY, type ServoRow, barFraction, parseStep, servoRows, validSteps, writeServoParam } from "./servoParams";
+import {
+  DEFAULT_STEPS,
+  MAX_STEP,
+  STEP_INDEX_KEY,
+  STEPS_KEY,
+  type ServoRow,
+  barFraction,
+  parseStep,
+  servoRows,
+  validSteps,
+  writeServoParam,
+} from "./servoParams";
 import "./servo.css";
-
 
 /** How often the page redraws from the parameter list. */
 const PARAMS_REDRAW_MS = 100;
@@ -95,8 +105,8 @@ export function ServoOutput() {
     return (
       <div className="param-page">
         <div className="panel-empty">
-          Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…):
-          see VEHICLE › Full Parameter Tree.
+          Servo Output is for ArduPilot vehicles. PX4 assigns its outputs with its own actuator parameters (PWM_MAIN_…, PWM_AUX_…): see VEHICLE › Full Parameter
+          Tree.
         </div>
       </div>
     );
@@ -104,8 +114,14 @@ export function ServoOutput() {
 
   let note: React.ReactNode = null;
   if (s.loading) note = <span className="muted">Reading parameters… {s.loading.total ? `${s.loading.done} / ${s.loading.total}` : ""}</span>;
-  else if (!s.params.length) note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
-  else if (!connected) note = <span className="warn-text">These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.</span>;
+  else if (!s.params.length)
+    note = <span className="muted">{vehicle?.connected ? "No parameters read yet: Refresh Params." : "Connect a vehicle to see its servo outputs."}</span>;
+  else if (!connected)
+    note = (
+      <span className="warn-text">
+        These parameters weren't read from the connected vehicle on this connection ({s.source}): shown only, not written. Refresh Params reads them.
+      </span>
+    );
   else note = <span className="muted">Changes are written to the vehicle straight away.</span>;
 
   return (
@@ -119,9 +135,7 @@ export function ServoOutput() {
         <span className="sep" />
         {note}
       </div>
-      {s.params.length > 0 && rows.length === 0 && (
-        <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>
-      )}
+      {s.params.length > 0 && rows.length === 0 && <div className="panel-empty">This parameter list has no servo outputs (SERVO1_FUNCTION …).</div>}
       {rows.length > 0 && (
         <div className="servo-scroll">
           <table className="servo-table">
@@ -141,7 +155,7 @@ export function ServoOutput() {
                 <ServoRowView
                   key={r.n}
                   row={r}
-                  pwm={vehicle?.connected ? vehicle.servoOutputs[r.n - 1] ?? 0 : 0}
+                  pwm={vehicle?.connected ? (vehicle.servoOutputs[r.n - 1] ?? 0) : 0}
                   meta={meta?.params}
                   writing={writing}
                   editable={connected}
@@ -240,7 +254,7 @@ function ServoRowView(props: {
   onWrite: (name: string, value: number) => void;
 }) {
   const { row, pwm, meta, writing, editable, mult, onWrite } = props;
-  const value = (p: Param | undefined) => (p ? writing.get(p.name) ?? p.value : undefined);
+  const value = (p: Param | undefined) => (p ? (writing.get(p.name) ?? p.value) : undefined);
   // Not locked while writing: a change meanwhile is queued (see `write`).
   const off = (p: Param | undefined) => !p || !editable;
   const { REVERSED: rev, FUNCTION: func, MIN: min, TRIM: trim, MAX: max } = row.params;
@@ -358,10 +372,13 @@ function SpinBox(props: {
     }, SPIN_HOLD_MS);
   };
   // Leaving the page (or the vehicle going away) mid-wait still writes what was stepped to.
-  useEffect(() => () => {
-    stopHold();
-    if (draftRef.current !== null) flush();
-  }, []);
+  useEffect(
+    () => () => {
+      stopHold();
+      if (draftRef.current !== null) flush();
+    },
+    [],
+  );
 
   const arrow = (dir: 1 | -1) => (
     <button
@@ -412,7 +429,14 @@ function SpinBox(props: {
   );
 }
 
-function FunctionCell(props: { p: Param | undefined; value: number; meta: ParamMeta | undefined; disabled: boolean; n: number; onWrite: (name: string, value: number) => void }) {
+function FunctionCell(props: {
+  p: Param | undefined;
+  value: number;
+  meta: ParamMeta | undefined;
+  disabled: boolean;
+  n: number;
+  onWrite: (name: string, value: number) => void;
+}) {
   const { p, value, meta, disabled, onWrite } = props;
   if (!p) return <span className="muted">–</span>;
   if (!meta?.values.length) {
@@ -430,9 +454,10 @@ function FunctionCell(props: { p: Param | undefined; value: number; meta: ParamM
       title={meta.values.find(([v]) => v === value)?.[1]}
     >
       {!known && <option value={String(value)}>{fmt(value)} (not a listed option)</option>}
+      {/* The function number beside its name ("Throttle - 70"), as in ArduPilot's docs. */}
       {meta.values.map(([v, label]) => (
         <option key={v} value={String(v)}>
-          {label}
+          {`${label} - ${v}`}
         </option>
       ))}
     </select>
@@ -454,4 +479,3 @@ function PositionBar(props: { pwm: number; min?: number; trim?: number; max?: nu
     </div>
   );
 }
-
