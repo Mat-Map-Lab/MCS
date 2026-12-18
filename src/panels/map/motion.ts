@@ -1,4 +1,4 @@
-// Smooth vehicle motion for the 3D views. Telemetry arrives a few times a second (position ~4 Hz,
+// Smooth vehicle motion for the maps (2D and 3D). Telemetry arrives a few times a second (position ~4 Hz,
 // attitude ~10 Hz) and the views draw every frame: between messages the pose is carried on with
 // the last ground velocity (position) and body rates (attitude), at most MAX_AHEAD_MS. When a
 // message arrives, the difference between what was carried on and what it says is not applied
@@ -25,8 +25,24 @@ const M_PER_DEG = 111_320;
 const MAX_CARRY_PITCH = 80;
 const D2R = Math.PI / 180;
 
-interface PosSample { t: number; lat: number; lon: number; alt: number; vn: number; ve: number; vd: number }
-interface AttSample { t: number; roll: number; pitch: number; yaw: number; p: number; q: number; r: number }
+interface PosSample {
+  t: number;
+  lat: number;
+  lon: number;
+  alt: number;
+  vn: number;
+  ve: number;
+  vd: number;
+}
+interface AttSample {
+  t: number;
+  roll: number;
+  pitch: number;
+  yaw: number;
+  p: number;
+  q: number;
+  r: number;
+}
 
 const wrap180 = (a: number) => ((a + 540) % 360) - 180;
 
@@ -101,7 +117,8 @@ export class Motion {
     const s = this.att!;
     if (Math.abs(s.pitch) > MAX_CARRY_PITCH) return { roll: s.roll, pitch: s.pitch, yaw: s.yaw };
     const dt = Math.min(Math.max(now - s.t, 0), MAX_AHEAD_MS) / 1000;
-    const phi = s.roll * D2R, theta = s.pitch * D2R;
+    const phi = s.roll * D2R,
+      theta = s.pitch * D2R;
     const cosT = Math.cos(theta);
     const qs = s.q * Math.sin(phi) + s.r * Math.cos(phi);
     return {
@@ -109,6 +126,62 @@ export class Motion {
       pitch: s.pitch + (s.q * Math.cos(phi) - s.r * Math.sin(phi)) * dt,
       yaw: s.yaw + (qs / cosT) * dt,
     };
+  }
+}
+
+/** Nearer the target than this (meters, or seconds at the ground speed), the reported bearing
+ *  is drawn as it is: the pose is carried on up to MAX_AHEAD_MS, and could pass the point worked
+ *  out from the message and turn the line around. */
+const TARGET_NEAR_M = 10;
+const TARGET_NEAR_S = 1;
+/** The point worked out from a message moving more than this (meters, or seconds at the ground
+ *  speed, plus degrees seen from the vehicle) is a new target (a moved Guided target), not the
+ *  old one worked out again: shown at once. Less is the error of working it out (the position
+ *  and the bearing come in different messages, the bearing is whole degrees, the distance whole
+ *  meters), faded out. */
+const TARGET_MOVED_M = 15;
+const TARGET_MOVED_S = 1;
+const TARGET_MOVED_DEG = 2;
+
+/** The bearing to the vehicle's target (NAV_CONTROLLER_OUTPUT's target_bearing and wp_dist), for
+ *  a smoothed pose. Each message gives a fixed point (the bearing and distance from where the
+ *  vehicle was), and between messages the line is aimed at it from where the vehicle is drawn,
+ *  so it turns as the vehicle moves. The small step a new message makes is faded out over
+ *  BLEND_MS; a new waypoint, or a target that moved (TARGET_MOVED_M), is shown at once, as the
+ *  autopilot reports it. */
+export class TargetBearing {
+  private msg: { bearing: number; wp: number; speed: number } | null = null;
+  private target: { lat: number; lon: number } | null = null;
+  private dist = 0;
+  private err = { t: 0, deg: 0 };
+
+  /** Feed every vehicle state with the pose drawn at `now`; only a new bearing, distance or
+   *  waypoint counts as a message. */
+  update(v: VehicleState, pose: Pose | null, now: number) {
+    const m = this.msg;
+    if (m && m.bearing === v.targetBearing && this.dist === v.wpDist && m.wp === v.currentWp) return;
+    const was = pose ? this.at(pose, now) : null;
+    const old = this.target;
+    const b = v.targetBearing * D2R;
+    const cos = Math.cos(v.lat * D2R);
+    this.target = { lat: v.lat + (v.wpDist * Math.cos(b)) / M_PER_DEG, lon: wrap180(v.lon + (v.wpDist * Math.sin(b)) / (M_PER_DEG * cos)) };
+    this.msg = { bearing: v.targetBearing, wp: v.currentWp, speed: v.groundspeed };
+    this.dist = v.wpDist;
+    this.err = { t: 0, deg: 0 };
+    const moved = old ? Math.hypot((this.target.lat - old.lat) * M_PER_DEG, wrap180(this.target.lon - old.lon) * M_PER_DEG * cos) : Infinity;
+    const newTarget = !m || m.wp !== v.currentWp || moved > Math.max(TARGET_MOVED_M, v.groundspeed * TARGET_MOVED_S) + v.wpDist * TARGET_MOVED_DEG * D2R;
+    if (!newTarget && was !== null && pose) this.err = { t: now, deg: wrap180(was - this.at(pose, now)!) };
+  }
+
+  /** Degrees, 0 = north, clockwise; null before the first message. */
+  at(pose: Pose, now: number): number | null {
+    if (!this.msg || !this.target) return null;
+    const cos = Math.cos(pose.lat * D2R);
+    const n = (this.target.lat - pose.lat) * M_PER_DEG;
+    const e = wrap180(this.target.lon - pose.lon) * M_PER_DEG * cos;
+    const near = Math.hypot(n, e) < Math.max(TARGET_NEAR_M, this.msg.speed * TARGET_NEAR_S);
+    const raw = near ? this.msg.bearing : Math.atan2(e, n) / D2R;
+    return (raw + this.err.deg * fade(now - this.err.t) + 720) % 360;
   }
 }
 

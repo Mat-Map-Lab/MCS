@@ -4,7 +4,7 @@
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
-// (motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
+// (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
@@ -30,7 +30,7 @@ import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackLength, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
-import { Motion, type Pose } from "./motion";
+import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
