@@ -4,7 +4,7 @@
 // and PLAN in other modes, where clicks pass through to the map).
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
-import { revealNearMouse } from "./insertReveal";
+import { type Reveal, revealNearMouse } from "./insertReveal";
 import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
@@ -38,17 +38,20 @@ export class FenceOverlay {
   private markers: Marker[] = [];
   /** Per marker: how to place it from the current shapes. */
   private placers: ((s: FenceShapes) => void)[] = [];
-  private edges: { el: HTMLElement; a: [number, number]; b: [number, number] }[] = [];
+  private edges: { el: HTMLElement; marker: Marker; a: [number, number]; b: [number, number] }[] = [];
   private structure = "";
   private ready = false;
   private pending: (() => void) | null = null;
   private onZoom = () => this.updateEdgeVisibility();
-  /** Shows the edge ⊕s near the mouse. */
-  private unreveal: () => void;
+  /** Puts the edge ⊕s near the mouse on the map. */
+  private reveal: Reveal;
 
-  constructor(private map: MlMap, private opts: FenceOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: FenceOverlayOptions,
+  ) {
     map.on("zoom", this.onZoom);
-    this.unreveal = revealNearMouse(map, () => this.edges.map((e) => e.el));
+    this.reveal = revealNearMouse(map, () => this.edges.map((e) => e.marker));
     const init = () => {
       const src = `${opts.id}-fence`;
       if (!map.getSource(src)) {
@@ -110,9 +113,7 @@ export class FenceOverlay {
             return {
               type: "Feature" as const,
               properties: { inclusion: p.inclusion },
-              geometry: p.vertices.length >= 3
-                ? { type: "Polygon" as const, coordinates: [ring] }
-                : { type: "LineString" as const, coordinates: ring },
+              geometry: p.vertices.length >= 3 ? { type: "Polygon" as const, coordinates: [ring] } : { type: "LineString" as const, coordinates: ring },
             };
           }),
         ...shapes.circles
@@ -144,6 +145,7 @@ export class FenceOverlay {
       el.classList.toggle("selected", el.dataset.index !== undefined && (selected?.has(Number(el.dataset.index)) ?? false));
     }
     this.updateEdgeVisibility();
+    this.reveal.refresh(); // new or moved ⊕s: on the map if near the mouse
   }
 
   private clear() {
@@ -175,8 +177,9 @@ export class FenceOverlay {
           const b = vs[(vi + 1) % vs.length];
           return { a, b };
         };
-        const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
-        const edge = { el, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };
+        // Off the map until the mouse comes near (revealNearMouse puts it on).
+        const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]);
+        const edge = { el, marker, a: [0, 0] as [number, number], b: [0, 0] as [number, number] };
         this.edges.push(edge);
         this.markers.push(marker);
         let dragged = false;
@@ -304,7 +307,7 @@ export class FenceOverlay {
   remove() {
     this.clear();
     this.map.off("zoom", this.onZoom);
-    this.unreveal();
+    this.reveal.stop();
     const src = `${this.opts.id}-fence`;
     for (const id of [`${src}-fill`, `${src}-line`]) if (this.map.getLayer(id)) this.map.removeLayer(id);
     if (this.map.getSource(src)) this.map.removeSource(src);
@@ -323,7 +326,10 @@ export interface RallyOverlayOptions {
 export class RallyOverlay {
   private markers: Marker[] = [];
 
-  constructor(private map: MlMap, private opts: RallyOverlayOptions) {}
+  constructor(
+    private map: MlMap,
+    private opts: RallyOverlayOptions,
+  ) {}
 
   setEditable(editable: boolean) {
     if (editable === this.opts.editable) return;
