@@ -492,7 +492,8 @@ export function flightPathOffset(v: Pick<VehicleState, "flightPath" | "heading" 
 /** Flight path marker (Mission Planner's velocity vector): a circle with wings and a fin where
  *  the vehicle is actually going, drawn against the horizon. Left / right of center = the drift
  *  between heading and course over the ground; above / below = the flight path angle against
- *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale).
+ *  the pitch (both from one GLOBAL_POSITION_INT velocity: Rust's `flightPath`, None when stale;
+ *  each new one faded in by HudCanvas, `hudSmooth.ts`).
  *  Its box is the reference (the aircraft symbol by default): kept at the HUD's center, the
  *  marker lines up with the horizon and pitch ladder; it never leaves the HUD. Hidden below
  *  1 m/s over the ground. On LAYOUT it is drawn at its box, where it is grabbed. */
@@ -759,7 +760,7 @@ const link: WidgetDef = {
 const clock: WidgetDef = {
   id: "clock",
   label: "Clock",
-  hint: "Local time",
+  hint: "Local time; while a log plays, the time in the log",
   defaults: { x: 0.925, y: 0.165, scale: 1, visible: true },
   size: (_W, _H, k) => ({ w: 70 * k, h: 18 * k }),
   draw(ctx, w, h, k, d) {

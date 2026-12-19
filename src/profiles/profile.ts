@@ -217,9 +217,19 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "system",
     label: "Other system settings",
-    hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback",
+    hint: "Pull params on connect; reconnecting by itself after a serial link drops; layout lock; keeping Windows awake while connected; spoken alerts and the voice; recording telemetry logs; logic functions paused during playback; smooth playback",
     group: "Settings",
-    keys: ["conn.pullParams", "conn.autoReconnect", "ui.locked", "system.keepAwake", "speech.alerts.v1", "speech.voice.v1", "tlog.record", "tlog.pauseLogic"],
+    keys: [
+      "conn.pullParams",
+      "conn.autoReconnect",
+      "ui.locked",
+      "system.keepAwake",
+      "speech.alerts.v1",
+      "speech.voice.v1",
+      "tlog.record",
+      "tlog.pauseLogic",
+      "tlog.smoothPlayback",
+    ],
     defaultOn: true,
   },
   {
