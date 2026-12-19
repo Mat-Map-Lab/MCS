@@ -1092,13 +1092,26 @@ fn build() -> Table {
     t.add(t.field("xpdrTemp", "Transponder temperature", "UAVIONIX_ADSB_OUT_STATUS.boardTemp").unit("°C"));
 
     t.group("PID tuning");
+    // MAVLink's PID_TUNING_AXIS, named for every firmware at once (this table is): Rover sends its
+    // throttle (speed) loop as axis 4, Plane its quadplane rate PIDs as 1-3 in VTOL modes. The UI
+    // names each loop for the firmware (src/vehicle/pidLoops.ts).
     for (axis, name) in [
         (1u8, "Roll"),
         (2, "Pitch"),
         (3, "Yaw"),
-        (4, "Vertical acceleration"),
+        (4, "Vertical accel / speed"),
         (5, "Steering"),
         (6, "Landing"),
+        (7, "Left wheel"),
+        (8, "Right wheel"),
+        (9, "Sail heel"),
+        (10, "Velocity north"),
+        (11, "Velocity east"),
+        (12, "Velocity down"),
+        (13, "Position north"),
+        (14, "Position east"),
+        (15, "Position down"),
+        (16, "Yaw angle"),
     ] {
         for (field, what) in [
             ("desired", "desired"),
@@ -2279,7 +2292,13 @@ mod tests {
         }
         assert_eq!((r.number("distance1"), r.number("distance4")), (2.5, 9.0));
         assert_eq!(r.get("distance2"), None);
-        for (axis, p) in [(apm::PidTuningAxis::PID_TUNING_ROLL, 0.5), (apm::PidTuningAxis::PID_TUNING_PITCH, 0.25)] {
+        for (axis, p) in [
+            (apm::PidTuningAxis::PID_TUNING_ROLL, 0.5),
+            (apm::PidTuningAxis::PID_TUNING_PITCH, 0.25),
+            // Rover's wheels and velocity loops (axes 7-11) are decoded too.
+            (apm::PidTuningAxis::PID_TUNING_WHEEL_LEFT, 0.125),
+            (apm::PidTuningAxis::PID_TUNING_VEL_EAST, 2.0),
+        ] {
             r.hear(MavMessage::PID_TUNING(apm::PID_TUNING_DATA {
                 axis,
                 P: p,
@@ -2287,6 +2306,8 @@ mod tests {
             }));
         }
         assert_eq!((r.number("pid1P"), r.number("pid2P")), (0.5, 0.25));
+        assert_eq!((r.number("pid7P"), r.number("pid11P")), (0.125, 2.0));
+        assert_eq!(r.get("pid10P"), None);
     }
 
     #[test]

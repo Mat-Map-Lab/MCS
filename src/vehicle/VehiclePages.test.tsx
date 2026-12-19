@@ -757,4 +757,77 @@ describe("Tuning page", () => {
     render(<Tuning />);
     expect(await screen.findByText("No tuning parameters in this vehicle's list.")).toBeInTheDocument();
   });
+
+  const streamed = () => within(screen.getAllByRole("group", { name: "PID loops streamed" })[0]);
+
+  it("streams a loop from the live graph only when ticked, and Restore puts GCS_PID_MASK back", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    expect(await screen.findByLabelText("Loop graphed")).toHaveValue("roll");
+    expect(screen.getByText("Tick Roll rate under Stream to have the vehicle send it.")).toBeInTheDocument();
+    await wait(200);
+    expect(writes()).toEqual([]); // opening the page changes nothing on the vehicle
+
+    fireEvent.click(streamed().getByLabelText("Roll rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 1]]));
+    fireEvent.click(streamed().getByLabelText("Vertical acceleration"));
+    await waitFor(() => expect(writes()).toContainEqual(["GCS_PID_MASK", 9]));
+    fireEvent.click(await screen.findByText("Restore (0)"));
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["GCS_PID_MASK", 1],
+        ["GCS_PID_MASK", 9],
+        ["GCS_PID_MASK", 0],
+      ]),
+    );
+    await waitFor(() => expect(screen.queryByText(/^Restore/)).toBeNull());
+  });
+
+  it("folds sections: Collapse all leaves their titles; graphing a loop or jumping to a section opens it", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    await screen.findByLabelText("ATC_RAT_RLL_P");
+    expect(screen.getByText("● on the graph")).toBeInTheDocument(); // the rate section: roll is graphed
+    fireEvent.click(screen.getByText("Collapse all"));
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    expect(screen.queryByLabelText("PSC_NE_POS_P")).toBeNull();
+    expect(screen.getByRole("button", { name: /Position controller/, expanded: false })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Loop graphed"), { target: { value: "accz" } });
+    expect(await screen.findByLabelText("PSC_NE_POS_P")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tuning sections" })).getByText("Waypoint navigation"));
+    expect(await screen.findByLabelText("WP_SPD")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Waypoint navigation/, expanded: true }));
+    expect(screen.queryByLabelText("WP_SPD")).toBeNull();
+
+    // The graph folds too: nothing asked of the vehicle while it is hidden.
+    fireEvent.click(screen.getByRole("button", { name: /Live response/ }));
+    expect(screen.queryByLabelText("Loop graphed")).toBeNull();
+  });
+
+  it("GCS_PID_MASK is one editor: DATA > Tuning offers the same loops, and a tick on one shows on the other", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const settings = await import("../core/settings");
+    settings.setSetting("tuning.series.v1", [{ id: "pid1desired", color: 0 }]);
+    const { Tuning } = await import("./Tuning");
+    const { TuningPanel } = await import("../panels/tuning/TuningPanel");
+    render(<Tuning />);
+    render(<TuningPanel />);
+    await screen.findByLabelText("Loop graphed");
+    const groups = await screen.findAllByRole("group", { name: "PID loops streamed" });
+    expect(groups).toHaveLength(2);
+    const labels = (g: HTMLElement) =>
+      within(g)
+        .getAllByRole("checkbox")
+        .map((c) => c.closest("label")!.textContent);
+    expect(labels(groups[1])).toEqual(labels(groups[0]));
+    expect(labels(groups[0])).toEqual(["Roll rate", "Pitch rate", "Yaw rate", "Vertical acceleration"]);
+    fireEvent.click(within(groups[1]).getByLabelText("Yaw rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 4]]));
+    await waitFor(() => expect(within(groups[0]).getByLabelText("Yaw rate")).toBeChecked());
+    expect(within(groups[0]).getByText("Restore (0)")).toBeInTheDocument();
+  });
 });

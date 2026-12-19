@@ -10,6 +10,7 @@ import { convert, decimalsFor, useUnits } from "../../core/units";
 import { SourcePicker } from "../hud/SourcePicker";
 import { extraSourcesStore, loadExtraSources, setGraphedSources, sourceInfo } from "../hud/userItems";
 import { usePanelSetting } from "../instances";
+import { PidStream } from "../../vehicle/PidStream";
 import { GraphControls, rateOf, useGraphCss, useView, windowOf } from "./controls";
 import { type Line, LivePlot, type View, momentOf, timeLabel, useLineColors, useLiveNumbers } from "./LivePlot";
 import { useFeed, valueAt } from "./samples";
@@ -81,12 +82,26 @@ export function TuningPanel() {
             if (set) setLines(linesOf(set.ids));
           }}
         >
-          <option value="" hidden>Sets…</option>
-          {LINE_SETS.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+          <option value="" hidden>
+            Sets…
+          </option>
+          {LINE_SETS.map((s) => (
+            <option key={s.name} value={s.name}>
+              {s.name}
+            </option>
+          ))}
         </select>
-        <button disabled={!lines.length} onClick={() => setLines([])} title="Remove every value from the graph">Clear</button>
+        <button disabled={!lines.length} onClick={() => setLines([])} title="Remove every value from the graph">
+          Clear
+        </button>
         <GraphControls seconds={seconds} setSeconds={setSeconds} rate={rate} setRate={setRate} paused={view.paused !== null} setPaused={setPaused} />
       </div>
+      {/* GCS_PID_MASK's one editor (as on VEHICLE > Tuning), while a PID value is graphed. */}
+      {ids.some((id) => /^pid\d/.test(id)) && (
+        <div className="panel-toolbar live-toolbar">
+          <PidStream />
+        </div>
+      )}
       <div className="live-main">
         <div className="live-body">
           {[...groups].map(([unit, list], i) => (
@@ -106,7 +121,9 @@ export function TuningPanel() {
         {picking && (
           <div className="live-picker">
             <div className="muted small">
-              {lines.length >= MAX_LINES ? `${MAX_LINES} values at most: remove one, or add another copy of this panel.` : "Click a value to add it, again to remove it."}
+              {lines.length >= MAX_LINES
+                ? `${MAX_LINES} values at most: remove one, or add another copy of this panel.`
+                : "Click a value to add it, again to remove it."}
             </div>
             <SourcePicker chosen={ids} numbersOnly onPick={(id) => (ids.includes(id) ? remove(id) : setLines(addLine(lines, id)))} />
             <button onClick={() => setPicking(false)}>Done</button>
@@ -131,7 +148,9 @@ function Legend({ view, lines, onRemove }: { view: View; lines: Listed[]; onRemo
             <i style={{ background: l.color }} />
             {l.label} <b>{v === null ? "--" : (v * l.factor).toFixed(l.decimals)}</b>
             {l.unit && <span className="muted">{l.unit}</span>}
-            <button className="live-remove" onClick={() => onRemove(l.id)} aria-label={`Remove ${l.label}`} title="Remove from the graph">✕</button>
+            <button className="live-remove" onClick={() => onRemove(l.id)} aria-label={`Remove ${l.label}`} title="Remove from the graph">
+              ✕
+            </button>
           </span>
         );
       })}
@@ -149,7 +168,11 @@ function Note({ view, ids }: { view: View; ids: string[] }) {
   let text = "";
   if (at !== null) text = `Values at ${timeLabel(Number(((1 - at) * view.seconds).toFixed(1)))}`;
   else if (!connected) text = "Not connected.";
-  else if (missing.some((id) => /^pid\d/.test(id))) text = "ArduPilot sends PID values only for the axes set in GCS_PID_MASK.";
+  else if (missing.some((id) => /^pid\d/.test(id))) text = "ArduPilot sends PID values only for the loops ticked under Stream (GCS_PID_MASK).";
   else if (missing.length) text = `Not received from the vehicle yet: ${missing.map((id) => sourceInfo(id)?.label ?? id).join(", ")}.`;
-  return <div className="live-note muted" title={text}>{text}</div>;
+  return (
+    <div className="live-note muted" title={text}>
+      {text}
+    </div>
+  );
 }

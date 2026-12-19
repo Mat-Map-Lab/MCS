@@ -4,15 +4,21 @@
 // (and QuadPlane VTOL), Copter / Heli, Rover / Boat and Sub each name them their own way, and
 // releases rename some. PID loops are grids (one row per axis, one column per term); every value is
 // the setup pages' shared ParamField, written straight away (asks while armed or out of range).
+// Above the sections, pinned, one live graph of a PID loop as the vehicle runs it (PidLiveGraph);
+// sections not being tuned fold away (each, or all at once; kept in settings).
 import { useMemo, useState } from "react";
 import { openExternal } from "../core/externalLinks";
 import { useSetting } from "../core/settings";
 import { MORE_TERMS, type Section, type ShownGrid, rollPitchPairs, tuningSections } from "./tuningLayout";
 import { ParamField, type ParamWriter, Px4Note, RebootBanner, type SetupState, SetupSection, SetupToolbar, useParamWriter, useSetupState } from "./setupKit";
+import { PidLiveGraph, GRAPH_LOOP_KEY } from "./PidLiveGraph";
+import { PID_MASK, type PidLoop, pidLoops } from "./pidLoops";
 import "./tuning.css";
 
-export const MORE_TERMS_KEY = "tuning.moreTerms";
-export const ROLL_PITCH_KEY = "tuning.rollPitchTogether";
+export const MORE_TERMS_KEY = "vehicleTuning.moreTerms";
+export const ROLL_PITCH_KEY = "vehicleTuning.rollPitchTogether";
+export const COLLAPSED_KEY = "vehicleTuning.collapsed";
+export const GRAPH_OPEN_KEY = "vehicleTuning.graph.open";
 
 export function Tuning() {
   const st = useSetupState(250);
@@ -23,7 +29,32 @@ export function Tuning() {
   const names = st.s.params;
   const sections = useMemo(() => tuningSections(names.map((p) => p.name)), [names]);
   const pairs = useMemo(() => rollPitchPairs(sections), [sections]);
+  const [savedCollapsed, setCollapsed] = useSetting<string[]>(COLLAPSED_KEY, []);
+  const collapsed = new Set(Array.isArray(savedCollapsed) ? savedCollapsed : []);
+  const [graphOpen, setGraphOpen] = useSetting<boolean>(GRAPH_OPEN_KEY, true);
+  const [loopId, setLoopId] = useSetting<string>(GRAPH_LOOP_KEY, "");
   if (st.firmware === "Px4") return <Px4Note what="Tuning" />;
+
+  const loops = pidLoops(st.firmware, (n) => st.s.byName.get(n)?.value, st.meta?.[PID_MASK]);
+  const loop = loops.find((l) => l.id === loopId) ?? loops[0];
+  const mask = st.s.byName.get(PID_MASK)?.value ?? 0;
+  const setOpen = (ids: string[], open: boolean) => {
+    const next = new Set(collapsed);
+    for (const id of ids) {
+      if (open) next.delete(id);
+      else next.add(id);
+    }
+    setCollapsed([...next]);
+  };
+  // Graphing a loop opens the section with its gains (both, on a QuadPlane: fixed wing and VTOL).
+  const pickLoop = (l: PidLoop) => {
+    setLoopId(l.id);
+    setOpen(
+      [l.section, l.vtolSection].filter((x): x is string => !!x),
+      true,
+    );
+  };
+  const graphed = new Set([loop?.section, loop?.vtolSection].filter(Boolean));
 
   // Roll and pitch together: a roll gain written also writes its pitch twin (and back).
   const w: ParamWriter = together
@@ -37,6 +68,7 @@ export function Tuning() {
       }
     : base;
   const jump = (id: string) => {
+    if (collapsed.has(id)) setOpen([id], true);
     document.getElementById(`tune-${id}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     setFlash(id);
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1200);
@@ -62,7 +94,46 @@ export function Tuning() {
             Roll and pitch together
           </label>
         )}
+        {sections.length > 0 && (
+          <>
+            <button
+              onClick={() =>
+                setOpen(
+                  sections.map((s) => s.id),
+                  false,
+                )
+              }
+              title="Fold every section to its title: open the ones you are tuning"
+            >
+              Collapse all
+            </button>
+            <button
+              onClick={() =>
+                setOpen(
+                  sections.map((s) => s.id),
+                  true,
+                )
+              }
+              title="Open every section"
+            >
+              Expand all
+            </button>
+          </>
+        )}
       </SetupToolbar>
+      {loops.length > 0 && (
+        <div className={`tune-graph-box ${graphOpen ? "open" : ""}`}>
+          <button
+            className="tune-graph-head"
+            aria-expanded={graphOpen}
+            onClick={() => setGraphOpen(!graphOpen)}
+            title={graphOpen ? "Hide the live graph" : "Show the live graph"}
+          >
+            <span className="tune-caret">{graphOpen ? "▾" : "▸"}</span> Live response{loop ? `: ${loop.label}` : ""}
+          </button>
+          {graphOpen && <PidLiveGraph loops={loops} loop={loop} onLoop={pickLoop} maskOn={!!loop && (mask & (1 << loop.bit)) !== 0} />}
+        </div>
+      )}
       <div className="setup-scroll">
         <RebootBanner st={st} />
         {!names.length ? (
@@ -80,7 +151,16 @@ export function Tuning() {
         )}
         {sections.map((s) => (
           <div key={s.id} id={`tune-${s.id}`} className={`tune-section ${flash === s.id ? "flash" : ""}`}>
-            <TuningSection s={s} st={st} w={w} more={more} together={together} />
+            <TuningSection
+              s={s}
+              st={st}
+              w={w}
+              more={more}
+              together={together}
+              open={!collapsed.has(s.id)}
+              onOpen={(open) => setOpen([s.id], open)}
+              graphed={graphed.has(s.id)}
+            />
           </div>
         ))}
       </div>
@@ -88,22 +168,41 @@ export function Tuning() {
   );
 }
 
-function TuningSection(props: { s: Section; st: SetupState; w: ParamWriter; more: boolean; together: boolean }) {
-  const { s, st, w } = props;
+function TuningSection(props: {
+  s: Section;
+  st: SetupState;
+  w: ParamWriter;
+  more: boolean;
+  together: boolean;
+  open: boolean;
+  onOpen: (open: boolean) => void;
+  /** The live graph shows a loop of this section. */
+  graphed: boolean;
+}) {
+  const { s, st, w, open } = props;
   return (
     <SetupSection
-      title={s.title}
+      className={open ? "" : "tune-folded"}
+      title={
+        <button
+          className="tune-fold"
+          aria-expanded={open}
+          onClick={() => props.onOpen(!open)}
+          title={open ? "Fold this section to its title" : "Open this section"}
+        >
+          <span className="tune-caret">{open ? "▾" : "▸"}</span> {s.title}
+          {props.graphed && <span className="tune-graphed">● on the graph</span>}
+        </button>
+      }
       aside={
         <button onClick={() => openExternal(s.doc).catch(() => {})} title={`ArduPilot's guide: ${s.doc}`}>
           ArduPilot docs ↗
         </button>
       }
     >
-      <div className="muted small tune-blurb">{s.blurb}</div>
-      {s.grids.map((g, i) => (
-        <PidGrid key={i} g={g} st={st} w={w} more={props.more} together={props.together} />
-      ))}
-      {s.fields.length > 0 && (
+      {open && <div className="muted small tune-blurb">{s.blurb}</div>}
+      {open && s.grids.map((g, i) => <PidGrid key={i} g={g} st={st} w={w} more={props.more} together={props.together} />)}
+      {open && s.fields.length > 0 && (
         <div className="tune-fields">
           {s.fields.map((f) => (
             <ParamField
