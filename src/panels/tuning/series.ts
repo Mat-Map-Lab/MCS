@@ -1,5 +1,6 @@
 // What a Tuning graph shows: the values the user picked, each with its line color, and the sets
 // offered to start from.
+import { currentSourceId } from "../../core/sourceRenames";
 
 /** A value on the graph; `color`: its line color's number, kept while others come and go. */
 export interface GraphLine {
@@ -50,8 +51,10 @@ export function cleanLines(saved: unknown): GraphLine[] {
   if (!Array.isArray(saved)) return DEFAULT_LINES;
   let out: GraphLine[] = [];
   for (const s of saved as Partial<GraphLine>[]) {
-    if (typeof s?.id !== "string" || !s.id || out.length >= MAX_LINES || out.some((l) => l.id === s.id)) continue;
-    const { id, color } = s;
+    if (typeof s?.id !== "string" || !s.id) continue;
+    const id = currentSourceId(s.id);
+    if (out.length >= MAX_LINES || out.some((l) => l.id === id)) continue;
+    const { color } = s;
     const usable = Number.isInteger(color) && color! >= 0 && color! < MAX_LINES && !out.some((l) => l.color === color);
     out = usable ? [...out, { id, color: color! }] : addLine(out, id);
   }

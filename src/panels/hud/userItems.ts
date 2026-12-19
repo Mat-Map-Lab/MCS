@@ -6,6 +6,7 @@
 import { api } from "../../core/api";
 import { FIELDS, FIELD_BY_ID, type FieldDef, fieldUnit } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting } from "../../core/settings";
+import { currentSourceId } from "../../core/sourceRenames";
 import { createStore } from "../../core/store";
 import { linkStore, vehicleStore } from "../../core/telemetry";
 import { tlogStore } from "../../core/tlog";
@@ -51,15 +52,17 @@ export function getUserItems(): UserItem[] {
     if (typeof s?.id !== "string" || !s.id.startsWith(USER_PREFIX) || seen.has(s.id)) return [];
     seen.add(s.id);
     const d = s.decimals;
-    return [{
-      id: s.id,
-      text: typeof s.text === "string" ? s.text.slice(0, MAX_TEXT) : "",
-      source: typeof s.source === "string" ? s.source : "",
-      showUnit: s.showUnit !== false,
-      decimals: typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS ? d : null,
-      align: ALIGNS.includes(s.align!) ? s.align! : "left",
-      color: typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : NEW_ITEM.color,
-    }];
+    return [
+      {
+        id: s.id,
+        text: typeof s.text === "string" ? s.text.slice(0, MAX_TEXT) : "",
+        source: typeof s.source === "string" ? currentSourceId(s.source) : "",
+        showUnit: s.showUnit !== false,
+        decimals: typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS ? d : null,
+        align: ALIGNS.includes(s.align!) ? s.align! : "left",
+        color: typeof s.color === "string" && /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : NEW_ITEM.color,
+      },
+    ];
   });
 }
 
@@ -71,11 +74,17 @@ export function addUserItem(): string {
 }
 
 export function changeUserItem(id: string, patch: Partial<Omit<UserItem, "id">>) {
-  setSetting(USER_ITEMS_KEY, getUserItems().map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  setSetting(
+    USER_ITEMS_KEY,
+    getUserItems().map((i) => (i.id === id ? { ...i, ...patch } : i)),
+  );
 }
 
 export function deleteUserItem(id: string) {
-  setSetting(USER_ITEMS_KEY, getUserItems().filter((i) => i.id !== id));
+  setSetting(
+    USER_ITEMS_KEY,
+    getUserItems().filter((i) => i.id !== id),
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -101,8 +110,15 @@ export function loadExtraSources() {
   import("../../core/generated/sources")
     .then(({ SOURCES }) => {
       const list = SOURCES.map((s) => ({
-        id: s.id, label: s.label, group: s.group, quantity: s.quantity ?? undefined, unit: s.unit ?? undefined,
-        decimals: s.decimals, text: s.text, params: s.params, get: (v: VehicleState) => v.sources[s.id] ?? null,
+        id: s.id,
+        label: s.label,
+        group: s.group,
+        quantity: s.quantity ?? undefined,
+        unit: s.unit ?? undefined,
+        decimals: s.decimals,
+        text: s.text,
+        params: s.params,
+        get: (v: VehicleState) => v.sources[s.id] ?? null,
       }));
       extraSourcesStore.set({ list, byId: new Map(list.map((s) => [s.id, s])) });
     })
@@ -128,7 +144,13 @@ export function startSourceWatch() {
   watching = true;
   let sent = "";
   const send = () => {
-    const ids = [...new Set(getUserItems().map((i) => i.source).filter((id) => id && !FIELD_BY_ID.has(id)))].sort();
+    const ids = [
+      ...new Set(
+        getUserItems()
+          .map((i) => i.source)
+          .filter((id) => id && !FIELD_BY_ID.has(id)),
+      ),
+    ].sort();
     const key = ids.join("\n");
     if (key === sent) return;
     sent = key;
@@ -231,7 +253,11 @@ export function itemText(item: UserItem, v: VehicleState | null, units: Units, s
 /** A line as long as the item's usually is: its box must not change size with the live value. */
 export function typicalText(item: UserItem): string {
   const f = item.source ? sourceInfo(item.source) : undefined;
-  const value = !item.source ? "" : f?.text ? "x".repeat(10) : (888).toFixed(item.decimals ?? f?.decimals ?? 1) + (item.showUnit && f ? ` ${fieldUnit(f, METRIC)}` : "");
+  const value = !item.source
+    ? ""
+    : f?.text
+      ? "x".repeat(10)
+      : (888).toFixed(item.decimals ?? f?.decimals ?? 1) + (item.showUnit && f ? ` ${fieldUnit(f, METRIC)}` : "");
   return item.text.includes(VALUE_MARK) ? item.text.replaceAll(VALUE_MARK, value) : `${item.text} ${value}`.trim();
 }
 

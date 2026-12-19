@@ -70,6 +70,7 @@
     "landedState": null,
     "terrain": null,
     "terrainSupply": null,
+    "flight": null,
     "readouts": {
       "airspeed": 0.0,
       "altError": 0.0,
@@ -193,6 +194,10 @@
       "stale": false
     },
     "terrainSupply": null,
+    "flight": {
+      "airS": 4327.0,
+      "distance": 61234.5
+    },
     "readouts": {
       "airspeed": 22.35,
       "airspeedSource": "SYN",
@@ -206,6 +211,7 @@
       "batteryVoltage": 11.1,
       "climb": -1.25,
       "currentWp": 3.0,
+      "distFlown": 61234.5,
       "distHome": 74.81547689395971,
       "gpsFix": "RTK Fixed",
       "gpsHdop": 0.7,
@@ -229,6 +235,8 @@
       "terrainLoaded": 44.0,
       "terrainPending": 12.0,
       "throttle": 55.0,
+      "timeInAir": 4327.0,
+      "timeInAirHms": "1:12:07",
       "windDir": 0.0,
       "windSpeed": 4.4,
       "wpDist": 312.0,
@@ -331,6 +339,10 @@
       "stale": false
     },
     "terrainSupply": null,
+    "flight": {
+      "airS": 4327.0,
+      "distance": 61234.5
+    },
     "readouts": {
       "airspeed": 22.35,
       "airspeedSource": "SYN",
@@ -341,6 +353,7 @@
       "batteryVoltage": 11.1,
       "climb": -1.25,
       "currentWp": 3.0,
+      "distFlown": 61234.5,
       "gpsFix": "20",
       "gpsHdop": 0.7,
       "gpsSats": 17.0,
@@ -359,6 +372,8 @@
       "terrainLoaded": 0.0,
       "terrainPending": 56.0,
       "throttle": 55.0,
+      "timeInAir": 4327.0,
+      "timeInAirHms": "1:12:07",
       "windDir": 0.0,
       "windSpeed": 0.0,
       "wpDist": 312.0,
@@ -446,6 +461,10 @@
     "landedState": null,
     "terrain": null,
     "terrainSupply": null,
+    "flight": {
+      "airS": 307.0,
+      "distance": 0.0
+    },
     "readouts": {
       "airspeed": 22.35,
       "airspeedSource": "SYN",
@@ -459,6 +478,7 @@
       "batteryVoltage": 11.1,
       "climb": -1.25,
       "currentWp": 3.0,
+      "distFlown": 0.0,
       "gpsFix": "No GPS",
       "gpsHdop": 0.7,
       "gpsSats": 17.0,
@@ -476,6 +496,8 @@
       "sysid": 7.0,
       "targetBearing": 268.5,
       "throttle": 55.0,
+      "timeInAir": 307.0,
+      "timeInAirHms": "0:5:07",
       "wpDist": 312.0,
       "xtrackError": -2.4,
       "yaw": 0.0
@@ -557,6 +579,7 @@
     "landedState": null,
     "terrain": null,
     "terrainSupply": null,
+    "flight": null,
     "readouts": {
       "airspeed": 0.0,
       "altError": 0.0,

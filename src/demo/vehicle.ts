@@ -542,6 +542,7 @@ export class DemoPlane {
       landedState: this.onGround ? 1 : 2,
       terrain: null,
       terrainSupply: null,
+      flight: null,
       batteries: [
         { id: 0, voltage: cell * 4, cells: [cell, cell, cell, cell], current: this.current_A(), consumed: this.usedAh * 3600, remaining, temperature: 303 },
       ],

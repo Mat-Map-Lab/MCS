@@ -39,6 +39,18 @@ pub struct Home {
     pub alt: f64,
 }
 
+/// The flight so far, since the vehicle was last armed (still readable after landing): what MCS
+/// counted while it was in the air (crate::sources).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Default)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "camelCase")]
+pub struct Flight {
+    /// Whole seconds in the air.
+    pub air_s: f64,
+    /// Meters over the ground while in the air.
+    pub distance: f64,
+}
+
 /// EKF health (ArduPilot EKF_STATUS_REPORT variances, or PX4 ESTIMATOR_STATUS test ratios).
 /// Each value is a normalized test ratio: < 0.5 good, 0.5-0.8 caution, > 0.8 bad, >= 1 failing.
 #[derive(Debug, Clone, Copy, Serialize, Default)]
@@ -336,6 +348,8 @@ pub struct VehicleState {
     pub terrain: Option<TerrainReport>,
     /// What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
     pub terrain_supply: Option<TerrainSupply>,
+    /// The flight so far (filled in by the hub); None until MCS has heard a position.
+    pub flight: Option<Flight>,
     /// Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
     pub readouts: BTreeMap<String, ReadoutValue>,
     /// The extra sources the UI shows now (crate::sources, HUD user items), by id; filled in by
@@ -481,6 +495,7 @@ impl VehicleState {
             landed_state: None,
             terrain: None,
             terrain_supply: None,
+            flight: None,
             readouts: BTreeMap::new(),
             sources: BTreeMap::new(),
             batteries: Vec::new(),

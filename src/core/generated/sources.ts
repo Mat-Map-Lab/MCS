@@ -270,7 +270,7 @@ export const SOURCES: SourceDef[] = [
   {"id":"vehicleCommErrors","label":"Vehicle link errors","group":"Telemetry link","quantity":null,"unit":null,"decimals":0,"text":false},
   {"id":"packetsReceived","label":"Packets received","group":"Telemetry link","quantity":null,"unit":null,"decimals":0,"text":false},
   {"id":"rcRssi","label":"RC receiver signal","group":"RC inputs","quantity":null,"unit":"%","decimals":0,"text":false},
-  {"id":"ch3percent","label":"ch3percent","group":"RC inputs","quantity":null,"unit":"%","decimals":0,"text":false,"params":["RC3_MIN","RC3_MAX","RC3_REVERSED","RC3_REV"]},
+  {"id":"rcin3Percent","label":"rcin3Percent","group":"RC inputs","quantity":null,"unit":"%","decimals":0,"text":false,"params":["RC3_MIN","RC3_MAX","RC3_REVERSED","RC3_REV"]},
   {"id":"rcIn1","label":"RC input 1","group":"RC inputs","quantity":null,"unit":"µs","decimals":0,"text":false},
   {"id":"rcIn2","label":"RC input 2","group":"RC inputs","quantity":null,"unit":"µs","decimals":0,"text":false},
   {"id":"rcIn3","label":"RC input 3","group":"RC inputs","quantity":null,"unit":"µs","decimals":0,"text":false},

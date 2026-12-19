@@ -5,6 +5,7 @@ import type { Battery } from "./Battery";
 import type { EkfStatus } from "./EkfStatus";
 import type { Firmware } from "./Firmware";
 import type { FirmwareVersion } from "./FirmwareVersion";
+import type { Flight } from "./Flight";
 import type { FlightPath } from "./FlightPath";
 import type { Home } from "./Home";
 import type { MagCal } from "./MagCal";
@@ -171,6 +172,10 @@ terrain: TerrainReport | null,
  * What MCS sent it for its terrain requests (filled in by the hub); None until it asks.
  */
 terrainSupply: TerrainSupply | null, 
+/**
+ * The flight so far (filled in by the hub); None until MCS has heard a position.
+ */
+flight: Flight | null, 
 /**
  * Every readout (crate::readouts) by id, worked out for each snapshot; unknown ones absent.
  */
