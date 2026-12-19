@@ -349,6 +349,74 @@ describe("Servo Output page", () => {
     });
   });
 
+  describe("trim slider", () => {
+    const slide = (n: number, v: number) => {
+      const s = screen.getByLabelText(`Trim slider of output ${n}`);
+      fireEvent.change(s, { target: { value: String(v) } });
+      return s;
+    };
+    const letGo = (el: HTMLElement) => fireEvent.pointerUp(el);
+
+    it("moves only the trim with Equidistant off, written when let go", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      expect(screen.getByRole("button", { name: "Equidistant" })).toHaveAttribute("aria-pressed", "false");
+      const s = slide(2, 1450);
+      expect(screen.getByLabelText("Trim of output 2")).toHaveValue("1450"); // shown while dragging
+      expect(screen.getByLabelText("Min of output 2")).toHaveValue("1100");
+      expect(writes()).toEqual([]);
+      letGo(s);
+      await waitFor(() => expect(writes()).toEqual([["SERVO2_TRIM", 1450]]));
+    });
+
+    it("with Equidistant on, sets Min and Max the same distance either side (kept for next time)", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      expect(screen.getByRole("button", { name: "Equidistant" })).toHaveAttribute("aria-pressed", "true");
+      expect(localStorage.getItem("mcs.setup.servoEquidistant")).toBe("true");
+      const s = slide(2, 1450); // span 1100 … 1900: 400 either side
+      expect(screen.getByLabelText("Min of output 2")).toHaveValue("1050");
+      expect(screen.getByLabelText("Max of output 2")).toHaveValue("1850");
+      letGo(s);
+      await waitFor(() =>
+        expect(writes()).toEqual([
+          ["SERVO2_MIN", 1050], // moving down: the widening side first
+          ["SERVO2_TRIM", 1450],
+          ["SERVO2_MAX", 1850],
+        ]),
+      );
+    });
+
+    it("Equidistant stays within the documented ranges, both sides alike", async () => {
+      await start(vehicle());
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      letGo(slide(1, 1550)); // SERVO1_MAX tops out at 1901: 351 either side
+      await waitFor(() =>
+        expect(writes()).toEqual([
+          ["SERVO1_MAX", 1901],
+          ["SERVO1_TRIM", 1550],
+          ["SERVO1_MIN", 1199],
+        ]),
+      );
+    });
+
+    it("asks once while armed, not per parameter", async () => {
+      await start(vehicle({ armed: true }));
+      await waitFor(() => expect(document.querySelectorAll("tbody tr")).toHaveLength(3));
+      fireEvent.click(screen.getByRole("button", { name: "Equidistant" }));
+      letGo(slide(3, 1520));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(writes()).toEqual([]); // said no
+      expect(screen.getByLabelText("Trim of output 3")).toHaveValue("1500"); // back as it was
+      answer = true;
+      letGo(slide(3, 1520));
+      await waitFor(() => expect(writes()).toHaveLength(3));
+      expect(app.calls.filter((c) => c.cmd === "plugin:dialog|message")).toHaveLength(2);
+    });
+  });
+
   it("PX4 has no servo page", async () => {
     app = await startApp();
     await app.sendTelemetry(vehicle({ firmware: "Px4" }));
