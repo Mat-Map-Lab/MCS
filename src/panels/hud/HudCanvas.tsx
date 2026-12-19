@@ -55,16 +55,32 @@ export interface HudCanvasProps {
   /** The attitude the scene under the overlay is drawn at (degrees), read every frame, so the
    *  pitch ladder stays on its horizon; telemetry's otherwise. */
   attitude?: () => { roll: number; pitch: number } | null;
+  /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
+  positionNeeded?: boolean;
+  /** Overlay only, read every frame: true while there is no scene to draw over (Synthetic Vision
+   *  without a position), so the HUD draws its own sky and ground, a full attitude indicator. */
+  noScene?: () => boolean;
 }
 
-export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1, overlay = false, attitude }: HudCanvasProps) {
+export function HudCanvas({
+  source = "live",
+  editing = false,
+  onWidgetClick,
+  onLayout,
+  redrawKey,
+  resolution = 1,
+  overlay = false,
+  attitude,
+  positionNeeded = false,
+  noScene,
+}: HudCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<WidgetBox[]>([]);
   const markDirtyRef = useRef<() => void>(() => {});
   // Latest callbacks / resolution without re-running the drawing effect.
-  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude });
-  cb.current = { onWidgetClick, onLayout, resolution, attitude };
+  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene });
+  cb.current = { onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene };
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -185,7 +201,9 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       }
       const t = performance.now();
       const rate = playbackRate();
-      const scene = live && cb.current.attitude?.();
+      // No scene under the overlay now: a plain HUD, its own sky and ground at telemetry's attitude.
+      const bare = overlay && !!cb.current.noScene?.();
+      const scene = live && !bare && cb.current.attitude?.();
       let posed = live;
       if (live && scene) {
         posed = { ...live, roll: scene.roll, pitch: scene.pitch }; // the scene's own (smoothed) attitude
@@ -230,7 +248,8 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
           editing,
           horizon,
           horizonImage: horizonImg,
-          overlay,
+          overlay: overlay && !bare,
+          positionNeeded: cb.current.positionNeeded,
         },
         widgets,
       );

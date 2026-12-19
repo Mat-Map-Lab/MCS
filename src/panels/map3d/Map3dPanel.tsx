@@ -20,6 +20,7 @@ import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { HudCanvas } from "../hud/HudCanvas";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
+import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
 import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
@@ -619,19 +620,32 @@ function View3d({
     [mission, tileKey, vehicleHomeAlt, generation],
   );
 
+  // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
   const note = !hasPose
-    ? "Waiting for the vehicle's position"
+    ? synthetic
+      ? null
+      : "Waiting for the vehicle's position"
     : range?.downloading
       ? "Terrain downloading…"
       : range && range.known < 1
         ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around the vehicle`
         : null;
+  /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
+   *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
+   *  without switching tabs. Read every frame. */
+  const noScene = () => {
+    const v = vehicleStore.get();
+    return !poseRef.current || !v || noPosition(v);
+  };
 
   return (
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
-      {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
+      {/* Synthetic Vision: always; without a position it falls back to a plain HUD (noScene). */}
+      {camera === "cockpit" && showHud && (hasPose || synthetic) && (
+        <HudCanvas overlay attitude={() => poseRef.current} positionNeeded={synthetic} noScene={synthetic ? noScene : undefined} />
+      )}
       <MapControls
         map={mapInstance}
         typeKey={typeKey}

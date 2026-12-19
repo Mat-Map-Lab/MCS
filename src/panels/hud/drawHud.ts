@@ -7,6 +7,23 @@ import { DEFAULT_HORIZON, type HorizonStyle } from "./horizonStyle";
 
 const deg = Math.PI / 180;
 
+/** EKF_STATUS_FLAGS (ArduPilot EKF_STATUS_REPORT) and ESTIMATOR_STATUS_FLAGS (PX4
+ *  ESTIMATOR_STATUS) share these bits (MAVLink ardupilotmega.xml / common.xml): 16, "horizontal
+ *  position (absolute) estimate is good"; 128, constant position mode, "does not know its
+ *  absolute or relative position". */
+const POS_HORIZ_ABS = 16;
+const CONST_POS_MODE = 128;
+
+/** Connected but its position is lost, whatever the source (GPS or not): no position reported
+ *  yet, or the estimator says its absolute horizontal position isn't good (or it is in constant
+ *  position mode). Without an estimator report (a .bin log, a vehicle that sends none) a
+ *  reported position counts. */
+export function noPosition(v: { hasPosition: boolean; ekf: { flags: number } | null }): boolean {
+  if (!v.hasPosition) return true;
+  if (!v.ekf) return false;
+  return (v.ekf.flags & POS_HORIZ_ABS) === 0 || (v.ekf.flags & CONST_POS_MODE) !== 0;
+}
+
 /** Draws the HUD and returns the boxes of the widgets that drew something (for clicks). */
 export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, layout: HudLayout, d: HudData, widgets: WidgetDef[] = HUD_WIDGETS): WidgetBox[] {
   ctx.save();
@@ -43,8 +60,9 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
   // No data overlays (not part of the layout).
   if (!d.editing) {
     if (!d.v) overlay(ctx, W, H, u, "NO VEHICLE", "Connect using the controls at the top right", "#e0e0e0");
-    else if (!d.v.connected)
-      overlay(ctx, W, H, u, "LINK LOST", `No heartbeat for ${(d.v.msSinceHeartbeat / 1000).toFixed(0)} s`, "#ff4040");
+    else if (!d.v.connected) overlay(ctx, W, H, u, "LINK LOST", `No heartbeat for ${(d.v.msSinceHeartbeat / 1000).toFixed(0)} s`, "#ff4040");
+    // A banner, not dimmed: the attitude indicator under it is what is left to fly by.
+    else if (d.positionNeeded && noPosition(d.v)) banner(ctx, W, H, u, "NO POSITION", "Position lost: attitude only", "#ffb020");
   }
   ctx.restore();
   return drawn;
@@ -149,5 +167,16 @@ function overlay(ctx: CanvasRenderingContext2D, W: number, H: number, u: number,
   text(ctx, title, W / 2, H / 2 - 12 * u, color);
   ctx.font = font(u, 14, 500);
   text(ctx, sub, W / 2, H / 2 + 26 * u, "#ddd");
+  ctx.restore();
+}
+
+/** A warning over the upper part of the horizon, the HUD left undimmed under it. */
+function banner(ctx: CanvasRenderingContext2D, W: number, H: number, u: number, title: string, sub: string, color: string) {
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.font = font(u, 30, 700);
+  text(ctx, title, W / 2, H * 0.3, color);
+  ctx.font = font(u, 13, 500);
+  text(ctx, sub, W / 2, H * 0.3 + 22 * u, "#ddd");
   ctx.restore();
 }
