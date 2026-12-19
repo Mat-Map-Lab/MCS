@@ -196,6 +196,7 @@ describe("every setting has a place", () => {
       "tlog.dir",
       "tlog.pauseLogic",
       "tlog.record",
+      "tlog.smoothPlayback",
       "tuning.rate",
       "tuning.series.v1",
       "tuning.window",

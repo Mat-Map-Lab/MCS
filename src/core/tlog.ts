@@ -19,6 +19,11 @@ export const TLOG_DIR_KEY = "tlog.dir";
 export const TLOG_PAUSE_LOGIC_KEY = "tlog.pauseLogic";
 export const TLOG_PAUSE_LOGIC_DEFAULT = true;
 
+/** The HUD smooths the attitude and the flight path marker while a log plays (DATA > Log
+ *  Playback; on by default; panels/hud/hudSmooth.ts). */
+export const TLOG_SMOOTH_KEY = "tlog.smoothPlayback";
+export const TLOG_SMOOTH_DEFAULT = true;
+
 /** How far the "back" button jumps, in seconds. */
 export const SKIP_BACK_S = 10;
 

@@ -1,13 +1,23 @@
 // The controls of the log playing, one set shared by DATA > Log Playback and the Log Graph tab
 // (logReview/PlaybackGraph.tsx), so both offer the same: back to the start, back 10 s, play /
-// pause, speed, the time, a bookmark of the moment shown, Stop, whether logic functions pause;
+// pause, speed, the time, a bookmark of the moment shown, Stop, whether logic functions pause,
+// whether the HUD smooths the playback;
 // the bookmarks (click: play from there). Log Playback adds the position slider, with the
 // bookmarks marked on it; on the Log Graph the graph is the timeline.
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
 import { useStore } from "../../core/store";
 import { addBookmark, bookmarkStore, removeBookmark, seekPlayback, shownPosition } from "../../core/logBookmarks";
-import { PLAYBACK_SPEEDS, SKIP_BACK_S, TLOG_PAUSE_LOGIC_DEFAULT, TLOG_PAUSE_LOGIC_KEY, formatDuration, setLogicPause } from "../../core/tlog";
+import {
+  PLAYBACK_SPEEDS,
+  SKIP_BACK_S,
+  TLOG_PAUSE_LOGIC_DEFAULT,
+  TLOG_PAUSE_LOGIC_KEY,
+  TLOG_SMOOTH_DEFAULT,
+  TLOG_SMOOTH_KEY,
+  formatDuration,
+  setLogicPause,
+} from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
 import { toast } from "../../shell/toast";
 import "./tlog.css";
@@ -18,6 +28,7 @@ const seek = (to: number) => seekPlayback(to).catch(failed("Could not move in th
 /** The buttons. `dragging`: the slider's position while it is dragged. */
 export function PlaybackBar({ p, dragging = null }: { p: PlaybackStatus; dragging?: number | null }) {
   const [pauseLogic] = useSetting(TLOG_PAUSE_LOGIC_KEY, TLOG_PAUSE_LOGIC_DEFAULT);
+  const [smooth, setSmooth] = useSetting(TLOG_SMOOTH_KEY, TLOG_SMOOTH_DEFAULT);
   const playing = p.playing;
   const position = dragging ?? p.position;
   return (
@@ -68,6 +79,12 @@ export function PlaybackBar({ p, dragging = null }: { p: PlaybackStatus; draggin
       >
         <input type="checkbox" checked={pauseLogic} onChange={(e) => setLogicPause(e.target.checked).catch(failed("Could not change it"))} /> Pause logic
         functions
+      </label>
+      <label
+        className="tlog-logic"
+        title="The HUD glides between the logged values of the attitude (horizon, heading) and the flight path marker, instead of stepping at each one. Untick to see each value as logged."
+      >
+        <input type="checkbox" checked={smooth} onChange={(e) => setSmooth(e.target.checked)} /> Smooth playback
       </label>
     </div>
   );
