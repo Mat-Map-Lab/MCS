@@ -152,7 +152,7 @@ const handlers: Handlers = {
   connect: () => setConnected(true),
   disconnect: () => setConnected(false),
   startup_screen: () => null,
-  // DATA > Tuning and Gyro / Accel.
+  // DATA > Data Graph and Gyro / Accel.
   graph_samples: ({ request }) => graphs.read(performance.now(), request),
   // HUD user items: the demo plane has the main readouts only.
   watch_sources: () => undefined,

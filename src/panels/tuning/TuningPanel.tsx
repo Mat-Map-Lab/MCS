@@ -1,4 +1,4 @@
-// DATA "Tuning" tab: any of the vehicle's numbers as live graphs (issue #115). Values of one unit
+// DATA "Data Graph" tab (module id "tuning"): any of the vehicle's numbers as live graphs (issue #115). Values of one unit
 // share a graph, the others get their own above or below it on the same time: volts over amps,
 // pitch with demanded pitch. Any readout, extra source (Rust's sources.rs) or named value can be
 // picked; each copy of the panel has its own (settings `tuning.*`).

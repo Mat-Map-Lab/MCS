@@ -102,6 +102,8 @@ const PlaybackGraph = lazyModule(() => import("../logReview/PlaybackGraph").then
 const TuningPanel = lazyModule(() => import("./tuning/TuningPanel").then((m) => m.TuningPanel));
 const ImuPanel = lazyModule(() => import("./tuning/ImuPanel").then((m) => m.ImuPanel));
 const FullParamTree = lazyModule(() => import("../vehicle/FullParamTree").then((m) => m.FullParamTree));
+const PidTuningPanel = lazyModule(() => import("../vehicle/TuningPanels").then((m) => m.PidTuningPanel));
+const PidGraphPanel = lazyModule(() => import("../vehicle/TuningPanels").then((m) => m.PidGraphPanel));
 const ParamGroupsPanel = lazyModule(() => import("../vehicle/ParamGroupsPanel").then((m) => m.ParamGroupsPanel));
 const LogicControlsPanel = lazyModule(() => import("./logic/LogicControlsPanel").then((m) => m.LogicControlsPanel));
 const SimSetupPanel = lazyModule(() => import("./sim/SimSetupPanel").then((m) => m.SimSetupPanel));
@@ -137,8 +139,9 @@ export const MODULES: PanelDef[] = (
       notInDemo: true,
       unavailable: () => (docStore.get().summary ? null : "Load a log (Log Playback or REVIEW) to graph it"),
     },
-    // Live graphs of any of the vehicle's values; each copy picks its own.
-    { id: "tuning", title: "Tuning", component: TuningPanel, home: "data", multi: true },
+    // Live graphs of any of the vehicle's values; each copy picks its own. ("Data Graph": the id is
+    // kept, it is saved in layouts; VEHICLE > Tuning's PID loop graph is the PID Graph panel.)
+    { id: "tuning", title: "Data Graph", component: TuningPanel, home: "data", multi: true },
     // How well the telemetry link is doing: bytes, packets, losses, gaps, radio signal, with trends
     // (mcs-vehicle link_stats.rs); each copy picks its own graph. Desktop only: the browser planner
     // has no link (nor link_stats); the web demo lists it, marked.
@@ -166,6 +169,10 @@ export const MODULES: PanelDef[] = (
     { id: "params", title: "Parameters", component: FullParamTree, home: "vehicle" },
     // Your parameter groups (right-click a parameter → Add to …), tabs per group, editable.
     { id: "paramGroups", title: "Param Groups", component: ParamGroupsPanel, home: "vehicle" },
+    // VEHICLE > Tuning's sections, one at a time per copy (each is many fields), and its live PID
+    // loop graph, mirrored (same loop and settings), with the GCS_PID_MASK editor (TuningPanels.tsx).
+    { id: "pidTuning", title: "PID Tuning", component: PidTuningPanel, home: "vehicle", multi: true },
+    { id: "pidGraph", title: "PID Graph", component: PidGraphPanel, home: "vehicle" },
     // ---- native to SYSTEM
     // Buttons / switches for logic functions (SETTINGS > Logic Functions) and their active lights.
     { id: "logicControls", title: "Logic Controls", component: LogicControlsPanel, home: "system", notInDemo: true },

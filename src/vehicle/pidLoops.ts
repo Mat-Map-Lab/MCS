@@ -1,4 +1,4 @@
-// The PID loops a vehicle can stream for VEHICLE > Tuning's live graph and DATA > Tuning: each
+// The PID loops a vehicle can stream for VEHICLE > Tuning's live graph and DATA > Data Graph: each
 // GCS_PID_MASK bit, the PID_TUNING axis it arrives as, and the tuning section whose gains it shows.
 //
 // Bits: ArduPilot's parameter dictionaries (GCS_PID_MASK, Plane 4.1.7-4.7.1, Copter 4.4.4-4.7.1,

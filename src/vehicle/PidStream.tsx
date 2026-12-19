@@ -1,5 +1,5 @@
 // Which PID loops the vehicle streams (GCS_PID_MASK): one check box per loop and Restore. The one
-// editor for it, on VEHICLE > Tuning (its live graph) and DATA > Tuning. MCS never changes the
+// editor for it, on VEHICLE > Tuning (its live graph) and DATA > Data Graph. MCS never changes the
 // mask on its own: only a tick does, and Restore puts back the value it had before the first tick
 // (the mask is kept on the autopilot and costs a little telemetry while set).
 import { createStore, useStore } from "../core/store";

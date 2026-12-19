@@ -808,7 +808,7 @@ describe("Tuning page", () => {
     expect(screen.queryByLabelText("Loop graphed")).toBeNull();
   });
 
-  it("GCS_PID_MASK is one editor: DATA > Tuning offers the same loops, and a tick on one shows on the other", async () => {
+  it("GCS_PID_MASK is one editor: DATA > Data Graph offers the same loops, and a tick on one shows on the other", async () => {
     await start({ ...params, GCS_PID_MASK: 0 }, copter());
     const settings = await import("../core/settings");
     settings.setSetting("tuning.series.v1", [{ id: "pid1desired", color: 0 }]);
@@ -829,5 +829,51 @@ describe("Tuning page", () => {
     await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 4]]));
     await waitFor(() => expect(within(groups[0]).getByLabelText("Yaw rate")).toBeChecked());
     expect(within(groups[0]).getByText("Restore (0)")).toBeInTheDocument();
+  });
+
+  it("PID Tuning panel: one section at a time, picked from the page's, written as on the page", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { PidTuningPanel } = await import("./TuningPanels");
+    render(<PidTuningPanel />);
+    const pick = (await screen.findByLabelText("Tuning section")) as HTMLSelectElement;
+    expect([...pick.options].map((o) => o.textContent)).toEqual([
+      "Rate controllers (roll, pitch, yaw) ●", // the graphed loop's section (Roll rate)
+      "Attitude and input shaping",
+      "Position controller",
+      "Waypoint navigation",
+    ]);
+    // Only the section picked; always open (no fold button).
+    expect(screen.getByLabelText("ATC_RAT_RLL_P")).toHaveValue("0.135");
+    expect(screen.queryByText("Input time constant")).toBeNull();
+    expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+    fireEvent.change(pick, { target: { value: pick.options[1].value } });
+    expect(await screen.findByText("Input time constant")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    type("ATC_INPUT_TC", "0.2");
+    await waitFor(() => expect(writes()).toEqual([["ATC_INPUT_TC", 0.2]]));
+    // The page's display options, shared with it.
+    fireEvent.change(pick, { target: { value: pick.options[0].value } });
+    expect(await screen.findByLabelText("More PID terms")).not.toBeChecked();
+    expect(screen.getByLabelText("Roll and pitch together")).toBeInTheDocument();
+  });
+
+  it("PID Graph panel mirrors the page's graph: one loop setting, the same streaming editor", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    const { PidGraphPanel } = await import("./TuningPanels");
+    render(<Tuning />);
+    render(<PidGraphPanel />);
+    await waitFor(() => expect(screen.getAllByLabelText("Loop graphed")).toHaveLength(2));
+    const [page, panel] = screen.getAllByLabelText("Loop graphed") as HTMLSelectElement[];
+    expect([...panel.options].map((o) => o.textContent)).toEqual([...page.options].map((o) => o.textContent));
+    const yaw = [...panel.options].find((o) => o.textContent === "Yaw rate")!.value;
+    fireEvent.change(panel, { target: { value: yaw } });
+    await waitFor(() => expect(page.value).toBe(yaw));
+    expect(screen.getByText(/Live response: Yaw rate/)).toBeInTheDocument();
+    const groups = screen.getAllByRole("group", { name: "PID loops streamed" });
+    fireEvent.click(within(groups[1]).getByLabelText("Yaw rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 4]]));
+    await waitFor(() => expect(within(groups[0]).getByLabelText("Yaw rate")).toBeChecked());
+    fireEvent.change(panel, { target: { value: page.options[0].value } }); // the setting outlives the test
   });
 });

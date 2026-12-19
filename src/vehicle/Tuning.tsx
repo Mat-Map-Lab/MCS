@@ -5,7 +5,8 @@
 // releases rename some. PID loops are grids (one row per axis, one column per term); every value is
 // the setup pages' shared ParamField, written straight away (asks while armed or out of range).
 // Above the sections, pinned, one live graph of a PID loop as the vehicle runs it (PidLiveGraph);
-// sections not being tuned fold away (each, or all at once; kept in settings).
+// sections not being tuned fold away (each, or all at once; kept in settings). The same sections
+// and graph are also panels for any screen (TuningPanels.tsx), through useTuning / usePidGraph.
 import { useMemo, useState } from "react";
 import { openExternal } from "../core/externalLinks";
 import { useSetting } from "../core/settings";
@@ -20,24 +21,76 @@ export const ROLL_PITCH_KEY = "vehicleTuning.rollPitchTogether";
 export const COLLAPSED_KEY = "vehicleTuning.collapsed";
 export const GRAPH_OPEN_KEY = "vehicleTuning.graph.open";
 
-export function Tuning() {
+/** The tuning sections the vehicle has and their writer, with the page's display options (shared
+ *  by the page and the PID Tuning panel, so both offer the same settings). */
+export function useTuning(what: string) {
   const st = useSetupState(250);
-  const base = useParamWriter("Tuning");
+  const base = useParamWriter(what);
   const [more, setMore] = useSetting<boolean>(MORE_TERMS_KEY, false);
   const [together, setTogether] = useSetting<boolean>(ROLL_PITCH_KEY, false);
-  const [flash, setFlash] = useState<string | null>(null);
   const names = st.s.params;
   const sections = useMemo(() => tuningSections(names.map((p) => p.name)), [names]);
   const pairs = useMemo(() => rollPitchPairs(sections), [sections]);
+  // Roll and pitch together: a roll gain written also writes its pitch twin (and back).
+  const w: ParamWriter = together
+    ? {
+        ...base,
+        write: (name, value) => {
+          const twin = pairs.get(name);
+          if (twin && st.s.byName.has(twin) && base.value(st.s.byName.get(twin)) !== value) void base.write(twin, value);
+          return base.write(name, value);
+        },
+      }
+    : base;
+  const hasRollPitch = sections.some((s) => s.grids.some((g) => g.rollPitch));
+  const hasMore = sections.some((s) => s.grids.some((g) => g.columns.some((c) => MORE_TERMS.has(c.label))));
+  return { st, w, sections, more, setMore, together, setTogether, hasRollPitch, hasMore };
+}
+
+/** The loops the vehicle can stream and the one graphed (one setting: the page's graph and the PID
+ *  Graph panel mirror each other). */
+export function usePidGraph(st: SetupState) {
+  const [loopId, setLoopId] = useSetting<string>(GRAPH_LOOP_KEY, "");
+  const loops = st.firmware === "Px4" ? [] : pidLoops(st.firmware, (n) => st.s.byName.get(n)?.value, st.meta?.[PID_MASK]);
+  const loop = loops.find((l) => l.id === loopId) ?? loops[0];
+  const mask = st.s.byName.get(PID_MASK)?.value ?? 0;
+  return { loops, loop, setLoopId, maskOn: !!loop && (mask & (1 << loop.bit)) !== 0 };
+}
+
+/** The More PID terms / Roll and pitch together toggles (the page's toolbar and the panel's). */
+export function TuningToggles({ t }: { t: ReturnType<typeof useTuning> }) {
+  return (
+    <>
+      {t.hasMore && (
+        <label className="tune-toggle" title="Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids">
+          <input type="checkbox" checked={t.more} onChange={(e) => t.setMore(e.target.checked)} />
+          More PID terms
+        </label>
+      )}
+      {t.hasRollPitch && (
+        <label
+          className="tune-toggle"
+          title="On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
+        >
+          <input type="checkbox" checked={t.together} onChange={(e) => t.setTogether(e.target.checked)} />
+          Roll and pitch together
+        </label>
+      )}
+    </>
+  );
+}
+
+export function Tuning() {
+  const t = useTuning("Tuning");
+  const { st, w, sections, more, together } = t;
+  const names = st.s.params;
+  const [flash, setFlash] = useState<string | null>(null);
   const [savedCollapsed, setCollapsed] = useSetting<string[]>(COLLAPSED_KEY, []);
   const collapsed = new Set(Array.isArray(savedCollapsed) ? savedCollapsed : []);
   const [graphOpen, setGraphOpen] = useSetting<boolean>(GRAPH_OPEN_KEY, true);
-  const [loopId, setLoopId] = useSetting<string>(GRAPH_LOOP_KEY, "");
+  const { loops, loop, setLoopId, maskOn } = usePidGraph(st);
   if (st.firmware === "Px4") return <Px4Note what="Tuning" />;
 
-  const loops = pidLoops(st.firmware, (n) => st.s.byName.get(n)?.value, st.meta?.[PID_MASK]);
-  const loop = loops.find((l) => l.id === loopId) ?? loops[0];
-  const mask = st.s.byName.get(PID_MASK)?.value ?? 0;
   const setOpen = (ids: string[], open: boolean) => {
     const next = new Set(collapsed);
     for (const id of ids) {
@@ -56,44 +109,17 @@ export function Tuning() {
   };
   const graphed = new Set([loop?.section, loop?.vtolSection].filter(Boolean));
 
-  // Roll and pitch together: a roll gain written also writes its pitch twin (and back).
-  const w: ParamWriter = together
-    ? {
-        ...base,
-        write: (name, value) => {
-          const twin = pairs.get(name);
-          if (twin && st.s.byName.has(twin) && base.value(st.s.byName.get(twin)) !== value) void base.write(twin, value);
-          return base.write(name, value);
-        },
-      }
-    : base;
   const jump = (id: string) => {
     if (collapsed.has(id)) setOpen([id], true);
     document.getElementById(`tune-${id}`)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
     setFlash(id);
     window.setTimeout(() => setFlash((f) => (f === id ? null : f)), 1200);
   };
-  const hasRollPitch = sections.some((s) => s.grids.some((g) => g.rollPitch));
-  const hasMore = sections.some((s) => s.grids.some((g) => g.columns.some((c) => MORE_TERMS.has(c.label))));
 
   return (
     <div className="param-page setup-page">
       <SetupToolbar st={st} what="tuning">
-        {hasMore && (
-          <label className="tune-toggle" title="Also show D_FF, PDMX, the notch filter indexes and ILMI in the PID grids">
-            <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} />
-            More PID terms
-          </label>
-        )}
-        {hasRollPitch && (
-          <label
-            className="tune-toggle"
-            title="On a symmetrical multirotor, a roll gain written also writes the same pitch gain (and back). ArduPilot tunes roll and pitch together only when the frame is symmetrical."
-          >
-            <input type="checkbox" checked={together} onChange={(e) => setTogether(e.target.checked)} />
-            Roll and pitch together
-          </label>
-        )}
+        <TuningToggles t={t} />
         {sections.length > 0 && (
           <>
             <button
@@ -131,7 +157,7 @@ export function Tuning() {
           >
             <span className="tune-caret">{graphOpen ? "▾" : "▸"}</span> Live response{loop ? `: ${loop.label}` : ""}
           </button>
-          {graphOpen && <PidLiveGraph loops={loops} loop={loop} onLoop={pickLoop} maskOn={!!loop && (mask & (1 << loop.bit)) !== 0} />}
+          {graphOpen && <PidLiveGraph loops={loops} loop={loop} onLoop={pickLoop} maskOn={maskOn} />}
         </div>
       )}
       <div className="setup-scroll">
@@ -168,14 +194,15 @@ export function Tuning() {
   );
 }
 
-function TuningSection(props: {
+export function TuningSection(props: {
   s: Section;
   st: SetupState;
   w: ParamWriter;
   more: boolean;
   together: boolean;
   open: boolean;
-  onOpen: (open: boolean) => void;
+  /** Folds it; none: it always shows open (the PID Tuning panel's one section). */
+  onOpen?: (open: boolean) => void;
   /** The live graph shows a loop of this section. */
   graphed: boolean;
 }) {
@@ -184,15 +211,22 @@ function TuningSection(props: {
     <SetupSection
       className={open ? "" : "tune-folded"}
       title={
-        <button
-          className="tune-fold"
-          aria-expanded={open}
-          onClick={() => props.onOpen(!open)}
-          title={open ? "Fold this section to its title" : "Open this section"}
-        >
-          <span className="tune-caret">{open ? "▾" : "▸"}</span> {s.title}
-          {props.graphed && <span className="tune-graphed">● on the graph</span>}
-        </button>
+        !props.onOpen ? (
+          <>
+            {s.title}
+            {props.graphed && <span className="tune-graphed">● on the graph</span>}
+          </>
+        ) : (
+          <button
+            className="tune-fold"
+            aria-expanded={open}
+            onClick={() => props.onOpen?.(!open)}
+            title={open ? "Fold this section to its title" : "Open this section"}
+          >
+            <span className="tune-caret">{open ? "▾" : "▸"}</span> {s.title}
+            {props.graphed && <span className="tune-graphed">● on the graph</span>}
+          </button>
+        )
       }
       aside={
         <button onClick={() => openExternal(s.doc).catch(() => {})} title={`ArduPilot's guide: ${s.doc}`}>

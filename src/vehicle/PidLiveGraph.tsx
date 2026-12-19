@@ -1,7 +1,7 @@
 // VEHICLE > Tuning's live graph: one PID loop as the vehicle runs it (PID_TUNING), desired over
 // achieved on top and the P / I / D / FF terms under it on the same time, while its gains are
 // edited below. ArduPilot's tuning guides tune by this comparison (rover-tuning-steering-rate.html:
-// "compare pidachieved with piddesired"). Built on DATA > Tuning's graphs (samples kept in Rust,
+// "compare pidachieved with piddesired"). Built on DATA > Data Graph's graphs (samples kept in Rust,
 // graphs.rs; the faster rate asked only while the graph shows), and the shared GCS_PID_MASK editor.
 import { useRef } from "react";
 import { useStore } from "../core/store";

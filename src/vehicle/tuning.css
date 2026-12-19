@@ -157,3 +157,17 @@
 .tune-folded .setup-section-head {
   margin-bottom: 0;
 }
+
+/* The panels (TuningPanels.tsx): the graph fills its panel; one section, always open. */
+.tune-graph-panel {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.tune-graph-panel .pid-graph {
+  flex: 1;
+  min-height: 0;
+}
+.tune-panel > .panel-toolbar select[aria-label="Tuning section"] {
+  min-width: 220px;
+}

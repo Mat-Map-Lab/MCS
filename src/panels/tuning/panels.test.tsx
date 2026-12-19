@@ -1,4 +1,4 @@
-// Component tests: DATA > Tuning and Gyro / Accel on a mocked backend.
+// Component tests: DATA > Data Graph and Gyro / Accel on a mocked backend.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { GraphRequest, GraphSamples } from "../../core/types";
@@ -17,7 +17,9 @@ afterEach(cleanup);
 /** Every value asked for has one sample, now: what `values` says (none: not sent). */
 async function open(values: Record<string, number>) {
   const samples = ({ ids, after }: GraphRequest): GraphSamples => ({
-    epoch: 1, now: 1000, next: 1,
+    epoch: 1,
+    now: 1000,
+    next: 1,
     series: ids.map((id) => (id in values && after < 1 ? { t: [1000], v: [values[id]] } : { t: [], v: [] })),
   });
   const app = await startApp({ reply: (cmd, args) => (cmd === "graph_samples" ? samples(args.request as GraphRequest) : undefined) });
@@ -27,7 +29,7 @@ async function open(values: Record<string, number>) {
   return { app, settings, asked };
 }
 
-describe("Tuning", () => {
+describe("Data Graph", () => {
   it("graphs the values picked, one graph per unit, each with its number", async () => {
     const { asked, settings } = await open({ pitch: 3.25, navPitch: 4, throttle: 55 });
     const { TuningPanel } = await import("./TuningPanel");
@@ -45,7 +47,10 @@ describe("Tuning", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Remove Demanded pitch/ }));
     await waitFor(() => expect(asked()[asked().length - 1].ids).toEqual(["pitch", "throttle"]));
     // Throttle keeps its color.
-    expect(settings.getSetting("tuning.series.v1", null)).toEqual([{ id: "pitch", color: 0 }, { id: "throttle", color: 2 }]);
+    expect(settings.getSetting("tuning.series.v1", null)).toEqual([
+      { id: "pitch", color: 0 },
+      { id: "throttle", color: 2 },
+    ]);
   });
 
   it("Clear takes every value off the graph", async () => {
