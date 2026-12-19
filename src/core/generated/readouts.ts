@@ -108,6 +108,30 @@ export const READOUTS: ReadoutDef[] = [
     "text": false
   },
   {
+    "id": "timeInAir",
+    "label": "Time in Air (sec)",
+    "quantity": null,
+    "unit": "s",
+    "decimals": 0,
+    "text": false
+  },
+  {
+    "id": "timeInAirHms",
+    "label": "Time in Air (H:M:SS)",
+    "quantity": null,
+    "unit": null,
+    "decimals": 0,
+    "text": true
+  },
+  {
+    "id": "distFlown",
+    "label": "Total Dist Flown",
+    "quantity": "dist",
+    "unit": null,
+    "decimals": 0,
+    "text": false
+  },
+  {
     "id": "yaw",
     "label": "Yaw",
     "quantity": null,

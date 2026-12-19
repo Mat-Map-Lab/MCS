@@ -6,6 +6,7 @@
 import { api } from "../../core/api";
 import { FIELDS, FIELD_BY_ID, type FieldDef, fieldUnit } from "../../core/fields";
 import { getSetting, setSetting, subscribeSetting } from "../../core/settings";
+import { currentSourceId } from "../../core/sourceRenames";
 import { createStore } from "../../core/store";
 import { linkStore, vehicleStore } from "../../core/telemetry";
 import { tlogStore } from "../../core/tlog";
@@ -55,7 +56,7 @@ export function getUserItems(): UserItem[] {
       {
         id: s.id,
         text: typeof s.text === "string" ? s.text.slice(0, MAX_TEXT) : "",
-        source: typeof s.source === "string" ? s.source : "",
+        source: typeof s.source === "string" ? currentSourceId(s.source) : "",
         showUnit: s.showUnit !== false,
         decimals: typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= MAX_DECIMALS ? d : null,
         align: ALIGNS.includes(s.align!) ? s.align! : "left",

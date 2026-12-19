@@ -75,6 +75,7 @@ export type { FirmwareVersion } from "./FirmwareVersion";
 export type { FlashJob } from "./FlashJob";
 export type { FlashPhase } from "./FlashPhase";
 export type { FlashState } from "./FlashState";
+export type { Flight } from "./Flight";
 export type { FlightPath } from "./FlightPath";
 export type { FtpDirection } from "./FtpDirection";
 export type { FtpEntry } from "./FtpEntry";

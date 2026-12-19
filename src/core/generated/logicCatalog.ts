@@ -580,6 +580,22 @@ export const INPUTS: InputDef[] = [
     "decimals": 0
   },
   {
+    "id": "field:timeInAir",
+    "label": "Time in Air (sec)",
+    "group": "Readouts",
+    "type": "number",
+    "unit": "s",
+    "decimals": 0
+  },
+  {
+    "id": "field:distFlown",
+    "label": "Total Dist Flown",
+    "group": "Readouts",
+    "type": "number",
+    "quantity": "dist",
+    "decimals": 0
+  },
+  {
     "id": "field:yaw",
     "label": "Yaw",
     "group": "Readouts",

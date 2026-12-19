@@ -23,6 +23,14 @@ export const REFERENCE: Record<string, Formula> = {
   windDir: (v) => (v.wind ? Math.round(v.wind.direction) % 360 : null),
   wpDist: (v) => v.wpDist,
   distHome: (v) => (v.home && v.hasPosition ? distanceM(v.lat, v.lon, v.home.lat, v.home.lon) : null),
+  // New in Rust (issue #199); the UI never computed them.
+  timeInAir: (v) => v.flight?.airS ?? null,
+  timeInAirHms: (v) => {
+    if (!v.flight) return null;
+    const s = Math.max(0, Math.floor(v.flight.airS));
+    return `${Math.floor(s / 3600)}:${Math.floor(s / 60) % 60}:${String(s % 60).padStart(2, "0")}`;
+  },
+  distFlown: (v) => v.flight?.distance ?? null,
   yaw: (v) => (v.yaw + 360) % 360,
   heading: (v) => v.heading,
   roll: (v) => v.roll,

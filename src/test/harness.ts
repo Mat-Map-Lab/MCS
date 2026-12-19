@@ -74,6 +74,7 @@ export function vehicle(over: Partial<VehicleState> = {}): VehicleState {
     landedState: null,
     terrain: null,
     terrainSupply: null,
+    flight: null,
     batteries: [],
     magField: [],
     accelCal: null,

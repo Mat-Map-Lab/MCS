@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-use crate::vehicle::VehicleState;
+use crate::vehicle::{Flight, VehicleState};
 
 /// What a readout measures, for unit conversion in the UI (src/core/units.ts).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -91,6 +91,10 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("windDir", "Wind From", None, DEG, 0),
     num("wpDist", "Dist to WP", Some(Dist), None, 0),
     num("distHome", "Dist to Home", Some(Dist), None, 0),
+    // Since arming (issue #199).
+    num("timeInAir", "Time in Air (sec)", None, Some("s"), 0),
+    text("timeInAirHms", "Time in Air (H:M:SS)"),
+    num("distFlown", "Total Dist Flown", Some(Dist), None, 0),
     num("yaw", "Yaw", None, DEG, 0),
     num("heading", "Heading", None, DEG, 0),
     num("roll", "Roll", None, DEG, 1),
@@ -195,8 +199,29 @@ pub fn value(id: &str, v: &VehicleState) -> Option<ReadoutValue> {
         "heightAboveTerrain" => v.terrain.filter(|t| !t.stale).and_then(|t| t.current_height).and_then(|x| n(f(x))),
         "terrainPending" => v.terrain.and_then(|t| n(t.pending as f64)),
         "terrainLoaded" => v.terrain.and_then(|t| n(t.loaded as f64)),
+        _ => flight_value(id, v.flight),
+    }
+}
+
+/// The readouts of the flight so far ([`Flight`]): counted by crate::sources, which puts them in
+/// each snapshot ([`crate::sources::Sources::fill`]).
+pub const FLIGHT_READOUTS: [&str; 3] = ["timeInAir", "timeInAirHms", "distFlown"];
+
+/// One of [`FLIGHT_READOUTS`] for `flight`.
+pub(crate) fn flight_value(id: &str, flight: Option<Flight>) -> Option<ReadoutValue> {
+    let fl = flight?;
+    match id {
+        "timeInAir" => Some(ReadoutValue::Number(fl.air_s)),
+        "timeInAirHms" => Some(ReadoutValue::Text(hms(fl.air_s))),
+        "distFlown" => fl.distance.is_finite().then_some(ReadoutValue::Number(fl.distance)),
         _ => None,
     }
+}
+
+/// H:M:SS, hours and minutes without a leading zero (user request, issue #199): 0:5:07, 1:23:07.
+fn hms(seconds: f64) -> String {
+    let s = seconds.max(0.0) as u64;
+    format!("{}:{}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
 /// Every known readout of `v` (unknown ones left out).
@@ -250,6 +275,10 @@ mod tests {
         });
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         v.synthetic_airspeed = Some(21.0);
+        v.flight = Some(Flight {
+            air_s: 100.0,
+            distance: 1112.0,
+        });
         let mut ids = std::collections::HashSet::new();
         for r in READOUTS {
             assert!(ids.insert(r.id), "{} twice", r.id);
@@ -275,7 +304,17 @@ mod tests {
         v.home = None;
         v.wind = None;
         v.aoa = None;
-        for id in ["batteryCurrent", "batteryRemaining", "distHome", "windSpeed", "windDir", "aoa"] {
+        for id in [
+            "batteryCurrent",
+            "batteryRemaining",
+            "distHome",
+            "windSpeed",
+            "windDir",
+            "aoa",
+            "timeInAir",
+            "timeInAirHms",
+            "distFlown",
+        ] {
             assert_eq!(value(id, &v), None, "{id}");
         }
         v.has_position = false;
@@ -309,6 +348,26 @@ mod tests {
         assert_eq!(value("gpsFix", &v), Some(ReadoutValue::Text("3D".into())));
         v.gps_fix = 20;
         assert_eq!(value("gpsFix", &v), Some(ReadoutValue::Text("20".into())));
+    }
+
+    #[test]
+    fn time_in_air_has_no_leading_zero_on_hours_and_minutes() {
+        let mut v = vehicle();
+        let text = |v: &VehicleState| match value("timeInAirHms", v) {
+            Some(ReadoutValue::Text(s)) => s,
+            x => panic!("{x:?}"),
+        };
+        for (s, shown) in [
+            (0.0, "0:0:00"),
+            (307.0, "0:5:07"),
+            (727.0, "0:12:07"),
+            (5_027.0, "1:23:47"),
+            (36_000.0, "10:0:00"),
+        ] {
+            v.flight = Some(Flight { air_s: s, distance: 0.0 });
+            assert_eq!(text(&v), shown);
+            assert_eq!(number("timeInAir", &v), Some(s));
+        }
     }
 
     /// `npm run check:contract`: the UI's list of readouts (src/core/generated/readouts.ts).
@@ -392,6 +451,10 @@ mod samples {
             loaded: 44,
             stale: false,
         });
+        v.flight = Some(crate::vehicle::Flight {
+            air_s: 4_327.0,
+            distance: 61_234.5,
+        });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -423,6 +486,7 @@ mod samples {
         w.yaw = 0.0;
         w.gps_fix = 0;
         w.terrain = None;
+        w.flight = Some(crate::vehicle::Flight { air_s: 307.0, distance: 0.0 });
         out.push(w);
         // Snapshot as the pump sends it, with the clock-dependent part fixed (stable file).
         let mut out: Vec<VehicleState> = out

@@ -20,7 +20,7 @@ use crate::mission::MissionItem;
 use crate::modes::Firmware;
 use crate::params::{decode_value, id_str};
 use crate::readouts::{self, GPS_FIX, Quantity, ReadoutValue, distance_m, f};
-use crate::vehicle::VehicleState;
+use crate::vehicle::{Flight, VehicleState};
 
 /// A source as the UI lists it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -811,9 +811,10 @@ fn build() -> Table {
             .none(255)
             .unit("%"),
     );
-    // Mission Planner's name for it (user request). The stick, by its calibrated range.
+    // RC input 3 (the stick, not the throttle output: issue #199), by its calibrated range. Named
+    // after its RC3_* parameters; was Mission Planner's "ch3percent" (src/core/sourceRenames.ts).
     t.add(
-        t.calc("ch3percent", "ch3percent", 0, |c, _| {
+        t.calc("rcin3Percent", "rcin3Percent", 0, |c, _| {
             let pwm = f64::from(*c.v.rc_channels.get(2).filter(|&&x| x > 0)?);
             let (min, max) = (c.param("RC3_MIN")?, c.param("RC3_MAX")?);
             (max > min).then_some(())?;
@@ -1243,6 +1244,14 @@ impl Track {
             }
         }
         self.last = Some((at, here));
+    }
+
+    /// The flight so far, for the readouts; None until a position was heard.
+    fn flight(&self) -> Option<Flight> {
+        self.last.map(|_| Flight {
+            air_s: (self.air_ms / 1000) as f64,
+            distance: self.distance,
+        })
     }
 }
 
@@ -1791,7 +1800,7 @@ fn carrier(id: &str) -> Carrier<'_> {
         "gps2Lat" | "gps2Lon" | "gps2Yaw" => one(&[apm::GPS2_RAW_DATA::ID]),
         "ahrs2Yaw" | "ahrs2Lat" | "ahrs2Lon" => one(&[apm::AHRS2_DATA::ID]),
         "ekf0" | "ekf1" | "ekf2" | "ekf3" | "ekf4" | "ekfFlags" => one(&[apm::EKF_STATUS_REPORT_DATA::ID, apm::ESTIMATOR_STATUS_DATA::ID]),
-        "ch3percent" => one(&[apm::RC_CHANNELS_DATA::ID]),
+        "rcin3Percent" => one(&[apm::RC_CHANNELS_DATA::ID]),
         _ => {
             if let Some(n) = nth(id, "batt") {
                 Carrier::Messages(&[apm::BATTERY_STATUS_DATA::ID], Some((n - 1) as u8))
@@ -1962,11 +1971,19 @@ impl Sources {
         self.vehicles.entry(sysid).or_default().fence = zones(items);
     }
 
-    /// Put the watched sources' values in a snapshot.
+    /// Put the flight so far (and its readouts) and the watched sources' values in a snapshot.
     pub fn fill(&self, v: &mut VehicleState) {
-        let Some(heard) = self.vehicles.get(&v.sysid).filter(|_| !self.watched.is_empty()) else {
+        let Some(heard) = self.vehicles.get(&v.sysid) else { return };
+        v.flight = heard.track.flight();
+        for id in readouts::FLIGHT_READOUTS {
+            match readouts::value(id, v) {
+                Some(x) => v.readouts.insert(id.into(), x),
+                None => v.readouts.remove(id),
+            };
+        }
+        if self.watched.is_empty() {
             return;
-        };
+        }
         let vehicle = Vehicle { v, heard };
         let values = self.watched.iter().filter_map(|id| value(id, &vehicle).map(|x| (id.clone(), x))).collect();
         v.sources = values;
@@ -1983,7 +2000,9 @@ impl Sources {
         );
         let snapshot = fresh_only.then(snapshot);
         let v = snapshot.as_ref().unwrap_or(v);
-        let x = if readouts::READOUTS.iter().any(|r| r.id == id) {
+        let x = if readouts::FLIGHT_READOUTS.contains(&id) {
+            readouts::flight_value(id, self.vehicles.get(&v.sysid)?.track.flight())
+        } else if readouts::READOUTS.iter().any(|r| r.id == id) {
             readouts::value(id, v)
         } else {
             let heard = self.vehicles.get(&v.sysid)?;
@@ -2313,6 +2332,34 @@ mod tests {
     }
 
     #[test]
+    fn the_flights_readouts_are_in_every_snapshot_and_graph() {
+        let mut r = Rig::new();
+        let snapshot = |r: &Rig| {
+            let mut v = r.v.snapshot();
+            r.s.fill(&mut v); // nothing watched
+            v.readouts
+        };
+        assert_eq!(snapshot(&r).get("timeInAir"), None, "nothing heard");
+        r.at(10_000, 418_500_000, 0);
+        assert_eq!(snapshot(&r).get("timeInAirHms"), Some(&ReadoutValue::Text("0:0:00".into())));
+        r.arm(true);
+        for i in 1..=100 {
+            r.at(10_000 + i * 1000, 418_500_000 + i as i32 * 1000, 50_000);
+        }
+        let got = snapshot(&r);
+        assert_eq!(got.get("timeInAir"), Some(&ReadoutValue::Number(100.0)));
+        assert_eq!(got.get("timeInAirHms"), Some(&ReadoutValue::Text("0:1:40".into())));
+        let Some(&ReadoutValue::Number(d)) = got.get("distFlown") else {
+            panic!("{got:?}")
+        };
+        assert!((d - 1112.0).abs() < 15.0, "{d}");
+        assert_eq!(r.s.number("timeInAir", &r.v, || r.v.snapshot()), Some(100.0));
+        r.arm(false);
+        r.arm(true);
+        assert_eq!(snapshot(&r).get("timeInAir"), Some(&ReadoutValue::Number(0.0)), "counted from arming");
+    }
+
+    #[test]
     fn charge_per_km_counts_one_flight() {
         let mut r = Rig::new();
         // `mah` used since boot, `percent` left.
@@ -2381,10 +2428,10 @@ mod tests {
     }
 
     #[test]
-    fn ch3percent_is_the_stick_in_its_calibrated_range() {
+    fn rcin3_percent_is_the_stick_in_its_calibrated_range() {
         let mut r = Rig::new();
         r.v.rc_channels = vec![1500, 1500, 1400];
-        assert_eq!(r.get("ch3percent"), None, "range not read yet");
+        assert_eq!(r.get("rcin3Percent"), None, "range not read yet");
         r.s.param(1, "RC3_MIN", 1200.0);
         let max = apm::PARAM_VALUE_DATA {
             param_id: "RC3_MAX".into(),
@@ -2393,11 +2440,11 @@ mod tests {
             ..Default::default()
         };
         r.hear(MavMessage::PARAM_VALUE(max));
-        assert_eq!(r.number("ch3percent"), 25.0);
+        assert_eq!(r.number("rcin3Percent"), 25.0);
         r.s.param(1, "RC3_REVERSED", 1.0);
-        assert_eq!(r.number("ch3percent"), 75.0);
+        assert_eq!(r.number("rcin3Percent"), 75.0);
         r.v.rc_channels[2] = 950;
-        assert_eq!(r.number("ch3percent"), 100.0, "past its end");
+        assert_eq!(r.number("rcin3Percent"), 100.0, "past its end");
         r.s.param(1, "ARMING_CHECK", 1.0);
         assert!(!r.s.vehicles[&1].params.contains_key("ARMING_CHECK"), "only the ones used");
     }
