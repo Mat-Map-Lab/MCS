@@ -182,6 +182,7 @@ export const CATEGORIES: SettingsCategory[] = [
       "params.treeWidth",
       "setup.servoSteps.v1",
       "setup.servoStepIdx",
+      "setup.servoEquidistant",
       "setup.radio.stickMode",
       "setup.compass.autosave",
       "setup.accel.autoContinue",
