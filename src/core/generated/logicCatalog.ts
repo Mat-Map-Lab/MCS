@@ -581,10 +581,10 @@ export const INPUTS: InputDef[] = [
   },
   {
     "id": "field:timeInAir",
-    "label": "Time in Air (sec)",
+    "label": "Time in Air",
     "group": "Readouts",
     "type": "number",
-    "unit": "s",
+    "unit": "sec",
     "decimals": 0
   },
   {

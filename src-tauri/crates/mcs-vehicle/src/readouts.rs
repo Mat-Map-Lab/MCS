@@ -92,7 +92,7 @@ pub const READOUTS: &[ReadoutDef] = &[
     num("wpDist", "Dist to WP", Some(Dist), None, 0),
     num("distHome", "Dist to Home", Some(Dist), None, 0),
     // Since arming (issue #199).
-    num("timeInAir", "Time in Air (sec)", None, Some("s"), 0),
+    num("timeInAir", "Time in Air", None, Some("sec"), 0),
     text("timeInAirHms", "Time in Air (H:M:SS)"),
     num("distFlown", "Total Dist Flown", Some(Dist), None, 0),
     num("yaw", "Yaw", None, DEG, 0),

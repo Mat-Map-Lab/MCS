@@ -109,9 +109,9 @@ export const READOUTS: ReadoutDef[] = [
   },
   {
     "id": "timeInAir",
-    "label": "Time in Air (sec)",
+    "label": "Time in Air",
     "quantity": null,
-    "unit": "s",
+    "unit": "sec",
     "decimals": 0,
     "text": false
   },
