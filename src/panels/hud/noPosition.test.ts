@@ -1,7 +1,7 @@
 // Synthetic Vision's HUD warnings (issue #204): NO VEHICLE and LINK LOST as on the HUD, and
 // NO POSITION while a connected vehicle has lost its position (only where the view needs one).
 import { describe, expect, it } from "vitest";
-import { drawHud, noPosition } from "./drawHud";
+import { bannerY, drawHud, noPosition } from "./drawHud";
 import { DEMO_VEHICLE } from "./hudDemo";
 import type { HudData } from "./hudWidgets";
 import type { VehicleState } from "../../core/types";
@@ -53,6 +53,24 @@ describe("NO POSITION", () => {
     expect(draw(lost, true)).toContain("NO POSITION");
     expect(draw(lost, false)).not.toContain("NO POSITION");
     expect(draw(vehicle({}), true)).not.toContain("NO POSITION");
+  });
+
+  it("the banner steps clear of DISARMED / ARMED wherever the layout put it", () => {
+    const H = 600;
+    const u = 1.4;
+    const at = (cy: number) => ({ id: "armed", x: 300, y: cy - 35 * u, w: 230 * u, h: 70 * u });
+    const span = (y: number) => [y - 15 * u, y + 29 * u];
+    const text = (cy: number, armed: boolean) => [cy - ((armed ? 60 : 27) / 2 + 2) * u, cy + ((armed ? 60 : 27) / 2 + 2) * u];
+    const clear = (y: number, cy: number, armed: boolean) => span(y)[1] < text(cy, armed)[0] || span(y)[0] > text(cy, armed)[1];
+    expect(bannerY(H, u, null, false)).toBe(H * 0.3);
+    expect(bannerY(H, u, at(H * 0.8), false)).toBe(H * 0.3); // out of the way: stays put
+    for (const cy of [H * 0.355, H * 0.3, H * 0.2, H * 0.15]) {
+      for (const armed of [false, true]) {
+        const y = bannerY(H, u, at(cy), armed);
+        expect(clear(y, cy, armed)).toBe(true);
+        expect(y - 15 * u).toBeGreaterThanOrEqual(H * 0.12);
+      }
+    }
   });
 
   it("NO VEHICLE and LINK LOST come first", () => {

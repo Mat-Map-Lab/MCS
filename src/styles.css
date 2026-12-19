@@ -783,6 +783,13 @@ input[type="radio"] {
   pointer-events: none;
 }
 
+/* A clickable widget (EKF, VIBE, Not Ready to Arm) on the see-through HUD overlay. */
+.hud-hotspot {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .map-panel {
   position: relative;
   width: 100%;

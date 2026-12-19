@@ -62,7 +62,9 @@ export function drawHud(ctx: CanvasRenderingContext2D, W: number, H: number, lay
     if (!d.v) overlay(ctx, W, H, u, "NO VEHICLE", "Connect using the controls at the top right", "#e0e0e0");
     else if (!d.v.connected) overlay(ctx, W, H, u, "LINK LOST", `No heartbeat for ${(d.v.msSinceHeartbeat / 1000).toFixed(0)} s`, "#ff4040");
     // A banner, not dimmed: the attitude indicator under it is what is left to fly by.
-    else if (d.positionNeeded && noPosition(d.v)) banner(ctx, W, H, u, "NO POSITION", "Position lost: attitude only", "#ffb020");
+    else if (d.positionNeeded && noPosition(d.v)) {
+      banner(ctx, W, u, bannerY(H, u, drawn.find((b) => b.id === "armed") ?? null, !!d.v.armed), "NO POSITION", "Position lost: attitude only", "#ffb020");
+    }
   }
   ctx.restore();
   return drawn;
@@ -170,13 +172,29 @@ function overlay(ctx: CanvasRenderingContext2D, W: number, H: number, u: number,
   ctx.restore();
 }
 
+/** Where the banner's title goes: 0.3 H, unless that lands on the Armed state widget's text
+ *  (DISARMED / ARMED, wherever the layout put it): then just above that text, or just below it
+ *  when there's no room above (the roll arc and heading). The banner spans 15 u above its title
+ *  line to 29 u below (its second line). */
+export function bannerY(H: number, u: number, armed: WidgetBox | null, isArmed: boolean): number {
+  const y = H * 0.3;
+  if (!armed) return y;
+  const k = armed.h / 70; // the widget is 70 k tall
+  const half = ((isArmed ? 60 : 27) / 2 + 2) * k;
+  const top = armed.y + armed.h / 2 - half;
+  const bottom = armed.y + armed.h / 2 + half;
+  if (y + 29 * u < top || y - 15 * u > bottom) return y;
+  const above = top - 4 * u - 29 * u;
+  return above - 15 * u >= H * 0.12 ? above : bottom + 4 * u + 15 * u;
+}
+
 /** A warning over the upper part of the horizon, the HUD left undimmed under it. */
-function banner(ctx: CanvasRenderingContext2D, W: number, H: number, u: number, title: string, sub: string, color: string) {
+function banner(ctx: CanvasRenderingContext2D, W: number, u: number, y: number, title: string, sub: string, color: string) {
   ctx.save();
   ctx.textAlign = "center";
   ctx.font = font(u, 30, 700);
-  text(ctx, title, W / 2, H * 0.3, color);
+  text(ctx, title, W / 2, y, color);
   ctx.font = font(u, 13, 500);
-  text(ctx, sub, W / 2, H * 0.3 + 22 * u, "#ddd");
+  text(ctx, sub, W / 2, y + 22 * u, "#ddd");
   ctx.restore();
 }

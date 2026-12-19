@@ -19,6 +19,7 @@ import type { MissionItem, TerrainRange } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { HudCanvas } from "../hud/HudCanvas";
+import { openHudDetail } from "../hud/HudPanel";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
 import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
@@ -644,7 +645,13 @@ function View3d({
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
       {/* Synthetic Vision: always; without a position it falls back to a plain HUD (noScene). */}
       {camera === "cockpit" && showHud && (hasPose || synthetic) && (
-        <HudCanvas overlay attitude={() => poseRef.current} positionNeeded={synthetic} noScene={synthetic ? noScene : undefined} />
+        <HudCanvas
+          overlay
+          attitude={() => poseRef.current}
+          positionNeeded={synthetic}
+          noScene={synthetic ? noScene : undefined}
+          onWidgetClick={(id) => openHudDetail(id, box.current, synthetic ? "synthVision" : "map3d")}
+        />
       )}
       <MapControls
         map={mapInstance}
