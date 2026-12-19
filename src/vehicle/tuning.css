@@ -1,0 +1,89 @@
+/* VEHICLE > Tuning */
+.tune-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.tune-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tune-jump button {
+  font-size: 11px;
+  padding: 2px 8px;
+}
+.tune-section {
+  border-radius: 4px;
+  transition: box-shadow 0.3s;
+  scroll-margin-top: 8px;
+}
+.tune-section.flash {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tune-blurb {
+  margin-bottom: 6px;
+  max-width: 900px;
+}
+.tune-grid {
+  margin-bottom: 8px;
+}
+.tune-grid caption {
+  text-align: left;
+  font-weight: 600;
+  padding: 2px 0;
+}
+.tune-grid th[scope="row"] {
+  color: var(--text);
+  white-space: nowrap;
+}
+.tune-grid thead th {
+  text-align: center;
+}
+.tune-grid td {
+  padding: 2px 4px;
+}
+.tune-grid .setup-num {
+  width: 68px;
+}
+.tune-grid tr.tune-linked th[scope="row"] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.tune-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 2px 24px;
+}
+.tune-fields .setup-field {
+  display: flex;
+  min-width: 0;
+}
+.tune-fields .setup-field-label {
+  width: 170px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.tune-fields .setup-field:has(.setup-bits) {
+  grid-column: 1 / -1;
+  align-items: flex-start;
+}
+.tune-fields .setup-select {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  text-overflow: ellipsis;
+}
+.tune-label {
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tune-name {
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.75;
+  font-family: monospace;
+}

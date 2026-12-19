@@ -608,6 +608,7 @@ describe("where the parameter and file pages are", () => {
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
+      "Tuning",
       "Motor Test",
       "Full Parameter Tree",
       "Param Groups",
@@ -686,5 +687,74 @@ describe("Hardware ID page", () => {
     expect(within(screen.getByText("Barometer 1").closest("tr")!).getByText("0x77")).toBeInTheDocument();
     expect(screen.getByText(/Read-only, from the parameters/)).toBeInTheDocument();
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("Tuning page", () => {
+  const params = {
+    ATC_RAT_RLL_P: 0.135,
+    ATC_RAT_RLL_I: 0.135,
+    ATC_RAT_RLL_D: 0.0036,
+    ATC_RAT_RLL_PDMX: 0.5,
+    ATC_RAT_PIT_P: 0.135,
+    ATC_RAT_PIT_I: 0.135,
+    ATC_RAT_PIT_D: 0.0036,
+    ATC_RAT_PIT_PDMX: 0.5,
+    ATC_RAT_YAW_P: 0.18,
+    ATC_RAT_YAW_I: 0.018,
+    ATC_INPUT_TC: 0.15,
+    PSC_NE_POS_P: 0.95,
+    WP_SPD: 10.5,
+  };
+  const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+  const type = (name: string, v: string) => {
+    fireEvent.change(box(name), { target: { value: v } });
+    fireEvent.blur(box(name));
+  };
+
+  it("shows the PID grid, the attitude and navigation settings, and writes a gain straight away", async () => {
+    await start(params, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    const roll = (await screen.findByText("Roll", { selector: "th" })).closest("tr")!;
+    expect(within(roll).getByLabelText("ATC_RAT_RLL_P")).toHaveValue("0.135");
+    expect(screen.getByText("Input time constant")).toBeInTheDocument();
+    expect(screen.getByText("Horizontal speed")).toBeInTheDocument();
+    // The rarer terms are hidden until asked for.
+    expect(screen.queryByLabelText("ATC_RAT_RLL_PDMX")).toBeNull();
+    fireEvent.click(screen.getByLabelText("More PID terms"));
+    expect(screen.getByLabelText("ATC_RAT_RLL_PDMX")).toBeInTheDocument();
+
+    type("ATC_RAT_RLL_P", "0.15");
+    await waitFor(() => expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.15]]));
+    await wait(300);
+    expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.15]]); // pitch untouched unless linked
+  });
+
+  it("roll and pitch together: a roll gain also writes the same pitch gain, never yaw", async () => {
+    await start(params, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await screen.findByLabelText("Roll and pitch together"));
+    type("ATC_RAT_RLL_D", "0.005");
+    await waitFor(() =>
+      expect(writes()).toEqual(
+        expect.arrayContaining([
+          ["ATC_RAT_RLL_D", 0.005],
+          ["ATC_RAT_PIT_D", 0.005],
+        ]),
+      ),
+    );
+    type("ATC_RAT_YAW_P", "0.2");
+    await waitFor(() => expect(writes()).toContainEqual(["ATC_RAT_YAW_P", 0.2]));
+    expect(writes()).toHaveLength(3);
+    fireEvent.click(screen.getByLabelText("Roll and pitch together")); // the setting outlives the test
+  });
+
+  it("says when the list has no tuning parameters", async () => {
+    await start({ SYSID_THISMAV: 1 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    expect(await screen.findByText("No tuning parameters in this vehicle's list.")).toBeInTheDocument();
   });
 });
