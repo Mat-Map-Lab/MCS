@@ -136,7 +136,10 @@ describe("HUD user items", () => {
 
   it("a damaged setting doesn't break the HUD", async () => {
     const { items, hud } = await open();
-    localStorage.setItem("mcs.hud.userItems.v1", JSON.stringify([null, { id: "mode" }, { id: "user:a", color: "red", decimals: 99, text: 5 }, { id: "user:a" }]));
+    localStorage.setItem(
+      "mcs.hud.userItems.v1",
+      JSON.stringify([null, { id: "mode" }, { id: "user:a", color: "red", decimals: 99, text: 5 }, { id: "user:a" }]),
+    );
     expect(items.getUserItems()).toEqual([{ ...items.NEW_ITEM, id: "user:a" }]);
     expect(hud.hudWidgets().filter((w) => w.id === "user:a")).toHaveLength(1);
   });

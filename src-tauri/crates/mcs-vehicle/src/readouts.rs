@@ -54,10 +54,24 @@ pub enum ReadoutValue {
 }
 
 const fn num(id: &'static str, label: &'static str, quantity: Option<Quantity>, unit: Option<&'static str>, decimals: u8) -> ReadoutDef {
-    ReadoutDef { id, label, quantity, unit, decimals, text: false }
+    ReadoutDef {
+        id,
+        label,
+        quantity,
+        unit,
+        decimals,
+        text: false,
+    }
 }
 const fn text(id: &'static str, label: &'static str) -> ReadoutDef {
-    ReadoutDef { id, label, quantity: None, unit: None, decimals: 0, text: true }
+    ReadoutDef {
+        id,
+        label,
+        quantity: None,
+        unit: None,
+        decimals: 0,
+        text: true,
+    }
 }
 use Quantity::*;
 const DEG: Option<&str> = Some("°");
@@ -212,13 +226,28 @@ mod tests {
     #[test]
     fn every_readout_has_a_formula_and_a_unique_id() {
         let mut v = vehicle();
-        v.home = Some(Home { lat: 41.0, lon: -87.0, alt: 0.0 });
-        v.wind = Some(Wind { direction: 10.0, speed: 3.0, speed_z: 0.0 });
+        v.home = Some(Home {
+            lat: 41.0,
+            lon: -87.0,
+            alt: 0.0,
+        });
+        v.wind = Some(Wind {
+            direction: 10.0,
+            speed: 3.0,
+            speed_z: 0.0,
+        });
         v.aoa = Some(1.0);
         v.ssa = Some(1.0);
         v.battery_current = 1.0;
         v.battery_remaining = 50;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(180.0), current_height: Some(50.0), spacing: 100, pending: 3, loaded: 56, stale: false });
+        v.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: Some(180.0),
+            current_height: Some(50.0),
+            spacing: 100,
+            pending: 3,
+            loaded: 56,
+            stale: false,
+        });
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Sensor);
         v.synthetic_airspeed = Some(21.0);
         let mut ids = std::collections::HashSet::new();
@@ -263,9 +292,17 @@ mod tests {
         let mut v = vehicle();
         v.yaw = -90.0;
         assert_eq!(number("yaw", &v), Some(270.0));
-        v.wind = Some(Wind { direction: 359.5, speed: 2.0, speed_z: 0.0 });
+        v.wind = Some(Wind {
+            direction: 359.5,
+            speed: 2.0,
+            speed_z: 0.0,
+        });
         assert_eq!(number("windDir", &v), Some(0.0), "rounds up to 360 → 0");
-        v.home = Some(Home { lat: 41.0, lon: -86.0, alt: 0.0 });
+        v.home = Some(Home {
+            lat: 41.0,
+            lon: -86.0,
+            alt: 0.0,
+        });
         let d = number("distHome", &v).unwrap();
         assert!((d - 83_925.0).abs() < 25.0, "1° of longitude at 41° N ≈ 83.9 km, got {d}");
         v.gps_fix = 3;
@@ -309,7 +346,11 @@ mod samples {
         v.has_position = true;
         v.lat = 41.859430;
         v.lon = -87.609520;
-        v.home = Some(Home { lat: 41.86, lon: -87.61, alt: 180.0 });
+        v.home = Some(Home {
+            lat: 41.86,
+            lon: -87.61,
+            alt: 180.0,
+        });
         v.alt_rel = 0.1;
         v.alt_msl = 180.3;
         v.groundspeed = 21.7;
@@ -317,7 +358,11 @@ mod samples {
         v.airspeed_source = Some(crate::vehicle::AirspeedSource::Synthetic);
         v.set_velocity([20.0, -3.0, 1.0]);
         v.climb = -1.25;
-        v.wind = Some(Wind { direction: 359.5, speed: 4.4, speed_z: 0.1 });
+        v.wind = Some(Wind {
+            direction: 359.5,
+            speed: 4.4,
+            speed_z: 0.1,
+        });
         v.wp_dist = 312.0;
         v.yaw = -90.5;
         v.heading = 269.0;
@@ -339,7 +384,14 @@ mod samples {
         v.gps_sats = 17;
         v.gps_hdop = 0.7;
         v.link_quality = 99.1;
-        v.terrain = Some(crate::terrain::TerrainReport { terrain_height: Some(176.4), current_height: Some(4.15), spacing: 100, pending: 12, loaded: 44, stale: false });
+        v.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: Some(176.4),
+            current_height: Some(4.15),
+            spacing: 100,
+            pending: 12,
+            loaded: 44,
+            stale: false,
+        });
         out.push(v.clone());
         // Unknowns and edges: no battery monitor, no position, odd GPS fix, wind just past 0.
         let mut u = v.clone();
@@ -347,11 +399,22 @@ mod samples {
         u.battery_remaining = -1;
         u.has_position = false;
         u.gps_fix = 20;
-        u.wind = Some(Wind { direction: 0.49, speed: 0.0, speed_z: 0.0 });
+        u.wind = Some(Wind {
+            direction: 0.49,
+            speed: 0.0,
+            speed_z: 0.0,
+        });
         u.aoa = None;
         u.yaw = 359.9;
         // The vehicle has no terrain where it is (TERRAIN_REPORT spacing 0).
-        u.terrain = Some(crate::terrain::TerrainReport { terrain_height: None, current_height: None, spacing: 0, pending: 56, loaded: 0, stale: false });
+        u.terrain = Some(crate::terrain::TerrainReport {
+            terrain_height: None,
+            current_height: None,
+            spacing: 0,
+            pending: 56,
+            loaded: 0,
+            stale: false,
+        });
         out.push(u);
         let mut w = v;
         w.sysid = 7;
