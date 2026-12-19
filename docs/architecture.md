@@ -232,6 +232,10 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         (not Srtm's), missing squares via `Srtm::lookup`, or the Terrain Tiles pixel
                         for pixel; `range` = lowest / highest ground in a view for the color scale,
                         `generation` when terrain arrived or the setting changed
+  src/terrain_contours.rs  contour lines over the 3D views' terrain: transparent PNG tiles (levels
+                        11-16, `TerrainContours/<lat>,<lon>/<interval>/z/x/y`) from the same ground
+                        as their Terrain3d tiles; per-pixel distance to a level over the slope, so
+                        lines keep one width; crowded lines and the terrain's edge fade out
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested

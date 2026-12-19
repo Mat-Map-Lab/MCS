@@ -34,6 +34,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::keep_awake::KeepAwake;
+use mcs_map::terrain_contours;
 use mcs_map::terrain_heatmap::{self, TerrainHeatmap};
 use mcs_map::terrain_source::{TerrainSettings, TerrainSources, TerrainUse};
 use mcs_map::tiles::TileStore;
@@ -568,6 +569,21 @@ fn tile_response(tiles: &TileStore, heatmap: &TerrainHeatmap, path: &str) -> Res
                 let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
                 let tile = match (focus, z.parse(), x.parse(), y.parse()) {
                     (Some(f), Ok(z), Ok(x), Ok(y)) => heatmap.tile_3d(f, z, x, y),
+                    _ => None,
+                };
+                (
+                    tile.map(|bytes| mcs_map::tiles::Tile {
+                        content_type: "image/png",
+                        bytes,
+                    }),
+                    "no-store",
+                )
+            }
+            // Contour lines over that terrain, every `interval` m: `TerrainContours/<lat>,<lon>/<interval>/z/x/y`.
+            [terrain_contours::LAYER, focus, interval, z, x, y] => {
+                let focus = focus.split_once(',').and_then(|(a, b)| Some((a.parse::<f64>().ok()?, b.parse::<f64>().ok()?)));
+                let tile = match (focus, interval.parse::<f64>(), z.parse(), x.parse(), y.parse()) {
+                    (Some(f), Ok(i), Ok(z), Ok(x), Ok(y)) => terrain_contours::tile(heatmap, f, i, z, x, y),
                     _ => None,
                 };
                 (
