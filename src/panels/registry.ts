@@ -92,6 +92,7 @@ const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPan
 const VibePanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.VibePanel));
 const MapPanel = lazyModule(() => import("./map/MapPanel").then((m) => m.MapPanel));
 const Map3dPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.Map3dPanel));
+const SyntheticVisionPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.SyntheticVisionPanel));
 const PlanMapPanel = lazyModule(() => import("./plan/PlanMapPanel").then((m) => m.PlanMapPanel));
 const SimMapPanel = lazyModule(() => import("./sim/SimMapPanel").then((m) => m.SimMapPanel));
 const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
@@ -118,6 +119,8 @@ export const MODULES: PanelDef[] = (
     { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
     { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
     { id: "map3d", title: "3D Flight Map", component: Map3dPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
+    // The 3D terrain from the cockpit with the HUD over it (issue #204).
+    { id: "synthVision", title: "Synthetic Vision", component: SyntheticVisionPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
     { id: "quick", title: "Quick", component: QuickPanel, home: "data", multi: true },
     { id: "actions", title: "Actions", component: ActionsPanel, home: "data" },
     { id: "messages", title: "Messages", component: MessagesPanel, home: "data", multi: true },

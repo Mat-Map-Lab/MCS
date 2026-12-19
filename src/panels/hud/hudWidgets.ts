@@ -70,6 +70,8 @@ export interface HudData {
   horizonImage?: HTMLImageElement | null;
   /** Drawn over a scene (the 3D Flight Map's Cockpit camera): no sky, ground or image. */
   overlay?: boolean;
+  /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
+  positionNeeded?: boolean;
   /** Pixels per degree of the horizon and pitch ladder (set by drawHud), for elements drawn to
    *  line up with them. */
   ppd?: number;

@@ -5,6 +5,7 @@
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
 // (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
+// Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, useEffect, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
 import { ensureMaplibreCss } from "../map/maplibreSetup";
@@ -18,7 +19,9 @@ import type { MissionItem, TerrainRange } from "../../core/types";
 import { isPositional } from "../../mission/catalog";
 import { vehicleMissionStore } from "../../mission/vehicleMission";
 import { HudCanvas } from "../hud/HudCanvas";
+import { openHudDetail } from "../hud/HudPanel";
 import { HUD_FIELD_OF_VIEW } from "../hud/hudWidgets";
+import { noPosition } from "../hud/drawHud";
 import { usePanelKey, usePanelSetting } from "../instances";
 import { MAP_TYPE_KEY, addViewSlot, followTileChanges, useMapTypeSync } from "../map/baseMap";
 import { IconCenter, IconChase, IconCockpit, IconHud, IconOrbit, LayerToggle, LayersSection, MapControls, ViewButton } from "../map/MapControls";
@@ -160,25 +163,99 @@ function pickGround(map: MlMap, x: number, y: number): Pivot | null {
   return [at.lng, at.lat, ground / ex];
 }
 
+type Setting<T> = [T, (v: T) => void];
+/** A 3D view's own settings (per panel copy): the 3D Flight Map and Synthetic Vision keep theirs
+ *  apart. Keys are written out in full (profile.test.ts finds them in the code). */
+interface View3dSettings {
+  exag: Setting<number>;
+  fog: Setting<boolean>;
+  ground: Setting<Ground>;
+  /** Numbered markers at the waypoints, each on a stalk to the ground. */
+  showMarks: Setting<boolean>;
+  /** What else the Layers panel hides: "mission" (its line), "trail", "kml". */
+  hidden: Setting<string[]>;
+  /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
+  typeKey: string;
+}
+
+/** A compact attribution starts open, and MapLibre folds it only when the map is dragged (never,
+ *  here): fold it once, as soon as it has text; its ⓘ button opens it again. */
+function foldAttribution(map: MlMap) {
+  const fold = () => {
+    const el = map.getContainer().querySelector(".maplibregl-ctrl-attrib.maplibregl-compact");
+    if (!el) return;
+    el.classList.remove("maplibregl-compact-show");
+    map.off("data", fold);
+    map.off("terrain", fold);
+  };
+  // After MapLibre's own listeners (added first), which fill in the text and make it compact.
+  map.on("data", fold);
+  map.on("terrain", fold);
+}
+
 export function Map3dPanel() {
-  const box = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
-  const [exag, setExag] = usePanelSetting<number>("map3d.exaggeration", 3);
-  const [fog, setFog] = usePanelSetting<boolean>("map3d.fog", false);
   /** Cockpit: the HUD drawn over the view. */
   const [showHud, setShowHud] = usePanelSetting<boolean>("map3d.hud", true);
-  const [ground, setGround] = usePanelSetting<Ground>("map3d.ground", "elevation");
-  /** Numbered markers at the waypoints, each on a stalk to the ground. */
-  const [showMarks, setShowMarks] = usePanelSetting<boolean>("map3d.waypoints", true);
-  /** What else the Layers panel hides: "mission" (its line), "trail", "kml". */
-  const [hiddenList, setHiddenList] = usePanelSetting<string[]>("map3d.hidden", []);
+  const settings: View3dSettings = {
+    exag: usePanelSetting<number>("map3d.exaggeration", 3),
+    fog: usePanelSetting<boolean>("map3d.fog", false),
+    ground: usePanelSetting<Ground>("map3d.ground", "elevation"),
+    showMarks: usePanelSetting<boolean>("map3d.waypoints", true),
+    hidden: usePanelSetting<string[]>("map3d.hidden", []),
+    typeKey: usePanelKey("map3d.type"),
+  };
+  return <View3d settings={settings} camera={camera} setCamera={setCamera} showHud={showHud} setShowHud={setShowHud} />;
+}
+
+const NO_TRACK = ["trail"];
+
+/** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
+ *  its own, apart from the 3D Flight Map: no cameras, one Layers button where the Tools are (no
+ *  Clear track), its own settings, the flight track off at first, the attribution folded into its
+ *  ⓘ button (still there: a flight display without the clutter). */
+export function SyntheticVisionPanel() {
+  const settings: View3dSettings = {
+    exag: usePanelSetting<number>("synthVision.exaggeration", 1),
+    fog: usePanelSetting<boolean>("synthVision.fog", false),
+    ground: usePanelSetting<Ground>("synthVision.ground", "elevation"),
+    showMarks: usePanelSetting<boolean>("synthVision.waypoints", true),
+    hidden: usePanelSetting<string[]>("synthVision.hidden", NO_TRACK),
+    typeKey: usePanelKey("synthVision.type"),
+  };
+  return <View3d settings={settings} camera="cockpit" showHud synthetic />;
+}
+
+function View3d({
+  settings,
+  camera,
+  setCamera,
+  showHud,
+  setShowHud,
+  synthetic = false,
+}: {
+  settings: View3dSettings;
+  camera: CameraMode;
+  setCamera?: (c: CameraMode) => void;
+  showHud: boolean;
+  setShowHud?: (on: boolean) => void;
+  /** Synthetic Vision: the camera is fixed (no View buttons), Layers sits where the Tools are. */
+  synthetic?: boolean;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const {
+    exag: [exag, setExag],
+    fog: [fog, setFog],
+    ground: [ground, setGround],
+    showMarks: [showMarks, setShowMarks],
+    hidden: [hiddenList, setHiddenList],
+    typeKey,
+  } = settings;
   const hidden = new Set(hiddenList);
   const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
   const kmlRef = useRef<KmlLayers | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
-  /** This copy's map type (when the ground is a map); a new copy starts with the Flight Map's. */
-  const typeKey = usePanelKey("map3d.type");
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
@@ -220,7 +297,8 @@ export function Map3dPanel() {
       zoom: 12,
       style,
     });
-    map.addControl(new AttributionControl({ compact: false }), "bottom-left");
+    map.addControl(new AttributionControl({ compact: synthetic }), "bottom-left");
+    if (synthetic) foldAttribution(map);
     addViewSlot(map); // top right, as on the 2D maps: the cameras and Layers (MapControls)
     trackStyleReady(map);
     const stopTiles = followTileChanges(map, IMAGERY_MAX_ZOOM);
@@ -543,55 +621,80 @@ export function Map3dPanel() {
     [mission, tileKey, vehicleHomeAlt, generation],
   );
 
+  // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
   const note = !hasPose
-    ? "Waiting for the vehicle's position"
+    ? synthetic
+      ? null
+      : "Waiting for the vehicle's position"
     : range?.downloading
       ? "Terrain downloading…"
       : range && range.known < 1
         ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around the vehicle`
         : null;
+  /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
+   *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
+   *  without switching tabs. Read every frame. */
+  const noScene = () => {
+    const v = vehicleStore.get();
+    return !poseRef.current || !v || noPosition(v);
+  };
 
   return (
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
-      {camera === "cockpit" && showHud && hasPose && <HudCanvas overlay attitude={() => poseRef.current} />}
+      {/* Synthetic Vision: always; without a position it falls back to a plain HUD (noScene). */}
+      {camera === "cockpit" && showHud && (hasPose || synthetic) && (
+        <HudCanvas
+          overlay
+          attitude={() => poseRef.current}
+          positionNeeded={synthetic}
+          noScene={synthetic ? noScene : undefined}
+          onWidgetClick={(id) => openHudDetail(id, box.current, synthetic ? "synthVision" : "map3d")}
+        />
+      )}
       <MapControls
         map={mapInstance}
         typeKey={typeKey}
         baseMap={ground === "map"}
-        tools={<ClearTrackTool />}
+        tools={synthetic ? undefined : <ClearTrackTool />}
+        layersInTools={synthetic}
+        toolsClass={synthetic ? "map-tools-mini" : undefined}
         view={
-          <>
-            {CAMERAS.map((c) => (
+          !synthetic &&
+          setCamera &&
+          setShowHud && (
+            <>
+              {CAMERAS.map((c) => (
+                <ViewButton
+                  key={c.id}
+                  label={c.label}
+                  title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : c.title}
+                  icon={<c.icon />}
+                  active={camera === c.id}
+                  onClick={() => setCamera(c.id)}
+                />
+              ))}
               <ViewButton
-                key={c.id}
-                label={c.label}
-                title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : c.title}
-                icon={<c.icon />}
-                active={camera === c.id}
-                onClick={() => setCamera(c.id)}
+                label="Orbit the vehicle"
+                title={camera !== "orbit" ? "Orbit the vehicle again (Orbit camera)" : following ? "Orbiting the vehicle" : "Orbit the vehicle again (Home)"}
+                icon={<IconCenter />}
+                disabled={camera !== "orbit" || following}
+                onClick={() => {
+                  orbitRef.current?.moveTo(null, performance.now());
+                  setFollowing(true);
+                }}
               />
-            ))}
-            <ViewButton
-              label="Orbit the vehicle"
-              title={camera !== "orbit" ? "Orbit the vehicle again (Orbit camera)" : following ? "Orbiting the vehicle" : "Orbit the vehicle again (Home)"}
-              icon={<IconCenter />}
-              disabled={camera !== "orbit" || following}
-              onClick={() => {
-                orbitRef.current?.moveTo(null, performance.now());
-                setFollowing(true);
-              }}
-            />
-            <ViewButton
-              label="HUD"
-              title={camera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
-              icon={<IconHud />}
-              active={camera === "cockpit" && showHud}
-              disabled={camera !== "cockpit"}
-              onClick={() => setShowHud(!showHud)}
-            />
-          </>
+              <ViewButton
+                label="HUD"
+                title={camera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
+                icon={<IconHud />}
+                active={camera === "cockpit" && showHud}
+                disabled={camera !== "cockpit"}
+                onClick={() => setShowHud(!showHud)}
+              />
+            </>
+          )
         }
         layersTop={
           <LayersSection title="Terrain">
@@ -643,7 +746,7 @@ export function Map3dPanel() {
               swatch="#d933bf"
               checked={!hidden.has("trail")}
               onChange={(on) => showLayer("trail", on)}
-              title="Where the vehicle has flown (Clear track empties it)"
+              title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
               option={<TrackLengthOption />}
             />
             <LayerToggle

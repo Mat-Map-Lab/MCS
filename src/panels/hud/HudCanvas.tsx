@@ -1,7 +1,7 @@
 // The HUD canvas, shared by the DATA screen's HUD panel and the LAYOUT editor. Redraws on
 // animation frames only when something changed (telemetry, layout, size, or the clock's second),
 // so it costs nothing while idle and never blocks other panels.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getSetting, subscribeSetting } from "../../core/settings";
 import { createStore } from "../../core/store";
 import { messagesStore, vehicleStore } from "../../core/telemetry";
@@ -55,16 +55,35 @@ export interface HudCanvasProps {
   /** The attitude the scene under the overlay is drawn at (degrees), read every frame, so the
    *  pitch ladder stays on its horizon; telemetry's otherwise. */
   attitude?: () => { roll: number; pitch: number } | null;
+  /** The view needs the vehicle's position (Synthetic Vision): "NO POSITION" while its position is lost (noPosition). */
+  positionNeeded?: boolean;
+  /** Overlay only, read every frame: true while there is no scene to draw over (Synthetic Vision
+   *  without a position), so the HUD draws its own sky and ground, a full attitude indicator. */
+  noScene?: () => boolean;
 }
 
-export function HudCanvas({ source = "live", editing = false, onWidgetClick, onLayout, redrawKey, resolution = 1, overlay = false, attitude }: HudCanvasProps) {
+export function HudCanvas({
+  source = "live",
+  editing = false,
+  onWidgetClick,
+  onLayout,
+  redrawKey,
+  resolution = 1,
+  overlay = false,
+  attitude,
+  positionNeeded = false,
+  noScene,
+}: HudCanvasProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxesRef = useRef<WidgetBox[]>([]);
   const markDirtyRef = useRef<() => void>(() => {});
+  /** Overlay only: the overlay lets the pointer through to the scene under it (dragging the
+   *  view), so its clickable widgets get their own hit areas. */
+  const [hotspots, setHotspots] = useState<WidgetBox[]>([]);
   // Latest callbacks / resolution without re-running the drawing effect.
-  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude });
-  cb.current = { onWidgetClick, onLayout, resolution, attitude };
+  const cb = useRef({ onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene });
+  cb.current = { onWidgetClick, onLayout, resolution, attitude, positionNeeded, noScene };
 
   useEffect(() => {
     const wrap = wrapRef.current!;
@@ -86,6 +105,7 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
     // The sample HUD (demo) keeps the time of day.
     const clockTime = (now: Date) => (source === "demo" ? now : hudClockTime(now));
     let lastArmedBanner = false;
+    let hotspotKey = "";
     let dpr = 1;
     // The window this canvas is in right now: a panel popped out into its own OS window moves
     // there, and must use that window's frames (the main window's stop while it's minimized).
@@ -185,7 +205,9 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
       }
       const t = performance.now();
       const rate = playbackRate();
-      const scene = live && cb.current.attitude?.();
+      // No scene under the overlay now: a plain HUD, its own sky and ground at telemetry's attitude.
+      const bare = overlay && !!cb.current.noScene?.();
+      const scene = live && !bare && cb.current.attitude?.();
       let posed = live;
       if (live && scene) {
         posed = { ...live, roll: scene.roll, pitch: scene.pitch }; // the scene's own (smoothed) attitude
@@ -230,11 +252,20 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
           editing,
           horizon,
           horizonImage: horizonImg,
-          overlay,
+          overlay: overlay && !bare,
+          positionNeeded: cb.current.positionNeeded,
         },
         widgets,
       );
       cb.current.onLayout?.(size.w, size.h, boxesRef.current);
+      if (overlay && cb.current.onWidgetClick) {
+        const spots = boxesRef.current.filter((b) => WIDGET_BY_ID.get(b.id)?.clickable);
+        const key = spots.map((b) => `${b.id}:${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)}`).join("|");
+        if (key !== hotspotKey) {
+          hotspotKey = key; // the overlay repaints every frame: re-render only when a spot moves
+          setHotspots(spots);
+        }
+      }
     }
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
@@ -273,6 +304,16 @@ export function HudCanvas({ source = "live", editing = false, onWidgetClick, onL
           e.currentTarget.style.cursor = hit(e) ? "pointer" : "";
         }}
       />
+      {overlay &&
+        onWidgetClick &&
+        hotspots.map((b) => (
+          <div
+            key={b.id}
+            className="hud-hotspot"
+            style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+            onClick={() => cb.current.onWidgetClick?.(b.id, b)}
+          />
+        ))}
     </div>
   );
 }

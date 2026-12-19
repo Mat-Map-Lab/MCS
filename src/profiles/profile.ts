@@ -293,6 +293,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
   map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hidden", "map3d.hud", "map3d.type", "map3d.waypoints"],
+  synthVision: ["synthVision.exaggeration", "synthVision.fog", "synthVision.ground", "synthVision.hidden", "synthVision.type", "synthVision.waypoints"],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 
