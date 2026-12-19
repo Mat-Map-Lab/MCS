@@ -3,8 +3,10 @@
 // caller picks, with hill shading. The ground range
 // within the circle comes from `terrain_range_around` and follows the vehicle. In the browser (web
 // planner, demo) the AWS Terrain Tiles straight from their source instead, uncut, and the range
-// from web/terrain.ts.
-import type { Map as MlMap, RasterDEMTileSource } from "maplibre-gl";
+// from web/terrain.ts. Over it, so its height and slope show where it is featureless: contour
+// lines (Rust's TerrainContours tiles, none in the browser) and a ground grid (terrainGrid.ts).
+import type { GeoJSONSource, Map as MlMap, RasterDEMTileSource, RasterTileSource } from "maplibre-gl";
+import { gridLayers, gridLines } from "./terrainGrid";
 import { TILE_BASE, api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { WEB } from "../../core/platform";
@@ -57,8 +59,7 @@ export function retryWhile(task: (live: () => boolean) => Promise<boolean>): () 
 /** Hypsometric colors (as AntennaLOS): low green → tan → brown → white. Map data colors. */
 const HYPSO = ["rgb(94,140,74)", "rgb(160,186,102)", "rgb(226,214,145)", "rgb(196,150,94)", "rgb(150,104,72)", "rgb(245,243,240)"];
 const D2R = Math.PI / 180;
-export const distM = (a: [number, number], b: [number, number]) =>
-  Math.hypot((a[0] - b[0]) * 111_320, (a[1] - b[1]) * 111_320 * Math.cos(a[0] * D2R));
+export const distM = (a: [number, number], b: [number, number]) => Math.hypot((a[0] - b[0]) * 111_320, (a[1] - b[1]) * 111_320 * Math.cos(a[0] * D2R));
 
 /** Hypsometric ramp from the lowest to the highest ground; no-data samples transparent. */
 export function reliefRamp(min: number, max: number): unknown[] {
@@ -72,6 +73,11 @@ export function reliefRamp(min: number, max: number): unknown[] {
  *  terrain setting): a new URL either way, so the tiles are asked for again. */
 function demUrl(focus: [number, number], generation: number, reload: number): string {
   return `${TILE_BASE}/${LAYER_3D}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
+}
+
+/** Contour tiles every `interval` m around `focus` (Rust's terrain_contours.rs), as demUrl. */
+export function contourUrl(focus: [number, number], interval: number, generation: number, reload: number): string {
+  return `${TILE_BASE}/${LAYER_CONTOURS}/${focus[0].toFixed(4)},${focus[1].toFixed(4)}/${+interval.toFixed(4)}/{z}/{x}/{y}?g=${generation}&r=${reload}`;
 }
 
 export interface TerrainFollowerOptions {
@@ -88,6 +94,15 @@ export interface TerrainFollowerOptions {
   before?: string;
 }
 
+/** Rust's terrain_contours::LAYER and its levels. */
+export const LAYER_CONTOURS = "TerrainContours";
+const CONTOURS_MIN_ZOOM = 11;
+const CONTOURS_MAX_ZOOM = 18;
+export const GRID = "grid";
+export const CONTOURS = "contours";
+/** The grid's layers (gridLayers, terrainGrid.ts: why they are made so). */
+const GRID_LAYERS = gridLayers();
+
 /** Keeps a map's terrain centered on the vehicle. */
 export class TerrainFollower {
   range: TerrainRange | null = null;
@@ -97,6 +112,10 @@ export class TerrainFollower {
   /** The newest range request: an older one's answer is for a center left behind. */
   private seq = 0;
   private timer = 0;
+  /** Contour lines every this many m (null: none to draw yet, no ground range). */
+  private interval: number | null = null;
+  private contoursOn = true;
+  private gridOn = true;
   private disposed = false;
   private unsubs: (() => void)[];
 
@@ -122,18 +141,70 @@ export class TerrainFollower {
     this.focus = [lat, lon];
     const map = this.map;
     const src = map.getSource(LAYER_3D) as RasterDEMTileSource | undefined;
-    if (src) this.repoint();
-    else {
+    if (src) {
+      this.repoint();
+      (map.getSource(GRID) as GeoJSONSource | undefined)?.setData(gridLines(lat, lon));
+    } else {
       // In the browser there is no Rust to cut the terrain at 30 km: the Terrain Tiles as they are
       // (all the way to the horizon), which the browser may read (web/terrain.ts).
       map.addSource(
         LAYER_3D,
         WEB
           ? { type: "raster-dem", tiles: [TERRAIN_TILES_TEMPLATE], tileSize: 256, encoding: "terrarium", maxzoom: 15, attribution: WEB_TERRAIN_ATTRIBUTION }
-          : { type: "raster-dem", tiles: [this.url(this.focus)], tileSize: 256, encoding: "terrarium", minzoom: 8, maxzoom: 14, attribution: TERRAIN_ATTRIBUTION },
+          : {
+              type: "raster-dem",
+              tiles: [this.url(this.focus)],
+              tileSize: 256,
+              encoding: "terrarium",
+              minzoom: 8,
+              maxzoom: 14,
+              attribution: TERRAIN_ATTRIBUTION,
+            },
       );
       map.addLayer({ id: "relief", type: "color-relief", source: LAYER_3D, paint: { "color-relief-color": reliefRamp(0, 1000) as never } }, this.opts.before);
-      map.addLayer({ id: "shade", type: "hillshade", source: LAYER_3D, paint: { "hillshade-exaggeration": this.opts.shade ?? 0.4, "hillshade-accent-color": "rgba(0,0,0,0)" } }, this.opts.before);
+      map.addLayer(
+        {
+          id: "shade",
+          type: "hillshade",
+          source: LAYER_3D,
+          paint: { "hillshade-exaggeration": this.opts.shade ?? 0.4, "hillshade-accent-color": "rgba(0,0,0,0)" },
+        },
+        this.opts.before,
+      );
+      // Contours come from Rust (none in the browser); the grid is drawn here.
+      if (!WEB) {
+        map.addSource(LAYER_CONTOURS, {
+          type: "raster",
+          tiles: [this.contourUrl(this.focus)],
+          tileSize: 256,
+          minzoom: CONTOURS_MIN_ZOOM,
+          maxzoom: CONTOURS_MAX_ZOOM,
+          attribution: TERRAIN_ATTRIBUTION,
+        });
+        map.addLayer(
+          { id: CONTOURS, type: "raster", source: LAYER_CONTOURS, layout: { visibility: this.contoursVisibility() }, paint: { "raster-fade-duration": 0 } },
+          this.opts.before,
+        );
+      }
+      // Its own tiles to level 23 (GeoJSON's default stops at 18), where the cockpit camera drapes.
+      map.addSource(GRID, { type: "geojson", data: gridLines(lat, lon), maxzoom: 23 });
+      for (const l of GRID_LAYERS)
+        map.addLayer(
+          {
+            id: l.id,
+            type: "line",
+            source: GRID,
+            filter: ["all", ["==", ["get", "major"], l.major], [">=", ["zoom"], l.minLevel]],
+            layout: { visibility: this.gridOn ? "visible" : "none" },
+            paint: {
+              "line-color": l.casing ? "#000000" : "#ffffff",
+              "line-width": ["interpolate", ["linear"], ["zoom"], ...l.width.flat()],
+              "line-opacity": l.opacity,
+              ...(l.casing ? { "line-blur": 1 } : {}),
+            } as never,
+          },
+          this.opts.before,
+        );
       map.setTerrain({ source: LAYER_3D, exaggeration: this.opts.exaggeration() });
       this.opts.onAdded?.();
     }
@@ -144,6 +215,25 @@ export class TerrainFollower {
   recolor() {
     const ramp = this.range ? this.opts.ramp(this.range) : null;
     if (ramp && this.map.getLayer("relief")) this.map.setPaintProperty("relief", "color-relief-color", ramp as never);
+  }
+
+  /** Contour lines every `interval` m, or none (`null`, or `on` false). */
+  setContours(on: boolean, interval: number | null) {
+    const moved = interval !== this.interval;
+    this.contoursOn = on;
+    this.interval = interval;
+    if (moved) this.repoint();
+    if (this.map.getLayer(CONTOURS)) this.map.setLayoutProperty(CONTOURS, "visibility", this.contoursVisibility());
+  }
+
+  /** The ground grid on or off. */
+  setGrid(on: boolean) {
+    this.gridOn = on;
+    for (const { id } of GRID_LAYERS) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  }
+
+  private contoursVisibility(): "visible" | "none" {
+    return this.contoursOn && this.interval !== null ? "visible" : "none";
   }
 
   dispose() {
@@ -165,10 +255,16 @@ export class TerrainFollower {
   private repoint() {
     if (WEB || !this.focus) return;
     (this.map.getSource(LAYER_3D) as RasterDEMTileSource | undefined)?.setTiles([this.url(this.focus)]);
+    (this.map.getSource(LAYER_CONTOURS) as RasterTileSource | undefined)?.setTiles([this.contourUrl(this.focus)]);
   }
 
   private url(focus: [number, number]): string {
     return demUrl(focus, this.generation, this.reload);
+  }
+
+  /** The contour tiles around `focus` (any interval until one is chosen: hidden meanwhile). */
+  private contourUrl(focus: [number, number]): string {
+    return contourUrl(focus, this.interval ?? 10, this.generation, this.reload);
   }
 
   private async askRange() {

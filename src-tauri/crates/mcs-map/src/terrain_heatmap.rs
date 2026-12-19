@@ -51,7 +51,7 @@ pub const FADE_3D_M: f64 = 5_000.0;
 const EARTH_RADIUS_M: f64 = 6_371_000.0;
 /// Memory for thinned grids; the least recently used are dropped beyond it.
 const CACHE_BYTES: usize = 200 << 20;
-const TILE_PX: usize = 256;
+pub(crate) const TILE_PX: usize = 256;
 /// [`TerrainHeatmap::range`] samples a grid of this many points a side over the view.
 const RANGE_SAMPLES: usize = 48;
 const VOID: i16 = -32768;
@@ -166,12 +166,23 @@ impl TerrainHeatmap {
 
     fn seen(&self, k: u32, z: u32) -> Seen {
         let order = self.sources.settings().order(TerrainUse::Maps);
-        Seen { covers: Vec::new(), tiles: Vec::new(), k, z, fetch: true, order, ocean: Some(0.0) }
+        Seen {
+            covers: Vec::new(),
+            tiles: Vec::new(),
+            k,
+            z,
+            fetch: true,
+            order,
+            ocean: Some(0.0),
+        }
     }
 
     /// As [`Self::seen`], for the 3D views: water SRTM leaves out is not known.
     fn seen_3d(&self, z: u32) -> Seen {
-        Seen { ocean: None, ..self.seen(detail(z), z) }
+        Seen {
+            ocean: None,
+            ..self.seen(detail(z), z)
+        }
     }
 
     /// Tile `z/x/y` (256 px, Web Mercator) as a Terrarium PNG; `None` outside
@@ -201,7 +212,9 @@ impl TerrainHeatmap {
     /// so every tile agrees; water SRTM leaves out as the 3D tiles read it), else 0 until it is
     /// known.
     pub fn plane_3d(&self, focus: (f64, f64)) -> f64 {
-        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap_lon(focus.1)).unwrap_or(0.0).round()
+        self.height_in(&mut self.seen_3d(MIN_LEVEL_3D), focus.0, wrap_lon(focus.1))
+            .unwrap_or(0.0)
+            .round()
     }
 
     /// `focus`: the 3D views' point and plane height (see [`Self::tile_3d`]).
@@ -210,20 +223,16 @@ impl TerrainHeatmap {
             return None;
         }
         let n = f64::from(1u32 << z);
-        if let Some((f, plane)) = focus {
-            // The tile's nearest point to the focus (close enough at these distances).
-            let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
-            let (west, east) = (f64::from(x) / n * 360.0 - 180.0, f64::from(x + 1) / n * 360.0 - 180.0);
-            // The tile's copy nearest the focus: across the antimeridian it is a world away.
-            let shift = ((f.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
-            let (west, east) = (west + shift, east + shift);
-            if distance_m(f, (f.0.clamp(south, north), f.1.clamp(west, east))) > RADIUS_3D_M {
-                return Some(png_rgb(TILE_PX, TILE_PX, &terrarium(plane).repeat(TILE_PX * TILE_PX)));
-            }
+        if let Some((f, plane)) = focus
+            && beyond_3d(f, z, x, y)
+        {
+            return Some(png_rgb(TILE_PX, TILE_PX, &terrarium(plane).repeat(TILE_PX * TILE_PX)));
         }
         let k = detail(z);
         let world = (TILE_PX as f64) * n;
-        let lons: Vec<f64> = (0..TILE_PX).map(|c| ((x as usize * TILE_PX + c) as f64 + 0.5) / world * 360.0 - 180.0).collect();
+        let lons: Vec<f64> = (0..TILE_PX)
+            .map(|c| ((x as usize * TILE_PX + c) as f64 + 0.5) / world * 360.0 - 180.0)
+            .collect();
         let lats: Vec<f64> = (0..TILE_PX).map(|r| mercator_lat(((y as usize * TILE_PX + r) as f64 + 0.5) / world)).collect();
         let mut seen = if focus.is_some() { self.seen_3d(z) } else { self.seen(k, z) };
         let mut rgb = Vec::with_capacity(TILE_PX * TILE_PX * 3);
@@ -237,11 +246,44 @@ impl TerrainHeatmap {
                     continue;
                 };
                 let d = distance_m(f, (lat, lon));
-                let h = if d >= RADIUS_3D_M { plane } else { faded(self.height_in(&mut seen, lat, lon).unwrap_or(plane), plane, d) };
+                let h = if d >= RADIUS_3D_M {
+                    plane
+                } else {
+                    faded(self.height_in(&mut seen, lat, lon).unwrap_or(plane), plane, d)
+                };
                 rgb.extend_from_slice(&terrarium(h));
             }
         }
         (known || focus.is_some()).then(|| png_rgb(TILE_PX, TILE_PX, &rgb))
+    }
+
+    /// The 3D views' ground on tile `z/x/y` around `focus`, for drawing over the terrain (contour
+    /// lines): `(height, distance from focus)` at each pixel's center and one pixel beyond each
+    /// edge, `(TILE_PX + 2)²` values, rows north → south. Read as [`Self::tile_3d`] reads it (at
+    /// most [`MAX_LEVEL`]'s detail; deeper levels are the same ground, finer), but ground that is
+    /// not known is `None`, not the plane, and nothing is faded. `None` when the whole tile is
+    /// beyond [`RADIUS_3D_M`], below [`MIN_LEVEL_3D`] or `focus` is not a point.
+    pub(crate) fn ground_3d(&self, focus: (f64, f64), z: u32, x: u32, y: u32) -> Option<Vec<(Option<f64>, f64)>> {
+        if !(MIN_LEVEL_3D..=22).contains(&z) || x >= 1 << z || y >= 1 << z || !focus.0.is_finite() || !focus.1.is_finite() || focus.0.abs() > 85.0 {
+            return None;
+        }
+        if beyond_3d(focus, z, x, y) {
+            return None;
+        }
+        let world = (TILE_PX as f64) * f64::from(1u32 << z);
+        let edge = 0..TILE_PX + 2;
+        let at = |i: usize, first: u32| (f64::from(first) * TILE_PX as f64 + i as f64 - 0.5) / world;
+        let lons: Vec<f64> = edge.clone().map(|c| wrap_lon(at(c, x) * 360.0 - 180.0)).collect();
+        let lats: Vec<f64> = edge.map(|r| mercator_lat(at(r, y))).collect();
+        let mut seen = self.seen_3d(z.min(MAX_LEVEL));
+        let mut out = Vec::with_capacity(lats.len() * lons.len());
+        for &lat in &lats {
+            for &lon in &lons {
+                let d = distance_m(focus, (lat, lon));
+                out.push(((d < RADIUS_3D_M).then(|| self.height_in(&mut seen, lat, lon)).flatten(), d));
+            }
+        }
+        Some(out)
     }
 
     /// The lowest and highest ground in a view (degrees; `west` may be below -180 or `east`
@@ -251,7 +293,13 @@ impl TerrainHeatmap {
     /// this); `downloading` says the view waits for some: ask again shortly.
     pub fn range(&self, west: f64, south: f64, east: f64, north: f64, level: u32) -> TerrainRange {
         let generation = self.settle_pending();
-        let mut out = TerrainRange { min: None, max: None, known: 0.0, downloading: false, generation };
+        let mut out = TerrainRange {
+            min: None,
+            max: None,
+            known: 0.0,
+            downloading: false,
+            generation,
+        };
         let finite = [west, south, east, north].iter().all(|v| v.is_finite());
         // Further out than the tiles are drawn the view covers too many squares to read (a
         // level-9 view on a large screen is a few degrees across).
@@ -274,7 +322,13 @@ impl TerrainHeatmap {
     /// out is not known here, as in [`Self::tile_3d`].
     pub fn range_around(&self, lat: f64, lon: f64, level: u32) -> TerrainRange {
         let generation = self.settle_pending();
-        let mut out = TerrainRange { min: None, max: None, known: 0.0, downloading: false, generation };
+        let mut out = TerrainRange {
+            min: None,
+            max: None,
+            known: 0.0,
+            downloading: false,
+            generation,
+        };
         if lat.is_finite() && lon.is_finite() && lat.abs() <= 85.0 {
             let mut seen = self.seen_3d(level.clamp(MIN_LEVEL_3D, MAX_LEVEL));
             let dlat = (RADIUS_3D_M / EARTH_RADIUS_M).to_degrees();
@@ -435,13 +489,14 @@ impl TerrainHeatmap {
             .into_iter()
             .filter(|&sq| {
                 // The file first: a lookup would load the square into Srtm's own cache.
-                hgt_path(&dir, sq).is_file()
-                    || srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, false) != Terrain::Downloading
+                hgt_path(&dir, sq).is_file() || srtm.lookup(f64::from(sq.0) + 0.5, f64::from(sq.1) + 0.5, false) != Terrain::Downloading
             })
             .collect();
         let tiles = self.sources.tiles();
-        let settled_tiles: Vec<TileKey> =
-            pending_tiles.into_iter().filter(|&key| !matches!(tiles.tile(key, false), TileAnswer::Downloading)).collect();
+        let settled_tiles: Vec<TileKey> = pending_tiles
+            .into_iter()
+            .filter(|&key| !matches!(tiles.tile(key, false), TileAnswer::Downloading))
+            .collect();
         let mut st = self.state.lock().unwrap();
         follow_dir(&mut st, &dir);
         let before = st.pending.len() + st.pending_tiles.len();
@@ -486,9 +541,17 @@ fn insert(st: &mut State, key: (Square, u32), grid: Arc<Grid>, budget: usize) ->
         return c.grid.clone();
     }
     st.bytes += grid.data.len() * 2;
-    st.grids.insert(key, Cached { grid: grid.clone(), used: tick });
+    st.grids.insert(
+        key,
+        Cached {
+            grid: grid.clone(),
+            used: tick,
+        },
+    );
     while st.bytes > budget && st.grids.len() > 1 {
-        let Some(oldest) = st.grids.iter().filter(|(k, _)| **k != key).min_by_key(|(_, c)| c.used).map(|(k, _)| *k) else { break };
+        let Some(oldest) = st.grids.iter().filter(|(k, _)| **k != key).min_by_key(|(_, c)| c.used).map(|(k, _)| *k) else {
+            break;
+        };
         if let Some(c) = st.grids.remove(&oldest) {
             st.bytes -= c.grid.data.len() * 2;
         }
@@ -591,7 +654,12 @@ impl Grid {
         let weights = |t: f64| {
             let t2 = t * t;
             let t3 = t2 * t;
-            [(1.0 - t).powi(3) / 6.0, (3.0 * t3 - 6.0 * t2 + 4.0) / 6.0, (-3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0) / 6.0, t3 / 6.0]
+            [
+                (1.0 - t).powi(3) / 6.0,
+                (3.0 * t3 - 6.0 * t2 + 4.0) / 6.0,
+                (-3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0) / 6.0,
+                t3 / 6.0,
+            ]
         };
         let (r0, c0) = (row.floor() as usize, col.floor() as usize);
         let (wr, wc) = (weights(row - r0 as f64), weights(col - c0 as f64));
@@ -633,6 +701,18 @@ fn faded(h: f64, plane: f64, d: f64) -> f64 {
     h + (plane - h) * t * t * (3.0 - 2.0 * t)
 }
 
+/// Whether tile `z/x/y` lies wholly beyond [`RADIUS_3D_M`] of the 3D views' `focus`.
+fn beyond_3d(focus: (f64, f64), z: u32, x: u32, y: u32) -> bool {
+    let n = f64::from(1u32 << z);
+    // The tile's nearest point to the focus (close enough at these distances).
+    let (north, south) = (mercator_lat(f64::from(y) / n), mercator_lat(f64::from(y + 1) / n));
+    let (west, east) = (f64::from(x) / n * 360.0 - 180.0, f64::from(x + 1) / n * 360.0 - 180.0);
+    // The tile's copy nearest the focus: across the antimeridian it is a world away.
+    let shift = ((focus.1 - (west + east) / 2.0) / 360.0).round() * 360.0;
+    let (west, east) = (west + shift, east + shift);
+    distance_m(focus, (focus.0.clamp(south, north), focus.1.clamp(west, east))) > RADIUS_3D_M
+}
+
 /// Great-circle distance between two (lat, lon) points, m.
 fn distance_m(a: (f64, f64), b: (f64, f64)) -> f64 {
     let (la1, la2) = (a.0.to_radians(), b.0.to_radians());
@@ -650,8 +730,18 @@ fn terrarium(h: f64) -> [u8; 3] {
 
 /// An 8-bit RGB PNG (no filtering, fast deflate: these never leave the PC).
 fn png_rgb(width: usize, height: usize, rgb: &[u8]) -> Vec<u8> {
-    let mut raw = Vec::with_capacity((width * 3 + 1) * height);
-    for row in rgb.chunks_exact(width * 3) {
+    png(width, height, 3, rgb)
+}
+
+/// An 8-bit RGBA PNG (straight alpha), as [`png_rgb`].
+pub(crate) fn png_rgba(width: usize, height: usize, rgba: &[u8]) -> Vec<u8> {
+    png(width, height, 4, rgba)
+}
+
+/// `channels`: 3 (RGB) or 4 (RGBA).
+fn png(width: usize, height: usize, channels: usize, pixels: &[u8]) -> Vec<u8> {
+    let mut raw = Vec::with_capacity((width * channels + 1) * height);
+    for row in pixels.chunks_exact(width * channels) {
         raw.push(0);
         raw.extend_from_slice(row);
     }
@@ -661,7 +751,8 @@ fn png_rgb(width: usize, height: usize, rgb: &[u8]) -> Vec<u8> {
     let mut ihdr = Vec::with_capacity(13);
     ihdr.extend_from_slice(&(width as u32).to_be_bytes());
     ihdr.extend_from_slice(&(height as u32).to_be_bytes());
-    ihdr.extend_from_slice(&[8, 2, 0, 0, 0]); // 8 bits, RGB, deflate, no filter method, no interlace
+    // 8 bits, RGB (2) or RGBA (6), deflate, no filter method, no interlace.
+    ihdr.extend_from_slice(&[8, if channels == 4 { 6 } else { 2 }, 0, 0, 0]);
     let mut out = b"\x89PNG\r\n\x1a\n".to_vec();
     for (kind, data) in [(b"IHDR", &ihdr[..]), (b"IDAT", &idat[..]), (b"IEND", &[][..])] {
         out.extend_from_slice(&(data.len() as u32).to_be_bytes());
@@ -917,7 +1008,13 @@ mod tests {
             pending_tiles: HashSet::new(),
             generation: 0,
         };
-        let grid = || Arc::new(Grid { size: 101, data: vec![0; 101 * 101], doubled: false });
+        let grid = || {
+            Arc::new(Grid {
+                size: 101,
+                data: vec![0; 101 * 101],
+                doubled: false,
+            })
+        };
         let budget = 101 * 101 * 2 * 5;
         for lon in 0..20 {
             insert(&mut st, ((0, lon), 0), grid(), budget);
@@ -1004,21 +1101,41 @@ mod tests {
         assert!(h.tile(12, 1050, 1522).is_none());
         let generation = h.range(-87.75, 41.5, -87.25, 41.6, 12).generation;
         // Terrain Tiles chosen: drawn from them, and the maps are told to reload.
-        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::TerrainTiles, ..Default::default() });
+        h.sources.set_settings(TerrainSettings {
+            dataset: TerrainDataset::TerrainTiles,
+            ..Default::default()
+        });
         assert!(h.range(-87.75, 41.5, -87.25, 41.6, 12).generation > generation);
         assert_eq!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
         // SRTM chosen, the maps may fill its gaps: the tile fills in.
-        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        h.sources.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                ..Default::default()
+            },
+        });
         assert_eq!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
         // Only the maps' box counts here.
         h.sources.set_settings(TerrainSettings {
             dataset: TerrainDataset::Srtm,
-            fill_gaps: TerrainFillGaps { maps: false, mission: true, vehicle: true, sitl: true },
+            fill_gaps: TerrainFillGaps {
+                maps: false,
+                mission: true,
+                vehicle: true,
+                sitl: true,
+            },
         });
         assert!(h.tile(12, 1050, 1522).is_none());
         // Where SRTM has the square, it is what is drawn.
         std::fs::write(dir.join("N41W088.hgt"), ramp_tile()).unwrap();
-        h.sources.set_settings(TerrainSettings { dataset: TerrainDataset::Srtm, fill_gaps: TerrainFillGaps { maps: true, ..Default::default() } });
+        h.sources.set_settings(TerrainSettings {
+            dataset: TerrainDataset::Srtm,
+            fill_gaps: TerrainFillGaps {
+                maps: true,
+                ..Default::default()
+            },
+        });
         assert_ne!(middle(&h.tile(12, 1050, 1522).unwrap()), 300.0);
         let _ = std::fs::remove_dir_all(dir);
     }

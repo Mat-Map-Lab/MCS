@@ -56,4 +56,4 @@ Tiles (`terrain_tiles.rs`, `<data>\terrarium`), in `src-tauri/crates/mcs-map/src
 names its use and goes through `terrain_source.rs`, where the other may fill gaps per use (off
 by default). Plugins always get the SRTM folder. Never blocks: answers `Downloading`, ask again.
 `CursorReadout` downloads only at tile level ≥ 9 (user choice; MP uses 7), one lookup at a
-time. Levels shown are tile levels (`tileZoom` = MapLibre zoom + 1). Overlay: `terrain_heatmap.rs`.
+time. Levels shown are tile levels (`tileZoom` = MapLibre zoom + 1). Overlay: `terrain_heatmap.rs`; 3D contours: `terrain_contours.rs`.

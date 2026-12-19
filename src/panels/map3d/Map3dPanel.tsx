@@ -33,10 +33,13 @@ import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { KmlLayers } from "./kml3d";
+import { Fence3d } from "./fence3d";
 import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
 import { type Point3, Scene3d } from "./scene3d";
 import { LAYER_3D, TerrainFollower, reliefRamp, retryWhile } from "./terrain3d";
+import { contourInterval } from "./terrainGrid";
+import { decimalsFor, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
@@ -254,6 +257,7 @@ function View3d({
   const hidden = new Set(hiddenList);
   const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
   const kmlRef = useRef<KmlLayers | null>(null);
+  const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
@@ -333,6 +337,9 @@ function View3d({
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
     kmlRef.current = kml;
+    const fence = new Fence3d(map);
+    fenceRef.current = fence;
+    fence.setShown(!hiddenRef.current.has("fence"));
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
@@ -345,10 +352,13 @@ function View3d({
       },
       onAdded: () => {
         applyGround(map, groundRef.current);
+        terrain.setGrid(!hiddenRef.current.has("grid"));
+        fence.add();
         kml.add();
         map.addLayer(scene);
       },
     });
+    terrainRef.current = terrain;
 
     /** The vehicle followed (its trail is its flight track: the Flight Map's, at its altitudes). */
     let sysid: number | null = null;
@@ -540,7 +550,10 @@ function View3d({
     return () => {
       cancelAnimationFrame(raf);
       terrain.dispose();
+      terrainRef.current = null;
       kml.dispose();
+      fence.dispose();
+      fenceRef.current = null;
       marks.dispose();
       marksRef.current = null;
       stopTiles();
@@ -578,12 +591,24 @@ function View3d({
     if (sceneRef.current) sceneRef.current.showMarks = showMarks;
   }, [showMarks]);
   const hiddenKey = hiddenList.join(",");
+  const hiddenRef = useRef(hidden);
+  hiddenRef.current = hidden;
+  const terrainRef = useRef<TerrainFollower | null>(null);
+  // Contour lines: a round interval in the altitude unit for the ground around the vehicle.
+  const units = useUnits();
+  const altUnit = unit("alt", units);
+  const interval = range?.min != null && range.max != null ? contourInterval(range.min, range.max, altUnit.factor) : null;
+  const showContours = !WEB && !hidden.has("contours");
+  const showGrid = !hidden.has("grid");
+  useEffect(() => terrainRef.current?.setContours(showContours, interval), [showContours, interval, mapInstance]);
+  useEffect(() => terrainRef.current?.setGrid(showGrid), [showGrid, mapInstance]);
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene) return;
     scene.showMission = !hidden.has("mission");
     scene.showTrail = !hidden.has("trail");
     kmlRef.current?.setShown(!hidden.has("kml"));
+    fenceRef.current?.setShown(!hidden.has("fence"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hiddenKey, mapInstance, ready]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
@@ -724,6 +749,22 @@ function View3d({
               </select>
             </div>
             <LayerToggle label="Fog" checked={fog} onChange={setFog} title="Haze toward the horizon" />
+            <LayerToggle
+              label="Grid"
+              swatch="#ffffff"
+              checked={showGrid}
+              onChange={(on) => showLayer("grid", on)}
+              title="Lines on the ground every 200 m (each 1 km one bolder), to show its height and slope where it is featureless"
+            />
+            {!WEB && (
+              <LayerToggle
+                label={interval !== null ? `Contours (${(interval * altUnit.factor).toFixed(decimalsFor("alt", 0, units))} ${altUnit.label})` : "Contours"}
+                swatch="rgb(48,32,18)"
+                checked={showContours}
+                onChange={(on) => showLayer("contours", on)}
+                title="Lines of equal ground height, each 5th one bolder; the interval follows the ground around the vehicle"
+              />
+            )}
           </LayersSection>
         }
         layers={
@@ -740,6 +781,13 @@ function View3d({
               checked={showMarks}
               onChange={setShowMarks}
               title="Numbered markers at the waypoints, each on a line down to the ground"
+            />
+            <LayerToggle
+              label="Fence"
+              swatch="#3ddc84"
+              checked={!hidden.has("fence")}
+              onChange={(on) => showLayer("fence", on)}
+              title="The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
             />
             <LayerToggle
               label="Track"
