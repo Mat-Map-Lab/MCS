@@ -6,7 +6,7 @@
 // from web/terrain.ts. Over it, so its height and slope show where it is featureless: contour
 // lines (Rust's TerrainContours tiles, none in the browser) and a ground grid (terrainGrid.ts).
 import type { GeoJSONSource, Map as MlMap, RasterDEMTileSource, RasterTileSource } from "maplibre-gl";
-import { gridLines } from "./terrainGrid";
+import { gridLayers, gridLines } from "./terrainGrid";
 import { TILE_BASE, api } from "../../core/api";
 import { dataDirStore } from "../../core/dataDir";
 import { WEB } from "../../core/platform";
@@ -100,29 +100,8 @@ const CONTOURS_MIN_ZOOM = 11;
 const CONTOURS_MAX_ZOOM = 18;
 export const GRID = "grid";
 export const CONTOURS = "contours";
-/** Grid lines: white over the elevation colors and imagery (the contours are dark brown). Major
- *  (1 km) lines show from draped tiles of level 10.5, the 200 m ones from 12.5: on coarser (far)
- *  tiles they would crowd into a haze. Map data colors. */
-const GRID_PAINT = {
-  "line-color": "#ffffff",
-  // Wider on close tiles (a chase or cockpit camera near the ground), where thin lines were faint.
-  "line-width": ["interpolate", ["linear"], ["zoom"], 12, ["case", ["get", "major"], 1.4, 0.9], 17, ["case", ["get", "major"], 3, 2]],
-  "line-opacity": [
-    "interpolate",
-    ["linear"],
-    ["zoom"],
-    10.5,
-    0,
-    11.5,
-    ["case", ["get", "major"], 0.55, 0],
-    12.5,
-    ["case", ["get", "major"], 0.6, 0],
-    14,
-    ["case", ["get", "major"], 0.65, 0.45],
-    17,
-    ["case", ["get", "major"], 0.8, 0.65],
-  ],
-};
+/** The grid's layers (gridLayers, terrainGrid.ts: why they are made so). */
+const GRID_LAYERS = gridLayers();
 
 /** Keeps a map's terrain centered on the vehicle. */
 export class TerrainFollower {
@@ -207,11 +186,25 @@ export class TerrainFollower {
           this.opts.before,
         );
       }
-      map.addSource(GRID, { type: "geojson", data: gridLines(lat, lon) });
-      map.addLayer(
-        { id: GRID, type: "line", source: GRID, layout: { visibility: this.gridOn ? "visible" : "none" }, paint: GRID_PAINT as never },
-        this.opts.before,
-      );
+      // Its own tiles to level 23 (GeoJSON's default stops at 18), where the cockpit camera drapes.
+      map.addSource(GRID, { type: "geojson", data: gridLines(lat, lon), maxzoom: 23 });
+      for (const l of GRID_LAYERS)
+        map.addLayer(
+          {
+            id: l.id,
+            type: "line",
+            source: GRID,
+            filter: ["all", ["==", ["get", "major"], l.major], [">=", ["zoom"], l.minLevel]],
+            layout: { visibility: this.gridOn ? "visible" : "none" },
+            paint: {
+              "line-color": l.casing ? "#000000" : "#ffffff",
+              "line-width": ["interpolate", ["linear"], ["zoom"], ...l.width.flat()],
+              "line-opacity": l.opacity,
+              ...(l.casing ? { "line-blur": 1 } : {}),
+            } as never,
+          },
+          this.opts.before,
+        );
       map.setTerrain({ source: LAYER_3D, exaggeration: this.opts.exaggeration() });
       this.opts.onAdded?.();
     }
@@ -236,7 +229,7 @@ export class TerrainFollower {
   /** The ground grid on or off. */
   setGrid(on: boolean) {
     this.gridOn = on;
-    if (this.map.getLayer(GRID)) this.map.setLayoutProperty(GRID, "visibility", on ? "visible" : "none");
+    for (const { id } of GRID_LAYERS) if (this.map.getLayer(id)) this.map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
   }
 
   private contoursVisibility(): "visible" | "none" {

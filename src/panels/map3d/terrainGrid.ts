@@ -66,6 +66,49 @@ export function gridLines(lat: number, lon: number, radius = GRID_RADIUS_M): Gri
   return { type: "FeatureCollection", features };
 }
 
+/** The grid's layers: white lines on a faint dark casing (clear over light elevation colors and
+ *  dark imagery alike; the contours are dark brown), major and minor apart. Map data colors.
+ *
+ *  Widths follow the camera's zoom: on draped terrain a line's pixels are the draped tile's, and
+ *  how many of those the screen shows depends on the camera, not on the tile (measured: ~7-10×
+ *  fewer on screen from a cockpit or chase camera, zoom ~20.7, on every tile level; about the
+ *  same as the screen from Orbit, zoom ~15). A zoom-only width is evaluated at the camera's zoom
+ *  for every tile, which is what's wanted here; a width that also depends on the feature (a
+ *  `case` on `major`) is evaluated per tile instead (hairlines near a cockpit camera), hence one
+ *  layer per kind. Which lines show is per tile (a filter's zoom is the tile's): major (1 km)
+ *  lines from level 11, the 200 m ones from 14, so far coarse tiles don't crowd into a haze. */
+export interface GridLayer {
+  id: string;
+  major: boolean;
+  casing: boolean;
+  /** The lowest draped tile level it shows on. */
+  minLevel: number;
+  /** [camera zoom, width px] stops, linear between. */
+  width: [number, number][];
+  opacity: number;
+}
+
+const GRID_WIDTH: [number, number, number][] = [
+  [15, 1.6, 1.1],
+  [18, 7, 4.6],
+  [21, 26, 17],
+];
+
+export function gridLayers(): GridLayer[] {
+  const layers: GridLayer[] = [];
+  for (const casing of [true, false])
+    for (const major of [false, true])
+      layers.push({
+        id: `grid-${major ? "major" : "minor"}${casing ? "-casing" : ""}`,
+        major,
+        casing,
+        minLevel: major ? 11 : 14,
+        width: GRID_WIDTH.map(([z, maj, min]) => [z, (major ? maj : min) * (casing ? 2.2 : 1)]),
+        opacity: (major ? 0.9 : 0.7) * (casing ? 0.3 : 1),
+      });
+  return layers;
+}
+
 /** Rust's terrain_contours::MIN_INTERVAL_M is the floor it draws; below this the lines follow the
  *  noise in SRTM's whole-meter heights. */
 const FINEST_M = 10;

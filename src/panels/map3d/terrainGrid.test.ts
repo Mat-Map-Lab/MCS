@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GRID_RADIUS_M, GRID_STEP_M, contourInterval, gridLines } from "./terrainGrid";
+import { GRID_RADIUS_M, GRID_STEP_M, contourInterval, gridLayers, gridLines } from "./terrainGrid";
 
 const FT = 1 / 0.3048;
 const M_PER_DEG = 111_320;
@@ -35,7 +35,7 @@ describe("gridLines", () => {
   it("keeps the same lines when the center moves (nothing jumps)", () => {
     const moved = gridLines(lat + 0.02, lon + 0.03);
     const key = (f: (typeof grid.features)[number]) => {
-      const [[x0, y0], [x1, y1]] = f.geometry.coordinates;
+      const [[x0, y0], [x1]] = f.geometry.coordinates;
       return x0 === x1 ? `m${x0.toFixed(9)}` : `p${y0.toFixed(9)}`;
     };
     const before = new Set(grid.features.map(key));
@@ -61,5 +61,22 @@ describe("contourInterval", () => {
 
   it("gives at most 25 levels", () => {
     for (const span of [1, 99, 333, 1234, 4321, 8848]) expect(span / contourInterval(0, span, 1)).toBeLessThanOrEqual(25);
+  });
+});
+
+describe("gridLayers", () => {
+  const layers = gridLayers();
+
+  it("puts every casing under the white lines", () => {
+    const firstLine = layers.findIndex((l) => !l.casing);
+    expect(layers.slice(0, firstLine).every((l) => l.casing)).toBe(true);
+    expect(layers.slice(firstLine).every((l) => !l.casing)).toBe(true);
+  });
+
+  it("widens with the camera's zoom, major lines wider and shown on coarser tiles", () => {
+    for (const l of layers) for (let i = 1; i < l.width.length; i++) expect(l.width[i][1]).toBeGreaterThan(l.width[i - 1][1]);
+    const line = (major: boolean) => layers.find((l) => !l.casing && l.major === major)!;
+    expect(line(true).width.at(-1)![1]).toBeGreaterThan(line(false).width.at(-1)![1]);
+    expect(line(true).minLevel).toBeLessThan(line(false).minLevel);
   });
 });
