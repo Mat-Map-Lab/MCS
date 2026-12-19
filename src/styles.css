@@ -863,6 +863,21 @@ input[type="radio"] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Synthetic Vision's one Layers button: half the size, the icon only (its name in the tooltip). */
+.map-tools.map-tools-mini {
+  width: 32px;
+  padding: 2px;
+}
+.map-tools-mini .map-tool {
+  padding: 3px 1px;
+}
+.map-tools-mini .map-tool-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.map-tools-mini .map-tool-label {
+  display: none;
+}
 .map-tools .map-tool.active {
   background: var(--accent-dim);
   border-color: var(--accent);
@@ -1175,6 +1190,36 @@ input[type="radio"] {
 }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
   display: none;
+}
+/* Synthetic Vision folds its attribution behind an "i" (Map3dPanel's foldAttribution); a click
+   shows the text beside it, another folds it again. */
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 0;
+  margin: 0; /* in the very corner: out of the HUD's way */
+  padding: 1px 6px 1px 1px;
+  border-radius: 0 10px 0 0;
+}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 1px;
+}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: static;
+  width: 16px;
+  height: 16px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: none;
+  font: italic bold 11px serif;
+  color: inherit;
+}
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact .maplibregl-ctrl-attrib-button::before {
+  content: "i";
 }
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib a {
   color: inherit;
