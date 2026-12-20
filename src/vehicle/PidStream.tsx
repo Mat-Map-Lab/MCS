@@ -6,13 +6,17 @@ import { createStore, useStore } from "../core/store";
 import { PID_MASK, type PidLoop, pidLoops } from "./pidLoops";
 import { useParamWriter, useSetupState } from "./setupKit";
 
-/** Vehicle sysid → GCS_PID_MASK before MCS's first change to it (shared by both pages). */
-const before = createStore<ReadonlyMap<number, number>>(new Map());
+/** "<link>/<sysid>" → GCS_PID_MASK before MCS's first change to it (shared by every editor). Keyed
+ *  by the link too: on a new connection the same sysid (1, by default) may be another vehicle, and
+ *  its Restore must never write the first one's mask. */
+const before = createStore<ReadonlyMap<string, number>>(new Map());
+/** Counts ticks: a Restore keeps the old value when a tick came while it was being written. */
+let ticks = 0;
 
-function setBefore(sysid: number, value: number | null) {
+function setBefore(key: string, value: number | null) {
   const m = new Map(before.get());
-  if (value === null) m.delete(sysid);
-  else m.set(sysid, value);
+  if (value === null) m.delete(key);
+  else m.set(key, value);
   before.set(m);
 }
 
@@ -26,10 +30,12 @@ export function PidStream() {
   const value = w.value(p);
   const sysid = st.vehicle?.sysid;
   if (!p || value === undefined || !loops.length || sysid === undefined) return null;
-  const old = was.get(sysid);
+  const key = `${st.s.link}/${sysid}`;
+  const old = was.get(key);
   const off = !st.editable;
   const toggle = (l: PidLoop, on: boolean) => {
-    if (old === undefined) setBefore(sysid, p.value);
+    if (old === undefined) setBefore(key, p.value);
+    ticks++;
     void w.toggleBit(PID_MASK, l.bit, on);
   };
   return (
@@ -51,7 +57,8 @@ export function PidStream() {
           disabled={off}
           title={`Put GCS_PID_MASK back to ${old}, the value it had before you changed it here`}
           onClick={async () => {
-            if (await w.write(PID_MASK, old)) setBefore(sysid, null);
+            const at = ticks;
+            if ((await w.write(PID_MASK, old)) && ticks === at) setBefore(key, null);
           }}
         >
           Restore ({old})

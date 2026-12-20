@@ -524,13 +524,15 @@ const commonSections: SectionDef[] = [
   },
 ];
 
-/** Which kinds of vehicle the list is from, by a parameter only that kind has. */
-export function kinds(has: Has) {
+/** Which kinds of vehicle the list is from, by parameters only that kind has. Any one of them
+ *  will do: a partial .param file loaded offline may lack any single one. */
+export function kinds(has: Has, names: readonly string[] = []) {
+  const any = (...starts: string[]) => names.some((n) => starts.some((s) => n.startsWith(s)));
   return {
-    plane: has("PTCH2SRV_TCONST") || has("TECS_TIME_CONST"),
-    quadplane: has("Q_A_RAT_RLL_P"),
-    copter: has("ATC_RAT_RLL_P"),
-    rover: has("ATC_STR_RAT_P") || has("ATC_STR_RAT_FF"),
+    plane: has("PTCH2SRV_TCONST") || has("TECS_TIME_CONST") || any("TECS_", "RLL2SRV_", "PTCH2SRV_", "RLL_RATE_", "PTCH_RATE_"),
+    quadplane: has("Q_A_RAT_RLL_P") || any("Q_A_"),
+    copter: has("ATC_RAT_RLL_P") || any("ATC_RAT_RLL_", "ATC_RAT_PIT_", "ATC_RAT_YAW_", "ATC_ANG_"),
+    rover: has("ATC_STR_RAT_P") || has("ATC_STR_RAT_FF") || any("ATC_STR_", "ATC_SPEED_"),
   };
 }
 
@@ -556,7 +558,7 @@ function resolveGrid(g: Grid, has: Has): ShownGrid | null {
 export function tuningSections(names: readonly string[]): Section[] {
   const set = new Set(names);
   const has: Has = (n) => set.has(n);
-  const k = kinds(has);
+  const k = kinds(has, names);
   const defs = [
     ...(k.plane ? planeSections : []),
     ...(k.quadplane ? quadplaneSections : []),

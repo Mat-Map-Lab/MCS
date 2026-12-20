@@ -85,6 +85,14 @@ describe("tuning sections", () => {
     expect(section(copter45, "ATC_rate").grids[0].columns.map((c) => c.label)).toEqual(["P", "I", "D"]);
   });
 
+  it("a partial .param file (offline) still shows what it has, without the usual marker parameter", () => {
+    // No ATC_RAT_RLL_P / TECS_TIME_CONST / ATC_STR_RAT_P: any parameter only that kind has will do.
+    expect(ids(pidNames("ATC_RAT_PIT_", ["P", "I"]))).toEqual(["ATC_rate"]);
+    expect(section(pidNames("ATC_RAT_PIT_", ["P", "I"]), "ATC_rate").grids[0].rows.map((r) => r.label)).toEqual(["Pitch"]);
+    expect(ids(["TECS_SPDWEIGHT", "TECS_PTCH_DAMP"])).toEqual(["tecs"]);
+    expect(ids(["ATC_SPEED_P", "ATC_SPEED_I"])).toEqual(["rover-rate"]);
+  });
+
   it("Plane: rate, attitude, L1 navigation, TECS and TECS landing; no multirotor sections", () => {
     expect(ids(plane47)).toEqual(["fw-rate", "fw-att", "fw-nav", "fw-speed", "tecs", "tecs-land"]);
     expect(fieldNames(plane47, "fw-nav")).toEqual(["NAVL1_PERIOD", "NAVL1_DAMPING", "WP_RADIUS"]);

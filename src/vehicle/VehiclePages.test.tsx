@@ -751,6 +751,26 @@ describe("Tuning page", () => {
     fireEvent.click(screen.getByLabelText("Roll and pitch together")); // the setting outlives the test
   });
 
+  it("putting the vehicle's value back while a write is in flight is still written: the newest edit wins", async () => {
+    await start(params, copter());
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    setReply = ((v: number) => gate.then(() => v)) as never;
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    await screen.findByLabelText("ATC_RAT_RLL_P");
+    type("ATC_RAT_RLL_P", "0.2");
+    await waitFor(() => expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.2]]));
+    type("ATC_RAT_RLL_P", "0.135"); // the vehicle's value, typed back before 0.2 is confirmed
+    release();
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["ATC_RAT_RLL_P", 0.2],
+        ["ATC_RAT_RLL_P", 0.135],
+      ]),
+    );
+  });
+
   it("says when the list has no tuning parameters", async () => {
     await start({ SYSID_THISMAV: 1 }, copter());
     const { Tuning } = await import("./Tuning");
@@ -782,6 +802,47 @@ describe("Tuning page", () => {
       ]),
     );
     await waitFor(() => expect(screen.queryByText(/^Restore/)).toBeNull());
+  });
+
+  it("Restore belongs to the connection: the same sysid on a new link is maybe another vehicle", async () => {
+    const ps = await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { linkStore } = await import("../core/telemetry");
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await streamed().findByLabelText("Roll rate"));
+    expect(await screen.findByText("Restore (0)")).toBeInTheDocument();
+    // Another connection, its list read (vehicle B, sysid 1 too, its mask 1).
+    act(() => {
+      linkStore.set({ ...linkStore.get(), link: 2 });
+      ps.paramStore.set({ ...ps.paramStore.get(), link: 2 });
+    });
+    await waitFor(() => expect(screen.queryByText(/^Restore/)).toBeNull());
+    fireEvent.click(streamed().getByLabelText("Yaw rate"));
+    expect(await screen.findByText("Restore (1)")).toBeInTheDocument(); // B's own value
+  });
+
+  it("a tick while Restore is being written keeps Restore (the mask isn't back to the old value)", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await streamed().findByLabelText("Roll rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 1]]));
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    setReply = ((v: number) => gate.then(() => v)) as never;
+    fireEvent.click(await screen.findByText("Restore (0)"));
+    await waitFor(() => expect(writes()).toContainEqual(["GCS_PID_MASK", 0]));
+    fireEvent.click(streamed().getByLabelText("Yaw rate")); // while 0 is in flight
+    release();
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["GCS_PID_MASK", 1],
+        ["GCS_PID_MASK", 0],
+        ["GCS_PID_MASK", 4],
+      ]),
+    );
+    await wait(400);
+    expect(screen.getByText("Restore (0)")).toBeInTheDocument();
   });
 
   it("folds sections: Collapse all leaves their titles; graphing a loop or jumping to a section opens it", async () => {
