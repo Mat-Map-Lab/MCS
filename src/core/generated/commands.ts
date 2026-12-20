@@ -49,6 +49,9 @@ import type { LogicRule } from "./LogicRule";
 import type { LogicSnapshot } from "./LogicSnapshot";
 import type { LoopSource } from "./LoopSource";
 import type { LoopStatus } from "./LoopStatus";
+import type { LosAntenna } from "./LosAntenna";
+import type { LosRadio } from "./LosRadio";
+import type { LosResult } from "./LosResult";
 import type { MetaSet } from "./MetaSet";
 import type { Mission } from "./Mission";
 import type { MissionKind } from "./MissionKind";
@@ -96,6 +99,7 @@ import type { TlogState } from "./TlogState";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
 export interface Commands {
+  antenna_los: { args: { antenna: LosAntenna; radio: LosRadio; paths: Array<Array<[number, number, number]>> }; result: LosResult };
   arm: { args: { sysid: number; arm: boolean; force: boolean }; result: void };
   change_altitude: { args: { sysid: number; alt: number; frame: number }; result: void };
   chart_status: { args: { }; result: ChartStatus };

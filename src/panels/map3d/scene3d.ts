@@ -65,6 +65,9 @@ const STALK = [1.0, 0.88, 0.3, 0.45];
 /** Line widths, in screen pixels; the vehicle's size, in screen pixels at the vehicle. */
 const LINE_PX = 3;
 const DROP_PX = 1.5;
+/** Antenna LOS: the colored path in place of the mission line, the line to the vehicle. */
+const LOS_PX = 5;
+const RAY_PX = 2;
 const VEHICLE_PX = 44;
 /** Light for the model: from above, a little from the south-west (north, east, down; unit). */
 const LIGHT = (() => {
@@ -97,6 +100,21 @@ export class Scene3d implements CustomLayerInterface {
   onMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
+  /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
+   *  mission line while there is any (drawn over it, the two fought for the same pixels); a color
+   *  of null: not checked, drawn as the mission line (where that is shown). */
+  los: { lines: Point3[][]; color: number[] | null }[] = [];
+  /** The ground stations' antennas (their tops, m AMSL; a second crew's is the second); their
+   *  places on screen go to onAntennas every frame (null: behind the camera). */
+  antennas: (Point3 | null)[] = [];
+  onAntennas: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The line from each antenna to the vehicle, in the color of its line of sight now (RGBA), or
+   *  null (none drawn). */
+  rayColors: (number[] | null)[] = [];
+  /** Antenna LOS: where each obstructed stretch's label goes (its middle); their places on screen go
+   *  to onLosLabels every frame (null: behind the camera). */
+  losLabels: Point3[] = [];
+  onLosLabels: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** What the Layers panel shows (the mission line, the trail, the KML at altitude). */
   showMission = true;
   showTrail = true;
@@ -141,8 +159,13 @@ export class Scene3d implements CustomLayerInterface {
   render(gl: WebGLRenderingContext | WebGL2RenderingContext, args: CustomRenderMethodInput) {
     const g = gl as WebGL2RenderingContext;
     const map = this.map;
-    const origin = this.pose ?? (this.mission[0] ? { lon: this.mission[0][0], lat: this.mission[0][1], alt: this.mission[0][2] } : null);
-    if (!map || !this.meshProg || !this.lineProg || !origin) return;
+    const first = this.mission[0] ?? this.antennas.find((a) => a !== null);
+    const origin = this.pose ?? (first ? { lon: first[0], lat: first[1], alt: first[2] } : null);
+    if (!map || !this.meshProg || !this.lineProg || !origin) {
+      this.onAntennas?.(this.antennas.map(() => null));
+      this.onLosLabels?.(this.losLabels.map(() => null));
+      return;
+    }
     const ex = map.getTerrain()?.exaggeration ?? 1;
     const o = MercatorCoordinate.fromLngLat([origin.lon, origin.lat], 0);
     const unit = o.meterInMercatorCoordinateUnits();
@@ -186,7 +209,9 @@ export class Scene3d implements CustomLayerInterface {
     });
     g.uniform2f(g.getUniformLocation(lp, "u_vp"), g.drawingBufferWidth, g.drawingBufferHeight);
     const lines: [number[], number[], number][] = [
-      ...(this.showMission ? [[segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX] as [number[], number[], number]] : []),
+      ...(this.showMission && !this.los.length
+        ? [[segments(this.missionPath.map((l) => l.map((p) => rel(...p)))), MISSION, LINE_PX] as [number[], number[], number]]
+        : []),
       ...(this.showTrail
         ? [
             [
@@ -207,7 +232,25 @@ export class Scene3d implements CustomLayerInterface {
         x.color,
         LINE_PX - 1,
       ]),
+      ...this.los
+        .filter((x) => x.color || this.showMission)
+        .map((x): [number[], number[], number] => [segments(x.lines.map((l) => l.map((p) => rel(...p)))), x.color ?? MISSION, x.color ? LOS_PX : LINE_PX]),
     ];
+    {
+      const canvas = map.getCanvas();
+      const xy = this.antennas.map((a, i) => {
+        if (!a) return null;
+        const top = rel(...a);
+        const color = this.rayColors[i];
+        if (color && this.pose) lines.push([segments([[top, [0, 0, this.pose.alt * ex * unit]]]), color, RAY_PX]);
+        return project(mo, top, canvas.clientWidth, canvas.clientHeight);
+      });
+      this.onAntennas?.(xy);
+    }
+    if (this.onLosLabels) {
+      const canvas = map.getCanvas();
+      this.onLosLabels(this.losLabels.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
     if (this.showMarks) {
       const stalks: [number, number, number][][] = [];
       for (const [lon, lat, alt] of this.mission) {

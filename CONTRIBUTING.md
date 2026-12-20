@@ -57,6 +57,10 @@ Environment variables for development:
   are never touched).
 - `MCS_PLAN_FILE=<path>`: the kept plan (mission, fence, rally, surveys, overlays) instead of
   `%LOCALAPPDATA%\MCS\plan.mission` (same reason).
+- `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`: dev builds (`npm run tauri dev`) open the WebView2
+  debug port 9333 (127.0.0.1 only) when this is unset, so a script or agent can attach to your
+  running session (`.agents/skills/drive-mcs`); set it empty to start without the port. Release
+  builds never open it.
 
 Mission Planner often holds UDP 14550: use another port (e.g. 14560) when it is open. Windows
 Firewall asks once for every new program that listens on a non-loopback port, so tests and the
