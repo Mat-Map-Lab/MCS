@@ -4,7 +4,7 @@
 // edit; every action works on the active document unless given a kind.
 import { api } from "../core/api";
 import { getSetting, setSetting, useSetting } from "../core/settings";
-import { createStore, useStore } from "../core/store";
+import { createStore, useStore, useStoreValue } from "../core/store";
 import { type ToastSeverity, toast } from "../shell/toast";
 import { vehicleStore } from "../core/telemetry";
 import type { MapOverlay, Mission, MissionItem, MissionKind } from "../core/types";
@@ -322,9 +322,9 @@ export function currentFamily(): Family {
 }
 
 export function usePlanFamily(): { family: Family; fromVehicle: boolean } {
-  const v = useStore(vehicleStore);
+  // Not useStore: the Mission table, the graph and the maps would render with every telemetry message.
+  const fromVehicle = useStoreValue(vehicleStore, (v) => (v ? familyOf(v.firmware) : null));
   const [manual] = useManualFamily();
-  const fromVehicle = v ? familyOf(v.firmware) : null;
   return { family: fromVehicle ?? manual, fromVehicle: fromVehicle !== null };
 }
 

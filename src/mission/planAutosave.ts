@@ -10,6 +10,7 @@ import type { MapOverlay, MissionKind, PlanFile, PlanRestore } from "../core/typ
 import { screenStore } from "../shell/navigation";
 import { toast } from "../shell/toast";
 import { overlayStore } from "./overlays";
+import { keepLastHome } from "./lastHome";
 import { applyPlanFile, openPlan, toPlanFile } from "./planFile";
 import { docStore } from "./planStore";
 import { type LatLonPair, type Survey, type SurveySettings, defaultSettings } from "./survey";
@@ -87,7 +88,11 @@ function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
   if (v && typeof v === "object") {
     const o = v as Record<string, unknown>;
-    return `{${Object.keys(o).sort().filter((k) => o[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(",")}}`;
+    return `{${Object.keys(o)
+      .sort()
+      .filter((k) => o[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`)
+      .join(",")}}`;
   }
   return JSON.stringify(v) ?? "null";
 }
@@ -179,6 +184,7 @@ export async function startPlanAutosave() {
       again = true;
       return;
     }
+    keepLastHome();
     const plan = toPlanFile();
     const text = JSON.stringify(plan);
     if (text === last) return;

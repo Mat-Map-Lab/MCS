@@ -1101,6 +1101,9 @@ input[type="radio"] {
   align-items: center;
   gap: 6px;
 }
+.layer-toggle:has(input:disabled:not(:checked)) {
+  opacity: 0.5;
+}
 /* A layer with a small control of its own at the right of its row (the track's length). */
 .layer-row {
   display: flex;
@@ -1592,7 +1595,7 @@ input[type="radio"] {
   gap: 8px;
   justify-content: flex-end;
 }
-/* DATA map wind compass (WindIndicator.tsx). */
+/* Flight Map and 3D Flight Map wind compass (WindIndicator.tsx). */
 .wind-indicator {
   position: absolute;
   top: 48px;
@@ -2068,6 +2071,7 @@ input[type="radio"] {
   width: auto;
   padding: 0 5px;
   cursor: default;
+  pointer-events: auto; /* its tooltip (the layer it is in lets the mouse through) */
 }
 .wp-marker.selected {
   background: #ffe14d;
