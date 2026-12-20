@@ -40,8 +40,9 @@ pub(crate) struct FtpTransferProgress {
 /// Largest file `ftp_read_text` shows.
 const TEXT_MAX: u32 = 256 * 1024;
 
-/// The cancel flags of the transfer commands running or waiting for their turn (FTP's, and in a
-/// list of their own the log downloads', vehicle_logs.rs): `ftp_cancel` stops them all, and each command starts with a flag of its own (a cancel never carries over).
+/// The cancel flags of the transfer commands running or waiting for their turn: one list for FTP
+/// (`ftp_cancel` stops them all), one for the log downloads (vehicle_logs.rs). Each command starts
+/// with a flag of its own (a cancel never carries over).
 #[derive(Default)]
 pub(crate) struct FtpCancel(Mutex<Vec<Arc<AtomicBool>>>);
 
