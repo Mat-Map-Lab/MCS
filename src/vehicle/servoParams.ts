@@ -42,6 +42,40 @@ export const BAR_MAX = 2200;
 /** Where `pwm` sits on the bar, 0…1. */
 export const barFraction = (pwm: number) => Math.min(1, Math.max(0, (pwm - BAR_MIN) / (BAR_MAX - BAR_MIN)));
 
+// ---------------------------------------------------------------------------------------------
+// Trim slider and "Equidistant": dragging the trim can carry Min and Max along, the same distance
+// either side of it. SERVOn_MIN / _TRIM / _MAX meanings and ranges (MIN 500-2200, TRIM and MAX
+// 800-2200 µs): https://ardupilot.org/plane/docs/parameters.html#servo1-min (shown from the
+// parameter docs at run time, not hard-coded here).
+// ---------------------------------------------------------------------------------------------
+
+/** Saved: whether dragging the trim slider also sets Min and Max equidistant. */
+export const EQUIDISTANT_KEY = "setup.servoEquidistant";
+
+/**
+ * Min and Max the same distance either side of `trim`: half the present Min…Max span (whole
+ * µs), shrunk so neither leaves its documented range.
+ */
+export function equidistant(
+  trim: number,
+  min: number,
+  max: number,
+  minRange?: [number, number] | null,
+  maxRange?: [number, number] | null,
+): { min: number; max: number } {
+  let d = Math.max(0, Math.floor((max - min) / 2));
+  if (minRange) d = Math.min(d, trim - minRange[0]);
+  if (maxRange) d = Math.min(d, maxRange[1] - trim);
+  d = Math.max(0, d);
+  return { min: trim - d, max: trim + d };
+}
+
+/** `v` rounded to a whole µs and kept within `range` (if documented). */
+export const clampPwm = (v: number, range?: [number, number] | null) => {
+  const r = Math.round(v);
+  return range ? Math.min(range[1], Math.max(range[0], r)) : r;
+};
+
 /** Write one output parameter now: see `writeSetupParam`. */
 export const writeServoParam = writeSetupParam;
 
@@ -66,7 +100,5 @@ export function parseStep(text: string): number | null {
 
 /** The saved amounts if they are four valid multipliers, else the defaults. */
 export function validSteps(v: unknown): number[] {
-  return Array.isArray(v) && v.length === DEFAULT_STEPS.length && v.every((n) => typeof n === "number" && parseStep(String(n)) === n)
-    ? v
-    : DEFAULT_STEPS;
+  return Array.isArray(v) && v.length === DEFAULT_STEPS.length && v.every((n) => typeof n === "number" && parseStep(String(n)) === n) ? v : DEFAULT_STEPS;
 }

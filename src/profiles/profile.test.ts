@@ -184,6 +184,7 @@ describe("every setting has a place", () => {
       "setup.battery.cells.v1",
       "setup.compass.autosave",
       "setup.radio.stickMode",
+      "setup.servoEquidistant",
       "setup.servoStepIdx",
       "setup.servoSteps.v1",
       "sim.options",
