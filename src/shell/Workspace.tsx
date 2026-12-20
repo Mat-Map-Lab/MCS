@@ -350,8 +350,9 @@ interface Menu {
 const MENU_W = 820;
 /** Keys for pop-out title bars (React portals). */
 let nextPopoutKey = 0;
-/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). */
-const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => m.PopoutTitleBar)).component;
+/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). In the
+ *  browser (web planner, demo) a pop-out keeps its browser title bar: only its title is set. */
+const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (WEB ? m.PopoutTitle : m.PopoutTitleBar))).component;
 
 /** How many add-panel menu columns these panels fill (one per home). */
 const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
@@ -540,22 +541,23 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     onPopoutWindow(api, (win) => {
       const stopLockClass = lockClassFor(win.document);
       win.addEventListener("unload", stopLockClass);
-      // The desktop app's pop-outs have no Windows title bar: MCS draws one (PopoutTitleBar).
-      // Called while the window still shows its first blank page: wait for popout.html.
-      if (!WEB) {
-        win.addEventListener(
-          "load",
-          () => {
+      // Titled after its panels; the desktop app's pop-outs have no Windows title bar, so MCS
+      // draws one (PopoutTitleBar). Called while the window still shows its first blank page:
+      // wait for popout.html.
+      win.addEventListener(
+        "load",
+        () => {
+          if (!WEB) {
             win.document.body.classList.add("has-titlebar");
             // Kept on top of MCS from the start (📌 lets it go behind).
             void import("./onTop").then((m) => m.setOnTop(win, true));
-            const key = `popout-${nextPopoutKey++}`;
-            setPopouts((list) => [...list, { win, key }]);
-            win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
-          },
-          { once: true },
-        );
-      }
+          }
+          const key = `popout-${nextPopoutKey++}`;
+          setPopouts((list) => [...list, { win, key }]);
+          win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
+        },
+        { once: true },
+      );
       win.document.addEventListener("contextmenu", (ev) => {
         const t = ev.target as HTMLElement;
         if (!t.closest?.(".dv-tabs-and-actions-container")) return;
@@ -832,19 +834,31 @@ function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }
     });
     return () => sub.dispose();
   }, [panel.api]);
-  // Just arrived in a pop-out: fit the window to the panel (popoutFit.ts), again as it loads
-  // (a lazy module, its first data); never once the user has resized the window.
+  // Just arrived in a pop-out: fit the window to the panel (popoutFit.ts), again as it loads (its
+  // first data), and again when its code arrives if that was still loading (the host is empty
+  // until then); never once the user has resized the window.
   useEffect(() => {
     const host = ref.current;
     const win = host?.ownerDocument.defaultView;
     if (!host || !win || win === window || popoutSizing(def) !== "content") return;
-    let timers: number[] = [];
+    const timers: number[] = [];
     let gone = false;
+    let loaded: MutationObserver | undefined;
     void import("./popoutFit").then(({ fitPopout }) => {
-      if (!gone) timers = [0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms));
+      if (gone) return;
+      const fits = () => timers.push(...[0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms)));
+      fits();
+      if (host.firstElementChild) return;
+      loaded = new win.MutationObserver(() => {
+        if (!host.firstElementChild) return;
+        loaded?.disconnect();
+        fits();
+      });
+      loaded.observe(host, { childList: true });
     });
     return () => {
       gone = true;
+      loaded?.disconnect();
       timers.forEach((t) => win.clearTimeout(t));
     };
   }, [generation, def]);

@@ -34,9 +34,28 @@ function looksMaximized(win: Window) {
   return win.outerWidth >= win.screen.availWidth && win.outerHeight >= win.screen.availHeight;
 }
 
-export function PopoutTitleBar({ win, dock }: { win: Window; dock: DockviewApi }) {
+/** Titles pop-out window `win` after the panels showing in it, one per group if it is split
+ *  (the desktop app copies document.title to the window, for the taskbar and Alt+Tab). */
+function usePopoutTitle(win: Window, dock: DockviewApi): string {
   useLayoutChanges(dock, win);
-  const { label: screen, locked } = useContext(WorkspaceContext);
+  const { label: screen } = useContext(WorkspaceContext);
+  const titles = groupsIn(dock, win).flatMap((g) => (g.activePanel ? [g.activePanel.title ?? g.activePanel.id] : []));
+  const title = titles.length ? `${titles.join(", ")}${screen ? ` (${screen})` : ""} - MCS` : "MCS";
+  useEffect(() => {
+    if (!win.closed) win.document.title = title;
+  }, [win, title]);
+  return title;
+}
+
+/** A browser pop-out (web planner, demo) keeps its browser title bar: only its title is set. */
+export function PopoutTitle({ win, dock }: { win: Window; dock: DockviewApi }) {
+  usePopoutTitle(win, dock);
+  return null;
+}
+
+export function PopoutTitleBar({ win, dock }: { win: Window; dock: DockviewApi }) {
+  const title = usePopoutTitle(win, dock);
+  const { locked } = useContext(WorkspaceContext);
   const onTop = useOnTop(win);
   const label = (win as PopoutWindow).__MCS_WINDOW_LABEL__;
   const [maximized, setMaximized] = useState(() => looksMaximized(win));
@@ -47,13 +66,6 @@ export function PopoutTitleBar({ win, dock }: { win: Window; dock: DockviewApi }
   }, [win]);
 
   const groups = groupsIn(dock, win);
-  // Titled after the panels showing in it, one per group if it is split (Rust copies
-  // document.title to the window, for the taskbar and Alt+Tab).
-  const titles = groups.flatMap((g) => (g.activePanel ? [g.activePanel.title ?? g.activePanel.id] : []));
-  const title = titles.length ? `${titles.join(", ")}${screen ? ` (${screen})` : ""} - MCS` : "MCS";
-  useEffect(() => {
-    if (!win.closed) win.document.title = title;
-  }, [win, title]);
 
   const act = (action: "drag" | "minimize" | "toggleMaximize") => {
     if (!label) return;

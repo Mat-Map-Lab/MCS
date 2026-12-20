@@ -143,6 +143,10 @@ pub async fn popout_window(app: AppHandle, label: String, action: PopoutWindowAc
 /// on top. Without taking the focus, and without waiting for the windows' thread.
 fn restack(app: &AppHandle, order: &[String]) {
     for label in order {
+        // Unpinned since `order` was taken (another 📌 click meanwhile): leave it behind.
+        if !pinned_order().contains(label) {
+            continue;
+        }
         if let Some(window) = app.get_webview_window(label) {
             raise_topmost(&window);
         }
