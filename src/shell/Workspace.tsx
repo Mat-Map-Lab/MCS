@@ -36,12 +36,11 @@ import {
   locationOf,
   onPopoutWindow,
   popOutGroup,
+  popoutSizing,
   returnToMcs,
   tiledLayout,
 } from "./windowing";
-import { fitPopout, popoutSizing } from "./popoutFit";
-import { PopoutTitleBar } from "./PopoutTitleBar";
-import { setOnTop } from "./onTop";
+import { lazyRetry } from "../core/lazyRetry";
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
 // Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
@@ -351,6 +350,8 @@ interface Menu {
 const MENU_W = 820;
 /** Keys for pop-out title bars (React portals). */
 let nextPopoutKey = 0;
+/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). */
+const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => m.PopoutTitleBar)).component;
 
 /** How many add-panel menu columns these panels fill (one per home). */
 const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
@@ -547,7 +548,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
           () => {
             win.document.body.classList.add("has-titlebar");
             // Kept on top of MCS from the start (📌 lets it go behind).
-            void setOnTop(win, true);
+            void import("./onTop").then((m) => m.setOnTop(win, true));
             const key = `popout-${nextPopoutKey++}`;
             setPopouts((list) => [...list, { win, key }]);
             win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
@@ -837,8 +838,15 @@ function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }
     const host = ref.current;
     const win = host?.ownerDocument.defaultView;
     if (!host || !win || win === window || popoutSizing(def) !== "content") return;
-    const timers = [0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms));
-    return () => timers.forEach((t) => win.clearTimeout(t));
+    let timers: number[] = [];
+    let gone = false;
+    void import("./popoutFit").then(({ fitPopout }) => {
+      if (!gone) timers = [0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms));
+    });
+    return () => {
+      gone = true;
+      timers.forEach((t) => win.clearTimeout(t));
+    };
   }, [generation, def]);
   return (
     <div ref={ref} className="panel-host">

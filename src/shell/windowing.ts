@@ -8,7 +8,6 @@ import { type DockviewApi, type DockviewGroupPanel, type IDockviewPanel, getPane
 import { getSetting, setSetting } from "../core/settings";
 import { themeWindow } from "../core/theme";
 import { MODULES, type PanelDef, panelDefIn } from "../panels/registry";
-import { popoutSizing, SCALED_POPOUT } from "./popoutFit";
 import { WEB } from "../core/platform";
 import { installLinkGuard } from "../core/externalLinks";
 import { installEditMenu } from "./editMenu";
@@ -109,6 +108,14 @@ const popoutHooks = new WeakMap<DockviewApi, (win: Window) => void>();
 export function onPopoutWindow(api: DockviewApi, fn: (win: Window) => void) {
   popoutHooks.set(api, fn);
 }
+
+/** How a module's pop-out window is sized (popoutFit.ts fits the "content" ones). */
+export function popoutSizing(def: PanelDef | undefined): "content" | "scaled" {
+  return def?.popoutSize ?? "scaled";
+}
+
+/** A "scaled" pop-out: this part of the panel's size in the grid. */
+export const SCALED_POPOUT = 0.75;
 
 /** Height of a pop-out's title bar (styles.css .popout-titlebar, PopoutTitleBar.tsx). */
 export const POPOUT_TITLEBAR_PX = 32;

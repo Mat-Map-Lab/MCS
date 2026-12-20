@@ -7,20 +7,12 @@
 //
 // Fitted when the panel arrives in the pop-out (a few times as it loads), only while the window
 // holds that one group and the user hasn't resized it; a panel whose layout changes on request
-// (Link Stats' Full / Compact) refits with `refitPopout`.
+// (Link Stats' Full / Compact) refits with `refitPopout`. Loaded with import() when needed (not on
+// the first screen); `popoutSizing` lives in windowing.ts.
 import { api } from "../core/api";
-import type { PanelDef } from "../panels/registry";
 
 /** Set in each pop-out by Rust (`create_popout_window`): its window label. */
 type PopoutWindow = Window & { __MCS_WINDOW_LABEL__?: string };
-
-/** How a module's pop-out window is sized. */
-export function popoutSizing(def: PanelDef | undefined): "content" | "scaled" {
-  return def?.popoutSize ?? "scaled";
-}
-
-/** A "scaled" pop-out: this part of the panel's size in the grid. */
-export const SCALED_POPOUT = 0.75;
 
 /** The page size each window was last fitted to (CSS px): another size means the user resized it. */
 const fitted = new WeakMap<Window, { w: number; h: number }>();
