@@ -16,7 +16,7 @@ import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
-import type { Home, LosResult, MissionItem, TerrainRange } from "../../core/types";
+import type { Home, LosResult, MissionItem, TerrainRange, VehicleState } from "../../core/types";
 import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
@@ -343,6 +343,8 @@ function View3d({
   const selected = useStore(selectedSysidStore);
   /** Bumped when the vehicle or link followed changes (VehicleFeed's reset). */
   const [vehicleEpoch, setVehicleEpoch] = useState(0);
+  /** The vehicle state VehicleFeed last accepted (null: none from this vehicle and link yet). */
+  const fedVehicle = useRef<VehicleState | null>(null);
   const mission = vm && vm.sysid === selected ? vm.mission : null;
 
   // The map, the vehicle's motion and the per-frame camera.
@@ -476,6 +478,7 @@ function View3d({
       syncRate();
       scene.pose = null;
       setHasPose(false);
+      fedVehicle.current = null;
       setVehicleEpoch((n) => n + 1);
       // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
       // vehicle and trail) stays on the canvas.
@@ -485,6 +488,7 @@ function View3d({
     const onVehicle = () => {
       const v = feed.next(vehicleStore.get(), linkStore.get().link, snapshotStore.get(), reset);
       if (!v) return;
+      fedVehicle.current = v;
       const now = performance.now();
       motion.update(v, now);
       sysid = v.sysid;
@@ -875,6 +879,7 @@ function View3d({
           const done = (x: LosResult | null) => !x || (x.antennaGround !== null && !x.paths.some((p) => p.some((s) => s.status === "unknown")));
           incomplete = !done(r) || !done(r2);
           sceneRef.current.los = losLines(r, r2);
+          setLosError(null); // an earlier check's
           setLosResult([r, r2]);
           const top = (a: typeof antenna, x: LosResult): Point3 | null => (x.antennaGround === null ? null : [a.lon, a.lat, x.antennaGround + a.height]);
           // By index: the second is second while the first one's ground isn't known (null).
@@ -900,7 +905,8 @@ function View3d({
   }, [antennaKey, radioKey, pathKey, mapInstance, tileKey, terrainKey]);
   useEffect(() => losRecheck.current?.(), [generation]);
   // The line to the vehicle, checked every LIVE_LOS_MS at its latest position; started over for
-  // another vehicle or link (vehicleEpoch), so an answer about the old one is never shown.
+  // another vehicle or link (vehicleEpoch) and only from telemetry VehicleFeed accepted, so an
+  // answer about the old one is never shown.
   useEffect(() => {
     setLiveLos([]);
     if (!antenna) return;
@@ -908,7 +914,7 @@ function View3d({
     let busy = false;
     let live = true;
     const check = async () => {
-      const v = vehicleStore.get();
+      const v = fedVehicle.current;
       if (busy) return;
       if (!v?.hasPosition) {
         setLiveLos([]);

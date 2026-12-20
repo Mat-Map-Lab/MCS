@@ -153,29 +153,29 @@ function spiral(
   if (!c || !(c.radius > 0) || start === null || target === null) return lap;
   const r = c.radius;
   const dir = c.direction === "ccw" ? -1 : 1;
-  const turns = Math.max(1, Math.ceil(Math.abs(target - start) / turnHeight(r, target > start, param) - 1e-9));
+  // What the turns climb (each ends over the ground it started over): in the Terrain frame the
+  // change of height over the ground, not of altitude (the ground at the exit may be higher).
+  const lapLen = leg.samples[leg.samples.length - 1]?.s ?? 0;
+  const g0 = terrain ? groundNear(terrain, 0) : 0;
+  const gEnd = terrain ? groundNear(terrain, lapLen) : 0;
+  if (g0 === null || gEnd === null) return lap;
+  const rise = target - gEnd - (start - g0);
+  const turns = Math.max(1, Math.ceil(Math.abs(rise) / turnHeight(r, rise > 0, param) - 1e-9));
   const from = (bearingDeg(c.lat, c.lon, leg.a.lat, leg.a.lon) * Math.PI) / 180;
   // The lap's angle past once round: on to the exit point.
-  const extra = Math.max(0, (leg.samples[leg.samples.length - 1]?.s ?? 0) / r - 2 * Math.PI);
+  const extra = Math.max(0, lapLen / r - 2 * Math.PI);
   const climb = turns * 2 * Math.PI;
   const total = climb + extra;
   const n = Math.max(32 * turns, Math.ceil((total * r) / SPIRAL_STEP_M));
   // Terrain frame: the ground under each point (every turn goes round the lap's first turn).
-  const lapLen = leg.samples[leg.samples.length - 1]?.s ?? 0;
-  const groundAt = terrain ? (angle: number) => groundNear(terrain, angle < climb ? (angle % (2 * Math.PI)) * r : (2 * Math.PI + angle - climb) * r) : null;
-  const g0 = terrain ? groundNear(terrain, 0) : null;
-  const gEnd = terrain ? groundNear(terrain, lapLen) : null;
-  if (terrain && (g0 === null || gEnd === null)) return lap;
+  const groundAt = (angle: number) => (terrain ? groundNear(terrain, angle < climb ? (angle % (2 * Math.PI)) * r : (2 * Math.PI + angle - climb) * r) : 0);
   const out: P[] = [];
   for (let k = 0; k <= n; k++) {
     const angle = (total * k) / n;
     const [lon, lat] = destination(c.lat, c.lon, r, from + dir * angle);
     const f = angle < climb ? angle / climb : 1;
-    if (groundAt && g0 !== null && gEnd !== null) {
-      const g = groundAt(angle);
-      const h = start - g0 + (target - gEnd - (start - g0)) * f;
-      out.push({ lat, lon, alt: g === null ? null : g + h });
-    } else out.push({ lat, lon, alt: start + (target - start) * f });
+    const g = groundAt(angle);
+    out.push({ lat, lon, alt: g === null ? null : g + (start - g0) + rise * f });
   }
   return out;
 }

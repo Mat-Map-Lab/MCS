@@ -54,6 +54,8 @@ interface Loop {
   play: Store<LoopPlay>;
   /** Maps showing it now: polled while there is one. */
   users: number;
+  /** Bumped when a feed starts: an answer asked for before it is dropped. */
+  feed: number;
   pollTimer?: ReturnType<typeof setInterval>;
   loopTimer?: ReturnType<typeof setInterval>;
   hold: number;
@@ -63,7 +65,7 @@ const loops = new Map<string, Loop>();
 function loopOf(id: string): Loop {
   let l = loops.get(id);
   if (!l) {
-    l = { frames: createStore(NO_FRAMES), play: createStore(STOPPED), users: 0, hold: 0 };
+    l = { frames: createStore(NO_FRAMES), play: createStore(STOPPED), users: 0, feed: 0, hold: 0 };
     loops.set(id, l);
   }
   return l;
@@ -93,9 +95,11 @@ export function nextLoopIndex(index: number | null, count: number): number {
 function refreshOne(l: Loop): Promise<void> {
   const def = l.def;
   if (!def) return Promise.resolve();
+  const feed = l.feed;
   return api
     .loopStatus(def.source)
     .then((s) => {
+      if (l.feed !== feed) return; // closed and shown again since
       const cur = l.frames.get();
       const refusedUntilMs = s.refusedUntilMs ?? null;
       const same =
@@ -123,6 +127,7 @@ export function useLoopFeed(def: OverlayDef | null) {
     l.def = loopDef;
     if (l.users++ === 0) {
       // Shown again: its newest frames, from the newest, stopped.
+      l.feed++;
       setLoopPlaying(loopDef.id, false);
       l.play.set(STOPPED);
       l.frames.set(NO_FRAMES);

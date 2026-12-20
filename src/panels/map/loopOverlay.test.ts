@@ -88,6 +88,22 @@ describe("loop frames", () => {
     a.unmount();
   });
 
+  it("drops an answer asked for before the overlay was closed and shown again", async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    mockIPC((cmd) => (cmd === "loop_status" ? new Promise((resolve) => answers.push(resolve)) : null));
+    renderHook(() => useLoopFeed(iem)).unmount();
+    const again = renderHook(() => useLoopFeed(iem));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[1]({ latestMs: AT_0340, framesMs: frames(AT_0340, 3) }));
+    await waitFor(() => expect(loopStoreFor("iem").get().frames).toHaveLength(3));
+    await act(async () => {
+      answers[0]({ latestMs: AT_0340 - 5 * MIN, framesMs: frames(AT_0340 - 5 * MIN, 5) });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(loopStoreFor("iem").get().latestMs).toBe(AT_0340);
+    again.unmount();
+  });
+
   it("plays from the oldest frame, holds on the newest, and stops when a frame is picked", () => {
     vi.useFakeTimers();
     const loopStore = loopStoreFor("iem");

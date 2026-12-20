@@ -173,6 +173,23 @@ describe("the 3D route", () => {
     expect(Math.max(...last) - Math.min(...last)).toBeGreaterThan(60);
   });
 
+  it("a Terrain-frame LOITER_TO_ALT's turns are counted from its height over the ground", () => {
+    // Ground rising 3 m a meter to the north across the circle, level beyond it: joined at the
+    // south, left at the east ~300 m higher. From 50 m to 400 m over the ground is 3 turns of
+    // 500 ft (then on to the exit), not the 5 its change of altitude takes.
+    const ground = (lat: number) => 1000 + Math.max(-100, Math.min(100, (lat - H[0] - 0.03) * 111_195)) * 3;
+    const T = { frame: 10 };
+    const items = [item(16, 0.02, 0, 50, T), item(31, 0.03, 0, 400, { ...T, param2: 100 }), item(16, 0.03, 0.012, 400, T)];
+    const on = path(items, {}, ground)
+      .flat()
+      .filter(([lon, lat]) => Math.abs(distanceM(lat, lon, H[0] + 0.03, H[1]) - 100) < 1);
+    let flown = 0;
+    for (let i = 1; i < on.length; i++) flown += distanceM(on[i][1], on[i][0], on[i - 1][1], on[i - 1][0]);
+    const turns = flown / (2 * Math.PI * 100);
+    expect(turns).toBeGreaterThan(2.9);
+    expect(turns).toBeLessThan(4);
+  });
+
   it("uses TRIM_ARSPD_CM before AIRSPEED_CRUISE existed, the default while a value is missing", () => {
     const p = (o: Record<string, number>) => (n: string) => o[n];
     expect(turnHeight(100, false, p({ TECS_SINK_MAX: 4, TRIM_ARSPD_CM: 2000 }))).toBeCloseTo((4 * 2 * Math.PI * 100) / 20, 6);
