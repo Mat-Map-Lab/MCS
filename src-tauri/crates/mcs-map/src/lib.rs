@@ -5,6 +5,7 @@
 //! `mcs-vehicle` never depends on it (SITL gets terrain elevation through a function, see
 //! `mcs_vehicle::sitl::Sitl::start`).
 
+pub mod antenna_los;
 pub mod frame_loop;
 pub mod radar;
 pub mod srtm;

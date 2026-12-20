@@ -41,6 +41,8 @@ import type {
   SitlOptions,
   StartupMark,
   SwitchState,
+  LosAntenna,
+  LosRadio,
   TerrainSettings,
   TerrainUse,
 } from "./types";
@@ -294,6 +296,10 @@ export const api = {
   /** Lowest / highest ground in a map view (degrees; `level`: the tile level shown), for the
    *  Terrain overlay's color scale; never downloads. */
   terrainRange: (west: number, south: number, east: number, north: number, level: number) => call("terrain_range", { west, south, east, north, level }),
+  /** The 3D Flight Map's Antenna LOS: `paths` (lat, lon, m AMSL) resampled along them, each point
+   *  checked for terrain between it and the antenna; missing terrain starts downloading
+   *  (`pending`: ask again). */
+  antennaLos: (antenna: LosAntenna, radio: LosRadio, paths: [number, number, number][][]) => call("antenna_los", { antenna, radio, paths }),
   /** Lowest / highest ground within 30 km of a point, and how much of it has terrain (3D views). */
   terrainRangeAround: (lat: number, lon: number, level: number) => call("terrain_range_around", { lat, lon, level }),
   /** Data folder for map tiles + terrain: null = Mission Planner's. */

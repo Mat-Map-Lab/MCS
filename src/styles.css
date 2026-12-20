@@ -1044,6 +1044,58 @@ input[type="radio"] {
 .layers-field-label {
   color: var(--text-muted);
 }
+/* A layer's settings under its switch (Antenna LOS), indented to its label. */
+.layers-sub {
+  margin: 0 0 4px 20px;
+}
+.layers-sub input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.layers-sub input.invalid {
+  border-color: var(--danger);
+}
+.layers-inline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.layers-inline input[type="text"] {
+  flex: 1;
+}
+.layers-los-now {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.layers-los-now .layer-swatch {
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+}
+.layers-los-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+.layers-los-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.layers-los-key .layer-swatch {
+  height: 8px;
+  width: 8px;
+  border-radius: 50%;
+}
+.layers-los-error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
 .layer-toggle {
   display: flex;
   align-items: center;
@@ -1995,6 +2047,27 @@ input[type="radio"] {
   background: #fff;
   color: #c00;
   border-color: #c00;
+}
+/* The 3D Flight Map's GCS antenna (Antenna LOS): a tag standing on the antenna's top. */
+.wp-marker.gcs-marker {
+  background: #1d1f22;
+  color: #fff;
+  border-color: #fff;
+  border-radius: 4px;
+  cursor: default;
+  /* Over the obstructed stretches' labels: a stretch next to the antenna mustn't hide it. */
+  z-index: 2;
+}
+/* Antenna LOS: an obstructed stretch's time, its border in the stretch's color (set inline). */
+.wp-marker.los-time {
+  background: #1d1f22;
+  color: #fff;
+  border-width: 2px;
+  border-radius: 4px;
+  white-space: nowrap;
+  width: auto;
+  padding: 0 5px;
+  cursor: default;
 }
 .wp-marker.selected {
   background: #ffe14d;

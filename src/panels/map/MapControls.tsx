@@ -21,6 +21,8 @@ export interface MapControlsProps {
   map: MlMap | null;
   /** This map's map type setting (copies of a map can have their own). */
   typeKey?: string;
+  /** This map's overlay setting (the 2D maps share one; the 3D views each have their own). */
+  overlayKey?: string;
   /** Top left: what acts on the map. Leave out on maps without tools. */
   tools?: ReactNode;
   /** Extra classes for the tools bar (the phone folds part of it). */
@@ -45,6 +47,7 @@ export interface MapControlsProps {
 export function MapControls({
   map,
   typeKey = MAP_TYPE_KEY,
+  overlayKey,
   tools,
   toolsClass,
   view,
@@ -62,7 +65,7 @@ export function MapControls({
       {layersTop}
       {baseMap && (
         <LayersSection title="Base map">
-          <MapTypeControls typeKey={typeKey} />
+          <MapTypeControls typeKey={typeKey} overlayKey={overlayKey} />
         </LayersSection>
       )}
       {layers}
@@ -77,7 +80,7 @@ export function MapControls({
             {layersInTools && <LayersButton inTools>{layersPanel}</LayersButton>}
           </div>
         )}
-        {baseMap && <MapNotes typeKey={typeKey} />}
+        {baseMap && <MapNotes typeKey={typeKey} overlayKey={overlayKey} />}
         {children}
       </div>
       {slot &&
@@ -90,7 +93,7 @@ export function MapControls({
           slot,
         )}
       {besideView && <div className="map-beside-view">{besideView}</div>}
-      {baseMap && noteSlot && createPortal(<CachedOnlyNote typeKey={typeKey} />, noteSlot)}
+      {baseMap && noteSlot && createPortal(<CachedOnlyNote typeKey={typeKey} overlayKey={overlayKey} />, noteSlot)}
     </>
   );
 }

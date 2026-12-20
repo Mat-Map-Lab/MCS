@@ -236,6 +236,10 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         11-16, `TerrainContours/<lat>,<lon>/<interval>/z/x/y`) from the same ground
                         as their Terrain3d tiles; per-pixel distance to a level over the slope, so
                         lines keep one width; crowded lines and the terrain's edge fade out
+  src/antenna_los.rs    the 3D Flight Map's Antenna LOS (from the Antenna LOS plugin): terrain between the
+                        GCS antenna and points along a path (geometric line, a part of the first Fresnel
+                        zone, Earth curvature with k); the `antenna_los` command (plan.rs) runs it on the
+                        maps' terrain; the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested

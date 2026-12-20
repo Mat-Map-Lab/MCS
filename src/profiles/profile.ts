@@ -301,8 +301,27 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   mavlinkInspector: ["debug.inspector.gcs"],
   linkStats: ["linkStats.trend", "linkStats.span", "linkStats.view"],
   plugin: ["plugin.panel.id"],
-  map3d: ["map3d.camera", "map3d.exaggeration", "map3d.fog", "map3d.ground", "map3d.hidden", "map3d.hud", "map3d.type", "map3d.waypoints"],
-  synthVision: ["synthVision.exaggeration", "synthVision.fog", "synthVision.ground", "synthVision.hidden", "synthVision.type", "synthVision.waypoints"],
+  map3d: [
+    "map3d.antennaLos",
+    "map3d.camera",
+    "map3d.exaggeration",
+    "map3d.fog",
+    "map3d.ground",
+    "map3d.hidden",
+    "map3d.hud",
+    "map3d.overlay",
+    "map3d.type",
+    "map3d.waypoints",
+  ],
+  synthVision: [
+    "synthVision.exaggeration",
+    "synthVision.fog",
+    "synthVision.ground",
+    "synthVision.hidden",
+    "synthVision.overlay",
+    "synthVision.type",
+    "synthVision.waypoints",
+  ],
 };
 const COPY_ONLY_KEYS: Record<string, string[]> = { map: ["map.type"] };
 
@@ -348,6 +367,8 @@ export const NOT_IN_PROFILES = [
   "firmware.vehicle",
   "firmware.release",
   "firmware.bootloaderSource",
+  // The 3D Flight Map's Antenna LOS antenna: where this ground station stands and its radio.
+  "antennaLos.v1",
 ];
 
 const BUILT_IN_WORKSPACES = [DATA_WORKSPACE, PLAN_WORKSPACE, SIM_WORKSPACE];

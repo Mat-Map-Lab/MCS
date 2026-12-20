@@ -1115,6 +1115,7 @@ pub fn run() {
             plan::plan_autosave,
             plan::plan_keep_aside,
             plan::terrain_elevations,
+            plan::antenna_los,
             plan::terrain_at,
             plan::terrain_range,
             plan::terrain_range_around,

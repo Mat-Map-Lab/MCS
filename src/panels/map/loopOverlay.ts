@@ -4,11 +4,11 @@
 // opacity and the others at 0, loaded while the map is idle so the loop runs smoothly without
 // holding up the map's own tiles while it is panned (Preload below). The frames
 // come from Rust (`loop_status`), asked every 30 s while a map shows the overlay. The loop (play /
-// pause, the frame shown) is shared by every map, like the overlay itself.
+// pause, the frame shown) is shared by every map that shows the same overlay.
 import { useEffect } from "react";
 import type { Map as MlMap, RasterSourceSpecification } from "maplibre-gl";
 import { api } from "../../core/api";
-import { createStore } from "../../core/store";
+import { type Store, createStore } from "../../core/store";
 import { tileUrl } from "./mapTypes";
 import type { OverlayDef } from "./overlaySetting";
 
@@ -27,18 +27,59 @@ export const frameLayerName = (base: string, ms: number) => `${base}@${Math.roun
 /** "03:40Z". */
 export const fmtZulu = (ms: number) => new Date(ms).toISOString().slice(11, 16) + "Z";
 
-/** The frames of the loop overlay shown (`key`: its overlay id), oldest first, the newest last;
- *  `refusedUntilMs`: its service refused requests and is left alone until then. */
-export const loopStore = createStore<{ key: string | null; frames: number[]; latestMs: number | null; refusedUntilMs: number | null }>({
-  key: null,
-  frames: [],
-  latestMs: null,
-  refusedUntilMs: null,
-});
+/** A loop overlay's frames, oldest first, the newest last; `refusedUntilMs`: its service refused
+ *  requests and is left alone until then. */
+export interface LoopFrames {
+  frames: number[];
+  latestMs: number | null;
+  refusedUntilMs: number | null;
+}
 
-/** The loop: playing or not, and the frame shown (counted from the oldest; null = the newest, so
- *  it stays the newest as new frames come in). */
-export const loopPlayStore = createStore<{ playing: boolean; index: number | null }>({ playing: false, index: null });
+/** A loop's playback: playing or not, and the frame shown (counted from the oldest; null = the
+ *  newest, so it stays the newest as new frames come in). */
+export interface LoopPlay {
+  playing: boolean;
+  index: number | null;
+}
+
+const NO_FRAMES: LoopFrames = { frames: [], latestMs: null, refusedUntilMs: null };
+const STOPPED: LoopPlay = { playing: false, index: null };
+
+/** Every overlay id has its own frames and playback, shared by the maps that show it; maps showing
+ *  different loop overlays (the 2D maps on one, the 3D Flight Map on another) each follow their own. */
+interface Loop {
+  /** Set once a map shows it. */
+  def?: OverlayDef & { kind: "loop" };
+  frames: Store<LoopFrames>;
+  play: Store<LoopPlay>;
+  /** Maps showing it now: polled while there is one. */
+  users: number;
+  /** Bumped when a feed starts: an answer asked for before it is dropped. */
+  feed: number;
+  pollTimer?: ReturnType<typeof setInterval>;
+  loopTimer?: ReturnType<typeof setInterval>;
+  hold: number;
+}
+const loops = new Map<string, Loop>();
+
+function loopOf(id: string): Loop {
+  let l = loops.get(id);
+  if (!l) {
+    l = { frames: createStore(NO_FRAMES), play: createStore(STOPPED), users: 0, feed: 0, hold: 0 };
+    loops.set(id, l);
+  }
+  return l;
+}
+
+/** For hooks given no loop overlay: never changes. */
+const noFramesStore = createStore(NO_FRAMES);
+const stoppedStore = createStore(STOPPED);
+
+/** The frames of overlay `id` (none until a map shows it). */
+export const loopStoreFor = (id: string | null | undefined): Store<LoopFrames> => (id ? loopOf(id).frames : noFramesStore);
+
+/** The playback of overlay `id`. */
+export const loopPlayStoreFor = (id: string | null | undefined): Store<LoopPlay> => (id ? loopOf(id).play : stoppedStore);
 
 /** The frame index shown (0 = oldest) for `count` frames. */
 export function shownFrame(index: number | null, count: number): number {
@@ -51,93 +92,93 @@ export function nextLoopIndex(index: number | null, count: number): number {
   return i >= count - 1 ? 0 : i + 1;
 }
 
-let fed: OverlayDef | null = null;
-let users = 0;
-let pollTimer: ReturnType<typeof setInterval> | undefined;
-let loopTimer: ReturnType<typeof setInterval> | undefined;
-let hold = 0;
-
-/** Ask Rust for the loop overlay's frames now. */
-export function refreshLoop(): Promise<void> {
-  const def = fed;
-  if (!def || def.kind !== "loop") return Promise.resolve();
+function refreshOne(l: Loop): Promise<void> {
+  const def = l.def;
+  if (!def) return Promise.resolve();
+  const feed = l.feed;
   return api
     .loopStatus(def.source)
     .then((s) => {
-      if (fed !== def) return; // another overlay since
-      const cur = loopStore.get();
+      if (l.feed !== feed) return; // closed and shown again since
+      const cur = l.frames.get();
       const refusedUntilMs = s.refusedUntilMs ?? null;
       const same =
-        cur.key === def.id &&
         cur.latestMs === s.latestMs &&
         cur.refusedUntilMs === refusedUntilMs &&
         cur.frames.length === s.framesMs.length &&
         cur.frames.every((f, i) => f === s.framesMs[i]);
-      if (!same) loopStore.set({ key: def.id, frames: s.framesMs, latestMs: s.latestMs, refusedUntilMs });
+      if (!same) l.frames.set({ frames: s.framesMs, latestMs: s.latestMs, refusedUntilMs });
     })
     .catch(() => {});
 }
 
-/** Follow `def`'s frames while at least one map shows it (all maps show the same overlay). */
+/** Ask Rust now for the frames of every loop overlay a map shows. */
+export function refreshLoop(): Promise<void> {
+  return Promise.all([...loops.values()].filter((l) => l.users > 0).map(refreshOne)).then(() => {});
+}
+
+/** Follow `def`'s frames while at least one map shows it. */
 export function useLoopFeed(def: OverlayDef | null) {
   const loopDef = def?.kind === "loop" ? def : null;
   const key = loopDef?.id ?? null;
   useEffect(() => {
     if (!loopDef) return;
-    if (fed?.id !== loopDef.id) {
-      // Another overlay: its own frames, from the newest, stopped.
-      fed = loopDef;
-      setLoopPlaying(false);
-      loopPlayStore.set({ playing: false, index: null });
-      loopStore.set({ key: loopDef.id, frames: [], latestMs: null, refusedUntilMs: null });
-      void refreshLoop();
-    }
-    if (users++ === 0) {
-      clearInterval(pollTimer);
-      pollTimer = setInterval(() => void refreshLoop(), POLL_MS);
-      void refreshLoop();
+    const l = loopOf(loopDef.id);
+    l.def = loopDef;
+    if (l.users++ === 0) {
+      // Shown again: its newest frames, from the newest, stopped.
+      l.feed++;
+      setLoopPlaying(loopDef.id, false);
+      l.play.set(STOPPED);
+      l.frames.set(NO_FRAMES);
+      clearInterval(l.pollTimer);
+      l.pollTimer = setInterval(() => void refreshOne(l), POLL_MS);
+      void refreshOne(l);
     }
     return () => {
-      if (--users === 0) {
-        clearInterval(pollTimer);
-        pollTimer = undefined;
-        fed = null;
-        setLoopPlaying(false); // no map shows a loop: stop it
+      if (--l.users === 0) {
+        clearInterval(l.pollTimer);
+        l.pollTimer = undefined;
+        setLoopPlaying(loopDef.id, false); // no map shows it: stop it
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by the overlay's id
   }, [key]);
 }
 
-export function setLoopPlaying(playing: boolean) {
-  const cur = loopPlayStore.get();
+export function setLoopPlaying(id: string, playing: boolean) {
+  const l = loops.get(id);
+  if (!l) return;
+  const cur = l.play.get();
   if (cur.playing === playing) return;
-  clearInterval(loopTimer);
-  loopTimer = undefined;
+  clearInterval(l.loopTimer);
+  l.loopTimer = undefined;
   if (!playing) {
-    loopPlayStore.set({ ...cur, playing: false });
+    l.play.set({ ...cur, playing: false });
     return;
   }
-  hold = 0;
-  const count = loopStore.get().frames.length;
+  l.hold = 0;
+  const count = l.frames.get().frames.length;
   // Start from the oldest frame unless the user picked one.
   const start = cur.index === null || cur.index >= count - 1 ? 0 : cur.index;
-  loopPlayStore.set({ playing: true, index: start });
-  loopTimer = setInterval(() => {
-    const n = loopStore.get().frames.length;
+  l.play.set({ playing: true, index: start });
+  l.loopTimer = setInterval(() => {
+    const n = l.frames.get().frames.length;
     if (n < 2) return;
-    const { index } = loopPlayStore.get();
-    if (shownFrame(index, n) === n - 1 && hold++ < LOOP_HOLD_STEPS) return;
-    hold = 0;
-    loopPlayStore.set({ playing: true, index: nextLoopIndex(index, n) });
+    const { index } = l.play.get();
+    if (shownFrame(index, n) === n - 1 && l.hold++ < LOOP_HOLD_STEPS) return;
+    l.hold = 0;
+    l.play.set({ playing: true, index: nextLoopIndex(index, n) });
   }, LOOP_STEP_MS);
 }
 
-/** Show one frame (stops the loop). The newest is stored as null, so it stays the newest. */
-export function setLoopFrame(index: number) {
-  setLoopPlaying(false);
-  const count = loopStore.get().frames.length;
-  loopPlayStore.set({ playing: false, index: index >= count - 1 ? null : index });
+/** Show one frame of overlay `id` (stops its loop). The newest is stored as null, so it stays the newest. */
+export function setLoopFrame(id: string, index: number) {
+  const l = loops.get(id);
+  if (!l) return;
+  setLoopPlaying(id, false);
+  const count = l.frames.get().frames.length;
+  l.play.set({ playing: false, index: index >= count - 1 ? null : index });
 }
 
 /** Which of a map's frame layers load tiles. MapLibre sends every tile of a map through one
@@ -215,10 +256,7 @@ export function syncLoopLayers(map: MlMap, def: OverlayDef | null, frames: numbe
     };
     map.addSource(name, source);
     const at = before && map.getLayer(before) ? before : undefined;
-    map.addLayer(
-      { id: name, type: "raster", source: name, layout: { visibility: "none" }, paint: { "raster-opacity": 0, "raster-fade-duration": 0 } },
-      at,
-    );
+    map.addLayer({ id: name, type: "raster", source: name, layout: { visibility: "none" }, paint: { "raster-opacity": 0, "raster-fade-duration": 0 } }, at);
   }
 }
 

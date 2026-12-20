@@ -14,18 +14,39 @@ const LOITER_TURNS = 18;
 const LOITER_TIME = 19;
 const EXCLUSION_CIRCLE = 5004;
 const item = (command: number, p: Partial<MissionItem> = {}): MissionItem => ({
-  command, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 41.86, y: -87.6, z: 100, autocontinue: true, ...p,
+  command,
+  frame: 3,
+  param1: 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x: 41.86,
+  y: -87.6,
+  z: 100,
+  autocontinue: true,
+  ...p,
 });
 
 // The commands used, as mission_commands.rs defines them (the catalog comes from Rust).
 beforeAll(() => {
   const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
   const cmd = (id: number, params: ReturnType<typeof pm>[]) => ({
-    id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation: true, hasAlt: true, params,
+    id,
+    name: String(id),
+    description: "",
+    kind: "mission" as const,
+    vehicles: PLANE,
+    hasLocation: true,
+    hasAlt: true,
+    params,
   });
   catalogStore.set({
     fields: [],
-    commands: [cmd(WAYPOINT, [pm("acceptRadius", 2)]), cmd(LOITER_TURNS, [pm("turns", 1), pm("radius", 3)]), cmd(LOITER_TIME, [pm("hold", 1), pm("radius", 3)])],
+    commands: [
+      cmd(WAYPOINT, [pm("acceptRadius", 2)]),
+      cmd(LOITER_TURNS, [pm("turns", 1), pm("radius", 3)]),
+      cmd(LOITER_TIME, [pm("hold", 1), pm("radius", 3)]),
+    ],
   });
 });
 
@@ -42,8 +63,33 @@ describe("fallbackParam", () => {
     expect(fallbackParam(WAYPOINT, "acceptRadius", PLANE)).toBe("WP_RADIUS");
     expect(fallbackParam(EXCLUSION_CIRCLE, "radius", PLANE)).toBeUndefined(); // a fence circle's 0 is just 0
     expect(fallbackParam(LOITER_TURNS, "radius", COPTER)).toBeUndefined();
-    expect(fallbackParams(PLANE).sort()).toEqual(["ALT_HOLD_RTL", "ALT_SLOPE_MIN", "RALLY_INCL_HOME", "RALLY_LIMIT_KM", "TERRAIN_ENABLE", "WP_LOITER_RAD", "WP_RADIUS"]);
-    expect(fallbackParams(COPTER).sort()).toEqual(expect.arrayContaining(["RALLY_INCL_HOME", "RALLY_LIMIT_KM", "RTL_ALT", "RTL_ALT_M", "RTL_ALT_TYPE", "RTL_CLIMB_MIN", "RTL_CLIMB_MIN_M", "RTL_CONE_SLOPE", "TERRAIN_ENABLE", "WPNAV_RFND_USE"]));
+    expect(fallbackParams(PLANE).sort()).toEqual([
+      "AIRSPEED_CRUISE",
+      "ALT_HOLD_RTL",
+      "ALT_SLOPE_MIN",
+      "RALLY_INCL_HOME",
+      "RALLY_LIMIT_KM",
+      "TECS_CLMB_MAX",
+      "TECS_SINK_MAX",
+      "TERRAIN_ENABLE",
+      "TRIM_ARSPD_CM",
+      "WP_LOITER_RAD",
+      "WP_RADIUS",
+    ]);
+    expect(fallbackParams(COPTER).sort()).toEqual(
+      expect.arrayContaining([
+        "RALLY_INCL_HOME",
+        "RALLY_LIMIT_KM",
+        "RTL_ALT",
+        "RTL_ALT_M",
+        "RTL_ALT_TYPE",
+        "RTL_CLIMB_MIN",
+        "RTL_CLIMB_MIN_M",
+        "RTL_CONE_SLOPE",
+        "TERRAIN_ENABLE",
+        "WPNAV_RFND_USE",
+      ]),
+    );
   });
 });
 
@@ -69,7 +115,8 @@ describe("fieldFallback", () => {
 
   it("a parameter fallback uses the parameter's value, or its default (assumed) until it is read", () => {
     expect(fieldFallback([item(LOITER_TURNS)], 0, home, "radius", PLANE, none)).toEqual({
-      value: 60, source: "WP_LOITER_RAD's default (60), assumed until the vehicle's is read",
+      value: 60,
+      source: "WP_LOITER_RAD's default (60), assumed until the vehicle's is read",
     });
     expect(fieldFallback([item(WAYPOINT)], 0, home, "acceptRadius", PLANE, none)).toBeUndefined(); // no default assumed
     expect(fieldFallback([item(LOITER_TURNS)], 0, home, "radius", PLANE, () => -80)).toEqual({ value: -80, source: "the vehicle's WP_LOITER_RAD (-80)" });
@@ -120,7 +167,11 @@ describe("autopilotParamValue", () => {
 
 describe("ArduPlane loiter radius rules (update_loiter)", () => {
   const circle = (it: MissionItem, wpLoiterRad: number | undefined) =>
-    missionRadii([it], PLANE, (n) => (n === "WP_LOITER_RAD" ? wpLoiterRad : undefined)).map(({ radius, direction, fromParam }) => ({ radius, direction, fromParam }));
+    missionRadii([it], PLANE, (n) => (n === "WP_LOITER_RAD" ? wpLoiterRad : undefined)).map(({ radius, direction, fromParam }) => ({
+      radius,
+      direction,
+      fromParam,
+    }));
 
   it("LOITER_TIME always flies WP_LOITER_RAD; only a negative radius changes its direction", () => {
     expect(circle(item(LOITER_TIME, { param3: 200 }), 80)).toEqual([{ radius: 80, direction: "cw", fromParam: true }]);

@@ -50,6 +50,11 @@ page), but the map's edge wrap does (`move_cursor_by`): keep synthetic drags > 2
 `MCS_START_SCREEN=data|plan|sim` picks the opening screen. Windows Firewall may ask once for a
 new exe (Cancel is fine: everything here is on 127.0.0.1).
 
+**The user's own session:** a plain `npm run tauri dev` opens debug port 9333 (`src-tauri/src/main.rs`;
+release builds never do). To look at what the user sees in it, run scripts with
+`MCS_CDP_PORT=9333`. It is their real profile: read and screenshot freely, but change settings or
+data there only when they ask. Your own test instances keep 9334 and a throwaway profile.
+
 ## 2. Drive it from a script
 
 ```js

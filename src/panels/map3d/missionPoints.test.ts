@@ -15,15 +15,27 @@ describe("missionPoints", () => {
     ground = [null];
     const r = await missionPoints(home, [wp(3, 36.01, 100), wp(10, 36.02, 50), wp(3, 36.03, 100)]);
     expect(r.unknown).toBe(true);
+    expect(r.partial).toBe(true);
     expect(r.marks.map((m) => m.label)).toEqual(["H", "1", "3"]);
     expect(r.path).toEqual([
-      [[-112, 36, 2000], [-112, 36.01, 2100]],
+      [
+        [-112, 36, 2000],
+        [-112, 36.01, 2100],
+      ],
       [[-112, 36.03, 2100]],
     ]);
     ground = [1500];
     const back = await missionPoints(home, [wp(3, 36.01, 100), wp(10, 36.02, 50), wp(3, 36.03, 100)]);
     expect(back.unknown).toBe(false);
-    expect(back.path).toEqual([[[-112, 36, 2000], [-112, 36.01, 2100], [-112, 36.02, 1550], [-112, 36.03, 2100]]]);
+    expect(back.partial).toBe(false);
+    expect(back.path).toEqual([
+      [
+        [-112, 36, 2000],
+        [-112, 36.01, 2100],
+        [-112, 36.02, 1550],
+        [-112, 36.03, 2100],
+      ],
+    ]);
   });
 
   it("measures points above home from the vehicle's home when the mission has none, else waits", async () => {
@@ -49,7 +61,13 @@ describe("missionPoints", () => {
       await vi.advanceTimersByTimeAsync(3000);
       expect(drawn).toHaveLength(2);
       expect(drawn[1].labels).toEqual(["H", "1", "2"]);
-      expect(drawn[1].path).toEqual([[[-112, 36, 2000], [-112, 36.01, 2100], [-112, 36.02, 1550]]]);
+      expect(drawn[1].path).toEqual([
+        [
+          [-112, 36, 2000],
+          [-112, 36.01, 2100],
+          [-112, 36.02, 1550],
+        ],
+      ]);
       await vi.advanceTimersByTimeAsync(120_000);
       expect(drawn).toHaveLength(2); // all known: no more asking
       stop();
