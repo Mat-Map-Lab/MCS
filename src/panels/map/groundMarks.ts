@@ -18,7 +18,10 @@ export class GroundMarkers {
   private key = "";
   private active = true;
 
-  constructor(private map: MlMap, private onSelect: (uid: number) => void) {}
+  constructor(
+    private map: MlMap,
+    private onSelect: (uid: number) => void,
+  ) {}
 
   /** Off while the PLAN map edits another list (fence, rally): shown faded, clicks pass through to
    *  the map, as the mission's own markers (MissionOverlay.setEditable). */
@@ -36,7 +39,8 @@ export class GroundMarkers {
       return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
     };
     const shown = [...marks].flatMap(([index, ms]) =>
-      ms.filter((m) => m.lat !== undefined && m.lon !== undefined)
+      ms
+        .filter((m) => m.lat !== undefined && m.lon !== undefined)
         .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!) })),
     );
     const key = JSON.stringify(shown.map((m) => [m.index, m.uid, m.level, m.lat, m.lon, m.badge, m.text, row(m.index)]));
