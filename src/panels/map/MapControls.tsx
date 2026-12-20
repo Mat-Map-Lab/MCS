@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import type { Map as MlMap } from "maplibre-gl";
 import { usePanelSetting } from "../instances";
 import { CachedOnlyNote, MAP_TYPE_KEY, MapNotes, MapTypeControls, noteSlotOf, viewSlotOf } from "./baseMap";
-import { type DataLayer, applyHiddenLayers } from "./dataLayers";
+import { type DataLayer, applyHiddenLayers, hiddenIn, renamedList, toggledIn } from "./dataLayers";
 
 export interface MapControlsProps {
   map: MlMap | null;
@@ -319,21 +319,35 @@ export function DataLayerToggles({
 }
 
 const NONE: string[] = [];
+const NO_RENAME: Record<string, string> = {};
 
 /** A map's hidden data layers (setting `key`, per panel copy), applied to the map. `locked`
- *  layers are drawn whatever the setting says. `defs` must not change between renders. */
-export function useDataLayers(map: MlMap | null, defs: readonly DataLayer[], key: string, locked: readonly string[] = NONE) {
+ *  layers are drawn whatever the setting says. `rename`: old layer ids → new, for settings saved
+ *  before a rename (rewritten once). `defs` and `rename` must not change between renders. */
+export function useDataLayers(
+  map: MlMap | null,
+  defs: readonly DataLayer[],
+  key: string,
+  locked: readonly string[] = NONE,
+  rename: Readonly<Record<string, string>> = NO_RENAME,
+) {
   const [list, setList] = usePanelSetting<string[]>(key, NONE);
+  const renamed = renamedList(list, rename);
+  useEffect(() => {
+    if (renamed) setList(renamed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renamed?.join(",")]);
+  const current = renamed ?? list;
   const lockedKey = locked.join(",");
-  const hiddenKey = list.join(",");
+  const hidden = hiddenIn(defs, current);
+  const hiddenKey = [...hidden].join(",");
   useEffect(() => {
     if (!map) return;
     const shown = new Set(lockedKey ? lockedKey.split(",") : []);
-    return applyHiddenLayers(map, defs, new Set(list.filter((id) => !shown.has(id))));
+    return applyHiddenLayers(map, defs, new Set([...hidden].filter((id) => !shown.has(id))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, defs, hiddenKey, lockedKey]);
-  const hidden = new Set(list);
-  const toggle = (id: string, show: boolean) => setList(show ? list.filter((x) => x !== id) : [...list.filter((x) => x !== id), id]);
+  const toggle = (id: string, show: boolean) => setList(toggledIn(defs, current, id, show));
   return { hidden, toggle };
 }
 

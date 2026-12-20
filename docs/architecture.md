@@ -353,7 +353,16 @@ src/                    web UI (TypeScript/React)
                         engine: state stores, questions, speech / sounds / screens, plan requests)
   panels/               one folder per dockable module + registry.ts (MODULES, each with its home column)
                         + instances.ts (panel copies: instance ids, per-copy settings)
-    map/                baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
+    map/                MapView (one map for every job: makes the map once and runs its mode on it,
+                        mapModes: Flight = FlightMode, Plan = plan/PlanMode, Start position =
+                        sim/SimMode; the "Map" panel switches modes, Edit plan / Done; the classic
+                        Flight Map, Planner Map and Start Position are it locked to one mode, with
+                        "Unlock: switch to Map" in their Layers panel; to be phased out),
+                        listLayers + listGroups (the mission lists as two layer groups on every
+                        map: On vehicle, read-only, and Plan; one the same as the other is drawn
+                        once with "Plan matches vehicle", different ones both, the vehicle's loud
+                        and the plan's dashed; layerGroups: the marker classes lg-vehicle / lg-plan),
+                        baseMap (shared map setup), missionOverlay (markers + path), fenceOverlay
                         (fence polygons/circles + rally points), track, WindIndicator (DATA map
                         wind compass from VehicleState.wind: ArduPilot WIND / PX4 WIND_COV),
                         CursorReadout (both maps, bottom left: ground elevation AMSL from SRTM
@@ -371,7 +380,9 @@ src/                    web UI (TypeScript/React)
                         setting `adsb.display.v1`, the filter, icons, hover text) + adsbOverlay (the
                         Flight Map's aircraft markers, labels and hover box); pluginOverlay (both
                         maps: plugins' GeoJSON overlays and markers, "Plugin: <name>" attribution)
-    plan/               PlanMapPanel, WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
+    plan/               PlanMode (the map's Plan mode: every list editable at once, every tool in
+                        the Tools column; picking a tool or selecting an item shows its list in the
+                        Mission panel; Box / Lasso select across lists, with chips), WaypointTablePanel (the Mission panel), MissionStatus, PlanModeSwitch, MissionButtons
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
@@ -386,8 +397,9 @@ src/                    web UI (TypeScript/React)
     tlog/               TlogPanel ("Log Playback", a DATA tab): Load Log (opens it on LOG REVIEW too), the
                         position slider with bookmarks; what is being recorded. PlaybackControls: play / pause,
                         back 10 s, speed, + Bookmark, Stop, the bookmarks: one set, shared with the Log Graph tab
-    sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMapPanel
-                        ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
+    sim/                SIMULATION panels: SimSetupPanel ("Simulator": options, Start / Stop), SimMode
+                        (the map's Start position mode: the start flag), SimLogPanel; simOptions (shared `sim.options`);
+                        simStart (the flag, its layer and "Set simulator start here" on the Flight and Plan maps)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to
                         pick from, also DATA > Data Graph's), drawHud

@@ -174,9 +174,16 @@ describe("every setting has a place", () => {
       "plan.lastHome",
       "plan.mode",
       "plan.rawParams",
+      "plan.tool",
       "plan.surveys.v1",
       "plan.view",
       "plugin.panel.id",
+      "omniMap.flightHidden",
+      "omniMap.follow",
+      "omniMap.mode",
+      "omniMap.planHidden",
+      "omniMap.type",
+      "omniMap.view",
       "profiles.presets.v1",
       "quick.colors",
       "relay.config.v1",
@@ -231,6 +238,7 @@ describe("every setting has a place", () => {
     // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN
     // surveys and map overlays: now part of the plan, kept in its .mission file (read once into
     // it: mission/planAutosave.ts). The page LAYOUT showed: LAYOUT is part of SETTINGS now.
+    // PLAN's add tool and its fence shape: one tool setting now.
     const RETIRED: string[] = [
       "plan.columns",
       "plan.columns.fence",
@@ -242,6 +250,10 @@ describe("every setting has a place", () => {
       "map.overlays",
       "plan.surveys.v1",
       "layout.item",
+      // PLAN's one add tool for the list shown: every tool is on the map now (plan.tool, read
+      // from these once: plan/PlanMode.tsx legacyTool).
+      "plan.clickAdds",
+      "plan.fenceTool",
     ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);

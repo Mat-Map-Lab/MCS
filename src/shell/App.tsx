@@ -20,7 +20,7 @@ import { DATA_WORKSPACE } from "./FlightDataView";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PLAN_WORKSPACE } from "./PlanView";
 import { SIM_WORKSPACE } from "./SimView";
-import { handlePlanKey, isPlanPanel } from "./planShortcuts";
+import { handlePlanKey, isPlanPanel, planningMapShown } from "./planShortcuts";
 import { ScreenMenu } from "./ScreenMenu";
 import { type ScreenEntry, currentScreenId, screensStore, setScreenHidden, workspaceIdOf } from "./screens";
 import { openLogForBoth } from "../logReview/reviewStore";
@@ -101,12 +101,12 @@ function ScreenWorkspace({ screen }: { screen: ScreenEntry }) {
 }
 
 /** The planning shortcuts in the main window: on when the shown screen has a planning panel in
- *  its grid (pop-out windows have their own, see Workspace). */
+ *  its grid, or a Map panel in Plan mode is shown (pop-out windows have their own, see Workspace). */
 function usePlanShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const ws = workspaces.get()[workspaceIdOf(screenStore.get())];
-      handlePlanKey(e, !!ws?.api.panels.some((p) => isPlanPanel(p.id) && locationOf(p.group) === "grid"));
+      handlePlanKey(e, !!ws?.api.panels.some((p) => isPlanPanel(p.id) && locationOf(p.group) === "grid") || planningMapShown(document));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

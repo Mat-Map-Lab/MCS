@@ -915,8 +915,17 @@ const setSelection = (kind: MissionKind, sel: Pick<PlanState, "selected" | "sele
   store.set({ ...s, ...sel, selection });
 };
 
-/** Select just `uid` (null: nothing). */
+/** A selection holds one list's items unless made across lists on purpose (Ctrl+click on the
+ *  map, Box / Lasso: selectAcross): a plain selection in one list clears the others'. */
+function clearOthers(kind: MissionKind) {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    if (k !== kind && docs[k].store.get().selection.length) setSelection(k, one(null));
+  }
+}
+
+/** Select just `uid` (null: nothing in this list). */
 export function select(uid: number | null, kind: MissionKind = active()) {
+  if (uid !== null) clearOthers(kind);
   setSelection(kind, one(uid));
 }
 
@@ -937,16 +946,43 @@ export function selectRange(uid: number, add = false, kind: MissionKind = active
   const b = s.items.findIndex((i) => i.uid === uid);
   if (a < 0 || b < 0) return select(uid, kind);
   const range = s.items.slice(Math.min(a, b), Math.max(a, b) + 1).map((i) => i.uid);
+  if (!add) clearOthers(kind);
   const selection = add ? [...new Set([...selectedUids(s), ...range])] : range;
   setSelection(kind, { selected: s.selected, selection });
 }
 
 /** Select these items (map box / lasso, Ctrl+A); `add` keeps what was selected already. */
 export function selectMany(uids: number[], add = false, kind: MissionKind = active()) {
+  if (!add) clearOthers(kind);
   const s = docs[kind].store.get();
   const selection = add ? [...new Set([...selectedUids(s), ...uids])] : uids;
   const selected = s.selected !== null && selection.includes(s.selected) ? s.selected : (selection[selection.length - 1] ?? null);
   setSelection(kind, { selected, selection });
+}
+
+/** Select items of several lists at once (the map's Box / Lasso); `add` keeps what was selected
+ *  already, else every other list's selection is cleared. */
+export function selectAcross(uids: Partial<Record<MissionKind, number[]>>, add = false) {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    const s = docs[k].store.get();
+    const mine = uids[k] ?? [];
+    const selection = add ? [...new Set([...selectedUids(s), ...mine])] : mine;
+    if (!add || mine.length) setSelection(k, { selected: selection[selection.length - 1] ?? null, selection });
+  }
+}
+
+/** How many items of each list are selected. */
+export function selectedCounts(): Record<MissionKind, number> {
+  const n = (k: MissionKind) => selectedUids(docs[k].store.get()).length;
+  return { mission: n("mission"), fence: n("fence"), rally: n("rally") };
+}
+
+/** Delete the selected items of every list (each list's deletion is one undo step of its own). */
+export function removeAllSelected() {
+  for (const k of Object.keys(docs) as MissionKind[]) {
+    const sel = selectedUids(docs[k].store.get());
+    if (sel.length) removeItems(sel, k);
+  }
 }
 
 /** Append several items as one undo step (imports). Vertices keep their `poly` ids. */

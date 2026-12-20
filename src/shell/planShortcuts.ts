@@ -1,13 +1,31 @@
 // Planning keyboard shortcuts: Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo/redo, Ctrl+A selects every
 // item, Delete removes the selected items (when not typing in a cell, nor in an open window). Active wherever a planning panel is: in the main
 // window when the shown screen has the Planner Map or a Mission panel in its grid (App), in a
-// pop-out window when it holds one (Workspace).
-import { activePlanStore, planModeStore, redo, removeItems, selectMany, selectedUids, undo } from "../mission/planStore";
+// pop-out window when it holds one (Workspace), and wherever a Map panel in Plan mode is shown.
+import { activePlanStore, planModeStore, redo, removeAllSelected, removeItems, selectMany, selectedCounts, selectedUids, undo } from "../mission/planStore";
 import { moduleOf } from "../panels/instances";
 
 const PLAN_MODULES = new Set(["planMap", "waypoints"]);
 
 export const isPlanPanel = (panelId: string) => PLAN_MODULES.has(moduleOf(panelId));
+
+// ---- Map panels in Plan mode (panels/map/MapView.tsx): the shortcuts work while one is shown
+
+const planning = new Set<HTMLElement>();
+
+/** Register a map's element while it is in Plan mode; returns the unregister. */
+export function markPlanning(el: HTMLElement): () => void {
+  planning.add(el);
+  return () => planning.delete(el);
+}
+
+/** A map in Plan mode is shown in this window's document (not on a hidden screen or tab). */
+export function planningMapShown(doc: Document): boolean {
+  for (const el of planning) {
+    if (el.ownerDocument === doc && el.isConnected && el.getClientRects().length > 0) return true;
+  }
+  return false;
+}
 
 export function handlePlanKey(e: KeyboardEvent, active: boolean) {
   if (!active || e.defaultPrevented) return;
@@ -35,6 +53,9 @@ export function handlePlanKey(e: KeyboardEvent, active: boolean) {
     e.preventDefault();
     selectMany(activePlanStore.get().items.map((i) => i.uid));
   } else if (e.key === "Delete") {
+    // A selection across lists (the map's Box / Lasso, Ctrl+click): all of it.
+    const counts = selectedCounts();
+    if (Object.values(counts).filter((n) => n > 0).length > 1) return removeAllSelected();
     const sel = selectedUids(activePlanStore.get());
     if (sel.length) removeItems(sel);
   }

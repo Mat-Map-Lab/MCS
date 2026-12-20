@@ -295,7 +295,9 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
   pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
-  planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool", "plan.hidden"],
+  planMap: ["plan.view", "plan.tool", "plan.hidden"],
+  // The Map panel (panels/map/mapModes.ts MAP_KEYS).
+  omniMap: ["omniMap.view", "omniMap.type", "omniMap.mode", "omniMap.follow", "omniMap.flightHidden", "omniMap.planHidden"],
   simMap: ["sim.view"],
   systemLog: ["debug.log.level"],
   mavlinkInspector: ["debug.inspector.gcs"],

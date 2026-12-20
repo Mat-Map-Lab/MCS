@@ -5,6 +5,7 @@
 import { type GeoJSONSource, type Map as MlMap, Marker, MercatorCoordinate } from "maplibre-gl";
 import { onStyleReady } from "./styleReady";
 import { revealNearMouse } from "./insertReveal";
+import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
 import type { MissionItem } from "../../core/types";
 import { distanceM } from "../../core/fields";
 import { type FenceShapes, fenceShapes } from "../../mission/fence";
@@ -53,6 +54,8 @@ const MIN_EDGE_PX = 40;
 export interface FenceOverlayOptions {
   id: string;
   editable: boolean;
+  /** The group its markers belong to (layerGroups.ts), for hiding them by group. */
+  group?: LayerGroup;
   /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out), `range`: Shift was held (select the run from the last clicked one). */
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of a corner, a circle center or the return point. */
@@ -120,10 +123,26 @@ export class FenceOverlay {
     this.applyEditable();
   }
 
+  private emphasis: Emphasis = "normal";
+  /** How strongly the fence's lines are drawn (layerGroups.ts: the vehicle's and the plan's together). */
+  setEmphasis(e: Emphasis) {
+    this.emphasis = e;
+    this.applyEditable();
+  }
+
   private applyEditable() {
     if (!this.ready) return;
     const src = `${this.opts.id}-fence`;
+    const e = this.emphasis;
     this.map.setPaintProperty(`${src}-line`, "line-opacity", this.opts.editable ? 0.95 : 0.6);
+    this.map.setPaintProperty(`${src}-line`, "line-width", e === "loud" ? 3.2 : e === "quiet" ? 1.6 : 2.2);
+    this.map.setPaintProperty(`${src}-line`, "line-dasharray", e === "quiet" ? [2, 1.5] : (null as never));
+    // A quiet fence's areas barely tinted, so the vehicle's show through.
+    this.map.setPaintProperty(
+      `${src}-fill`,
+      "fill-opacity",
+      (e === "quiet" ? ["case", ["get", "inclusion"], 0.03, 0.08] : FENCE_FILL_PAINT["fill-opacity"]) as never,
+    );
   }
 
   /** `selected`: indexes of the selected items. */
@@ -266,7 +285,7 @@ export class FenceOverlay {
 
   private el(className: string, text: string, index?: number): HTMLDivElement {
     const el = document.createElement("div");
-    el.className = `${className} ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `${className} ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     el.textContent = text;
     if (index !== undefined) el.dataset.index = String(index);
     return el;
@@ -324,6 +343,8 @@ export class FenceOverlay {
 
 export interface RallyOverlayOptions {
   editable: boolean;
+  /** The group its markers belong to (layerGroups.ts), for hiding them by group. */
+  group?: LayerGroup;
   /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out), `range`: Shift was held (select the run from the last clicked one). */
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   onDrag?: (index: number, lat: number, lon: number, phase: "start" | "move" | "end") => void;
@@ -365,7 +386,7 @@ export class RallyOverlay {
 
   private make(): Marker {
     const el = document.createElement("div");
-    el.className = `rally-marker ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `rally-marker ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     const marker = new Marker({ element: el, draggable: this.opts.editable }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {

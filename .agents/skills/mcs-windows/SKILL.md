@@ -25,7 +25,8 @@ Panel groups are tiled in each screen's grid or popped out into real OS windows.
   newest pop-out highest (`src-tauri/src/popouts.rs`); sizes: `popoutSize`, popoutFit.ts. Pop-outs have no Windows title bar:
   MCS draws one (`PopoutTitleBar`: 📌, ⇲ if one group; a lone tab bar hidden). Titles carry the
   screen name. Planning shortcuts (`shell/planShortcuts.ts`: Ctrl+Z/Y, Delete) work on any screen
-  whose grid holds the Planner Map or a Mission panel, and in pop-outs holding one.
+  whose grid holds the Planner Map or a Mission panel, in pop-outs holding one, and wherever a Map
+  panel in Plan mode is shown (`markPlanning`).
 - Persistent UI settings go through `core/settings.ts` (`mcs.` localStorage keys); dock layouts are
   saved under `layout.<workspace id>.v<n>` — bump a built-in's version if panel ids change incompatibly.
 

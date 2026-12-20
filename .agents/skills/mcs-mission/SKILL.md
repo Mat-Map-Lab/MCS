@@ -22,7 +22,7 @@ Three vehicle lists (mission, fence, rally) edited in PLAN and the DATA Mission 
   clicked (new items go after it; Shift ranges start there), `selection` all selected uids; read
   it with `selectedUids`. Every reorder (drag #, Reverse / Swap, Shortest `mission/route.ts`)
   goes through `applyStructural`, so DO_JUMP targets follow their item and fence polygons stay
-  whole; each is one undo step. Map selection: `panels/map/areaSelect.ts`.
+  whole; each is one undo step. Map: all lists at once, `selectAcross`.
 - **Constraints** (`mission/constraints.ts`): position, Alt, Dist, Bearing, Angle locks per row;
   leg columns are the leg *to* the row (nav log). Locks toggle in the table (padlocks; header:
   whole column) and on the PLAN map (right-click, `MissionOverlay.legAt`); `litLegsStore` lights

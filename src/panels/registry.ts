@@ -94,11 +94,13 @@ const lazyModule = (load: () => Promise<FunctionComponent>): FunctionComponent =
 const PrearmPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.PrearmPanel));
 const EkfPanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.EkfPanel));
 const VibePanel = lazyModule(() => import("./hud/HudPopups").then((m) => m.VibePanel));
-const MapPanel = lazyModule(() => import("./map/MapPanel").then((m) => m.MapPanel));
+// One map (map/MapView.tsx): the Map panel in any mode, the classic map panels locked to one.
+const MapPanel = lazyModule(() => import("./map/MapView").then((m) => m.MapPanel));
+const FlightMapPanel = lazyModule(() => import("./map/MapView").then((m) => m.FlightMapPanel));
 const Map3dPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.Map3dPanel));
 const SyntheticVisionPanel = lazyModule(() => import("./map3d/Map3dPanel").then((m) => m.SyntheticVisionPanel));
-const PlanMapPanel = lazyModule(() => import("./plan/PlanMapPanel").then((m) => m.PlanMapPanel));
-const SimMapPanel = lazyModule(() => import("./sim/SimMapPanel").then((m) => m.SimMapPanel));
+const PlannerMapPanel = lazyModule(() => import("./map/MapView").then((m) => m.PlannerMapPanel));
+const StartPositionPanel = lazyModule(() => import("./map/MapView").then((m) => m.StartPositionPanel));
 const WaypointTablePanel = lazyModule(() => import("./plan/WaypointTablePanel").then((m) => m.WaypointTablePanel));
 const MissionGraphPanel = lazyModule(() => import("./graph/MissionGraphPanel").then((m) => m.MissionGraphPanel));
 const TlogPanel = lazyModule(() => import("./tlog/TlogPanel").then((m) => m.TlogPanel));
@@ -123,7 +125,10 @@ export const MODULES: PanelDef[] = (
   [
     // ---- native to DATA
     { id: "hud", title: "HUD", component: HudPanel, home: "data", renderer: "always", resizePriority: "low" },
-    { id: "map", title: "Flight Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
+    // The map in any mode: Flight, Plan (edit the plan), Start position (map/mapModes.ts).
+    { id: "omniMap", title: "Map", component: MapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
+    // Classic: the map locked to Flight mode (kept for saved layouts; to be phased out).
+    { id: "map", title: "Flight Map", component: FlightMapPanel, home: "data", renderer: "always", multi: true, resizePriority: "high", map: true },
     { id: "map3d", title: "3D Flight Map", component: Map3dPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
     // The 3D terrain from the cockpit with the HUD over it (issue #204).
     { id: "synthVision", title: "Synthetic Vision", component: SyntheticVisionPanel, home: "data", renderer: "always", multi: true, resizePriority: "high" },
@@ -169,7 +174,8 @@ export const MODULES: PanelDef[] = (
     { id: "ekf", title: "EKF status", component: EkfPanel, home: "data" },
     { id: "vibe", title: "Vibration (m/s²)", component: VibePanel, home: "data" },
     // ---- native to PLAN
-    { id: "planMap", title: "Planner Map", component: PlanMapPanel, home: "plan", renderer: "always", resizePriority: "high", map: true },
+    // Classic: the map locked to Plan mode (kept for saved layouts; to be phased out).
+    { id: "planMap", title: "Planner Map", component: PlannerMapPanel, home: "plan", renderer: "always", resizePriority: "high", map: true },
     // The waypoint table (mission / fence / rally / overlays), also handy on DATA while flying.
     // "waypoints": the Mission panel (the id is kept: it is saved in layouts).
     { id: "waypoints", title: "Mission", component: WaypointTablePanel, home: "plan", multi: true },
@@ -197,7 +203,8 @@ export const MODULES: PanelDef[] = (
     ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
     // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
     { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim", popoutSize: "content" },
-    { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
+    // Classic: the map locked to Start position mode (kept for saved layouts; to be phased out).
+    { id: "simMap", title: "Start Position", component: StartPositionPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
     { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
     // ---- for finding problems (no screen of their own)
     // MCS's own log (src-tauri/src/syslog.rs): link, tiles, terrain, SITL, panics, UI errors.

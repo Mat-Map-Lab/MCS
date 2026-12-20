@@ -7,7 +7,16 @@ type Store = typeof import("./planStore");
 let ps: Store;
 
 const wp = (n: number): MissionItem => ({
-  command: 16, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 40 + n / 100, y: -87, z: n, autocontinue: true,
+  command: 16,
+  frame: 3,
+  param1: 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x: 40 + n / 100,
+  y: -87,
+  z: n,
+  autocontinue: true,
 });
 /** DO_JUMP to mission sequence `target` (ArduPilot: the row number), `repeat` times. */
 const jump = (target: number, repeat = 1): MissionItem => ({ ...wp(0), command: 177, param1: target, param2: repeat, x: 0, y: 0, z: 0 });
@@ -133,7 +142,11 @@ describe("editing the selected rows", () => {
     ps.select(null, "mission");
     ps.reverseItems("mission");
     expect(alts()).toEqual([5, 2, 3, 4, 1]);
-    ps.selectMany(ps.planStore.get().items.map((i) => i.uid), false, "mission"); // Ctrl+A
+    ps.selectMany(
+      ps.planStore.get().items.map((i) => i.uid),
+      false,
+      "mission",
+    ); // Ctrl+A
     ps.reverseItems("mission");
     expect(alts()).toEqual([1, 4, 3, 2, 5]);
   });
@@ -190,8 +203,19 @@ describe("editing the selected rows", () => {
       fields: [],
       commands: [
         { id: 16, name: "WAYPOINT", description: "", kind: "mission", vehicles: ALL, hasLocation: true, hasAlt: true, params: [] },
-        { id: 177, name: "DO_JUMP", description: "", kind: "mission", vehicles: ALL, hasLocation: false, hasAlt: false,
-          params: [{ field: "jumpTo", slot: 1, vehicles: ALL, choices: [] }, { field: "repeat", slot: 2, vehicles: ALL, choices: [] }] },
+        {
+          id: 177,
+          name: "DO_JUMP",
+          description: "",
+          kind: "mission",
+          vehicles: ALL,
+          hasLocation: false,
+          hasAlt: false,
+          params: [
+            { field: "jumpTo", slot: 1, vehicles: ALL, choices: [] },
+            { field: "repeat", slot: 2, vehicles: ALL, choices: [] },
+          ],
+        },
       ],
     });
     // Rows 1-3 waypoints, row 4 jumps to row 2 (alt 2).
@@ -330,5 +354,50 @@ describe("constraints (locks)", () => {
     expect(ps.locksOf(ps.planStore.get().items[2])).toEqual([]);
     ps.undo("mission");
     expect(ps.locksOf(ps.planStore.get().items[2])).toEqual(["alt"]);
+  });
+});
+
+describe("selecting across lists (the map's Box / Lasso, Ctrl+click)", () => {
+  /** Two waypoints, two rally points and a fence circle; their uids. */
+  function three() {
+    const m = load([wp(1), wp(2)]);
+    ps.loadMission({ home: null, items: [wp(3), wp(4)] }, false, "rally");
+    ps.loadMission({ home: null, items: [{ ...wp(5), command: 5003, param1: 50 }] }, false, "fence");
+    return { m, r: ps.rallyStore.get().items.map((i) => i.uid), f: ps.fenceStore.get().items.map((i) => i.uid) };
+  }
+
+  it("Box / Lasso selects in every list at once; Ctrl adds to what was selected", () => {
+    const { m, r, f } = three();
+    ps.selectAcross({ mission: [m[0]], rally: r });
+    expect(ps.selectedCounts()).toEqual({ mission: 1, fence: 0, rally: 2 });
+    ps.selectAcross({ fence: f }, true);
+    expect(ps.selectedCounts()).toEqual({ mission: 1, fence: 1, rally: 2 });
+    ps.selectAcross({ fence: f });
+    expect(ps.selectedCounts()).toEqual({ mission: 0, fence: 1, rally: 0 });
+  });
+
+  it("a plain selection in one list clears the others'; Ctrl+click keeps them", () => {
+    const { m, r } = three();
+    ps.selectAcross({ mission: m, rally: r });
+    ps.toggleSelect(r[0], "rally");
+    expect(ps.selectedCounts()).toEqual({ mission: 2, fence: 0, rally: 1 });
+    ps.select(m[1], "mission");
+    expect(ps.selectedCounts()).toEqual({ mission: 1, fence: 0, rally: 0 });
+    ps.selectAcross({ mission: m, rally: r });
+    ps.selectMany([r[1]], false, "rally");
+    expect(ps.selectedCounts()).toEqual({ mission: 0, fence: 0, rally: 1 });
+    // Nothing selected in a list (select(null)) leaves the others alone: a chip's ✕.
+    ps.selectAcross({ mission: m, rally: r });
+    ps.select(null, "rally");
+    expect(ps.selectedCounts()).toEqual({ mission: 2, fence: 0, rally: 0 });
+  });
+
+  it("Delete removes the selected items of every list, and only those", () => {
+    const { m, r, f } = three();
+    ps.selectAcross({ mission: [m[0]], rally: [r[1]], fence: f });
+    ps.removeAllSelected();
+    expect(alts()).toEqual([2]);
+    expect(ps.rallyStore.get().items.map((i) => i.z)).toEqual([3]);
+    expect(ps.fenceStore.get().items).toEqual([]);
   });
 });

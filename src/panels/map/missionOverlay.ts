@@ -18,6 +18,7 @@ import { missionTangents } from "../../mission/tangents";
 import { type Visit, flownVisits, loiterPaths } from "../../mission/terrainLegs";
 import { addLoiterChevrons } from "./loiterChevrons";
 import { revealNearMouse } from "./insertReveal";
+import { type Emphasis, type LayerGroup, groupClass } from "./layerGroups";
 
 /** Acceptance-radius circles; loiter circles use the path color. */
 const ACCEPT_COLOR = "#7fd0ff";
@@ -38,6 +39,8 @@ export interface MissionOverlayOptions {
   editable: boolean;
   showHome: boolean;
   lineColor?: string;
+  /** The group its markers belong to (layerGroups.ts), for hiding them by group. */
+  group?: LayerGroup;
   /** Click on a marker; `add`: Ctrl was held (add it to the selection, or take it out), `range`: Shift was held (select the run from the last clicked one). */
   onSelect?: (index: number, add: boolean, range: boolean) => void;
   /** Drag of item `index` (-1 = home). */
@@ -72,7 +75,12 @@ const insideSurvey = (items: readonly MissionItem[], i: number) => {
 /** A leg's points: along its spline curve, if it has one, else a great circle; longitudes
  *  continuous across the antimeridian. */
 function legPoints(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[] {
-  return curve ? curveLonLat(curve) : greatCirclePath([[a.lon, a.lat], [b.lon, b.lat]]);
+  return curve
+    ? curveLonLat(curve)
+    : greatCirclePath([
+        [a.lon, a.lat],
+        [b.lon, b.lat],
+      ]);
 }
 /** A leg's line on the map (legPoints, split at the antimeridian). */
 function legLine(a: Pt, b: Pt, curve?: readonly Pt[] | null): LonLat[][] {
@@ -123,7 +131,10 @@ export class MissionOverlay {
   private lastUpdate: Parameters<MissionOverlay["update"]> | null = null;
   private lastLit: Parameters<MissionOverlay["lightLegs"]> = [[], []];
 
-  constructor(private map: MlMap, private opts: MissionOverlayOptions) {
+  constructor(
+    private map: MlMap,
+    private opts: MissionOverlayOptions,
+  ) {
     if (opts.onInsert) {
       map.on("zoom", this.onZoom);
       this.unreveal = revealNearMouse(map, () => this.inserts.map((s) => s.el));
@@ -206,10 +217,21 @@ export class MissionOverlay {
         });
       }
       this.ready = true;
+      if (this.emphasis !== "normal") this.setEmphasis(this.emphasis);
       this.pending?.();
       this.pending = null;
     };
     onStyleReady(map, init);
+  }
+
+  private emphasis: Emphasis = "normal";
+  /** How strongly the path is drawn (layerGroups.ts: the vehicle's and the plan's together). */
+  setEmphasis(e: Emphasis) {
+    this.emphasis = e;
+    if (!this.ready) return;
+    const path = `${this.opts.id}-path`;
+    this.map.setPaintProperty(path, "line-width", e === "loud" ? 3.5 : e === "quiet" ? 1.8 : 2.5);
+    this.map.setPaintProperty(path, "line-dasharray", e === "quiet" ? [2, 1.5] : (null as never));
   }
 
   /** The PLAN map edits the mission only in Mission mode; in Fence / Rally mode it is shown
@@ -369,14 +391,14 @@ export class MissionOverlay {
     const annotate = (pts: readonly LonLat[], text: string, title: string) => {
       const mid = alongLine(pts, 0.5);
       const label = document.createElement("div");
-      label.className = "jump-label";
+      label.className = `jump-label${groupClass(this.opts.group)}`;
       label.textContent = text;
       label.title = title;
       this.jumpMarkers.push(new Marker({ element: label, offset: mid ? [0, 0] : [0, -22] }).setLngLat(mid?.at ?? pts[0]).addTo(this.map));
       const tip = alongLine(pts, 0.8);
       if (!tip) return;
       const arrow = document.createElement("div");
-      arrow.className = "jump-arrow";
+      arrow.className = `jump-arrow${groupClass(this.opts.group)}`;
       arrow.textContent = "▲";
       this.jumpMarkers.push(new Marker({ element: arrow, rotation: tip.heading, rotationAlignment: "map" }).setLngLat(tip.at).addTo(this.map));
     };
@@ -404,8 +426,7 @@ export class MissionOverlay {
    *  copter's spline waypoints; only when there is one. Kept until its inputs change: the DATA map
    *  calls update on every telemetry snapshot. */
   private flown(home: MissionItem | null, items: MissionItem[], family: Family, circles: RadiusCircle[], jumps: JumpLine[]): Visit[] {
-    const needed =
-      items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
+    const needed = items.some((it) => it.command === RTL) || (family === COPTER && jumps.some((j) => items[j.toIndex]?.command === SPLINE_WAYPOINT));
     if (!needed) return [];
     const params = this.walkParams.map((n) => paramValue(n) ?? null);
     // The jumps too: their targets resolve with the catalog and the first sequence number.
@@ -439,7 +460,10 @@ export class MissionOverlay {
     if (!this.ready) return null;
     const layer = `${this.opts.id}-path`;
     const hits = this.map.queryRenderedFeatures(
-      [[at.x - LEG_HIT_PX, at.y - LEG_HIT_PX], [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX]],
+      [
+        [at.x - LEG_HIT_PX, at.y - LEG_HIT_PX],
+        [at.x + LEG_HIT_PX, at.y + LEG_HIT_PX],
+      ],
       { layers: [layer] },
     );
     let best: number | null = null;
@@ -514,7 +538,11 @@ export class MissionOverlay {
       const a = path[k];
       const b = path[k + 1];
       const lb = locksAt(b.index);
-      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc")) legs.push([[a.lon, a.lat], [b.lon, b.lat]]);
+      if (lb.includes("dist") || lb.includes("bearing") || lb.includes("aoc"))
+        legs.push([
+          [a.lon, a.lat],
+          [b.lon, b.lat],
+        ]);
     }
     const key = JSON.stringify(legs);
     if (key === this.lockedKey) return;
@@ -531,7 +559,10 @@ export class MissionOverlay {
 
   /** One ⊕ per leg of the path, at the leg's midpoint (on the drawn great circle). */
   private updateInserts(path: { index: number; lat: number; lon: number }[], curves: ReadonlyMap<number, Pt[]>, skip: (end: number) => boolean) {
-    const legs = path.slice(1).map((q, k) => ({ p: path[k], q })).filter(({ q }) => !skip(q.index));
+    const legs = path
+      .slice(1)
+      .map((q, k) => ({ p: path[k], q }))
+      .filter(({ q }) => !skip(q.index));
     while (this.inserts.length > legs.length) this.inserts.pop()!.marker.remove();
     legs.forEach(({ p, q }, k) => {
       let slot = this.inserts[k];
@@ -564,7 +595,7 @@ export class MissionOverlay {
 
   private makeInsertMarker(): Slot {
     const el = document.createElement("div");
-    el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `wp-insert ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     el.textContent = "+";
     const marker = new Marker({ element: el, draggable: true }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
@@ -598,7 +629,7 @@ export class MissionOverlay {
 
   private makeMarker(className: string): Slot {
     const el = document.createElement("div");
-    el.className = `${className} ${this.opts.editable ? "" : "inactive"}`;
+    el.className = `${className} ${this.opts.editable ? "" : "inactive"}${groupClass(this.opts.group)}`;
     const marker = new Marker({ element: el, draggable: this.opts.editable }).setLngLat([0, 0]).addTo(this.map);
     const idx = () => Number(el.dataset.index);
     el.addEventListener("click", (e) => {
@@ -634,11 +665,12 @@ export class MissionOverlay {
       marker.on("drag", () => {
         target = marker.getLngLat(); // where MapLibre just put it: the cursor
         showPoint();
-        if (!frame) frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (target) report(target, "move");
-          target = null;
-        });
+        if (!frame)
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (target) report(target, "move");
+            target = null;
+          });
       });
       marker.on("dragend", () => {
         // Solves where it was let go, including a move still waiting for its frame.
