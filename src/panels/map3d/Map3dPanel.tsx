@@ -4,7 +4,8 @@
 // mission path and the KML overlays at their altitudes (scene3d.ts, kml3d.ts). Cameras: Orbit (the
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
-// (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
+// (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts),
+// and so can the ground check's (CFIT) marks, the same as the 2D maps' (groundMarks3d.ts).
 // With no vehicle the view is around the plan's home (or the last one used) and shows the plan
 // being edited (planView.ts), with the Orbit camera.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
@@ -22,6 +23,7 @@ import type { Home, LosResult, MissionItem, TerrainRange, VehicleState } from ".
 import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
+import { useGroundCheck } from "../../mission/groundCheck";
 import { missionJumps } from "../../mission/jumps";
 import { firstSeq, usePlanFamily } from "../../mission/planStore";
 import { routeLegs, routePoints, routeProfile } from "../../mission/profile";
@@ -56,6 +58,7 @@ import { decimalsFor, formatQ, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
 import { VehicleFeed } from "./vehicleFeed";
 import { type Mark, WaypointMarks } from "./waypoints3d";
+import { GroundMarks3d, groundPoints } from "./groundMarks3d";
 import {
   ANTENNA_LOS_KEY,
   type AntennaLosConfig,
@@ -276,6 +279,7 @@ export function Map3dPanel() {
 }
 
 const NO_TRACK = ["trail"];
+const NO_ITEMS: MissionItem[] = [];
 
 /** Synthetic Vision (issue #204): the 3D terrain from the cockpit with the HUD over it, a panel of
  *  its own, apart from the 3D Flight Map: no cameras, one Layers button where the Tools are (no
@@ -345,6 +349,9 @@ function View3d({
   const fenceRef = useRef<Fence3d | null>(null);
   const marksBox = useRef<HTMLDivElement>(null);
   const marksRef = useRef<WaypointMarks | null>(null);
+  /** The ground check's marks (CFIT: groundMarks3d.ts). */
+  const groundBox = useRef<HTMLDivElement>(null);
+  const groundMarksRef = useRef<GroundMarks3d | null>(null);
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
@@ -420,6 +427,9 @@ function View3d({
     const marks = new WaypointMarks(marksBox.current!);
     marksRef.current = marks;
     scene.showMarks = showMarksRef.current;
+    const groundMarks = new GroundMarks3d(groundBox.current!);
+    groundMarksRef.current = groundMarks;
+    scene.onGroundMarks = (xy) => groundMarks.place(xy);
     /** The antenna markers' boxes on screen this frame (x center, bottom, width, height). */
     let antennaBoxes: [number, number, number, number][] = [];
     scene.onAntennas = (xy) => {
@@ -760,6 +770,8 @@ function View3d({
       fenceRef.current = null;
       marks.dispose();
       marksRef.current = null;
+      groundMarks.dispose();
+      groundMarksRef.current = null;
       stopTiles();
       unsub();
       unsubLink();
@@ -866,6 +878,20 @@ function View3d({
   const catalog = useStore(catalogStore);
   const rallyList = useStore(vehicleListStore("rally"));
   const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+
+  // The mission against the ground (CFIT), as the 2D maps and the mission table mark it: the same
+  // hook, so they always say the same. The mission shown (the plan with no vehicle), its rally
+  // points (the vehicle's null until read: its RETURN_TO_LAUNCH marks say so).
+  const missionItems = mission?.items ?? NO_ITEMS;
+  const { marks: groundMarks } = useGroundCheck(mission?.home ?? null, missionItems, family, firstSeq(), mission !== null, rally);
+  const showGround = !hidden.has("groundCheck");
+  useEffect(() => {
+    const points = showGround ? groundPoints(groundMarks, missionItems, (i) => String(i + 1)) : [];
+    groundMarksRef.current?.set(points);
+    if (!sceneRef.current) return;
+    sceneRef.current.groundMarks = points.map((p) => [p.lon, p.lat, p.above]);
+    mapRef.current?.triggerRepaint();
+  }, [groundMarks, missionItems, showGround, mapInstance]);
   const route = useMemo(() => {
     if (!mission) return null;
     const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
@@ -1102,6 +1128,9 @@ function View3d({
     <div className="map-panel">
       <div ref={box} className="map-canvas" />
       <div ref={marksBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", display: showMarks ? undefined : "none" }} />
+      {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
+          pointer for its hover text. */}
+      <div ref={groundBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
       {antenna && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           {(antenna2 ? ["GCS 1", "GCS 2"] : ["GCS"]).map((name, i) => (
@@ -1292,6 +1321,12 @@ function View3d({
               checked={showMarks}
               onChange={setShowMarks}
               title="Numbered markers at the waypoints, each on a line down to the ground"
+            />
+            <LayerToggle
+              label="Terrain warnings"
+              checked={showGround}
+              onChange={(on) => showLayer("groundCheck", on)}
+              title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
             />
             <LayerToggle
               label="Fence"
