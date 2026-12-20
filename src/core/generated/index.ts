@@ -179,6 +179,7 @@ export type { PluginQuantity } from "./PluginQuantity";
 export type { PluginRunResult } from "./PluginRunResult";
 export type { PluginService } from "./PluginService";
 export type { PluginServiceState } from "./PluginServiceState";
+export type { PopoutWindowAction } from "./PopoutWindowAction";
 export type { PortInfo } from "./PortInfo";
 export type { PressConfirm } from "./PressConfirm";
 export type { ProxySource } from "./ProxySource";

@@ -22,6 +22,7 @@ mod plan;
 mod plugin_commands;
 mod plugin_services;
 mod plugins;
+mod popouts;
 mod review;
 mod sim;
 mod startup;
@@ -766,8 +767,11 @@ const POPOUT_PREFIX: &str = "popout-";
 /// An empty window for `window.open` to load its page into, at the place it asked for.
 fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
     let blank = "about:blank".parse().expect("valid url");
+    // The UI asks Rust for things about this window (keep on top, size: popouts.rs) by its label.
+    let label_script = format!("window.__MCS_WINDOW_LABEL__ = {};", serde_json::to_string(&label).expect("a string"));
     let window = WebviewWindowBuilder::new(app, label, WebviewUrl::External(blank))
         .title("MCS")
+        .initialization_script(label_script)
         // Same dark background as the app (styles.css --bg), so no white flash while loading.
         .background_color(tauri::window::Color(0x1e, 0x20, 0x22, 0xff))
         // Tauri's file-drop handler blocks HTML drag and drop on Windows (dragging panel tabs).
@@ -775,6 +779,11 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
         .disable_drag_drop_handler()
         .enable_clipboard_access()
         .window_features(features)
+        // No Windows title bar: MCS draws its own, with the window's buttons (keep on top, return,
+        // menu) beside minimize / maximize / close (shell/PopoutTitleBar.tsx, popouts.rs). Tauri
+        // still resizes it from its edges; the shadow gives it Windows 11's frame and corners.
+        .decorations(false)
+        .shadow(true)
         .on_navigation(is_app_url)
         .on_document_title_changed(|window, title| {
             let _ = window.set_title(&title);
@@ -791,8 +800,10 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
     // Destroying the window outright skips the page's `beforeunload`, which is how dockview puts
     // the panel back in MCS. So close it from the page, and destroy it only if that doesn't work.
     let popout = window.clone();
-    window.on_window_event(move |event| {
-        if let WindowEvent::CloseRequested { api, .. } = event {
+    window.on_window_event(move |event| match event {
+        WindowEvent::Focused(true) => popouts::focused(popout.app_handle(), popout.label()),
+        WindowEvent::Destroyed => popouts::forget(popout.label()),
+        WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
             let _ = popout.eval("window.close()");
             let popout = popout.clone();
@@ -801,6 +812,7 @@ fn create_popout_window(app: &AppHandle, label: String, features: NewWindowFeatu
                 let _ = popout.destroy();
             });
         }
+        _ => {}
     });
     Ok(window)
 }
@@ -1046,6 +1058,9 @@ pub fn run() {
             set_custom_tile_servers,
             move_cursor_by,
             open_devtools,
+            popouts::set_popout_on_top,
+            popouts::resize_popout,
+            popouts::popout_window,
             config::params_download,
             dronecan::dronecan_connect,
             dronecan::dronecan_disconnect,

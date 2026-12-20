@@ -41,6 +41,10 @@ export interface PanelDef {
   multi?: boolean;
   /** Window resizes go to "high" groups first (maps) and to "low" ones last (HUD). */
   resizePriority?: "high" | "low";
+  /** Its pop-out window (shell/popoutFit.ts): "scaled" (default) is 75% of its size in the grid,
+   *  for panels that fill any size (maps, graphs, lists, tile grids); "content" fits the window to
+   *  it (smallest without scroll bars), for a panel with a fixed layout of its own (Link Stats). */
+  popoutSize?: "content" | "scaled";
   /** Offered once per variant instead of once (the Plugin panel: one row per plugin). */
   variants?: PanelVariants;
   /** A map: when the first screen shows one, the startup timeline waits for it (ui:map-ready). */
@@ -145,7 +149,19 @@ export const MODULES: PanelDef[] = (
     // How well the telemetry link is doing: bytes, packets, losses, gaps, radio signal, with trends
     // (mcs-vehicle link_stats.rs); each copy picks its own graph. Desktop only: the browser planner
     // has no link (nor link_stats); the web demo lists it, marked.
-    ...(PLANNER ? [] : [{ id: "linkStats", title: "Link Stats", component: LinkStatsPanel, home: "data", multi: true, notInDemo: true } satisfies PanelDef]),
+    ...(PLANNER
+      ? []
+      : [
+          {
+            id: "linkStats",
+            title: "Link Stats",
+            component: LinkStatsPanel,
+            home: "data",
+            multi: true,
+            notInDemo: true,
+            popoutSize: "content",
+          } satisfies PanelDef,
+        ]),
     // Every onboard gyro and accelerometer on one graph per axis, and how far apart they are.
     { id: "imu", title: "Gyro / Accel", component: ImuPanel, home: "data" },
     // Opened by clicking the HUD's Not Ready to Arm / EKF / VIBE (not in the default layout).
@@ -180,7 +196,7 @@ export const MODULES: PanelDef[] = (
     // Desktop only: the browser planner has no game controllers (nor joystick_preset); the web demo lists it, marked.
     ...(PLANNER ? [] : [{ id: "joystick", title: "Joystick", component: JoystickPanel, home: "system", notInDemo: true } satisfies PanelDef]),
     // ---- native to SIMULATION (ArduPilot SITL; options shared through the `sim.options` setting)
-    { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim" },
+    { id: "simSetup", title: "Simulator", component: SimSetupPanel, home: "sim", popoutSize: "content" },
     { id: "simMap", title: "Start Position", component: SimMapPanel, home: "sim", renderer: "always", resizePriority: "high", map: true },
     { id: "simLog", title: "Simulator Log", component: SimLogPanel, home: "sim" },
     // ---- for finding problems (no screen of their own)

@@ -19,7 +19,7 @@ import "dockview-react/dist/styles/dockview.css";
 import { MODULES, MODULE_HOMES, MODULE_ID_ALIASES, type PanelDef, panelDefIn } from "../panels/registry";
 import { PanelInstanceContext, instanceKey, isCopy, moduleOf, newCopyId } from "../panels/instances";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
-import { DEMO, NOT_IN_DEMO } from "../core/platform";
+import { DEMO, NOT_IN_DEMO, WEB } from "../core/platform";
 import { NOT_IN_DEMO_TITLE } from "./NotInDemo";
 import { copyInstanceSettings, getSetting, removeSettings, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
@@ -36,9 +36,11 @@ import {
   locationOf,
   onPopoutWindow,
   popOutGroup,
+  popoutSizing,
   returnToMcs,
   tiledLayout,
 } from "./windowing";
+import { lazyRetry } from "../core/lazyRetry";
 
 /** For the empty-screen message (dockview's watermark, drawn above the empty grid). */
 // Dropping a tab between tabs shows a thin bar (styled like the screen-reorder bar), not a box.
@@ -346,6 +348,11 @@ interface Menu {
 
 // Wide enough for the Data / Plan / Config module columns side by side.
 const MENU_W = 820;
+/** Keys for pop-out title bars (React portals). */
+let nextPopoutKey = 0;
+/** Loaded when the first pop-out opens (not needed for the first screen: check:bundle). In the
+ *  browser (web planner, demo) a pop-out keeps its browser title bar: only its title is set. */
+const PopoutTitleBar = lazyRetry(() => import("./PopoutTitleBar").then((m) => (WEB ? m.PopoutTitle : m.PopoutTitleBar))).component;
 
 /** How many add-panel menu columns these panels fill (one per home). */
 const menuColumnsFor = (panels: PanelDef[]) => MODULE_HOMES.filter((h) => panels.some((p) => p.home === h.id)).length;
@@ -422,6 +429,8 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
   const menuCols = useMemo(() => menuColumnsFor(def.panels), [def.panels]);
   const menuWRef = useRef(menuW);
   menuWRef.current = menuW;
+  /** This workspace's open pop-out windows, each given MCS's title bar (PopoutTitleBar). */
+  const [popouts, setPopouts] = useState<{ win: Window; key: string }[]>([]);
   /** This workspace's module by panel id. */
   const defOf = (id: string) => panelDefIn(def.panels, id);
 
@@ -532,6 +541,23 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
     onPopoutWindow(api, (win) => {
       const stopLockClass = lockClassFor(win.document);
       win.addEventListener("unload", stopLockClass);
+      // Titled after its panels; the desktop app's pop-outs have no Windows title bar, so MCS
+      // draws one (PopoutTitleBar). Called while the window still shows its first blank page:
+      // wait for popout.html.
+      win.addEventListener(
+        "load",
+        () => {
+          if (!WEB) {
+            win.document.body.classList.add("has-titlebar");
+            // Kept on top of MCS from the start (📌 lets it go behind).
+            void import("./onTop").then((m) => m.setOnTop(win, true));
+          }
+          const key = `popout-${nextPopoutKey++}`;
+          setPopouts((list) => [...list, { win, key }]);
+          win.addEventListener("unload", () => setPopouts((list) => list.filter((p) => p.win !== win)));
+        },
+        { once: true },
+      );
       win.document.addEventListener("contextmenu", (ev) => {
         const t = ev.target as HTMLElement;
         if (!t.closest?.(".dv-tabs-and-actions-container")) return;
@@ -693,6 +719,7 @@ export function Workspace({ def }: { def: WorkspaceDef }) {
               onReady={onReady}
               theme={DOCK_THEME}
             />
+            {api && popouts.map((p) => createPortal(<PopoutTitleBar win={p.win} dock={api} />, p.win.document.body, p.key))}
           </WindowMenuContext.Provider>
         </EmptyContext.Provider>
       </WorkspaceContext.Provider>
@@ -807,6 +834,34 @@ function PanelHost({ def, panel }: { def: PanelDef; panel: IDockviewPanelProps }
     });
     return () => sub.dispose();
   }, [panel.api]);
+  // Just arrived in a pop-out: fit the window to the panel (popoutFit.ts), again as it loads (its
+  // first data), and again when its code arrives if that was still loading (the host is empty
+  // until then); never once the user has resized the window.
+  useEffect(() => {
+    const host = ref.current;
+    const win = host?.ownerDocument.defaultView;
+    if (!host || !win || win === window || popoutSizing(def) !== "content") return;
+    const timers: number[] = [];
+    let gone = false;
+    let loaded: MutationObserver | undefined;
+    void import("./popoutFit").then(({ fitPopout }) => {
+      if (gone) return;
+      const fits = () => timers.push(...[0, 300, 1000].map((ms) => win.setTimeout(() => fitPopout(host), ms)));
+      fits();
+      if (host.firstElementChild) return;
+      loaded = new win.MutationObserver(() => {
+        if (!host.firstElementChild) return;
+        loaded?.disconnect();
+        fits();
+      });
+      loaded.observe(host, { childList: true });
+    });
+    return () => {
+      gone = true;
+      loaded?.disconnect();
+      timers.forEach((t) => win.clearTimeout(t));
+    };
+  }, [generation, def]);
   return (
     <div ref={ref} className="panel-host">
       <PanelInstanceContext.Provider value={panel.api.id}>

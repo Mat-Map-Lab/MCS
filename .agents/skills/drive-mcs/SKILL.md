@@ -84,8 +84,8 @@ module, `T.api(workspaceId)` (dockview api: "flightData", "plan", or a user scre
 
 A popped-out panel is its own CDP target: `const p = await connect(page.popout)`. Its DOM is
 still run by the main window's JS, so `p.ev("…click()")` on its buttons works. Give it a
-viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI (a single-panel pop-out's
-⇲ ▾ corner) needs `await p.hover(".dv-tabs-and-actions-container")`. Close it with
+viewport too (`Emulation.setDeviceMetricsOverride`). Hover-only UI
+needs `await p.hover(selector)`. Close it with
 `group.element.ownerDocument.defaultView.close()` from the main window (returns the panel).
 
 ## 3. Look at the images

@@ -3105,33 +3105,68 @@ button.big {
   text-align: left;
 }
 
-/* A popped-out window showing a single panel needs no tab bar: the OS window is titled after the
-   panel and its close button returns it to MCS. The bar comes back with a second tab or a split.
-   (CSS rather than dockview's header.hidden, which would be saved in the layout.) */
-/* Its ⇲ / ▾ buttons stay reachable: they appear in the top-right corner while the mouse is over
-   them. */
-.dv-popout-window .dv-groupview {
-  position: relative;
-}
-.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) {
-  position: absolute;
+/* A pop-out's title bar, drawn by MCS (the desktop app's pop-outs have no Windows one:
+   PopoutTitleBar.tsx): title, 📌 ⇲ ▾, then minimize / maximize / close. Dockview's content sits
+   under it (it lays out to its container's size). Height: POPOUT_TITLEBAR_PX (windowing.ts). */
+.popout-titlebar {
+  position: fixed;
   top: 0;
+  left: 0;
   right: 0;
-  z-index: 50;
-  width: auto;
-  height: 26px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-top: none;
-  border-right: none;
-  border-bottom-left-radius: 4px;
-  opacity: 0;
-  transition: opacity 0.15s;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 12px;
+  user-select: none;
+  z-index: 1000;
 }
-.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)):hover {
-  opacity: 1;
+.popout-titlebar-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0 8px 0 10px;
+  flex: none;
 }
-.dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) :is(.dv-tabs-container, .dv-void-container) {
+.popout-titlebar-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popout-titlebar-actions {
+  flex: none;
+}
+.popout-titlebar-controls {
+  display: flex;
+  height: 100%;
+  flex: none;
+}
+.popout-titlebar-controls button {
+  width: 46px;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+.popout-titlebar-controls button:hover {
+  background: var(--bg-raised);
+}
+.popout-titlebar-controls .popout-titlebar-close:hover {
+  background: var(--danger);
+  color: #fff;
+}
+body.has-titlebar .dv-popout-window {
+  top: 32px !important;
+  height: calc(100% - 32px) !important;
+}
+/* A popped-out window showing a single panel needs no tab bar: the title bar names the panel and
+   holds the window's buttons. The bar comes back with a second tab or a split. (CSS rather than
+   dockview's header.hidden, which would be saved in the layout.) */
+body.has-titlebar .dv-popout-window:not(:has(.dv-view ~ .dv-view)) .dv-tabs-and-actions-container:not(:has(.dv-tab ~ .dv-tab)) {
   display: none;
 }
 
@@ -3155,6 +3190,13 @@ button.big {
 .group-actions button:hover {
   background: var(--bg-raised);
   color: var(--text);
+}
+/* 📌 keep on top (pop-outs): gray when off, in color on the accent when on. */
+.group-actions button[aria-pressed="false"] {
+  filter: grayscale(1) opacity(0.6);
+}
+.group-actions button.on {
+  background: var(--accent-dim);
 }
 .window-actions {
   display: flex;
