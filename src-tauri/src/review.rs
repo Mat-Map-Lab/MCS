@@ -55,7 +55,10 @@ impl Source {
                     return Some(v.clone());
                 }
                 let t = log.values(id)?;
-                let v = Arc::new(Values { time: t.time.clone(), value: t.value.clone() });
+                let v = Arc::new(Values {
+                    time: t.time.clone(),
+                    value: t.value.clone(),
+                });
                 cache.insert(id.to_string(), v.clone());
                 Some(v)
             }
@@ -193,7 +196,14 @@ fn open_bin(path: &Path) -> Result<(Opened, ReviewSummary), String> {
         texts: bin_texts(&log),
         modes: log.modes(|n| mode_name(firmware, n)),
         paths: log.paths(PATH_POINTS),
-        mission: log.mission().into_iter().map(|i| ReviewMissionItem { name: command_name(i.command), ..i }).collect(),
+        mission: log
+            .mission()
+            .into_iter()
+            .map(|i| ReviewMissionItem {
+                name: command_name(i.command),
+                ..i
+            })
+            .collect(),
         mission_events: log
             .mission_events()
             .into_iter()
@@ -203,11 +213,23 @@ fn open_bin(path: &Path) -> Result<(Opened, ReviewSummary), String> {
             })
             .collect(),
     };
-    Ok((Opened { path: path.to_path_buf(), source: Source::Bin(log), firmware, version }, summary))
+    Ok((
+        Opened {
+            path: path.to_path_buf(),
+            source: Source::Bin(log),
+            firmware,
+            version,
+        },
+        summary,
+    ))
 }
 
 fn review_text(t: TlogText) -> ReviewText {
-    ReviewText { time: t.time, text: t.text, severity: Some(t.severity) }
+    ReviewText {
+        time: t.time,
+        text: t.text,
+        severity: Some(t.severity),
+    }
 }
 
 fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
@@ -215,16 +237,35 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
     let firmware = log.firmware();
     let texts: Vec<ReviewText> = log.texts().into_iter().map(review_text).collect();
     // The first text that is a vehicle-and-version banner ("ArduPlane V4.5.7 (…)").
-    let (banner, version) = texts.iter().find_map(|t| Some((t.text.clone(), FirmwareVersion::from_banner(&t.text)?))).unzip();
+    let (banner, version) = texts
+        .iter()
+        .find_map(|t| Some((t.text.clone(), FirmwareVersion::from_banner(&t.text)?)))
+        .unzip();
     let mission: Vec<ReviewMissionItem> = log
         .mission()
         .into_iter()
-        .map(|i| ReviewMissionItem { seq: i.seq, home: i.home, command: i.command, name: command_name(i.command), lat: i.lat, lon: i.lon, alt: i.alt })
+        .map(|i| ReviewMissionItem {
+            seq: i.seq,
+            home: i.home,
+            command: i.command,
+            name: command_name(i.command),
+            lat: i.lat,
+            lon: i.lon,
+            alt: i.alt,
+        })
         .collect();
     let mission_events = log
         .reached()
         .into_iter()
-        .map(|r| ReviewMissionEvent { time: r.time, seq: r.seq, command: r.command, name: r.command.map(command_name).unwrap_or_default(), lat: r.lat, lon: r.lon, reached: true })
+        .map(|r| ReviewMissionEvent {
+            time: r.time,
+            seq: r.seq,
+            command: r.command,
+            name: r.command.map(command_name).unwrap_or_default(),
+            lat: r.lat,
+            lon: r.lon,
+            reached: true,
+        })
         .collect();
     let summary = ReviewSummary {
         path: path.display().to_string(),
@@ -239,20 +280,58 @@ fn open_tlog(path: &Path) -> Result<(Opened, ReviewSummary), String> {
             .messages()
             .into_iter()
             .filter(|m| !m.fields.is_empty())
-            .map(|m| ReviewMessage { name: m.name, kind: m.kind, instance: None, count: m.count, fields: m.fields.into_iter().map(|name| ReviewField { name, unit: None }).collect() })
+            .map(|m| ReviewMessage {
+                name: m.name,
+                kind: m.kind,
+                instance: None,
+                count: m.count,
+                fields: m.fields.into_iter().map(|name| ReviewField { name, unit: None }).collect(),
+            })
             .collect(),
-        params: log.params().into_iter().map(|p| ReviewParam { name: p.name, value: p.value, default: p.default, first: p.first }).collect(),
+        params: log
+            .params()
+            .into_iter()
+            .map(|p| ReviewParam {
+                name: p.name,
+                value: p.value,
+                default: p.default,
+                first: p.first,
+            })
+            .collect(),
         texts,
-        modes: log.modes().into_iter().map(|(time, n)| ReviewMode { time, number: n, name: mode_name(firmware, n) }).collect(),
+        modes: log
+            .modes()
+            .into_iter()
+            .map(|(time, n)| ReviewMode {
+                time,
+                number: n,
+                name: mode_name(firmware, n),
+            })
+            .collect(),
         paths: log
             .paths(PATH_POINTS)
             .into_iter()
-            .map(|p| ReviewPath { name: p.name, label: p.label, time: p.time, lat: p.lat, lon: p.lon, alt: p.alt })
+            .map(|p| ReviewPath {
+                name: p.name,
+                label: p.label,
+                time: p.time,
+                lat: p.lat,
+                lon: p.lon,
+                alt: p.alt,
+            })
             .collect(),
         mission,
         mission_events,
     };
-    Ok((Opened { path: path.to_path_buf(), source: Source::Tlog { log, values: Mutex::default() }, firmware, version }, summary))
+    Ok((
+        Opened {
+            path: path.to_path_buf(),
+            source: Source::Tlog { log, values: Mutex::default() },
+            firmware,
+            version,
+        },
+        summary,
+    ))
 }
 
 /// Open a log (the one open before is closed): a .tlog by its name, anything else as a .bin.
@@ -290,7 +369,9 @@ pub(crate) async fn review_close(state: State<'_, OpenReview>, seq: f64) -> Resu
 pub(crate) async fn review_series(state: State<'_, OpenReview>, ids: Vec<String>, from: f64, to: f64, columns: u32) -> Result<Vec<ReviewSeries>, String> {
     let open = state.get()?;
     tauri::async_runtime::spawn_blocking(move || {
-        ids.iter().filter_map(|id| Some(series::thin(id, &*open.source.values(id)?, from, to, columns as usize))).collect()
+        ids.iter()
+            .filter_map(|id| Some(series::thin(id, &*open.source.values(id)?, from, to, columns as usize)))
+            .collect()
     })
     .await
     .map_err(|e| e.to_string())
@@ -368,7 +449,13 @@ fn link_severity(bin: &mut [ReviewText], tlog: &[TlogText]) -> usize {
     // Text → its one severity (None: copies disagree).
     let mut one: HashMap<&str, Option<u8>> = HashMap::new();
     for t in tlog {
-        one.entry(t.text.as_str()).and_modify(|s| if *s != Some(t.severity) { *s = None }).or_insert(Some(t.severity));
+        one.entry(t.text.as_str())
+            .and_modify(|s| {
+                if *s != Some(t.severity) {
+                    *s = None
+                }
+            })
+            .or_insert(Some(t.severity));
     }
     for t in bin.iter_mut().filter(|t| t.severity.is_none()) {
         if let Some(&Some(s)) = one.get(t.text.as_str()) {
@@ -384,15 +471,24 @@ fn link_severity(bin: &mut [ReviewText], tlog: &[TlogText]) -> usize {
 pub(crate) async fn review_link_tlog(state: State<'_, OpenReview>, path: String) -> Result<ReviewLink, String> {
     let open = state.get()?;
     tauri::async_runtime::spawn_blocking(move || {
-        let Source::Bin(bin) = &open.source else { return Err("A .tlog can be linked to a .bin log only".to_string()) };
+        let Source::Bin(bin) = &open.source else {
+            return Err("A .tlog can be linked to a .bin log only".to_string());
+        };
         let tlog = TlogReview::open(Path::new(&path))?.texts();
         let mut texts = bin_texts(bin);
         let total = texts.iter().filter(|t| t.severity.is_none()).count();
         let matched = link_severity(&mut texts, &tlog);
         if matched == 0 {
-            return Err(format!("None of the messages in {} are in this .bin: is it the same flight?", file_name(Path::new(&path))));
+            return Err(format!(
+                "None of the messages in {} are in this .bin: is it the same flight?",
+                file_name(Path::new(&path))
+            ));
         }
-        Ok(ReviewLink { texts, matched: matched as u64, total: total as u64 })
+        Ok(ReviewLink {
+            texts,
+            matched: matched as u64,
+            total: total as u64,
+        })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -423,12 +519,19 @@ const MAX_FILES: usize = 20_000;
 /// from its first record's time to its last's. None for a .bin without GPS
 /// time (its clock can't be compared).
 #[tauri::command]
-pub(crate) async fn review_find_tlogs<R: Runtime>(app: AppHandle<R>, app_state: State<'_, crate::AppState>, state: State<'_, OpenReview>) -> Result<Vec<TlogMatch>, String> {
+pub(crate) async fn review_find_tlogs<R: Runtime>(
+    app: AppHandle<R>,
+    app_state: State<'_, crate::AppState>,
+    state: State<'_, OpenReview>,
+) -> Result<Vec<TlogMatch>, String> {
     let open = state.get()?;
     let Source::Bin(bin) = &open.source else { return Ok(Vec::new()) };
     let Some(start) = bin.start_utc_ms() else { return Ok(Vec::new()) };
     let end = start + bin.duration() * 1000.0;
-    let mut dirs = vec![app_state.hub.log_dir().unwrap_or_else(|| crate::tlog::default_dir(&app)), crate::tlog::default_dir(&app)];
+    let mut dirs = vec![
+        app_state.hub.log_dir().unwrap_or_else(|| crate::tlog::default_dir(&app)),
+        crate::tlog::default_dir(&app),
+    ];
     dirs.extend(open.path.parent().map(Path::to_path_buf));
     dirs.dedup();
     tauri::async_runtime::spawn_blocking(move || Ok(find_tlogs(&dirs, start, end)))
@@ -448,7 +551,11 @@ fn find_tlogs(dirs: &[PathBuf], start: f64, end: f64) -> Vec<TlogMatch> {
         .filter_map(|p| {
             let (from, to) = tlog_span(&p)?;
             let overlap = (to.min(end) - from.max(start)) / 1000.0;
-            (overlap > 0.0).then(|| TlogMatch { path: p.display().to_string(), start_utc_ms: from, overlap })
+            (overlap > 0.0).then(|| TlogMatch {
+                path: p.display().to_string(),
+                start_utc_ms: from,
+                overlap,
+            })
         })
         .collect();
     out.sort_by(|a, b| b.overlap.total_cmp(&a.overlap));
@@ -552,26 +659,72 @@ mod tests {
 
     #[test]
     fn severity_linked_by_the_order_of_texts() {
-        let bin = |s: &str| ReviewText { time: 0.0, text: s.into(), severity: None };
-        let tlog = |sev: u8, s: &str| TlogText { time: 100.0, severity: sev, text: s.into() };
-        let mut texts = [bin("ArduPlane V4.7.3"), bin("Logged only"), bin("PreArm: Bad compass"), bin("Mode change"), bin("PreArm: Bad compass")];
-        let sent = [tlog(6, "ArduPlane V4.7.3"), tlog(4, "PreArm: Bad compass"), tlog(6, "Radio only"), tlog(6, "Mode change"), tlog(3, "PreArm: Bad compass")];
+        let bin = |s: &str| ReviewText {
+            time: 0.0,
+            text: s.into(),
+            severity: None,
+        };
+        let tlog = |sev: u8, s: &str| TlogText {
+            time: 100.0,
+            severity: sev,
+            text: s.into(),
+        };
+        let mut texts = [
+            bin("ArduPlane V4.7.3"),
+            bin("Logged only"),
+            bin("PreArm: Bad compass"),
+            bin("Mode change"),
+            bin("PreArm: Bad compass"),
+        ];
+        let sent = [
+            tlog(6, "ArduPlane V4.7.3"),
+            tlog(4, "PreArm: Bad compass"),
+            tlog(6, "Radio only"),
+            tlog(6, "Mode change"),
+            tlog(3, "PreArm: Bad compass"),
+        ];
         assert_eq!(link_severity(&mut texts, &sent), 4);
-        assert_eq!(texts.iter().map(|t| t.severity).collect::<Vec<_>>(), [Some(6), None, Some(4), Some(6), Some(3)], "each in its turn");
+        assert_eq!(
+            texts.iter().map(|t| t.severity).collect::<Vec<_>>(),
+            [Some(6), None, Some(4), Some(6), Some(3)],
+            "each in its turn"
+        );
         // Out of order: the banner again after the in-order match moved past it; its copies agree.
-        let mut texts = [bin("Throttle armed"), bin("ArduPlane V4.7.3"), bin("PreArm: Bad compass"), bin("PreArm: Bad compass")];
-        let sent = [tlog(6, "ArduPlane V4.7.3"), tlog(4, "PreArm: Bad compass"), tlog(6, "Throttle armed"), tlog(3, "PreArm: Bad compass")];
+        let mut texts = [
+            bin("Throttle armed"),
+            bin("ArduPlane V4.7.3"),
+            bin("PreArm: Bad compass"),
+            bin("PreArm: Bad compass"),
+        ];
+        let sent = [
+            tlog(6, "ArduPlane V4.7.3"),
+            tlog(4, "PreArm: Bad compass"),
+            tlog(6, "Throttle armed"),
+            tlog(3, "PreArm: Bad compass"),
+        ];
         assert_eq!(link_severity(&mut texts, &sent), 3);
-        assert_eq!(texts.iter().map(|t| t.severity).collect::<Vec<_>>(), [Some(6), Some(6), Some(3), None], "copies that disagree: unknown");
+        assert_eq!(
+            texts.iter().map(|t| t.severity).collect::<Vec<_>>(),
+            [Some(6), Some(6), Some(3), None],
+            "copies that disagree: unknown"
+        );
         // An ERR or EV keeps its own.
-        let mut texts = [ReviewText { severity: Some(3), ..bin("Throttle armed") }];
+        let mut texts = [ReviewText {
+            severity: Some(3),
+            ..bin("Throttle armed")
+        }];
         assert_eq!(link_severity(&mut texts, &sent), 0);
         assert_eq!(texts[0].severity, Some(3));
     }
 
     #[test]
     fn an_open_overtaken_by_another_or_a_close_is_dropped() {
-        let opened = || Opened { path: PathBuf::new(), source: Source::Bin(tiny_log()), firmware: Firmware::Unknown, version: None };
+        let opened = || Opened {
+            path: PathBuf::new(),
+            source: Source::Bin(tiny_log()),
+            firmware: Firmware::Unknown,
+            version: None,
+        };
         let s = OpenReview::default();
         assert!(s.begin(1) && s.begin(2));
         assert!(s.commit(2, opened()), "the latest");
