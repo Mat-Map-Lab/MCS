@@ -102,7 +102,11 @@ fn record_at(data: &[u8], at: usize) -> Result<Frame, ()> {
     let payload = &frame[header_len..header_len + payload_len];
     let crc_at = header_len + payload_len;
     let got = u16::from_le_bytes([frame[crc_at], frame[crc_at + 1]]);
-    let header = MavHeader { system_id: sysid as u32, component_id: compid, sequence: seq };
+    let header = MavHeader {
+        system_id: sysid as u32,
+        component_id: compid,
+        sequence: seq,
+    };
     let msg = match MavMessage::parse(version, msg_id, payload) {
         Ok(m) => {
             // The checksum covers everything after the magic byte, plus the message's CRC_EXTRA.
@@ -117,15 +121,21 @@ fn record_at(data: &[u8], at: usize) -> Result<Frame, ()> {
         // only when the next record starts right after it (or the log ends), as a real one would.
         Err(_) => {
             let next = f + frame_len;
-            let next_ok = next == data.len()
-                || matches!(data.get(next + TIMESTAMP), Some(&MAGIC_V1) | Some(&MAGIC_V2));
+            let next_ok = next == data.len() || matches!(data.get(next + TIMESTAMP), Some(&MAGIC_V1) | Some(&MAGIC_V2));
             if !next_ok {
                 return Err(());
             }
             None
         }
     };
-    Ok(Frame { time_us, offset: at, len: TIMESTAMP + frame_len, header, msg_id, msg })
+    Ok(Frame {
+        time_us,
+        offset: at,
+        len: TIMESTAMP + frame_len,
+        header,
+        msg_id,
+        msg,
+    })
 }
 
 /// Every record in a log's bytes, in order; bytes that aren't one are skipped.
@@ -182,7 +192,7 @@ impl Recorder {
     /// " (2)", " (3)"…).
     pub fn create(dir: &Path, name: &str) -> io::Result<Recorder> {
         std::fs::create_dir_all(dir)?;
-        let path = free_path(dir, name);
+        let path = free_path(dir, name, EXTENSION);
         let file = File::create(&path)?;
         let (tx, rx) = mpsc::channel::<Vec<u8>>();
         let writer = std::thread::Builder::new().name("tlog-writer".into()).spawn(move || write_loop(file, rx))?;
@@ -235,10 +245,12 @@ impl Recorder {
             let _ = std::fs::remove_file(&path);
             return None;
         };
-        let (Some(dir), Some(stem)) = (path.parent(), path.file_stem().and_then(|s| s.to_str())) else { return Some(path) };
-        let dest_dir = dir.join(safe_folder_name(kind)).join(sysid.to_string());
+        let (Some(dir), Some(stem)) = (path.parent(), path.file_stem().and_then(|s| s.to_str())) else {
+            return Some(path);
+        };
+        let dest_dir = dir.join(vehicle_folder(kind, sysid));
         let moved = std::fs::create_dir_all(&dest_dir).and_then(|_| {
-            let dest = free_path(&dest_dir, stem);
+            let dest = free_path(&dest_dir, stem, EXTENSION);
             std::fs::rename(&path, &dest).map(|_| dest)
         });
         match moved {
@@ -285,15 +297,20 @@ fn write_loop(file: File, rx: mpsc::Receiver<Vec<u8>>) -> io::Result<()> {
     result.and_then(|_| out.flush())
 }
 
-/// `<dir>\<name>.tlog`, or `<name> (2).tlog`… if that file exists.
-fn free_path(dir: &Path, name: &str) -> PathBuf {
-    let mut path = dir.join(format!("{name}.{EXTENSION}"));
+/// `<dir>\<name>.<extension>`, or `<name> (2).<extension>`… if that file exists.
+pub fn free_path(dir: &Path, name: &str, extension: &str) -> PathBuf {
+    let mut path = dir.join(format!("{name}.{extension}"));
     let mut n = 2;
     while path.exists() {
-        path = dir.join(format!("{name} ({n}).{EXTENSION}"));
+        path = dir.join(format!("{name} ({n}).{extension}"));
         n += 1;
     }
     path
+}
+
+/// A vehicle's folder inside the logs folder: `<vehicle type>\<system id>`.
+pub fn vehicle_folder(kind: &str, sysid: u8) -> PathBuf {
+    Path::new(&safe_folder_name(kind)).join(sysid.to_string())
 }
 
 /// A vehicle type as a folder name (letters, digits, `_` and `-` only).
@@ -319,7 +336,11 @@ mod tests {
     }
 
     fn header(sysid: u32, seq: u8) -> MavHeader {
-        MavHeader { system_id: sysid, component_id: 1, sequence: seq }
+        MavHeader {
+            system_id: sysid,
+            component_id: 1,
+            sequence: seq,
+        }
     }
 
     #[test]

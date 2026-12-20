@@ -1,5 +1,6 @@
 // REVIEW screen: a flight log from disk, an ArduPilot DataFlash log (.bin, the onboard log)
-// or a telemetry log (.tlog, what the ground station received). A toolbar (open, recent, close,
+// or a telemetry log (.tlog, what the ground station received). A toolbar (open, download from the
+// vehicle (shared with DATA > Log Playback: vehicle/VehicleLogsButton.tsx), recent, close,
 // the log's details, its .tlog link) over a dock workspace of this page's own panels: the fields,
 // the graph (left and right axes, flight modes, waypoints, messages; select a stretch to zoom or
 // fit a line), the map of the flight paths (GPS and EKF), the parameters the log recorded and its
@@ -18,6 +19,7 @@ import type { PanelDef } from "../panels/registry";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import { screensStore } from "../shell/screens";
 import { Workspace, type WorkspaceDef, addModule } from "../shell/Workspace";
+import { VehicleLogsButton } from "../vehicle/VehicleLogsButton";
 import { LogFields } from "./LogFields";
 import { LogGraph } from "./LogGraph";
 import { LogParams } from "./LogParams";
@@ -184,6 +186,7 @@ export function LogReview() {
         <button onClick={() => pickAndOpenLog()} disabled={!!doc.opening} title="Open a .bin (the onboard log) or a .tlog (the telemetry log MCS recorded)">
           Open log…
         </button>
+        <VehicleLogsButton />
         <RecentMenu />
         <button onClick={closeLog} disabled={!summary}>
           Close
@@ -198,7 +201,7 @@ export function LogReview() {
           <p>Open a flight log to graph it, see its flight path, parameters and messages.</p>
           <ul className="log-kinds">
             <li>
-              <b>.bin</b>: the onboard log the vehicle writes to its SD card (download it with VEHICLE › MAVFTP), or from a simulator. Every field, at full
+              <b>.bin</b>: the onboard log the vehicle writes to its SD card (get it with Download via MAVLink above), or from a simulator. Every field, at full
               rate.
             </li>
             <li>

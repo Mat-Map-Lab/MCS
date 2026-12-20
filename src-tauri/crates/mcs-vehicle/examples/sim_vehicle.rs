@@ -3,7 +3,8 @@
 //! It flies a circle, answers arm/disarm and mode changes, and sends status text and ADS-B traffic
 //! (from an ADS-B receiver component, 156, that has two parameters of its own). It has three IMUs,
 //! the third with an X gyro that drifts (DATA > Gyro / Accel). Its autopilot
-//! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports). Its
+//! serves an in-memory SD card over MAVLink FTP (`ftp_fake`: logs, a script, @SYS reports), and
+//! onboard logs over the log messages (`log_fake`; MCS_SIM_LOG=<file.bin> adds a real one). Its
 //! CAN bus 1 has two fake DroneCAN nodes (`dronecan::fake`), forwarded over MAVLink as
 //! ArduPilot does (MAV_CMD_CAN_FORWARD, CAN_FRAME): VEHICLE > DroneCAN, MAVLink CAN1.
 //!
@@ -51,13 +52,25 @@ fn main() {
         copter,
         pending_text: vec![(apm::MavSeverity::MAV_SEVERITY_INFO, "MCS sim vehicle ready".into())],
     }));
-    println!(
-        "sim {} sysid {sysid} sending to {target}",
-        if copter { "ArduCopter" } else { "ArduPlane" }
-    );
+    println!("sim {} sysid {sysid} sending to {target}", if copter { "ArduCopter" } else { "ArduPlane" });
 
     let adsb_params = Mutex::new(vec![("ADSB_SQUAWK", 1200.0), ("ADSB_EMIT_TYPE", 14.0)]);
     let mut files = sd_card();
+    let logs = Arc::new(Mutex::new(onboard_logs()));
+    {
+        // Some 250 kB/s, as a Cube on USB.
+        let (conn, logs) = (conn.clone(), logs.clone());
+        std::thread::spawn(move || {
+            loop {
+                for _ in 0..14 {
+                    let mut logs = logs.lock().unwrap();
+                    let Some(m) = logs.send() else { break };
+                    let _ = conn.send(&header(sysid), &m);
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        });
+    }
 
     // CAN bus 1: two DroneCAN nodes, forwarded while the GCS keeps asking (ArduPilot stops 5 s
     // after the last MAV_CMD_CAN_FORWARD).
@@ -87,7 +100,14 @@ fn main() {
                     if now_ms() < forward_until.load(Ordering::Relaxed) && f.data.len() <= 8 {
                         let mut data = [0u8; 8];
                         data[..f.data.len()].copy_from_slice(&f.data);
-                        let m = apm::CAN_FRAME_DATA { id: f.id | 0x8000_0000, bus: 0, len: f.data.len() as u8, data, target_system: 0, target_component: 0 };
+                        let m = apm::CAN_FRAME_DATA {
+                            id: f.id | 0x8000_0000,
+                            bus: 0,
+                            len: f.data.len() as u8,
+                            data,
+                            target_system: 0,
+                            target_component: 0,
+                        };
                         let _ = conn.send(&header(sysid), &MavMessage::CAN_FRAME(m));
                     }
                 }
@@ -111,9 +131,19 @@ fn main() {
                     && f.target_system as u32 == sysid
                     && f.bus == 0
                 {
-                    let frame = CanFrame { id: f.id & 0x1FFF_FFFF, data: f.data[..(f.len as usize).min(8)].to_vec(), fd: false };
+                    let frame = CanFrame {
+                        id: f.id & 0x1FFF_FFFF,
+                        data: f.data[..(f.len as usize).min(8)].to_vec(),
+                        fd: false,
+                    };
                     for port in bus.iter() {
                         let _ = port.send(&frame);
+                    }
+                }
+                if !sim.lock().unwrap().armed {
+                    let mut logs = logs.lock().unwrap();
+                    for m in logs.handle(&msg) {
+                        let _ = conn.send(&header(sysid), &m);
                     }
                 }
                 if let MavMessage::FILE_TRANSFER_PROTOCOL(f) = &msg
@@ -121,7 +151,12 @@ fn main() {
                     && f.target_component == 1
                 {
                     for payload in files.handle(&f.payload) {
-                        let reply = apm::FILE_TRANSFER_PROTOCOL_DATA { target_network: 0, target_system: 255, target_component: 190, payload };
+                        let reply = apm::FILE_TRANSFER_PROTOCOL_DATA {
+                            target_network: 0,
+                            target_system: 255,
+                            target_component: 190,
+                            payload,
+                        };
                         let _ = conn.send(&header(sysid), &MavMessage::FILE_TRANSFER_PROTOCOL(reply));
                     }
                 }
@@ -211,18 +246,30 @@ fn main() {
         let shake = |k: f32| if flying { 30.0 * (t * 37.0 * k).sin() } else { 2.0 * (t * 11.0 * k).sin() };
         let drift = 0.29 * t;
         send(MavMessage::RAW_IMU(apm::RAW_IMU_DATA {
-            xacc: shake(1.0) as i16, yacc: shake(1.3) as i16, zacc: -1000 + shake(1.7) as i16,
-            xgyro: shake(0.7) as i16, ygyro: shake(0.9) as i16, zgyro: shake(1.1) as i16,
+            xacc: shake(1.0) as i16,
+            yacc: shake(1.3) as i16,
+            zacc: -1000 + shake(1.7) as i16,
+            xgyro: shake(0.7) as i16,
+            ygyro: shake(0.9) as i16,
+            zgyro: shake(1.1) as i16,
             ..Default::default()
         }));
         send(MavMessage::SCALED_IMU2(apm::SCALED_IMU2_DATA {
-            xacc: 5 + shake(1.1) as i16, yacc: shake(1.2) as i16, zacc: -995 + shake(1.6) as i16,
-            xgyro: 2 + shake(0.8) as i16, ygyro: shake(1.0) as i16, zgyro: shake(1.2) as i16,
+            xacc: 5 + shake(1.1) as i16,
+            yacc: shake(1.2) as i16,
+            zacc: -995 + shake(1.6) as i16,
+            xgyro: 2 + shake(0.8) as i16,
+            ygyro: shake(1.0) as i16,
+            zgyro: shake(1.2) as i16,
             ..Default::default()
         }));
         send(MavMessage::SCALED_IMU3(apm::SCALED_IMU3_DATA {
-            xacc: shake(1.2) as i16, yacc: 8 + shake(1.4) as i16, zacc: -1004 + shake(1.5) as i16,
-            xgyro: (drift + shake(0.75)) as i16, ygyro: shake(0.95) as i16, zgyro: shake(1.15) as i16,
+            xacc: shake(1.2) as i16,
+            yacc: 8 + shake(1.4) as i16,
+            zacc: -1004 + shake(1.5) as i16,
+            xgyro: (drift + shake(0.75)) as i16,
+            ygyro: shake(0.95) as i16,
+            zgyro: shake(1.15) as i16,
             ..Default::default()
         }));
 
@@ -292,13 +339,16 @@ fn main() {
                 ..Default::default()
             }));
             // ADS-B traffic around home, from the vehicle's receiver (its own component).
-            let _ = conn.send(&adsb_header(sysid), &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
-                mavtype: apm::MavType::MAV_TYPE_ADSB,
-                autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID,
-                system_status: apm::MavState::MAV_STATE_ACTIVE,
-                mavlink_version: 3,
-                ..Default::default()
-            }));
+            let _ = conn.send(
+                &adsb_header(sysid),
+                &MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                    mavtype: apm::MavType::MAV_TYPE_ADSB,
+                    autopilot: apm::MavAutopilot::MAV_AUTOPILOT_INVALID,
+                    system_status: apm::MavState::MAV_STATE_ACTIVE,
+                    mavlink_version: 3,
+                    ..Default::default()
+                }),
+            );
             for a in traffic(t, home_lat, home_lon, home_alt) {
                 let _ = conn.send(&adsb_header(sysid), &MavMessage::ADSB_VEHICLE(a));
             }
@@ -322,12 +372,72 @@ fn traffic(t: f32, home_lat: f64, home_lon: f64, home_alt: f32) -> Vec<apm::ADSB
     use apm::{AdsbAltitudeType, AdsbEmitterType as E, AdsbFlags};
     // (ICAO, callsign, type, start north / east m, heading °, speed m/s, circle radius m (0 = straight), alt AMSL m, climb m/s, squawk)
     let fleet: [(u32, &str, E, f32, f32, f32, f32, f32, f32, f32, u16); 6] = [
-        (0xA46D4E, "UAL1523", E::ADSB_EMITTER_TYPE_LARGE, -9000.0, -6000.0, 40.0, 210.0, 0.0, 3200.0, 0.0, 4521),
-        (0xA1B2C3, "N172SP", E::ADSB_EMITTER_TYPE_LIGHT, 1500.0, 800.0, 0.0, 50.0, 1200.0, 600.0, 0.0, 1200),
-        (0xACDC01, "CHI3", E::ADSB_EMITTER_TYPE_ROTOCRAFT, -1200.0, -900.0, 0.0, 35.0, 500.0, 350.0, 0.0, 1200),
-        (0xA0F1E2, "N88GL", E::ADSB_EMITTER_TYPE_GLIDER, 3000.0, -2500.0, 0.0, 25.0, 300.0, 1400.0, 1.2, 1200),
+        (
+            0xA46D4E,
+            "UAL1523",
+            E::ADSB_EMITTER_TYPE_LARGE,
+            -9000.0,
+            -6000.0,
+            40.0,
+            210.0,
+            0.0,
+            3200.0,
+            0.0,
+            4521,
+        ),
+        (
+            0xA1B2C3,
+            "N172SP",
+            E::ADSB_EMITTER_TYPE_LIGHT,
+            1500.0,
+            800.0,
+            0.0,
+            50.0,
+            1200.0,
+            600.0,
+            0.0,
+            1200,
+        ),
+        (
+            0xACDC01,
+            "CHI3",
+            E::ADSB_EMITTER_TYPE_ROTOCRAFT,
+            -1200.0,
+            -900.0,
+            0.0,
+            35.0,
+            500.0,
+            350.0,
+            0.0,
+            1200,
+        ),
+        (
+            0xA0F1E2,
+            "N88GL",
+            E::ADSB_EMITTER_TYPE_GLIDER,
+            3000.0,
+            -2500.0,
+            0.0,
+            25.0,
+            300.0,
+            1400.0,
+            1.2,
+            1200,
+        ),
         (0xADF00D, "", E::ADSB_EMITTER_TYPE_UAV, 600.0, -400.0, 0.0, 15.0, 150.0, 250.0, 0.0, 0),
-        (0xA77000, "N700EM", E::ADSB_EMITTER_TYPE_SMALL, -4000.0, 5000.0, 315.0, 70.0, 0.0, 1800.0, -4.0, 7700),
+        (
+            0xA77000,
+            "N700EM",
+            E::ADSB_EMITTER_TYPE_SMALL,
+            -4000.0,
+            5000.0,
+            315.0,
+            70.0,
+            0.0,
+            1800.0,
+            -4.0,
+            7700,
+        ),
     ];
     let m_per_deg_lon = 111_320.0 * home_lat.to_radians().cos();
     fleet
@@ -375,7 +485,11 @@ fn traffic(t: f32, home_lat: f64, home_lon: f64, home_alt: f32) -> Vec<apm::ADSB
 }
 
 fn header(sysid: u32) -> MavHeader {
-    MavHeader { system_id: sysid, component_id: 1, sequence: 0 }
+    MavHeader {
+        system_id: sysid,
+        component_id: 1,
+        sequence: 0,
+    }
 }
 
 /// The fake ADS-B receiver: a component of its own (MAV_COMP_ID_ADSB) on the vehicle's system,
@@ -383,7 +497,11 @@ fn header(sysid: u32) -> MavHeader {
 const ADSB_COMPID: u8 = 156;
 
 fn adsb_header(sysid: u32) -> MavHeader {
-    MavHeader { system_id: sysid, component_id: ADSB_COMPID, sequence: 0 }
+    MavHeader {
+        system_id: sysid,
+        component_id: ADSB_COMPID,
+        sequence: 0,
+    }
 }
 
 /// The receiver's answer to a parameter request: PARAM_VALUE for `index`.
@@ -398,6 +516,19 @@ fn adsb_param(params: &[(&str, f32)], index: usize) -> MavMessage {
     })
 }
 
+/// The logs its log messages list: three of filler, then the file MCS_SIM_LOG names.
+fn onboard_logs() -> mcs_vehicle::log_fake::FakeLogs {
+    use mcs_vehicle::log_fake::FakeLog;
+    let filler = |kb: u32| (0..kb * 1024).map(|b| (b * 31) as u8).collect::<Vec<u8>>();
+    let mut logs: Vec<FakeLog> = [(412, 0), (18_300, 1_796_550_000), (96, 1_796_560_000)]
+        .map(|(kb, time_utc)| FakeLog { data: filler(kb), time_utc })
+        .into();
+    if let Some(data) = std::env::var_os("MCS_SIM_LOG").and_then(|p| std::fs::read(p).ok()) {
+        logs.push(FakeLog { data, time_utc: 1_796_738_602 });
+    }
+    mcs_vehicle::log_fake::FakeLogs::new(logs)
+}
+
 /// What the autopilot's MAVLink FTP serves: a few flight logs, a Lua script, @SYS reports.
 fn sd_card() -> mcs_vehicle::ftp_fake::FakeFtp {
     let mut fs = mcs_vehicle::ftp_fake::FakeFtp::default();
@@ -405,22 +536,38 @@ fn sd_card() -> mcs_vehicle::ftp_fake::FakeFtp {
         let data: Vec<u8> = (0..kb * 1024u32).map(|b| (b * 31 + i) as u8).collect();
         fs.put(&format!("/APM/LOGS/{i:08}.BIN"), data);
     }
-    fs.put("/APM/LOGS/LASTLOG.TXT", b"3
-".to_vec());
-    fs.put("/APM/scripts/hello.lua", b"-- MCS sim vehicle
+    fs.put(
+        "/APM/LOGS/LASTLOG.TXT",
+        b"3
+"
+        .to_vec(),
+    );
+    fs.put(
+        "/APM/scripts/hello.lua",
+        b"-- MCS sim vehicle
 function update()
   gcs:send_text(6, \"hello from Lua\")
   return update, 10000
 end
 return update()
-".to_vec());
+"
+        .to_vec(),
+    );
     fs.dirs.insert("/APM/terrain".into());
-    fs.put("@SYS/uarts.txt", b"UARTV1
+    fs.put(
+        "@SYS/uarts.txt",
+        b"UARTV1
 SERIAL0 OTG1  TX=  12034 RX=    880 TXBD= 115200 RXBD= 115200
 SERIAL1 UART7 TX=   9921 RX=    112 TXBD=  57600 RXBD=  57600
-".to_vec());
-    fs.put("@SYS/tasks.txt", b"TasksV1
-".to_vec());
+"
+        .to_vec(),
+    );
+    fs.put(
+        "@SYS/tasks.txt",
+        b"TasksV1
+"
+        .to_vec(),
+    );
     fs
 }
 
@@ -436,7 +583,11 @@ fn answer_adsb_params(conn: &impl MavConnection<MavMessage>, sysid: u32, params:
         }
         MavMessage::PARAM_REQUEST_READ(r) if r.target_system as u32 == sysid && r.target_component == ADSB_COMPID => {
             let name = r.param_id.to_str().unwrap_or("").trim_end_matches('\0').to_string();
-            let i = if r.param_index >= 0 { Some(r.param_index as usize) } else { params.iter().position(|(n, _)| *n == name) };
+            let i = if r.param_index >= 0 {
+                Some(r.param_index as usize)
+            } else {
+                params.iter().position(|(n, _)| *n == name)
+            };
             if let Some(i) = i.filter(|&i| i < params.len()) {
                 let _ = conn.send(&h, &adsb_param(&params, i));
             }

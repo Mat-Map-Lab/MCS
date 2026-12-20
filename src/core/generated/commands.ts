@@ -96,6 +96,7 @@ import type { TilePolicy } from "./TilePolicy";
 import type { TlogFolderInfo } from "./TlogFolderInfo";
 import type { TlogMatch } from "./TlogMatch";
 import type { TlogState } from "./TlogState";
+import type { VehicleLog } from "./VehicleLog";
 
 /** Every Tauri command: the arguments the UI sends (camelCase, as Tauri expects) and what it returns. */
 export interface Commands {
@@ -271,5 +272,8 @@ export interface Commands {
   tlog_set_playing: { args: { playing: boolean }; result: void };
   tlog_set_speed: { args: { speed: number }; result: void };
   tlog_state: { args: { }; result: TlogState };
+  vehicle_log_download: { args: { sysid: number; link: number; log: VehicleLog; dir?: string | null }; result: string };
+  vehicle_logs: { args: { sysid: number; link: number }; result: Array<VehicleLog> };
+  vehicle_logs_cancel: { args: { }; result: void };
   watch_sources: { args: { ids: Array<string> }; result: void };
 }

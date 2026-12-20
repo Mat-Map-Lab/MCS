@@ -40,19 +40,19 @@ pub(crate) struct FtpTransferProgress {
 /// Largest file `ftp_read_text` shows.
 const TEXT_MAX: u32 = 256 * 1024;
 
-/// The cancel flags of the FTP commands running or waiting for their turn: `ftp_cancel` stops
-/// them all, and each command starts with a flag of its own (a cancel never carries over).
+/// The cancel flags of the transfer commands running or waiting for their turn (FTP's, and in a
+/// list of their own the log downloads', vehicle_logs.rs): `ftp_cancel` stops them all, and each command starts with a flag of its own (a cancel never carries over).
 #[derive(Default)]
 pub(crate) struct FtpCancel(Mutex<Vec<Arc<AtomicBool>>>);
 
 impl FtpCancel {
-    fn register(self: &Arc<Self>) -> CancelToken {
+    pub(crate) fn register(self: &Arc<Self>) -> CancelToken {
         let flag = Arc::new(AtomicBool::new(false));
         self.0.lock().unwrap().push(flag.clone());
         CancelToken { all: self.clone(), flag }
     }
 
-    fn cancel_all(&self) {
+    pub(crate) fn cancel_all(&self) {
         for f in self.0.lock().unwrap().iter() {
             f.store(true, Ordering::SeqCst);
         }
@@ -60,9 +60,9 @@ impl FtpCancel {
 }
 
 /// One command's cancel flag, unregistered when it ends.
-struct CancelToken {
+pub(crate) struct CancelToken {
     all: Arc<FtpCancel>,
-    flag: Arc<AtomicBool>,
+    pub(crate) flag: Arc<AtomicBool>,
 }
 
 impl Drop for CancelToken {
@@ -144,7 +144,17 @@ pub async fn ftp_download<R: Runtime>(
         return Ok(None);
     }
     with_ftp(&state, link, sysid, compid, move |ftp| {
-        let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
+        let progress = |done, total| {
+            crate::emit_ui(
+                &app,
+                FtpTransferProgress {
+                    path: path.clone(),
+                    direction: FtpDirection::Download,
+                    done,
+                    total,
+                },
+            )
+        };
         let data = ftp.read(&path, &progress)?;
         // A folder download puts files in subfolders of the one picked (real folders: a link
         // there could lead elsewhere).
@@ -248,7 +258,15 @@ fn save_new(dest: &Path, data: &[u8]) -> std::io::Result<bool> {
 /// Copy `source` from this PC to `path` on the vehicle (replacing a file there), checked by the
 /// vehicle's CRC32.
 #[tauri::command]
-pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, source: String, path: String) -> Result<(), String> {
+pub async fn ftp_upload<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    sysid: u8,
+    compid: Option<u8>,
+    link: Option<u64>,
+    source: String,
+    path: String,
+) -> Result<(), String> {
     // Cancellable while the file is read from this PC too.
     let token = state.ftp_cancel.register();
     let data = tauri::async_runtime::spawn_blocking({
@@ -258,7 +276,17 @@ pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState
     .await
     .map_err(|e| e.to_string())??;
     with_ftp_as(&state, token, link, sysid, compid, move |ftp| {
-        let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Upload, done, total });
+        let progress = |done, total| {
+            crate::emit_ui(
+                &app,
+                FtpTransferProgress {
+                    path: path.clone(),
+                    direction: FtpDirection::Upload,
+                    done,
+                    total,
+                },
+            )
+        };
         ftp.write(&path, &data, &progress)?;
         log::info!("uploaded {} bytes to the vehicle over MAVLink FTP", data.len());
         Ok(())
@@ -268,9 +296,26 @@ pub async fn ftp_upload<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState
 
 /// A file on the vehicle as text (invalid UTF-8 replaced), for viewing; at most 256 KiB.
 #[tauri::command]
-pub async fn ftp_read_text<R: Runtime>(app: AppHandle<R>, state: State<'_, AppState>, sysid: u8, compid: Option<u8>, link: Option<u64>, path: String) -> Result<String, String> {
+pub async fn ftp_read_text<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    sysid: u8,
+    compid: Option<u8>,
+    link: Option<u64>,
+    path: String,
+) -> Result<String, String> {
     with_ftp(&state, link, sysid, compid, move |ftp| {
-        let progress = |done, total| crate::emit_ui(&app, FtpTransferProgress { path: path.clone(), direction: FtpDirection::Download, done, total });
+        let progress = |done, total| {
+            crate::emit_ui(
+                &app,
+                FtpTransferProgress {
+                    path: path.clone(),
+                    direction: FtpDirection::Download,
+                    done,
+                    total,
+                },
+            )
+        };
         match ftp.read_at_most(&path, TEXT_MAX, &progress)? {
             Some(data) => Ok(String::from_utf8_lossy(&data).into_owned()),
             None => Err(format!("{path} is too big to view (over {} KiB): download it instead", TEXT_MAX / 1024)),
@@ -324,7 +369,15 @@ mod tests {
         let under = |parts: &[&str]| parts.iter().fold(root.clone(), |p, c| p.join(c));
         assert!(inside(&root, &under(&["APM", "1.BIN"])).is_ok());
         let outside = std::env::temp_dir().join("other").join("x");
-        for bad in [under(&["..", "x"]), outside, root.clone(), under(&["a", "..", "..", "x"]), under(&["CON.txt"]), under(&["a:b"]), under(&["x."])] {
+        for bad in [
+            under(&["..", "x"]),
+            outside,
+            root.clone(),
+            under(&["a", "..", "..", "x"]),
+            under(&["CON.txt"]),
+            under(&["a:b"]),
+            under(&["x."]),
+        ] {
             assert!(inside(&root, &bad).is_err(), "{}", bad.display());
         }
     }
@@ -338,7 +391,12 @@ mod tests {
         std::fs::create_dir_all(&elsewhere).unwrap();
         let link = root.join("APM");
         #[cfg(windows)] // a junction: no privilege needed, unlike a symbolic link
-        let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&elsewhere).output().is_ok_and(|o| o.status.success());
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(&link)
+            .arg(&elsewhere)
+            .output()
+            .is_ok_and(|o| o.status.success());
         #[cfg(unix)]
         let made = std::os::unix::fs::symlink(&elsewhere, &link).is_ok();
         assert!(made, "link made");
@@ -360,7 +418,11 @@ mod tests {
         std::fs::write(dir.join("a.bin.part"), b"someone's").unwrap();
         assert!(save_replacing(&f, b"new").unwrap());
         assert_eq!(std::fs::read(&f).unwrap(), b"new");
-        assert_eq!(std::fs::read(dir.join("a.bin.part")).unwrap(), b"someone's", "a file of that name is left alone");
+        assert_eq!(
+            std::fs::read(dir.join("a.bin.part")).unwrap(),
+            b"someone's",
+            "a file of that name is left alone"
+        );
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temporary file left");
         assert!(save_new(&dir.join("b.bin"), b"b").unwrap());
         let _ = std::fs::remove_dir_all(&dir);

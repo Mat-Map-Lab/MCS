@@ -19,6 +19,7 @@ import type {
   FirmwareRelease,
   FirmwareVehicle,
   FtpEntryKind,
+  VehicleLog,
   GraphRequest,
   InspectorKey,
   JoystickConfig,
@@ -228,6 +229,15 @@ export const api = {
   ftpCrc: (at: FtpAt, path: string) => call("ftp_crc", { ...at, path }),
   /** Stop the running transfer. */
   ftpCancel: () => call("ftp_cancel"),
+
+  // DATA > Log Playback and REVIEW, "Download via MAVLink": the vehicle's onboard logs over MAVLink's
+  // log messages, on link `link` (`LinkStatus.link`); one transfer at a time, disarmed only.
+  vehicleLogs: (sysid: number, link: number) => call("vehicle_logs", { sysid, link }),
+  /** Save `log` (as listed) in the vehicle's folder inside `dir` (null: the default logs folder);
+   *  resolves to the file. Reports `vehicle-log-progress`. */
+  vehicleLogDownload: (sysid: number, link: number, log: VehicleLog, dir: string | null) => call("vehicle_log_download", { sysid, link, log, dir }),
+  /** Stop the list or download running. */
+  vehicleLogsCancel: () => call("vehicle_logs_cancel"),
 
   // VEHICLE > Install Firmware (src-tauri/src/firmware.rs): one update at a time, polled by the page.
   /** What a firmware file (.apj / .px4) is for. */

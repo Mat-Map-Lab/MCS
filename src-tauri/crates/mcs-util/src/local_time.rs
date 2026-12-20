@@ -53,6 +53,47 @@ pub fn now() -> LocalTime {
     }
 }
 
+/// A Unix time (seconds) in the PC's time zone, with the daylight saving of that date (UTC off
+/// Windows).
+pub fn from_unix_local(secs: u64) -> LocalTime {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::SYSTEMTIME;
+        use windows_sys::Win32::System::Time::SystemTimeToTzSpecificLocalTime;
+        let u = from_unix_utc(secs);
+        let utc = SYSTEMTIME {
+            wYear: u.year,
+            wMonth: u.month.into(),
+            wDayOfWeek: 0,
+            wDay: u.day.into(),
+            wHour: u.hour.into(),
+            wMinute: u.minute.into(),
+            wSecond: u.second.into(),
+            wMilliseconds: 0,
+        };
+        // SAFETY: a null time zone is the PC's own; the call only fills in `t`.
+        let (ok, t) = unsafe {
+            let mut t: SYSTEMTIME = std::mem::zeroed();
+            (SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut t), t)
+        };
+        if ok == 0 {
+            return u;
+        }
+        LocalTime {
+            year: t.wYear,
+            month: t.wMonth as u8,
+            day: t.wDay as u8,
+            hour: t.wHour as u8,
+            minute: t.wMinute as u8,
+            second: t.wSecond as u8,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        from_unix_utc(secs)
+    }
+}
+
 /// A Unix time (seconds) as a UTC calendar date and time.
 pub fn from_unix_utc(secs: u64) -> LocalTime {
     let days = (secs / 86_400) as i64;
