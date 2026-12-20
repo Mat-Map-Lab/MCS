@@ -794,7 +794,7 @@ export function PlanMapPanel() {
             {(mode === "mission" || mode === "rally" || mode === "survey" || mode === "gcs") && (
               <ToolButton
                 icon={mode === "mission" ? <IconWaypoint /> : mode === "rally" ? <IconRally /> : mode === "gcs" ? <IconAntenna /> : <IconSurvey />}
-                label={mode === "mission" ? "Waypoint" : mode === "rally" ? "Rally point" : mode === "gcs" ? "Ground station" : "Survey area"}
+                label={mode === "mission" ? "Waypoint" : mode === "rally" ? "Rally point" : mode === "gcs" ? "GCS" : "Survey area"}
                 active={clickAdds && !areaTool}
                 onClick={() => pickAddTool(clickAdds && !areaTool ? null : undefined)}
                 title={`${mode === "mission" ? "Waypoint tool: a click on the map adds a waypoint at the end of the mission" : mode === "rally" ? "Rally point tool: a click on the map adds a rally point" : mode === "gcs" ? "Ground station tool: a click on the map adds another crew's ground station (Antenna LOS); drag one to move it" : "Survey area tool: click the map for each corner, then Finish; a click on an area selects it"}. Click again to put it down.`}
