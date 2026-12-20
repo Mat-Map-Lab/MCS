@@ -71,11 +71,13 @@ export interface LogsResult {
   failed: string[];
 }
 
-/** Download `logs` of the list shown, one after the other. */
+/** Download `logs` of the list shown, one after the other (none if it is another vehicle's or link's
+ * list). */
 export async function downloadLogs(logs: VehicleLog[]): Promise<LogsResult> {
   const r: LogsResult = { saved: [], failed: [] };
-  const { sysid, link, transfer, listing } = vehicleLogsStore.get();
-  if (sysid === null || link === null || transfer || listing) return r;
+  const cur = vehicleLogsStore.get();
+  const { sysid, link, transfer, listing } = cur;
+  if (sysid === null || link === null || transfer || listing || !isCurrent(cur)) return r;
   stopped = false;
   try {
     for (const [i, log] of logs.entries()) {

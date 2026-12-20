@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, useStoreValue } from "../core/store";
-import { linkStore, vehicleStore } from "../core/telemetry";
+import { linkStore, selectedSysidStore, vehicleStore } from "../core/telemetry";
 import { logName } from "../core/tlog";
 import type { VehicleLog } from "../core/types";
 import { toast } from "../shell/toast";
@@ -61,14 +61,22 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
   const busy = s.listing || !!t;
   const logs = s.logs ?? [];
   const chosen = logs.filter((l) => ticked.includes(l.id));
+  const sysid = useStore(selectedSysidStore);
+  const link = useStoreValue(linkStore, (l) => l.link);
 
   useEffect(() => {
     const before = doc.activeElement as HTMLElement | null;
     box.current?.focus();
-    const now = vehicleLogsStore.get();
-    if (!now.transfer && !isCurrent(now)) void listLogs();
     return () => before?.focus?.();
   }, [doc]);
+
+  // On opening, and when another vehicle or link is chosen meanwhile (not during a download).
+  useEffect(() => {
+    const now = vehicleLogsStore.get();
+    if (now.transfer || isCurrent(now)) return;
+    setTicked([]);
+    if (!blocked) void listLogs();
+  }, [sysid, link, blocked]);
 
   const toggle = (id: number) => setTicked((x) => (x.includes(id) ? x.filter((i) => i !== id) : [...x, id]));
   const download = async () => {
@@ -93,6 +101,14 @@ function VehicleLogsDialog({ doc, blocked, onClose }: { doc: Document; blocked: 
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === "Escape") onClose();
+          // Tab and Shift+Tab go round the window, never to the app behind it.
+          if (e.key === "Tab") {
+            const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("input:not(:disabled), button:not(:disabled)")];
+            const i = stops.indexOf(e.target as HTMLElement);
+            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : i === stops.length - 1 ? 0 : i + 1;
+            e.preventDefault();
+            stops[next]?.focus();
+          }
         }}
       >
         <div className="modal-head vehicle-logs-head">

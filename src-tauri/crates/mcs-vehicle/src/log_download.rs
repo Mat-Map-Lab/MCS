@@ -48,8 +48,8 @@ const WINDOW_START: f32 = 4.0;
 const WINDOW_MAX: f32 = 64.0;
 /// Packets asked for one by one before looking again at which way is quicker.
 const FILL_MAX: usize = 256;
-/// The log ends before its listed size only if the vehicle says so this many times (ArduPilot
-/// answers a failed read as it does the end).
+/// An end before the listed size is asked about this many times before the download fails: a log
+/// only grows, so it is a read that failed on the vehicle (ArduPilot answers one as it does the end).
 const EARLY_END_TRIES: u32 = 3;
 /// Times before this (2010-01-01) come from a clock that was never set.
 const TIME_VALID: u32 = 1_262_304_000;
@@ -120,9 +120,14 @@ impl<'a> LogDownload<'a> {
         Ok(d)
     }
 
+    /// Whether Cancel was pressed.
+    pub fn cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
+    }
+
     /// Err when it must stop: cancelled, armed, link gone.
     fn check(&mut self) -> Result<(), String> {
-        if self.cancel.load(Ordering::Relaxed) {
+        if self.cancelled() {
             return Err("cancelled".into());
         }
         if self.checked.elapsed() >= SLICE {
@@ -251,6 +256,10 @@ impl<'a> LogDownload<'a> {
             }
         }
         t.out.flush().map_err(|e| e.to_string())?;
+        // A cancel while the last packet came.
+        if self.cancelled() {
+            return Err("cancelled".into());
+        }
         (t.progress)(t.cover.bytes, t.cover.bytes);
         Ok(t.cover.bytes)
     }
@@ -281,7 +290,8 @@ impl<'a> LogDownload<'a> {
                 }
             }
             deadline = now + IDLE;
-            if end || d.ofs.saturating_add(CHUNK) >= to {
+            // Packets that bring nothing new don't keep it going past STALL.
+            if end || d.ofs.saturating_add(CHUNK) >= to || t.last_new.elapsed() >= STALL {
                 break;
             }
         }
@@ -481,7 +491,13 @@ impl<'a, W: Write + Seek> Transfer<'a, W> {
         }
         if end >= self.cover.high && self.eof.is_none() {
             self.early_end = (end, if self.early_end.0 == end { self.early_end.1 + 1 } else { 1 });
-            if end >= self.log.size || self.early_end.1 >= EARLY_END_TRIES {
+            if end < self.log.size && self.early_end.1 >= EARLY_END_TRIES {
+                return Err(format!(
+                    "the vehicle couldn't read its log past {end} of {} bytes (a damaged file or SD card?)",
+                    self.log.size
+                ));
+            }
+            if end >= self.log.size {
                 self.eof = Some(end);
                 // Packets can be lost between the last one heard and an end that brought no data.
                 self.cover.up_to(end);

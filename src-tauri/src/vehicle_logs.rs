@@ -75,19 +75,22 @@ pub(crate) async fn vehicle_log_download<R: Runtime>(
         let extension = if hub.firmware_of(sysid) == Firmware::Px4 { "ulg" } else { "bin" };
         let part = free_path(&folder, &name, "part");
         let started = std::time::Instant::now();
-        let saved = std::fs::File::create_new(&part)
-            .map_err(|e| format!("{}: {e}", part.display()))
-            .and_then(|file| {
-                let mut out = BufWriter::with_capacity(256 * 1024, file);
-                let n = logs.download(&log, &mut out, &|done, total| {
-                    crate::emit_ui(&app, VehicleLogProgress { id: log.id, done, total })
-                })?;
-                out.into_inner().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
-                let dest = free_path(&folder, &name, extension);
-                std::fs::rename(&part, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-                log::info!("downloaded an onboard log over MAVLink: {n} bytes in {:.1} s", started.elapsed().as_secs_f32());
-                Ok(dest.display().to_string())
-            });
+        // Only a file this call created is removed if it fails.
+        let file = std::fs::File::create_new(&part).map_err(|e| format!("{}: {e}", part.display()))?;
+        let saved = (|| {
+            let mut out = BufWriter::with_capacity(256 * 1024, file);
+            let n = logs.download(&log, &mut out, &|done, total| {
+                crate::emit_ui(&app, VehicleLogProgress { id: log.id, done, total })
+            })?;
+            out.into_inner().map_err(|e| e.to_string())?.sync_all().map_err(|e| e.to_string())?;
+            if logs.cancelled() {
+                return Err("cancelled".to_string());
+            }
+            let dest = free_path(&folder, &name, extension);
+            std::fs::rename(&part, &dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+            log::info!("downloaded an onboard log over MAVLink: {n} bytes in {:.1} s", started.elapsed().as_secs_f32());
+            Ok(dest.display().to_string())
+        })();
         if saved.is_err() {
             let _ = std::fs::remove_file(&part);
         }

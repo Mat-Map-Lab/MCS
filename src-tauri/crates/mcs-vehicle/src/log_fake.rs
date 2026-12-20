@@ -21,6 +21,8 @@ pub struct FakeLogs {
     pub px4: bool,
     /// What each request for data costs the vehicle before it sends (its look at the card).
     pub request_delay: std::time::Duration,
+    /// Bytes listed beyond each log's own, as when the vehicle can't read the end of a file.
+    pub listed_extra: usize,
     /// Requests for data taken (not those dropped while sending).
     pub requests: usize,
     /// Being sent: log index, offset, bytes left of the request.
@@ -62,7 +64,7 @@ impl FakeLogs {
                 let numbered = self.logs.iter().enumerate().map(|(i, l)| (i + first, l));
                 numbered
                     .filter(|(id, _)| wanted.contains(id))
-                    .map(|(id, l)| entry(id, l.data.len(), l.time_utc))
+                    .map(|(id, l)| entry(id, l.data.len() + self.listed_extra, l.time_utc))
                     .collect()
             }
             MavMessage::LOG_REQUEST_DATA(r) if !self.busy() => {

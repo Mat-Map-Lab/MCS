@@ -196,6 +196,20 @@ fn a_lost_end_is_found() {
 }
 
 #[test]
+fn a_log_that_ends_before_its_listed_size_fails() {
+    // The vehicle lists 1000 bytes more than it can read: never saved as a whole log.
+    let mut logs = fake(&[20_000]);
+    logs.listed_extra = 1000;
+    let rig = start(logs, |_, _| false);
+    let cancel = AtomicBool::new(false);
+    let mut d = rig.open(&cancel).unwrap();
+    let log = d.list().unwrap()[0];
+    assert_eq!(log.size, 21_000);
+    let err = d.download(&log, &mut Cursor::new(Vec::new()), &|_, _| ()).unwrap_err();
+    assert!(err.contains("20000 of 21000"), "{err}");
+}
+
+#[test]
 fn px4_numbers_from_0_and_is_silent_past_the_end() {
     let mut logs = fake(&[9_000, 12_345]);
     logs.px4 = true;

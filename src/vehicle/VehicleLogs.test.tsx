@@ -111,3 +111,22 @@ it("a download goes on with the window closed, shows on the other page, and Canc
   await waitFor(() => expect((dialog().getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true));
   expect(sent("vehicle_log_download")).toHaveLength(1);
 });
+
+it("lists again when another vehicle is chosen with the window open, and Tab stays in it", async () => {
+  await start("tlog");
+  fireEvent.click(button());
+  const one = (await dialog().findByRole("checkbox", { name: "Log 1" })) as HTMLInputElement;
+  fireEvent.click(one);
+  // A second vehicle on the link, then chosen.
+  await act(() => app.sendTelemetry([vehicle({ armed: false }), vehicle({ sysid: 2, armed: false })]));
+  await act(() => app.telemetry.selectedSysidStore.set(2));
+  await waitFor(() => expect(sent("vehicle_logs").map((c) => c.args.sysid)).toEqual([1, 2]));
+  expect(((await dialog().findByRole("checkbox", { name: "Log 1" })) as HTMLInputElement).checked).toBe(false);
+
+  const close = dialog().getByRole("button", { name: "Close" });
+  close.focus();
+  fireEvent.keyDown(close, { key: "Tab" });
+  expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(true);
+  fireEvent.keyDown(document.activeElement!, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(close);
+});
