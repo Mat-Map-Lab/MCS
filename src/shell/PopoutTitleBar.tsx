@@ -6,6 +6,8 @@
 import { useContext, useEffect, useState } from "react";
 import type { DockviewApi } from "dockview-react";
 import { api as rust } from "../core/api";
+// Bundled by Vite (a plain "/app-icon.svg" exists only on the dev server).
+import appIcon from "../../app-icon.svg";
 import { WorkspaceContext } from "./GroupActions";
 import { setOnTop, useOnTop } from "./onTop";
 import { groupsIn, returnToMcs } from "./windowing";
@@ -69,7 +71,7 @@ export function PopoutTitleBar({ win, dock }: { win: Window; dock: DockviewApi }
         if (!(e.target as HTMLElement).closest("button")) act("toggleMaximize");
       }}
     >
-      <img className="popout-titlebar-icon" src="/app-icon.svg" alt="" draggable={false} />
+      <img className="popout-titlebar-icon" src={appIcon} alt="" draggable={false} />
       <span className="popout-titlebar-title">{title}</span>
       <div className="popout-titlebar-actions group-actions">
         <button
