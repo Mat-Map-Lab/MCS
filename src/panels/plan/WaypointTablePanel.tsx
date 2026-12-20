@@ -15,6 +15,7 @@ import { MissionButtons } from "./MissionButtons";
 import { EditButtons, MissionSummary, PlanFor } from "./MissionStatus";
 import { PlanModeSwitch } from "./PlanModeSwitch";
 import { OverlayListPanel } from "./OverlayListPanel";
+import { lazyRetry } from "../../core/lazyRetry";
 import { SurveyPanel } from "./SurveyPanel";
 import { convertSurvey, selectSurvey, updateSurvey } from "../../mission/surveyStore";
 import { PHONE, PLANNER, WEB } from "../../core/platform";
@@ -96,6 +97,8 @@ import {
   rallyStore,
   withCreationDefaults,
 } from "../../mission/planStore";
+/** GCS mode (ground stations for Antenna LOS): loaded when first shown, not at startup. */
+const GcsPanel = lazyRetry(() => import("./GcsPanel").then((m) => m.GcsPanel), <div className="panel-empty">Loading…</div>).component;
 
 const SLOTS = [1, 2, 3, 4] as const;
 /** Columns MCS fills in itself (a fence polygon's corner count): shown, not editable. */
@@ -427,13 +430,13 @@ function hiddenValues(item: MissionItem, visible: Set<string>, fields: FieldDef[
  *  file and editing controls and a summary, the overlay list, or the surveys. */
 export function WaypointTablePanel() {
   const mode = usePlanMode();
-  return mode === "overlay" ? <OverlayListPanel /> : mode === "survey" ? <SurveyPanel /> : <ListTable />;
+  return mode === "overlay" ? <OverlayListPanel /> : mode === "survey" ? <SurveyPanel /> : mode === "gcs" ? <GcsPanel /> : <ListTable />;
 }
 
 function ListTable() {
   // The list being edited: mission, fence or rally points (PlanModeSwitch).
   const plan = useThrottledStore(activePlanStore, 50);
-  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" here (see WaypointTablePanel)
+  const mode = usePlanMode() as MissionKind; // never "overlay" / "survey" / "gcs" here (see WaypointTablePanel)
   const isMission = mode === "mission";
   const isFence = mode === "fence";
   /** Altitude and frame columns: the mission and rally points have them, fence points don't. */

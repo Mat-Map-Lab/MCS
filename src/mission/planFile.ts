@@ -1,7 +1,7 @@
 // The plan as one .mission file (crates/mcs-mission/src/missionfile.rs): the mission (with
-// home), the geofence, the rally points, the survey areas and the map overlays. Here: what such a
-// file holds, putting one into the editor, and the file the plan is linked to (opened from or
-// last saved to: Save writes there). The buttons are panels/plan/MissionButtons.tsx; the copy
+// home), the geofence, the rally points, the survey areas, the map overlays and the ground
+// stations (Antenna LOS). Here: what such a file holds, putting one into the editor, and the file
+// the plan is linked to (opened from or last saved to: Save writes there). The buttons are panels/plan/MissionButtons.tsx; the copy
 // kept across restarts is mission/planAutosave.ts.
 import { api } from "../core/api";
 import { vehicleStore } from "../core/telemetry";
@@ -10,6 +10,7 @@ import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
 import type { ExportFormat, LockAttr, MissionItem, MissionKind, PlanFile, PlanRow, QgcFamily } from "../core/types";
 import { COPTER, PLANE, ROVER } from "./catalog";
+import { gcsStore } from "./gcs";
 import { overlayStore } from "./overlays";
 import { KINDS, currentFamily, docStore, markSavedAt, planMetaStore, requestPlanFit, restoreDoc, savePoint, toMission } from "./planStore";
 
@@ -25,7 +26,13 @@ export const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
 
 // ---------------------------------------------------------------- the plan as a file
 /** What the editor keeps with a row, without its UI-only ids (uid, poly). */
-function toRow({ uid: _uid, poly: _poly, locks, survey, ...it }: MissionItem & { uid?: number; poly?: number; locks?: readonly LockAttr[]; survey?: number }): PlanRow {
+function toRow({
+  uid: _uid,
+  poly: _poly,
+  locks,
+  survey,
+  ...it
+}: MissionItem & { uid?: number; poly?: number; locks?: readonly LockAttr[]; survey?: number }): PlanRow {
   return { ...it, ...(locks?.length ? { locks: [...locks] } : {}), ...(survey !== undefined ? { survey } : {}) };
 }
 
@@ -54,18 +61,20 @@ export function toPlanFile(): PlanFile {
     rally: docStore("rally").get().items.map(toRow),
     surveys: m.surveys ?? [],
     overlays: overlayStore.get(),
+    gcs: gcsStore.get(),
   };
 }
 
 /** Put a plan into the editor, none of its lists marked changed. `history`: "keep" for a file
  *  the user opened (undo takes each list back), "clear" for the plan kept from the last run.
- *  `only` picks which lists to replace (all by default); the overlays are replaced with the
- *  mission's. */
+ *  `only` picks which lists to replace (all by default); the overlays and ground stations are
+ *  replaced with the mission's. */
 export function applyPlanFile(p: PlanFile, history: "clear" | "keep", only: (k: MissionKind) => boolean = () => true) {
   generation++;
   if (only("mission")) {
     restoreDoc("mission", p.home, p.mission, p.surveys, history);
     overlayStore.set(p.overlays);
+    gcsStore.set(p.gcs);
   }
   planMetaStore.set({ name: p.name, notes: p.notes });
   if (only("fence")) restoreDoc("fence", null, p.fence, undefined, history);
