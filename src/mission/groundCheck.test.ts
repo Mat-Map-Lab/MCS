@@ -87,9 +87,10 @@ describe("groundMarksOf", () => {
       new Map(),
       opts,
     );
-    expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999 })]);
+    // `above`: how high the path is there (the 3D Flight Map puts the mark on it): 0 at an impact.
+    expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999, above: 0 })]);
     expect(marks.get(0)![0].text).toContain("12 m below");
-    expect(marks.get(1)![0]).toMatchObject({ level: "warn" });
+    expect(marks.get(1)![0]).toMatchObject({ level: "warn", above: 10 });
     expect(marks.get(1)![0].text).toContain("120 m along it");
     expect(groundMarksOf(items, PLANE, new Map([[0, leg(31)]]), new Map(), opts).size).toBe(0);
   });

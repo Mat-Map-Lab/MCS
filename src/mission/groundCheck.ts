@@ -36,6 +36,9 @@ export interface GroundMark {
   kind: "leg" | "loiter";
   lat?: number;
   lon?: number;
+  /** How high the flown path is above the ground there (m; 0 at a point of impact): the 3D Flight
+   *  Map puts the mark on the path (map3d/groundMarks3d.ts). */
+  above?: number;
   /** A leg mark: where its leg starts, so it goes on that leg only (a row's legs after a DO_JUMP
    *  end at the same waypoint; graphs.routeMarks). */
   start?: { lat: number; lon: number };
@@ -94,7 +97,16 @@ export function groundMarksOf(
     const where = (p: Impact) => at?.(p) ?? `${fmt("dist", p.at)} along it`;
     const towers = " (towers and wires aren't checked)";
     if (c.m >= 0)
-      return [{ level: "warn", text: `${flown}, ${leg} comes within ${fmt("alt", c.m)} of ${surface} ${where(c)}${towers}.`, kind, lat: c.lat, lon: c.lon }];
+      return [
+        {
+          level: "warn",
+          text: `${flown}, ${leg} comes within ${fmt("alt", c.m)} of ${surface} ${where(c)}${towers}.`,
+          kind,
+          lat: c.lat,
+          lon: c.lon,
+          above: c.m,
+        },
+      ];
     const impacts = c.impacts?.length ? c.impacts : [c];
     return impacts.map((p, n) => ({
       level: "danger" as const,
@@ -102,6 +114,7 @@ export function groundMarksOf(
       kind,
       lat: p.lat,
       lon: p.lon,
+      above: 0,
     }));
   };
   /** The leg *to* a waypoint (a DO_JUMP's: the jump, `leg` naming it): how close a straight leg

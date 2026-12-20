@@ -11,7 +11,13 @@ import type { GroundMark } from "../../mission/groundCheck";
  *  draggable by its middle. */
 const AT_WAYPOINT_M = 25;
 /** Where the badge sits from the waypoint's center (px): its top-right corner. */
-const BADGE_OFFSET: [number, number] = [13, -13];
+export const BADGE_OFFSET: [number, number] = [13, -13];
+
+/** `lat`, `lon` is at one of `items`' waypoints (AT_WAYPOINT_M; 0, 0: no position). */
+export function atWaypoint(lat: number, lon: number, items: readonly { x: number; y: number }[]): boolean {
+  const cos = Math.cos((lat * Math.PI) / 180);
+  return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
+}
 
 export class GroundMarkers {
   private markers: Marker[] = [];
@@ -34,14 +40,10 @@ export class GroundMarkers {
   /** Shows `marks` (by item index, in `items`' mission: its items, from the same snapshot, for
    *  their uids and where the waypoints are); `row` names an item as the table numbers it. */
   set(marks: ReadonlyMap<number, readonly GroundMark[]>, items: readonly { uid: number; x: number; y: number }[], row: (index: number) => string) {
-    const atWaypoint = (lat: number, lon: number) => {
-      const cos = Math.cos((lat * Math.PI) / 180);
-      return items.some((it) => (it.x !== 0 || it.y !== 0) && Math.hypot(it.x - lat, (it.y - lon) * cos) * 111_320 <= AT_WAYPOINT_M);
-    };
     const shown = [...marks].flatMap(([index, ms]) =>
       ms
         .filter((m) => m.lat !== undefined && m.lon !== undefined)
-        .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!) })),
+        .map((m) => ({ index, uid: items[index]?.uid, ...m, lat: m.lat!, lon: m.lon!, badge: atWaypoint(m.lat!, m.lon!, items) })),
     );
     const key = JSON.stringify(shown.map((m) => [m.index, m.uid, m.level, m.lat, m.lon, m.badge, m.text, row(m.index)]));
     if (key === this.key) return;

@@ -146,6 +146,11 @@ export class Scene3d implements CustomLayerInterface {
    *  to onLosLabels every frame (null: behind the camera). */
   losLabels: Point3[] = [];
   onLosLabels: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The ground check's marks (groundMarks3d.ts): lon, lat and how high the path is above the
+   *  ground there (m), placed that high above the terrain drawn; their places on screen go to
+   *  onGroundMarks every frame (null: behind the camera, or the terrain there isn't loaded). */
+  groundMarks: Point3[] = [];
+  onGroundMarks: ((xy: ([number, number] | null)[]) => void) | null = null;
   /** What the Layers panel shows (the mission line, the trail, the KML at altitude). */
   showMission = true;
   showTrail = true;
@@ -223,6 +228,7 @@ export class Scene3d implements CustomLayerInterface {
     if (!map || !this.meshProg || !this.lineProg || !origin) {
       this.onAntennas?.(this.antennas.map(() => null));
       this.onLosLabels?.(this.losLabels.map(() => null));
+      this.onGroundMarks?.(this.groundMarks.map(() => null));
       return;
     }
     const ex = map.getTerrain()?.exaggeration ?? 1;
@@ -330,6 +336,19 @@ export class Scene3d implements CustomLayerInterface {
     if (this.onLosLabels) {
       const canvas = map.getCanvas();
       this.onLosLabels(this.losLabels.map((p) => project(mo, rel(...p), canvas.clientWidth, canvas.clientHeight)));
+    }
+    if (this.onGroundMarks) {
+      const canvas = map.getCanvas();
+      // On the terrain as drawn (queryTerrainElevation: already exaggerated), the path's height
+      // above it exaggerated too, so a mark sits on the line however tall the hills are drawn.
+      this.onGroundMarks(
+        this.groundMarks.map(([lon, lat, above]) => {
+          const ground = map.queryTerrainElevation([lon, lat]);
+          if (ground === null) return null;
+          const [x, y] = rel(lon, lat, 0);
+          return project(mo, [x, y, (ground + above * ex) * unit], canvas.clientWidth, canvas.clientHeight);
+        }),
+      );
     }
     if (this.showMarks) {
       const stalks: [number, number, number][][] = [];
