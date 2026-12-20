@@ -13,7 +13,7 @@
 // reuses the ground looked up): good for heights, but drawn as they are, a line seen from above
 // zigzags. Each point is drawn where it really is on its leg or circle (its distance along it).
 import type { MissionItem } from "../../core/types";
-import type { LoiterPath } from "../../mission/terrainLegs";
+import { type LoiterPath, curveId } from "../../mission/terrainLegs";
 import type { ProfilePoint, RouteLeg, RouteProfile } from "../../mission/profile";
 import { distanceM } from "../../core/fields";
 import { FRAME_TERRAIN, bearingDeg } from "../../mission/geo";
@@ -63,13 +63,10 @@ export function flownPath(
     const first = n;
     while (n < points.length && points[n].leg === li) n++;
     const own = points.slice(first, n).map((p) => exact(p, legs, loiters));
-    // A leg's middle sample tells two curves between the same ends apart (a copter's spline
-    // between the same two waypoints, curved by different neighbors).
-    const mid = leg.samples[leg.samples.length >> 1];
+    // curveId: a spline flown again between the same waypoints from another one before it curves
+    // another way.
     const key =
-      leg.loiter !== undefined
-        ? `loiter ${leg.loiter}`
-        : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon} ${mid ? `${mid.lat},${mid.lon}` : ""}`;
+      leg.loiter !== undefined ? `loiter ${leg.loiter}` : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon} ${curveId(leg.samples)}`;
     if (drawn.has(key)) {
       end();
       return;

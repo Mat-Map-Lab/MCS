@@ -283,6 +283,9 @@ describe("the Layers section", () => {
     expect(screen.getByText("None found, terrain not known for 25% of the path")).toBeTruthy();
     rerender(<AntennaLosSection {...props} vehicleCruise={20} obstructed={obstructed} unknown={0.004} />);
     expect(screen.getByText("2 stretches, ~1m00s in all; terrain not known for 1% of the path")).toBeTruthy();
+    // A Terrain-frame leg over unknown ground has no altitude: not in the check at all.
+    rerender(<AntennaLosSection {...props} partial />);
+    expect(screen.getByText("None found, altitude or terrain not known for part of the path")).toBeTruthy();
     rerender(<AntennaLosSection {...props} unknown={null} />);
     expect(screen.getByText("Not checked yet")).toBeTruthy();
   });

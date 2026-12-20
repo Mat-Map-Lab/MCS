@@ -14,6 +14,7 @@ import { dataDirStore } from "../../core/dataDir";
 import { getSetting, subscribeSetting, useSetting } from "../../core/settings";
 import { WEB } from "../../core/platform";
 import { useStore } from "../../core/store";
+import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
 import type { Home, LosResult, MissionItem, TerrainRange } from "../../core/types";
 import { PLANE, catalogStore, isPositional } from "../../mission/catalog";
@@ -112,12 +113,12 @@ function skyFor(fog: boolean) {
  *  line. A point whose height isn't known yet is left out, not drawn at a guessed height, and the
  *  line has a gap there (it doesn't join its neighbors directly): a terrain-frame point whose
  *  ground is unknown (`unknown`: ask again), or one above home while no home is known (the
- *  mission's, else the vehicle's: `vehicleHomeAlt`, m AMSL). */
+ *  mission's, else the vehicle's: `vehicleHomeAlt`, m AMSL). `partial`: some point was left out. */
 export async function missionPoints(
   home: MissionItem | null,
   items: MissionItem[],
   vehicleHomeAlt: number | null = null,
-): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean }> {
+): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean; partial: boolean }> {
   const homeAlt = home ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
@@ -137,6 +138,7 @@ export async function missionPoints(
     if (path[path.length - 1].length) path.push([]);
   };
   let unknown = false;
+  let partial = false;
   if (home && (home.x !== 0 || home.y !== 0)) add({ p: [home.y, home.x, home.z], label: "H", index: -1 });
   pos.forEach(({ it, index }, i) => {
     let alt: number | null = it.z;
@@ -147,10 +149,12 @@ export async function missionPoints(
       if (g === null) unknown = true;
       alt = g === null ? null : g + it.z;
     }
-    if (alt === null) gap();
-    else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
+    if (alt === null) {
+      partial = true;
+      gap();
+    } else add({ p: [it.y, it.x, alt], label: String(index + 1), index });
   });
-  return { marks, path: path.filter((l) => l.length), unknown };
+  return { marks, path: path.filter((l) => l.length), unknown, partial };
 }
 
 /** Draws the mission's points with `draw` (false: nowhere to draw, stop), again whenever a
@@ -159,7 +163,7 @@ export function followMission(
   home: MissionItem | null,
   items: MissionItem[],
   vehicleHomeAlt: number | null,
-  draw: (points: { marks: Mark[]; path: Point3[][] }) => boolean,
+  draw: (points: { marks: Mark[]; path: Point3[][]; partial: boolean }) => boolean,
 ): () => void {
   return retryWhile(async (live) => {
     const points = await missionPoints(home, items, vehicleHomeAlt);
@@ -337,6 +341,8 @@ function View3d({
 
   const vm = useStore(vehicleMissionStore);
   const selected = useStore(selectedSysidStore);
+  /** Bumped when the vehicle or link followed changes (VehicleFeed's reset). */
+  const [vehicleEpoch, setVehicleEpoch] = useState(0);
   const mission = vm && vm.sysid === selected ? vm.mission : null;
 
   // The map, the vehicle's motion and the per-frame camera.
@@ -470,6 +476,7 @@ function View3d({
       syncRate();
       scene.pose = null;
       setHasPose(false);
+      setVehicleEpoch((n) => n + 1);
       // The frame loop draws nothing without a pose: redraw now, or the last frame (the old
       // vehicle and trail) stays on the canvas.
       map.triggerRepaint();
@@ -739,14 +746,14 @@ function View3d({
   const generation = range?.generation;
   /** The line straight between the mission's points: while the route as flown can't be drawn
    *  (no home). */
-  const [straightPath, setStraightPath] = useState<Point3[][]>([]);
+  const [straight, setStraight] = useState<{ path: Point3[][]; partial: boolean }>({ path: [], partial: false });
   useEffect(
     () =>
-      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path }) => {
+      followMission(mission?.home ?? null, mission?.items ?? [], vehicleHomeAlt, ({ marks, path, partial }) => {
         if (!sceneRef.current) return false;
         sceneRef.current.mission = marks.map((m) => m.p);
         marksRef.current?.set(marks);
-        setStraightPath(path);
+        setStraight({ path, partial });
         return true;
       }),
     [mission, tileKey, vehicleHomeAlt, generation],
@@ -779,13 +786,21 @@ function View3d({
   const groundVersion = useGroundLookup(routePts);
   const slopeMin = family === PLANE ? (fallbacks.get("ALT_SLOPE_MIN") ?? ALT_SLOPE_MIN_DEFAULT) : null;
   const flown = useMemo(
-    () => (route ? flownPath(routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin), route.items, route.loiters, (n) => fallbacks.get(n)) : null),
+    () => {
+      if (!route) return null;
+      const profile = routeProfile(route.legs, route.legs[0].a.alt, groundAt, slopeMin);
+      return {
+        path: flownPath(profile, route.items, route.loiters, (n) => fallbacks.get(n)),
+        partial: profile.points.some((p) => p.alt === null),
+      };
+    },
     // `groundVersion`: more of the ground is known.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route, slopeMin, groundVersion],
   );
-  /** The mission's line as drawn (Antenna LOS checks it). */
-  const missionPath = flown ?? straightPath;
+  /** The mission's line as drawn (Antenna LOS checks it); `pathPartial`: parts of it are left out,
+   *  their altitude not known (a Terrain-frame leg over unknown ground). */
+  const { path: missionPath, partial: pathPartial } = flown ?? straight;
   useEffect(() => {
     if (!sceneRef.current) return;
     sceneRef.current.missionPath = missionPath;
@@ -829,11 +844,12 @@ function View3d({
   /** The line to the vehicle now from each ground station. */
   const [liveLos, setLiveLos] = useState<(LiveLos | null)[]>([]);
   // The mission path checked again only for another path (by value: followMission hands a new
-  // array each time terrain arrives), antenna, radio or terrain source (tileKey: another data
-  // folder or elevation source), while some terrain is downloading, and
+  // array each time terrain arrives), antenna, radio, data folder (tileKey) or terrain source
+  // (terrainKey: the datasets the maps read), while some terrain is downloading, and
   // when terrain arrives while some of it wasn't known (losRecheck). A check reads the ground
   // along hundreds of thousands of points: never per frame or per tile. The antenna's marker at its top.
   const pathKey = useMemo(() => JSON.stringify(missionPath), [missionPath]);
+  const terrainKey = datasetsFor(useStore(terrainStore), "maps").join();
   const losRecheck = useRef<(() => void) | null>(null);
   useEffect(() => {
     const scene = sceneRef.current;
@@ -881,9 +897,10 @@ function View3d({
       clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [antennaKey, radioKey, pathKey, mapInstance, tileKey]);
+  }, [antennaKey, radioKey, pathKey, mapInstance, tileKey, terrainKey]);
   useEffect(() => losRecheck.current?.(), [generation]);
-  // The line to the vehicle, checked every LIVE_LOS_MS at its latest position.
+  // The line to the vehicle, checked every LIVE_LOS_MS at its latest position; started over for
+  // another vehicle or link (vehicleEpoch), so an answer about the old one is never shown.
   useEffect(() => {
     setLiveLos([]);
     if (!antenna) return;
@@ -909,7 +926,10 @@ function View3d({
         setLiveLos(now);
         if (sceneRef.current) sceneRef.current.rayColors = now.map((s) => (!s || s.status === "unknown" ? null : LOS_RGBA[s.status]));
       } catch {
-        // The path's check says why (losError).
+        // The path's check says why (losError). Not left showing an old answer.
+        if (!live) return;
+        setLiveLos([]);
+        if (sceneRef.current) sceneRef.current.rayColors = [];
       } finally {
         busy = false;
       }
@@ -922,7 +942,7 @@ function View3d({
       if (sceneRef.current) sceneRef.current.rayColors = [];
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [antennaKey, radioKey]);
+  }, [antennaKey, radioKey, vehicleEpoch]);
   // Pick on map: Esc cancels; the cursor is a crosshair meanwhile.
   useEffect(() => {
     const map = mapRef.current;
@@ -1159,6 +1179,7 @@ function View3d({
                 obstructed={obstructed}
                 overlapped={overlapped}
                 unknown={losUnknown}
+                partial={pathPartial}
               />
             )}
           </LayersSection>

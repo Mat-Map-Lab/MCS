@@ -77,6 +77,27 @@ describe("the 3D route", () => {
       }
   });
 
+  it("draws a spline flown again another way, though both curves share their middle; the same one once", () => {
+    const line = (bend: number) => [0, 1, 2, 3, 4].map((k) => ({ lat: 40 + (k === 1 || k === 3 ? bend : 0), lon: -87 + k * 1e-3, s: k * 85 }));
+    const end = (lon: number) => ({ lat: 40, lon, alt: 300, frame: 0 });
+    const leg = (bend: number, s0: number) => ({ from: 0, to: 1, a: end(-87), b: end(-86.996), samples: line(bend), s0, sloped: true, slopeDrop: false });
+    const draw = (...bends: number[]) =>
+      flownPath(
+        routeProfile(
+          bends.map((b, i) => leg(b, i * 340)),
+          200,
+          flat,
+          null,
+        ),
+        [],
+        new Map(),
+        () => undefined,
+      ).flat();
+    const once = draw(1e-3).length;
+    expect(draw(1e-3, 1e-3)).toHaveLength(once);
+    expect(draw(1e-3, -1e-3).some((p) => p[1] < 39.9995)).toBe(true);
+  });
+
   it("draws a loiter circle at its altitude, once round", () => {
     // LOITER_UNLIM, radius 100 m (param3).
     const p = path([item(17, 0.02, 0, 300, { param3: 100 })]);
