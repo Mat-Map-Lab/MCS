@@ -23,7 +23,6 @@ function playing(over: Partial<PlaybackStatus> = {}): TlogState {
       epoch: 0,
       generation: 0,
       messages: 12345,
-      logOffset: 0,
       ...over,
     },
   };

@@ -20,6 +20,7 @@ pub mod link_stats;
 pub mod log_meta;
 pub mod mission;
 pub mod modes;
+pub mod open_log;
 pub mod param_meta;
 pub mod params;
 pub mod playback;

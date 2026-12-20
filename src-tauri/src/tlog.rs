@@ -174,7 +174,6 @@ mod tests {
                 ended: false,
                 epoch: 0,
                 generation: 0,
-                log_offset: 0.0,
                 messages: 10,
             }),
         }

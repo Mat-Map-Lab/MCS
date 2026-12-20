@@ -31,6 +31,7 @@ use crate::ftp;
 use crate::link::{LinkEvent, Played};
 use crate::mission::{self, Mission, MissionItem, MissionKind};
 use crate::modes::Firmware;
+use crate::open_log::OpenLog;
 use crate::params::{self, Param, ParamSet, ParamSource};
 use crate::sources::instance;
 use crate::tlog;
@@ -45,9 +46,10 @@ pub struct PlaybackStatus {
     /// Unix time in ms of the log's first message.
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub start_time: u64,
-    /// Seconds from the log's start to the moment shown.
+    /// Seconds from the log's time zero to the moment shown: LOG REVIEW's time axis (a .bin's
+    /// first record, a .tlog's first message).
     pub position: f64,
-    /// Seconds from the log's first message to its last.
+    /// Seconds from the log's time zero to its last message.
     pub duration: f64,
     pub playing: bool,
     /// 1 = as recorded.
@@ -59,9 +61,6 @@ pub struct PlaybackStatus {
     /// Goes up when the mission lists or parameters that apply change (a transfer in the log was
     /// passed, or a seek): read them again.
     pub generation: u32,
-    /// Seconds on the file's own clock at `position` 0 (LOG REVIEW's time axis): a DataFlash
-    /// log's playback begins at its first message made, after its first record; a .tlog's: 0.
-    pub log_offset: f64,
     /// Messages in the log.
     pub messages: u32,
 }
@@ -159,12 +158,7 @@ impl LogFile {
         let data = std::fs::read(path)?;
         if dataflash_playback::is_dataflash(path, &data) {
             let bin_error = match dataflash_playback::read_as_tlog(path, &data) {
-                Ok((tlog, origin)) => {
-                    return Ok(LogFile {
-                        origin_us: Some(origin),
-                        ..LogFile::from_bytes(path, tlog)
-                    });
-                }
+                Ok((tlog, origin)) => return Ok(LogFile::from_dataflash(path, tlog, origin)),
                 Err(e) => e,
             };
             // Named .bin but a telemetry log inside: played as one. Neither: the DataFlash error.
@@ -221,6 +215,15 @@ impl LogFile {
         }
     }
 
+    /// A DataFlash log turned into telemetry ([`crate::dataflash_playback`]): `origin_us`, the
+    /// time its first record was given, is the log's time zero.
+    pub fn from_dataflash(path: &Path, tlog: Vec<u8>, origin_us: u64) -> LogFile {
+        LogFile {
+            origin_us: Some(origin_us),
+            ..LogFile::from_bytes(path, tlog)
+        }
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
@@ -233,8 +236,10 @@ impl LogFile {
         self.entries.is_empty()
     }
 
-    fn start_us(&self) -> u64 {
-        self.entries.first().map_or(0, |e| e.time_us)
+    /// The log's time zero (µs): a DataFlash log's first record (its first message played comes
+    /// later), else the first message. Positions count from it, as LOG REVIEW's time axis does.
+    pub(crate) fn start_us(&self) -> u64 {
+        self.origin_us.unwrap_or_else(|| self.entries.first().map_or(0, |e| e.time_us))
     }
 
     fn end_us(&self) -> u64 {
@@ -549,7 +554,10 @@ struct Ctl {
 
 /// Plays one log (the link's stand-in while it is open). Dropping the [`crate::link::Link`] stops it.
 pub struct Player {
-    log: LogFile,
+    log: Arc<LogFile>,
+    /// The log opened from disk this plays, held while it plays so LOG REVIEW opening the same
+    /// file shares it ([`crate::open_log::open`]).
+    source: Option<Arc<OpenLog>>,
     ctl: Mutex<Ctl>,
     wake: Condvar,
     stop: AtomicBool,
@@ -581,13 +589,31 @@ pub enum LogClock {
 impl Player {
     /// Start playing `log` from its beginning, at the recorded pace; `on_event` gets its messages
     /// (and [`LinkEvent::Restart`] at each seek) on the player's thread.
-    pub fn start<F>(log: LogFile, on_event: F) -> io::Result<Arc<Player>>
+    pub fn start<F>(log: impl Into<Arc<LogFile>>, on_event: F) -> io::Result<Arc<Player>>
+    where
+        F: FnMut(LinkEvent) + Send + 'static,
+    {
+        Self::begin(log.into(), None, on_event)
+    }
+
+    /// Play a log opened from disk ([`OpenLog::playback`]: a .bin is converted here if it
+    /// wasn't yet), holding it while it plays.
+    pub fn play<F>(open: Arc<OpenLog>, on_event: F) -> io::Result<Arc<Player>>
+    where
+        F: FnMut(LinkEvent) + Send + 'static,
+    {
+        let log = open.playback().map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        Self::begin(log, Some(open), on_event)
+    }
+
+    fn begin<F>(log: Arc<LogFile>, source: Option<Arc<OpenLog>>, on_event: F) -> io::Result<Arc<Player>>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
         let start = log.start_us();
         let player = Arc::new(Player {
             log,
+            source,
             ctl: Mutex::new(Ctl {
                 playing: true,
                 speed: 1.0,
@@ -631,6 +657,11 @@ impl Player {
         self.log.path()
     }
 
+    /// The log opened from disk this plays (None: one given as an index, in tests).
+    pub fn source(&self) -> Option<&Arc<OpenLog>> {
+        self.source.as_ref()
+    }
+
     pub fn status(&self) -> PlaybackStatus {
         let c = self.ctl.lock().unwrap();
         let start = self.log.start_us();
@@ -644,7 +675,6 @@ impl Player {
             ended: c.ended,
             epoch: c.epoch,
             generation: c.generation,
-            log_offset: self.log.origin_us.map_or(0.0, |o| (start as f64 - o as f64) / 1e6),
             messages: self.log.len().min(u32::MAX as usize) as u32,
         }
     }

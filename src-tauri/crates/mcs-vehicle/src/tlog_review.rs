@@ -98,7 +98,8 @@ struct Group {
 }
 
 pub struct TlogReview {
-    log: LogFile,
+    /// Shared with the player when the same log plays ([`crate::open_log`]).
+    log: Arc<LogFile>,
     /// The vehicle the log is of: its system id and autopilot's component (the first vehicle
     /// heartbeat).
     vehicle: Option<(u8, u8)>,
@@ -137,7 +138,7 @@ fn place(lat_e7: i32, lon_e7: i32) -> Option<(f64, f64)> {
 impl TlogReview {
     pub fn open(path: &Path) -> Result<TlogReview, String> {
         let log = LogFile::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(Self::from_log(log))
+        Ok(Self::from_log(Arc::new(log)))
     }
 
     pub fn from_bytes(path: &Path, data: Vec<u8>) -> Result<TlogReview, String> {
@@ -145,10 +146,15 @@ impl TlogReview {
         if log.is_empty() {
             return Err("no MAVLink messages in this file (is it a .tlog?)".into());
         }
-        Ok(Self::from_log(log))
+        Ok(Self::from_log(Arc::new(log)))
     }
 
-    fn from_log(log: LogFile) -> TlogReview {
+    /// The log's index, as playback has it.
+    pub fn log_file(&self) -> &Arc<LogFile> {
+        &self.log
+    }
+
+    pub fn from_log(log: Arc<LogFile>) -> TlogReview {
         let mut vehicle = None;
         let mut firmware = Firmware::Unknown;
         let mut sources: BTreeMap<(u32, u8, u8), Vec<usize>> = BTreeMap::new();

@@ -1,13 +1,24 @@
-// The controls of the log playing, one set shared by DATA > Log Playback and the Log Graph tab
-// (logReview/PlaybackGraph.tsx), so both offer the same: back to the start, back 10 s, play /
-// pause, speed, the time, a bookmark of the moment shown, Stop, whether logic functions pause,
-// whether the HUD smooths the playback;
-// the bookmarks (click: play from there). Log Playback adds the position slider, with the
-// bookmarks marked on it; on the Log Graph the graph is the timeline.
+// The controls of the log playing, one set shared by DATA > Log Playback, the Log Graph tab
+// (logReview/PlaybackGraph.tsx) and REVIEW's graph, so all offer the same: back to the start,
+// back 10 s, play / pause, speed, the time, a bookmark of the moment shown, Stop, whether logic
+// functions pause, whether the HUD smooths the playback; the log's bookmarks (click: play from
+// there). Log Playback adds the position slider, with the bookmarks marked on it; on the Log
+// Graph and REVIEW the graph is the timeline, and a log not playing offers Play from here and
+// a bookmark of the moment clicked (TimelineControls).
 import { api } from "../../core/api";
 import { useSetting } from "../../core/settings";
-import { useStore } from "../../core/store";
-import { addBookmark, bookmarkStore, removeBookmark, seekPlayback, shownPosition } from "../../core/logBookmarks";
+import { useStore, useThrottledStore } from "../../core/store";
+import {
+  addBookmark,
+  addPlaybackBookmark,
+  bookmarkStore,
+  bookmarksOf,
+  playFrom,
+  playbackOf,
+  removeBookmark,
+  seekPlayback,
+  shownPosition,
+} from "../../core/openLog";
 import {
   PLAYBACK_SPEEDS,
   SKIP_BACK_S,
@@ -16,7 +27,9 @@ import {
   TLOG_SMOOTH_DEFAULT,
   TLOG_SMOOTH_KEY,
   formatDuration,
+  logName,
   setLogicPause,
+  tlogStore,
 } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
 import { toast } from "../../shell/toast";
@@ -67,7 +80,7 @@ export function PlaybackBar({ p, dragging = null }: { p: PlaybackStatus; draggin
       <span className="tlog-time" title="Position / length of the log">
         {formatDuration(position)} / {formatDuration(p.duration)}
       </span>
-      <button onClick={addBookmark} title="Bookmark the moment shown, to come back to it (kept until another log plays)">
+      <button onClick={addPlaybackBookmark} title="Bookmark the moment shown, to come back to it (kept while this log is open on REVIEW or playing)">
         + Bookmark
       </button>
       <button onClick={() => api.disconnect().catch(failed("Could not stop"))} title="Stop playing this log (as DISCONNECT does)">
@@ -90,9 +103,18 @@ export function PlaybackBar({ p, dragging = null }: { p: PlaybackStatus; draggin
   );
 }
 
-/** The bookmarks, in time order: click one to play from there, ✕ to remove it. */
-export function BookmarkList() {
-  const { list } = useStore(bookmarkStore);
+/** Go to a bookmark of log `path`: the player moves there if it has the log, else the log plays
+ *  from there (not while a vehicle is connected: `onShow` still shows the moment). */
+function goTo(path: string, time: number, onShow?: (t: number) => void) {
+  onShow?.(time);
+  const go = playbackOf(path) ? seekPlayback(time) : playFrom(path, time);
+  go.catch(failed(`Could not play ${logName(path)}`));
+}
+
+/** Log `path`'s bookmarks, in time order: click one to play from there, ✕ to remove it. */
+export function BookmarkList({ path, onShow }: { path: string; onShow?: (t: number) => void }) {
+  useStore(bookmarkStore);
+  const list = bookmarksOf(path);
   if (!list.length) return null;
   return (
     <div className="tlog-bookmarks" aria-label="Bookmarks">
@@ -100,11 +122,11 @@ export function BookmarkList() {
         <span key={b.n} className="tlog-bookmark">
           <button
             className="tlog-bookmark-go"
-            onClick={() => seek(b.position)}
-            title={`Play from bookmark ${b.n} (${formatDuration(b.position)})`}
-            aria-label={`Play from bookmark ${b.n} (${formatDuration(b.position)})`}
+            onClick={() => goTo(path, b.time, onShow)}
+            title={`Play from bookmark ${b.n} (${formatDuration(b.time)})`}
+            aria-label={`Play from bookmark ${b.n} (${formatDuration(b.time)})`}
           >
-            <b>{b.n}</b> {formatDuration(b.position)}
+            <b>{b.n}</b> {formatDuration(b.time)}
           </button>
           <button className="log-remove" onClick={() => removeBookmark(b.n)} title="Remove this bookmark" aria-label={`Remove bookmark ${b.n}`}>
             ✕
@@ -115,10 +137,11 @@ export function BookmarkList() {
   );
 }
 
-/** Marks on the position slider at each bookmark (click: play from there). Placed as a range
- *  input places its thumb: its centre travels from half a thumb in from each end. */
-export function SliderBookmarks({ duration }: { duration: number }) {
-  const { list } = useStore(bookmarkStore);
+/** Marks on the position slider at each bookmark of log `path` (click: play from there). Placed
+ *  as a range input places its thumb: its centre travels from half a thumb in from each end. */
+export function SliderBookmarks({ path, duration }: { path: string; duration: number }) {
+  useStore(bookmarkStore);
+  const list = bookmarksOf(path);
   if (!list.length || duration <= 0) return null;
   return (
     <div className="tlog-seek-marks">
@@ -126,14 +149,47 @@ export function SliderBookmarks({ duration }: { duration: number }) {
         <button
           key={b.n}
           className="tlog-seek-mark"
-          style={{ left: `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${Math.min(1, b.position / duration)})` }}
-          onClick={() => seek(b.position)}
-          title={`Bookmark ${b.n} (${formatDuration(b.position)}): play from here`}
+          style={{ left: `calc(var(--thumb) / 2 + (100% - var(--thumb)) * ${Math.min(1, b.time / duration)})` }}
+          onClick={() => seek(b.time)}
+          title={`Bookmark ${b.n} (${formatDuration(b.time)}): play from here`}
           aria-label={`Bookmark ${b.n}`}
         >
           {b.n}
         </button>
       ))}
     </div>
+  );
+}
+
+/** A graph used as log `path`'s timeline (the Log Graph tab, REVIEW): the playback controls while
+ *  the log plays; else Play from here and a bookmark, at `moment()` (the moment clicked on the
+ *  graph; null: none, Play starts at the beginning). Then the log's bookmarks. */
+export function TimelineControls({ path, moment, onShow }: { path: string; moment: () => number | null; onShow?: (t: number) => void }) {
+  const p = playbackOf(path, useThrottledStore(tlogStore, 100).playback);
+  const bookmark = () => {
+    const t = moment();
+    if (t === null) toast("Click the graph at the moment to bookmark");
+    else addBookmark(path, t);
+  };
+  return (
+    <>
+      {p ? (
+        <PlaybackBar p={p} />
+      ) : (
+        <div className="tlog-row">
+          <span className="muted">{logName(path)} isn&apos;t playing.</span>
+          <button
+            onClick={() => playFrom(path, moment() ?? 0).catch(failed(`Could not play ${logName(path)}`))}
+            title="Play this log from the moment clicked on the graph (from its start if none): every panel shows the recorded flight. Not while a vehicle is connected."
+          >
+            ▶ Play from here
+          </button>
+          <button onClick={bookmark} title="Bookmark the moment clicked on the graph, to play from it later (kept while this log is open on REVIEW or playing)">
+            + Bookmark
+          </button>
+        </div>
+      )}
+      <BookmarkList path={path} onShow={onShow} />
+    </>
   );
 }

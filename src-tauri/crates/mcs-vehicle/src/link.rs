@@ -21,7 +21,8 @@ use serde::{Deserialize, Serialize};
 
 use mcs_util::log_throttle::{LogThrottle, skipped_note};
 
-use crate::playback::{LogFile, Player};
+use crate::open_log::{self, OpenLog};
+use crate::playback::Player;
 
 /// Our system id on the MAVLink network unless the user picks another (SYSTEM > Settings >
 /// Connection). 255/190 is what Mission Planner uses, so vehicle parameters such as SYSID_MYGCS
@@ -209,16 +210,16 @@ impl Link {
     /// message sent (the MAVLink Inspector's GCS traffic). A [`LinkConfig::Tlog`] reads the log
     /// and plays it instead (`on_event` on the player's thread; nothing is sent): `log` if it was
     /// read already.
-    pub fn open<F>(config: LinkConfig, log: Option<LogFile>, on_event: F, on_sent: SentHook) -> io::Result<Link>
+    pub fn open<F>(config: LinkConfig, log: Option<Arc<OpenLog>>, on_event: F, on_sent: SentHook) -> io::Result<Link>
     where
         F: FnMut(LinkEvent) + Send + 'static,
     {
         if let LinkConfig::Tlog { path } = &config {
             let log = match log {
                 Some(log) => log,
-                None => LogFile::read(std::path::Path::new(path))?,
+                None => open_log::open(std::path::Path::new(path)).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?,
             };
-            let player = Player::start(log, on_event)?;
+            let player = Player::play(log, on_event)?;
             return Ok(Link {
                 transport: Transport::Playback(player),
                 config,

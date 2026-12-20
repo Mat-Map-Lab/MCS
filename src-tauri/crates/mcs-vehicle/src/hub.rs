@@ -24,8 +24,9 @@ use crate::inspector::Inspector;
 use crate::link::{Link, LinkConfig, LinkEvent};
 use crate::link_stats::{LinkStats, LinkStatsSnapshot};
 use crate::modes::{self, Firmware};
+use crate::open_log::{self, OpenLog};
 use crate::params;
-use crate::playback::{LogClock, LogFile, Player};
+use crate::playback::{LogClock, Player};
 use crate::reconnect::{self, Lost, Reconnect};
 use crate::relay::Relay;
 use crate::sources::Sources;
@@ -501,7 +502,9 @@ impl Hub {
         // can't be read changes nothing (other requests waiting go on as before).
         let seen = self.switches.load(Ordering::SeqCst);
         let log = match &config {
-            LinkConfig::Tlog { path } => Some(LogFile::read(Path::new(path)).map_err(|e| {
+            // The log REVIEW has open already is shared, not read again; a .bin's playback is made
+            // here (an error when it has nothing to play).
+            LinkConfig::Tlog { path } => Some(open_log::open(Path::new(path)).and_then(|l| l.playback().map(|_| l)).map_err(|e| {
                 log::warn!("could not open {}: {e}", config.describe());
                 format!("{}: {e}", config.describe())
             })?),
@@ -518,7 +521,7 @@ impl Hub {
     }
 
     /// Open a link (`switching` held, no link open); a log to play already read, or read here.
-    fn open(&self, config: LinkConfig, log: Option<LogFile>) -> Result<(), String> {
+    fn open(&self, config: LinkConfig, log: Option<Arc<OpenLog>>) -> Result<(), String> {
         let description = config.describe();
         let shared = self.shared.clone();
         let slot = self.link.clone();

@@ -6,6 +6,7 @@ import { api } from "../core/api";
 import { getSetting, setSetting } from "../core/settings";
 import { createStore } from "../core/store";
 import { logMessage } from "../core/telemetry";
+import { reviewLogStore } from "../core/openLog";
 import { loadLogPaused, logName } from "../core/tlog";
 import type { LogDocs, MetaSet, ReviewFit, ReviewSeries, ReviewSummary, TlogMatch } from "../core/types";
 
@@ -171,6 +172,7 @@ export async function openLog(path: string): Promise<void> {
     docsStore.set(null);
     fieldDocsStore.set(null);
     docStore.set({ summary, id: me, opening: null, error: null });
+    reviewLogStore.set(summary.path);
     if (summary.format === "bin")
       api
         .reviewFieldDocs()
@@ -216,6 +218,7 @@ export function closeLog() {
   seriesStore.set(new Map());
   docsStore.set(null);
   fieldDocsStore.set(null);
+  reviewLogStore.set(null);
   api.reviewClose(me).catch(() => {});
 }
 
