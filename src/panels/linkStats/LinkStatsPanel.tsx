@@ -11,6 +11,7 @@ import type { LinkSecond, LinkStatsSnapshot } from "../../core/types";
 import { niceTicks } from "../graph/graphs";
 import { useLineColors } from "../tuning/LivePlot";
 import { usePanelSetting } from "../instances";
+import { refitPopout } from "../../shell/popoutFit";
 import "./linkStats.css";
 
 const POLL_MS = 1000;
@@ -29,9 +30,25 @@ const SPANS = [60, 300, 600];
 const oneOf = <T,>(value: T, allowed: readonly T[], fallback: T): T => (allowed.includes(value) ? value : fallback);
 
 const EMPTY: LinkStatsSnapshot = {
-  epoch: 0, closed: false, countedMs: 0, rxBytes: 0, rxPackets: 0, lost: 0, txBytes: 0, txPackets: 0,
-  rxBytesPerSec: 0, rxPacketsPerSec: 0, txBytesPerSec: 0, txPacketsPerSec: 0,
-  quality: null, qualityTotal: null, maxGapMs: 0, silenceMs: null, radio: null, senders: [], history: [],
+  epoch: 0,
+  closed: false,
+  countedMs: 0,
+  rxBytes: 0,
+  rxPackets: 0,
+  lost: 0,
+  txBytes: 0,
+  txPackets: 0,
+  rxBytesPerSec: 0,
+  rxPacketsPerSec: 0,
+  txBytesPerSec: 0,
+  txPacketsPerSec: 0,
+  quality: null,
+  qualityTotal: null,
+  maxGapMs: 0,
+  silenceMs: null,
+  radio: null,
+  senders: [],
+  history: [],
 };
 
 export function bytesText(n: number): string {
@@ -97,7 +114,11 @@ const VIEWS: { id: LinkStatsView; label: string; tip: string }[] = [
 export function LinkStatsPanel() {
   const [snap, pollNow] = usePoll();
   const [storedView, setView] = usePanelSetting<LinkStatsView>("linkStats.view", "full");
-  const view = oneOf(storedView, VIEWS.map((v) => v.id), "full");
+  const view = oneOf(
+    storedView,
+    VIEWS.map((v) => v.id),
+    "full",
+  );
   const reset = async () => {
     try {
       // The counting shown: one that a new link replaced meanwhile isn't cleared.
@@ -107,15 +128,35 @@ export function LinkStatsPanel() {
     }
   };
   const compact = view === "compact";
+  // Full ⇄ Compact in a pop-out: the window takes the new layout's size.
+  const root = useRef<HTMLDivElement>(null);
+  const shownView = useRef(view);
+  useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    refitPopout(root.current);
+  }, [view]);
 
   return (
-    <div className={compact ? "linkstats compact" : "linkstats"}>
+    <div ref={root} className={compact ? "linkstats compact" : "linkstats"}>
       <HealthBar snap={snap} onReset={reset}>
         <div className="mode-switch linkstats-view" role="tablist" aria-label="Layout">
           {VIEWS.map((v) => (
-            <button key={v.id} role="tab" aria-selected={view === v.id} className={view === v.id ? "active" : undefined} title={v.tip} onClick={() => setView(v.id)}>
+            <button
+              key={v.id}
+              role="tab"
+              aria-selected={view === v.id}
+              className={view === v.id ? "active" : undefined}
+              title={v.tip}
+              onClick={() => setView(v.id)}
+            >
               {/* The hidden bold copy keeps the width when this one becomes active (bold). */}
-              <span className="size-stack"><span>{v.label}</span><span className="size-hidden" aria-hidden>{v.label}</span></span>
+              <span className="size-stack">
+                <span>{v.label}</span>
+                <span className="size-hidden" aria-hidden>
+                  {v.label}
+                </span>
+              </span>
             </button>
           ))}
         </div>
@@ -135,10 +176,14 @@ function HealthBar({ snap, onReset, children }: { snap: LinkStatsSnapshot; onRes
       <div className="linkstats-health-text">
         <div className="linkstats-health-word">{h.text}</div>
         {/* The title: the whole line, when a narrow panel cuts it. */}
-        <div className="muted small" title={counted}>{counted}</div>
+        <div className="muted small" title={counted}>
+          {counted}
+        </div>
       </div>
       {children}
-      <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={onReset}>Reset</button>
+      <button className="linkstats-reset" title="Start counting again (totals, longest gap and the graphs)" onClick={onReset}>
+        Reset
+      </button>
     </div>
   );
 }
@@ -153,7 +198,12 @@ function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
       <h4>Download</h4>
       <Stat label="Bytes/s" value={bytesText(snap.rxBytesPerSec)} />
       <Stat label="Packets/s" value={snap.rxPacketsPerSec.toFixed(0)} />
-      <Stat label="Lost" value={snap.lost.toLocaleString()} tip="Missed packets since counting started: gaps in each sender's MAVLink sequence numbers" warn={snap.lost > 0} />
+      <Stat
+        label="Lost"
+        value={snap.lost.toLocaleString()}
+        tip="Missed packets since counting started: gaps in each sender's MAVLink sequence numbers"
+        warn={snap.lost > 0}
+      />
       <Stat label="Quality" value={percentText(snap.quality)} tip="Packets received out of those sent, over the last 3 s" />
       <Stat label="Max gap" value={`${snap.maxGapMs} ms`} tip="The longest wait between two packets since counting started" />
       <Stat label="Last packet" value={lastPacketText(snap)} warn={(snap.silenceMs ?? 0) >= SILENT_MS} />
@@ -163,8 +213,18 @@ function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
       {r && (
         <>
           <h4 title={`RADIO_STATUS from the telemetry radio, ${(r.ageMs / 1000).toFixed(0)} s ago`}>Radio</h4>
-          <Stat label="Fade margin" value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`} tip="Signal over noise at the ground / at the vehicle" warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10} />
-          <Stat label="TX buffer" value={`${r.txbuf}%`} tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent" warn={r.txbuf < 50} />
+          <Stat
+            label="Fade margin"
+            value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`}
+            tip="Signal over noise at the ground / at the vehicle"
+            warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10}
+          />
+          <Stat
+            label="TX buffer"
+            value={`${r.txbuf}%`}
+            tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+            warn={r.txbuf < 50}
+          />
         </>
       )}
     </div>
@@ -175,7 +235,11 @@ function CompactStats({ snap }: { snap: LinkStatsSnapshot }) {
 function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
   const [storedTrend, setTrend] = usePanelSetting<TrendKind>("linkStats.trend", "quality");
   const [storedSpan, setSpan] = usePanelSetting<number>("linkStats.span", 300);
-  const trend = oneOf(storedTrend, TRENDS.map((t) => t.id), "quality");
+  const trend = oneOf(
+    storedTrend,
+    TRENDS.map((t) => t.id),
+    "quality",
+  );
   const span = oneOf(storedSpan, SPANS, 300);
   const r = snap.radio;
 
@@ -204,9 +268,23 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
           <section className="linkstats-card" title={`RADIO_STATUS from the telemetry radio, ${(r.ageMs / 1000).toFixed(0)} s ago`}>
             <h4>Radio</h4>
             <Stat label="Signal, ground" value={`${r.levels.rssi} / noise ${r.levels.noise}`} tip="The ground radio's RSSI and noise, raw 0-255 units" />
-            <Stat label="Signal, vehicle" value={`${r.levels.remrssi} / noise ${r.levels.remnoise}`} tip="The vehicle radio's RSSI and noise, raw 0-255 units" />
-            <Stat label="Fade margin" value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`} tip="Signal over noise at the ground / at the vehicle" warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10} />
-            <Stat label="TX buffer" value={`${r.txbuf}%`} tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent" warn={r.txbuf < 50} />
+            <Stat
+              label="Signal, vehicle"
+              value={`${r.levels.remrssi} / noise ${r.levels.remnoise}`}
+              tip="The vehicle radio's RSSI and noise, raw 0-255 units"
+            />
+            <Stat
+              label="Fade margin"
+              value={`${r.localSnrDb.toFixed(0)} / ${r.remoteSnrDb.toFixed(0)} dB`}
+              tip="Signal over noise at the ground / at the vehicle"
+              warn={Math.min(r.localSnrDb, r.remoteSnrDb) < 10}
+            />
+            <Stat
+              label="TX buffer"
+              value={`${r.txbuf}%`}
+              tip="Free space in the radio's transmit buffer: low means the air rate is too slow for what is sent"
+              warn={r.txbuf < 50}
+            />
             <Stat label="RX errors" value={r.rxerrors.toLocaleString()} />
             <Stat label="Corrected" value={r.fixed.toLocaleString()} tip="Packets the radio's error correction repaired" />
           </section>
@@ -215,11 +293,15 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
 
       <div className="linkstats-trend-bar">
         {TRENDS.map((t) => (
-          <button key={t.id} className={trend === t.id ? "active" : undefined} title={t.tip} onClick={() => setTrend(t.id)}>{t.label}</button>
+          <button key={t.id} className={trend === t.id ? "active" : undefined} title={t.tip} onClick={() => setTrend(t.id)}>
+            {t.label}
+          </button>
         ))}
         <span className="linkstats-spans">
           {SPANS.map((s) => (
-            <button key={s} className={span === s ? "active" : undefined} onClick={() => setSpan(s)}>{s / 60} min</button>
+            <button key={s} className={span === s ? "active" : undefined} onClick={() => setSpan(s)}>
+              {s / 60} min
+            </button>
           ))}
         </span>
       </div>
@@ -229,13 +311,20 @@ function FullStats({ snap }: { snap: LinkStatsSnapshot }) {
         <table className="linkstats-senders">
           <thead>
             <tr title="Each system / component on the link, with its own sequence numbers">
-              <th>Sender</th><th>Type</th><th>Packets</th><th>Lost</th><th>Quality</th><th>Pkt/s</th>
+              <th>Sender</th>
+              <th>Type</th>
+              <th>Packets</th>
+              <th>Lost</th>
+              <th>Quality</th>
+              <th>Pkt/s</th>
             </tr>
           </thead>
           <tbody>
             {snap.senders.map((s) => (
               <tr key={`${s.sysid}/${s.compid}`}>
-                <td>{s.sysid}/{s.compid}</td>
+                <td>
+                  {s.sysid}/{s.compid}
+                </td>
                 <td className="muted">{s.mavType ?? "–"}</td>
                 <td>{s.packets.toLocaleString()}</td>
                 <td className={s.lost ? "warn" : undefined}>{s.lost.toLocaleString()}</td>
@@ -267,7 +356,9 @@ function QualityRing({ value, level }: { value: number | null; level: string }) 
     <svg className={`linkstats-ring ${level}`} viewBox="0 0 56 56" aria-label="Link quality">
       <circle cx="28" cy="28" r={R} className="linkstats-ring-track" />
       <circle cx="28" cy="28" r={R} className="linkstats-ring-fill" strokeDasharray={`${C * part} ${C}`} transform="rotate(-90 28 28)" />
-      <text x="28" y="32" textAnchor="middle">{value === null ? "–" : `${Math.round(value)}%`}</text>
+      <text x="28" y="32" textAnchor="middle">
+        {value === null ? "–" : `${Math.round(value)}%`}
+      </text>
     </svg>
   );
 }
@@ -292,7 +383,10 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
         series: [
           { label: "Lost", color: "var(--danger)", bars: true, unit: "", values: history.map((h) => h.lost), format: (v) => `${v}` },
           {
-            label: "Received", color: colors[0], unit: "%", format: (v) => `${v.toFixed(1)}%`,
+            label: "Received",
+            color: colors[0],
+            unit: "%",
+            format: (v) => `${v.toFixed(1)}%`,
             values: history.map((h) => (h.rxPackets + h.lost ? (100 * h.rxPackets) / (h.rxPackets + h.lost) : null)),
           },
         ],
@@ -308,15 +402,36 @@ export function trendSeries(kind: TrendKind, history: LinkSecond[], colors: stri
     case "gaps":
       return {
         min: 0,
-        series: [{ label: "Longest gap", color: colors[3], bars: true, unit: "ms", values: history.map((h) => h.maxGapMs ?? (h.rxPackets ? 0 : null)), format: (v) => `${Math.round(v)} ms` }],
+        series: [
+          {
+            label: "Longest gap",
+            color: colors[3],
+            bars: true,
+            unit: "ms",
+            values: history.map((h) => h.maxGapMs ?? (h.rxPackets ? 0 : null)),
+            format: (v) => `${Math.round(v)} ms`,
+          },
+        ],
       };
     case "signal": {
       if (!history.some((h) => h.radio)) return { series: [], empty: "No telemetry radio report (RADIO_STATUS) in this time" };
       // No fixed floor: signal under the noise is below 0 dB.
       return {
         series: [
-          { label: "Ground", color: colors[0], unit: "dB", values: history.map((h) => (h.radio ? snr(h.radio.rssi, h.radio.noise) : null)), format: (v) => `${v.toFixed(0)} dB` },
-          { label: "Vehicle", color: colors[1], unit: "dB", values: history.map((h) => (h.radio ? snr(h.radio.remrssi, h.radio.remnoise) : null)), format: (v) => `${v.toFixed(0)} dB` },
+          {
+            label: "Ground",
+            color: colors[0],
+            unit: "dB",
+            values: history.map((h) => (h.radio ? snr(h.radio.rssi, h.radio.noise) : null)),
+            format: (v) => `${v.toFixed(0)} dB`,
+          },
+          {
+            label: "Vehicle",
+            color: colors[1],
+            unit: "dB",
+            values: history.map((h) => (h.radio ? snr(h.radio.remrssi, h.radio.remnoise) : null)),
+            format: (v) => `${v.toFixed(0)} dB`,
+          },
         ],
       };
     }
@@ -384,15 +499,28 @@ function Trend({ kind, history, span }: { kind: TrendKind; history: LinkSecond[]
       {empty ? (
         <div className="linkstats-empty muted">{empty}</div>
       ) : (
-        <svg className="linkstats-chart" viewBox={`0 0 ${W} ${H}`} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label={`${kind} trend`}>
+        <svg
+          className="linkstats-chart"
+          viewBox={`0 0 ${W} ${H}`}
+          onPointerMove={onMove}
+          onPointerLeave={() => setHover(null)}
+          role="img"
+          aria-label={`${kind} trend`}
+        >
           {ticks.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="linkstats-grid" />
-              <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="linkstats-tick">{kind === "throughput" ? bytesText(t) : t}</text>
+              <text x={PAD.left - 4} y={y(t) + 3} textAnchor="end" className="linkstats-tick">
+                {kind === "throughput" ? bytesText(t) : t}
+              </text>
             </g>
           ))}
-          <text x={PAD.left} y={H - 3} className="linkstats-tick">−{span / 60} min</text>
-          <text x={W - PAD.right} y={H - 3} textAnchor="end" className="linkstats-tick">now</text>
+          <text x={PAD.left} y={H - 3} className="linkstats-tick">
+            −{span / 60} min
+          </text>
+          <text x={W - PAD.right} y={H - 3} textAnchor="end" className="linkstats-tick">
+            now
+          </text>
           {barSeries.map((s) =>
             s.values.map((v, i) => {
               if (!v) return null;

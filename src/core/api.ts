@@ -9,6 +9,7 @@ import type {
   ServiceGroup,
   CanConnectOptions,
   CanParamOpcode,
+  PopoutWindowAction,
   CanParamValue,
   CanPassthroughKind,
   CanTransferKind,
@@ -123,6 +124,12 @@ export const api = {
   moveCursorBy: (dx: number, dy: number) => call("move_cursor_by", { dx, dy }),
   /** ⚙ > Inspect: the WebView's developer tools (dev builds only; rejects in a release build). */
   openDevtools: () => call("open_devtools"),
+  /** 📌 in a pop-out: keep that window (by its label, shell/onTop.ts) above the others, or stop. */
+  setPopoutOnTop: (label: string, on: boolean) => call("set_popout_on_top", { label, on }),
+  /** Size a pop-out's page area (physical px; kept on its monitor): shell/popoutFit.ts. */
+  resizePopout: (label: string, width: number, height: number) => call("resize_popout", { label, width, height }),
+  /** A pop-out's own title bar (shell/PopoutTitleBar.tsx): drag, minimize, maximize; resolves to whether it is maximized. */
+  popoutWindow: (label: string, action: PopoutWindowAction) => call("popout_window", { label, action }),
 
   // Logic functions (run in Rust: mcs-logic)
   logicState: () => call("logic_state"),

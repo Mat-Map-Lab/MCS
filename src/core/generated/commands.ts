@@ -67,6 +67,7 @@ import type { PluginParamValue } from "./PluginParamValue";
 import type { PluginPermission } from "./PluginPermission";
 import type { PluginRunResult } from "./PluginRunResult";
 import type { PluginServiceState } from "./PluginServiceState";
+import type { PopoutWindowAction } from "./PopoutWindowAction";
 import type { PortInfo } from "./PortInfo";
 import type { QgcVehicle } from "./QgcVehicle";
 import type { RelayConfig } from "./RelayConfig";
@@ -216,9 +217,11 @@ export interface Commands {
   plugins_folder: { args: { }; result: string };
   plugins_list: { args: { }; result: Array<PluginInfo> };
   plugins_mission: { args: { mission?: Mission | null }; result: void };
+  popout_window: { args: { label: string; action: PopoutWindowAction }; result: boolean };
   relay_configure: { args: { config: RelayConfig }; result: RelayStatus };
   relay_kick: { args: { endpoint: string; client: number }; result: void };
   relay_status: { args: { }; result: RelayStatus };
+  resize_popout: { args: { label: string; width: number; height: number }; result: void };
   review_close: { args: { seq: number }; result: void };
   review_field_docs: { args: { }; result: LogDocs };
   review_find_tlogs: { args: { }; result: Array<TlogMatch> };
@@ -240,6 +243,7 @@ export interface Commands {
   set_map_online: { args: { online: boolean }; result: void };
   set_mission_current: { args: { sysid: number; seq: number }; result: void };
   set_mode: { args: { sysid: number; mode: number }; result: void };
+  set_popout_on_top: { args: { label: string; on: boolean }; result: void };
   set_terrain_settings: { args: { settings: TerrainSettings }; result: void };
   set_tlog_recording: { args: { enabled: boolean; dir?: string | null }; result: TlogFolderInfo };
   setup_command: { args: { sysid: number; command: SetupCommand }; result: string };
