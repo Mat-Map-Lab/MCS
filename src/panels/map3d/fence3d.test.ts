@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MissionItem } from "../../core/types";
 import { selectedSysidStore } from "../../core/telemetry";
 import { fenceShapes } from "../../mission/fence";
-import { CMD } from "../../mission/planStore";
+import { CMD, loadMission } from "../../mission/planStore";
 import { vehicleListStore } from "../../mission/vehicleMission";
 import { fenceFeatures } from "../map/fenceOverlay";
 import { selectedFence } from "./fence3d";
@@ -44,6 +44,16 @@ describe("the 3D views' fence", () => {
     expect(selectedFence()).toEqual(FENCE);
     sel.mockReturnValue(2);
     expect(selectedFence()).toEqual([]);
+  });
+
+  it("is the plan's with no vehicle, where the plan is shown", () => {
+    loadMission({ home: null, items: FENCE }, false, "fence");
+    const planned = selectedFence(true).map((i) => [i.command, i.x]);
+    expect(planned).toEqual(FENCE.map((i) => [i.command, i.x]));
+    expect(selectedFence()).toEqual([]); // Synthetic Vision: the vehicle's only
+    vi.spyOn(selectedSysidStore, "get").mockReturnValue(1);
+    expect(selectedFence(true)).toEqual([]);
+    loadMission({ home: null, items: [] }, false, "fence");
   });
 
   it("draws inclusion and exclusion areas, not the return point", () => {

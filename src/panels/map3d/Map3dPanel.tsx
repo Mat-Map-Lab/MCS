@@ -5,6 +5,8 @@
 // user's, around the vehicle or a picked point: orbit.ts), Chase (behind and above the vehicle)
 // and Cockpit (with the HUD drawn over it, lined up with the view). Telemetry is smoothed
 // (map/motion.ts). Waypoint markers, numbered as on the 2D maps, can be turned off (waypoints3d.ts).
+// With no vehicle the view is around the plan's home (or the last one used) and shows the plan
+// being edited (planView.ts), with the Orbit camera.
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
@@ -40,12 +42,15 @@ import { MAP_TYPES, allLayers, buildStyle } from "../map/mapTypes";
 import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
+import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers } from "./kml3d";
-import { Fence3d } from "./fence3d";
+import { Fence3d, noVehicle } from "./fence3d";
 import { Motion, type Pose } from "../map/motion";
 import { Orbit, type Pivot } from "./orbit";
-import { type Point3, Scene3d } from "./scene3d";
-import { LAYER_3D, TerrainFollower, reliefRamp, retryWhile } from "./terrain3d";
+import { useExpectedPath } from "./expectedPath";
+import { planPlace, usePlanShown } from "./planView";
+import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
+import { LAYER_3D, TerrainFollower, distM, reliefRamp, retryWhile } from "./terrain3d";
 import { contourInterval } from "./terrainGrid";
 import { decimalsFor, formatQ, unit, useUnits } from "../../core/units";
 import { playbackRate, tlogStore } from "../../core/tlog";
@@ -98,7 +103,17 @@ const ORBIT_CLEAR_M = 25;
 const PICK_PX = 3;
 /** Antenna LOS: how often the line to the vehicle is checked again, ms. */
 const LIVE_LOS_MS = 1000;
-const ORBIT_HELP = "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle";
+/** Antenna LOS of a plan being edited: checked once it has been left alone this long, ms. */
+const PLAN_LOS_MS = 400;
+/** With no vehicle the picture only changes when something in it does: redrawn this often, ms, and
+ *  at once when the camera moves. */
+const IDLE_DRAW_MS = 250;
+/** A home moved farther than this is another place: the camera jumps there instead of gliding. */
+const GLIDE_MAX_M = 30_000;
+const ORBIT_HELP =
+  "Drag: turn · Right-drag or Shift-drag: move · Wheel: zoom · Double-click: orbit that point · Home: back to the vehicle (with none: to home)";
+const EXPECTED_HELP =
+  "An estimate of what the aircraft will fly of the mission, from its parameters: airspeed, turns (L1 navigation, bank limit), climbs and descents (TECS). Hypothetical performance, not a prediction to rely on: still air, and an aircraft that achieves what its parameters ask for. Climbs in steep turns may take a little longer than shown. Don't use it to judge terrain or obstacle clearance.";
 const GROUND_BEYOND = "#4a4a48";
 const SKY = { "sky-color": "#3d7fd6", "horizon-color": "#cfe3f7", "fog-color": "#cfe3f7", "sky-horizon-blend": 0.6, "atmosphere-blend": 0 };
 
@@ -119,7 +134,8 @@ export async function missionPoints(
   items: MissionItem[],
   vehicleHomeAlt: number | null = null,
 ): Promise<{ marks: Mark[]; path: Point3[][]; unknown: boolean; partial: boolean }> {
-  const homeAlt = home ? home.z : vehicleHomeAlt;
+  // A mission home of 0, 0 isn't set (as for the line: `route`).
+  const homeAlt = home && (home.x !== 0 || home.y !== 0) ? home.z : vehicleHomeAlt;
   const pos = items.map((it, index) => ({ it, index })).filter(({ it }) => isPositional(it) && (it.x !== 0 || it.y !== 0));
   const terrainIdx = pos.map(({ it }, i) => (it.frame === 10 || it.frame === 11 ? i : -1)).filter((i) => i >= 0);
   const ground = terrainIdx.length
@@ -219,6 +235,8 @@ interface View3dSettings {
   /** This view's overlay (Terrain, a radar loop…): the 3D Flight Map and Synthetic Vision each
    *  have their own, not the 2D maps' shared one; starts with none. */
   overlayKey: string;
+  /** Expected path shown (the 3D Flight Map's; Synthetic Vision has none). */
+  expectedPath?: Setting<boolean>;
   /** Antenna LOS shown (the 3D Flight Map's; Synthetic Vision has none). Its antenna and radio
    *  are one setting for every copy (ANTENNA_LOS_KEY). */
   antennaLos?: Setting<boolean>;
@@ -251,6 +269,7 @@ export function Map3dPanel() {
     hidden: usePanelSetting<string[]>("map3d.hidden", []),
     typeKey: usePanelKey("map3d.type"),
     overlayKey: usePanelKey("map3d.overlay"),
+    expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
   };
   return <View3d settings={settings} camera={camera} setCamera={setCamera} showHud={showHud} setShowHud={setShowHud} />;
@@ -301,6 +320,7 @@ function View3d({
     typeKey,
     overlayKey,
   } = settings;
+  const expectedSetting = settings.expectedPath;
   const losSetting = settings.antennaLos;
   const losShown = losSetting?.[0] ?? false;
   const [savedLos, setLosConfig] = useSetting<Partial<AntennaLosConfig>>(ANTENNA_LOS_KEY, DEFAULT_ANTENNA_LOS);
@@ -316,7 +336,8 @@ function View3d({
     : null;
   /** The antennas' markers (the second ground station's second), placed every frame. */
   const antennaEls = useRef<(HTMLDivElement | null)[]>([]);
-  /** The obstructed stretches' time labels (Antenna LOS), placed every frame. */
+  /** The obstructed stretches' time labels (Antenna LOS), then the overlaps' and the loiters' too
+   *  tight to fly (Expected path), placed every frame. */
   const losLabelEls = useRef<(HTMLDivElement | null)[]>([]);
   const hidden = new Set(hiddenList);
   const showLayer = (id: string, on: boolean) => setHiddenList(on ? hiddenList.filter((x) => x !== id) : [...hiddenList.filter((x) => x !== id), id]);
@@ -327,6 +348,10 @@ function View3d({
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const [range, setRange] = useState<TerrainRange | null>(null);
   const [hasPose, setHasPose] = useState(false);
+  /** The view is around home: there is no vehicle position to show. */
+  const [atHome, setAtHome] = useState(false);
+  /** Home has no vehicle to follow or sit in: Orbit, the camera chosen kept for the vehicle. */
+  const shownCamera = atHome ? "orbit" : camera;
   /** Orbit turns around the vehicle (not a point the user picked). */
   const [following, setFollowing] = useState(true);
   const orbitRef = useRef<Orbit | null>(null);
@@ -337,7 +362,7 @@ function View3d({
   const cameraRef = useRef(camera);
   /** The smoothed pose the camera was last placed at (the Cockpit HUD draws at it). */
   const poseRef = useRef<Pose | null>(null);
-  cameraRef.current = camera;
+  cameraRef.current = shownCamera;
 
   const vm = useStore(vehicleMissionStore);
   const selected = useStore(selectedSysidStore);
@@ -345,7 +370,11 @@ function View3d({
   const [vehicleEpoch, setVehicleEpoch] = useState(0);
   /** The vehicle state VehicleFeed last accepted (null: none from this vehicle and link yet). */
   const fedVehicle = useRef<VehicleState | null>(null);
-  const mission = vm && vm.sysid === selected ? vm.mission : null;
+  const playback = useStore(linkStore).playback;
+  /** No vehicle: the plan being edited (null: the vehicle's lists are shown). */
+  const plan = usePlanShown(!synthetic && selected === null && !playback);
+  const planning = plan !== null;
+  const mission = plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -435,7 +464,7 @@ function View3d({
     const syncFollowing = () => setFollowing(orbit.following);
     const kml = new KmlLayers(map, scene);
     kmlRef.current = kml;
-    const fence = new Fence3d(map);
+    const fence = new Fence3d(map, !synthetic);
     fenceRef.current = fence;
     fence.setShown(!hiddenRef.current.has("fence"));
     let lastGeneration: number | null = null;
@@ -596,7 +625,65 @@ function View3d({
     let lastPose: Pose | null = null;
     /** Where the vehicle is, as Orbit's pivot (m AMSL: Orbit applies the exaggeration). */
     const vehiclePivot = (): Pivot | null => (lastPose ? [lastPose.lon, lastPose.lat, lastPose.alt] : null);
-    const orbitPivot = () => orbit.fixed ?? vehiclePivot();
+    /** The home the view is around (null: it is at the vehicle, or nothing is shown yet). */
+    let home: ReturnType<typeof planPlace> | null = null;
+    /** The ground there as drawn, m AMSL: the plan's home altitude follows a moved home only once
+     *  its ground is looked up. */
+    const homePivot = (): Pivot | null => {
+      if (!home) return null;
+      const ex = map.getTerrain()?.exaggeration;
+      // Only from a tile that is there: MapLibre answers sea level where none has loaded.
+      const ll = new LngLat(home.lon, home.lat);
+      const ground = ex && map.terrain?.coverage.sample(ll) !== undefined ? map.queryTerrainElevation(ll) : null;
+      return [home.lon, home.lat, ground !== null && ex ? ground / ex : home.alt];
+    };
+    const orbitPivot = () => orbit.fixed ?? vehiclePivot() ?? homePivot();
+    const orbitFrame = (dt: number, now: number, at: Pivot | null, ex: number) => {
+      const o = orbit.step(dt, now, at, ex);
+      if (!o) return null;
+      const { pivot, camera: cam } = o;
+      const ground = map.queryTerrainElevation([cam[0], cam[1]]);
+      return { pivot, cam, alt: ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2] };
+    };
+    const look = ({ pivot, cam, alt }: NonNullable<ReturnType<typeof orbitFrame>>) =>
+      map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), alt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
+    let lastLook = "";
+    let lastDraw = 0;
+    /** A frame with no vehicle position: the terrain, the plan and the camera around home. */
+    const homeFrame = (dt: number, now: number) => {
+      // The vehicle shown a moment ago is between two positions (another one was selected, a log
+      // seeks): stay there.
+      if (!home && lastPose && !noVehicle()) return;
+      const to = planPlace();
+      if (!home) {
+        setAtHome(true);
+        lastPose = null;
+        lastLook = "";
+        // Not where the user had panned to around the vehicle: the terrain is home's now.
+        orbit.recenter();
+        syncFollowing();
+      } else if (to.lat !== home.lat || to.lon !== home.lon) {
+        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M && !orbit.following) orbit.moveTo(null, now);
+        else orbit.recenter();
+        syncFollowing();
+      }
+      home = to;
+      terrain.follow(home.lat, home.lon);
+      const at = homePivot()!;
+      scene.place = at;
+      if (fovMode === "cockpit") map.setVerticalFieldOfView(defaultFov);
+      fovMode = "orbit";
+      const o = orbitFrame(dt, now, at, map.getTerrain()?.exaggeration ?? 1);
+      if (!o) return;
+      // Only a camera that moved (to about a centimeter) is a new picture.
+      const key = [...o.pivot.slice(0, 2), ...o.cam.slice(0, 2)].map((v) => v.toFixed(7)).join() + o.alt.toFixed(2) + o.pivot[2].toFixed(2);
+      if (key !== lastLook) look(o);
+      if (key !== lastLook || now - lastDraw > IDLE_DRAW_MS) {
+        lastDraw = now;
+        map.triggerRepaint();
+      }
+      lastLook = key;
+    };
 
     let raf = 0;
     let lastFrame = performance.now();
@@ -605,12 +692,25 @@ function View3d({
       const now = performance.now();
       const dt = now - lastFrame;
       lastFrame = now;
-      if (!styleLoaded) return;
+      // Behind another tab or on another screen: nothing to load or draw (one hidden copy cost as much
+      // as the one shown). It goes on from where the vehicle is once shown.
+      if (!styleLoaded || !map.getContainer().clientWidth) return;
       const pose: Pose | null = motion.at(now);
       scene.pose = pose;
-      lastPose = pose;
       poseRef.current = pose;
-      if (!pose) return;
+      if (!pose) {
+        if (!synthetic) homeFrame(dt, now);
+        return;
+      }
+      lastPose = pose;
+      if (home) {
+        // A vehicle: the view goes to it.
+        home = null;
+        scene.place = null;
+        setAtHome(false);
+        orbit.recenter();
+        syncFollowing();
+      }
       setHasPose(true);
       terrain.follow(pose.lat, pose.lon);
       const ex = map.getTerrain()?.exaggeration ?? 1;
@@ -640,13 +740,8 @@ function View3d({
         map.jumpTo({ ...opts, roll: pose.roll });
       } else {
         orbit.start(pose.yaw);
-        const o = orbit.step(dt, now, vehiclePivot(), ex);
-        if (o) {
-          const { pivot, camera: cam } = o;
-          const ground = map.queryTerrainElevation([cam[0], cam[1]]);
-          const camAlt = ground !== null ? Math.max(cam[2], ground + ORBIT_CLEAR_M) : cam[2];
-          map.jumpTo({ ...map.calculateCameraOptionsFromTo(new LngLat(cam[0], cam[1]), camAlt, new LngLat(pivot[0], pivot[1]), pivot[2]), roll: 0 });
-        }
+        const o = orbitFrame(dt, now, vehiclePivot(), ex);
+        if (o) look(o);
       }
       map.triggerRepaint();
     };
@@ -770,7 +865,7 @@ function View3d({
   const fallbacks = useFallbackValues(family);
   const catalog = useStore(catalogStore);
   const rallyList = useStore(vehicleListStore("rally"));
-  const rally = rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
   const route = useMemo(() => {
     if (!mission) return null;
     const mh = mission.home && (mission.home.x !== 0 || mission.home.y !== 0) ? mission.home : null;
@@ -781,8 +876,9 @@ function View3d({
         : null);
     const param = (n: string) => fallbacks.get(n);
     const loiters = loiterPaths(mission.items, family, missionRadii(mission.items, family, param));
-    const legs = routeLegs(home, mission.items, missionJumps(home, mission.items, family, firstSeq()), loiters, { family, param, rally: rally ?? [] });
-    return legs.length ? { legs, loiters, items: mission.items } : null;
+    const jumps = missionJumps(home, mission.items, family, firstSeq());
+    const legs = routeLegs(home, mission.items, jumps, loiters, { family, param, rally: rally ?? [] });
+    return legs.length ? { legs, loiters, items: mission.items, home, jumps, rally: rally ?? [] } : null;
     // `catalog`: the columns missionRadii reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mission, family, fallbacks, rally, catalog, vehicleHome]);
@@ -810,6 +906,15 @@ function View3d({
     sceneRef.current.missionPath = missionPath;
     mapRef.current?.triggerRepaint();
   }, [missionPath, mapInstance]);
+
+  // What the aircraft is expected to fly of it, from its parameters (expectedPath.ts); Antenna LOS
+  // still checks the mission's own line.
+  const expected = useExpectedPath(expectedSetting?.[0] ?? false, family, selected, route);
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    sceneRef.current.expectedPath = expected.lines;
+    mapRef.current?.triggerRepaint();
+  }, [expected.lines, mapInstance]);
 
   // Antenna LOS: the antenna (null while off or its position isn't known) and the radio.
   const losHome = homePosition(vehicleHome, mission?.home);
@@ -841,10 +946,11 @@ function View3d({
   const losUnknown = useMemo(() => (losResult ? unknownShare(losResult[0], losResult[1]) : null), [losResult]);
   useEffect(() => {
     if (!sceneRef.current) return;
-    // The labels' order: the obstructed stretches', then the overlaps' (as drawn below).
-    sceneRef.current.losLabels = [...obstructed, ...overlapped].map((o) => o.mid);
+    // The labels' order: the obstructed stretches', then the overlaps', then the loiters' too tight
+    // to fly (as drawn below).
+    sceneRef.current.losLabels = [...[...obstructed, ...overlapped].map((o) => o.mid), ...expected.tight.map((t) => t.at)];
     mapRef.current?.triggerRepaint();
-  }, [obstructed, overlapped]);
+  }, [obstructed, overlapped, expected.tight, mapInstance]);
   /** The line to the vehicle now from each ground station. */
   const [liveLos, setLiveLos] = useState<(LiveLos | null)[]>([]);
   // The mission path checked again only for another path (by value: followMission hands a new
@@ -892,11 +998,13 @@ function View3d({
         }
       });
     };
-    run();
+    const timer = planning ? window.setTimeout(run, PLAN_LOS_MS) : 0;
+    if (!planning) run();
     losRecheck.current = () => {
       if (incomplete) run();
     };
     return () => {
+      window.clearTimeout(timer);
       losRecheck.current = null;
       stop();
       clear();
@@ -969,15 +1077,19 @@ function View3d({
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
   const note = picking
     ? `Click the terrain to place the ${picking === "second" ? "second " : ""}GCS antenna · Esc cancels`
-    : !hasPose
+    : !hasPose && !planning
       ? synthetic
         ? null
         : "Waiting for the vehicle's position"
       : range?.downloading
         ? "Terrain downloading…"
         : range && range.known < 1
-          ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around the vehicle`
-          : null;
+          ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
+          : planning
+            ? homePosition(null, mission?.home)
+              ? "No vehicle: showing the plan"
+              : "No vehicle and no home in the plan: set home on the Planner Map"
+            : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
    *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
    *  without switching tabs. Read every frame. */
@@ -1033,8 +1145,25 @@ function View3d({
           ))}
         </div>
       )}
+      {expected.tight.length > 0 && (
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          {expected.tight.map((t, i) => (
+            <div
+              key={t.index}
+              ref={(el) => {
+                losLabelEls.current[obstructed.length + overlapped.length + i] = el;
+              }}
+              className="wp-marker los-time"
+              style={{ position: "absolute", left: 0, top: 0, display: "none", borderColor: LOS_CSS.blocked }}
+              title={`Item ${t.index + 1}: a ${formatQ("short", t.radius, 0, units)} circle is tighter than this aircraft turns: about ${formatQ("short", t.least, 0, units)} at ${formatQ("speed", t.speed, 0, units)} and its ${t.bank.toFixed(0)}° bank limit, in still air. It may keep circling beside it and never go on with the mission, whatever the expected path shows after it.`}
+            >
+              Too tight: min ~{formatQ("short", t.least, 0, units)}
+            </div>
+          ))}
+        </div>
+      )}
       {/* Synthetic Vision: always; without a position it falls back to a plain HUD (noScene). */}
-      {camera === "cockpit" && showHud && (hasPose || synthetic) && (
+      {shownCamera === "cockpit" && showHud && (hasPose || synthetic) && (
         <HudCanvas
           overlay
           attitude={() => poseRef.current}
@@ -1050,6 +1179,7 @@ function View3d({
         baseMap={ground === "map"}
         tools={synthetic ? undefined : <ClearTrackTool />}
         layersInTools={synthetic}
+        besideView={!synthetic && <WindIndicator turnWith={mapInstance} />}
         toolsClass={synthetic ? "map-tools-mini" : undefined}
         view={
           !synthetic &&
@@ -1060,17 +1190,28 @@ function View3d({
                 <ViewButton
                   key={c.id}
                   label={c.label}
-                  title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : c.title}
+                  title={c.id === "orbit" ? `Orbit: ${ORBIT_HELP}` : atHome ? `${c.title} (needs a vehicle's position)` : c.title}
                   icon={<c.icon />}
-                  active={camera === c.id}
+                  active={shownCamera === c.id}
+                  disabled={atHome && c.id !== "orbit"}
                   onClick={() => setCamera(c.id)}
                 />
               ))}
               <ViewButton
-                label="Orbit the vehicle"
-                title={camera !== "orbit" ? "Orbit the vehicle again (Orbit camera)" : following ? "Orbiting the vehicle" : "Orbit the vehicle again (Home)"}
+                label={atHome ? "Orbit home" : "Orbit the vehicle"}
+                title={
+                  atHome
+                    ? following
+                      ? "Orbiting home"
+                      : "Orbit home again (Home)"
+                    : shownCamera !== "orbit"
+                      ? "Orbit the vehicle again (Orbit camera)"
+                      : following
+                        ? "Orbiting the vehicle"
+                        : "Orbit the vehicle again (Home)"
+                }
                 icon={<IconCenter />}
-                disabled={camera !== "orbit" || following}
+                disabled={shownCamera !== "orbit" || following}
                 onClick={() => {
                   orbitRef.current?.moveTo(null, performance.now());
                   setFollowing(true);
@@ -1078,10 +1219,10 @@ function View3d({
               />
               <ViewButton
                 label="HUD"
-                title={camera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
+                title={shownCamera === "cockpit" ? "Draw the HUD over the cockpit view" : "The HUD over the view (Cockpit camera)"}
                 icon={<IconHud />}
-                active={camera === "cockpit" && showHud}
-                disabled={camera !== "cockpit"}
+                active={shownCamera === "cockpit" && showHud}
+                disabled={shownCamera !== "cockpit"}
                 onClick={() => setShowHud(!showHud)}
               />
             </>
@@ -1140,7 +1281,11 @@ function View3d({
               swatch="#ffe14d"
               checked={!hidden.has("mission")}
               onChange={(on) => showLayer("mission", on)}
-              title="The selected vehicle's mission path, at its altitudes"
+              title={
+                synthetic
+                  ? "The selected vehicle's mission path, at its altitudes"
+                  : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+              }
             />
             <LayerToggle
               label="Waypoints"
@@ -1153,7 +1298,7 @@ function View3d({
               swatch="#3ddc84"
               checked={!hidden.has("fence")}
               onChange={(on) => showLayer("fence", on)}
-              title="The selected vehicle's geofence on the ground: inclusion areas green, exclusion areas red"
+              title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
             />
             <LayerToggle
               label="Track"
@@ -1169,6 +1314,16 @@ function View3d({
               onChange={(on) => showLayer("kml", on)}
               title="The overlay files (PLAN > Overlay), on the ground and at altitude"
             />
+            {expectedSetting && (
+              <LayerToggle
+                label="Expected path"
+                swatch={EXPECTED_CSS}
+                checked={expectedSetting[0] && expected.off === null}
+                disabled={expected.off !== null}
+                onChange={expectedSetting[1]}
+                title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+              />
+            )}
             {losSetting && (
               <AntennaLosSection
                 shown={losShown}

@@ -240,6 +240,9 @@ src-tauri/crates/mcs-map/    maps and terrain, nothing vehicle-side (uses mcs-ut
                         GCS antenna and points along a path (geometric line, a part of the first Fresnel
                         zone, Earth curvature with k); the `antenna_los` command (plan.rs) runs it on the
                         maps' terrain; the UI side is src/panels/map3d/antennaLos.ts, AntennaLosSection.tsx
+                        (the Expected path above it is UI only: src/panels/map3d/expectedPath.ts flies the
+                        mission with the aircraft's L1 and TECS parameters). With no vehicle the 3D Flight
+                        Map shows the plan around its home, else the last home used: planView.ts
 src-tauri/crates/mcs-logic/  logic functions in Rust, on mcs-vehicle's public API only (mcs-vehicle never depends
                         on it): model (rules as stored / exported), catalog (inputs + actions: editor
                         labels and values), engine (pure: activation, hold, chains, repeat guards; tested

@@ -40,6 +40,9 @@ describe("missionPoints", () => {
 
   it("measures points above home from the vehicle's home when the mission has none, else waits", async () => {
     expect((await missionPoints(null, [wp(3, 36.01, 100)], 1800)).path).toEqual([[[-112, 36.01, 1900]]]);
+    // A home of 0, 0 is none (its altitude of 0 put the markers below the ground).
+    const unset = { ...home, x: 0, y: 0, z: 0 };
+    expect((await missionPoints(unset, [wp(3, 36.01, 100)], 1800)).path).toEqual([[[-112, 36.01, 1900]]]);
     const none = await missionPoints(null, [wp(3, 36.01, 100), wp(0, 36.02, 2500)]);
     expect(none.marks.map((m) => m.label)).toEqual(["2"]);
     expect(none.unknown).toBe(false); // nothing to ask again: the home's arrival redraws it
