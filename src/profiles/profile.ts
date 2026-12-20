@@ -172,7 +172,7 @@ export const CATEGORIES: SettingsCategory[] = [
   {
     id: "params",
     label: "Parameter groups and favorites",
-    hint: "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks)",
+    hint: "Parameter groups, favorites, tree width; VEHICLE page options (servo arrow steps, stick mode, compass autosave, accel auto-continue, battery cell counts, DroneCAN connection type and update checks; Tuning: more PID terms, roll and pitch together, folded sections, the live graph's loop, window and rate)",
     group: "Settings",
     defaultOn: true,
     keys: [
@@ -188,6 +188,13 @@ export const CATEGORIES: SettingsCategory[] = [
       "setup.battery.cells.v1",
       "dronecan.options.v1",
       "dronecan.checkUpdates",
+      "vehicleTuning.moreTerms",
+      "vehicleTuning.rollPitchTogether",
+      "vehicleTuning.collapsed",
+      "vehicleTuning.graph.open",
+      "vehicleTuning.graph.loop",
+      "vehicleTuning.graph.window",
+      "vehicleTuning.graph.rate",
     ],
   },
   {
@@ -285,6 +292,7 @@ export const PANEL_SETTING_KEYS: Record<string, string[]> = {
   waypoints: ["plan.colWidths", "plan.rawParams"],
   missionGraph: ["plan.graph"],
   tuning: ["tuning.series.v1", "tuning.window", "tuning.rate"],
+  pidTuning: ["pidTuning.section"],
   imu: ["imu.window", "imu.rate", "imu.view", "imu.apCheck"],
   planMap: ["plan.view", "plan.clickAdds", "plan.fenceTool", "plan.hidden"],
   simMap: ["sim.view"],

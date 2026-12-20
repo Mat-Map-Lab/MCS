@@ -17,7 +17,7 @@ Done: **DATA** (flight data), **PLAN** (mission editor), **SETTINGS** (this prog
 **SIMULATION** (ArduPilot SITL; a workspace screen of panels), user-defined screens (Blender-style
 "scenes": saved dock layouts), **About** (⚙ menu > About MCS…: a dialog with version + build commit, GitHub
 link, authors; `shell/AboutDialog.tsx`; **Report an issue…** in the same menu: `debug/ReportIssueDialog.tsx`; the commit is stamped by `define` in vite.config.ts, external links open
-through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
+through tauri-plugin-opener `openUrl`). **VEHICLE** (the aircraft's own setup, never mixed with SETTINGS): Preflight check, Accelerometer, Compass, Radio Calibration, Servo Output, Motor Test, Failsafes (radio, GCS, EKF, battery, geofence, drawn as a failsafe flow with a lost-link rehearsal), Battery Monitor, Tuning (every PID loop, attitude, L1 navigation, speed and height (TECS), position control and pilot feel, built from the parameters the vehicle has: `vehicle/tuningLayout.ts`; collapsible sections under one live PID_TUNING graph per page, its loops per firmware in `vehicle/pidLoops.ts`, GCS_PID_MASK ticked by the user only through `vehicle/PidStream.tsx`, also on DATA > Data Graph; any screen can add the PID Tuning (one section per copy) and PID Graph (the same graph, mirrored) panels: `vehicle/TuningPanels.tsx`), Hardware ID (ArduPilot), Full Parameter Tree, Param Groups, DroneCAN / UAVCAN (CAN devices), MAVFTP file browser, Install Firmware (the flight controller, over USB). **REVIEW** (flight logs from disk, ArduPilot DataFlash .bin or telemetry .tlog: any field on a left or right axis, flight modes, a selected stretch zoomed or fitted with a line; GPS and EKF paths on a map, the logged parameters with their docs, the vehicle's messages by level (a .bin's errors and events from ERR / EV; its texts' severities linked from the .tlog of the same flight, found by time); recent logs; waypoints and messages on the graph and the map; its fields, graph, map, parameters and messages are dock panels of its own, not in the registry, so no other screen offers them). Future requirement: an **offline installer** (bundle
 WebView2 via `webviewInstallMode: offlineInstaller`) for air-gapped PCs.
 
 ## Code layout
@@ -172,7 +172,7 @@ src-tauri/crates/mcs-vehicle/   all vehicle/link logic, no UI dependency (unit +
   src/sources.rs        HUD user items' extra value sources (GPS 2, IMUs, ESCs, batteries, named
                         values…): one row each; snapshots carry only the watched ones; `clear()` starts a
                         new epoch, so an answer asked for on the last link isn't kept
-  src/graphs.rs         live graphs (DATA > Tuning, Gyro / Accel): the last 10 minutes of the values the
+  src/graphs.rs         live graphs (DATA > Data Graph, Gyro / Accel): the last 10 minutes of the values the
                         UI asks for, one sample per message carrying them (sources.rs `carrier`), at its
                         arrival (a played log's time); the rate graphs want of the vehicle
                         (SET_MESSAGE_INTERVAL, halved when denied) and its own rate back afterwards
@@ -368,7 +368,7 @@ src/                    web UI (TypeScript/React)
     graph/              MissionGraphPanel ("Mission Graph", lazy-loaded): the mission along its route as one of
                         several graphs (graphs.ts: height above terrain, altitude and terrain, climb angle, distance
                         and elevation angle from home; turn at each waypoint as bars), from mission/profile.ts
-    tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Tuning": any values, one graph
+    tuning/             the live graphs, DATA tabs, lazy-loaded: TuningPanel ("Data Graph": any values, one graph
                         per unit; series.ts: the lines and the sets offered) and ImuPanel ("Gyro / Accel":
                         each axis of every onboard gyro / accelerometer together; imu.ts: how far each is
                         from the middle one, or with "ArduPilot check" ArduPilot's pre-arm rule:
@@ -383,7 +383,7 @@ src/                    web UI (TypeScript/React)
                         ("Start Position": H marker), SimLogPanel; simOptions (shared `sim.options`)
     hud/                hudWidgets (every HUD element = movable widget + saved layout), userItems
                         (the user's own text + value elements), SourcePicker (the list of live values to
-                        pick from, also DATA > Tuning's), drawHud
+                        pick from, also DATA > Data Graph's), drawHud
                         (horizon background + widgets), HudCanvas (shared by DATA and the HUD editor),
                         HudPopups (pre-arm / EKF / VIBE details)
   layout/               SETTINGS's editors of how things look (HudLayoutEditor, AdsbEditor: ADS-B traffic)

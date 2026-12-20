@@ -149,6 +149,7 @@ describe("every setting has a place", () => {
       "params.groupTab",
       "params.groups",
       "params.treeWidth",
+      "pidTuning.section",
       "plan.clearance",
       "plan.clickAdds",
       "plan.colWidths",
@@ -211,6 +212,13 @@ describe("every setting has a place", () => {
       "units",
       "units.v2",
       "vehicle.page",
+      "vehicleTuning.collapsed",
+      "vehicleTuning.graph.loop",
+      "vehicleTuning.graph.open",
+      "vehicleTuning.graph.rate",
+      "vehicleTuning.graph.window",
+      "vehicleTuning.moreTerms",
+      "vehicleTuning.rollPitchTogether",
     ];
     // The Mission table's column choice: columns now show when some item uses them. REVIEW's
     // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN

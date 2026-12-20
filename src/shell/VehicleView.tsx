@@ -26,6 +26,7 @@ const RadioCalibration = lazyRetry(() => import("../vehicle/RadioCalibration").t
 const HardwareId = lazyRetry(() => import("../vehicle/HardwareId").then((m) => m.HardwareId), loading).component;
 const MotorTest = lazyRetry(() => import("../vehicle/MotorTest").then((m) => m.MotorTest), loading).component;
 const Failsafes = lazyRetry(() => import("../vehicle/Failsafes").then((m) => m.Failsafes), loading).component;
+const Tuning = lazyRetry(() => import("../vehicle/Tuning").then((m) => m.Tuning), loading).component;
 const BatteryMonitor = lazyRetry(() => import("../vehicle/BatteryMonitor").then((m) => m.BatteryMonitor), loading).component;
 const DroneCan = lazyRetry(() => import("../vehicle/DroneCan").then((m) => m.DroneCan), loading).component;
 const InstallFirmware = lazyRetry(() => import("../vehicle/InstallFirmware").then((m) => m.InstallFirmware), loading).component;
@@ -100,6 +101,18 @@ const GROUPS: SetupGroup[] = [
         description: "Monitor type, sensor scaling and calibration, failsafes",
         keywords: "voltage current power",
         page: () => <BatteryMonitor />,
+      },
+    ],
+  },
+  {
+    label: "Tune",
+    pages: [
+      {
+        id: "tuning",
+        label: "Tuning",
+        description: "PID loops, attitude, navigation (L1), speed and height (TECS), position control, pilot feel",
+        keywords: "pid gains rate attitude navl1 l1 tecs psc wpnav loiter autotune filter input shaping",
+        page: () => <Tuning />,
       },
     ],
   },

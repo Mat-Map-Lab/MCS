@@ -33,6 +33,11 @@ export const LINE_SETS: LineSet[] = [
   ...pid(1, "Roll"),
   ...pid(2, "Pitch"),
   ...pid(3, "Yaw"),
+  // Axis 4 is Copter's / Sub's vertical acceleration and Rover's throttle (speed) loop.
+  ...pid(4, "Vertical accel / speed"),
+  ...pid(5, "Steering"),
+  ...pid(10, "Velocity north"),
+  ...pid(11, "Velocity east"),
 ];
 
 export const linesOf = (ids: string[]): GraphLine[] => ids.slice(0, MAX_LINES).map((id, color) => ({ id, color }));

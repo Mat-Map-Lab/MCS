@@ -608,6 +608,7 @@ describe("where the parameter and file pages are", () => {
       "Servo Output",
       "Failsafes",
       "Battery Monitor",
+      "Tuning",
       "Motor Test",
       "Full Parameter Tree",
       "Param Groups",
@@ -686,5 +687,254 @@ describe("Hardware ID page", () => {
     expect(within(screen.getByText("Barometer 1").closest("tr")!).getByText("0x77")).toBeInTheDocument();
     expect(screen.getByText(/Read-only, from the parameters/)).toBeInTheDocument();
     expect(writes()).toEqual([]);
+  });
+});
+
+describe("Tuning page", () => {
+  const params = {
+    ATC_RAT_RLL_P: 0.135,
+    ATC_RAT_RLL_I: 0.135,
+    ATC_RAT_RLL_D: 0.0036,
+    ATC_RAT_RLL_PDMX: 0.5,
+    ATC_RAT_PIT_P: 0.135,
+    ATC_RAT_PIT_I: 0.135,
+    ATC_RAT_PIT_D: 0.0036,
+    ATC_RAT_PIT_PDMX: 0.5,
+    ATC_RAT_YAW_P: 0.18,
+    ATC_RAT_YAW_I: 0.018,
+    ATC_INPUT_TC: 0.15,
+    PSC_NE_POS_P: 0.95,
+    WP_SPD: 10.5,
+  };
+  const box = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+  const type = (name: string, v: string) => {
+    fireEvent.change(box(name), { target: { value: v } });
+    fireEvent.blur(box(name));
+  };
+
+  it("shows the PID grid, the attitude and navigation settings, and writes a gain straight away", async () => {
+    await start(params, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    const roll = (await screen.findByText("Roll", { selector: "th" })).closest("tr")!;
+    expect(within(roll).getByLabelText("ATC_RAT_RLL_P")).toHaveValue("0.135");
+    expect(screen.getByText("Input time constant")).toBeInTheDocument();
+    expect(screen.getByText("Horizontal speed")).toBeInTheDocument();
+    // The rarer terms are hidden until asked for.
+    expect(screen.queryByLabelText("ATC_RAT_RLL_PDMX")).toBeNull();
+    fireEvent.click(screen.getByLabelText("More PID terms"));
+    expect(screen.getByLabelText("ATC_RAT_RLL_PDMX")).toBeInTheDocument();
+
+    type("ATC_RAT_RLL_P", "0.15");
+    await waitFor(() => expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.15]]));
+    await wait(300);
+    expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.15]]); // pitch untouched unless linked
+  });
+
+  it("roll and pitch together: a roll gain also writes the same pitch gain, never yaw", async () => {
+    await start(params, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await screen.findByLabelText("Roll and pitch together"));
+    type("ATC_RAT_RLL_D", "0.005");
+    await waitFor(() =>
+      expect(writes()).toEqual(
+        expect.arrayContaining([
+          ["ATC_RAT_RLL_D", 0.005],
+          ["ATC_RAT_PIT_D", 0.005],
+        ]),
+      ),
+    );
+    type("ATC_RAT_YAW_P", "0.2");
+    await waitFor(() => expect(writes()).toContainEqual(["ATC_RAT_YAW_P", 0.2]));
+    expect(writes()).toHaveLength(3);
+    fireEvent.click(screen.getByLabelText("Roll and pitch together")); // the setting outlives the test
+  });
+
+  it("putting the vehicle's value back while a write is in flight is still written: the newest edit wins", async () => {
+    await start(params, copter());
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    setReply = ((v: number) => gate.then(() => v)) as never;
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    await screen.findByLabelText("ATC_RAT_RLL_P");
+    type("ATC_RAT_RLL_P", "0.2");
+    await waitFor(() => expect(writes()).toEqual([["ATC_RAT_RLL_P", 0.2]]));
+    type("ATC_RAT_RLL_P", "0.135"); // the vehicle's value, typed back before 0.2 is confirmed
+    release();
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["ATC_RAT_RLL_P", 0.2],
+        ["ATC_RAT_RLL_P", 0.135],
+      ]),
+    );
+  });
+
+  it("says when the list has no tuning parameters", async () => {
+    await start({ SYSID_THISMAV: 1 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    expect(await screen.findByText("No tuning parameters in this vehicle's list.")).toBeInTheDocument();
+  });
+
+  const streamed = () => within(screen.getAllByRole("group", { name: "PID loops streamed" })[0]);
+
+  it("streams a loop from the live graph only when ticked, and Restore puts GCS_PID_MASK back", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    expect(await screen.findByLabelText("Loop graphed")).toHaveValue("roll");
+    expect(screen.getByText("Tick Roll rate under Stream to have the vehicle send it.")).toBeInTheDocument();
+    await wait(200);
+    expect(writes()).toEqual([]); // opening the page changes nothing on the vehicle
+
+    fireEvent.click(streamed().getByLabelText("Roll rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 1]]));
+    fireEvent.click(streamed().getByLabelText("Vertical acceleration"));
+    await waitFor(() => expect(writes()).toContainEqual(["GCS_PID_MASK", 9]));
+    fireEvent.click(await screen.findByText("Restore (0)"));
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["GCS_PID_MASK", 1],
+        ["GCS_PID_MASK", 9],
+        ["GCS_PID_MASK", 0],
+      ]),
+    );
+    await waitFor(() => expect(screen.queryByText(/^Restore/)).toBeNull());
+  });
+
+  it("Restore belongs to the connection: the same sysid on a new link is maybe another vehicle", async () => {
+    const ps = await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { linkStore } = await import("../core/telemetry");
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await streamed().findByLabelText("Roll rate"));
+    expect(await screen.findByText("Restore (0)")).toBeInTheDocument();
+    // Another connection, its list read (vehicle B, sysid 1 too, its mask 1).
+    act(() => {
+      linkStore.set({ ...linkStore.get(), link: 2 });
+      ps.paramStore.set({ ...ps.paramStore.get(), link: 2 });
+    });
+    await waitFor(() => expect(screen.queryByText(/^Restore/)).toBeNull());
+    fireEvent.click(streamed().getByLabelText("Yaw rate"));
+    expect(await screen.findByText("Restore (1)")).toBeInTheDocument(); // B's own value
+  });
+
+  it("a tick while Restore is being written keeps Restore (the mask isn't back to the old value)", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    fireEvent.click(await streamed().findByLabelText("Roll rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 1]]));
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    setReply = ((v: number) => gate.then(() => v)) as never;
+    fireEvent.click(await screen.findByText("Restore (0)"));
+    await waitFor(() => expect(writes()).toContainEqual(["GCS_PID_MASK", 0]));
+    fireEvent.click(streamed().getByLabelText("Yaw rate")); // while 0 is in flight
+    release();
+    await waitFor(() =>
+      expect(writes()).toEqual([
+        ["GCS_PID_MASK", 1],
+        ["GCS_PID_MASK", 0],
+        ["GCS_PID_MASK", 4],
+      ]),
+    );
+    await wait(400);
+    expect(screen.getByText("Restore (0)")).toBeInTheDocument();
+  });
+
+  it("folds sections: Collapse all leaves their titles; graphing a loop or jumping to a section opens it", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    render(<Tuning />);
+    await screen.findByLabelText("ATC_RAT_RLL_P");
+    expect(screen.getByText("● on the graph")).toBeInTheDocument(); // the rate section: roll is graphed
+    fireEvent.click(screen.getByText("Collapse all"));
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    expect(screen.queryByLabelText("PSC_NE_POS_P")).toBeNull();
+    expect(screen.getByRole("button", { name: /Position controller/, expanded: false })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Loop graphed"), { target: { value: "accz" } });
+    expect(await screen.findByLabelText("PSC_NE_POS_P")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Tuning sections" })).getByText("Waypoint navigation"));
+    expect(await screen.findByLabelText("WP_SPD")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Waypoint navigation/, expanded: true }));
+    expect(screen.queryByLabelText("WP_SPD")).toBeNull();
+
+    // The graph folds too: nothing asked of the vehicle while it is hidden.
+    fireEvent.click(screen.getByRole("button", { name: /Live response/ }));
+    expect(screen.queryByLabelText("Loop graphed")).toBeNull();
+  });
+
+  it("GCS_PID_MASK is one editor: DATA > Data Graph offers the same loops, and a tick on one shows on the other", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const settings = await import("../core/settings");
+    settings.setSetting("tuning.series.v1", [{ id: "pid1desired", color: 0 }]);
+    const { Tuning } = await import("./Tuning");
+    const { TuningPanel } = await import("../panels/tuning/TuningPanel");
+    render(<Tuning />);
+    render(<TuningPanel />);
+    await screen.findByLabelText("Loop graphed");
+    const groups = await screen.findAllByRole("group", { name: "PID loops streamed" });
+    expect(groups).toHaveLength(2);
+    const labels = (g: HTMLElement) =>
+      within(g)
+        .getAllByRole("checkbox")
+        .map((c) => c.closest("label")!.textContent);
+    expect(labels(groups[1])).toEqual(labels(groups[0]));
+    expect(labels(groups[0])).toEqual(["Roll rate", "Pitch rate", "Yaw rate", "Vertical acceleration"]);
+    fireEvent.click(within(groups[1]).getByLabelText("Yaw rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 4]]));
+    await waitFor(() => expect(within(groups[0]).getByLabelText("Yaw rate")).toBeChecked());
+    expect(within(groups[0]).getByText("Restore (0)")).toBeInTheDocument();
+  });
+
+  it("PID Tuning panel: one section at a time, picked from the page's, written as on the page", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { PidTuningPanel } = await import("./TuningPanels");
+    render(<PidTuningPanel />);
+    const pick = (await screen.findByLabelText("Tuning section")) as HTMLSelectElement;
+    expect([...pick.options].map((o) => o.textContent)).toEqual([
+      "Rate controllers (roll, pitch, yaw) ●", // the graphed loop's section (Roll rate)
+      "Attitude and input shaping",
+      "Position controller",
+      "Waypoint navigation",
+    ]);
+    // Only the section picked; always open (no fold button).
+    expect(screen.getByLabelText("ATC_RAT_RLL_P")).toHaveValue("0.135");
+    expect(screen.queryByText("Input time constant")).toBeNull();
+    expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+    fireEvent.change(pick, { target: { value: pick.options[1].value } });
+    expect(await screen.findByText("Input time constant")).toBeInTheDocument();
+    expect(screen.queryByLabelText("ATC_RAT_RLL_P")).toBeNull();
+    type("ATC_INPUT_TC", "0.2");
+    await waitFor(() => expect(writes()).toEqual([["ATC_INPUT_TC", 0.2]]));
+    // The page's display options, shared with it.
+    fireEvent.change(pick, { target: { value: pick.options[0].value } });
+    expect(await screen.findByLabelText("More PID terms")).not.toBeChecked();
+    expect(screen.getByLabelText("Roll and pitch together")).toBeInTheDocument();
+  });
+
+  it("PID Graph panel mirrors the page's graph: one loop setting, the same streaming editor", async () => {
+    await start({ ...params, GCS_PID_MASK: 0 }, copter());
+    const { Tuning } = await import("./Tuning");
+    const { PidGraphPanel } = await import("./TuningPanels");
+    render(<Tuning />);
+    render(<PidGraphPanel />);
+    await waitFor(() => expect(screen.getAllByLabelText("Loop graphed")).toHaveLength(2));
+    const [page, panel] = screen.getAllByLabelText("Loop graphed") as HTMLSelectElement[];
+    expect([...panel.options].map((o) => o.textContent)).toEqual([...page.options].map((o) => o.textContent));
+    const yaw = [...panel.options].find((o) => o.textContent === "Yaw rate")!.value;
+    fireEvent.change(panel, { target: { value: yaw } });
+    await waitFor(() => expect(page.value).toBe(yaw));
+    expect(screen.getByText(/Live response: Yaw rate/)).toBeInTheDocument();
+    const groups = screen.getAllByRole("group", { name: "PID loops streamed" });
+    fireEvent.click(within(groups[1]).getByLabelText("Yaw rate"));
+    await waitFor(() => expect(writes()).toEqual([["GCS_PID_MASK", 4]]));
+    await waitFor(() => expect(within(groups[0]).getByLabelText("Yaw rate")).toBeChecked());
+    fireEvent.change(panel, { target: { value: page.options[0].value } }); // the setting outlives the test
   });
 });

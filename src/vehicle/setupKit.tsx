@@ -268,7 +268,9 @@ export function ParamField(props: {
         range={meta?.range}
         step={meta?.increment ?? undefined}
         ariaLabel={name}
-        onCommit={(v) => v !== p.value && w.write(name, v)}
+        // Against the value shown (the one being written, if any): putting back the vehicle's value
+        // while a write is in flight must still queue it, or the write in flight would win.
+        onCommit={(v) => v !== value && w.write(name, v)}
       />
     );
   }

@@ -26,7 +26,7 @@ describe("VEHICLE and SETTINGS", () => {
     const { VehicleView } = await import("./VehicleView");
     const { SystemView } = await import("./SystemView");
     const v = render(<VehicleView />);
-    expect(groups()).toEqual(["Preflight", "Calibrate", "Configure", "Test", "Parameters", "Hardware & files"]);
+    expect(groups()).toEqual(["Preflight", "Calibrate", "Configure", "Tune", "Test", "Parameters", "Hardware & files"]);
     expect(screen.getByText(/^ArduPlane.* · ID 7$/)).toBeInTheDocument();
     const vehiclePages = labels();
     v.unmount();

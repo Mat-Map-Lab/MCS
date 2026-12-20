@@ -165,7 +165,7 @@ export function startSourceWatch() {
   startSourceParamReads();
 }
 
-/** The sources each graph shows now (DATA > Tuning). */
+/** The sources each graph shows now (DATA > Data Graph). */
 const graphedStore = createStore<ReadonlyMap<object, string[]>>(new Map());
 
 /** The sources graph `who` shows from now on (none: it closed): their parameters are read too. */
