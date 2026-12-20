@@ -47,6 +47,7 @@ export function AntennaLosSection({
   vehicleCruise = null,
   obstructed = [],
   overlapped = [],
+  unknown = 0,
 }: {
   shown: boolean;
   setShown: (on: boolean) => void;
@@ -69,6 +70,8 @@ export function AntennaLosSection({
   obstructed?: Obstruction[];
   /** With two ground stations: the stretches both see clearly (the handover windows). */
   overlapped?: Overlap[];
+  /** The share (0..1) of the path whose terrain isn't known yet; null while not checked yet. */
+  unknown?: number | null;
 }) {
   const units = useUnits();
   const set = (patch: Partial<AntennaLosConfig>) => setConfig({ ...config, ...patch });
@@ -212,13 +215,13 @@ export function AntennaLosSection({
         <span className="layers-field-label" title={secondPlaced ? "Where neither GCS sees the path clearly" : undefined}>
           Obstructed
         </span>
-        <span className="layers-los-now">{obstructedText(obstructed, cruise, units)}</span>
+        <span className="layers-los-now">{obstructedText(obstructed, cruise, units, unknown)}</span>
         {secondPlaced && (
           <>
             <span className="layers-field-label" title="Where both GCSs see the path clearly: the windows to hand the link over in">
               Overlap
             </span>
-            <span className="layers-los-now">{overlapText(overlapped, cruise, units)}</span>
+            <span className="layers-los-now">{overlapText(overlapped, cruise, units, unknown)}</span>
           </>
         )}
         <span className="layers-field-label">{secondPlaced ? "GCS 1 now" : "Vehicle"}</span>
@@ -334,23 +337,35 @@ function PositionField(props: {
   );
 }
 
+/** A list's text, said to be partial where some of the path's terrain isn't known (yet): none found
+ *  there isn't "nowhere". `unknown`: the unknown share, null while the path isn't checked yet. */
+function withUnknown(text: string | null, unknown: number | null): string {
+  if (unknown === null) return "Not checked yet";
+  if (unknown <= 0) return text ?? "Nowhere along the path";
+  const pct = `${Math.min(100, Math.max(1, Math.round(unknown * 100)))}%`;
+  return text ? `${text}; terrain not known for ${pct} of the path` : `None found, terrain not known for ${pct} of the path`;
+}
+
 /** How much of the path is obstructed: its stretches' total time at `cruise` (their length while
  *  no speed is known). */
-function obstructedText(obstructed: Obstruction[], cruise: number | null, units: ReturnType<typeof useUnits>): string {
-  if (!obstructed.length) return "Nowhere along the path";
+function obstructedText(obstructed: Obstruction[], cruise: number | null, units: ReturnType<typeof useUnits>, unknown: number | null): string {
+  if (!obstructed.length) return withUnknown(null, unknown);
   const length = obstructed.reduce((s, o) => s + o.length, 0);
   const n = `${obstructed.length} stretch${obstructed.length === 1 ? "" : "es"}`;
-  return cruise ? `${n}, ~${obstructedTime(length / cruise)} in all` : `${n}, ${formatQ("dist", length, 0, units)} (no cruise speed for a time)`;
+  return withUnknown(
+    cruise ? `${n}, ~${obstructedTime(length / cruise)} in all` : `${n}, ${formatQ("dist", length, 0, units)} (no cruise speed for a time)`,
+    unknown,
+  );
 }
 
 /** The handover windows: how many, and the shortest (the tightest handover) at `cruise` (its
  *  length while no speed is known). */
-function overlapText(overlapped: Overlap[], cruise: number | null, units: ReturnType<typeof useUnits>): string {
-  if (!overlapped.length) return "Nowhere along the path";
+function overlapText(overlapped: Overlap[], cruise: number | null, units: ReturnType<typeof useUnits>, unknown: number | null): string {
+  if (!overlapped.length) return withUnknown(null, unknown);
   const shortest = Math.min(...overlapped.map((o) => o.length));
   const n = `${overlapped.length} stretch${overlapped.length === 1 ? "" : "es"}`;
   const s = cruise ? `~${obstructedTime(shortest / cruise)}` : formatQ("dist", shortest, 0, units);
-  return overlapped.length === 1 ? `${n}, ${s}` : `${n}, shortest ${s}`;
+  return withUnknown(overlapped.length === 1 ? `${n}, ${s}` : `${n}, shortest ${s}`, unknown);
 }
 
 /** A plain number (not a unit quantity), taken on Enter or blur; out-of-range values are clamped. */

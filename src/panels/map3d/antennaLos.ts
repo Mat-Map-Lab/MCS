@@ -313,12 +313,30 @@ export function overlaps(r: LosResult, r2: LosResult | null | undefined, min = 0
   return out;
 }
 
-/** The point `len` (running lengths) puts halfway along `pts`. */
-function halfway(pts: Point3[], len: number[]): Point3 {
+/** The share (0..1) of the checked paths' length whose terrain isn't known (yet), as losLines
+ *  colors them: none found obstructed there means nothing about it. */
+export function unknownShare(r: LosResult, r2?: LosResult | null): number {
+  let all = 0;
+  let unknown = 0;
+  for (const path of pieces(r, r2)) {
+    for (const { a, b, status } of path) {
+      const d = Math.hypot(distanceM(a.lat, a.lon, b.lat, b.lon), b.alt - a.alt);
+      all += d;
+      if (status === "unknown") unknown += d;
+    }
+  }
+  return all > 0 ? unknown / all : 0;
+}
+
+/** The point `len` (running lengths) puts halfway along `pts` (the short way across the
+ *  antimeridian). */
+export function halfway(pts: Point3[], len: number[]): Point3 {
   const half = len[len.length - 1] / 2;
   let i = 1;
   while (i < len.length - 1 && len[i] < half) i++;
   const f = len[i] > len[i - 1] ? (half - len[i - 1]) / (len[i] - len[i - 1]) : 0;
   const [a, b] = [pts[i - 1], pts[i]];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  const dLon = ((((b[0] - a[0] + 180) % 360) + 360) % 360) - 180;
+  const lon = ((((a[0] + dLon * f + 180) % 360) + 360) % 360) - 180;
+  return [lon, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 }

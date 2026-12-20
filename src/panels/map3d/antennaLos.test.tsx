@@ -8,7 +8,9 @@ import {
   LOS_RGBA,
   ONLY_RGBA,
   antennaOf,
+  halfway,
   overlaps,
+  unknownShare,
   secondAntennaOf,
   homePosition,
   losLines,
@@ -141,6 +143,34 @@ describe("obstructed stretches", () => {
     expect(losLines(one, result(["clear", "clear"])).map((g) => g.color)).toEqual(losLines(one).map((g) => g.color));
   });
 
+  it("knows how much of the path's terrain isn't known, and finds a middle across the antimeridian", () => {
+    expect(unknownShare(result(["clear", "clear", "blocked"]))).toBe(0);
+    // Pieces: clear, unknown ×2 (either end unknown), clear: half.
+    expect(unknownShare(result(["clear", "clear", "unknown", "clear", "clear"]))).toBeCloseTo(0.5, 6);
+    // With a second GCS: unknown where either is.
+    expect(unknownShare(result(["clear", "clear", "clear"]), result(["clear", "clear", "unknown"]))).toBeCloseTo(0.5, 6);
+    expect(unknownShare({ antennaGround: 0, pending: false, paths: [] })).toBe(0);
+    // 179.9°E to 179.9°W: halfway is on the antimeridian, not at 0°.
+    const [lon, lat] = halfway(
+      [
+        [179.9, 10, 0],
+        [-179.9, 10, 0],
+      ],
+      [0, 22_000],
+    );
+    expect(Math.abs(lon)).toBeCloseTo(180, 6);
+    expect(lat).toBe(10);
+    expect(
+      halfway(
+        [
+          [1, 2, 0],
+          [3, 4, 100],
+        ],
+        [0, 10],
+      ),
+    ).toEqual([2, 3, 50]);
+  });
+
   it("a stretch from the takeoff shorter than takeoff is left out; a longer one or a later one stays", () => {
     // ~111 m from the first point, then a later one.
     const r = result(["blocked", "clear", "clear", "clear", "blocked", "blocked"]);
@@ -248,6 +278,13 @@ describe("the Layers section", () => {
     expect(screen.getByText(/no cruise speed for a time/)).toBeTruthy();
     rerender(<AntennaLosSection {...props} />);
     expect(screen.getByText("Nowhere along the path")).toBeTruthy();
+    // Some terrain not known yet: none found isn't "nowhere".
+    rerender(<AntennaLosSection {...props} unknown={0.25} />);
+    expect(screen.getByText("None found, terrain not known for 25% of the path")).toBeTruthy();
+    rerender(<AntennaLosSection {...props} vehicleCruise={20} obstructed={obstructed} unknown={0.004} />);
+    expect(screen.getByText("2 stretches, ~1m00s in all; terrain not known for 1% of the path")).toBeTruthy();
+    rerender(<AntennaLosSection {...props} unknown={null} />);
+    expect(screen.getByText("Not checked yet")).toBeTruthy();
   });
 
   it("the overlap row: how many handover windows, and the shortest", () => {

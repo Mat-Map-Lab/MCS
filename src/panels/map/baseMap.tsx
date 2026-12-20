@@ -53,8 +53,8 @@ import {
 import {
   fmtZulu,
   loopAdvice,
-  loopPlayStore,
-  loopStore,
+  loopPlayStoreFor,
+  loopStoreFor,
   refreshLoop,
   setLoopFrame,
   setLoopPlaying,
@@ -329,7 +329,7 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY, overla
   const loopDef = def?.kind === "loop" ? def : null;
   useLoopFeed(loopDef);
   const frames = useLoopFrames(loopDef);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(loopDef?.id));
   useEffect(() => {
     if (!map) return;
     return onStyleReady(map, () => syncLoopLayers(map, loopDef, frames, RADAR_BEFORE));
@@ -342,12 +342,9 @@ export function useMapTypeSync(map: MlMap | null, typeKey = MAP_TYPE_KEY, overla
   }, [map, loopDef, frames, play.index, play.playing, opacity]);
 }
 
-const NO_FRAMES: number[] = [];
-
-/** A loop overlay's frames (none while they are another overlay's or not known yet). */
+/** A loop overlay's frames (none while they are not known yet). */
 function useLoopFrames(def: OverlayDef | null): number[] {
-  const loop = useStore(loopStore);
-  return def && loop.key === def.id ? loop.frames : NO_FRAMES;
+  return useStore(loopStoreFor(def?.id)).frames;
 }
 
 /** Bumped when the chart should be loaded again (going online); maps re-point their sectional
@@ -561,7 +558,7 @@ export function CachedOnlyNote({ typeKey = MAP_TYPE_KEY, overlayKey = OVERLAY_KE
 /** Play / pause and the frame slider of a loop overlay, with the time of the frame shown. */
 function LoopControls({ def }: { def: OverlayDef }) {
   const frames = useLoopFrames(def);
-  const play = useStore(loopPlayStore);
+  const play = useStore(loopPlayStoreFor(def.id));
   const none = frames.length === 0;
   const i = none ? 0 : shownFrame(play.index, frames.length);
   const minsAgo = none ? 0 : Math.round((frames[frames.length - 1] - frames[i]) / 60_000);
@@ -573,7 +570,7 @@ function LoopControls({ def }: { def: OverlayDef }) {
       <button
         className="loop-play"
         disabled={frames.length < 2}
-        onClick={() => setLoopPlaying(!play.playing)}
+        onClick={() => setLoopPlaying(def.id, !play.playing)}
         aria-label={play.playing ? "Pause the loop" : "Play the loop"}
         title={play.playing ? "Pause the loop" : `Play the last ${frames.length} frames of ${def.label}`}
       >
@@ -587,7 +584,7 @@ function LoopControls({ def }: { def: OverlayDef }) {
         step={1}
         value={i}
         disabled={none}
-        onChange={(e) => setLoopFrame(Number(e.target.value))}
+        onChange={(e) => setLoopFrame(def.id, Number(e.target.value))}
         aria-label="Loop frame"
         title={frameTitle}
       />
@@ -601,14 +598,13 @@ function LoopControls({ def }: { def: OverlayDef }) {
 /** How old a loop overlay's newest frame is (the time it shows, not when it was downloaded);
  *  radar: a caution when it is old. Updated every 15 s. */
 function LoopAdvisory({ def, online }: { def: OverlayDef & { kind: "loop" }; online: boolean }) {
-  const loop = useStore(loopStore);
+  const loop = useStore(loopStoreFor(def.id));
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 15_000);
     return () => clearInterval(t);
   }, []);
-  const mine = loop.key === def.id;
-  const a = loopAdvice(def, mine ? loop.latestMs : null, Date.now(), online, mine ? loop.refusedUntilMs : null);
+  const a = loopAdvice(def, loop.latestMs, Date.now(), online, loop.refusedUntilMs);
   return (
     <span className={`chart-advisory ${a.caution ? "caution" : "muted"}`} title={a.detail}>
       {a.text}

@@ -16,7 +16,7 @@ import type { MissionItem } from "../../core/types";
 import type { LoiterPath } from "../../mission/terrainLegs";
 import type { ProfilePoint, RouteLeg, RouteProfile } from "../../mission/profile";
 import { distanceM } from "../../core/fields";
-import { bearingDeg } from "../../mission/geo";
+import { FRAME_TERRAIN, bearingDeg } from "../../mission/geo";
 import { greatCirclePoint } from "../../mission/greatCircle";
 import { destination } from "../../mission/radii";
 import type { Point3 } from "./scene3d";
@@ -63,7 +63,13 @@ export function flownPath(
     const first = n;
     while (n < points.length && points[n].leg === li) n++;
     const own = points.slice(first, n).map((p) => exact(p, legs, loiters));
-    const key = leg.loiter !== undefined ? `loiter ${leg.loiter}` : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon}`;
+    // A leg's middle sample tells two curves between the same ends apart (a copter's spline
+    // between the same two waypoints, curved by different neighbors).
+    const mid = leg.samples[leg.samples.length >> 1];
+    const key =
+      leg.loiter !== undefined
+        ? `loiter ${leg.loiter}`
+        : `${leg.from}>${leg.to} ${leg.a.lat},${leg.a.lon} ${leg.b.lat},${leg.b.lon} ${mid ? `${mid.lat},${mid.lon}` : ""}`;
     if (drawn.has(key)) {
       end();
       return;
@@ -73,7 +79,14 @@ export function flownPath(
     // not drawn, start from that end again.
     const before = first > 0 ? exact(points[first - 1], legs, loiters) : null;
     let pts: { lat: number; lon: number; alt: number | null }[] = !line.length && before && own.length ? [before, ...own] : own;
-    if (leg.loiter !== undefined && items[leg.loiter]?.command === LOITER_TO_ALT) pts = spiral(pts, leg, before, loiters.get(leg.loiter), param);
+    if (leg.loiter !== undefined && items[leg.loiter]?.command === LOITER_TO_ALT) {
+      // A Terrain-frame loiter holds its height over the ground below the circle.
+      const terrain =
+        items[leg.loiter].frame === FRAME_TERRAIN
+          ? [...(first > 0 ? [{ s: 0, ground: points[first - 1].ground }] : []), ...points.slice(first, n).map((p) => ({ s: p.s - leg.s0, ground: p.ground }))]
+          : null;
+      pts = spiral(pts, leg, before, loiters.get(leg.loiter), param, terrain);
+    }
     for (const p of pts) {
       if (p.alt === null) end();
       else line.push([p.lon, p.lat, p.alt]);
@@ -109,11 +122,33 @@ function exact(p: ProfilePoint, legs: readonly RouteLeg[], loiters: ReadonlyMap<
 /** Points round a LOITER_TO_ALT's turns, about every this many meters (at least 32 a turn). */
 const SPIRAL_STEP_M = 30;
 
+/** The ground (m AMSL) at the sample nearest `along` (m along the lap; sorted by s). */
+function groundNear(samples: { s: number; ground: number | null }[], along: number): number | null {
+  let lo = 0;
+  let hi = samples.length - 1;
+  if (hi < 0) return null;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (samples[m].s < along) lo = m;
+    else hi = m;
+  }
+  return Math.abs(samples[lo].s - along) <= Math.abs(samples[hi].s - along) ? samples[lo].ground : samples[hi].ground;
+}
+
 /** A LOITER_TO_ALT's lap (once round from where it is joined, then on to its exit point) as the
  *  turns it climbs or descends: round as often as the altitude change takes, then on to the exit
  *  at its altitude. Worked out on the circle itself (its center, radius and the angle flown), so
- *  each turn ends exactly where the next starts. */
-function spiral(lap: P[], leg: RouteLeg, before: P | null, loiter: LoiterPath | undefined, param: (name: string) => number | undefined): P[] {
+ *  each turn ends exactly where the next starts. `terrain`: a Terrain-frame loiter's ground along
+ *  the lap (m along it, m AMSL): the height over the ground changes steadily instead, each turn
+ *  following the ground below it. */
+function spiral(
+  lap: P[],
+  leg: RouteLeg,
+  before: P | null,
+  loiter: LoiterPath | undefined,
+  param: (name: string) => number | undefined,
+  terrain: { s: number; ground: number | null }[] | null = null,
+): P[] {
   // Where the leg in ended (the lap's own first sample may slope already).
   const start = before?.alt ?? lap[0]?.alt ?? null;
   const target = lap[lap.length - 1]?.alt ?? null;
@@ -128,11 +163,22 @@ function spiral(lap: P[], leg: RouteLeg, before: P | null, loiter: LoiterPath | 
   const climb = turns * 2 * Math.PI;
   const total = climb + extra;
   const n = Math.max(32 * turns, Math.ceil((total * r) / SPIRAL_STEP_M));
+  // Terrain frame: the ground under each point (every turn goes round the lap's first turn).
+  const lapLen = leg.samples[leg.samples.length - 1]?.s ?? 0;
+  const groundAt = terrain ? (angle: number) => groundNear(terrain, angle < climb ? (angle % (2 * Math.PI)) * r : (2 * Math.PI + angle - climb) * r) : null;
+  const g0 = terrain ? groundNear(terrain, 0) : null;
+  const gEnd = terrain ? groundNear(terrain, lapLen) : null;
+  if (terrain && (g0 === null || gEnd === null)) return lap;
   const out: P[] = [];
   for (let k = 0; k <= n; k++) {
     const angle = (total * k) / n;
     const [lon, lat] = destination(c.lat, c.lon, r, from + dir * angle);
-    out.push({ lat, lon, alt: angle < climb ? start + ((target - start) * angle) / climb : target });
+    const f = angle < climb ? angle / climb : 1;
+    if (groundAt && g0 !== null && gEnd !== null) {
+      const g = groundAt(angle);
+      const h = start - g0 + (target - gEnd - (start - g0)) * f;
+      out.push({ lat, lon, alt: g === null ? null : g + h });
+    } else out.push({ lat, lon, alt: start + (target - start) * f });
   }
   return out;
 }

@@ -60,6 +60,7 @@ import {
   JOIN_GAP_S,
   MIN_OVERLAP_S,
   overlaps,
+  unknownShare,
   type PickTarget,
   TAKEOFF_S,
   antennaOf,
@@ -817,6 +818,8 @@ function View3d({
   /** With two ground stations: the stretches both see clearly (the windows to hand the link over
    *  in), those under 2 s of flight left out (where the coverage only touches). */
   const overlapped = useMemo(() => (losResult ? overlaps(losResult[0], losResult[1], cruise ? MIN_OVERLAP_S * cruise : 0) : []), [losResult, cruise]);
+  /** The share of the path whose terrain isn't known yet (null: not checked yet). */
+  const losUnknown = useMemo(() => (losResult ? unknownShare(losResult[0], losResult[1]) : null), [losResult]);
   useEffect(() => {
     if (!sceneRef.current) return;
     // The labels' order: the obstructed stretches', then the overlaps' (as drawn below).
@@ -826,7 +829,8 @@ function View3d({
   /** The line to the vehicle now from each ground station. */
   const [liveLos, setLiveLos] = useState<(LiveLos | null)[]>([]);
   // The mission path checked again only for another path (by value: followMission hands a new
-  // array each time terrain arrives), antenna or radio, while some terrain is downloading, and
+  // array each time terrain arrives), antenna, radio or terrain source (tileKey: another data
+  // folder or elevation source), while some terrain is downloading, and
   // when terrain arrives while some of it wasn't known (losRecheck). A check reads the ground
   // along hundreds of thousands of points: never per frame or per tile. The antenna's marker at its top.
   const pathKey = useMemo(() => JSON.stringify(missionPath), [missionPath]);
@@ -877,7 +881,7 @@ function View3d({
       clear();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [antennaKey, radioKey, pathKey, mapInstance]);
+  }, [antennaKey, radioKey, pathKey, mapInstance, tileKey]);
   useEffect(() => losRecheck.current?.(), [generation]);
   // The line to the vehicle, checked every LIVE_LOS_MS at its latest position.
   useEffect(() => {
@@ -1154,6 +1158,7 @@ function View3d({
                 vehicleCruise={planeCruise}
                 obstructed={obstructed}
                 overlapped={overlapped}
+                unknown={losUnknown}
               />
             )}
           </LayersSection>

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MissionItem } from "../../core/types";
-import { PLANE, catalogStore } from "../../mission/catalog";
+import { type Family, PLANE, catalogStore } from "../../mission/catalog";
 import { missionJumps } from "../../mission/jumps";
 import { routeLegs, routeProfile } from "../../mission/profile";
 import { missionRadii } from "../../mission/radii";
@@ -51,11 +51,11 @@ beforeAll(() => {
   });
 });
 
-function path(items: MissionItem[], params: Record<string, number> = {}) {
+function path(items: MissionItem[], params: Record<string, number> = {}, ground: (lat: number, lon: number) => number = flat) {
   const param = (n: string) => params[n];
   const loiters = loiterPaths(items, PLANE, missionRadii(items, PLANE, param));
   const legs = routeLegs(home, items, missionJumps(home, items, PLANE, 1), loiters, { family: PLANE, param });
-  return flownPath(routeProfile(legs, 200, flat, null), items, loiters, param);
+  return flownPath(routeProfile(legs, 200, ground, null), items, loiters, param);
 }
 const points = (p: number[][][]) => p.reduce((n, l) => n + l.length, 0);
 
@@ -132,6 +132,26 @@ describe("the 3D route", () => {
     expect(Math.max(...alts)).toBeCloseTo(1000, 6);
   });
 
+  it("a Terrain-frame LOITER_TO_ALT holds its height over the ground below each turn", () => {
+    // Ground rising to the east (~0.6 m a meter); from 50 m over it up to 400 m over it.
+    const ground = (_lat: number, lon: number) => 1000 + (lon - H[1]) * 50_000;
+    const T = { frame: 10 };
+    const items = [item(16, 0.02, 0, 50, T), item(31, 0.03, 0, 400, { ...T, param2: 100 }), item(16, 0.03, 0.012, 400, T)];
+    const c = { lat: H[0] + 0.03, lon: H[1] };
+    const turn = path(items, {}, ground)
+      .flat()
+      .filter(([lon, lat]) => Math.abs(distanceM(lat, lon, c.lat, c.lon) - 100) < 1);
+    expect(turn.length).toBeGreaterThan(64);
+    const over = turn.map(([lon, , alt]) => alt - ground(0, lon));
+    // The ground lookup grid is ~11 m: a few meters off the slope.
+    for (const h of over) expect(h).toBeGreaterThan(40);
+    for (const h of over) expect(h).toBeLessThan(410);
+    expect(over[over.length - 1]).toBeCloseTo(400, -1);
+    // Above sea level the last turn rises and falls with the ground (±60 m), not a flat circle.
+    const last = turn.filter((_, i) => over[i] > 395).map((q) => q[2]);
+    expect(Math.max(...last) - Math.min(...last)).toBeGreaterThan(60);
+  });
+
   it("uses TRIM_ARSPD_CM before AIRSPEED_CRUISE existed, the default while a value is missing", () => {
     const p = (o: Record<string, number>) => (n: string) => o[n];
     expect(turnHeight(100, false, p({ TECS_SINK_MAX: 4, TRIM_ARSPD_CM: 2000 }))).toBeCloseTo((4 * 2 * Math.PI * 100) / 20, 6);
@@ -144,7 +164,7 @@ describe("joining and leaving a plane's loiter (ArduPlane)", () => {
   // 2 km east of it. The path in from the south, out to the east.
   const items = [item(16, -0.018, 0, 300), item(17, 0, 0, 300, { param3: 200 }), item(16, 0, 0.024, 300)];
   const c = { lat: H[0], lon: H[1] };
-  const visits = (family = PLANE) =>
+  const visits = (family: Family = PLANE) =>
     flownVisits(
       home,
       items,
