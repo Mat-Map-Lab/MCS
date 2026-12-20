@@ -659,6 +659,9 @@ function View3d({
         setAtHome(true);
         lastPose = null;
         lastLook = "";
+        // Not where the user had panned to around the vehicle: the terrain is home's now.
+        orbit.recenter();
+        syncFollowing();
       } else if (to.lat !== home.lat || to.lon !== home.lon) {
         if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M && !orbit.following) orbit.moveTo(null, now);
         else orbit.recenter();

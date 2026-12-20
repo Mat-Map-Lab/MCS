@@ -262,7 +262,8 @@ it("a circle too tight for the aircraft is left after a few turns, at any speed 
         }
   console.log(`tight circles: slowest ${slowest.toFixed(0)} ms`);
   expect(slowest).toBeLessThan(1000);
-});
+  // 180 flights: about 2 s, more on a busy computer.
+}, 20_000);
 
 it("marks the loiters tighter than the bank limit allows at the speed flown there", () => {
   const speed = (v: number) => item(178, 0, 0, 0, { x: 0, y: 0, param2: v });
@@ -302,4 +303,17 @@ it("is off for other vehicles and until the autopilot's parameters are loaded", 
   expect(paramsLoaded(s, 2)).toBe(false);
   expect(paramsLoaded({ ...s, component: "1-ADSB" }, 1)).toBe(false);
   expect(paramsLoaded({ ...s, byName: new Map() }, 1)).toBe(false);
+});
+
+it("a Terrain loiter follows the ground under the aircraft, not under the circle's center", () => {
+  // Ground rising 5% to the east: 30 m from one side of the circle to the other.
+  const ground = (_lat: number, lon: number) => HOME + (lon - H[1]) * 83_000 * 0.05;
+  const loiter = item(18, 0.04, 0, 100, { frame: 10, param1: 2, param3: 300 });
+  const { lines } = fly([takeoff(100), item(16, 0.02, 0, 100, { frame: 10 }), loiter, item(16, 0.07, 0, 100, { frame: 10 })], {}, ground);
+  const circle = lines.flat().filter(([lon, lat]) => Math.abs(distanceM(lat, lon, loiter.x, loiter.y) - 305) < 25);
+  expect(circle.length).toBeGreaterThan(20);
+  const over = circle.map(([lon, lat, alt]) => alt - ground(lat, lon));
+  // Within what the altitude lag (3 s) and the ground's lookup steps leave; 15 m off at the center's.
+  expect(Math.min(...over)).toBeGreaterThan(92);
+  expect(Math.max(...over)).toBeLessThan(108);
 });

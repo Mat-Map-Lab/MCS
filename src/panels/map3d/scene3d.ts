@@ -360,17 +360,18 @@ export class Scene3d implements CustomLayerInterface {
     g.bufferData(g.ARRAY_BUFFER, new Float32Array(frameVerts), g.DYNAMIC_DRAW);
     const [uM, uWidth, uColor] = ["u_m", "u_width", "u_color"].map((n) => g.getUniformLocation(lp, n));
     g.depthMask(false);
-    for (const [hidden, func] of [
-      [false, g.LEQUAL],
-      [true, g.GREATER],
-    ] as const) {
-      g.depthFunc(func);
-      for (const { buf, first, count, m: matrix, color, px } of draws) {
-        if (!count) continue;
-        g.bindBuffer(g.ARRAY_BUFFER, buf);
-        for (const { loc, size, off } of attrs) g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
-        g.uniformMatrix4fv(uM, false, matrix);
-        g.uniform1f(uWidth, px * devicePixelRatio);
+    // Both parts of a line before the next line: a hidden part never covers a later line.
+    for (const { buf, first, count, m: matrix, color, px } of draws) {
+      if (!count) continue;
+      g.bindBuffer(g.ARRAY_BUFFER, buf);
+      for (const { loc, size, off } of attrs) g.vertexAttribPointer(loc, size, g.FLOAT, false, 32, off * 4);
+      g.uniformMatrix4fv(uM, false, matrix);
+      g.uniform1f(uWidth, px * devicePixelRatio);
+      for (const [hidden, func] of [
+        [false, g.LEQUAL],
+        [true, g.GREATER],
+      ] as const) {
+        g.depthFunc(func);
         g.uniform4fv(uColor, hidden ? [color[0], color[1], color[2], color[3] * HIDDEN_ALPHA] : color);
         g.drawArrays(g.TRIANGLES, first, count);
       }

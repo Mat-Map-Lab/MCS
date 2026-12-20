@@ -434,8 +434,12 @@ export function expectedPath({ home, items, jumps, loiters, rally, param, ground
     const g = f.ground(t);
     return g === null ? null : g + t.z;
   };
-  /** The altitude now for a fixed target. */
-  const fixed = (t: Alt) => () => (t.terrain ? amsl({ ...f.pos, ...t }) : t.z);
+  /** The altitude now for a fixed target: a Terrain one over the ground under the aircraft (`t` can
+   *  be a whole Target, with a place of its own: a circle's center). */
+  const fixed =
+    ({ z, terrain }: Alt) =>
+    () =>
+      amsl({ ...f.pos, z, terrain });
 
   /** The altitude asked for along a leg, by how far along it is (0..1). */
   const slope = (from: Target, to: Target, mode: "auto" | "land" | "rtl"): ((along: number) => number | null) => {

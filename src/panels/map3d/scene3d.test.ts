@@ -38,10 +38,12 @@ describe("behindCamera", () => {
 function scene() {
   const uploads: number[] = [];
   const depthAtDraw: boolean[] = [];
+  const colors: number[][] = [];
   let depth = true;
   const gl = new Proxy({} as Record<string, unknown>, {
     get: (_, name: string) => {
       if (name === "bufferData") return (_t: number, data: Float32Array) => uploads.push(data.length);
+      if (name === "uniform4fv") return (_l: unknown, c: number[]) => colors.push(c);
       if (name === "depthMask") return (on: boolean) => (depth = on);
       if (name === "drawArrays") return () => depthAtDraw.push(depth);
       if (/^[A-Z_]+$/.test(name)) return 1;
@@ -58,9 +60,9 @@ function scene() {
   s.onAdd(map as never, gl);
   const mainMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   const draw = () => {
-    uploads.length = depthAtDraw.length = 0;
+    uploads.length = depthAtDraw.length = colors.length = 0;
     s.render(gl, { defaultProjectionData: { mainMatrix } } as never);
-    return { verts: uploads.reduce((a, b) => a + b, 0) / 8, depthAtDraw: [...depthAtDraw] };
+    return { verts: uploads.reduce((a, b) => a + b, 0) / 8, depthAtDraw: [...depthAtDraw], colors: [...colors] };
   };
   return { s, draw };
 }
@@ -90,5 +92,18 @@ describe("the lines", () => {
     const { depthAtDraw } = draw();
     expect(depthAtDraw.length).toBe(4); // each in front of the terrain, then behind it
     expect(depthAtDraw).not.toContain(true);
+  });
+
+  it("finish both parts of a line before the next: a mission hidden by terrain isn't drawn over the expected path", () => {
+    const { s, draw } = scene();
+    s.place = [-87.6, 41.86, 180];
+    s.missionPath = line(3);
+    s.expectedPath = line(3);
+    const { colors } = draw();
+    const rgb = colors.map((c) => c.slice(0, 3).join());
+    expect(rgb[0]).toBe(rgb[1]); // the mission, then its hidden part (fainter)
+    expect(colors[1][3]).toBeLessThan(colors[0][3]);
+    expect(rgb[2]).toBe(rgb[3]);
+    expect(rgb[2]).not.toBe(rgb[0]);
   });
 });
