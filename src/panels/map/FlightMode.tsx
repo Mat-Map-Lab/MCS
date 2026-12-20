@@ -42,7 +42,7 @@ import { type FlyToPoint, FlyToAltDialog, FlyToMenuItems } from "./FlyTo";
 import { GuidedTargetOverlay } from "./guidedOverlay";
 import { SIM_START_LAYER, SimStartMenuItem, useSimStartFlag } from "../sim/simStart";
 import { JumpToDialog, JumpToMenuItem, jumpMap } from "./JumpTo";
-import { firstFixTracker } from "./firstFix";
+import { firstFixFor } from "./firstFix";
 import { AdsbOverlay } from "./adsbOverlay";
 import { Motion, TargetBearing } from "./motion";
 
@@ -144,7 +144,7 @@ export function FlightMode({
   /** The "Jump to" window is open. */
   const [jumpOpen, setJumpOpen] = useState(false);
   /** The selected vehicle's first position centers the map once, unless the user jumped first. */
-  const [firstFix] = useState(firstFixTracker);
+  const firstFix = firstFixFor(map);
   const measureRef = useRef<MeasureTool | null>(null);
   const [measuring, setMeasuring] = useState({ measuring: false, shown: false });
   useMenuDismiss(menu !== null, () => setMenu(null), { current: map.getContainer() });
