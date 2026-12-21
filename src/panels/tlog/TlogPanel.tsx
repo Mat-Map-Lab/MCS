@@ -3,7 +3,8 @@
 // vehicle were connected (every panel shows the recorded flight; nothing is sent), with play /
 // pause, back to the start, back 10 s, speed, bookmarks and a position slider, whether logic
 // functions pause meanwhile (PlaybackControls.tsx, shared with the Log Graph tab); and what is
-// being recorded now. A log loaded here opens on REVIEW too, and one
+// being recorded now. "Download via MAVLink…" (shared with REVIEW: vehicle/VehicleLogsButton.tsx)
+// fetches the connected vehicle's onboard logs. A log loaded here opens on REVIEW too, and one
 // opened there is loaded here, paused (logReview/reviewStore.ts). A log is a link
 // (core/tlog.ts): Stop, or DISCONNECT in the connection bar, ends it.
 import { useState } from "react";
@@ -16,6 +17,7 @@ import { logName, playLog, tlogFolderStore, tlogStore } from "../../core/tlog";
 import type { PlaybackStatus } from "../../core/types";
 import { openLog } from "../../logReview/reviewStore";
 import { BookmarkList, PlaybackBar, SliderBookmarks } from "./PlaybackControls";
+import { VehicleLogsButton } from "../../vehicle/VehicleLogsButton";
 import "./tlog.css";
 import { toast } from "../../shell/toast";
 
@@ -68,6 +70,7 @@ export function TlogPanel() {
             <span className={loading ? "" : "size-hidden"}>Reading…</span>
           </span>
         </button>
+        <VehicleLogsButton />
         <button onClick={openFolder} disabled={!folder} title={folder ? `Show the logs folder: ${folder.dir}` : ""}>
           Logs folder
         </button>
@@ -90,7 +93,7 @@ export function TlogPanel() {
       ) : (
         <div className="panel-empty">
           {live
-            ? "Connected to a vehicle. Disconnect to play back a log."
+            ? "Connected to a vehicle: its onboard logs can be downloaded. Disconnect to play back a log."
             : "Load a telemetry log to watch a recorded flight. The HUD, maps, mission, parameters and messages show it as it was; nothing is sent to any vehicle."}
         </div>
       )}

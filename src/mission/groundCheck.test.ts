@@ -8,7 +8,17 @@ import { RALLY_UNREAD, groundMarksOf, marksLevel } from "./groundCheck";
 import type { LoiterState, TerrainLegState } from "./terrainLegs";
 
 const item = (command: number, p: Partial<MissionItem> = {}): MissionItem => ({
-  command, frame: 3, param1: 0, param2: 0, param3: 0, param4: 0, x: 40, y: -87, z: 100, autocontinue: true, ...p,
+  command,
+  frame: 3,
+  param1: 0,
+  param2: 0,
+  param3: 0,
+  param4: 0,
+  x: 40,
+  y: -87,
+  z: 100,
+  autocontinue: true,
+  ...p,
 });
 const WAYPOINT = 16;
 const LOITER_TURNS = 18;
@@ -17,7 +27,14 @@ const DO_JUMP = 177;
 beforeAll(() => {
   const pm = (field: string, slot: 1 | 2 | 3 | 4) => ({ field, slot, vehicles: PLANE, choices: [] });
   const cmd = (id: number, params: ReturnType<typeof pm>[], hasLocation = true) => ({
-    id, name: String(id), description: "", kind: "mission" as const, vehicles: PLANE, hasLocation, hasAlt: hasLocation, params,
+    id,
+    name: String(id),
+    description: "",
+    kind: "mission" as const,
+    vehicles: PLANE,
+    hasLocation,
+    hasAlt: hasLocation,
+    params,
   });
   catalogStore.set({
     fields: [],
@@ -26,8 +43,14 @@ beforeAll(() => {
 });
 
 const leg = (m: number, p: Partial<TerrainLegState> = {}): TerrainLegState => ({
-  status: "ok", terrain: false, follows: false, follow: null, aboveHome: null, checked: true,
-  clearance: { m, at: 120, lat: 40.001, lon: -86.999 }, ...p,
+  status: "ok",
+  terrain: false,
+  follows: false,
+  follow: null,
+  aboveHome: null,
+  checked: true,
+  clearance: { m, at: 120, lat: 40.001, lon: -86.999 },
+  ...p,
 });
 const opts = { caution: 30, terrainOffPlane: false, units: METRIC };
 
@@ -45,7 +68,8 @@ describe("groundMarksOf", () => {
   });
 
   it("names the terrain it checked against (SYSTEM > Settings > Map and terrain data)", () => {
-    const text = (terrain?: ("srtm" | "terrainTiles")[]) => groundMarksOf(items, PLANE, new Map([[0, leg(10)]]), new Map(), { ...opts, terrain }).get(0)![0].text;
+    const text = (terrain?: ("srtm" | "terrainTiles")[]) =>
+      groundMarksOf(items, PLANE, new Map([[0, leg(10)]]), new Map(), { ...opts, terrain }).get(0)![0].text;
     expect(text()).toContain("the SRTM surface");
     expect(text(["terrainTiles"])).toContain("Mapzen Terrain Tiles");
     expect(text(["terrainTiles"])).not.toContain("SRTM");
@@ -53,20 +77,42 @@ describe("groundMarksOf", () => {
   });
 
   it("marks a leg red into the ground, yellow within the caution distance, none above it, at its lowest point", () => {
-    const marks = groundMarksOf(items, PLANE, new Map([[0, leg(-12)], [1, leg(10)]]), new Map(), opts);
-    expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999 })]);
+    const marks = groundMarksOf(
+      items,
+      PLANE,
+      new Map([
+        [0, leg(-12)],
+        [1, leg(10)],
+      ]),
+      new Map(),
+      opts,
+    );
+    // `above`: how high the path is there (the 3D Flight Map puts the mark on it): 0 at an impact.
+    expect(marks.get(0)).toEqual([expect.objectContaining({ level: "danger", lat: 40.001, lon: -86.999, above: 0 })]);
     expect(marks.get(0)![0].text).toContain("12 m below");
-    expect(marks.get(1)![0]).toMatchObject({ level: "warn" });
+    expect(marks.get(1)![0]).toMatchObject({ level: "warn", above: 10 });
     expect(marks.get(1)![0].text).toContain("120 m along it");
     expect(groundMarksOf(items, PLANE, new Map([[0, leg(31)]]), new Map(), opts).size).toBe(0);
   });
 
   it("into the ground: a red mark at each stretch's first point of impact; deepest in the text", () => {
     const ter = leg(-30, {
-      clearance: { m: -30, at: 900, lat: 40.009, lon: -87, impacts: [{ at: 300, lat: 40.003, lon: -87 }, { at: 800, lat: 40.008, lon: -87 }] },
+      clearance: {
+        m: -30,
+        at: 900,
+        lat: 40.009,
+        lon: -87,
+        impacts: [
+          { at: 300, lat: 40.003, lon: -87 },
+          { at: 800, lat: 40.008, lon: -87 },
+        ],
+      },
     });
     const marks = groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).get(0)!;
-    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.003], ["danger", 40.008]]);
+    expect(marks.map((m) => [m.level, m.lat])).toEqual([
+      ["danger", 40.003],
+      ["danger", 40.008],
+    ]);
     expect(marks[0].text).toContain("300 m along it (first)");
     expect(marks[0].text).toContain("30 m below it at the deepest");
   });
@@ -83,7 +129,10 @@ describe("groundMarksOf", () => {
 
   it("marks a loiter circle by its side, alongside the leg to it", () => {
     const loiter: LoiterState = {
-      status: "ok", checked: true, terrain: false, aboveHome: null,
+      status: "ok",
+      checked: true,
+      terrain: false,
+      aboveHome: null,
       clearance: { m: 5, at: 0, lat: 40.002, lon: -87.003, bearing: 268 },
     };
     const marks = groundMarksOf(items, PLANE, new Map([[1, leg(-1)]]), new Map([[1, loiter]]), opts).get(1)!;
@@ -96,7 +145,11 @@ describe("groundMarksOf", () => {
 
   it("a loiter whose radius is assumed says so", () => {
     const loiter: LoiterState = {
-      status: "ok", checked: true, terrain: false, aboveHome: null, assumed: true,
+      status: "ok",
+      checked: true,
+      terrain: false,
+      aboveHome: null,
+      assumed: true,
       clearance: { m: -4, at: 0, lat: 40.002, lon: -87.003, bearing: 90 },
     };
     const [m] = groundMarksOf(items, PLANE, new Map(), new Map([[1, loiter]]), opts).get(1)!;
@@ -121,9 +174,16 @@ describe("groundMarksOf", () => {
     const pass = (m: number, lat: number) => ({ clearance: { m, at: 50, lat, lon: -87 }, aboveHome: null });
     const ter = leg(-20, { passes: [pass(-5, 40.01), pass(-20, 40.02), pass(80, 40.03)] });
     const marks = groundMarksOf(items, PLANE, new Map([[0, ter]]), new Map(), opts).get(0)!;
-    expect(marks.map((m) => [m.level, m.lat])).toEqual([["danger", 40.02], ["danger", 40.01]]); // -20 m, then -5 m
+    expect(marks.map((m) => [m.level, m.lat])).toEqual([
+      ["danger", 40.02],
+      ["danger", 40.01],
+    ]); // -20 m, then -5 m
     const warn = leg(10, { passes: [pass(10, 40.01), pass(-3, 40.02)] });
-    expect(groundMarksOf(items, PLANE, new Map([[0, warn]]), new Map(), opts).get(0)!.map((m) => m.level)).toEqual(["danger", "warn"]);
+    expect(
+      groundMarksOf(items, PLANE, new Map([[0, warn]]), new Map(), opts)
+        .get(0)!
+        .map((m) => m.level),
+    ).toEqual(["danger", "warn"]);
   });
 
   it("with TERRAIN_ENABLE 0, a Terrain leg is checked as flown above home", () => {

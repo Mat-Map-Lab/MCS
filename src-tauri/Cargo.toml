@@ -51,7 +51,7 @@ webview2-com = "0.39"
 # `Interface::cast` to a newer WebView2 settings interface (no_smartscreen); webview2-com's own.
 windows-core = "0.62"
 # keep_awake.rs: the power request while a vehicle is connected; on_top.rs: pop-out stacking.
-windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 
 # src-tauri is the top of the Rust side (Tauri's standard project structure); the library crates
 # (crates/) are workspace members so all share one Cargo.lock and target/.

@@ -97,7 +97,11 @@ fn latlon(v: &Value) -> Option<(f64, f64)> {
 fn simple_item(v: &Value) -> Result<MissionItem, String> {
     let command = v.get("command").and_then(Value::as_u64).ok_or("an item without a command")? as u16;
     let frame = v.get("frame").and_then(Value::as_u64).unwrap_or(FRAME_RELATIVE as u64) as u8;
-    let p: Vec<f64> = v.get("params").and_then(Value::as_array).map(|a| a.iter().map(num).collect()).unwrap_or_default();
+    let p: Vec<f64> = v
+        .get("params")
+        .and_then(Value::as_array)
+        .map(|a| a.iter().map(num).collect())
+        .unwrap_or_default();
     let at = |i: usize| p.get(i).copied().unwrap_or(0.0);
     Ok(MissionItem {
         command,
@@ -131,7 +135,18 @@ fn row(item: MissionItem) -> PlanRow {
 }
 
 fn fence_item(command: u16, p1: f64, lat: f64, lon: f64) -> MissionItem {
-    MissionItem { command, frame: FRAME_GLOBAL, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x: lat, y: lon, z: 0.0, autocontinue: true }
+    MissionItem {
+        command,
+        frame: FRAME_GLOBAL,
+        param1: p1,
+        param2: 0.0,
+        param3: 0.0,
+        param4: 0.0,
+        x: lat,
+        y: lon,
+        z: 0.0,
+        autocontinue: true,
+    }
 }
 
 /// A `.plan` file's text: the plan in it, and what couldn't be brought over.
@@ -167,12 +182,20 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
                             plan.mission.push(row(simple_item(m).map_err(|e| format!("{kind} (item {}): {e}", i + 1))?));
                             jump_ids.push(jump_id(m));
                         }
-                        warn.push(format!("The {kind} (item {}) came in as the {} waypoints and commands QGroundControl made for it.", i + 1, items.len()));
+                        warn.push(format!(
+                            "The {kind} (item {}) came in as the {} waypoints and commands QGroundControl made for it.",
+                            i + 1,
+                            items.len()
+                        ));
                     }
                     _ => warn.push(format!("The {kind} (item {}) was skipped: the file has no items made for it.", i + 1)),
                 }
             }
-            other => warn.push(format!("Mission item {} ({}) was skipped: not a kind MCS knows.", i + 1, other.unwrap_or("no type"))),
+            other => warn.push(format!(
+                "Mission item {} ({}) was skipped: not a kind MCS knows.",
+                i + 1,
+                other.unwrap_or("no type")
+            )),
         }
     }
     for r in plan.mission.iter_mut().filter(|r| r.item.command == DO_JUMP) {
@@ -192,7 +215,8 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             continue;
         }
         let cmd = if inclusion { FENCE_POLY_INCLUSION } else { FENCE_POLY_EXCLUSION };
-        plan.fence.extend(pts.iter().map(|&(lat, lon)| row(fence_item(cmd, pts.len() as f64, lat, lon))));
+        plan.fence
+            .extend(pts.iter().map(|&(lat, lon)| row(fence_item(cmd, pts.len() as f64, lat, lon))));
     }
     for c in fence.get("circles").and_then(Value::as_array).into_iter().flatten() {
         if c.get("homeCentered").and_then(Value::as_bool) == Some(true) {
@@ -205,7 +229,12 @@ pub fn parse(text: &str) -> Result<(PlanFile, Vec<String>), String> {
             warn.push("A fence circle without a center or radius was skipped.".into());
             continue;
         };
-        plan.fence.push(row(fence_item(if inclusion { FENCE_CIRCLE_INCLUSION } else { FENCE_CIRCLE_EXCLUSION }, r, lat, lon)));
+        plan.fence.push(row(fence_item(
+            if inclusion { FENCE_CIRCLE_INCLUSION } else { FENCE_CIRCLE_EXCLUSION },
+            r,
+            lat,
+            lon,
+        )));
     }
 
     let rally = v.get("rallyPoints").cloned().unwrap_or(Value::Null);
@@ -236,6 +265,9 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
     }
     if !plan.overlays.is_empty() {
         warn.push("Map overlays aren't in .plan files: they were left out.".into());
+    }
+    if !plan.gcs.points.is_empty() {
+        warn.push("Ground stations (Antenna LOS) aren't in .plan files: they were left out.".into());
     }
     if plan.home.iter().chain(&plan.mission).any(|r| !r.locks.is_empty()) {
         warn.push("Locks aren't in .plan files: they were left out.".into());
@@ -279,12 +311,19 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
         match it.command {
             FENCE_POLY_INCLUSION | FENCE_POLY_EXCLUSION => {
                 let n = (it.param1 as usize).max(1);
-                let run: Vec<Value> = f[i..].iter().take(n).take_while(|v| v.command == it.command).map(|v| json!([v.x, v.y])).collect();
+                let run: Vec<Value> = f[i..]
+                    .iter()
+                    .take(n)
+                    .take_while(|v| v.command == it.command)
+                    .map(|v| json!([v.x, v.y]))
+                    .collect();
                 i += run.len().max(1);
                 polygons.push(json!({ "inclusion": it.command == FENCE_POLY_INCLUSION, "polygon": run, "version": 1 }));
             }
             FENCE_CIRCLE_INCLUSION | FENCE_CIRCLE_EXCLUSION => {
-                circles.push(json!({ "circle": { "center": [it.x, it.y], "radius": it.param1 }, "inclusion": it.command == FENCE_CIRCLE_INCLUSION, "version": 1 }));
+                circles.push(
+                    json!({ "circle": { "center": [it.x, it.y], "radius": it.param1 }, "inclusion": it.command == FENCE_CIRCLE_INCLUSION, "version": 1 }),
+                );
                 i += 1;
             }
             FENCE_RETURN => {
@@ -297,7 +336,11 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
             }
         }
     }
-    let rally: Vec<Value> = plan.rally.iter().map(|r| json!({ "coordinate": [r.item.x, r.item.y, r.item.z], "frame": r.item.frame })).collect();
+    let rally: Vec<Value> = plan
+        .rally
+        .iter()
+        .map(|r| json!({ "coordinate": [r.item.x, r.item.y, r.item.z], "frame": r.item.frame }))
+        .collect();
     if plan.mission.is_empty() {
         warn.push("The mission is empty: QGroundControl expects at least one mission item.".into());
     }
@@ -328,10 +371,24 @@ pub fn write(plan: &PlanFile, vehicle: QgcVehicle) -> (String, Vec<String>) {
 mod tests {
     use super::*;
 
-    const PLANE: QgcVehicle = QgcVehicle { family: QgcFamily::Plane, px4: false };
+    const PLANE: QgcVehicle = QgcVehicle {
+        family: QgcFamily::Plane,
+        px4: false,
+    };
 
     fn wp(command: u16, frame: u8, p1: f64, x: f64, y: f64, z: f64) -> MissionItem {
-        MissionItem { command, frame, param1: p1, param2: 0.0, param3: 0.0, param4: 0.0, x, y, z, autocontinue: true }
+        MissionItem {
+            command,
+            frame,
+            param1: p1,
+            param2: 0.0,
+            param3: 0.0,
+            param4: 0.0,
+            x,
+            y,
+            z,
+            autocontinue: true,
+        }
     }
 
     fn sample() -> PlanFile {
@@ -344,7 +401,10 @@ mod tests {
                 row(fence_item(5001, 3.0, 47.1, 8.1)),
                 row(fence_item(5004, 30.0, 47.05, 8.05)),
             ],
-            rally: vec![row(MissionItem { frame: 10, ..fence_item(5100, 0.0, 47.2, 8.2) })],
+            rally: vec![row(MissionItem {
+                frame: 10,
+                ..fence_item(5100, 0.0, 47.2, 8.2)
+            })],
             ..Default::default()
         }
     }
@@ -407,8 +467,21 @@ mod tests {
         let mut p = sample();
         p.fence.insert(0, row(fence_item(5000, 0.0, 47.0, 8.0)));
         p.mission[0].locks = vec![crate::missionfile::LockAttr::Alt];
-        p.overlays = vec![crate::missionfile::MapOverlay { id: 1, name: "o".into(), file: String::new(), color: String::new(), visible: true, shapes: vec![] }];
-        let (_, warn) = write(&p, QgcVehicle { family: QgcFamily::Copter, px4: true });
+        p.overlays = vec![crate::missionfile::MapOverlay {
+            id: 1,
+            name: "o".into(),
+            file: String::new(),
+            color: String::new(),
+            visible: true,
+            shapes: vec![],
+        }];
+        let (_, warn) = write(
+            &p,
+            QgcVehicle {
+                family: QgcFamily::Copter,
+                px4: true,
+            },
+        );
         assert_eq!(warn.len(), 3, "{warn:?}");
     }
 
@@ -420,7 +493,10 @@ mod tests {
         for px4 in [false, true] {
             let mut p = sample();
             p.mission.push(row(wp(DO_JUMP, 2, 2.0, 0.0, 0.0, 0.0)));
-            let v = QgcVehicle { family: QgcFamily::Copter, px4 };
+            let v = QgcVehicle {
+                family: QgcFamily::Copter,
+                px4,
+            };
             let (text, _) = write(&p, v);
             let json: Value = serde_json::from_str(&text).unwrap();
             assert_eq!(json["mission"]["items"][2]["params"][0], 2.0, "px4 {px4}");
@@ -428,7 +504,13 @@ mod tests {
             assert!(warn.is_empty(), "{warn:?}");
             assert_eq!(back.mission[2].item.param1, 2.0, "px4 {px4}");
             // Written for the other firmware, it still names the same row.
-            let (other, _) = write(&back, QgcVehicle { family: QgcFamily::Copter, px4: !px4 });
+            let (other, _) = write(
+                &back,
+                QgcVehicle {
+                    family: QgcFamily::Copter,
+                    px4: !px4,
+                },
+            );
             assert_eq!(parse(&other).unwrap().0.mission[2].item.param1, 2.0, "px4 {px4}");
         }
         // A PX4 file's jump to its first item (doJumpId 1) is the plan's first row.

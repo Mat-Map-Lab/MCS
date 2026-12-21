@@ -230,7 +230,9 @@ describe("every setting has a place", () => {
     // The Mission table's column choice: columns now show when some item uses them. REVIEW's
     // drawer and its splitter: its panels are now dockable (their places are its layout). PLAN
     // surveys and map overlays: now part of the plan, kept in its .mission file (read once into
-    // it: mission/planAutosave.ts). The page LAYOUT showed: LAYOUT is part of SETTINGS now.
+    // it: mission/planAutosave.ts). The page LAYOUT showed: LAYOUT is part of SETTINGS now. The 3D
+    // Flight Map's Antenna LOS antenna: the plan's ground stations now (read once into it, as the
+    // surveys).
     const RETIRED: string[] = [
       "plan.columns",
       "plan.columns.fence",
@@ -242,6 +244,7 @@ describe("every setting has a place", () => {
       "map.overlays",
       "plan.surveys.v1",
       "layout.item",
+      "antennaLos.v1",
     ];
     const placed = new Set([...P.CATEGORIES.flatMap((c) => c.keys), ...Object.values(P.PANEL_SETTING_KEYS).flat(), ...P.NOT_IN_PROFILES]);
     expect([...placed].filter((k) => !STORED.includes(k)).sort(), "new keys: add them to STORED").toEqual([]);

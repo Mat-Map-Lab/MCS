@@ -39,7 +39,8 @@ export function useStoreValue<T, V extends string | number | boolean | null | un
   return useSyncExternalStore(store.subscribe, () => select(store.get()));
 }
 
-/** Re-render at most every `ms` (for text readouts that don't need 30 Hz). */
+/** Re-render at most every `ms` (for text readouts that don't need 30 Hz); the latest value at once
+ *  when `ms` changes. */
 export function useThrottledStore<T>(store: Store<T>, ms: number): T {
   const [value, setValue] = useState(store.get());
   useEffect(() => {

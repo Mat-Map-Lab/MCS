@@ -1027,6 +1027,21 @@ impl Hub {
         self.shared.vehicles.read().unwrap().get(&sysid).and_then(|v| v.home)
     }
 
+    /// Whether the vehicle is armed, as last heard (false: no such vehicle).
+    pub fn is_armed(&self, sysid: u8) -> bool {
+        self.shared.vehicles.read().unwrap().get(&sysid).is_some_and(|v| v.armed)
+    }
+
+    /// The folder of a vehicle's logs inside the logs folder, where its telemetry logs go too.
+    pub fn vehicle_log_folder(&self, sysid: u8) -> Result<PathBuf, String> {
+        let vehicles = self.shared.vehicles.read().unwrap();
+        let v = vehicles.get(&sysid).ok_or_else(|| format!("no vehicle with system id {sysid}"))?;
+        Ok(crate::tlog::vehicle_folder(
+            &component_name(v.compid, num_traits::FromPrimitive::from_u8(v.mav_type)),
+            sysid,
+        ))
+    }
+
     pub fn firmware_of(&self, sysid: u8) -> Firmware {
         self.shared
             .vehicles
