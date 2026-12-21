@@ -11,7 +11,7 @@
 import { api } from "./api";
 import { createStore } from "./store";
 import { snapshotStore } from "./telemetry";
-import { playLogFrom, samePath, tlogStore } from "./tlog";
+import { pathKey, playLogFrom, samePath, tlogStore } from "./tlog";
 import type { PlaybackStatus } from "./types";
 
 /** The log open on REVIEW (null: none). */
@@ -23,12 +23,11 @@ export interface Bookmark {
   time: number;
 }
 
-/** Each log's bookmarks in time order, by its path (lowercased: Windows paths match whatever
- *  their case, as `samePath` matches them). One list per log, so REVIEW's log and the one
- *  playing keep theirs when they differ. */
+/** Each log's bookmarks in time order, by its path (`pathKey`: on Windows whatever its case).
+ *  One list per log, so REVIEW's log and the one playing keep theirs when they differ. */
 export const bookmarkStore = createStore<Record<string, Bookmark[]>>({});
 
-const keyOf = (path: string) => path.toLowerCase();
+const keyOf = pathKey;
 
 /** The player's status when `path` is the log playing; null: another log plays, or none. */
 export function playbackOf(path: string | null | undefined, playback = tlogStore.get().playback): PlaybackStatus | null {

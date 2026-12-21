@@ -112,7 +112,11 @@ export function formatDuration(s: number): string {
 export const logName = (path: string) => path.split(/[\\/]/).pop() || path;
 
 /** The same file (Windows paths: case doesn't matter). */
-export const samePath = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+/** A file's identity by its path: Windows paths match whatever their case; elsewhere case tells
+ *  files apart (as Rust's open logs: mcs_vehicle::open_log). */
+export const pathKey = (path: string) => (navigator.userAgent.includes("Windows") ? path.toLowerCase() : path);
+
+export const samePath = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && pathKey(a) === pathKey(b);
 
 let started = false;
 export async function startTlog() {

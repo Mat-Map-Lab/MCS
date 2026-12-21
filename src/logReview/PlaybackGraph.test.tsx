@@ -117,7 +117,7 @@ describe("Log Graph", () => {
     expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
     // Each log keeps its own: a bookmark of the one playing leaves REVIEW's alone.
     tlog.addPlaybackBookmark();
-    expect(tlog.bookmarksOf("C:\\logs\\OTHER.tlog")).toEqual([{ n: 1, time: 100 }]);
+    expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toEqual([{ n: 1, time: 100 }]);
     expect(store.bookmarksHere()).toEqual([{ n: 1, time: 100 }]);
     tlog.removeBookmark(PATH, 1);
     expect(store.bookmarksHere()).toEqual([]);
@@ -127,6 +127,19 @@ describe("Log Graph", () => {
     store.closeLog();
     expect(tlog.bookmarksOf(PATH)).toEqual([]);
     expect(tlog.bookmarksOf("C:\\logs\\other.tlog")).toHaveLength(1);
+  });
+
+  it("tells logs apart by path as the platform does: any case on Windows, case-sensitive elsewhere", async () => {
+    const { tlog } = await start(null);
+    const ua = vi.spyOn(navigator, "userAgent", "get");
+    ua.mockReturnValue("Mozilla/5.0 (X11; Linux x86_64)");
+    tlog.addBookmark("/logs/Flight.tlog", 10);
+    expect(tlog.bookmarksOf("/logs/flight.tlog")).toEqual([]);
+    expect(tlog.bookmarksOf("/logs/Flight.tlog")).toEqual([{ n: 1, time: 10 }]);
+    ua.mockReturnValue("Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+    tlog.addBookmark("C:\\logs\\Flight.tlog", 20);
+    expect(tlog.bookmarksOf("c:\\LOGS\\flight.TLOG")).toEqual([{ n: 1, time: 20 }]);
+    ua.mockRestore();
   });
 
   it("pages along while it plays, not when the user moved away or after a jump back", async () => {
