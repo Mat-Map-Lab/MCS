@@ -55,6 +55,7 @@ import {
   planModeStore,
   pointDragStepTaken,
   planStore,
+  pointDragStore,
   select,
   selectedUids,
   setPlanMode,
@@ -105,7 +106,7 @@ import { KmlLayers } from "./kml3d";
 import { Fence3d, noVehicle } from "./fence3d";
 import { Surveys3d } from "./surveys3d";
 import { Motion, type Pose } from "../map/motion";
-import { Orbit, type Pivot } from "./orbit";
+import { HOME_GLIDE_MS, Orbit, type Pivot } from "./orbit";
 import { useExpectedPath } from "./expectedPath";
 import { PLAN_EDIT_MS, PLAN_MS, planPlace, usePlanShown } from "./planView";
 import { EXPECTED_CSS, type Point3, Scene3d } from "./scene3d";
@@ -1018,7 +1019,9 @@ function View3d({
       // The vehicle shown a moment ago is between two positions (another one was selected, a log
       // seeks): stay there.
       if (!home && lastPose && !noVehicle()) return;
-      const to = planPlace();
+      // Home being dragged (here or on another map): the view stays where it is, else it would move
+      // under the pointer and push home further on; it goes to the new home once let go.
+      const to = home && pointDragStore.get() ? home : planPlace();
       if (!home) {
         setAtHome(true);
         lastPose = null;
@@ -1027,7 +1030,8 @@ function View3d({
         orbit.recenter();
         syncFollowing();
       } else if (to.lat !== home.lat || to.lon !== home.lon) {
-        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M && !orbit.following) orbit.moveTo(null, now);
+        // Not far: a slow glide to the new home (also while following it: a jump there jars).
+        if (distM([to.lat, to.lon], [home.lat, home.lon]) < GLIDE_MAX_M) orbit.moveTo(null, now, HOME_GLIDE_MS);
         else orbit.recenter();
         syncFollowing();
       }

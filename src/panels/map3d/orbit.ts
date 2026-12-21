@@ -19,6 +19,8 @@ const EASE = 14;
 const SPIN_DECAY = 0.02;
 /** Moving the pivot to a new point takes this long, ms. */
 const GLIDE_MS = 700;
+/** The home the view is around moved (a drag let go, a home typed): a slow glide there, ms. */
+export const HOME_GLIDE_MS = 2500;
 /** Degrees of turn per pixel dragged. */
 const DEG_PER_PX = 0.3;
 
@@ -63,7 +65,7 @@ export class Orbit {
   private spin = { bearing: 0, pitch: 0 };
   /** A drag is on: the turn follows the pointer, and inertia waits for the release. */
   private held = false;
-  private glide: { from: Pivot; start: number } | null = null;
+  private glide: { from: Pivot; start: number; ms: number } | null = null;
   private last: Pivot | null = null;
   private started = false;
 
@@ -123,9 +125,10 @@ export class Orbit {
     this.glide = null;
   }
 
-  /** Orbit this point (null: the vehicle again), gliding there from where the pivot is now. */
-  moveTo(p: Pivot | null, now: number) {
-    if (this.last) this.glide = { from: this.last, start: now };
+  /** Orbit this point (null: the vehicle again), gliding there from where the pivot is now, over
+   *  `ms`. */
+  moveTo(p: Pivot | null, now: number, ms = GLIDE_MS) {
+    if (this.last) this.glide = { from: this.last, start: now, ms };
     this.fixed = p;
   }
 
@@ -156,7 +159,7 @@ export class Orbit {
     let pivot = this.fixed ?? vehicle;
     if (!pivot) return null;
     if (this.glide) {
-      const t = (now - this.glide.start) / GLIDE_MS;
+      const t = (now - this.glide.start) / this.glide.ms;
       if (t >= 1) this.glide = null;
       else {
         const e = easeInOut(Math.max(t, 0)),
