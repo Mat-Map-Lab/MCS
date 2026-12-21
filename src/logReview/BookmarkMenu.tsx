@@ -1,7 +1,7 @@
 // The right-click menu of the Log Graph and the Log Map (2D and 3D): Add bookmark here, at the
 // moment there. Where a track passes the spot more than once (a loiter circle), the moments are a
 // submenu: pointing at one shows it everywhere, clicking it bookmarks it.
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import { fmtTime, hoverMoment } from "./reviewStore";
@@ -31,8 +31,23 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
   const playing = !!playbackHere();
   const { passes } = at;
   const win = container.ownerDocument.defaultView ?? window;
+  // Kept on screen: up from the pointer near the window's bottom, the submenu up as far as it
+  // needs.
+  const menuEl = useRef<HTMLDivElement>(null);
+  const flyEl = useRef<HTMLDivElement>(null);
+  const [top, setTop] = useState(at.y);
+  const [flyUp, setFlyUp] = useState(0);
+  useLayoutEffect(() => {
+    const h = menuEl.current?.offsetHeight ?? 0;
+    setTop(Math.max(4, Math.min(at.y, win.innerHeight - h - 4)));
+  }, [at.y, win]);
+  useLayoutEffect(() => {
+    const r = flyEl.current?.getBoundingClientRect();
+    setFlyUp(r ? Math.max(0, r.bottom + flyUp - win.innerHeight + 4) : 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flyout, top, win]);
   return createPortal(
-    <div className="context-menu" role="menu" style={{ left: at.x, top: at.y }}>
+    <div className="context-menu" role="menu" ref={menuEl} style={{ left: at.x, top }}>
       {passes.length === 1 && <div className="menu-coords">{fmtTime(passes[0], 1)}</div>}
       {passes.length > 1 && playing ? (
         <div className="menu-sub" onMouseEnter={() => setFlyout(true)} onMouseLeave={() => setFlyout(false)}>
@@ -40,7 +55,12 @@ export function BookmarkMenu({ at, container, onClose }: { at: BookmarkMenuAt; c
             Add bookmark here <span className="menu-sub-arrow">▸</span>
           </button>
           {flyout && (
-            <div className={`context-menu menu-flyout${at.x > win.innerWidth - 420 ? " menu-flyout-left" : ""}`} role="menu">
+            <div
+              className={`context-menu menu-flyout${at.x > win.innerWidth - 420 ? " menu-flyout-left" : ""}`}
+              role="menu"
+              ref={flyEl}
+              style={flyUp ? { top: -5 - flyUp } : undefined}
+            >
               {passes.map((t) => (
                 <button
                   key={t}
