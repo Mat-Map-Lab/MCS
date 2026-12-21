@@ -100,7 +100,7 @@ export function JumpToDialog(props: {
           if (e.key === "Tab") {
             const stops = [...e.currentTarget.querySelectorAll<HTMLElement>("input, button:not(:disabled)")];
             const i = stops.indexOf(e.target as HTMLElement);
-            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : (i === stops.length - 1 ? 0 : i + 1);
+            const next = e.shiftKey ? (i <= 0 ? stops.length - 1 : i - 1) : i === stops.length - 1 ? 0 : i + 1;
             e.preventDefault();
             stops[next]?.focus();
           }
@@ -130,7 +130,11 @@ export function JumpToDialog(props: {
           </div>
           {/* Room reserved, so the window doesn't grow when the message appears. */}
           <div className="jump-to-message" aria-live="polite">
-            {error && <div id="jump-to-error" className="warn-text">Not a position MCS reads.</div>}
+            {error && (
+              <div id="jump-to-error" className="warn-text">
+                Not a position MCS reads.
+              </div>
+            )}
           </div>
         </div>
         <div className="modal-actions">
