@@ -110,14 +110,22 @@ pub struct TlogReview {
 
 impl std::fmt::Debug for TlogReview {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("TlogReview").field("messages", &self.log.entries.len()).field("vehicle", &self.vehicle).finish()
+        f.debug_struct("TlogReview")
+            .field("messages", &self.log.entries.len())
+            .field("vehicle", &self.vehicle)
+            .finish()
     }
 }
 
 /// A message's number fields, by name (enums and text left out).
 fn numbers(msg: &MavMessage) -> BTreeMap<String, f64> {
-    let Ok(serde_json::Value::Object(map)) = serde_json::to_value(msg) else { return BTreeMap::new() };
-    map.into_iter().filter(|(k, _)| k != "type").filter_map(|(k, v)| Some((k, v.as_f64()?))).collect()
+    let Ok(serde_json::Value::Object(map)) = serde_json::to_value(msg) else {
+        return BTreeMap::new();
+    };
+    map.into_iter()
+        .filter(|(k, _)| k != "type")
+        .filter_map(|(k, v)| Some((k, v.as_f64()?)))
+        .collect()
 }
 
 /// A position that is one (0, 0 is what is sent before there is one).
@@ -162,15 +170,29 @@ impl TlogReview {
         for ((msg_id, sysid, compid), entries) in sources {
             let Some((_, msg)) = log.message(entries[0]) else { continue };
             let kind = msg.message_name().to_string();
-            let name = if vehicle == Some((sysid, compid)) { kind.clone() } else { format!("{kind}[{sysid}:{compid}]") };
+            let name = if vehicle == Some((sysid, compid)) {
+                kind.clone()
+            } else {
+                format!("{kind}[{sysid}:{compid}]")
+            };
             // The message's number fields from its definition (every field 0), not its first
             // sample (a NaN there would hide a field the later ones have).
-            let fields = MavMessage::default_message_from_id(msg_id).map_or_else(|| numbers(&msg), |d| numbers(&d)).into_keys().collect();
+            let fields = MavMessage::default_message_from_id(msg_id)
+                .map_or_else(|| numbers(&msg), |d| numbers(&d))
+                .into_keys()
+                .collect();
             groups.push(Group { name, kind, entries, fields });
         }
         groups.sort_by(|a, b| a.name.cmp(&b.name));
         let by_name = groups.iter().enumerate().map(|(i, g)| (g.name.clone(), i)).collect();
-        TlogReview { log, vehicle, firmware, groups, by_name, cache: Mutex::default() }
+        TlogReview {
+            log,
+            vehicle,
+            firmware,
+            groups,
+            by_name,
+            cache: Mutex::default(),
+        }
     }
 
     /// The vehicle's firmware, from its heartbeat.
@@ -199,7 +221,12 @@ impl TlogReview {
     pub fn messages(&self) -> Vec<TlogMessage> {
         self.groups
             .iter()
-            .map(|g| TlogMessage { name: g.name.clone(), kind: g.kind.clone(), count: g.entries.len() as u64, fields: g.fields.clone() })
+            .map(|g| TlogMessage {
+                name: g.name.clone(),
+                kind: g.kind.clone(),
+                count: g.entries.len() as u64,
+                fields: g.fields.clone(),
+            })
             .collect()
     }
 
@@ -216,7 +243,9 @@ impl TlogReview {
         let mut v = TlogValues::default();
         for &i in &g.entries {
             let Some((_, msg)) = self.log.message(i) else { continue };
-            let Some(x) = numbers(&msg).remove(field).filter(|x| x.is_finite()) else { continue };
+            let Some(x) = numbers(&msg).remove(field).filter(|x| x.is_finite()) else {
+                continue;
+            };
             v.time.push(self.seconds(self.log.entries[i].time_us));
             v.value.push(x);
         }
@@ -284,7 +313,11 @@ impl TlogReview {
             } else {
                 open.remove(&key);
             }
-            out.push(TlogText { time, severity: st.severity as u8, text });
+            out.push(TlogText {
+                time,
+                severity: st.severity as u8,
+                text,
+            });
         }
         for t in &mut out {
             t.text = t.text.trim().to_string();
@@ -306,7 +339,9 @@ impl TlogReview {
 
     /// The autopilot's parameters as sent: the last value of each, and its first if it changed.
     pub fn params(&self) -> Vec<TlogParam> {
-        let Some(updates) = self.vehicle.and_then(|v| self.log.params.get(&v)) else { return Vec::new() };
+        let Some(updates) = self.vehicle.and_then(|v| self.log.params.get(&v)) else {
+            return Vec::new();
+        };
         let mut out: BTreeMap<&str, TlogParam> = BTreeMap::new();
         for u in updates {
             let p = &u.param;
@@ -322,7 +357,15 @@ impl TlogReview {
                     have.default = p.default.or(have.default);
                 }
                 None => {
-                    out.insert(&p.name, TlogParam { name: p.name.clone(), value: p.value, default: p.default, first: None });
+                    out.insert(
+                        &p.name,
+                        TlogParam {
+                            name: p.name.clone(),
+                            value: p.value,
+                            default: p.default,
+                            first: None,
+                        },
+                    );
                 }
             }
         }
@@ -347,14 +390,25 @@ impl TlogReview {
         let ekf_from = self.ekf_from();
         let mut out = Vec::new();
         let mut track = |msg_id: u32, name: &str, label: &str, from: f64, point: &dyn Fn(&MavMessage) -> Option<Point>| {
-            let mut pts: Vec<(f64, Point)> = self.of_vehicle(msg_id, true).filter(|&(t, _)| t >= from).filter_map(|(t, m)| Some((t, point(&m)?))).collect();
+            let mut pts: Vec<(f64, Point)> = self
+                .of_vehicle(msg_id, true)
+                .filter(|&(t, _)| t >= from)
+                .filter_map(|(t, m)| Some((t, point(&m)?)))
+                .collect();
             // In time order (the PC's clock can step back); equal times keep their file order.
             pts.sort_by(|a, b| a.0.total_cmp(&b.0));
             if pts.is_empty() {
                 return;
             }
             let stride = pts.len().div_ceil(max_points.max(1)).max(1);
-            let mut p = TlogPath { name: name.into(), label: label.into(), time: vec![], lat: vec![], lon: vec![], alt: vec![] };
+            let mut p = TlogPath {
+                name: name.into(),
+                label: label.into(),
+                time: vec![],
+                lat: vec![],
+                lon: vec![],
+                alt: vec![],
+            };
             for (i, &(t, (lat, lon, alt))) in pts.iter().enumerate() {
                 if i % stride == 0 || i + 1 == pts.len() {
                     p.time.push(t);
@@ -387,17 +441,36 @@ impl TlogReview {
         self.mission_at(u64::MAX).unwrap_or_default()
     }
 
+    /// The mission as last sent in the log, as sent (frames and parameters: what the Log Map in 3D
+    /// draws at altitude); None: none sent.
+    pub fn mission_plan(&self) -> Option<crate::mission::Mission> {
+        let (sysid, _) = self.vehicle?;
+        let list = self.log.lists.iter().rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission)?;
+        Some(list.mission.clone())
+    }
+
     /// The mission as last sent in the log by `time_us` (the PC's clock); None: none yet.
     fn mission_at(&self, time_us: u64) -> Option<Vec<TlogMissionItem>> {
         let (sysid, _) = self.vehicle?;
-        let list = self.log.lists.iter().rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission && l.time_us <= time_us)?;
+        let list = self
+            .log
+            .lists
+            .iter()
+            .rfind(|l| l.sysid == sysid && l.kind == MissionKind::Mission && l.time_us <= time_us)?;
         let m = &list.mission;
         let has_home = m.home.is_some();
         let items = m.home.iter().chain(&m.items).enumerate().map(|(seq, it)| {
             let home = has_home && seq == 0;
             let at = crate::mission_commands::command(it.command).is_some_and(|c| c.has_location) || home;
             let at = at && (it.x.abs() > 1e-6 || it.y.abs() > 1e-6);
-            TlogMissionItem { seq: seq as u32, home, command: it.command, lat: at.then_some(it.x), lon: at.then_some(it.y), alt: it.z }
+            TlogMissionItem {
+                seq: seq as u32,
+                home,
+                command: it.command,
+                lat: at.then_some(it.x),
+                lon: at.then_some(it.y),
+                alt: it.z,
+            }
         });
         Some(items.collect())
     }
@@ -416,8 +489,17 @@ impl TlogReview {
                     }
                 }
                 MavMessage::MISSION_ITEM_REACHED(r) => {
-                    let command = self.mission_at(self.log.entries[i].time_us).and_then(|m| m.into_iter().find(|it| it.seq == r.seq as u32)).map(|it| it.command);
-                    out.push(TlogReached { time, seq: r.seq as u32, command, lat: at.map(|p| p.0), lon: at.map(|p| p.1) });
+                    let command = self
+                        .mission_at(self.log.entries[i].time_us)
+                        .and_then(|m| m.into_iter().find(|it| it.seq == r.seq as u32))
+                        .map(|it| it.command);
+                    out.push(TlogReached {
+                        time,
+                        seq: r.seq as u32,
+                        command,
+                        lat: at.map(|p| p.0),
+                        lon: at.map(|p| p.1),
+                    });
                 }
                 _ => {}
             }
@@ -434,7 +516,11 @@ mod tests {
     use mavlink::dialects::ardupilotmega as apm;
 
     fn hdr(sysid: u32, compid: u8) -> MavHeader {
-        MavHeader { system_id: sysid, component_id: compid, sequence: 0 }
+        MavHeader {
+            system_id: sysid,
+            component_id: compid,
+            sequence: 0,
+        }
     }
 
     /// A short flight of a quadcopter as a .tlog: heartbeats (Stabilize, then Auto), attitude,
@@ -453,21 +539,94 @@ mod tests {
                 ..Default::default()
             })
         };
-        put(0, hdr(255, 190), MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype: apm::MavType::MAV_TYPE_GCS, ..Default::default() }));
+        put(
+            0,
+            hdr(255, 190),
+            MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+                mavtype: apm::MavType::MAV_TYPE_GCS,
+                ..Default::default()
+            }),
+        );
         put(0, hdr(1, 1), hb(0));
         // Before the EKF's origin: about 0°, 0°.
-        put(0, hdr(1, 1), MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat: 14, lon: 2, ..Default::default() }));
-        put(50, hdr(1, 1), MavMessage::GPS_GLOBAL_ORIGIN(apm::GPS_GLOBAL_ORIGIN_DATA { latitude: 385_000_000, longitude: -770_000_000, ..Default::default() }));
+        put(
+            0,
+            hdr(1, 1),
+            MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                lat: 14,
+                lon: 2,
+                ..Default::default()
+            }),
+        );
+        put(
+            50,
+            hdr(1, 1),
+            MavMessage::GPS_GLOBAL_ORIGIN(apm::GPS_GLOBAL_ORIGIN_DATA {
+                latitude: 385_000_000,
+                longitude: -770_000_000,
+                ..Default::default()
+            }),
+        );
         put(500, hdr(1, 1), hb(0));
         put(1000, hdr(1, 1), hb(3));
         for i in 0..10u64 {
-            put(i * 100, hdr(1, 1), MavMessage::ATTITUDE(apm::ATTITUDE_DATA { roll: i as f32 * 0.1, ..Default::default() }));
-            put(i * 100, hdr(1, 1), MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA { lat: 385_000_000 + i as i32 * 100, lon: -770_000_000, alt: 100_000, ..Default::default() }));
+            put(
+                i * 100,
+                hdr(1, 1),
+                MavMessage::ATTITUDE(apm::ATTITUDE_DATA {
+                    roll: i as f32 * 0.1,
+                    ..Default::default()
+                }),
+            );
+            put(
+                i * 100,
+                hdr(1, 1),
+                MavMessage::GLOBAL_POSITION_INT(apm::GLOBAL_POSITION_INT_DATA {
+                    lat: 385_000_000 + i as i32 * 100,
+                    lon: -770_000_000,
+                    alt: 100_000,
+                    ..Default::default()
+                }),
+            );
         }
-        put(200, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_WARNING, text: ("PreArm: Compass not calibrated").into(), ..Default::default() }));
-        put(300, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: ("A long text that fills a whole STATUSTEXT message,").into(), id: 7, chunk_seq: 0 }));
-        put(301, hdr(1, 1), MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: ("in two pieces").into(), id: 7, chunk_seq: 1 }));
-        let param = |v: f32| MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA { param_id: "ATC_RAT_RLL_P".into(), param_value: v, param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32, param_count: 1, param_index: 0 });
+        put(
+            200,
+            hdr(1, 1),
+            MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_WARNING,
+                text: ("PreArm: Compass not calibrated").into(),
+                ..Default::default()
+            }),
+        );
+        put(
+            300,
+            hdr(1, 1),
+            MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_INFO,
+                text: ("A long text that fills a whole STATUSTEXT message,").into(),
+                id: 7,
+                chunk_seq: 0,
+            }),
+        );
+        put(
+            301,
+            hdr(1, 1),
+            MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_INFO,
+                text: ("in two pieces").into(),
+                id: 7,
+                chunk_seq: 1,
+            }),
+        );
+        let param = |v: f32| {
+            MavMessage::PARAM_VALUE(apm::PARAM_VALUE_DATA {
+                param_id: "ATC_RAT_RLL_P".into(),
+                param_value: v,
+                param_type: apm::MavParamType::MAV_PARAM_TYPE_REAL32,
+                param_count: 1,
+                param_index: 0,
+            })
+        };
         put(100, hdr(1, 1), param(0.135));
         put(800, hdr(1, 1), param(0.15));
         put(900, hdr(1, 1), param(f32::NAN)); // damaged: not a value it had
@@ -488,7 +647,10 @@ mod tests {
         let roll = r.values("ATTITUDE.roll").unwrap();
         assert_eq!(roll.time.len(), 10);
         assert!((roll.value[3] - 0.3).abs() < 1e-6 && (roll.time[3] - 0.3).abs() < 1e-9);
-        assert!(r.values("ATTITUDE.nope").is_none() && r.values("HEARTBEAT.mavtype").is_none(), "an enum is not a number");
+        assert!(
+            r.values("ATTITUDE.nope").is_none() && r.values("HEARTBEAT.mavtype").is_none(),
+            "an enum is not a number"
+        );
         assert!((r.duration() - 1.0).abs() < 1e-9);
         assert_eq!(r.start_utc_ms(), Some(1_765_000_000_000.0));
     }
@@ -496,8 +658,19 @@ mod tests {
     #[test]
     fn long_texts_joined_per_sender() {
         let full = |c: char| c.to_string().repeat(50);
-        let st = |text: &str, id: u16, seq: u8| MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA { severity: apm::MavSeverity::MAV_SEVERITY_INFO, text: text.into(), id, chunk_seq: seq });
-        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA { mavtype: apm::MavType::MAV_TYPE_QUADROTOR, autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA, ..Default::default() });
+        let st = |text: &str, id: u16, seq: u8| {
+            MavMessage::STATUSTEXT(apm::STATUSTEXT_DATA {
+                severity: apm::MavSeverity::MAV_SEVERITY_INFO,
+                text: text.into(),
+                id,
+                chunk_seq: seq,
+            })
+        };
+        let hb = MavMessage::HEARTBEAT(apm::HEARTBEAT_DATA {
+            mavtype: apm::MavType::MAV_TYPE_QUADROTOR,
+            autopilot: apm::MavAutopilot::MAV_AUTOPILOT_ARDUPILOTMEGA,
+            ..Default::default()
+        });
         let records = [
             (0, hdr(1, 1), hb),
             // Two components, the same id, their pieces interleaved.
@@ -519,7 +692,13 @@ mod tests {
     fn texts_with_severity_modes_params_paths_reached() {
         let r = sample();
         let t = r.texts();
-        assert_eq!(t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(), [(4, "PreArm: Compass not calibrated"), (6, "A long text that fills a whole STATUSTEXT message,in two pieces")]);
+        assert_eq!(
+            t.iter().map(|t| (t.severity, t.text.as_str())).collect::<Vec<_>>(),
+            [
+                (4, "PreArm: Compass not calibrated"),
+                (6, "A long text that fills a whole STATUSTEXT message,in two pieces")
+            ]
+        );
         assert_eq!(r.modes(), [(0.0, 0), (1.0, 3)]);
         let p = r.params();
         assert_eq!(p.len(), 1);
@@ -535,5 +714,6 @@ mod tests {
         assert!((reached[0].lat.unwrap() - 38.50006).abs() < 1e-9, "the position before it");
         assert_eq!(reached[0].command, None, "no mission in the log by then: its command unknown");
         assert!(r.mission().is_empty());
+        assert!(r.mission_plan().is_none(), "no mission sent in the log");
     }
 }

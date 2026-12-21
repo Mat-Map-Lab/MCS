@@ -2,6 +2,9 @@
 // loops (a loiter circle passes the same spot every lap).
 import { describe, expect, it } from "vitest";
 import { passesNear, poseAt } from "./logGeometry";
+import { messageDots } from "./messageDots";
+import type { ReviewSummary } from "../core/types";
+import type { ThemeVar } from "../core/theme";
 
 /** A circle of radius 100 px round (0, 0), one point a second, `laps` times (60 s a lap). */
 const circle = (laps: number) => {
@@ -62,5 +65,33 @@ describe("poseAt", () => {
   it("no track: null", () => {
     expect(poseAt(null, 0)).toBeNull();
     expect(poseAt({ ...north, time: [], lat: [], lon: [], alt: [] }, 0)).toBeNull();
+  });
+});
+
+describe("messageDots", () => {
+  const path = { name: "POS", label: "EKF position", time: [10, 20], lat: [1, 2], lon: [3, 4], alt: [100, 200] };
+  const summary = {
+    paths: [path],
+    texts: [
+      { time: 5, text: "before any position", severity: 6 },
+      { time: 15, text: "PreArm: GPS", severity: 4 },
+      { time: 18, text: "Mission: 1 WP", severity: 6 },
+      { time: 20, text: "Crash", severity: 2 },
+    ],
+  } as unknown as ReviewSummary;
+  const colors = { danger: "#f00", warn: "#ff0", "text-muted": "#888" } as unknown as Record<ThemeVar, string>;
+
+  it("each message of a level shown, where the vehicle was then (at its altitude), in its level's color", () => {
+    const dots = messageDots(summary, { error: true, warn: true, info: false }, colors);
+    expect(dots.map((d) => [d.text, d.level, d.color, d.severity])).toEqual([
+      ["PreArm: GPS", "warn", "#ff0", "WARN"],
+      ["Crash", "error", "#f00", "CRIT"],
+    ]);
+    expect(dots[0].alt).toBeCloseTo(150);
+    expect(dots[0].lat).toBeCloseTo(1.5);
+  });
+
+  it("none before the vehicle's first position", () => {
+    expect(messageDots(summary, { error: true, warn: true, info: true }, colors).map((d) => d.time)).toEqual([15, 18, 20]);
   });
 });

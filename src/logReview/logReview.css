@@ -362,6 +362,24 @@
 }
 
 /* What the message dots under the pointer said (LogMap): follows the pointer, never takes it. */
+/* A message on the Log Map in 3D (Map3dPanel.tsx): a dot placed every frame where the vehicle was,
+   in its level's color (set as `color`); the latest one at the moment pointed at is ringed. */
+.log-dot-3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 1px solid var(--bg);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.log-dot-3d.now {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
 .log-map-tip {
   position: absolute;
   z-index: 3;

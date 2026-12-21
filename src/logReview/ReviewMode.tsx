@@ -21,7 +21,6 @@ import {
   LEVELS_KEY,
   MESSAGES_KEY,
   MISSION_KEY,
-  SEVERITY_NAMES,
   cursorStore,
   docStore,
   fmtTime,
@@ -29,14 +28,13 @@ import {
   indexAtOrBefore,
   keptMoment,
   latestAt,
-  levelOf,
   missionItemLabel,
   missionVerb,
-  positionAt,
   showMoment,
 } from "./reviewStore";
 import { passesNear, pathColor } from "./logGeometry";
 import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
+import { type MessageDot, MessageTip, messageDots, tipLines } from "./messageDots";
 import "./logReview.css";
 
 /** The log each map last moved to (a .tlog linked is the same log: the view stays; a map back in
@@ -47,12 +45,8 @@ const SOURCES = ["log-paths", "log-mission", "log-texts", "log-text-now", "log-c
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 /** Most "item started" marks drawn (a long loiter mission can start the same items many times). */
 const MAX_HITS = 500;
-/** A message dot's color by level: the theme's (MapLibre paints take values, not CSS variables). */
-const LEVEL_COLORS = { error: "danger", warn: "warn", info: "text-muted" } as const;
 /** The mission's route: yellow, as on every MCS map (missionOverlay.ts), in every theme. */
 const MISSION_COLOR = "#ffe14d";
-/** Most messages listed when hovering dots that overlap. */
-const MAX_TIP = 6;
 
 /** The messages under the pointer, where it is in the map and the map's size (px). */
 interface Tip {
@@ -60,8 +54,7 @@ interface Tip {
   y: number;
   w: number;
   h: number;
-  lines: { time: number; severity: string; level: string; text: string }[];
-  more: number;
+  lines: ReturnType<typeof tipLines>;
 }
 
 /** How near the pointer must be to a track to pick its moment (px). */
@@ -104,17 +97,10 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
       subs.push(
         m.on("mousemove", "log-texts", (e) => {
           m.getCanvas().style.cursor = "pointer";
-          const seen = new Set<string>();
-          const all = (e.features ?? [])
-            .map((f) => f.properties as { time: number; severity: string; level: string; text: string })
-            .sort((a, b) => a.time - b.time)
-            .filter((l) => {
-              const k = `${l.time}|${l.text}`;
-              return !seen.has(k) && !!seen.add(k);
-            });
+          const all = tipLines((e.features ?? []).map((f) => f.properties as MessageDot));
           if (all.length) hoverMoment(all[0].time);
           const c = m.getContainer();
-          setTip({ x: e.point.x, y: e.point.y, w: c.clientWidth, h: c.clientHeight, lines: all.slice(0, MAX_TIP), more: Math.max(0, all.length - MAX_TIP) });
+          setTip({ x: e.point.x, y: e.point.y, w: c.clientWidth, h: c.clientHeight, lines: all });
         }),
       );
       subs.push(
@@ -347,19 +333,11 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   const [levels] = useSetting(LEVELS_KEY, ALL_LEVELS);
   useEffect(() => {
     if (!map || !ready) return;
-    const color = (l: keyof typeof LEVEL_COLORS) => theme.colors[LEVEL_COLORS[l]];
-    const features: Feature[] = [];
-    for (const t of messages ? (summary?.texts ?? []) : []) {
-      const level = levelOf(t.severity);
-      const at = levels[level] ? positionAt(summary, t.time) : null;
-      if (!at) continue;
-      const severity = t.severity === null ? "" : String(SEVERITY_NAMES[t.severity] ?? t.severity);
-      features.push({
-        type: "Feature",
-        properties: { color: color(level), time: t.time, severity, level, text: t.text },
-        geometry: { type: "Point", coordinates: at },
-      });
-    }
+    const features: Feature[] = (messages ? messageDots(summary, levels, theme.colors) : []).map((d) => ({
+      type: "Feature",
+      properties: { color: d.color, time: d.time, severity: d.severity, level: d.level, text: d.text },
+      geometry: { type: "Point", coordinates: [d.lon, d.lat] },
+    }));
     setTip(null);
     (map.getSource("log-texts") as GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features });
     // The latest message's dot at the moment pointed at, ringed (as its row in the Messages list).
@@ -396,26 +374,7 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   return (
     <>
       {menu && <BookmarkMenu at={menu} container={map.getContainer()} onClose={() => setMenu(null)} />}
-      {tip && (
-        <div
-          className="log-map-tip"
-          role="tooltip"
-          // Opens toward the side with more room, so it isn't cut off at the map's edge.
-          style={{
-            ...(tip.x < tip.w / 2 ? { left: tip.x + 14 } : { right: tip.w - tip.x + 14 }),
-            ...(tip.y < tip.h / 2 ? { top: tip.y + 14 } : { bottom: tip.h - tip.y + 14 }),
-          }}
-        >
-          {tip.lines.map((l, i) => (
-            <div key={i}>
-              <span className="log-message-time">{fmtTime(l.time)}</span>
-              {l.severity && <span className={`log-severity ${l.level}`}>{l.severity}</span>}
-              {l.text}
-            </div>
-          ))}
-          {tip.more > 0 && <div className="log-map-tip-more">and {tip.more} more</div>}
-        </div>
-      )}
+      {tip && <MessageTip {...tip} />}
       <MapControls
         map={map}
         typeKey={typeKey}

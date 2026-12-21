@@ -28,6 +28,7 @@ const SUMMARY: ReviewSummary = {
   paths: [],
   mission: [],
   missionEvents: [],
+  missionPlan: null,
 };
 
 function playing(over: Partial<PlaybackStatus> = {}): TlogState {

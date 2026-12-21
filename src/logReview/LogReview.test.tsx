@@ -55,6 +55,7 @@ const SUMMARY: ReviewSummary = {
     { time: 2, seq: 1, command: 22, name: "TAKEOFF", lat: 38.55, lon: -77.2, reached: false },
     { time: 60, seq: 2, command: 16, name: "WAYPOINT", lat: 38.551, lon: -77.201, reached: false },
   ],
+  missionPlan: null,
 };
 
 /** Layout in jsdom is all zeros: give the graph a width so it asks for values. */

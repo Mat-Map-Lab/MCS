@@ -109,7 +109,20 @@ import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
 import { KmlLayers, rgba } from "./kml3d";
-import { cursorStore, docStore as logDocStore, hoverMoment, keptMoment, showMoment } from "../../logReview/reviewStore";
+import {
+  ALL_LEVELS,
+  LEVELS_KEY,
+  MESSAGES_KEY,
+  MISSION_KEY,
+  cursorStore,
+  docStore as logDocStore,
+  hoverMoment,
+  keptMoment,
+  latestAt,
+  showMoment,
+} from "../../logReview/reviewStore";
+import { MessageTip, messageDots, tipLines } from "../../logReview/messageDots";
+import { useSetting } from "../../core/settings";
 import { playheadAt } from "../../logReview/timeline";
 import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
 import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
@@ -781,7 +794,6 @@ function View3d({
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
-  const mission = review ? null : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
   // Review: the open log's tracks shown (each can be hidden, in the Layers panel), at their altitudes.
   const { summary: logSummary } = useStore(logDocStore);
   const lineColors = useLineColors();
@@ -797,6 +809,19 @@ function View3d({
   reviewRef.current = review ? { summary: logSummary, shown: logShown } : null;
   /** Review: the right-click menu (Add bookmark here). */
   const [logMenu, setLogMenu] = useState<BookmarkMenuAt | null>(null);
+  // Review: the log's mission (as the vehicle stored or was sent it) and messages, shown as on the
+  // Log Graph and the 2D Log Map (the same settings).
+  const [logMissionOn, setLogMissionOn] = useSetting(MISSION_KEY, true);
+  const [logMessagesOn, setLogMessagesOn] = useSetting(MESSAGES_KEY, true);
+  const [logLevels] = useSetting(LEVELS_KEY, ALL_LEVELS);
+  const themeColors = useStore(themeStore).colors;
+  const logDots = useMemo(
+    () => (review && logMessagesOn ? messageDots(logSummary, logLevels, themeColors) : []),
+    [review, logMessagesOn, logSummary, logLevels, themeColors],
+  );
+  const logDotsBox = useRef<HTMLDivElement>(null);
+  const [dotTip, setDotTip] = useState<{ x: number; y: number; w: number; h: number; lines: ReturnType<typeof tipLines> } | null>(null);
+  const mission = review ? (logMissionOn ? (logSummary?.missionPlan ?? null) : null) : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -1292,6 +1317,74 @@ function View3d({
     mapRef.current?.triggerRepaint();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [logLinesKey, logTracks, mapInstance]);
+  // Review: the message dots, placed every frame where the vehicle was at each. Pointing at one
+  // lists the messages there and points at its moment; a click keeps it; a right-click offers Add
+  // bookmark here. The latest one at the moment pointed at is ringed (as on the 2D map).
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const box = logDotsBox.current;
+    if (!scene || !box) return;
+    const doc = box.ownerDocument;
+    let placed: ([number, number] | null)[] = [];
+    const els = logDots.map((d, i) => {
+      const el = doc.createElement("div");
+      el.className = "log-dot-3d";
+      el.style.color = d.color;
+      el.style.display = "none";
+      el.addEventListener("mouseenter", () => {
+        const at = placed[i];
+        if (!at) return;
+        // Every dot drawn under this one (overlapping on screen).
+        const under = logDots.filter((_, j) => {
+          const p = placed[j];
+          return p && Math.hypot(p[0] - at[0], p[1] - at[1]) <= 6;
+        });
+        const lines = tipLines(under);
+        if (lines.length) hoverMoment(lines[0].time);
+        setDotTip({ x: at[0], y: at[1], w: box.clientWidth, h: box.clientHeight, lines });
+      });
+      el.addEventListener("mouseleave", () => {
+        setDotTip(null);
+        hoverMoment(null);
+      });
+      el.addEventListener("click", () => showMoment(d.time));
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setLogMenu({ x: e.clientX, y: e.clientY, passes: [d.time] });
+      });
+      box.appendChild(el);
+      return el;
+    });
+    scene.logDots = logDots.map((d): Point3 => [d.lon, d.lat, d.alt]);
+    scene.onLogDots = (xy) => {
+      placed = xy;
+      els.forEach((el, i) => {
+        const at = xy[i];
+        el.style.display = at ? "" : "none";
+        if (at) el.style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, -50%)`;
+      });
+    };
+    const times = logDots.map((d) => d.time);
+    let ringed = -1;
+    const follow = () => {
+      const i = latestAt(times, cursorStore.get());
+      if (i === ringed) return;
+      els[ringed]?.classList.remove("now");
+      els[i]?.classList.add("now");
+      ringed = i;
+    };
+    follow();
+    const unsub = cursorStore.subscribe(follow);
+    mapRef.current?.triggerRepaint();
+    return () => {
+      unsub();
+      scene.logDots = [];
+      scene.onLogDots = null;
+      els.forEach((el) => el.remove());
+      setDotTip(null);
+    };
+  }, [logDots, mapInstance]);
   // Review: as on the 2D Log Map, the pointer along a track points at its moment everywhere, a
   // click keeps it there, a right-click offers Add bookmark here (each pass, where it loops).
   useEffect(() => {
@@ -2110,6 +2203,8 @@ function View3d({
       {/* Over the waypoint markers (a mark at a waypoint is a badge on its corner); each mark takes the
           pointer for its hover text. */}
       <div ref={groundBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      <div ref={logDotsBox} style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }} />
+      {dotTip && <MessageTip {...dotTip} />}
       {stations.length > 0 && (
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
           {stations.map((st, i) => {
@@ -2356,6 +2451,25 @@ function View3d({
         layers={
           review ? (
             <LayersSection title="On this map">
+              <LayerToggle
+                label="Mission"
+                swatch="#ffe14d"
+                checked={logMissionOn}
+                onChange={setLogMissionOn}
+                title="The log's mission (as the vehicle stored it, or as last sent in a .tlog), at its altitudes; also on the Log Graph and the 2D Log Map"
+              />
+              <LayerToggle
+                label="Waypoints"
+                checked={showMarks}
+                onChange={setShowMarks}
+                title="Numbered markers at the mission's waypoints, each on a line down to the ground"
+              />
+              <LayerToggle
+                label="Messages"
+                checked={logMessagesOn}
+                onChange={setLogMessagesOn}
+                title="A dot where the vehicle was at each message (the levels the Log Graph shows); point at one to read it"
+              />
               {logTracks.map(({ p, css }) => (
                 <LayerToggle
                   key={p.name}
