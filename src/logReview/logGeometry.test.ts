@@ -1,7 +1,7 @@
 // The Log Map's right-click: each pass of the tracks near the point, to pick one where a track
 // loops (a loiter circle passes the same spot every lap).
 import { describe, expect, it } from "vitest";
-import { passesNear } from "./ReviewMode";
+import { passesNear, poseAt } from "./logGeometry";
 
 /** A circle of radius 100 px round (0, 0), one point a second, `laps` times (60 s a lap). */
 const circle = (laps: number) => {
@@ -26,5 +26,41 @@ describe("passesNear", () => {
 
   it("none away from the track", () => {
     expect(passesNear([circle(2)], { x: 0, y: 0 }, 12)).toEqual([]);
+  });
+});
+
+describe("poseAt", () => {
+  /** Flying north 10 m/s, climbing 1 m/s, from 100 m, a point a second. */
+  const north = {
+    name: "POS",
+    label: "EKF position",
+    time: [0, 1, 2, 3],
+    lat: [0, 1, 2, 3].map((i) => (i * 10) / 111_320),
+    lon: [0, 0, 0, 0],
+    alt: [100, 101, 102, 103],
+  };
+
+  it("between two points: where it was, heading and climb along the track", () => {
+    const p = poseAt(north, 1.5)!;
+    expect(p.lat).toBeCloseTo(15 / 111_320, 9);
+    expect(p.alt).toBeCloseTo(101.5);
+    expect(p.yaw).toBeCloseTo(0);
+    expect(p.pitch).toBeCloseTo((Math.atan2(1, 10) * 180) / Math.PI);
+    expect(p.roll).toBe(0);
+  });
+
+  it("before the first point and after the last: there", () => {
+    expect(poseAt(north, -5)!.alt).toBe(100);
+    expect(poseAt(north, 99)!.alt).toBe(103);
+  });
+
+  it("flying east: heading 90", () => {
+    const east = { ...north, lat: [0, 0, 0, 0], lon: north.lat };
+    expect(poseAt(east, 1)!.yaw).toBeCloseTo(90);
+  });
+
+  it("no track: null", () => {
+    expect(poseAt(null, 0)).toBeNull();
+    expect(poseAt({ ...north, time: [], lat: [], lon: [], alt: [] }, 0)).toBeNull();
   });
 });

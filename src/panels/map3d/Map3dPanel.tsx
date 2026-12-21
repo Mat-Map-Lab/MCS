@@ -12,6 +12,10 @@
 // terrain adds one (the Waypoint tool), a marker drags over the ground at its altitude, Shift+drag
 // changes its altitude, Ctrl+click adds it to the selection (Delete, undo: the planning shortcuts);
 // rally points the same, and ground stations (GCS: Shift+drag sets the antenna's height).
+// In Review mode (`review`) it shows the open log instead: its tracks at their altitudes as
+// logged, and its vehicle at the moment playing (else the one clicked, else the start), drawn at
+// the moment pointed at; along a track the pointer points at its moment, a click keeps it, a
+// right-click offers Add bookmark here (logReview/BookmarkMenu.tsx).
 // Synthetic Vision (issue #204) is the same view as a panel of its own: Cockpit with the HUD only.
 import { type ComponentType, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AttributionControl, LngLat, Map as MlMap } from "maplibre-gl";
@@ -24,7 +28,7 @@ import { useStore } from "../../core/store";
 import { themeStore } from "../../core/theme";
 import { datasetsFor, terrainStore } from "../../core/terrainSource";
 import { linkStore, selectedSysidStore, snapshotStore, vehicleStore } from "../../core/telemetry";
-import type { Home, LosResult, LosStatus, MissionItem, TerrainRange, VehicleState } from "../../core/types";
+import type { Home, LosResult, LosStatus, MissionItem, ReviewSummary, TerrainRange, VehicleState } from "../../core/types";
 import { PLANE, catalogStore, isPositional, setField } from "../../mission/catalog";
 import { vehicleListStore, vehicleMissionStore } from "../../mission/vehicleMission";
 import { useFallbackValues } from "../../mission/fallbacks";
@@ -104,7 +108,12 @@ import { trackStyleReady } from "../map/styleReady";
 import { TRACK_LENGTH_KEY, trackStore } from "../map/track";
 import { ClearTrackTool, TrackLengthOption } from "../map/TrackControls";
 import { WindIndicator } from "../map/WindIndicator";
-import { KmlLayers } from "./kml3d";
+import { KmlLayers, rgba } from "./kml3d";
+import { cursorStore, docStore as logDocStore, hoverMoment, keptMoment, showMoment } from "../../logReview/reviewStore";
+import { playheadAt } from "../../logReview/timeline";
+import { mainPath, passesNear, pathColor, poseAt } from "../../logReview/logGeometry";
+import { BookmarkMenu, type BookmarkMenuAt } from "../../logReview/BookmarkMenu";
+import { useLineColors } from "../tuning/LivePlot";
 import { Fence3d, noVehicle } from "./fence3d";
 import { Surveys3d } from "./surveys3d";
 import { Motion, type Pose } from "../map/motion";
@@ -551,12 +560,22 @@ function foldAttribution(map: MlMap) {
 /** A Map tab in 3D (MapView.tsx's 3D button): its settings are the tab's (map3d.*, per copy) and
  *  its map type the tab's 2D one (`typeKey`). `tools` and `view` come first in its Tools and View
  *  buttons (Edit plan, the 3D button); `hostPanel`: the tab, for the HUD's detail panels. */
+/** Review: the log's vehicle (on its main track) at the moment playing, else the one kept (clicked),
+ *  else its start; `pointed`: at the moment pointed at, if any. Null: no log, or no positions. */
+function reviewPose(summary: ReviewSummary | null, pointed: boolean): Pose | null {
+  const p = mainPath(summary);
+  if (!p?.time.length) return null;
+  const at = playheadAt() ?? keptMoment() ?? p.time[0];
+  return poseAt(p, pointed ? (cursorStore.get() ?? at) : at);
+}
+
 export function Map3dView({
   typeKey,
   tools,
   view,
   hostPanel,
   editing = false,
+  review = false,
 }: {
   typeKey: string;
   tools?: ReactNode;
@@ -564,6 +583,9 @@ export function Map3dView({
   hostPanel: string;
   /** The tab is in Plan mode: the plan is shown and its waypoints edited here. */
   editing?: boolean;
+  /** The tab is in Review mode: the open log's tracks, and its vehicle at the moment pointed at
+   *  or playing, in place of the vehicle's and the plan's. */
+  review?: boolean;
 }) {
   const [camera, setCamera] = usePanelSetting<CameraMode>("map3d.camera", "chase");
   /** Cockpit: the HUD drawn over the view. */
@@ -579,6 +601,11 @@ export function Map3dView({
     expectedPath: usePanelSetting<boolean>("map3d.expectedPath", false),
     antennaLos: usePanelSetting<boolean>("map3d.antennaLos", false),
   };
+  // Review: no mission of its own to check.
+  if (review) {
+    settings.expectedPath = undefined;
+    settings.antennaLos = undefined;
+  }
   return (
     <View3d
       settings={settings}
@@ -590,6 +617,7 @@ export function Map3dView({
       extraView={view}
       hostPanel={hostPanel}
       editing={editing}
+      review={review}
     />
   );
 }
@@ -625,6 +653,7 @@ function View3d({
   extraView,
   hostPanel = "synthVision",
   editing = false,
+  review = false,
 }: {
   settings: View3dSettings;
   camera: CameraMode;
@@ -637,6 +666,7 @@ function View3d({
   extraView?: ReactNode;
   hostPanel?: string;
   editing?: boolean;
+  review?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const {
@@ -711,7 +741,7 @@ function View3d({
   const playback = useStore(linkStore).playback;
   /** No vehicle, or editing: the plan (null: the vehicle's lists are shown). Editing, it follows
    *  a drag closely. */
-  const plan = usePlanShown(editing || (!synthetic && selected === null && !playback), editing ? PLAN_EDIT_MS : PLAN_MS);
+  const plan = usePlanShown(!review && (editing || (!synthetic && selected === null && !playback)), editing ? PLAN_EDIT_MS : PLAN_MS);
   /** Editing: a click on the terrain adds a waypoint (the Waypoint tool, on at first). */
   const [tool, setToolState] = useState<Tool3d | null>("waypoint");
   /** The fence polygon being drawn (its id; null: none), and the survey area (surveyStore). */
@@ -751,7 +781,22 @@ function View3d({
   /** A marker being dragged: its altitude, shown beside it. */
   const [dragTip, setDragTip] = useState<{ x: number; y: number; text: string } | null>(null);
   const planning = plan !== null;
-  const mission = plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  const mission = review ? null : plan ? plan.mission : vm && vm.sysid === selected ? vm.mission : null;
+  // Review: the open log's tracks shown (each can be hidden, in the Layers panel), at their altitudes.
+  const { summary: logSummary } = useStore(logDocStore);
+  const lineColors = useLineColors();
+  const logTracks = useMemo(() => {
+    if (!review) return [];
+    const paths = logSummary?.paths ?? [];
+    return paths
+      .map((p, i) => ({ p, css: pathColor(paths, i, lineColors) }))
+      .map(({ p, css }) => ({ p, css, lines: [p.lon.map((lon, i): Point3 => [lon, p.lat[i], p.alt[i]])], color: rgba(css) }));
+  }, [review, logSummary, lineColors]);
+  const logShown = logTracks.filter(({ p }) => !hidden.has(`log:${p.name}`));
+  const reviewRef = useRef<{ summary: ReviewSummary | null; shown: typeof logShown } | null>(null);
+  reviewRef.current = review ? { summary: logSummary, shown: logShown } : null;
+  /** Review: the right-click menu (Add bookmark here). */
+  const [logMenu, setLogMenu] = useState<BookmarkMenuAt | null>(null);
 
   // The map, the vehicle's motion and the per-frame camera.
   useEffect(() => {
@@ -854,7 +899,7 @@ function View3d({
     kmlRef.current = kml;
     const fence = new Fence3d(map, !synthetic);
     fenceRef.current = fence;
-    fence.setShown(!hiddenRef.current.has("fence"));
+    fence.setShown(!hiddenRef.current.has("fence") && !reviewRef.current);
     let lastGeneration: number | null = null;
     const terrain = new TerrainFollower(map, {
       exaggeration: () => exagRef.current, // as chosen when the terrain goes on (the first position)
@@ -1102,8 +1147,12 @@ function View3d({
       // Behind another tab or on another screen: nothing to load or draw (one hidden copy cost as much
       // as the one shown). It goes on from where the vehicle is once shown.
       if (!styleLoaded || !map.getContainer().clientWidth) return;
-      const pose: Pose | null = motion.at(now);
-      scene.pose = pose;
+      // Review: the log's vehicle at the moment pointed at, else playing, else its start.
+      // Review: the camera at the log's moment playing, else kept, else its start; the vehicle at
+      // the moment pointed at (the camera stays put while the pointer runs along the track).
+      const review = reviewRef.current;
+      const pose: Pose | null = review ? reviewPose(review.summary, false) : motion.at(now);
+      scene.pose = review ? (reviewPose(review.summary, true) ?? pose) : pose;
       poseRef.current = pose;
       if (!pose) {
         if (!synthetic) homeFrame(dt, now);
@@ -1228,11 +1277,114 @@ function View3d({
     const scene = sceneRef.current;
     if (!scene) return;
     scene.showMission = !hidden.has("mission");
-    scene.showTrail = !hidden.has("trail");
+    // Review: the log's tracks, not the vehicle's (a log playing is the vehicle) nor its fence.
+    scene.showTrail = !hidden.has("trail") && !review;
     kmlRef.current?.setShown(!hidden.has("kml"));
-    fenceRef.current?.setShown(!hidden.has("fence"));
+    fenceRef.current?.setShown(!hidden.has("fence") && !review);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hiddenKey, mapInstance, ready]);
+  }, [hiddenKey, mapInstance, ready, review]);
+  // Review: the log's tracks drawn (the same arrays while unchanged: kept on the graphics card).
+  const logLinesKey = logShown.map(({ p }) => p.name).join() + logTracks.length;
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    scene.logPaths = logShown.map(({ lines, color }) => ({ lines, color }));
+    mapRef.current?.triggerRepaint();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logLinesKey, logTracks, mapInstance]);
+  // Review: as on the 2D Log Map, the pointer along a track points at its moment everywhere, a
+  // click keeps it there, a right-click offers Add bookmark here (each pass, where it loops).
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!review || !map) return;
+    const el = map.getCanvasContainer();
+    /** The shown tracks' points on screen (CSS pixels from the canvas corner; NaN: off it). */
+    const onScreen = () => {
+      const toScreen = sceneRef.current?.toScreen;
+      if (!toScreen) return [];
+      return (reviewRef.current?.shown ?? []).map(({ p }) => {
+        const x: number[] = [];
+        const y: number[] = [];
+        for (let i = 0; i < p.time.length; i++) {
+          const q = toScreen([p.lon[i], p.lat[i], p.alt[i]]);
+          x.push(q ? q[0] : NaN);
+          y.push(q ? q[1] : NaN);
+        }
+        return { x, y, time: p.time };
+      });
+    };
+    /** The moment of the nearest track point within HOVER_PX of (x, y), or null. */
+    const nearest = (x: number, y: number) => {
+      let best: { d: number; t: number } | null = null;
+      for (const tr of onScreen())
+        for (let i = 0; i < tr.time.length; i++) {
+          const d = Math.hypot(tr.x[i] - x, tr.y[i] - y);
+          if (d <= HOVER_PX && (!best || d < best.d)) best = { d, t: tr.time[i] };
+        }
+      return best?.t ?? null;
+    };
+    const local = (e: MouseEvent) => {
+      const r = el.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+    let onTrack = false;
+    let raf = 0;
+    let at: { x: number; y: number } | null = null;
+    const find = () => {
+      raf = 0;
+      if (!at) return;
+      const t = nearest(at.x, at.y);
+      if (t !== null) hoverMoment(t);
+      else if (onTrack) hoverMoment(null);
+      onTrack = t !== null;
+      el.style.cursor = onTrack ? "pointer" : "";
+    };
+    let press: { x: number; y: number; button: number } | null = null;
+    const onDown = (e: PointerEvent) => {
+      press = { x: e.clientX, y: e.clientY, button: e.button };
+    };
+    const onMove = (e: PointerEvent) => {
+      // Not while the view is dragged round.
+      if (e.buttons) return;
+      at = local(e);
+      if (!raf) raf = requestAnimationFrame(find);
+    };
+    const onUp = (e: PointerEvent) => {
+      const p = press;
+      press = null;
+      if (!p || p.button !== 0 || e.button !== 0 || Math.hypot(e.clientX - p.x, e.clientY - p.y) > CLICK_PX) return;
+      const { x, y } = local(e);
+      const t = nearest(x, y);
+      if (t !== null) showMoment(t);
+    };
+    const onLeave = () => {
+      at = null;
+      if (onTrack) hoverMoment(null);
+      onTrack = false;
+      el.style.cursor = "";
+    };
+    const onMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      // A right-drag (turning the view) isn't a click.
+      if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_PX) return;
+      setLogMenu({ x: e.clientX, y: e.clientY, passes: passesNear(onScreen(), local(e), HOVER_PX) });
+    };
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointerleave", onLeave);
+    el.addEventListener("contextmenu", onMenu);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointerleave", onLeave);
+      el.removeEventListener("contextmenu", onMenu);
+      if (onTrack) hoverMoment(null);
+      el.style.cursor = "";
+    };
+  }, [review, mapInstance]);
   // The map type's layers follow the setting as on the 2D maps (only while the ground is a map).
   useMapTypeSync(ground === "map" ? mapInstance : null, typeKey, overlayKey);
   useEffect(() => {
@@ -1476,7 +1628,7 @@ function View3d({
   const fallbacks = useFallbackValues(family);
   const catalog = useStore(catalogStore);
   const rallyList = useStore(vehicleListStore("rally"));
-  const rally = plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
+  const rally = review ? null : plan ? plan.rally : rallyList && rallyList.sysid === selected ? rallyList.mission.items : null;
   // The rally points (the plan's, or the vehicle's) at their altitudes, and while editing the
   // ground stations on their antennas: the scene's pins, with their markers.
   const [rallyShown, setRallyShown] = useState<Mark[]>([]);
@@ -1913,25 +2065,33 @@ function View3d({
   }, [picking, mapInstance]);
 
   // Synthetic Vision's HUD says it itself (NO VEHICLE, LINK LOST, NO POSITION).
-  const note = picking
-    ? "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
-    : !hasPose && !planning
-      ? synthetic
-        ? null
-        : "Waiting for the vehicle's position"
-      : range?.downloading
-        ? "Terrain downloading…"
-        : range && range.known < 1
-          ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
-          : planning && !hasPose
-            ? homePosition(null, mission?.home)
-              ? editing
-                ? null
-                : "No vehicle: showing the plan"
-              : editing
-                ? "No home in the plan yet: set it in the Mission panel"
-                : "No vehicle and no home in the plan: set home on the Mission Map"
-            : null;
+  const note = review
+    ? !logSummary
+      ? "No log open: LOG in the top bar opens one"
+      : !logTracks.length
+        ? "No positions in this log"
+        : range?.downloading
+          ? "Terrain downloading…"
+          : null
+    : picking
+      ? "Click the terrain to place the ground station (MISSION > GCS) · Esc cancels"
+      : !hasPose && !planning
+        ? synthetic
+          ? null
+          : "Waiting for the vehicle's position"
+        : range?.downloading
+          ? "Terrain downloading…"
+          : range && range.known < 1
+            ? `No terrain for ${Math.round((1 - range.known) * 100)}% of the 30 km around ${atHome ? "home" : "the vehicle"}`
+            : planning && !hasPose
+              ? homePosition(null, mission?.home)
+                ? editing
+                  ? null
+                  : "No vehicle: showing the plan"
+                : editing
+                  ? "No home in the plan yet: set it in the Mission panel"
+                  : "No vehicle and no home in the plan: set home on the Mission Map"
+              : null;
   /** Synthetic Vision with no vehicle, or its position lost (the terrain would be gray, or where the
    *  vehicle last was): its HUD falls back to a plain one, so an attitude indicator stays in view
    *  without switching tabs. Read every frame. */
@@ -2092,7 +2252,7 @@ function View3d({
                   </button>
                 </span>
               )}
-              <ClearTrackTool />
+              {!review && <ClearTrackTool />}
             </>
           )
         }
@@ -2194,66 +2354,88 @@ function View3d({
           </LayersSection>
         }
         layers={
-          <LayersSection title="On this map">
-            <LayerToggle
-              label="Mission"
-              swatch="#ffe14d"
-              checked={!hidden.has("mission")}
-              onChange={(on) => showLayer("mission", on)}
-              title={
-                synthetic
-                  ? "The selected vehicle's mission path, at its altitudes"
-                  : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
-              }
-            />
-            <LayerToggle
-              label="Waypoints"
-              checked={showMarks}
-              onChange={setShowMarks}
-              title="Numbered markers at the waypoints, each on a line down to the ground"
-            />
-            <LayerToggle
-              label="Terrain warnings"
-              checked={showGround}
-              onChange={(on) => showLayer("groundCheck", on)}
-              title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
-            />
-            <LayerToggle
-              label="Fence"
-              swatch="#3ddc84"
-              checked={!hidden.has("fence")}
-              onChange={(on) => showLayer("fence", on)}
-              title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
-            />
-            <LayerToggle
-              label="Track"
-              swatch="#d933bf"
-              checked={!hidden.has("trail")}
-              onChange={(on) => showLayer("trail", on)}
-              title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
-              option={<TrackLengthOption />}
-            />
-            <LayerToggle
-              label="Overlays"
-              checked={!hidden.has("kml")}
-              onChange={(on) => showLayer("kml", on)}
-              title="The overlay files (MISSION > Overlay), on the ground and at altitude"
-            />
-            {expectedSetting && (
+          review ? (
+            <LayersSection title="On this map">
+              {logTracks.map(({ p, css }) => (
+                <LayerToggle
+                  key={p.name}
+                  label={p.label}
+                  swatch={css}
+                  checked={!hidden.has(`log:${p.name}`)}
+                  onChange={(on) => showLayer(`log:${p.name}`, on)}
+                  title={`The log's ${p.label} track, at its altitudes (as logged)`}
+                />
+              ))}
               <LayerToggle
-                label="Expected path"
-                swatch={EXPECTED_CSS}
-                checked={expectedSetting[0] && expected.off === null}
-                disabled={expected.off !== null}
-                onChange={expectedSetting[1]}
-                title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+                label="Overlays"
+                checked={!hidden.has("kml")}
+                onChange={(on) => showLayer("kml", on)}
+                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
               />
-            )}
-            {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}
-          </LayersSection>
+            </LayersSection>
+          ) : (
+            <LayersSection title="On this map">
+              <LayerToggle
+                label="Mission"
+                swatch="#ffe14d"
+                checked={!hidden.has("mission")}
+                onChange={(on) => showLayer("mission", on)}
+                title={
+                  synthetic
+                    ? "The selected vehicle's mission path, at its altitudes"
+                    : "The selected vehicle's mission path, at its altitudes (with no vehicle: the plan's)"
+                }
+              />
+              <LayerToggle
+                label="Waypoints"
+                checked={showMarks}
+                onChange={setShowMarks}
+                title="Numbered markers at the waypoints, each on a line down to the ground"
+              />
+              <LayerToggle
+                label="Terrain warnings"
+                checked={showGround}
+                onChange={(on) => showLayer("groundCheck", on)}
+                title="The mission's ground check, as on the 2D maps and in the mission table: a yellow ! on the path where a leg or loiter circle comes within the terrain caution distance of the ground (SYSTEM > Settings > Mission planning), a red ! where it goes into it. Point at one for why."
+              />
+              <LayerToggle
+                label="Fence"
+                swatch="#3ddc84"
+                checked={!hidden.has("fence")}
+                onChange={(on) => showLayer("fence", on)}
+                title={`The selected vehicle's geofence on the ground${synthetic ? "" : " (with no vehicle: the plan's)"}: inclusion areas green, exclusion areas red`}
+              />
+              <LayerToggle
+                label="Track"
+                swatch="#d933bf"
+                checked={!hidden.has("trail")}
+                onChange={(on) => showLayer("trail", on)}
+                title={synthetic ? "Where the vehicle has flown" : "Where the vehicle has flown (Clear track empties it)"}
+                option={<TrackLengthOption />}
+              />
+              <LayerToggle
+                label="Overlays"
+                checked={!hidden.has("kml")}
+                onChange={(on) => showLayer("kml", on)}
+                title="The overlay files (MISSION > Overlay), on the ground and at altitude"
+              />
+              {expectedSetting && (
+                <LayerToggle
+                  label="Expected path"
+                  swatch={EXPECTED_CSS}
+                  checked={expectedSetting[0] && expected.off === null}
+                  disabled={expected.off !== null}
+                  onChange={expectedSetting[1]}
+                  title={expected.off === null ? EXPECTED_HELP : `${expected.off} ${EXPECTED_HELP}`}
+                />
+              )}
+              {losSetting && <AntennaLosSection shown={losShown} setShown={losSetting[1]} noStation={stations.length === 0} error={losError} />}
+            </LayersSection>
+          )
         }
       >
         {note && <div className="map-status">{note}</div>}
+        {logMenu && mapInstance && <BookmarkMenu at={logMenu} container={mapInstance.getContainer()} onClose={() => setLogMenu(null)} />}
       </MapControls>
     </div>
   );

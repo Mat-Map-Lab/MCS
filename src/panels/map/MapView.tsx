@@ -7,10 +7,10 @@
 //    MapTabSettings); in Flight, "Edit plan" switches to Plan until Done (not saved: a restart
 //    opens in Flight). A map in Plan mode is framed, so a planning map is never taken for a flying one.
 //  - In Plan mode with the vehicle armed, a warning stays on the map.
-//  - Flight and Plan can be shown in 3D (the 3D button, first of the View buttons, saved per tab):
-//    the 3D view (map3d/Map3dPanel.tsx Map3dView) covers the 2D map, which waits hidden. In Plan
-//    mode it edits the plan's waypoints (Edit plan from 3D stays in 3D). Start position and
-//    Review are 2D.
+//  - Flight, Plan and Review can be shown in 3D (the 3D button, first of the View buttons, saved
+//    per tab): the 3D view (map3d/Map3dPanel.tsx Map3dView) covers the 2D map, which waits hidden.
+//    In Plan mode it edits the plan's waypoints (Edit plan from 3D stays in 3D); in Review it
+//    shows the log's tracks and its vehicle at the moment. Start position is 2D.
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
 import { lazyRetry } from "../../core/lazyRetry";
@@ -57,7 +57,7 @@ export function MapPanel() {
   const armed = useStoreValue(vehicleStore, (v) => !!v?.armed);
   const panelId = usePanelInstance() ?? MAP_MODULE;
   const [threeD, setThreeD] = usePanelSetting<boolean>(MAP_KEYS.threeD, false);
-  const has3d = mode === "flight" || mode === "plan";
+  const has3d = mode !== "sim";
   const show3d = threeD && has3d;
 
   useMapTypeSync(map, typeKey);
@@ -98,7 +98,9 @@ export function MapPanel() {
             ? "3D: back to the 2D map"
             : mode === "plan"
               ? "3D: edit the mission's waypoints over the terrain, at their altitudes"
-              : "3D: the terrain, the vehicle, its track and mission at their altitudes"
+              : mode === "review"
+                ? "3D: the terrain, and the log's tracks and vehicle at their altitudes"
+                : "3D: the terrain, the vehicle, its track and mission at their altitudes"
         }
         icon={<Icon3d />}
         active={show3d}
@@ -112,7 +114,7 @@ export function MapPanel() {
       <div ref={containerRef} className="map-canvas" style={show3d ? { visibility: "hidden" } : undefined} />
       {show3d && (
         <div className="map-3d-host">
-          <Map3dView typeKey={typeKey} tools={chrome.tools} view={chrome.view} hostPanel={panelId} editing={mode === "plan"} />
+          <Map3dView typeKey={typeKey} tools={chrome.tools} view={chrome.view} hostPanel={panelId} editing={mode === "plan"} review={mode === "review"} />
         </div>
       )}
       {map && mode === "flight" && !show3d && (
@@ -120,7 +122,7 @@ export function MapPanel() {
       )}
       {map && mode === "plan" && !show3d && <PlanMode map={map} hiddenKey={MAP_KEYS.planHidden} typeKey={typeKey} chrome={chrome} />}
       {map && mode === "sim" && <SimMode map={map} typeKey={typeKey} chrome={chrome} />}
-      {map && mode === "review" && <ReviewMode map={map} typeKey={typeKey} chrome={chrome} />}
+      {map && mode === "review" && !show3d && <ReviewMode map={map} typeKey={typeKey} chrome={chrome} />}
       {(planningFrame || (mode === "plan" && armed)) && (
         <div className={`map-plan-banner${armed ? " armed" : ""}`} role="status">
           <span>{armed ? "⚠ Vehicle armed: you are editing the plan. Write sends it to the vehicle." : "Editing the plan"}</span>

@@ -141,6 +141,9 @@ export class Scene3d implements CustomLayerInterface {
   pins: Pin[] = [];
   /** Each pin's place on screen, CSS pixels (null: behind the camera, or its ground unknown). */
   onPins: ((xy: ([number, number] | null)[]) => void) | null = null;
+  /** The log's tracks (the Log Map in 3D: GPS, EKF), each in its color (RGBA 0..1); kept on the
+   *  graphics card while the same polylines are given. */
+  logPaths: { lines: Point3[][]; color: number[] }[] = [];
   /** More lines at altitude (KML overlays): polylines and an RGBA color (0..1). */
   extra: { lines: Point3[][]; color: number[] }[] = [];
   /** Antenna LOS (antennaLos.ts): the mission path colored by line of sight. It replaces the
@@ -353,6 +356,7 @@ export class Scene3d implements CustomLayerInterface {
         );
     }
     if (this.showExtra) this.extra.forEach((x, i) => addKept(`extra${i}`, x.lines, x.color, LINE_PX - 1));
+    this.logPaths.forEach((x, i) => addKept(`log${i}`, x.lines, x.color, LINE_PX));
     // Lines no longer shown free their memory.
     for (const [id, k] of this.kept) {
       if (used.has(id)) continue;

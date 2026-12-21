@@ -7,17 +7,14 @@
 // moment everywhere (hoverMoment); a click keeps it there (showMoment, the graph pans to it). The
 // map follows the moment too: the item the vehicle was on is lit, the latest message's dot ringed.
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { Feature, FeatureCollection } from "geojson";
 import { type GeoJSONSource, LngLatBounds, type Map as MlMap, type MapMouseEvent, Marker, type PointLike } from "maplibre-gl";
 import { useSetting } from "../core/settings";
 import { themeStore } from "../core/theme";
 import { useStore } from "../core/store";
-import type { ReviewPath } from "../core/types";
 import { LayerToggle, LayersSection, MapControls } from "../panels/map/MapControls";
 import type { ModeChrome } from "../panels/map/MapView";
 import { onStyleReady } from "../panels/map/styleReady";
-import { useMenuDismiss } from "../panels/map/useMenuDismiss";
 import { useLineColors } from "../panels/tuning/LivePlot";
 import {
   ALL_LEVELS,
@@ -30,7 +27,6 @@ import {
   fmtTime,
   hoverMoment,
   indexAtOrBefore,
-  isEkfPath,
   keptMoment,
   latestAt,
   levelOf,
@@ -39,7 +35,8 @@ import {
   positionAt,
   showMoment,
 } from "./reviewStore";
-import { bookmarkHere, playbackHere } from "./timeline";
+import { passesNear, pathColor } from "./logGeometry";
+import { BookmarkMenu, type BookmarkMenuAt } from "./BookmarkMenu";
 import "./logReview.css";
 
 /** The log each map last moved to (a .tlog linked is the same log: the view stays; a map back in
@@ -69,35 +66,6 @@ interface Tip {
 
 /** How near the pointer must be to a track to pick its moment (px). */
 const PICK_PX = 12;
-/** Moments nearer than this are one pass (the EKF and each GPS fly it together), s. */
-const SAME_PASS_S = 5;
-
-/** Each pass of these tracks (screen points) within `px` of `pt`: the moment of its nearest point,
- *  in time order. A track that loops (a loiter circle) passes the same spot more than once. */
-export function passesNear(tracks: { x: number[]; y: number[]; time: number[] }[], pt: { x: number; y: number }, px: number): number[] {
-  const found: number[] = [];
-  for (const tr of tracks) {
-    let best: { d: number; t: number } | null = null;
-    for (let i = 0; i <= tr.time.length; i++) {
-      const d = i < tr.time.length ? Math.hypot(tr.x[i] - pt.x, tr.y[i] - pt.y) : Infinity;
-      if (d < px) {
-        if (!best || d < best.d) best = { d, t: tr.time[i] };
-      } else if (best) {
-        found.push(best.t);
-        best = null;
-      }
-    }
-  }
-  found.sort((a, b) => a - b);
-  return found.filter((t, i) => i === 0 || t - found[i - 1] >= SAME_PASS_S);
-}
-
-/** A track's color: the EKF's the first line color, each GPS the next ones. */
-export function pathColor(paths: ReviewPath[], i: number, colors: string[]): string {
-  const gps = paths.slice(0, i).filter((p) => !isEkfPath(p.name)).length;
-  return isEkfPath(paths[i].name) ? colors[0] : colors[(1 + gps) % colors.length];
-}
-
 export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: string; chrome: ModeChrome }) {
   const { summary, id: logId } = useStore(docStore);
   const theme = useStore(themeStore);
@@ -106,18 +74,7 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [tip, setTip] = useState<Tip | null>(null);
   // Right-click: a menu for the moment there (a track's point, a message dot), as the Log Graph's.
-  // `passes`: the moments there (none: off the tracks); more than one: a submenu to pick one.
-  const [menu, setMenu] = useState<{ x: number; y: number; passes: number[] } | null>(null);
-  const [flyout, setFlyout] = useState(false);
-  const container = useRef<HTMLElement | null>(map.getContainer());
-  useMenuDismiss(
-    menu !== null,
-    () => {
-      hoverMoment(null);
-      setMenu(null);
-    },
-    container,
-  );
+  const [menu, setMenu] = useState<BookmarkMenuAt | null>(null);
   const paths = summary?.paths ?? [];
   const shown = paths.map((p, i) => ({ p, color: pathColor(paths, i, colors) })).filter(({ p }) => !hidden.has(p.name));
   const shownRef = useRef(shown);
@@ -223,7 +180,6 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
           });
           passes = passesNear(tracks, e.point, PICK_PX);
         }
-        setFlyout(false);
         setMenu({ x: e.originalEvent.clientX, y: e.originalEvent.clientY, passes });
       }),
     );
@@ -437,63 +393,9 @@ export function ReviewMode({ map, typeKey, chrome }: { map: MlMap; typeKey: stri
     return cursorStore.subscribe(update);
   }, [map, ready, hidden, colors, summary]);
 
-  const playing = menu !== null && !!playbackHere();
   return (
     <>
-      {/* In the page's body: a panel kept rendered sits in a transformed layer, where a fixed
-          menu would be placed from the layer's corner, not the window's. */}
-      {menu &&
-        createPortal(
-          <div className="context-menu" role="menu" style={{ left: menu.x, top: menu.y }}>
-            {menu.passes.length === 1 && <div className="menu-coords">{fmtTime(menu.passes[0], 1)}</div>}
-            {menu.passes.length > 1 && playing ? (
-              // Passed here more than once (a loiter circle): which pass, in a submenu.
-              <div className="menu-sub" onMouseEnter={() => setFlyout(true)} onMouseLeave={() => setFlyout(false)}>
-                <button role="menuitem" aria-haspopup="menu" aria-expanded={flyout} onClick={() => setFlyout(true)}>
-                  Add bookmark here <span className="menu-sub-arrow">▸</span>
-                </button>
-                {flyout && (
-                  <div className={`context-menu menu-flyout${menu.x > window.innerWidth - 420 ? " menu-flyout-left" : ""}`} role="menu">
-                    {menu.passes.map((t) => (
-                      <button
-                        key={t}
-                        role="menuitem"
-                        onMouseEnter={() => hoverMoment(t)}
-                        onMouseLeave={() => hoverMoment(null)}
-                        onClick={() => {
-                          hoverMoment(null);
-                          bookmarkHere(t);
-                          setMenu(null);
-                        }}
-                      >
-                        {fmtTime(t, 1)}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <button
-                role="menuitem"
-                disabled={!menu.passes.length || !playing}
-                title={
-                  !menu.passes.length
-                    ? "Right-click a track or a message dot: its moment"
-                    : playing
-                      ? undefined
-                      : "Bookmarks are of the log playing: load this log in Log Playback first"
-                }
-                onClick={() => {
-                  bookmarkHere(menu.passes[0]);
-                  setMenu(null);
-                }}
-              >
-                Add bookmark here
-              </button>
-            )}
-          </div>,
-          map.getContainer().ownerDocument.body,
-        )}
+      {menu && <BookmarkMenu at={menu} container={map.getContainer()} onClose={() => setMenu(null)} />}
       {tip && (
         <div
           className="log-map-tip"
